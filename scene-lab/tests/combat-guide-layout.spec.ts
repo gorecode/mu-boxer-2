@@ -3,6 +3,7 @@ import { FIGHTERS } from '../src/fight/fighters.ts';
 import { rowTouchActions, versusGuideEntries } from '../src/game/versus-guide.ts';
 import type { CharacterId } from '../src/fight/types.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Shared combat guide acceptance of #726: Free Practice and Versus render the
@@ -196,6 +197,7 @@ async function openVersusOfficer(page: Page, locale: 'ru' | 'en'): Promise<void>
   await page.locator('#versus-card-officer').tap();
   await page.locator('#versus-ready-p1').tap();
   await page.locator('#versus-ready-p2').tap();
+  await confirmArenaStep(page);
   for (let i = 0; i < 100 && (await arena(page).getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');

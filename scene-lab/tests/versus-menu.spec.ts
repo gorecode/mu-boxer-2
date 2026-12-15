@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 
@@ -19,6 +20,7 @@ test('the menu opens local versus, the pause guide follows the fighter, and quit
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
@@ -61,6 +63,7 @@ test('P2 worker fights from the numpad: relative thrust lands, buttons act, bloc
   await page.locator('#versus-card-worker').click(); // the pointer seat is p2: worker against boxer
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
 
@@ -150,6 +153,7 @@ test('both workers throw the dirt clod from real keyboard recipes and the guide 
   await page.locator('#versus-card-worker').click(); // pointer seat is p2: worker too
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-worker');
   await page.keyboard.press('KeyA'); // the P1 keyboard group claims seat p1
@@ -201,6 +205,7 @@ test('P2 boxer drives from the numpad with English guide labels and walks into c
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
 

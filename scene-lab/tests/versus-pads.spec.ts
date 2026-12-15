@@ -86,6 +86,8 @@ test('two emulated pads join, fight, pause and reclaim a lost seat without the m
   await press(page, 1, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 1, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
 
@@ -197,6 +199,8 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
 
@@ -282,6 +286,8 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
@@ -377,6 +383,8 @@ test('a fresh LT strike fires while the resume button is still held (#370)', asy
   // Own fighter, then the CPU pick: the same South answers both levels.
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   const arena = page.locator('#arena');

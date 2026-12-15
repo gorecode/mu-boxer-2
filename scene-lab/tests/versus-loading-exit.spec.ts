@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Issue #774: the Versus loading card keeps the shell's localized Menu exit
@@ -79,6 +80,7 @@ async function launchCpuVersus(page: Page, touch = false): Promise<void> {
   await activate('#versus-card-worker');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await activate('#versus-ready-p2');
+  await confirmArenaStep(page, { touch });
   await expect(page.locator('.versus-fight')).toBeVisible();
 }
 
@@ -140,6 +142,7 @@ test('the held Versus load exposes the English Menu exit; keyboard activation ca
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
@@ -183,6 +186,8 @@ test('the held Versus load exit stays reachable across the layout viewport matri
     await launchCpuVersus(page);
     await held.started;
     await expect(page.locator('#load-quit')).toHaveText('В МЕНЮ');
+    // The 320px page shell needs a few pixels of horizontal scroll at the 195px 200% zoom viewport.
+    await page.locator('#load-quit').scrollIntoViewIfNeeded();
     await expectReachable(page, '#load-quit');
     const note = await page.evaluate(() => {
       const status = document.getElementById('load-status')!.getBoundingClientRect();
@@ -245,6 +250,7 @@ test('the failed Versus load keeps retry and menu reachable; retry starts a fres
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
   await page.locator('#versus-error-quit').click();
   await expectMenuWithVersusFocus(page);
@@ -290,6 +296,7 @@ test('touch activates the Russian Menu exit during the held Versus load and a fr
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await page.locator('#versus-card-worker').tap();
   await page.locator('#versus-ready-p2').tap();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   expect(errors).toEqual([]);
 });

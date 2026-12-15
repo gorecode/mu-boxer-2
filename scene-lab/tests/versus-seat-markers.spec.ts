@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, SEAT_MARKER_MIN_TEXT } from '../src/fight/slot-draw.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 // Canvas-pixel proof of the PvP seat markers (#290): the plates are read back
 // from the arena backing store at their computed world positions, so a DOM
@@ -172,6 +173,7 @@ async function openIdentical(page: Page, characters: 'boxer' | 'worker'): Promis
   await page.locator(`#versus-card-${characters}`).click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${characters}-${characters}`);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
@@ -230,6 +232,7 @@ async function openMixed(page: Page): Promise<void> {
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await page.clock.runFor(3600);
@@ -259,6 +262,7 @@ async function openIdenticalWithCamera(page: Page): Promise<void> {
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-boxer');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await page.clock.runFor(3600);

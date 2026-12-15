@@ -8,7 +8,7 @@ import {
   type FlowAction,
   type FlowState,
 } from '../src/game/flow.ts';
-import { firstStageId, isStageId, stageById, stages } from '../src/game/route.ts';
+import { fightArena, firstStageId, isStageId, stageById, stages } from '../src/game/route.ts';
 import { scenes } from '../src/scenes.ts';
 
 function act(state: FlowState, action: FlowAction): FlowState {
@@ -281,6 +281,8 @@ test('the Officer fight continues into the Animator chapter only from its win re
   const state = precinctFight();
   assert.equal(state.screen.kind, 'fight');
   assert.equal(currentStage(state), 'precinct');
+  assert.equal(fightArena('worker'), 'courtyard', 'Worker still starts outside');
+  assert.equal(fightArena(currentStage(state)!), 'precinct-office', 'the precinct encounter binds the office');
   assert.equal(state.screen.kind === 'fight' && state.screen.result, null);
 
   const winReady = ready(state);
@@ -296,8 +298,39 @@ test('the Officer fight continues into the Animator chapter only from its win re
     assert.deepEqual(act(lost, { type: 'fight-continue', token: token(lost) }).screen, lost.screen);
     const retry = act(lost, { type: 'fight-retry', token: token(lost) });
     assert.equal(currentStage(retry), 'precinct');
+    assert.equal(fightArena(currentStage(retry)!), 'precinct-office');
     assert.equal(retry.screen.kind === 'fight' && retry.screen.result, null);
     assert.notEqual(token(retry), token(lost));
+  }
+
+  // An image-load failure retries the same precinct screen and therefore the same office arena.
+  const failedFight = ready(precinctFight());
+  const failed = act(failedFight, { type: 'stage-error', token: token(failedFight) });
+  assert.equal(failed.screen.kind, 'fight');
+  assert.equal(failed.screen.kind === 'fight' && failed.screen.load, 'error');
+  const retried = act(failed, { type: 'stage-retry' });
+  assert.equal(currentStage(retried), 'precinct');
+  assert.equal(fightArena(currentStage(retried)!), 'precinct-office');
+  assert.notEqual(token(retried), token(failedFight));
+});
+
+test('normal cutscene end and skip both launch the Officer fight in the office', () => {
+  for (const transition of ['scene-end', 'scene-skip'] as const) {
+    const cutscene = winFight(workerFight());
+    assert.equal(currentStage(cutscene), 'precinct');
+    const context = ready(cutscene);
+    assert.equal(context.screen.kind, 'cutscene');
+    const fight = act(context, { type: transition, token: token(context) });
+    assert.equal(fight.screen.kind, 'fight');
+    assert.equal(currentStage(fight), 'precinct');
+    assert.equal(fightArena(currentStage(fight)!), 'precinct-office');
+    // A load failure retry re-enters the same precinct stage and arena.
+    const failed = act(fight, { type: 'stage-error', token: token(fight) });
+    assert.equal(failed.screen.kind === 'fight' && failed.screen.load, 'error');
+    const retried = act(failed, { type: 'stage-retry' });
+    assert.equal(currentStage(retried), 'precinct');
+    assert.equal(fightArena(currentStage(retried)!), 'precinct-office');
+    assert.notEqual(token(retried), token(fight));
   }
 });
 

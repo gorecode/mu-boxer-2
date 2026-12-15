@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, type KeyboardProfile } from '../src/game/controls.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
@@ -175,6 +176,7 @@ test('PvP resolves the shared keyboard after the reset: Digit1 is P1, Numpad7 is
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
 
@@ -276,6 +278,7 @@ test('the PvP pause settings rebind a live seat and the match survives the apply
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
 

@@ -2,6 +2,7 @@ import { expect, test, type CDPSession, type Page, type TestInfo } from '@playwr
 import { writeFileSync } from 'node:fs';
 import { button as padButton, closeDistance, installPad, press as padPress, type PadWindow } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The Officer's standing rear-leg kick (#679) on the real hosts: the versus
@@ -40,6 +41,7 @@ async function openMirror(page: Page): Promise<void> {
   await page.locator('#versus-card-officer').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'officer-officer');
   for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);

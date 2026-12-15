@@ -194,8 +194,19 @@ const COURTYARD: ArenaDescriptor = {
   extras: ['warm-glow', 'motes'],
 };
 
+const PRECINCT_OFFICE: ArenaDescriptor = {
+  id: 'precinct-office',
+  name: { key: 'precinct-office' },
+  image: 'art/fight/precinct-office.webp',
+  thumbnail: 'art/fight/precinct-office-thumb.webp',
+  availability: {
+    modes: ['story', 'versus'],
+    versusControllers: ['human', 'ai'],
+  },
+};
+
 /** The shipped arena catalog: the existing courtyard stays the default location. */
-export const ARENAS: ArenaRegistry = defineArenaRegistry([COURTYARD]);
+export const ARENAS: ArenaRegistry = defineArenaRegistry([COURTYARD, PRECINCT_OFFICE]);
 
 /** The explicit default descriptor of a catalog; a catalog without it is a named error. */
 export function defaultArena(source: ArenaRegistry = ARENAS): RegisteredArena {
