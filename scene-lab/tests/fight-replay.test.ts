@@ -307,6 +307,33 @@ test('the file validator rejects unsupported versions, builds, order, sizes and 
   assert.equal(localCheck.ok, true);
 });
 
+test('a dodge press keeps the direction captured at its edge in the file and refuses a stray one (#770)', () => {
+  const recorded = started('street', true);
+  advance(recorded, 200);
+  // The press is captured from neutral while forward arrives with the consuming sample.
+  advance(recorded, 1, { held: frame({ right: true }), events: [directions({ right: true })], jump: false, dodge: true, dodgeContext: frame() });
+  advance(recorded, 30);
+  const replay = exportReplay(recorded);
+  const dodgeSteps = replay.inputs.filter(entry => entry.dodge);
+  assert.equal(dodgeSteps.length, 1);
+  assert.deepEqual(dodgeSteps[0]!.dodgeContext, frame(), 'the file carries the captured direction beside the press');
+  // The recorded stream replays the same back dodge on the rebuilt session.
+  assert.equal(checkFightReplay(replay, { build: BUILD }).ok, true);
+
+  const text = serializeFightReplay(replay);
+  // A file without the context predates the field and still parses; the press classifies from its held frame.
+  assert.doesNotThrow(() => parseFightReplay(text, { build: BUILD }));
+  assert.throws(() => parseFightReplay(mutate(replay, copy => {
+    const entry = (copy.inputs as Record<string, unknown>[]).find(item => item.dodge)!;
+    entry.dodgeContext = frame();
+    entry.dodge = undefined;
+  }), { build: BUILD }), /направление нажатия уклонения без нажатия/);
+  assert.throws(() => parseFightReplay(mutate(replay, copy => {
+    const entry = (copy.inputs as Record<string, unknown>[]).find(item => item.dodge)!;
+    entry.dodgeContext = { left: 'yes', right: false, down: false, up: false, block: false };
+  }), { build: BUILD }), /направление нажатия уклонения/);
+});
+
 test('a runner rebuilds a recorded step from the file and observes every reconstructed step (#558)', () => {
   const recorded = started();
   advance(recorded, 200);

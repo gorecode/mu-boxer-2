@@ -259,9 +259,130 @@ test('a retreating opponent is not snapped when the dash recovery expires agains
   expect(settled, 'the pair reaches the body gap after the dash').toBe(true);
   expect(await order(page), 'the dasher really passed the retreating opponent').toBe(-before);
   expect(maxGrowth, `the leftover overlap separates at the bounded speed: ${maxGrowth} px between samples`).toBeLessThanOrEqual(budget);
-  const player = await num(page, 'player-x'), worker = await num(page, 'worker-x');
+const player = await num(page, 'player-x'), worker = await num(page, 'worker-x');
   expect(player, 'the dasher stays inside the arena').toBeGreaterThanOrEqual(215);
   expect(player, 'the dasher stays inside the arena').toBeLessThanOrEqual(1385);
   expect(worker, 'the opponent stays inside the arena').toBeGreaterThanOrEqual(215);
   expect(worker, 'the opponent stays inside the arena').toBeLessThanOrEqual(1385);
+});
+
+/**
+ * The #770 reproduction ground: the training fight keeps the Worker dummy idle at its
+ * spawn, and the paused clock holds every model update while the keys are laid in, so
+ * the press and the direction land in strictly ordered updates like on a real keyboard.
+ */
+async function openTrainingFight(page: Page, lineup: 'boxer' | 'worker' = 'boxer'): Promise<string[]> {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-08T09:00:00Z') });
+  await page.goto('./fight.html');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.locator('#lineup-p1').selectOption(lineup);
+  await page.locator('#training-mode').check();
+  await page.clock.pauseAt(new Date('2026-12-08T10:00:00Z'));
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('.arena-shell').focus();
+  return errors;
+}
+
+/** Walks the Boxer into the issue's reach band and leaves the direction released. */
+async function walkToReach(page: Page, gap = 264): Promise<void> {
+  for (let i = 0; i < 120; i++) {
+    const current = Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x')));
+    if (current <= gap) return;
+    await page.keyboard.down('KeyD');
+    await page.clock.runFor(80);
+    await page.keyboard.up('KeyD');
+    await page.clock.runFor(20);
+  }
+}
+
+test('the dodge press keeps the direction held when it was pressed, whatever the next update holds (#770)', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await openTrainingFight(page);
+  await walkToReach(page);
+  const gap = Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x')));
+  expect(gap, 'the Boxer stands in the dash reach for both sequences').toBeLessThanOrEqual(330);
+
+  // (a) With the clock stopped, tap U from neutral, then hold D before the next update:
+  // the Boxer back-dodges, it does not dash past the Worker.
+  await page.keyboard.down('KeyU');
+  await page.keyboard.down('KeyD');
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-dash'), 'the late direction does not turn the press into a dash').toBe('');
+  expect(Number(await attr(page, 'player-dodge')), 'the press back-dodges').toBeGreaterThan(0);
+  await page.keyboard.up('KeyU');
+  await page.keyboard.up('KeyD');
+  for (let i = 0; i < 40; i++) {
+    await page.clock.runFor(50);
+    expect(await attr(page, 'player-dash'), 'the stale press never starts a dash on a later update').toBe('');
+  }
+  expect(await order(page), 'the back dodge leaves the side alone').toBe(1);
+
+  // (b) From the original position, hold D before tapping U, then release D before the
+  // next update: the Boxer dashes through, it does not back-dodge.
+  for (let i = 0; i < 60 && Number(await attr(page, 'player-dodge')) > 0; i++) await page.clock.runFor(50);
+  while (Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x'))) > 300) {
+    await page.keyboard.down('KeyD');
+    await page.clock.runFor(80);
+    await page.keyboard.up('KeyD');
+    await page.clock.runFor(20);
+  }
+  await page.keyboard.down('KeyD');
+  await page.keyboard.down('KeyU');
+  await page.keyboard.up('KeyD');
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-dash'), 'the released direction does not turn the press into a back dodge').not.toBe('');
+  expect(Number(await attr(page, 'player-dodge')), 'no back dodge beside the dash').toBe(0);
+  await page.keyboard.up('KeyU');
+  for (let i = 0; i < 120 && (await attr(page, 'player-dash')) !== ''; i++) await page.clock.runFor(50);
+  expect(await order(page), 'the dash passed the Worker and the sides swapped').toBe(-1);
+  expect(errors, errors.join('; ')).toEqual([]);
+});
+
+test('holding the dodge key never repeats the dash (#770)', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await openTrainingFight(page);
+  await walkToReach(page);
+  // The passing control: the direction held through the update dashes.
+  await page.keyboard.down('KeyD');
+  await page.keyboard.down('KeyU');
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-dash'), 'the direction held through the update dashes').not.toBe('');
+  // The key stays held through the whole cooldown: one press, exactly one dash.
+  let started = 0, live = false;
+  for (let i = 0; i < 60; i++) {
+    await page.clock.runFor(50);
+    const dash = await attr(page, 'player-dash');
+    if (dash !== '' && !live) { live = true; started++; }
+    if (dash === '') live = false;
+  }
+  expect(started, 'one dodge press starts exactly one dash').toBe(1);
+  await page.keyboard.up('KeyU');
+  await page.keyboard.up('KeyD');
+  expect(errors, errors.join('; ')).toEqual([]);
+});
+
+test('a neutral dodge press answers nothing on the Worker seat, even when the direction arrives late (#770)', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = await openTrainingFight(page, 'worker');
+  await walkToReach(page);
+  // The press is made from neutral; the Worker grants no back dodge and no dash.
+  await page.keyboard.down('KeyU');
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-dash'), 'no dash away from the opponent').toBe('');
+  expect(Number(await attr(page, 'player-dodge')), 'the Worker keeps no back dodge').toBe(0);
+  expect(await attr(page, 'player-action'), 'no action of any kind').toBe('');
+  // A direction that arrives after the press cannot turn it into the dash.
+  await page.keyboard.down('KeyD');
+  for (let i = 0; i < 20; i++) {
+    await page.clock.runFor(50);
+    expect(await attr(page, 'player-dash'), 'the late direction never starts the Worker dash').toBe('');
+    expect(await attr(page, 'player-action'), 'the stale press stays an answer of nothing').toBe('');
+  }
+  await page.keyboard.up('KeyU');
+  await page.keyboard.up('KeyD');
+  expect(errors, errors.join('; ')).toEqual([]);
 });
