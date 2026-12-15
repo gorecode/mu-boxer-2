@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор арены · макет</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; color: #fae9d8; background: #21191b }
+  * { box-sizing: border-box }
+  body { margin: 0 }
+  main { margin: auto; width: min(1050px,100%); min-height: 100dvh; padding: 18px clamp(14px,4vw,36px); display: grid; align-content: center; gap: 14px }
+  header,footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+  h1 { font-size: clamp(24px,4vw,46px); font-style: italic; line-height: 1.05; text-transform: uppercase; margin: 0 }
+  .lineup { margin: 0; color: #edbeab; font-weight: 650 }
+  .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr); gap: 14px; align-items: start }
+  figure { margin: 0; background: #3a2a2a; border: 1px solid #97736a; position: relative; overflow: hidden; aspect-ratio: 16/9 }
+  figure img { width: 100%; height: 100%; object-fit: cover; display: block }
+  figcaption { position: absolute; inset: auto 0 0; background: linear-gradient(transparent,#160e13ee); padding: 20px 14px 10px; font-size: clamp(18px,3vw,26px); font-weight: 750 }
+  .choices { display: grid; gap: 7px; grid-auto-rows: minmax(46px,auto) }
+  button { font: inherit; font-weight: 700; min-width: 44px; min-height: 44px; padding: 7px 12px; border: 1px solid #8e6d65; background: #352727; color: inherit; cursor: pointer; text-align: left }
+  button:focus-visible { outline: 2px solid #ffe4c1; outline-offset: 3px }
+  button[aria-pressed=true], .primary { color: #2e1717; background: #efbd92; border-color: #ffdfba }
+  .primary { text-transform: uppercase; padding-inline: 25px }
+  [hidden] { display: none !important }
+  #random-art { display: grid; grid-template-columns: 1fr 1fr; height: 100%; overflow: hidden }
+  #random-art img { object-position: center }
+  #random-art img + img { border-left: 2px solid #e4a178 }
+  @media (max-width: 640px) and (orientation: portrait) {
+    main { gap: 10px; align-content: start; padding-top: 12px }
+    .layout { grid-template-columns: 1fr; gap: 10px }
+    figcaption { padding: 15px 10px 6px }
+  }
+  @media (max-height: 465px) and (orientation: landscape) {
+    main { padding-block: 8px; gap: 6px; align-content: start }
+    .layout { grid-template-columns: minmax(0,1.5fr) minmax(160px,1fr) }
+    figure { height: min(53dvh,230px); max-width: 100%; justify-self: start }
+    button { min-height: 44px }
+  }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Выбор арены</h1><p class="lineup">Боксёр · Участковый</p></header>
+<div class="layout">
+  <figure>
+    <img id="image" src="precinct.webp" alt="">
+    <div id="random-art" hidden><img src="courtyard.webp" alt=""><img src="precinct.webp" alt=""></div>
+    <figcaption id="caption" aria-live="polite">Кабинет участкового</figcaption>
+  </figure>
+  <div class="choices" aria-label="Арены">
+    <button data-name="Двор у участкового" data-art="courtyard.webp" aria-pressed="false">Двор у участкового</button>
+    <button data-name="Кабинет участкового" data-art="precinct.webp" aria-pressed="true">Кабинет участкового</button>
+    <button data-name="Случайная арена" aria-pressed="false">Случайная арена</button>
+  </div>
+</div>
+<footer><button id="back">Назад</button><button class="primary" id="start">Начать бой</button></footer>
+</main>
+<script>
+  const choices = [...document.querySelectorAll('.choices button')];
+  const image = document.querySelector('#image');
+  const randomArt = document.querySelector('#random-art');
+  const caption = document.querySelector('#caption');
+  let selected = 1;
+  function show(index) {
+    selected = index;
+    choices.forEach((choice, i) => choice.setAttribute('aria-pressed', i === index));
+    const {name, art} = choices[index].dataset;
+    image.hidden = !art;
+    randomArt.hidden = Boolean(art);
+    if (art) image.src = art;
+    caption.textContent = name;
+  }
+  choices.forEach((choice, i) => {
+    choice.addEventListener('click', () => show(i));
+    choice.addEventListener('keydown', event => {
+      const delta = {ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      const next = (i + delta + choices.length) % choices.length;
+      show(next);
+      choices[next].focus();
+    });
+  });
+  document.querySelector('#back').addEventListener('click', () => show(0));
+  document.querySelector('#start').addEventListener('click', () => {
+    const index = choices[selected].dataset.art ? selected : Math.floor(Math.random() * 2);
+    show(index);
+  });
+</script>
+</body>
+</html>
