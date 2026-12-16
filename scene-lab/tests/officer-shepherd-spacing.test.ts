@@ -5,7 +5,7 @@ import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { dogBlocksGun } from '../src/fight/dog.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { createFightState } from '../src/fight/state.ts';
-import type { Difficulty } from '../src/fight/difficulty.ts';
+import { dogCallTiming, type Difficulty } from '../src/fight/difficulty.ts';
 import type { DogSummon, Fight, FightEvent, MatchConfig } from '../src/fight/types.ts';
 
 const idle = (): FightInput => idleFightInput();
@@ -185,6 +185,7 @@ test('a live bullet defers the call, resolves normally, and the dog can be calle
   // turns the flight into a blocked contact that leaves him a legal call target.
   s.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
   let release = -1, resolved = -1, call = -1, whistle = -1, readyMidFlight = false;
+  let callTime = 0, whistleTime = 0;
   for (let step = 0; step < 1200 && whistle < 0; step++) {
     session.stepFrame(holdBlock());
     for (const event of s.events as FightEvent[]) {
@@ -193,9 +194,18 @@ test('a live bullet defers the call, resolves normally, and the dog can be calle
         // The call becomes ready while this bullet is still in the air.
         s.cooldowns.dogSummon.worker = s.time + 0.1;
       }
-      if (event.type === 'shot' && event.shot?.phase === 'contact' && resolved < 0) resolved = step;
-      if (event.type === 'dog' && event.dog?.phase === 'call' && call < 0) call = step;
-      if (event.type === 'dog' && event.dog?.phase === 'whistle' && whistle < 0) whistle = step;
+      if (event.type === 'shot' && event.shot?.phase === 'contact' && resolved < 0) {
+        resolved = step;
+        assert.equal(event.shot.outcome, 'blocked');
+      }
+      if (event.type === 'dog' && event.dog?.phase === 'call' && call < 0) {
+        call = step;
+        callTime = s.time;
+      }
+      if (event.type === 'dog' && event.dog?.phase === 'whistle' && whistle < 0) {
+        whistle = step;
+        whistleTime = s.time;
+      }
     }
     if (release >= 0 && resolved < 0 && s.cooldowns.dogSummon.worker <= s.time) readyMidFlight = true;
   }
@@ -203,7 +213,9 @@ test('a live bullet defers the call, resolves normally, and the dog can be calle
   assert.ok(resolved > release, 'the flight resolved on its own step');
   assert.equal(readyMidFlight, true, 'the call was ready while the bullet was still travelling');
   assert.ok(call > resolved, 'the deferred call started only after the flight resolved');
-  assert.equal(whistle - call, 71, 'the call then ran its committed Warmup cue');
+  assert.ok(whistle > call, 'the call reached its committed cue');
+  const warmupTurn = dogCallTiming('warmup', true).turn;
+  assert.ok(Math.abs(whistleTime - callTime - warmupTurn) <= TICK + 1e-9, 'the cue follows the unfrozen Warmup clock');
   session.dispose();
 });
 

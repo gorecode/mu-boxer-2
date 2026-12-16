@@ -211,15 +211,15 @@ const entries: GuideEntry[] = [
   {
     id: 'shot', group: 'shot', move: 'shot', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
     copy: {
-      ru: { label: 'Выстрел участкового', use: 'Горизонтальный выстрел с ноги: треть здоровья цели, шесть патронов на раунд. На сенсоре — кнопка «Выстрел», клавиша всегда в одной хорде.', limit: 'Только стоя и с патроном: присевший уходит из-под высокой линии, держащий блок получает половину. После раунда магазин полон.' },
-      en: { label: 'Officer shot', use: 'A horizontal hip shot: a third of the target\'s health, six cartridges per round. On touch it owns the dedicated Shot button; the chord is the same everywhere.', limit: 'Standing and loaded only: a crouching target slips under the high line, a held guard takes half. A new round refills the magazine.' },
+      ru: { label: 'Выстрел участкового', use: `Горизонтальный выстрел с ноги снимает ${combatData.shot.hitShare * 100}% максимального здоровья. На раунд шесть патронов. На сенсоре есть кнопка «Выстрел».`, limit: `Стрелять можно стоя и с патроном. Присед пропускает пулю над головой. Верхний блок сохраняет здоровье и тратит ${combatData.shot.guardCost} пунктов шкалы защиты.` },
+      en: { label: 'Officer shot', use: `A horizontal hip shot takes ${combatData.shot.hitShare * 100}% of the target's maximum health. Six cartridges per round. Touch controls have a dedicated Shot button.`, limit: `Fire while standing with ammo. Duck under the shot or block high to protect HP at a cost of ${combatData.shot.guardCost} guard points.` },
     },
   },
   {
     id: 'shotDown', group: 'shot', move: 'shotDown', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'light' }],
     copy: {
-      ru: { label: 'Выстрел вниз участкового', use: 'Диагональный выстрел вниз: та же четверть здоровья цели и тот же магазин на шесть патронов, что у горизонтального. Достаёт присевшего, которого высокая линия проходит поверх. На сенсоре — кнопка «Выстрел вниз».', limit: 'Только стоя и с патроном: стоящая цель вне низкой линии остаётся не задета, присевший низкий блок получает половину. Выстрел стелется по земле и не летит дальше края арены.' },
-      en: { label: 'Officer downward shot', use: 'A diagonal downward shot: the same quarter of the target\'s health and the same six-cartridge magazine as the horizontal one. It reaches a crouching target the high line passes over. On touch it owns the dedicated Down shot button.', limit: 'Standing and loaded only: a standing target off the descending line stays untouched, a held low guard takes half. The shot rides the ground and stops at the arena edge.' },
+      ru: { label: 'Выстрел вниз участкового', use: 'Диагональный выстрел достаёт присевшего соперника. Урон и магазин общие с прямым выстрелом. На сенсоре есть кнопка «Выстрел вниз».', limit: `Стрелять можно стоя и с патроном. Нижний блок сохраняет здоровье и тратит ${combatData.shot.guardCost} пунктов шкалы защиты. Пуля исчезает при контакте с полом или краем арены.` },
+      en: { label: 'Officer downward shot', use: 'The descending shot reaches crouching opponents. It shares damage and ammunition with the straight shot. Touch controls have a dedicated Down shot button.', limit: `Fire while standing with ammo. Block low to protect HP at a cost of ${combatData.shot.guardCost} guard points. The bullet expires at the floor or the arena edge.` },
     },
   },
   {

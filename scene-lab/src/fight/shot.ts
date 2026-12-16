@@ -305,7 +305,7 @@ export class Shots {
     });
     s.events.push({ type: 'miss', target: shot.owner, x, y, power: 0, attack: shot.kind });
   }
-  /** Applies one gathered contact: a clean hit costs the shared vitality once, a guarded shot breaks the guard; both keep the ordinary feedback paths. */
+  /** Applies one gathered contact to the defender's HP or guard meter. */
   apply(contact: ShotContact): void {
     const s = this.context.state, victim = s[contact.victim], move = this.context.moves[contact.kind];
     const ownerSeat = seatOf(contact.owner), victimSeat = seatOf(contact.victim);
@@ -325,15 +325,11 @@ export class Shots {
     if (contact.outcome === 'blocked') {
       if (victimSeat === 'p2' && aiWorkerControlled(s)) clearPreparedDefense(s);
       seatRuntime(s, victimSeat).blocked++;
-      // A guarded shot breaks the facing guard outright (#642): the ordinary break
-      // reaction from a full meter or an empty one, with zero HP damage — the
-      // cartridge is already spent and the break feedback carries no number.
-      this.context.fighter(contact.victim).defense.breakGuard();
+      const held = this.context.fighter(contact.victim).defense.blockWithCost(combatData.shot.guardCost);
       victim.stop = Math.max(victim.stop, .04);
       victim.knockback = contact.direction * 140;
       s[contact.owner].stop = Math.max(s[contact.owner].stop, .025);
-      emit('break', 0);
-      // A no-gap guard-break refresh denies the defensive turn the same way a hit does (#818).
+      emit(held ? 'block' : 'break', 0);
       acceptGuardRefresh(sequence);
       return;
     }

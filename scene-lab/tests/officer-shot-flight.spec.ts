@@ -176,51 +176,49 @@ test('the CPU downward shot lands on the crouching Boxer it was aimed at', async
   expect(errors).toEqual([]);
 });
 
-test('the matching facing guard breaks outright on the arriving straight shot', async ({ page }, info: TestInfo) => {
+test('the arriving straight shot leaves a full standing guard at 65 without damaging HP', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
   const errors = await openCpuOfficer(page);
-  // A standing facing guard covers B's high line: the arriving flight breaks it
-  // outright, with no HP damage, exactly like the old release-step hitscan.
   await page.keyboard.down('KeyL');
   await waitRelease(page, 'worker');
   const releaseTime = await number_(page, 'time');
   await canvasShot(page, info, 'flight-straight-left-guard-release');
-  await pollUntil(page, async () => await number_(page, 'player-guard') === 0);
-  const breakTime = await number_(page, 'time');
-  await canvasShot(page, info, 'flight-straight-left-guard-break');
+  await pollUntil(page, async () => await number_(page, 'player-guard') === 65);
+  const contactTime = await number_(page, 'time');
+  await expect(arena(page)).toHaveAttribute('data-player-reaction', 'guard');
+  await canvasShot(page, info, 'flight-straight-left-guard-contact');
   recordFlight(info, 'flight-straight-left-guard', {
-    kind: 'shot', owner: 'worker', facing: -1, releaseTime, breakTime,
-    ticks: Math.round((breakTime - releaseTime) * 120), targetHp: await hpOf(page, 'player'),
+    kind: 'shot', owner: 'worker', facing: -1, releaseTime, contactTime,
+    ticks: Math.round((contactTime - releaseTime) * 120), targetHp: await hpOf(page, 'player'),
     guardAfter: await number_(page, 'player-guard'),
   });
-  expect(await hpOf(page, 'player'), 'the matching high guard breaks for zero HP').toBe(200);
-  expect(Math.round((breakTime - releaseTime) * 120)).toBeGreaterThan(30);
+  expect(await hpOf(page, 'player'), 'the matching high guard absorbs the shot').toBe(200);
+  expect(Math.round((contactTime - releaseTime) * 120)).toBeGreaterThan(30);
   await page.keyboard.up('KeyL');
   expect(errors).toEqual([]);
 });
 
-test('the CPU down shot meets the crouching facing guard and breaks it outright', async ({ page }, info: TestInfo) => {
+test('the arriving down shot leaves a full crouching guard at 65 without damaging HP', async ({ page }, info: TestInfo) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
   const errors = await openCpuOfficer(page);
-  // The low guard is the matching guard of the descending line: crouching and
-  // facing the shooter at arrival breaks it for zero HP.
   await page.keyboard.down('KeyS');
   await page.keyboard.down('KeyL');
   await waitRelease(page, 'worker');
   const releaseTime = await number_(page, 'time');
   expect(await attr(page, 'shot-kind')).toBe('shotDown');
   await canvasShot(page, info, 'flight-down-left-guard-release');
-  await pollUntil(page, async () => await number_(page, 'player-guard') === 0);
-  const breakTime = await number_(page, 'time');
-  await canvasShot(page, info, 'flight-down-left-guard-break');
+  await pollUntil(page, async () => await number_(page, 'player-guard') === 65);
+  const contactTime = await number_(page, 'time');
+  await expect(arena(page)).toHaveAttribute('data-player-reaction', 'guard');
+  await canvasShot(page, info, 'flight-down-left-guard-contact');
   recordFlight(info, 'flight-down-left-guard', {
-    kind: 'shotDown', owner: 'worker', facing: -1, releaseTime, breakTime,
-    ticks: Math.round((breakTime - releaseTime) * 120), targetHp: await hpOf(page, 'player'),
+    kind: 'shotDown', owner: 'worker', facing: -1, releaseTime, contactTime,
+    ticks: Math.round((contactTime - releaseTime) * 120), targetHp: await hpOf(page, 'player'),
     guardAfter: await number_(page, 'player-guard'),
   });
-  expect(await hpOf(page, 'player'), 'the matching low guard breaks for zero HP').toBe(200);
+  expect(await hpOf(page, 'player')).toBe(200);
   await page.keyboard.up('KeyS');
   await page.keyboard.up('KeyL');
   expect(errors).toEqual([]);
