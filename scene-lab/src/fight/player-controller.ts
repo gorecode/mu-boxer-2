@@ -202,6 +202,9 @@ export class PlayerCommandSource {
       // The Animator's declared Light routes (#843): the plain Light press goes
       // through the shared hand alternation, which maps it to the granted claw.
       if (button === 'light' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) return 'light';
+      if (button === 'rearKick' && this.declares(s, 'animatorHighKick')) {
+        return grounded && !held.down && !p.crouch && !held.block ? 'animatorHighKick' : null;
+      }
       // The Animator's declared Lead Kick routes (#842): the grounded Down press
       // starts the approved crouching two-foot kick — the same crouch + Lead
       // Kick convention the Boxer's and the Officer's crouch kicks answer — and
@@ -460,7 +463,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);

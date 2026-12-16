@@ -1,6 +1,6 @@
 import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { animatorCount, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { animatorClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import { ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
@@ -25,14 +25,16 @@ export type CelsSnapshot = Record<Attack, Cel[]>;
 /** Limits shared by the cel editor and the move profile codec. */
 export const celLimits = { minDuration: 1 / combatData.simulationHz, maxDuration: 2, minX: -650, maxX: 650, minY: 0, maxY: 800 } as const;
 export function poseLimit(kind: Attack): number {
-  // An Officer move owns the frame set its clip was registered in (#722): the
+  // The Officer's move owns the frame set its clip was registered in (#722): the
   // base officer set for the shots, the baton pair, both uppercuts and the
   // lunge, a separately registered two- or five-cel set for the lights, the
   // folder, the kicks, the sweep and the crouch punch. An Animator move owns
-  // its base-set clip (#842). A pose beyond that set can never draw, so it is
+  // its registered clip: the base set for the claw swipes and crouching kick
+  // (#842) or the separately registered five-cel high-kick set (#849). A pose
+  // beyond that set can never draw, so it is
   // refused by the editor/profile validators.
   if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);
-  if (ANIMATOR_ATTACK_IDS.includes(kind)) return animatorCount - 1;
+  if (ANIMATOR_ATTACK_IDS.includes(kind)) return animatorClipPoseLimit(kind);
   return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {

@@ -93,8 +93,8 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.deepEqual(fighterRoster().filter(id => id === 'animator'), [], 'the WIP stays out of the player-facing rosters');
   assert.ok(!VERSUS_ROSTER.includes('animator' as never), 'the WIP stays out of the public versus roster');
   const d = FIGHTERS.descriptor('animator');
-  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the human stand seat answers the shared Light button and the declared Lead Kick routes');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'], 'the human stand seat owns movement, guards, the two approved claw swipes and the one crouch kick (#842)');
+  assert.deepEqual(d.commands, ['light', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Lead Kick and Rear Kick buttons');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick and the high two-foot kick');
   assert.equal(d.policy, undefined, 'no named policy: the CPU seat runs the generic neutral default');
   assert.equal(hasNamedPolicy('animator'), false);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');

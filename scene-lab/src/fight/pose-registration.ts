@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -242,7 +242,10 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * cels: the four approved cels — lean, load, press and the two-boot extend —
  * register at their handoff anchors and scales on the shared root and the
  * normal floor, each bound to its measured silhouette bands, and the extend
- * cel carries the one two-boot contact zone.
+ * cel carries the one two-boot contact zone. The high two-foot kick (#849)
+ * owns the separately registered five-cel `animatorHighKick` set, so its
+ * lean, load, press, rise and extend drawings carry their own measured
+ * envelopes without colliding with other milestone asset indices.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -269,6 +272,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   clips: {
     animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP },
     animatorCrouchKick: { alias: BASE_CLIP },
+    animatorHighKick: clipSet('animatorHighKick'),
   },
 };
 

@@ -130,14 +130,12 @@ test('the same registered artwork mirrors on the first seat with the shared cont
   await page.clock.runFor(120);
   expect(await poseBecomes(page, 'player', '0'), 'the release returns to the idle loop').toBe(true);
 
-  // Buttons outside the declared kit stay refused; the approved Light pair has
-  // its own live-input coverage in animator-claws.spec.ts.
+  // Buttons outside the declared kit stay refused; the approved Light pair and
+  // Rear Kick each have their own live-input coverage in the Animator specs.
   const hp = await hpNow(page);
   await page.keyboard.press('KeyK');
   await page.clock.runFor(600);
   await page.keyboard.press('KeyN');
-  await page.clock.runFor(600);
-  await page.keyboard.press('KeyM');
   await page.clock.runFor(600);
   expect(await hpNow(page)).toBe(hp);
   expect(errors).toEqual([]);
