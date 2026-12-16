@@ -17,7 +17,8 @@ credential.
   `incomplete`, `failed`, `mismatched`, `invalid`, `unexpected`, `empty`.
 - `.github/workflows/pages.yml` — `merge_group` trigger; `Candidate
   classification` job; the shard matrix keeps the stable names
-  `check (1)`..`check (4)` and is skipped only by the docs-only fast path; the
+  `check (1)`..`check (6)` (expanded from four shards by #853) and is skipped
+  only by the docs-only fast path; the
   `Contract verdict` job runs on every non-cancelled candidate (failure paths
   included) from real check runs plus evidence artifacts of the same run.
 - `.github/workflows/lfs-objects.yml` — `merge_group` trigger; on a merge
@@ -31,7 +32,8 @@ credential.
   Together → Against CPU), explicitly selects Boxer against the Worker CPU
   opponent, asserts the live lineup and controller assignment, accepts a real
   keyboard walk and jab, and reaches the Versus result board. It runs inside
-  the existing 4-shard browser pass — no extra full browser run per candidate.
+  the existing browser pass (six shards since #853) — no extra full browser
+  run per candidate.
 - GitHub Pages is unchanged: it keeps deploying only from the trusted
   `push` → `main` path with its own build identity. `merge_group` candidates
   never deploy.
@@ -40,7 +42,7 @@ credential.
 
 | Check run name | Producing job | Event paths | Source app |
 | --- | --- | --- | --- |
-| `check (1)` .. `check (4)` | pages.yml shard matrix | `pull_request`, `merge_group`, `push` | GitHub Actions (`app.slug: github-actions`) |
+| `check (1)` .. `check (6)` | pages.yml shard matrix | `pull_request`, `merge_group`, `push` | GitHub Actions (`app.slug: github-actions`) |
 | `LFS objects available` | lfs-objects.yml `objects` | `pull_request` (base main), `merge_group` | GitHub Actions |
 | `Contract verdict` | pages.yml `verdict` | `pull_request`, `merge_group`, `push`, `workflow_dispatch` | GitHub Actions |
 | `Candidate classification` | pages.yml `classify` | `pull_request`, `merge_group` | GitHub Actions (evidence producer, not itself a mandatory dimension) |
@@ -77,9 +79,10 @@ rejected as missing identity.
 
 ## Observed wall times (pull_request path, delivery PR run)
 
-Recorded from the delivery PR's green run on ubuntu-latest hosted runners
-(GitHub-hosted 4-core, run 49358885199, PR head `81b0088`, merge commit
-`64d7533`):
+Historical four-shard delivery record, kept for reference after #853 moved the
+matrix to six shards. Recorded from the delivery PR's green run on
+ubuntu-latest hosted runners (GitHub-hosted 4-core, run 49358885199, PR head
+`81b0088`, merge commit `64d7533`):
 
 | Dimension | Check run | Wall time |
 | --- | --- | --- |
@@ -96,7 +99,7 @@ the verified target base, and the Versus route record
 
 ## Owner-side activation prerequisites (not part of this change)
 
-- Branch protection on `main`: add `check (1)`..`check (4)`,
+- Branch protection on `main`: add `check (1)`..`check (6)`,
   `LFS objects available` and `Contract verdict` to the required status checks
   (source app: GitHub Actions). Owner admin access to repository settings is
   required; agents must not change branch protection.
@@ -127,7 +130,7 @@ the verified target base, and the Versus route record
 2. Disable the merge queue on `main` if it was enabled for this change.
 3. Revert the workflow/engine commit: `merge_group` triggers disappear,
    `classify` and `verdict` jobs disappear, `lfs-objects.yml` returns to the
-   `HEAD^1` base, and the pre-existing check names `check (1..4)` and
+   `HEAD^1` base, and the pre-existing check names `check (1..6)` and
    `LFS objects available` keep their old semantics. The shard matrix names
    (`check (n)`) are explicit but identical to the previous auto-generated
    names, so required-check registration survives the revert.
