@@ -12,7 +12,9 @@ envelope on the Animator's shared world-height splits.
 ## Runtime registration
 
 - Runtime order: `kick-b-lean` → `kick-b-load` → `kick-b-press` →
-  `kick-b-extend`, at Animator poses 15–18 after the #833 defense cels.
+  `kick-b-extend`, at Animator poses 19–22 after the #843 claw-swipe cels
+  (the kick joined the shared set after #843 landed on main; the pin and its
+  registration are unchanged).
 - Each cel keeps its pinned handoff anchor and scale (lean/load 0.77,
   press/extend 0.62) on the shared root: the anchor rests on the normal floor
   line, so the mitts stay planted at the root while the boots drive forward.
@@ -40,7 +42,8 @@ envelope on the Animator's shared world-height splits.
 - The measured boot tip exceeds the former ±600 combat-local box bound, so the
   catalog's box bound and the editor's `celLimits` widen to ±650; no approved
   drawing was scaled or repainted.
-- `RULES_IDENTITY_VERSION` bumps to 72. WIP scope holds: `picker: false`,
+- `RULES_IDENTITY_VERSION` bumps to 74 (the combined identity after #843's
+  73). WIP scope holds: `picker: false`,
   `roster: false`, no named CPU policy — the stand's neutral CPU starts nothing.
 
 ## Automated witnesses

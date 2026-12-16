@@ -233,7 +233,7 @@ test('a miss still spends the firing seat alone and zero stays visible', async (
   expect(await ammo(page, 'player')).toBe('0');
 });
 
-test('a close guarded shot breaks the facing guard for zero HP damage (#762)', async ({ page }, info) => {
+test('a close guarded shot consumes 35 guard points without damaging HP (#762)', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'keyboard seats are set explicitly');
   test.setTimeout(180_000);
   await openLineup(page, 'ru', 'officer', 'boxer');
@@ -248,15 +248,15 @@ test('a close guarded shot breaks the facing guard for zero HP damage (#762)', a
   const closeGap = await gap(page);
   expect(closeGap, 'the muzzle sits past the defender center: a start-side facing test reverses here').toBeLessThan(combatData.shot.muzzle.ahead);
   expect(closeGap, 'the muzzle still overlaps the standing hurt envelope').toBeGreaterThan(combatData.shot.muzzle.ahead - 47);
-  // The Boxer holds the standing guard through the windup and the arrival: the
-  // break keeps the HP, and the close release still spends its cartridge.
+  // The Boxer holds the standing guard through the windup and the arrival.
   await page.keyboard.down('Numpad5');
   await fireP1(page);
   await recover(page);
-  await page.keyboard.up('Numpad5');
   expect(await ammo(page, 'player'), 'the guarded close release spends one cartridge').toBe(String(magazine - 1));
   await expect(page.locator('#worker-ammo'), 'the Boxer owns no shot and paints no magazine').toBeHidden();
-  expect(await hp(page, 'worker'), 'the facing guard breaks for zero HP damage').toBe(boxerMaxHp);
+  await expect(page.locator('#worker-guard')).toHaveAttribute('aria-valuenow', '65');
+  expect(await hp(page, 'worker')).toBe(boxerMaxHp);
+  await page.keyboard.up('Numpad5');
   expect(await hp(page, 'player')).toBe(officerMaxHp);
 });
 

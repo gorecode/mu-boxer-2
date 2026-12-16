@@ -121,13 +121,13 @@ test('the stand keyboard plays the crouching kick: whiff, hit, poses, the held c
   await tapKey(page, 'KeyN');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorCrouchKick');
   const poses = await collectPoses(page, 'player', async pose => {
-    if (pose === 17) await canvasShot(page, info, 'animator-kick-push-off');
-    if (pose === 18) {
+    if (pose === 21) await canvasShot(page, info, 'animator-kick-push-off');
+    if (pose === 22) {
       await canvasShot(page, info, 'animator-kick-extend');
       await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-kick-extend-p1-1366x768-ru.png') });
     }
   });
-  expect(poses, 'the kick draws the staged push, the two-boot extend and the staged return').toEqual([15, 16, 17, 18, 17, 16, 15]);
+  expect(poses, 'the kick draws the staged push, the two-boot extend and the staged return').toEqual([19, 20, 21, 22, 21, 20, 19]);
   await finishAction(page, 'player');
   expect(await hp(page, 'worker'), 'the clean hit takes the ordinary 13').toBe(openingHp - 13);
   // Down is still held: the registered crouch resumes; releasing it stands back up.
@@ -188,7 +188,7 @@ test('the DEV viewer plays the same kick against a real low guard, a clean hit a
   await page.goto(`${origin}/animations.html?char=animator&id=animatorCrouchKick`);
   const frame = page.locator('#viewer-canvas');
   await expect(frame).toHaveAttribute('data-scene', 'animator:animatorCrouchKick:hit');
-  await expect(frame).toHaveAttribute('data-sprite', /^animator-1[5-8]$/);
+  await expect(frame).toHaveAttribute('data-sprite', /^animator-(19|20|21|22)$/);
   await expect(page.locator('#viewer-char')).toHaveValue('animator');
   await expect(frame).toBeVisible();
   // The hit outcome: the left-facing pair at the move's own contact distance.
@@ -243,7 +243,7 @@ test('the existing stand touch panel answers the shared crouch + Lead Kick butto
   await touch('touchEnd', [{ ...kickPoint, id: 2 }]);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorCrouchKick');
   const poses = await collectPoses(page, 'player');
-  expect(poses, 'the touch gesture plays the whole staged kick').toEqual([15, 16, 17, 18, 17, 16, 15]);
+  expect(poses, 'the touch gesture plays the whole staged kick').toEqual([19, 20, 21, 22, 21, 20, 19]);
   await touch('touchEnd', [{ ...downPoint, id: 1 }]);
   await finishAction(page, 'player');
   await expect(arena(page)).toHaveAttribute('data-player-pose', '2');

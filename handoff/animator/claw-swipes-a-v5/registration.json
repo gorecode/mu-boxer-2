@@ -1,0 +1,223 @@
+{
+  "arena": "shopfront",
+  "canvas": [
+    1600,
+    900
+  ],
+  "ground": 820,
+  "slowMultiplier": 4,
+  "approvedVersion": "animator-base-attacks-v5 / claw-a",
+  "sprites": {
+    "claw-a-windup": {
+      "anchor": [
+        366,
+        701
+      ],
+      "scale": 0.87,
+      "size": [
+        633,
+        701
+      ],
+      "visualAlphaBounds": [
+        100,
+        15,
+        621,
+        701
+      ],
+      "sha256": "d2cc3afb5711a982f88ef201cbb3aa33306f48b7fa143b8cbd06794332524441",
+      "source": "frames/claw-a-windup.png"
+    },
+    "claw-a-left": {
+      "anchor": [
+        390,
+        701
+      ],
+      "scale": 0.87,
+      "size": [
+        741,
+        701
+      ],
+      "visualAlphaBounds": [
+        40,
+        15,
+        680,
+        701
+      ],
+      "sha256": "2342fbaa63fe17de6b122ae05522e29960f13653619bf63387225d8f363d0a85",
+      "source": "frames/claw-a-left.png"
+    },
+    "claw-a-turn": {
+      "anchor": [
+        480,
+        877
+      ],
+      "scale": 0.689,
+      "size": [
+        864,
+        887
+      ],
+      "visualAlphaBounds": [
+        172,
+        8,
+        806,
+        877
+      ],
+      "sha256": "cbc2ed65e1cd1b774b6ba746b2da17c9f6e1bc4d2ddbfb1e5803cdfd41246598",
+      "source": "frames/claw-a-turn.png"
+    },
+    "claw-a-right": {
+      "anchor": [
+        466,
+        876
+      ],
+      "scale": 0.689,
+      "size": [
+        910,
+        887
+      ],
+      "visualAlphaBounds": [
+        58,
+        9,
+        759,
+        876
+      ],
+      "sha256": "98241aabc4148bb12b9e02034ffd337f39df3dddcd626ef4c010ed697c4f4841",
+      "source": "frames/claw-a-right.png"
+    },
+    "idle-0": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "size": [
+        1024,
+        1536
+      ],
+      "visualAlphaBounds": [
+        70,
+        15,
+        948,
+        1516
+      ],
+      "sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+      "source": "https://github.com/gorecode/mu-boxer-2/blob/1800ec00e14931162d522e40727aedf7098ddf55/handoff/animator/feral-base-v1/frames/idle-0.png"
+    },
+    "idle-1": {
+      "anchor": [
+        504,
+        1516
+      ],
+      "scale": 0.414,
+      "size": [
+        1024,
+        1536
+      ],
+      "visualAlphaBounds": [
+        70,
+        42,
+        950,
+        1516
+      ],
+      "sha256": "2889fb199518cb07c06fb4bc255a77f547b0b26eafa6342b4ef2b3fe2475b90e",
+      "source": "https://github.com/gorecode/mu-boxer-2/blob/1800ec00e14931162d522e40727aedf7098ddf55/handoff/animator/feral-base-v1/frames/idle-1.png"
+    },
+    "strut-0": {
+      "anchor": [
+        403,
+        818
+      ],
+      "scale": 0.76,
+      "size": [
+        951,
+        827
+      ],
+      "visualAlphaBounds": [
+        73,
+        11,
+        758,
+        818
+      ],
+      "sha256": "7b1d7b2a69ff89906a537d34c4adb200374a142629420388e9fe1f2bcccf1182",
+      "source": "https://github.com/gorecode/mu-boxer-2/blob/48b5c2502bd0b4f1deb0cfe54413aa48febd302b/handoff/animator/movement-defense-v1/frames/strut-0.png"
+    },
+    "strut-load": {
+      "anchor": [
+        425,
+        1378
+      ],
+      "scale": 0.45,
+      "size": [
+        1086,
+        1448
+      ],
+      "visualAlphaBounds": [
+        126,
+        23,
+        888,
+        1378
+      ],
+      "sha256": "193835543cd6f5f3f48c69c8ac05db863e4a0e24283d4e969a56630cdfce4fa4",
+      "source": "https://github.com/gorecode/mu-boxer-2/blob/48b5c2502bd0b4f1deb0cfe54413aa48febd302b/handoff/animator/movement-defense-v1/frames/strut-load.png"
+    }
+  },
+  "preview": {
+    "title": "\u0412\u0437\u043c\u0430\u0445\u0438 \u0410 \u00b7 \u0440\u0430\u0437\u0432\u043e\u0440\u043e\u0442 \u0441\u043f\u0438\u043d\u043e\u0439",
+    "crop": [
+      695,
+      145,
+      905,
+      705
+    ],
+    "hero": 6,
+    "frames": [
+      {
+        "pose": "idle-0",
+        "ms": 430,
+        "x": 1238
+      },
+      {
+        "pose": "strut-0",
+        "ms": 140,
+        "x": 1192
+      },
+      {
+        "pose": "claw-a-windup",
+        "ms": 110,
+        "x": 1165
+      },
+      {
+        "pose": "claw-a-left",
+        "ms": 150,
+        "x": 1142
+      },
+      {
+        "pose": "strut-load",
+        "ms": 130,
+        "x": 1140
+      },
+      {
+        "pose": "claw-a-turn",
+        "ms": 130,
+        "x": 1139,
+        "lift": 0
+      },
+      {
+        "pose": "claw-a-right",
+        "ms": 180,
+        "x": 1120,
+        "lift": 0
+      },
+      {
+        "pose": "strut-load",
+        "ms": 110,
+        "x": 1118
+      },
+      {
+        "pose": "idle-1",
+        "ms": 440,
+        "x": 1118
+      }
+    ]
+  }
+}

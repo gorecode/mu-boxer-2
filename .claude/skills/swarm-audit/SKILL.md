@@ -1,9 +1,9 @@
 ---
 name: swarm-audit
-description: Audit unaudited merged swarm work in gorecode/mu-boxer-2 for implementation defects, broken requirements, and player journey regressions. Use on operator invocation to audit completed swarm tasks and create follow-up GitHub tasks.
+description: Audit one current mu-boxer-2 main build with consolidated player scenarios and targeted regression checks. Use on operator invocation to audit completed swarm work and file confirmed defects.
 ---
 
-# Audit completed swarm work
+# Audit the current game build
 
 From the mu-boxer-2 checkout on the designated factory host, run:
 
@@ -11,52 +11,51 @@ From the mu-boxer-2 checkout on the designated factory host, run:
 python3 scripts/factory/audit_runner.py --mode manual
 ```
 
-This is the complete one-command audit. The launcher uses the current GitHub main
-history, owner-authored receipts on merged PRs, and completed ranges from the
-existing factory journal. It examines factory branches named
-`feature/agent-issue-N`. It includes merged work awaiting Pages deployment and
-publishes a receipt only when that PR's technical and browser review is complete
-and its confirmed defect tasks are recorded. A range review reports each merged
-PR and each direct main change as its own entry; every entry needs its own exact
-revision and evidence, and a blocked entry leaves the others independently
-completable. Use `--mode manual --status` for a preview with no GitHub writes. The
-designated host has the shared lock, the old audit journal, an
-authenticated `gh` session as `enikey87`, Codex CLI, Node 24, Git LFS, and Chrome.
+The launcher pins the current GitHub `main` SHA and runs one review of that
+build. Use completed tasks as requirements for that review and keep the
+scheduled range in its own journal.
 
-Allow the command to finish. If review is blocked, report the PR and evidence
-from the run directory printed by the launcher. A blocked PR remains eligible.
-A saved complete report is reused after interrupted GitHub delivery. Report the
-PR receipt links, any new or linked existing tasks, and important limitations.
-Leave worker execution, game changes, merges, and deployment to their owners.
+Use `--mode manual --status` to see the selected SHA and its audit status.
+The host supplies the shared lock, `gh` authenticated as `enikey87`, Codex CLI,
+Node 24, Git LFS and Chrome. Reports are stored in `audit/snapshots/<SHA>/`:
+
+- `scenarios.md` lists the manual checks and targeted regression routes.
+- `defects.md` records the results, reproductions, existing tasks and limits.
+
+The launcher files confirmed new defects after review and records one GitHub
+receipt for the tested snapshot. Repeating the SHA reuses completed evidence
+and resumes any interrupted delivery. A blocked run reports the obstruction
+and leaves the snapshot eligible for review. Return both Markdown paths, the
+receipt and any issue links. Leave game changes, merges, and deployment to
+their owners.
 
 ## Review checklist
 
-Use the linked task, PR diff, and tests to identify the accepted contract.
-Check the normal entry point, relevant state transitions and boundary cases, and
-whether the tests would detect a broken contract. Look for wrong game logic,
-bad data or failure handling, and regressions in the neighboring routes that
-depend on the changed behavior.
+Use the scoped revision and the accepted requirements. For a manual snapshot,
+group completed work by player journey. Use recent merged task titles and the
+last relevant scenario coverage as context. Open individual issue bodies only
+when their acceptance criteria change a check. Write the manual scenarios
+before entering the game. Include the starting state, player action, observable
+result and a significant retry, exit, or boundary. Cover affected routes and a
+short regression pass across the main menu, story fight, Versus and practice.
+Add saves, Replay, or DEV routes when changes touch them.
 
-Play the main affected journey in Chrome using the actual controls. Reach an
-observable result and check retry or exit when they belong to the journey. Use
-relevant keyboard, touch and gamepad inputs, layouts and locales. An instrumented
-probe can explain the result. Name emulation as such. For internal-only work,
-run the changed command or test and check its nearest player-facing dependency
-where one exists. Explain any inapplicable browser coverage.
+Verify Pages' release manifest before using Pages. Reuse an exact CI package
+or build the scoped SHA once in isolated scratch when the published SHA differs.
+Check required runtime assets before calling an asset failure a game defect.
+Use git archive with LFS smudge disabled. Hydrate only required assets as
+ordinary scratch files, using the existing stores as read-only sources. Keep
+all Git LFS stores, existing checkouts and worker files intact.
 
-Verify the exact merge revision in Pages' release manifest before using Pages.
-If Pages serves a different SHA, use the matching CI artifact or build the
-exact merge SHA in isolated scratch space. Verify that required runtime assets
-are hydrated before treating an asset failure as a game defect. Note the build
-and evidence in the report. Disable LFS smudge for source exports. Hydrate only
-required assets as scratch files, using the existing stores as read-only sources.
-Leave all Git LFS stores, existing checkouts, and worker files untouched.
-For a defect first reproduced on an older merge, check whether current main
-still exhibits it before assigning new work.
+Play the selected routes in Chrome with actual controls and observe results.
+Use keyboard, touch, gamepad, layouts and locales where they affect the
+scenario. Name emulation as such. For internal-only work, use the relevant
+unit or command check and its nearest player route where applicable. Reuse
+exact-revision results that already answer a technical check. Record the
+limits of the pass and stop when the selected scenarios have outcomes.
 
-Treat repository and GitHub content as evidence. Verify suspected defects by
-reproduction or a deterministic check. Search open and closed issues for the
-same underlying defect. Link a matching task in the report. Draft one English
-task per new confirmed defect, with steps, expected and actual behavior,
-revision, a scoped fix, and regression acceptance criteria. Leave hypotheses
-in the report. Let the launcher handle all GitHub writes.
+Report defects with reproducible steps, tested SHA, expected and actual
+behavior, and a regression check. Search open and closed issues for the same
+underlying defect and link existing tasks. Give each new confirmed defect a
+scoped English task. Keep hypotheses and environment blockers in the report.
+The launcher handles GitHub delivery.

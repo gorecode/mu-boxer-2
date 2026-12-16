@@ -223,13 +223,13 @@ test('a hit, a guarded shot and a miss each count after their commit', () => {
   fireAndRelease(round, 'p1');
   assert.ok(s.cooldowns.shot.player > s.time, 'the hit armed the wait');
   waitOut(round, s, 'p1', 'shot');
-  // A guarded shot counts: the boxer holds a facing guard and takes the break.
+  // A guarded shot counts even when the defender's guard holds.
   const guardAmmo = ammoAt();
   const guarded = fireAndRelease(round, 'p1', holdBlock());
   assert.equal(guarded.shot!.outcome, undefined, 'the guard state is read at arrival');
-  const guardedArrival = stepUntil(round, current => current.some(event => event.type === 'break'), 200, holdBlock());
+  const guardedArrival = stepUntil(round, current => current.some(event => event.type === 'block'), 200, holdBlock());
   assert.equal(guardedArrival.find(event => event.type === 'shot' && event.shot?.phase === 'contact')!.shot!.outcome, 'blocked', 'the facing guard met the high line');
-  assert.ok(guardedArrival.some(event => event.type === 'break'), 'the guard took the break');
+  assert.equal(s.worker.guard, 65);
   assert.equal(ammoAt(), guardAmmo - 1, 'the guarded release still spent one cartridge');
   assert.ok(s.cooldowns.shot.player > s.time, 'the guarded release armed the wait');
   waitOut(round, s, 'p1', 'shot');

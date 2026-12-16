@@ -474,6 +474,8 @@ export const hud = {
     lightRight: 'RIGHT LIGHT',
     officerSweep: 'PROPPED SWEEP',
     officerLeadKick: 'LEAD KICK',
+    animatorLightLeft: 'LEFT CLAW SWIPE',
+    animatorLightRight: 'RIGHT CLAW SWIPE',
     animatorCrouchKick: 'TWO-FOOT KICK',
   },
   hints: {

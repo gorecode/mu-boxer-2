@@ -140,7 +140,7 @@ test('the sliding lunge is one approved composite clip with one mid contact and 
   assert.ok(guide, 'the Officer guide teaches the lunge');
   assert.equal(versusCommand(guide!, null, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + K');
   assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 9');
-  assert.equal(RULES_IDENTITY_VERSION, 72);
+  assert.equal(RULES_IDENTITY_VERSION, 74);
 });
 
 test('the forward-forward heavy chord starts the lunge on both seats and facings', () => {

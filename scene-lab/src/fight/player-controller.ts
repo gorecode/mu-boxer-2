@@ -104,14 +104,16 @@ export class PlayerCommandSource {
     }
     const a = this.me(s).action;
     const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
-    // The one light-hand alternation serves both profiles (#651): a standalone
-    // press takes the next hand, and a planned light takes the opposite one.
-    // The Officer's hands resolve to the approved left/right pair; the Boxer
-    // keeps jab/cross.
+    // One light-hand alternation serves all three profiles (#651, #843): a
+    // standalone press takes the next hand, and a planned light the opposite.
+    // Each fighter resolves that slot to its own approved pair and recipes.
     const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
+    const animatorLights = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
+    const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? lightKindOf(plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand, officerLights)
+      ? animatorLights ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight') : lightKindOf(nextHand, officerLights)
+      : animatorLights && (requested === 'jab' || requested === 'cross') ? (requested === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : requested;
     // The Officer's second plain Heavy continues the landed single with the
@@ -197,6 +199,9 @@ export class PlayerCommandSource {
         const standing = this.declares(s, 'officerLeadKick') ? 'officerLeadKick' : 'leadKick';
         return officerKickCommand(held, p.facing, grounded, standing);
       }
+      // The Animator's declared Light routes (#843): the plain Light press goes
+      // through the shared hand alternation, which maps it to the granted claw.
+      if (button === 'light' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) return 'light';
       // The Animator's declared Lead Kick routes (#842): the grounded Down press
       // starts the approved crouching two-foot kick — the same crouch + Lead
       // Kick convention the Boxer's and the Officer's crouch kicks answer — and
@@ -455,7 +460,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorCrouchKick'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);

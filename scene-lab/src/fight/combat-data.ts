@@ -4,14 +4,14 @@ import { animatorCount, animatorWalkCount, officerBatonCount, officerBatonReturn
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorCrouchKick'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'] as const;
 export type Attack = typeof ATTACK_IDS[number];
 /** Moves whose drawings live in the Worker's base pose set; the Officer's moves own their separately registered clips. */
 export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
 /** The Officer's melee and firearm clips, drawn from his own measured art rather than the Worker pose set. */
 export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
-/** The Animator's clips, drawn from his own measured base set rather than the Worker pose set. */
-export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorCrouchKick'];
+/** The Animator's approved clips, drawn from his own registered base set rather than the Worker pose set. */
+export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'];
 /** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. */
 export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown', 'folder'];
 
@@ -92,8 +92,10 @@ export interface ProjectileTuning {
  */
 export interface ShotTuning {
   release: number; range: number; speed: number; magazine: number;
-  /** Max-health share of a clean hit; a guarded shot deals none and breaks the guard. */
+  /** Max-health share of a clean hit. */
   hitShare: number;
+  /** Guard meter points spent by either aim on a successful block. */
+  guardCost: number;
   muzzle: { ahead: number; height: number };
   /**
    * The downward aim profile (#522): the same clip timing and release boundary as B,
@@ -386,9 +388,7 @@ export function validateCombatData(value: unknown): CombatData {
         }
       }
     }
-    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id)
-      : ANIMATOR_ATTACK_IDS.includes(id) ? animatorCount - 1
-      : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
+    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : ANIMATOR_ATTACK_IDS.includes(id) ? animatorCount - 1 : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
     // Optional cumulative forward step: one arena-pixel offset per cel, never
     // decreasing. The left light uses it to account for its approved advance
@@ -441,13 +441,14 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  const shotRaw = object(v.shot, ['release', 'range', 'speed', 'hitShare', 'magazine', 'muzzle', 'down'], 'shot');
+  const shotRaw = object(v.shot, ['release', 'range', 'speed', 'hitShare', 'guardCost', 'magazine', 'muzzle', 'down'], 'shot');
   const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
   const shot = {
     release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
     range: num(shotRaw.range, 'shot.range', 1, 2000),
     speed: num(shotRaw.speed, 'shot.speed', 1, 5000),
     hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
+    guardCost: integer(shotRaw.guardCost, 'shot.guardCost', 0, 100),
     magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
     muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },
     down: (() => {

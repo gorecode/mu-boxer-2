@@ -160,8 +160,8 @@ async function winOfficerFight(page: Page): Promise<void> {
 
 /**
  * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
- * held guard and burns the six-cartridge magazine through blocked chips. Each
- * covered shot breaks the guard outright for zero HP (#642). The spent close
+ * held guard and burns the six-cartridge magazine through blocked shots. Each
+ * covered shot spends guard without costing HP. The spent close
  * Officer then answers with his standing kit (#695) and the pad win applies.
  */
 /**
@@ -286,7 +286,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
   await installPad(page);
 
   // The stand's `#scene=` link does not steer the game: every load opens the menu.
-  await openGame(page, { hash: '#scene=worker&t=0', difficulty: 'warmup' });
+  await openGame(page, { hash: '#scene=worker&t=0', difficulty: 'warmup', renderScale: 0.25 });
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#new-game')).toHaveText('Начать игру');
@@ -320,8 +320,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  // The ordinary game URL keeps the full backing store for the visual checks.
-  expect(await raster(page)).toMatchObject({ width: 1600, height: 900, scale: '1' });
+  expect(await raster(page)).toMatchObject({ width: 400, height: 225, scale: '0.25' });
   await expect(arena(page)).toHaveAttribute('data-arena', 'courtyard');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
   await expect(page.locator('.worker-hud strong')).toHaveText('РАБОЧИЙ');
@@ -376,6 +375,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#result-copy')).toHaveText('Участковый больше не возражал.');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-stage', 'animator');
@@ -452,11 +452,17 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
 test('the game host keeps the full arena raster unless a test opts into the reduced backing store', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'device-independent host raster contract');
   test.setTimeout(60_000);
+  await reachFight(page, { skipScenes: true });
+  const normal = await raster(page);
+  expect(normal).toMatchObject({ scale: '1', width: 1600, height: 900 });
+
   await reachFight(page, { skipScenes: true, renderScale: 0.25 });
   const reduced = await raster(page);
   expect(reduced.scale).toBe('0.25');
   expect(reduced.width).toBe(400);
   expect(reduced.height).toBe(225);
+  expect(reduced.cssWidth).toBe(normal.cssWidth);
+  expect(reduced.cssHeight).toBe(normal.cssHeight);
 
   // A later load is isolated: an unsupported value keeps the full backing store and says so.
   await reachFight(page, { skipScenes: true, renderScale: 0.5 });

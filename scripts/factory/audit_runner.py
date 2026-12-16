@@ -3,7 +3,7 @@
 
 Modes:
   --mode scheduled  run the published-range audit (the cron semantics)
-  --mode manual     run the manual swarm audit (the swarm_audit.py --swarm contract)
+  --mode manual     audit the current main snapshot (also available as swarm_audit.py --swarm)
   --status          preview the resolved mode without GitHub writes
   --version         print the installed pack report and exit
 
@@ -379,7 +379,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mode', choices=('scheduled', 'manual'), default='scheduled',
-                        help='scheduled: published-range audit; manual: merged swarm PRs')
+                        help='scheduled: published-range audit; manual: current main snapshot')
     parser.add_argument('--status', action='store_true', help='preview without GitHub writes')
     parser.add_argument('--initialize', metavar='AUDITED_SHA',
                         help='one-time scheduled baseline (scheduled mode only)')

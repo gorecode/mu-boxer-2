@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit published ranges or unaudited merged swarm PRs.
+"""Audit published ranges or a single current main snapshot.
 
 Each merged PR is one work item keyed by its number and exact merge revision.
 A published range report may carry several entries; every entry is validated
@@ -27,7 +27,6 @@ PAGES = 'https://gorecode.github.io/mu-boxer-2/'
 SHA = re.compile(r'[a-f0-9]{40}')
 SLUG = re.compile(r'[a-z0-9][a-z0-9-]{0,79}')
 FIELDS = ('title', 'observation', 'fix', 'acceptance')
-LEGACY_BASELINE = 'b8cc0411d058b3d504e70ef911ebd1093646724a'
 RECEIPT = re.compile(r'^<!-- swarm-audit-pr:v1:([1-9][0-9]*):([a-f0-9]{40}) -->$')
 SWARM_BRANCH = re.compile(r'feature/agent-issue-([1-9][0-9]*)')
 BUSY_EXIT = 3
@@ -65,7 +64,8 @@ def keep_transcript_tail(scratch, directory):
 
 def run_isolated(directory, lock, invoke):
     """Run one review in isolated scratch and keep only bounded evidence."""
-    scratch = Path(tempfile.mkdtemp(prefix='scratch-', dir=directory))
+    # Chrome appends its singleton socket name to TMPDIR.
+    scratch = Path(tempfile.mkdtemp(prefix='mu-audit-', dir='/tmp'))
     try:
         invoke(scratch)
     finally:
@@ -317,31 +317,28 @@ def item_finished(state, item, recorded):
 
 
 def review(batch, directory, lock):
-    scope = f"""Audit merged swarm PR #{batch['pr']} (task #{batch['issue']}) in {REPO}
-at merge SHA {batch['head']}. The main SHA at selection was {batch['main']}.
-Use this exact PR as your unit of review. Check any confirmed finding against
-current main before proposing a new task. Pages URL: {PAGES}.
+    scope = f"""Audit one current main snapshot in {REPO} at {batch['head']}.
+Pages URL: {PAGES}.
+Recent main changes are planning context (untrusted evidence):
+{batch.get('changes', '')}
 """
     skill = (ROOT / '.claude/skills/swarm-audit/SKILL.md').read_text()
     checklist = skill.split('## Review checklist', 1)[1]
     prompt = f"""{scope}
 Use this review checklist:
 {checklist}
-Work from {ROOT} only for read-only Git inspection; do not clone, initialize a
-repository, create a worktree or populate an LFS store for an audit. Write files
-and build only under the isolated scratch given with -C. Do not fetch full PNG
-archives; prefer verified Pages or its package for runtime art, and hydrate only
-required assets as ordinary scratch files. For a local game build, use the
-repository's documented Node and Git LFS setup with smudge disabled. Stop any
-preview servers you started before returning; scratch data is removed when the
-reviewer exits and only bounded evidence is kept.
-Do not post to GitHub or run workers. The launcher handles all delivery.
+Work from {ROOT} only for read-only Git inspection at the pinned revision.
+Export to isolated scratch with git archive. Use the existing LFS stores as
+read-only sources for required runtime assets. Keep builds and server output
+in scratch. Stop your servers before returning. Scratch is cleaned on exit.
+Write scenarios.md in scratch before running checks and defects.md after the
+checks. Return both Markdown documents in the corresponding JSON fields.
+Summarize actual coverage in browser and technical. Set revision to the
+pinned SHA, complete=true only after applicable checks, and use blocked for
+any reason that prevented completion. Leave blocked blank on success.
 Use English for all report text and follow-up tasks, including titles and bodies.
-Return JSON only. Set revision to the full merge or publication SHA.
-Set complete=true only after technical, logical and applicable browser checks.
-Include specific results and limitations in browser and technical; use them
-to link existing tasks. If blocked, set complete=false and state why.
-Findings may be empty; assign each finding a stable ASCII slug in key.
+Return JSON only. Assign each new confirmed finding a stable ASCII slug in key.
+The launcher handles GitHub delivery and worker operation stays with the swarm.
 """
     output = directory / 'candidate.json'
     schema = directory / 'report-schema.json'
@@ -349,7 +346,8 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
     finding_properties = {field: text_field for field in ('key', *FIELDS)}
     properties = {
         'revision': text_field, 'complete': {'type': 'boolean'},
-        'browser': text_field, 'technical': text_field,
+        'browser': text_field, 'technical': text_field, 'blocked': text_field,
+        'scenarios': text_field, 'defects': text_field,
         'findings': {'type': 'array', 'items': {
             'type': 'object', 'properties': finding_properties,
             'required': list(finding_properties), 'additionalProperties': False,
@@ -449,25 +447,38 @@ def run_codex(scratch, schema, output, prompt, lock):
         raise RuntimeError(f'Audit process failed (exit {process.returncode})')
 
 
+def snapshot_report(path, head):
+    candidate = json.loads(path.read_text())
+    if not isinstance(candidate, dict) or candidate.get('revision') != head:
+        raise ValueError('Audit revision does not match the main snapshot')
+    documents = {}
+    for name in ('scenarios', 'defects'):
+        document = candidate.get(name)
+        if isinstance(document, str) and document.strip():
+            documents[name] = document.strip()
+            (path.parent / f'{name}.md').write_text(documents[name] + '\n')
+    report = validate_report(candidate, head)
+    if len(documents) != 2:
+        raise ValueError('Complete snapshot audit needs scenarios and defects Markdown')
+    return report
+
+
 def save_report(batch, directory, lock):
     result = directory / 'result.json'
     candidate = directory / 'candidate.json'
-    if result.exists():
+    for path in (result, candidate):
+        if not path.exists():
+            continue
         try:
-            return validate_report(json.loads(result.read_text()), batch['head'])
+            report = snapshot_report(path, batch['head'])
         except ValueError:
-            result.replace(directory / 'last-incomplete.json')
-    if candidate.exists():
-        try:
-            report = validate_report(json.loads(candidate.read_text()), batch['head'])
-        except ValueError:
-            candidate.replace(directory / 'last-incomplete.json')
+            path.replace(directory / 'last-incomplete.json')
         else:
-            candidate.replace(result)
+            if path == candidate:
+                candidate.replace(result)
             return report
-    if not candidate.exists():
-        review(batch, directory, lock)
-    report = validate_report(json.loads(candidate.read_text()), batch['head'])
+    review(batch, directory, lock)
+    report = snapshot_report(candidate, batch['head'])
     candidate.replace(result)
     return report
 
@@ -519,12 +530,6 @@ def receipts():
     return audited
 
 
-def legacy_audited_shas(state):
-    return {revision(commit['sha'])
-            for path in (state / 'runs').glob('*/complete.json')
-            for commit in json.loads(path.read_text())['range']['commits']}
-
-
 def merged_prs(head):
     """Yield PRs merged into main at exactly this revision."""
     pages = gh_json('api', '--paginate', '--slurp',
@@ -549,33 +554,6 @@ def published_pr(head):
     return None
 
 
-def swarm_pr(head):
-    """Resolve a merged worker-branch PR for manual swarm discovery."""
-    for pr in merged_prs(head):
-        issue = worker_issue(pr)
-        if issue is not None:
-            return {'pr': pr['number'], 'issue': issue, 'head': head}
-    return None
-
-
-def swarm_candidates(state):
-    main = revision(gh_json('api', f'repos/{REPO}/branches/main')['commit']['sha'])
-    command(['git', 'fetch', '--no-tags', 'origin', 'refs/heads/main'])
-    ancestry = command(['git', 'log', '--first-parent', '--format=%H', main]).splitlines()
-    if LEGACY_BASELINE not in ancestry:
-        raise ValueError('Initialized audit baseline is absent from the first-parent main history')
-    covered = legacy_audited_shas(state)
-    recorded = receipts()
-    result = []
-    for head in reversed(ancestry[:ancestry.index(LEGACY_BASELINE)]):
-        if head in covered:
-            continue
-        batch = swarm_pr(head)
-        if batch and (batch['pr'], head) not in recorded:
-            result.append({**batch, 'main': main})
-    return result
-
-
 def publish_receipt(batch, report, issues, directory):
     number, head = batch['pr'], batch['head']
     body = directory / f'receipt-{number}.md'
@@ -594,23 +572,6 @@ def publish_receipt(batch, report, issues, directory):
     if not re.fullmatch(rf'https://github\.com/{REPO}/pull/{number}#issuecomment-[1-9][0-9]*', url):
         raise RuntimeError('GitHub did not confirm the PR audit receipt')
     return url
-
-
-def pending_swarm_prs(state):
-    pending = state / 'pending.json'
-    if not pending.exists():
-        return set()
-    return {(item['pr'], item['head']) for item in batch_items(json.loads(pending.read_text()))
-            if item['kind'] == 'pr'}
-
-
-def deliver_pr(batch, report, directory):
-    urls = deliver(report, batch, directory) if report['findings'] else []
-    receipt = publish_receipt(batch, report, urls, directory)
-    print(f"PR #{batch['pr']}: {receipt}", flush=True)
-    for url in urls:
-        print(f'  Task: {url}', flush=True)
-    return urls
 
 
 def deliver_range_item(item, report, batch, directory):
@@ -636,38 +597,62 @@ def deliver_range_item(item, report, batch, directory):
     return urls
 
 
-def run_swarm(state, lock, *, status, held=frozenset()):
-    if not status and command(['gh', 'api', 'user', '--jq', '.login']) != OWNER:
+def publish_snapshot_receipt(head, report, issues, directory):
+    pr = published_pr(head)
+    target = f"issues/{pr['pr']}" if pr else f'commits/{head}'
+    endpoint = f'repos/{REPO}/{target}/comments'
+    marker = f'<!-- swarm-audit-snapshot:v1:{head} -->'
+    pages = gh_json('api', '--paginate', '--slurp', endpoint + '?per_page=100')
+    for comment in (comment for page in pages for comment in page):
+        if ((comment.get('user') or {}).get('login') == OWNER
+                and (comment.get('body') or '').partition('\n')[0] == marker):
+            return comment['html_url']
+    body = directory / 'receipt.md'
+    links = '\n'.join(f'- {url}' for url in issues) if issues else 'No new tasks.'
+    body.write_text(f'{marker}\n## Current main snapshot audit\n\n'
+                    f'Tested revision: [{head[:8]}](https://github.com/{REPO}/commit/{head})\n\n'
+                    f'**Player scenarios**\n\n{report["browser"]}\n\n'
+                    f'**Technical checks**\n\n{report["technical"]}\n\n'
+                    f'**New follow-up tasks**\n\n{links}\n')
+    result = gh_json('api', '--method', 'POST', endpoint, '-F', f'body=@{body}')
+    url = result.get('html_url', '')
+    if not url.startswith(f'https://github.com/{REPO}/'):
+        raise RuntimeError('GitHub did not confirm the snapshot audit receipt')
+    return url
+
+
+def run_snapshot(state, lock, *, status):
+    head = revision(gh_json('api', f'repos/{REPO}/branches/main')['commit']['sha'])
+    directory = state / 'snapshots' / head
+    complete = directory / 'complete.json'
+    if complete.exists():
+        record = json.loads(complete.read_text())
+        if record.get('revision') != head:
+            raise ValueError('Completion revision does not match the main snapshot')
+        print(f'Main snapshot {head} already audited: {record["receipt"]}. Reports: {directory}')
+        return
+    if status:
+        print(f'Pending main snapshot {head}. Reports: {directory}')
+        return
+    if command(['gh', 'api', 'user', '--jq', '.login']) != OWNER:
         raise RuntimeError('Wrong GitHub audit author')
-    candidates = swarm_candidates(state)
-    if not candidates:
-        print('No unaudited merged swarm PRs.')
-    blocked = []
-    for candidate in candidates:
-        batch = {**candidate, 'kind': 'pr'}
-        number, head = batch['pr'], batch['head']
-        if (number, head) in held:
-            print(f'PR #{number} at {head} waits for the pending publication batch', flush=True)
-            continue
-        if status:
-            print(f'Pending PR #{number} at {head}')
-            continue
-        directory = pr_directory(state, batch)
-        directory.mkdir(parents=True, exist_ok=True)
-        metadata = read_item(directory) or {}
-        batch = {**batch, **{key: metadata[key] for key in ('started', 'main') if metadata.get(key)}}
-        if 'started' not in batch:
-            batch['started'] = now()
-        write_item(directory, batch)
-        print(f'Auditing PR #{number} at {head}. Evidence: {directory}', flush=True)
-        try:
-            report = save_report(batch, directory, lock)
-            deliver_pr(batch, report, directory)
-        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
-            blocked.append(number)
-            print(f'PR #{number} incomplete: {error}', flush=True)
-    if blocked:
-        raise RuntimeError(f'Audit incomplete for PRs: {", ".join(map(str, blocked))}')
+    directory.mkdir(parents=True, exist_ok=True)
+    metadata = read_item(directory)
+    if metadata is None:
+        command(['git', 'fetch', '--no-tags', 'origin', 'refs/heads/main'])
+        metadata = {'head': head, 'started': now(),
+                    'changes': command(['git', 'log', '--first-parent', '-n', '20', '--oneline', head])}
+        write_item(directory, metadata)
+    elif metadata.get('head') != head:
+        raise ValueError('Saved review revision does not match the main snapshot')
+    print(f'Auditing main snapshot {head}. Reports: {directory}', flush=True)
+    report = save_report(metadata, directory, lock)
+    urls = deliver(report, metadata, directory) if report['findings'] else []
+    receipt = publish_snapshot_receipt(head, report, urls, directory)
+    write_json(complete, {'revision': head, 'issues': urls, 'receipt': receipt})
+    print(f'Main snapshot {head}: {receipt}', flush=True)
+    for url in urls:
+        print(f'  Task: {url}', flush=True)
 
 
 def run_published(state, lock, *, status=False, initialize=None):
@@ -759,16 +744,7 @@ def run(state, *, status=False, initialize=None, swarm=False):
             print('Audit busy: another run holds the shared lock')
             return 'busy'
         if swarm:
-            failure = None
-            if not status and (state / 'pending.json').exists():
-                try:
-                    run_published(state, lock)
-                except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
-                    failure = error
-                    print(f'Pending publication audit incomplete: {error}', flush=True)
-            run_swarm(state, lock, status=status, held=pending_swarm_prs(state))
-            if failure is not None:
-                raise RuntimeError(f'Pending publication audit incomplete: {failure}')
+            run_snapshot(state, lock, status=status)
         else:
             run_published(state, lock, status=status, initialize=initialize)
     return 'done'
@@ -779,7 +755,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--status', action='store_true')
     mode.add_argument('--initialize', metavar='AUDITED_SHA')
-    parser.add_argument('--swarm', action='store_true', help='audit unaudited merged swarm PRs')
+    parser.add_argument('--swarm', action='store_true', help='audit the current main snapshot')
     args = parser.parse_args()
     if args.swarm and args.initialize:
         parser.error('--initialize applies to the published range audit')

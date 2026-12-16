@@ -26,7 +26,7 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   const manifest = validateSpriteManifest(runtimeManifest);
   for (const kind of ATTACK_IDS) {
     const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
-    const category = officer ? 'officer' : animator ? 'animator' : worker ? 'worker' : 'boxer';
+    const category = animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
     const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer' : category;
     assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? spriteSets.animator.count - 1 : setPoseLimit(worker), kind);
     assert.equal(poseLimit(kind), spriteSets[clipCategory].count - 1, kind);
@@ -78,6 +78,10 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 985, scale: 0.422 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 978, scale: 0.422 },
+    { width: 633, height: 701, anchorX: 366, anchorY: 701, scale: 0.87 },
+    { width: 741, height: 701, anchorX: 390, anchorY: 701, scale: 0.87 },
+    { width: 864, height: 887, anchorX: 480, anchorY: 877, scale: 0.689 },
+    { width: 910, height: 887, anchorX: 466, anchorY: 876, scale: 0.689 },
     { width: 721, height: 724, anchorX: 560, anchorY: 685, scale: 0.77 },
     { width: 651, height: 724, anchorX: 399, anchorY: 676, scale: 0.77 },
     { width: 988, height: 724, anchorX: 894, anchorY: 667, scale: 0.62 },
@@ -142,15 +146,15 @@ test('fighter selections resolve to a registered drawing for every move cel and 
   const fight = createFight('street', true, moves);
   fight.phase = 'fighting';
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind);
-    const fighter = worker ? fight.worker : fight.player;
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
+    const fighter = worker || animator ? fight.worker : fight.player;
     let time = 0;
     for (const cel of moves[kind].cels) {
       fighter.action = { kind, time: time + cel.duration / 2, connected: false };
-      // The Officer resolves his approved clips through the idle-fallback drawing
-      // (#543); the Boxer and Worker keep the shared pose selection.
-      const { category, index } = officer
-        ? idleFallbackSprite('officer', fighter, time, undefined, moves)
+      // Registered fighters resolve approved clips through idle-fallback drawing;
+      // the Boxer and Worker keep the shared pose selection.
+      const { category, index } = officer || animator
+        ? idleFallbackSprite(animator ? 'animator' : 'officer', fighter, time, undefined, moves)
         : spriteSelection(fighter, worker, false, moves);
       assert.ok(index >= 0 && index < spriteSets[category].count, `${kind}: ${category}[${index}]`);
       assert.ok(manifest[category][index], `${kind}: ${category}[${index}] has no drawing`);

@@ -130,11 +130,9 @@ test('the same registered artwork mirrors on the first seat with the shared cont
   await page.clock.runFor(120);
   expect(await poseBecomes(page, 'player', '0'), 'the release returns to the idle loop').toBe(true);
 
-  // No command button starts anything: the WIP answers no attack, so the CPU
-  // Boxer seat stays untouched by every press of the unsupported kit.
+  // Buttons outside the declared kit stay refused; the approved Light pair has
+  // its own live-input coverage in animator-claws.spec.ts.
   const hp = await hpNow(page);
-  await page.keyboard.press('KeyJ');
-  await page.clock.runFor(600);
   await page.keyboard.press('KeyK');
   await page.clock.runFor(600);
   await page.keyboard.press('KeyN');

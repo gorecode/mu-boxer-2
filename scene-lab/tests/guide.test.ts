@@ -63,8 +63,8 @@ function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
 
 test('the guide covers exactly the player command families, the Officer shots, and no other officer, worker or Animator attacks', () => {
   // The shared guide owns the Boxer's player commands and the two Officer shots;
-  // the Officer's baton pair and lights and the Animator's crouch kick are
-  // curated in the versus worker guide.
+  // the Officer's baton pair, the lights and the Animator's own clips are
+  // curated in the versus worker guide and the WIP viewer.
   const playerMoves = (Object.keys(moves) as Attack[]).filter(move =>
     !workerAttacks.includes(move) && !OFFICER_ATTACK_IDS.includes(move) && !ANIMATOR_ATTACK_IDS.includes(move)).sort();
   const covered = guideEntries.filter(entry => entry.move).map(entry => entry.move!).sort();
@@ -76,7 +76,7 @@ test('the guide covers exactly the player command families, the Officer shots, a
     assert.equal(guideEntryByMove(move), undefined, `officer move ${move} stays in the fighter-specific guide`);
   }
   for (const move of ANIMATOR_ATTACK_IDS) {
-    assert.equal(guideEntryByMove(move), undefined, `Animator move ${move} stays in the fighter-specific guide`);
+    assert.equal(guideEntryByMove(move), undefined, `Animator move ${move} stays in the WIP viewer, not the Boxer guide`);
   }
   assert.equal(guideEntryById('series')?.move, undefined);
   assert.equal(guideEntryById('block')?.move, undefined);

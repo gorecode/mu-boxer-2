@@ -1,12 +1,12 @@
 [
  {
   "key": "animator",
-  "index": 15,
+  "index": 19,
   "id": "animator-lean",
   "source": "handoff/animator/crouch-kick-b-v2/frames/kick-b-lean.png",
   "source_revision": "63da09036d42861544196ddaeac58fed46765425",
   "source_sha256": "bffa545e94ea159cd5404d7854c88c1329f3178aea7cb2dd6a73e6fc841c961a",
-  "runtime": "scene-lab/public/art/fight/animator-15.webp",
+  "runtime": "scene-lab/public/art/fight/animator-19.webp",
   "runtime_sha256": "a109f55961df12d460bc8a292cd890b8a97ccd8a6c27edbec7bba92f5443752f",
   "registration": {
    "width": 721,
@@ -27,12 +27,12 @@
  },
  {
   "key": "animator",
-  "index": 16,
+  "index": 20,
   "id": "animator-load",
   "source": "handoff/animator/crouch-kick-b-v2/frames/kick-b-load.png",
   "source_revision": "63da09036d42861544196ddaeac58fed46765425",
   "source_sha256": "89834e25b2cd177d17913dba3a8f1badff7ed052f2696ed89fff8bda7466c17b",
-  "runtime": "scene-lab/public/art/fight/animator-16.webp",
+  "runtime": "scene-lab/public/art/fight/animator-20.webp",
   "runtime_sha256": "45518c6cf0ce969bee8a084f2a89178bc7902031649ef093f42cae4dc81096a8",
   "registration": {
    "width": 651,
@@ -53,12 +53,12 @@
  },
  {
   "key": "animator",
-  "index": 17,
+  "index": 21,
   "id": "animator-press",
   "source": "handoff/animator/crouch-kick-b-v2/frames/kick-b-press.png",
   "source_revision": "63da09036d42861544196ddaeac58fed46765425",
   "source_sha256": "10170d405fd73ca099f93116af3d19f03f304d4a4b897fe604d909ddc04779fe",
-  "runtime": "scene-lab/public/art/fight/animator-17.webp",
+  "runtime": "scene-lab/public/art/fight/animator-21.webp",
   "runtime_sha256": "70e7b44b00ebbe76be0996c25a174d33ea4590646f725c2f6a938b3244285134",
   "registration": {
    "width": 988,
@@ -79,12 +79,12 @@
  },
  {
   "key": "animator",
-  "index": 18,
+  "index": 22,
   "id": "animator-extend",
   "source": "handoff/animator/crouch-kick-b-v2/frames/kick-b-extend.png",
   "source_revision": "63da09036d42861544196ddaeac58fed46765425",
   "source_sha256": "e32b7b02367de88d76cb15d4b742b5a87af5debd472e9f13be99d22c5b967118",
-  "runtime": "scene-lab/public/art/fight/animator-18.webp",
+  "runtime": "scene-lab/public/art/fight/animator-22.webp",
   "runtime_sha256": "bfb586f020864ddd927ae2fd699ca5d4c0b13d4090588fe9f7b1bbe0d33d3d80",
   "registration": {
    "width": 1184,

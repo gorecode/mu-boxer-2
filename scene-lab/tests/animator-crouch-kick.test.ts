@@ -95,12 +95,12 @@ function drawn(b: Branch): number {
 
 test('the crouching kick is one approved four-cel clip with one low two-boot contact and the production grant', () => {
   assert.ok(ATTACK_IDS.includes('animatorCrouchKick'));
-  assert.deepEqual(ANIMATOR_ATTACK_IDS, ['animatorCrouchKick'], 'the Animator move stays outside the Boxer art families');
+  assert.ok(ANIMATOR_ATTACK_IDS.includes('animatorCrouchKick'), 'the Animator kick stays outside the Boxer art families');
   const m = moves.animatorCrouchKick;
   assert.deepEqual(m.cels.map(cel => [cel.phase, cel.duration, cel.pose]), [
-    ['windup', 0.12, 15], ['windup', 0.12, 16], ['windup', 0.10, 17],
-    ['active', 0.18, 18],
-    ['recovery', 0.09, 17], ['recovery', 0.10, 16], ['recovery', 0.13, 15],
+    ['windup', 0.12, 19], ['windup', 0.12, 20], ['windup', 0.10, 21],
+    ['active', 0.18, 22],
+    ['recovery', 0.09, 21], ['recovery', 0.10, 20], ['recovery', 0.13, 19],
   ], 'lean, load and press build the push, the extend holds the contact, the staged art returns into the crouch');
   assert.ok(Math.abs(m.windup - .34) < 1e-9);
   assert.ok(Math.abs(m.active - .18) < 1e-9);
@@ -121,25 +121,26 @@ test('the crouching kick is one approved four-cel clip with one low two-boot con
   // 106.6..282.7 boot band, and the zone starts at the boots' base so the
   // torso and the planted mitts never strike.
   const measured = combatData.geometry.animatorCrouchKick;
-  assert.deepEqual(Object.keys(measured).sort(), ['15', '16', '17', '18']);
+  assert.deepEqual(Object.keys(measured).sort(), ['19', '20', '21', '22']);
   const hit = active[0]!.hit[0]!;
   assert.equal(hit.right, 615.7, 'the active zone ends on the measured boot tip');
   assert.ok(hit.bottom <= 106.6 && hit.top >= 282.7, 'the measured boots sit inside the zone');
   assert.equal(hit.left, 450, 'the zone starts at the drawn boots, past the planted mitts');
   // The hurt envelopes are the measured per-pose tables, not a second copy.
   for (const cel of m.cels) assert.deepEqual(cel.hurt, measured[cel.pose], `cel pose ${cel.pose} carries its own measured envelope`);
-  // The production grant list keeps the ground movement, the guard and the one kick.
+  // The production grant list keeps the ground movement, the guard, the claw
+  // swipes (#843) and the one kick.
   assert.deepEqual(FIGHTERS.descriptor('animator').grants,
-    ['walk', 'crouch', 'block', 'animatorCrouchKick']);
-  assert.deepEqual(fighterAttackGrants('animator'), ['animatorCrouchKick']);
-  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['leadKick'], 'the Lead Kick button is declared');
-  assert.deepEqual(manifest.animator.slice(15), [
+    ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick']);
+  assert.deepEqual(fighterAttackGrants('animator'), ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick']);
+  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick'], 'the Lead Kick button is declared beside the claw Light button');
+  assert.deepEqual(manifest.animator.slice(19), [
     { width: 721, height: 724, anchorX: 560, anchorY: 685, scale: 0.77 },
     { width: 651, height: 724, anchorX: 399, anchorY: 676, scale: 0.77 },
     { width: 988, height: 724, anchorX: 894, anchorY: 667, scale: 0.62 },
     { width: 1184, height: 724, anchorX: 1030, anchorY: 667, scale: 0.62 },
   ], 'the four approved cels register at their handoff anchors and scales');
-  for (const pose of [15, 16, 17, 18]) {
+  for (const pose of [19, 20, 21, 22]) {
     assert.deepEqual(registeredPose(ANIMATOR_POSE_REGISTRATION, pose), {
       pose, set: 'animator', frame: pose, contact: { table: 'animatorCrouchKick', entry: pose },
     }, `pose ${pose} is registered on the shared root`);
@@ -153,7 +154,7 @@ test('the runtime assets are certified: four pinned sources, lossless WebP, SHA-
     registration: { width: number; height: number; anchorX: number; anchorY: number; scale: number }; bbox: number[];
   };
   const records = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/animator-crouch-kick-integration/runtime-assets.json', import.meta.url), 'utf8')) as KickRecord[];
-  assert.deepEqual(records.map(record => record.index), [15, 16, 17, 18]);
+  assert.deepEqual(records.map(record => record.index), [19, 20, 21, 22]);
   assert.deepEqual(records.map(record => record.id),
     ['animator-lean', 'animator-load', 'animator-press', 'animator-extend']);
   const sums = new Map(readFileSync(new URL('../../handoff/animator/crouch-kick-b-v2/SHA256SUMS', import.meta.url), 'utf8')
@@ -206,7 +207,7 @@ test('Down + Lead Kick starts the crouch kick from the held crouch in both seats
       if (drawn(b) !== seen.at(-1)) seen.push(drawn(b));
     }
     assert.equal(b.me.action, null, `${seat}: the kick completes`);
-    assert.deepEqual(seen, [15, 16, 17, 18, 17, 16, 15], `${seat}: the staged order plays forward and back`);
+    assert.deepEqual(seen, [19, 20, 21, 22, 21, 20, 19], `${seat}: the staged order plays forward and back`);
     assert.equal(b.me.crouch, true, `${seat}: the held crouch resumes after recovery`);
     assert.equal(drawn(b), 2, `${seat}: the registered crouch draws again`);
     assert.equal(b.me.x, start, `${seat}: the root stays planted`);
@@ -336,14 +337,14 @@ test('the contact frame, the hit zone and the displayed drawing agree', () => {
   }
   assert.ok(contactTime > 0, 'the contact happens inside the active cel');
   assert.equal(strikeAt('animatorCrouchKick', contactTime, moves), 0, 'the strike is live at the contact');
-  assert.equal(drawn(b), 18, 'the displayed drawing is the extend cel');
+  assert.equal(drawn(b), 22, 'the displayed drawing is the extend cel');
   const sprite = actorSprite(b.me, false, 'animator', b.s.time);
   assert.equal(sprite.category, 'animator', 'the contact drawing comes from the registered base set');
-  assert.equal(sprite.index, 18, 'the active cel is the extend drawing');
+  assert.equal(sprite.index, 22, 'the active cel is the extend drawing');
   const geometry = fighterGeometry(b.me, true, moves, 'animator');
   assert.equal(geometry.hit.length, 1, 'the active contact carries the measured zone');
   assert.equal(geometry.hit[0]!.right, b.me.x + 615.7, 'the live zone ends on the drawn boot tip');
-  assert.deepEqual(geometry.hurt, combatData.geometry.animatorCrouchKick['18']!.map(box => ({
+  assert.deepEqual(geometry.hurt, combatData.geometry.animatorCrouchKick['22']!.map(box => ({
     left: b.me.x + box.left, right: b.me.x + box.right, bottom: box.bottom, top: box.top,
   })), 'the live hurt envelope is the extend cel\'s measured silhouette');
   b.round.dispose();
@@ -360,7 +361,7 @@ test('hitstop holds the contact drawing, and released versus held Down choose th
   const before = b.me.action!.time;
   for (let i = 0; i < 3; i++) step(b, crouch());
   assert.equal(b.me.action!.time, before, 'the hitstop holds the action clock on the extend pose');
-  assert.equal(drawn(b), 18, 'the hitstop keeps the contact drawing');
+  assert.equal(drawn(b), 22, 'the hitstop keeps the contact drawing');
   b.round.dispose();
 
   // Held Down: the kick finishes into the crouch.
@@ -494,8 +495,8 @@ test('the stand guide, the shared touch panel and the DEV viewer expose the crou
   assert.equal(card?.scene.move, 'animatorCrouchKick');
   assert.ok(card!.label.length > 0 && card!.use.length > 0 && card!.limit.length > 0);
   // The catalog resolves the staged cels at their real times.
-  for (const [time, pose] of [[0, 15], [0.119, 15], [0.12, 16], [0.239, 16], [0.24, 17], [0.339, 17],
-    [0.34, 18], [0.519, 18], [0.52, 17], [0.609, 17], [0.61, 16], [0.709, 16], [0.71, 15], [0.839, 15]] as const) {
+  for (const [time, pose] of [[0, 19], [0.119, 19], [0.12, 20], [0.239, 20], [0.24, 21], [0.339, 21],
+    [0.34, 22], [0.519, 22], [0.52, 21], [0.609, 21], [0.61, 20], [0.709, 20], [0.71, 19], [0.839, 19]] as const) {
     assert.equal(celAt('animatorCrouchKick', time, moves).cel.pose, pose, `t=${time}s draws pose ${pose}`);
   }
   assert.equal(strikeAt('animatorCrouchKick', 0.33, moves), -1, 'the push windup has no contact');
@@ -509,5 +510,5 @@ test('the stand guide, the shared touch panel and the DEV viewer expose the crou
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 72, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 74, 'the current rules identity version is pinned');
 });

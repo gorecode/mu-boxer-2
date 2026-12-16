@@ -1,0 +1,206 @@
+[
+ {
+  "key": "animator",
+  "index": 15,
+  "id": "animator-claw-a-windup",
+  "source": "handoff/animator/claw-swipes-a-v5/frames/claw-a-windup.png",
+  "source_revision": "aa9c7916c922b1e982af2b4c76bcc20087772ede",
+  "source_sha256": "d2cc3afb5711a982f88ef201cbb3aa33306f48b7fa143b8cbd06794332524441",
+  "runtime": "scene-lab/public/art/fight/animator-15.webp",
+  "runtime_sha256": "fc203ebe0b35989706aa27376a82882264aa694eb083b7926a6642a8d2150751",
+  "registration": {
+   "width": 633,
+   "height": 701,
+   "anchorX": 366,
+   "anchorY": 701,
+   "scale": 0.87
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   100,
+   15,
+   621,
+   701
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -221.0,
+    "bottom": 0,
+    "right": 231.4,
+    "top": 130
+   },
+   {
+    "left": -182.7,
+    "bottom": 130,
+    "right": 162.7,
+    "top": 300
+   },
+   {
+    "left": -183.6,
+    "bottom": 300,
+    "right": 110.5,
+    "top": 450
+   },
+   {
+    "left": -108.8,
+    "bottom": 450,
+    "right": 57.4,
+    "top": 596.8
+   }
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 16,
+  "id": "animator-claw-a-left",
+  "source": "handoff/animator/claw-swipes-a-v5/frames/claw-a-left.png",
+  "source_revision": "aa9c7916c922b1e982af2b4c76bcc20087772ede",
+  "source_sha256": "2342fbaa63fe17de6b122ae05522e29960f13653619bf63387225d8f363d0a85",
+  "runtime": "scene-lab/public/art/fight/animator-16.webp",
+  "runtime_sha256": "4a8726b766122ac66432ba2bcfe4ce205bad30d06e69fddf92a7d9177b15f941",
+  "registration": {
+   "width": 741,
+   "height": 701,
+   "anchorX": 390,
+   "anchorY": 701,
+   "scale": 0.87
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   40,
+   15,
+   680,
+   701
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -251.4,
+    "bottom": 0,
+    "right": 224.5,
+    "top": 130
+   },
+   {
+    "left": -174.0,
+    "bottom": 130,
+    "right": 146.2,
+    "top": 300
+   },
+   {
+    "left": -171.4,
+    "bottom": 300,
+    "right": 304.5,
+    "top": 450
+   },
+   {
+    "left": -137.5,
+    "bottom": 450,
+    "right": 300.1,
+    "top": 596.8
+   }
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 17,
+  "id": "animator-claw-a-turn",
+  "source": "handoff/animator/claw-swipes-a-v5/frames/claw-a-turn.png",
+  "source_revision": "aa9c7916c922b1e982af2b4c76bcc20087772ede",
+  "source_sha256": "cbc2ed65e1cd1b774b6ba746b2da17c9f6e1bc4d2ddbfb1e5803cdfd41246598",
+  "runtime": "scene-lab/public/art/fight/animator-17.webp",
+  "runtime_sha256": "0aac6f930bee20479a152053d9ec094949ffb82bc84eef31de4f014fac902d0d",
+  "registration": {
+   "width": 864,
+   "height": 887,
+   "anchorX": 480,
+   "anchorY": 877,
+   "scale": 0.689
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   172,
+   8,
+   806,
+   877
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -223.9,
+    "bottom": 0,
+    "right": 212.2,
+    "top": 130
+   },
+   {
+    "left": -221.9,
+    "bottom": 130,
+    "right": 146.1,
+    "top": 300
+   },
+   {
+    "left": -219.8,
+    "bottom": 300,
+    "right": 148.8,
+    "top": 450
+   },
+   {
+    "left": -155.0,
+    "bottom": 450,
+    "right": 62.0,
+    "top": 598.7
+   }
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 18,
+  "id": "animator-claw-a-right",
+  "source": "handoff/animator/claw-swipes-a-v5/frames/claw-a-right.png",
+  "source_revision": "aa9c7916c922b1e982af2b4c76bcc20087772ede",
+  "source_sha256": "98241aabc4148bb12b9e02034ffd337f39df3dddcd626ef4c010ed697c4f4841",
+  "runtime": "scene-lab/public/art/fight/animator-18.webp",
+  "runtime_sha256": "fcb5c72ec266fdacb0d42e5527a3df88c2d580dac6e1e586ba4ad727d33222b5",
+  "registration": {
+   "width": 910,
+   "height": 887,
+   "anchorX": 466,
+   "anchorY": 876,
+   "scale": 0.689
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   58,
+   9,
+   759,
+   876
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -201.2,
+    "bottom": 0,
+    "right": 201.2,
+    "top": 130
+   },
+   {
+    "left": -173.6,
+    "bottom": 130,
+    "right": 133.0,
+    "top": 300
+   },
+   {
+    "left": -170.9,
+    "bottom": 300,
+    "right": 281.1,
+    "top": 450
+   },
+   {
+    "left": -143.3,
+    "bottom": 450,
+    "right": 269.4,
+    "top": 597.4
+   }
+  ]
+ }
+]

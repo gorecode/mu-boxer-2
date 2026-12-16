@@ -32,7 +32,7 @@ manifest_path = runtime_dir / 'manifest.json'
 combat_path = project / 'scene-lab/src/fight/combat-data.json'
 
 SOURCE_REVISION = '63da09036d42861544196ddaeac58fed46765425'
-BASE = 15
+BASE = 19
 # The approved action order of the four cels: pose index, file.
 FRAMES = [
     ('kick-b-lean', 'kick-b-lean.png', BASE),
@@ -233,7 +233,7 @@ if move_pattern.search(text):
 else:
     # The kick joins at the end of the moves map: the current last entry gains
     # its comma, the new entry closes the map without one.
-    anchor = re.search(r'^    "officerLeadKick": \{.*?\n    \}(?=\n  \}\n\}\n?$)', text, re.MULTILINE | re.DOTALL)
+    anchor = re.search(r'^    "[a-zA-Z]+": \{.*?\n    \}(?=\n  \}\n\}\n?$)', text, re.MULTILINE | re.DOTALL)
     assert anchor, 'the last catalog move entry is missing'
     text = text[:anchor.end()] + ',\n' + body + text[anchor.end():]
 combat_path.write_text(text)
