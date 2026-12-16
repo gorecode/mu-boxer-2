@@ -235,8 +235,9 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * band at the fall-slide targets near either arena boundary. The guards and
  * the dedicated crouched hit (#833) follow the walk cels and bind their own
  * measured envelopes: the standing guard, the crouching guard and the low hurt
- * cel each collide with the silhouette of their own drawing. The WIP grants no
- * attack, so the registration carries no clip.
+ * cel each collide with the silhouette of their own drawing. The four standing
+ * claw cels follow them; both Light clips explicitly reuse the base registration
+ * so their strut and idle recovery drawings keep the same registered envelopes.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -252,8 +253,11 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     { pose: 12, set: 'animator', frame: 12, contact: { table: 'animatorStates', entry: 12 } },
     { pose: 13, set: 'animator', frame: 13, contact: { table: 'animatorStates', entry: 13 } },
     { pose: 14, set: 'animator', frame: 14, contact: { table: 'animatorStates', entry: 14 } },
+    ...Array.from({ length: 4 }, (_, index): PoseBinding => ({
+      pose: 15 + index, set: 'animator', frame: 15 + index, contact: { table: 'animatorStates', entry: 15 + index },
+    })),
   ],
-  clips: {},
+  clips: { animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP } },
 };
 
 /**

@@ -104,14 +104,16 @@ export class PlayerCommandSource {
     }
     const a = this.me(s).action;
     const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
-    // The one light-hand alternation serves both profiles (#651): a standalone
-    // press takes the next hand, and a planned light takes the opposite one.
-    // The Officer's hands resolve to the approved left/right pair; the Boxer
-    // keeps jab/cross.
+    // One light-hand alternation serves all three profiles (#651, #843): a
+    // standalone press takes the next hand, and a planned light the opposite.
+    // Each fighter resolves that slot to its own approved pair and recipes.
     const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
+    const animatorLights = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
+    const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? lightKindOf(plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand, officerLights)
+      ? animatorLights ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight') : lightKindOf(nextHand, officerLights)
+      : animatorLights && (requested === 'jab' || requested === 'cross') ? (requested === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : requested;
     // The Officer's second plain Heavy continues the landed single with the
@@ -197,6 +199,7 @@ export class PlayerCommandSource {
         const standing = this.declares(s, 'officerLeadKick') ? 'officerLeadKick' : 'leadKick';
         return officerKickCommand(held, p.facing, grounded, standing);
       }
+      if (button === 'light' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) return 'light';
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);

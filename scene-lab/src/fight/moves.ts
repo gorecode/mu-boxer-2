@@ -1,7 +1,7 @@
-import { combatData, freeze, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
+import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
-import { OFFICER_POSE_REGISTRATION, officerPoseContact } from './pose-registration.ts';
+import { animatorCount, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -31,6 +31,7 @@ export function poseLimit(kind: Attack): number {
   // folder, the kicks, the sweep and the crouch punch. A pose beyond that set
   // can never draw, so it is refused by the editor/profile validators.
   if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);
+  if (ANIMATOR_ATTACK_IDS.includes(kind)) return animatorCount - 1;
   return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {
@@ -129,6 +130,7 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   // light, kick, sweep and punch sets. A pose outside its registered frame set
   // is a PoseRegistrationError, never another drawing's envelope.
   if (OFFICER_ATTACK_IDS.includes(kind as Attack)) return officerPoseContact(OFFICER_POSE_REGISTRATION, kind, pose);
+  if (ANIMATOR_ATTACK_IDS.includes(kind as Attack)) return poseContactBoxes(registeredClipPose(ANIMATOR_POSE_REGISTRATION, kind, pose).contact);
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }
