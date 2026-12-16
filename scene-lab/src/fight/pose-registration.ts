@@ -232,9 +232,11 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * envelope starts at the handoff's 31 px boot clearance so the airborne
  * silhouette hugs the drawn cel while the model rides its real elevation, and
  * its trailing outline is clamped so the wide body stays inside the composition
- * band at the fall-slide targets near either arena boundary. The WIP grants no
- * attack, so the registration carries no clip; guard and dedicated hurt art
- * belong to a later milestone.
+ * band at the fall-slide targets near either arena boundary. The guards and
+ * the dedicated crouched hit (#833) follow the walk cels and bind their own
+ * measured envelopes: the standing guard, the crouching guard and the low hurt
+ * cel each collide with the silhouette of their own drawing. The WIP grants no
+ * attack, so the registration carries no clip.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -247,6 +249,9 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     ...Array.from({ length: 7 }, (_, index): PoseBinding => ({
       pose: 5 + index, set: 'animator', frame: 5 + index, contact: { table: 'animatorWalk', entry: index },
     })),
+    { pose: 12, set: 'animator', frame: 12, contact: { table: 'animatorStates', entry: 12 } },
+    { pose: 13, set: 'animator', frame: 13, contact: { table: 'animatorStates', entry: 13 } },
+    { pose: 14, set: 'animator', frame: 14, contact: { table: 'animatorStates', entry: 14 } },
   ],
   clips: {},
 };

@@ -75,6 +75,14 @@ export interface Fighter {
   /** Seconds before this fighter may start another dash; it counts from the start of the last one. */
   dashCooldown: number;
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
+  /**
+   * Pose-selection context of the live hurt reaction (#833): the reaction began
+   * against a grounded crouched defender, so a dedicated low hurt drawing may
+   * resolve instead of the shared fallback. It changes no gameplay outcome — the
+   * established crouch reset, stun, push and recovery all keep running — and
+   * every recovery, reset and replacement reaction clears it.
+   */
+  lowHurt: boolean;
 }
 export interface FightEvent {
   type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder';

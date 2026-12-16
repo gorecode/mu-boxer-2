@@ -55,6 +55,8 @@ export interface StatePoses {
   readonly blockHigh?: number;
   readonly blockLow?: number;
   readonly hurt?: number;
+  /** The dedicated hit drawing of a reaction that began against a grounded crouched defender (#833). */
+  readonly hurtLow?: number;
   readonly falling?: number;
   readonly down?: number;
 }
@@ -131,7 +133,7 @@ const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILIT
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
-const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'falling', 'down'];
+const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'hurtLow', 'falling', 'down'];
 
 const fail = (id: string, field: string, why: string): never => {
   throw new FighterDescriptorError(`Invalid fighter descriptor ${JSON.stringify(id)}: ${field} — ${why}`);
@@ -449,18 +451,23 @@ const STORY_DUMMY: FighterDescriptor = {
  * envelope, the four-point crouch, the airborne fall and the grounded side pose.
  * Seven approved upright-strut cels follow them, including the final
  * weight-transfer drawing, over a signed 570 px voluntary-displacement cycle.
- * No command button is answered; the grants are ground walking and the
- * supported crouch control, so every other voluntary request resolves to idle.
- * No policy names the generic neutral default, which starts nothing. The vitals
- * live in the catalog's `dummy` slot like the story dummy: a short path to KO
- * keeps the fall and grounded poses inspectable on the stand. The identity stays
- * a WIP milestone: `picker: false` keeps it out of the public versus and
- * free-practice pickers and `roster: false` out of the campaign rosters, while
- * the stand's lineup selector and every other DEV surface that stages the whole
- * registry still discover it. Guard, dedicated hurt art, attacks and campaign
- * placeholder replacement are later milestones (#833); every approved drawing
- * joins this set, its declared state or clip and its measured envelope, with no
- * renderer branch.
+ * The guards and the dedicated crouched hit (#833) follow the walk cels: the
+ * standing guard and crouching guard ride the shared guard control as declared
+ * state poses, and the low hurt cel answers only an ordinary damage hit that
+ * began against a grounded crouched Animator — every standing hit, guarded hit
+ * and guard break keeps the shared idle-under-reaction fallback. No command
+ * button is answered; the grants are ground walking, the supported crouch
+ * control and the guard control, so every other voluntary request resolves to
+ * idle. No policy names the generic neutral default, which starts nothing. The
+ * vitals live in the catalog's `dummy` slot like the story dummy: a short path
+ * to KO keeps the fall and grounded poses inspectable on the stand. The
+ * identity stays a WIP milestone: `picker: false` keeps it out of the public
+ * versus and free-practice pickers and `roster: false` out of the campaign
+ * rosters, while the stand's lineup selector and every other DEV surface that
+ * stages the whole registry still discover it. Dedicated standing hurt art,
+ * attacks and the campaign placeholder replacement are later milestones; every
+ * approved drawing joins this set, its declared state or clip and its measured
+ * envelope, with no renderer branch.
  */
 const ANIMATOR: FighterDescriptor = {
   id: 'animator',
@@ -472,11 +479,11 @@ const ANIMATOR: FighterDescriptor = {
     idle: { poses: [0, 1], durationsMs: [430, 330] },
     walk: { poses: [5, 6, 7, 8, 9, 10, 11], stride: 570 },
     reactions: 'idle',
-    states: { crouch: 2, falling: 3, down: 4 },
+    states: { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
   commands: [],
-  grants: ['walk', 'crouch'],
+  grants: ['walk', 'crouch', 'block'],
   policy: undefined,
   getup: 'natural',
   picker: false,

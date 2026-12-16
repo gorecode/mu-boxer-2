@@ -94,7 +94,7 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.ok(!VERSUS_ROSTER.includes('animator' as never), 'the WIP stays out of the public versus roster');
   const d = FIGHTERS.descriptor('animator');
   assert.deepEqual(d.commands, [], 'no answered buttons: the human contract refuses every press');
-  assert.deepEqual(d.grants, ['walk', 'crouch'], 'the human stand seat owns the approved walk and the existing crouch control');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block'], 'the human stand seat owns the approved walk, the crouch and the guard controls');
   assert.equal(d.policy, undefined, 'no named policy: the CPU seat runs the generic neutral default');
   assert.equal(hasNamedPolicy('animator'), false);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
@@ -106,33 +106,54 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.equal(d.art.spriteSet, 'animator');
   assert.deepEqual(d.art.idle, { poses: [0, 1], durationsMs: [430, 330] }, 'the approved two-pose breathing loop');
   assert.deepEqual(d.art.walk, { set: 'animator', poses: [5, 6, 7, 8, 9, 10, 11], stride: 570 }, 'the approved seven-cel strut and its signed ground stride');
-  assert.deepEqual(d.art.states, { crouch: 2, falling: 3, down: 4 }, 'the crouch and the fall/ground poses ride the shared states');
+  assert.deepEqual(d.art.states, { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
+    'the crouch, fall/ground poses and the #833 guards and low hurt ride the shared states after the walk cels');
   assert.equal(d.art.reactions, 'idle');
   // The base registration keeps both idle cels on one envelope and gives the
   // crouch, fall and grounded poses their measured zones; the walk bindings are
-  // covered with the live cycle in animator-walk.test.ts.
+  // covered with the live cycle in animator-walk.test.ts, and the defense poses
+  // carry their own measured zones after the walk cels.
   const idle0 = registeredPose(ANIMATOR_POSE_REGISTRATION, 0);
   const idle1 = registeredPose(ANIMATOR_POSE_REGISTRATION, 1);
   assert.deepEqual(idle0.contact, { table: 'animator' });
   assert.deepEqual(idle1.contact, { table: 'animator' }, 'both idle cels keep one stable contact envelope');
-  for (const [pose, entry] of [[2, 2], [3, 3], [4, 4]] as const) {
+  for (const [pose, entry] of [[2, 2], [3, 3], [4, 4], [12, 12], [13, 13], [14, 14]] as const) {
     assert.deepEqual(registeredPose(ANIMATOR_POSE_REGISTRATION, pose).contact, { table: 'animatorStates', entry });
+  }
+  for (const pose of [12, 13, 14]) {
+    const binding = registeredPose(ANIMATOR_POSE_REGISTRATION, pose);
+    assert.equal(binding.set, 'animator');
+    assert.equal(binding.frame, pose, 'the defense cels draw their own base-set frames after the walk cels');
   }
 });
 
-test('the runtime manifest carries the five approved base cels at the handoff registration', () => {
-  const reg = JSON.parse(readFileSync(new URL('../../handoff/animator/feral-base-v1/registration.json', import.meta.url), 'utf8')) as {
+test('the runtime manifest carries the approved cels at the handoff registration', () => {
+  const feral = JSON.parse(readFileSync(new URL('../../handoff/animator/feral-base-v1/registration.json', import.meta.url), 'utf8')) as {
     variants: Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number; alphaBounds: number[] }>;
   };
-  const sources = ['idle-0', 'idle-1', 'crouch', 'fall', 'down'];
-  manifest.animator.slice(0, sources.length).forEach((frame, index) => {
-    const source = reg.variants[sources[index]!]!;
+  const defense = JSON.parse(readFileSync(new URL('../../handoff/animator/movement-defense-v1/registration.json', import.meta.url), 'utf8')) as {
+    sprites: Record<string, { anchor: number[]; scale: number; size: number[]; visualAlphaBounds: number[] }>;
+  };
+  const base = ['idle-0', 'idle-1', 'crouch', 'fall', 'down'] as const;
+  const defenseNames = ['guard-high', 'guard-low', 'hurt-low'] as const;
+  const animatorDefenseStart = manifest.animator.length - defenseNames.length;
+  // The walk range (5..11) is covered with its own pinned registration in
+  // animator-walk.test.ts; this witness checks the base and defense frames.
+  for (const [index, frame] of manifest.animator.entries()) {
+    if (index >= base.length && index < animatorDefenseStart) continue;
+    const source = index < base.length
+      ? feral.variants[base[index]!]!
+      : (() => {
+        const sprite = defense.sprites[defenseNames[index - animatorDefenseStart]!]!;
+        return { width: sprite.size[0], height: sprite.size[1], anchorX: sprite.anchor[0], anchorY: sprite.anchor[1], scale: sprite.scale };
+      })();
+    const name = index < base.length ? base[index]! : defenseNames[index - animatorDefenseStart]!;
     assert.deepEqual(
       { width: frame.width, height: frame.height, anchorX: frame.anchorX, anchorY: frame.anchorY, scale: frame.scale },
       { width: source.width, height: source.height, anchorX: source.anchorX, anchorY: source.anchorY, scale: source.scale },
-      `${sources[index]} registers the pinned handoff frame`,
+      `${name} registers the pinned handoff frame`,
     );
-  });
+  }
 });
 
 test('the approved cels are certified: pinned sources, lossless WebP, SHA-256 and the rgba ledger', () => {
@@ -175,6 +196,56 @@ test('the approved cels are certified: pinned sources, lossless WebP, SHA-256 an
   assert.equal(records[2]!.sole_above_anchor, 0);
   assert.equal(records[3]!.sole_above_anchor, 31.006, 'the airborne fall cel keeps its preview clearance');
   assert.equal(records[4]!.sole_above_anchor, 0, 'the grounded pose settles exactly on the floor');
+});
+
+test('the approved guard and crouched-hit cels are certified against the movement-defense handoff', () => {
+  type LedgerRecord = {
+    key: string; index: number; id: string; source: string; source_revision: string; source_sha256: string;
+    runtime: string; runtime_sha256: string; registration: { width: number; height: number; anchorX: number; anchorY: number; scale: number };
+    rgba_matches_source: boolean; bbox: number[]; sole_above_anchor: number;
+  };
+  const records = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/animator-defense-v1/runtime-assets.json', import.meta.url), 'utf8')) as LedgerRecord[];
+  assert.deepEqual(records.map(record => record.index), [12, 13, 14]);
+  assert.deepEqual(records.map(record => record.id), ['animator-guard-high', 'animator-guard-low', 'animator-hurt-low']);
+  const sums = new Map(readFileSync(new URL('../../handoff/animator/movement-defense-v1/SHA256SUMS', import.meta.url), 'utf8')
+    .split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+      const [hash, path] = line.split(/\s+/);
+      return [path.replace(/^\.\//, ''), hash];
+    }));
+  const defense = JSON.parse(readFileSync(new URL('../../handoff/animator/movement-defense-v1/registration.json', import.meta.url), 'utf8')) as {
+    sprites: Record<string, { anchor: number[]; scale: number; size: number[]; visualAlphaBounds: number[]; sha256: string }>;
+  };
+  const names = ['guard-high', 'guard-low', 'hurt-low'];
+  for (const [i, record] of records.entries()) {
+    const name = names[i]!;
+    assert.equal(record.key, 'animator');
+    assert.equal(record.source_revision, '48b5c2502bd0b4f1deb0cfe54413aa48febd302b', record.id);
+    assert.equal(record.rgba_matches_source, true, `${record.id}: the decoded runtime pixels match the approved source`);
+    const source = readFileSync(new URL(`../../${record.source}`, import.meta.url));
+    assert.equal(source.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), true, `${record.source} is hydrated`);
+    assert.equal(createHash('sha256').update(source).digest('hex'), record.source_sha256, record.source);
+    assert.equal(record.source_sha256, sums.get(record.source.replace('handoff/animator/movement-defense-v1/', '')),
+      `${record.source} must match the pinned sums`);
+    assert.equal(record.source_sha256, defense.sprites[name]!.sha256, `${record.source} is the cel the pinned registration names`);
+    const bytes = readFileSync(new URL(`../${record.runtime.replace('scene-lab/', '')}`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF', `${record.runtime} is not a WebP image`);
+    assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${record.runtime} is not a WebP image`);
+    assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${record.runtime} must stay lossless`);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), record.runtime_sha256, record.runtime);
+    const sprite = defense.sprites[name]!;
+    assert.deepEqual(
+      { width: record.registration.width, height: record.registration.height, anchorX: record.registration.anchorX, anchorY: record.registration.anchorY, scale: record.registration.scale },
+      { width: sprite.size[0], height: sprite.size[1], anchorX: sprite.anchor[0], anchorY: sprite.anchor[1], scale: sprite.scale },
+      `${record.id} keeps the pinned anchor and scale`,
+    );
+    assert.deepEqual(record.bbox, sprite.visualAlphaBounds, `${record.id} keeps the pinned silhouette bounds`);
+    assert.equal(record.sole_above_anchor, 0, `${record.id} settles on the floor line`);
+    assert.deepEqual(
+      { width: record.registration.width, height: record.registration.height, anchorX: record.registration.anchorX, anchorY: record.registration.anchorY, scale: record.registration.scale },
+      { width: manifest.animator[record.index]!.width, height: manifest.animator[record.index]!.height, anchorX: manifest.animator[record.index]!.anchorX, anchorY: manifest.animator[record.index]!.anchorY, scale: manifest.animator[record.index]!.scale },
+      `${record.id} matches the runtime manifest frame`,
+    );
+  }
 });
 
 test('the idle clip breathes through both transitions and loops: 430 ms then 330 ms', () => {
@@ -408,4 +479,234 @@ test('a few ordinary Boxer hits take the Animator through the usual KO to the re
   assert.equal(f.s.phase, 'win', 'the usual result follows fall → ko → fade');
   assert.equal(f.boxer.hp, 200, 'the WIP never scored back');
   f.session.dispose();
+});
+
+interface Duo {
+  session: FightSession;
+  s: Fight;
+  /** Seat p1. */
+  p1: Fight['player'];
+  /** Seat p2. */
+  p2: Fight['player'];
+  /** Steps both seats with real samples, like the stand's two human seats. */
+  step(p1?: FightInput, p2?: FightInput): FightEvent[];
+}
+
+/** A human-vs-human fixture: both seats sample real input frames, so the Animator answers on either side deterministically. */
+function duo(gap: number, animatorOn: 'p1' | 'p2' = 'p1'): Duo {
+  const match: MatchConfig = animatorOn === 'p1'
+    ? { p1: 'animator', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }
+    : { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'human' } };
+  const s = createFightState('street', false, match);
+  s.player.x = 430;
+  s.worker.x = 430 + gap;
+  s.player.facing = 1;
+  s.worker.facing = -1;
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  session.start();
+  for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) session.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
+  assert.equal(s.phase, 'fighting');
+  return {
+    session, s, p1: s.player, p2: s.worker,
+    step(p1Input: FightInput = idleFightInput(), p2Input: FightInput = idleFightInput()): FightEvent[] {
+      session.stepRound({ p1: p1Input, p2: p2Input });
+      return [...(s.events as FightEvent[])];
+    },
+  };
+}
+
+/** Steps the duo with per-seat inputs until `while` turns false, collecting events. */
+function steps(d: Duo, count: number, inputs: () => { p1?: FightInput; p2?: FightInput }, stop?: () => boolean): FightEvent[] {
+  const events: FightEvent[] = [];
+  for (let i = 0; i < count; i++) {
+    if (stop?.()) break;
+    const { p1, p2 } = inputs();
+    events.push(...d.step(p1, p2));
+  }
+  return events;
+}
+
+/** One press of `button` from seat p2 on the first step only; both seats keep holding their frames throughout. */
+function strikeFromP2(held: Partial<DirectionFrame>, button: PressButton, defender: Partial<DirectionFrame> = {}): () => { p1?: FightInput; p2?: FightInput } {
+  let pressed = false;
+  return () => ({ p1: frame(defender), p2: pressed ? frame(held) : (pressed = true, frame(held, [press(button)])) });
+}
+
+/** The same single press from seat p1, with both held frames kept. */
+function strikeFromP1(held: Partial<DirectionFrame>, button: PressButton, defender: Partial<DirectionFrame> = {}): () => { p1?: FightInput; p2?: FightInput } {
+  let pressed = false;
+  return () => ({ p1: pressed ? frame(held) : (pressed = true, frame(held, [press(button)])), p2: frame(defender) });
+}
+
+test('the shared guard control draws the two approved guards and returns through the crouch to idle', () => {
+  // First seat, mirrored art: the held guard takes the standing guard cel.
+  const d = duo(500);
+  steps(d, 30, () => ({ p1: frame({ block: true }) }));
+  assert.equal(d.p1.blocking, true, 'the declared guard grant enters the held stance');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 12, 'the standing guard pose draws: both mitts over the head');
+  let zone = fighterGeometry(d.p1, false, undefined, 'animator');
+  assert.deepEqual(zone.hurt, combatData.geometry.animatorStates[12]!.map(box =>
+    ({ left: d.p1.x + box.left, bottom: box.bottom, right: d.p1.x + box.right, top: box.top })), 'the standing guard collides with its own envelope');
+  // Down held with the guard: the distinct crouching guard, mask on the floor.
+  steps(d, 20, () => ({ p1: frame({ block: true, down: true }) }));
+  assert.equal(d.p1.crouch, true, 'the held down keeps the crouch flag under the guard');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 13, 'the crouching guard pose draws');
+  zone = fighterGeometry(d.p1, false, undefined, 'animator');
+  assert.ok(Math.max(...zone.hurt.map(box => box.top)) < 300, 'the crouching guard envelope stays low');
+  // Release the guard while down is held: the ordinary #830 crouch once the stance permits.
+  steps(d, 20, () => ({ p1: frame({ down: true }) }));
+  assert.equal(d.p1.blocking, false, 'the guard releases with the held input');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 2, 'the four-point crouch returns');
+  // Release both: the breathing idle.
+  steps(d, 20, () => ({}));
+  assert.equal(d.p1.crouch, false);
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), null);
+  assert.ok([0, 1].includes(idleFallbackPose('animator', d.p1, d.s.time, FIGHTERS)), 'the idle loop resumes');
+  d.session.dispose();
+
+  // Second seat, unmirrored art: the same shared control path answers.
+  const e = duo(500, 'p2');
+  steps(e, 30, () => ({ p2: frame({ block: true }) }));
+  assert.equal(e.p2.blocking, true);
+  assert.equal(idleFallbackStatePose('animator', e.p2, FIGHTERS), 12, 'the standing guard draws unmirrored on the second seat');
+  const drawn = fighterSprites(e.p2, true, manifest, e.s.time, null, false, false, undefined, undefined, undefined, 'animator', FIGHTERS);
+  assert.equal(drawn[0]!.index, 12, 'the approved guard cel draws');
+  assert.equal(drawn[0]!.facing, 1, 'the left-facing reference art stays unmirrored on the second seat');
+  steps(e, 20, () => ({ p2: frame({ block: true, down: true }) }));
+  assert.equal(idleFallbackStatePose('animator', e.p2, FIGHTERS), 13);
+  steps(e, 20, () => ({ p2: frame({ down: true }) }));
+  assert.equal(idleFallbackStatePose('animator', e.p2, FIGHTERS), 2);
+  steps(e, 20, () => ({}));
+  assert.ok([0, 1].includes(idleFallbackPose('animator', e.p2, e.s.time, FIGHTERS)));
+  e.session.dispose();
+});
+
+test('a blocked low attempt keeps the crouching guard, spends meter and never shows the crouched hit cel', () => {
+  const d = duo(210);
+  // The crouching guard under real input, then the Boxer's low attempt.
+  steps(d, 30, () => ({ p1: frame({ block: true, down: true }) }));
+  const guard = d.p1.guard;
+  const hp = d.p1.hp;
+  const events = steps(d, 30, strikeFromP2({ down: true }, 'light', { block: true, down: true }), () => d.p1.reaction !== null);
+  assert.ok(events.some(event => event.type === 'block'), 'the low attempt is blocked');
+  assert.equal(d.p1.hp, hp, 'a blocked attempt changes no health');
+  assert.ok(d.p1.guard < guard, 'the guard meter pays for the blocked attempt');
+  assert.equal(d.p1.reaction, 'guard', 'the shared guard reaction answers the blocked attempt');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 13, 'the crouching guard pose rides the guard reaction');
+  assert.equal(d.p1.lowHurt, false, 'a guarded hit never carries the crouched-hit context');
+  // The blockstun clears with down still held: the ordinary crouch returns.
+  steps(d, 60, () => ({ p1: frame({ down: true }) }), () => d.p1.reaction === null && d.p1.stun <= 0);
+  assert.equal(d.p1.reaction, null);
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 2, 'the #830 crouch returns once recovery permits');
+  steps(d, 20, () => ({}));
+  assert.ok([0, 1].includes(idleFallbackPose('animator', d.p1, d.s.time, FIGHTERS)));
+  d.session.dispose();
+});
+
+test('an unblocked light hit that entered from crouch draws the low hurt cel through the whole reaction', () => {
+  const d = duo(210);
+  steps(d, 30, () => ({ p1: frame({ down: true }) }));
+  assert.equal(d.p1.crouch, true, 'the Animator crouches under real held input');
+  const hp = d.p1.hp;
+  const events = steps(d, 40, strikeFromP2({ down: true }, 'light', { down: true }), () => d.p1.reaction !== null);
+  assert.ok(events.some(event => event.type === 'hit' && event.target === 'player'), 'the low punch lands unblocked');
+  assert.ok(d.p1.hp < hp, 'the ordinary damage applies');
+  // The live crouch flag was reset by the established hit path; the posture at
+  // impact still selects the dedicated cel for the whole shared reaction.
+  assert.equal(d.p1.crouch, false, 'the established gameplay flag reset keeps running');
+  assert.equal(d.p1.lowHurt, true, 'the reaction carries the crouched-posture context');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 14, 'the crouched hit cel draws');
+  const [draw] = fighterSprites(d.p1, false, manifest, d.s.time, null, false, false, undefined, undefined, undefined, 'animator', FIGHTERS);
+  assert.equal(draw!.index, 14, 'the approved low hurt cel draws');
+  assert.equal(draw!.facing, -1, 'the first seat mirrors the left-facing source');
+  const zone = fighterGeometry(d.p1, false, undefined, 'animator');
+  const expected = combatData.geometry.animatorStates[14]!.map(box =>
+    ({ left: d.p1.x + (d.p1.facing === 1 ? box.left : -box.right), bottom: box.bottom, right: d.p1.x + (d.p1.facing === 1 ? box.right : -box.left), top: box.top }));
+  assert.deepEqual(zone.hurt, expected, 'the low hurt cel collides with its own measured envelope');
+  assert.equal(Math.min(...zone.hurt.map(box => box.bottom)), 0, 'the recoiled silhouette keeps its supports on the floor');
+  // The pose persists while the reaction lives, then recovers with down held or released.
+  while (d.p1.reaction !== null) d.step(frame({}), idleFightInput());
+  assert.equal(d.p1.lowHurt, false, 'the context clears on recovery');
+  d.step(frame({ down: true }), idleFightInput());
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 2, 'recovery with down held returns to the ordinary crouch');
+  while (d.p1.stun > 0 || d.p1.reaction !== null) d.step(frame({}), idleFightInput());
+  d.step(frame({}), idleFightInput());
+  assert.ok([0, 1].includes(idleFallbackPose('animator', d.p1, d.s.time, FIGHTERS)), 'recovery without down returns to the idle loop');
+  d.session.dispose();
+
+  // The same hit on the second seat: the unmirrored art and its own envelope.
+  const e = duo(210, 'p2');
+  steps(e, 30, () => ({ p2: frame({ down: true }) }));
+  steps(e, 40, strikeFromP1({ down: true }, 'light', { down: true }), () => e.p2.reaction !== null);
+  assert.equal(e.p2.lowHurt, true);
+  assert.equal(idleFallbackStatePose('animator', e.p2, FIGHTERS), 14);
+  const [unmirrored] = fighterSprites(e.p2, true, manifest, e.s.time, null, false, false, undefined, undefined, undefined, 'animator', FIGHTERS);
+  assert.equal(unmirrored!.index, 14);
+  assert.equal(unmirrored!.facing, 1, 'the second seat keeps the left-facing source');
+  e.session.dispose();
+});
+
+test('a standing hit, a guarded low and a guard break keep the shared fallback and never the crouched hit cel', () => {
+  // A plain standing hit: the ordinary reaction keeps the idle fallback.
+  const d = duo(210);
+  const hp = d.p1.hp;
+  const jab = steps(d, 40, strikeFromP2({}, 'light'), () => d.p1.reaction !== null);
+
+  assert.ok(jab.some(event => event.type === 'hit'), 'the standing jab lands');
+  assert.ok(d.p1.hp < hp);
+  assert.equal(d.p1.lowHurt, false, 'a standing hit carries no crouched-posture context');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), null, 'no declared hurt pose: the idle fallback keeps');
+  steps(d, 80, () => ({}), () => d.p1.reaction === null && d.p1.stun <= 0);
+
+  // A low attempt against a standing guard is not defended: it lands as an
+  // ordinary standing reaction, still without the crouched hit cel.
+  while (d.p1.reaction !== null || d.p1.stun > 0) d.step(idleFightInput(), idleFightInput());
+  steps(d, 30, () => ({ p1: frame({ block: true }) }));
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), 12);
+  const lowAtGuard = steps(d, 40, strikeFromP2({ down: true }, 'light', { block: true }), () => d.p1.reaction !== null);
+  assert.ok(lowAtGuard.some(event => event.type === 'hit'), 'the standing guard cannot answer a low attempt');
+  assert.equal(d.p1.lowHurt, false, 'the defender stood at impact: no crouched-hit context');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), null);
+  steps(d, 80, () => ({}), () => d.p1.reaction === null && d.p1.stun <= 0);
+
+  // A guard break is a replacement reaction: the meter empties, the break
+  // reaction answers and the crouched hit cel stays unused.
+  while (d.p1.reaction !== null || d.p1.stun > 0) d.step(idleFightInput(), idleFightInput());
+  const events: FightEvent[] = [];
+  for (let round = 0; round < 12 && d.p1.guard > 0; round++) {
+    while (d.p1.reaction !== null || d.p1.stun > 0) d.step(idleFightInput(), idleFightInput());
+    steps(d, 24, () => ({ p1: frame({ block: true }) }));
+    events.push(...steps(d, 40, strikeFromP2({}, 'light', { block: true }), () => d.p1.reaction !== null));
+  }
+  assert.ok(events.some(event => event.type === 'break'), 'the meter empties into the shared guard break');
+  assert.equal(d.p1.guard, 0);
+  assert.equal(d.p1.lowHurt, false, 'the guard break clears the pose context');
+  assert.equal(idleFallbackStatePose('animator', d.p1, FIGHTERS), null, 'the break reaction keeps the shared fallback');
+  d.session.dispose();
+});
+
+test('a knockdown of the crouched Animator keeps the #830 fall poses and the next round starts clean', () => {
+  const d = duo(210);
+  steps(d, 30, () => ({ p1: frame({ down: true }) }));
+  // ↓ + back + the front-kick button: the grounded sweep knocks the crouched Animator down.
+  let swept = false;
+  steps(d, 40, () => ({ p1: frame({ down: true }), p2: swept ? frame({ down: true, right: true }) : (swept = true, frame({ down: true, right: true }, [press('leadKick')])) }),
+    () => d.p1.reaction === 'down');
+  assert.equal(d.p1.reaction, 'down', 'the sweep keeps its knockdown priority');
+  assert.equal(d.p1.lowHurt, false, 'the terminal knockdown clears the pose context');
+  let sawFall = false, sawGround = false;
+  for (let i = 0; i < 120 && d.s.phase === 'fighting'; i++) {
+    const state = idleFallbackStatePose('animator', d.p1, FIGHTERS);
+    if (state === 3) sawFall = true;
+    if (state === 4) sawGround = true;
+    d.step(idleFightInput(), idleFightInput());
+  }
+  assert.ok(sawFall || sawGround, 'the dedicated fall and grounded poses answer the knockdown');
+  assert.ok(!d.p1.lowHurt, 'the crouched-hit context never leaks into the knockdown');
+  // The rise ends the knockdown: the ordinary loop resumes with no context left.
+  for (let i = 0; i < 400 && d.s.phase === 'fighting' && d.p1.reaction !== null; i++) d.step(idleFightInput(), idleFightInput());
+  assert.equal(d.p1.reaction, null, 'the natural rise ends the knockdown');
+  assert.equal(d.p1.lowHurt, false);
+  assert.ok([0, 1].includes(idleFallbackPose('animator', d.p1, d.s.time, FIGHTERS)), 'the breathing idle returns');
+  d.session.dispose();
 });

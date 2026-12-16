@@ -16,7 +16,7 @@ function fighter(patch: Partial<FighterView> = {}): FighterView {
     hp: 200, maxHp: 200, guard: 100, crouch: false, blocking: false,
     guardDelay: 0, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, stun: 0, invulnerable: 0, action: null,
     dash: null, dashCooldown: 0,
-    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null,
+    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null, lowHurt: false,
     ...patch,
   };
 };

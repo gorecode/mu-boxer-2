@@ -17,6 +17,8 @@ import { harness } from '../browser-harness.ts';
 const origin = harness.previewBase;
 const devBase = harness.devBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-830');
+/** The #833 guard and crouched-hit evidence lands in its own design directory. */
+const defenseShots = path.resolve(process.cwd(), '../docs/design/issue-833');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -66,7 +68,7 @@ async function approachKey(page: Page): Promise<string> {
   return Number(await attr(page, 'worker-x')) > Number(await attr(page, 'player-x')) ? 'KeyD' : 'KeyA';
 }
 
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+test.beforeAll(() => { mkdirSync(shots, { recursive: true }); mkdirSync(defenseShots, { recursive: true }); });
 
 test('the stand lineup picker stages the Animator with its own identity, idle loop and crouch control', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
@@ -351,5 +353,124 @@ test('the Boxer stages against the Animator at the Shopfront through the story h
   await expect(arena(page)).toHaveAttribute('data-worker-pose', '1');
   await page.clock.runFor(330);
   await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
+  expect(errors).toEqual([]);
+});
+
+test('the approved guards answer the shared guard control with real keyboard input', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'animator', p2: 'boxer' });
+  await launch(page);
+  await arena(page).focus();
+
+  // Held guard: the standing guard cel draws, both mitts over the head with the
+  // ears pinned, on the mirrored first seat.
+  await page.keyboard.down('KeyL');
+  expect(await poseBecomes(page, 'player', '12'), 'the standing guard pose draws').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
+  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-guard-high-p1-1366x768-ru.png') });
+
+  // Down held with the guard: the distinct crouching guard, mask at the floor.
+  await page.keyboard.down('KeyS');
+  expect(await poseBecomes(page, 'player', '13'), 'the crouching guard pose draws').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
+  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-guard-low-p1-1366x768-ru.png') });
+
+  // Releasing the guard while down is held returns to the ordinary #830 crouch;
+  // releasing both returns to the breathing idle.
+  await page.keyboard.up('KeyL');
+  await page.clock.runFor(90);
+  expect(await poseBecomes(page, 'player', '2'), 'the ordinary crouch returns').toBe(true);
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(90);
+  expect(await attr(page, 'player-pose'), 'the idle loop resumes').toEqual(expect.stringMatching(/^[01]$/));
+  expect(errors).toEqual([]);
+});
+
+test('the stand touch panel answers the same guard grants with real pointer input', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'pointer route on the desktop project');
+  test.setTimeout(120_000);
+  // The touch panel shows on the ≤900 px layout (the arsenal suite's pointer route).
+  await page.setViewportSize({ width: 800, height: 900 });
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'animator', p2: 'boxer' });
+  await launch(page);
+  await arena(page).focus();
+
+  const block = page.locator('[data-input=block]');
+  await block.scrollIntoViewIfNeeded();
+  const blockBounds = (await block.boundingBox())!;
+  await page.mouse.move(blockBounds.x + blockBounds.width / 2, blockBounds.y + blockBounds.height / 2);
+  await page.mouse.down();
+  expect(await poseBecomes(page, 'player', '12'), 'the touch guard enters the standing guard').toBe(true);
+  // A second held direction composes through the shared input: the keyboard's
+  // down under the pressed block button takes the crouching guard.
+  await page.keyboard.down('KeyS');
+  expect(await poseBecomes(page, 'player', '13'), 'the held down under the touch guard takes the crouching guard').toBe(true);
+  await page.mouse.up();
+  await page.clock.runFor(90);
+  expect(await poseBecomes(page, 'player', '2'), 'the touch release returns to the ordinary crouch').toBe(true);
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(90);
+  expect(await attr(page, 'player-pose'), 'the release returns to the idle loop').toEqual(expect.stringMatching(/^[01]$/));
+  expect(errors).toEqual([]);
+});
+
+test('an unblocked low hit against the crouched Animator draws the dedicated crouched hit cel', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'canvas evidence on the desktop project');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'animator', p2: 'boxer' });
+  await page.locator('#training-mode').check();
+  await launch(page);
+  await arena(page).focus();
+  // The idle dummy stays put; the human Animator crouches under real held input.
+  await page.keyboard.down('KeyS');
+  expect(await poseBecomes(page, 'player', '2'), 'the Animator crouches').toBe(true);
+  const hpBefore = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
+
+  // The shipped host has no CPU boxer policy and no second human seat, so the
+  // Boxer's low stages through the training preview on the seat that owns it —
+  // the real move then runs the real contact pipeline against the crouched
+  // Animator once the editor freeze lifts. Staging clears the device's held
+  // keys, so the crouch key is re-pressed before the fight resumes.
+  const stageLow = async (): Promise<void> => {
+    await page.locator('#edit-attack').selectOption('low');
+    await page.locator('#edit-phase').selectOption('1');
+    await page.locator('#hitboxes').uncheck();
+    await page.keyboard.up('KeyS');
+    await page.keyboard.down('KeyS');
+    await page.locator('#training-freeze').click();
+  };
+  await stageLow();
+  let landed = false;
+  for (let i = 0; i < 80 && !landed; i++) {
+    if (await attr(page, 'player-pose') === '14') landed = true;
+    else {
+      await page.clock.runFor(60);
+      // Re-stage while the Animator keeps crouching, until the low connects.
+      if (i === 25 || i === 50) {
+        await page.locator('#edit-attack').selectOption('jab');
+        await page.clock.runFor(150);
+        await stageLow();
+      }
+    }
+  }
+  expect(landed, 'the crouched hit cel answers the landed low').toBe(true);
+  const animatorHp = await page.locator('#player-health').getAttribute('aria-valuenow');
+  expect(Number(animatorHp), 'the unblocked low carries its ordinary damage').toBeLessThan(hpBefore);
+  await expect(arena(page)).toHaveAttribute('data-player-block', 'idle');
+  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-low-hit-crouched-p1-1366x768-ru.png') });
+
+  // The reaction clears with the context: recovery with down held returns to the
+  // ordinary crouch, never a leaked low hurt pose.
+  for (let i = 0; i < 120 && await attr(page, 'player-reaction') !== ''; i++) await page.clock.runFor(30);
+  expect(await poseBecomes(page, 'player', '2'), 'the ordinary crouch returns after recovery').toBe(true);
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(90);
+  expect(await attr(page, 'player-pose')).toEqual(expect.stringMatching(/^[01]$/));
   expect(errors).toEqual([]);
 });
