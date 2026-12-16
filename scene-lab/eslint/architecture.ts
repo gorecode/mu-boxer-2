@@ -79,6 +79,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/lesson-guide.ts': 'core',
   'fight/lesson-demo.ts': 'core',
   'fight/moves.ts': 'core',
+  'fight/sequence.ts': 'core',
   'fight/pose-registration.ts': 'core',
   'fight/input-latency.ts': 'core',
   'fight/matchup.ts': 'core',
