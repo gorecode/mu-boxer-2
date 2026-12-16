@@ -294,13 +294,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * and low-hurt envelopes and the crouched-hit pose context rides the stored
  * moments, so a moment recorded before the change replays under a different
  * catalog and stays rejected.
- * Version 72 is that bump for the Animator's standing claw swipes (#843): the
+ * Version 72 changes the guard cost of both shot aims and their guarded-arrival
+ * reaction. Older recordings replay those contacts under different rules.
+ * Version 73 is that bump for the Animator's standing claw swipes (#843): the
  * human stand seat gains the Light button, two independently grounded attacks
  * through the shared hand alternation, and four measured action cels, while
  * the neutral CPU and combo-free route stay explicit in the registry.
- *
- * Version 72 changes the guard cost of both shot aims and their guarded-arrival
- * reaction. Older recordings replay those contacts under different rules.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -308,7 +307,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 72;
+export const RULES_IDENTITY_VERSION = 73;
 
 export interface RulesIdentity { version: number; digest: string }
 
