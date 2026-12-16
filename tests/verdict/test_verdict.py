@@ -17,6 +17,8 @@ SHA = "a" * 40
 TREE = "b" * 40
 BASE = "c" * 40
 OTHER = "d" * 40
+SHARDS = engine.SHARD_COUNT
+ALL_SHARDS = tuple(range(1, SHARDS + 1))
 VERSUS_ID = engine.VERSUS_TEST_ID
 VERSUS_TITLE = VERSUS_ID.split(" \u203a ", 1)[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -42,7 +44,7 @@ def shard_summary(**overrides):
 def shard_report(index, sha, **overrides):
     report = {
         "version": 2, "generatedAt": "2026-12-14T10:00:00Z", "sha": sha, "runId": "123",
-        "runAttempt": "1", "job": "check", "shard": index, "shards": 4, "workers": 2,
+        "runAttempt": "1", "job": "check", "shard": index, "shards": SHARDS, "workers": 2,
         "tests": 40, "planTests": 180, "estimatedTestMs": 80_000, "estimatedWallMs": 40_000,
         "filesByProject": {"desktop": ["a.spec.ts"]}, "fallbackTests": 0, "staleTimings": 0,
         "status": 0, "resultsError": None, "summary": shard_summary(), "actual": None,
@@ -55,7 +57,7 @@ def versus_results(sha, status="expected"):
     return {
         "version": 2, "kind": "browser-test-results", "generatedAt": "2026-12-14T10:05:00Z",
         "run": {"sha": sha, "runId": "123", "runAttempt": "1", "job": "check", "shard": 3,
-                "shards": 4, "workers": 2},
+                "shards": SHARDS, "workers": 2},
         "plan": {"expectedTests": 1, "expectedTestIds": [VERSUS_ID], "fallbackTests": 0,
                  "staleTimings": 0, "staleTimingIds": []},
         "summary": shard_summary(passed=1, skipped=0),
@@ -68,7 +70,7 @@ def versus_results(sha, status="expected"):
     }
 
 
-def build_evidence(root, sha, *, shards=(1, 2, 3, 4), versus_shard=3, versus_status="expected",
+def build_evidence(root, sha, *, shards=ALL_SHARDS, versus_shard=3, versus_status="expected",
                    versus_run_sha=None, reports=True, results=True):
     root = Path(root)
     (root / "classification").mkdir(parents=True, exist_ok=True)
@@ -104,7 +106,7 @@ def write_versus_results(evidence, results, versus_shard=3):
 
 def full_mode_check_runs(sha):
     return payload(
-        *(check_run(f"check ({index})", sha) for index in range(1, 5)),
+        *(check_run(f"check ({index})", sha) for index in ALL_SHARDS),
         check_run(engine.LFS_JOB_NAME, sha),
     )
 
@@ -198,7 +200,7 @@ class ManifestTest(unittest.TestCase):
             self.assertFalse(manifest.classification)
 
     def test_shard_job_names_cover_every_shard(self):
-        self.assertEqual(engine.shard_job_names(), ["check (1)", "check (2)", "check (3)", "check (4)"])
+        self.assertEqual(engine.shard_job_names(), [f"check ({index})" for index in ALL_SHARDS])
 
 
 class CheckRunsTest(unittest.TestCase):
@@ -208,7 +210,7 @@ class CheckRunsTest(unittest.TestCase):
     def test_complete_successful_runs_are_accepted(self):
         reasons, records = self.evaluate(full_mode_check_runs(SHA))
         self.assertEqual(reasons, [])
-        self.assertEqual([record["verdict"] for record in records], ["accepted"] * 5)
+        self.assertEqual([record["verdict"] for record in records], ["accepted"] * (SHARDS + 1))
         self.assertTrue(all(record["wallSeconds"] == 120.0 for record in records))
 
     def test_a_missing_mandatory_check_is_rejected(self):
@@ -285,12 +287,12 @@ class ShardEvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as location:
             reasons, reports = self.evaluate(build_evidence(location, SHA, versus_shard=None))
             self.assertEqual(reasons, [])
-            self.assertEqual([report["shard"] for report in reports], [1, 2, 3, 4])
+            self.assertEqual([report["shard"] for report in reports], list(ALL_SHARDS))
 
     def test_a_missing_shard_report_is_rejected(self):
         with tempfile.TemporaryDirectory() as location:
-            reasons, _reports = self.evaluate(build_evidence(location, SHA, shards=(1, 2, 3), versus_shard=None))
-            self.assertEqual(reasons, ["missing: shard 4 evidence report"])
+            reasons, _reports = self.evaluate(build_evidence(location, SHA, shards=ALL_SHARDS[:-1], versus_shard=None))
+            self.assertEqual(reasons, [f"missing: shard {SHARDS} evidence report"])
 
     def test_a_missing_report_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as location:
@@ -301,7 +303,7 @@ class ShardEvidenceTest(unittest.TestCase):
 
     def test_a_missing_shard_directory_is_rejected(self):
         with tempfile.TemporaryDirectory() as location:
-            evidence = build_evidence(location, SHA, shards=(1, 3, 4), versus_shard=None)
+            evidence = build_evidence(location, SHA, shards=tuple(index for index in ALL_SHARDS if index != 2), versus_shard=None)
             reasons, _reports = self.evaluate(evidence)
             self.assertEqual(reasons, ["missing: shard 2 evidence report"])
 
@@ -349,11 +351,38 @@ class ShardEvidenceTest(unittest.TestCase):
             self.assertIn("mismatched: shard 1 reports 3 missing browser test(s)", reasons)
 
     def test_an_unexpected_evidence_directory_is_rejected(self):
+        outside = SHARDS + 1
         with tempfile.TemporaryDirectory() as location:
             evidence = build_evidence(location, SHA, versus_shard=None)
-            (Path(evidence) / "shards" / "browser-shard-report-5").mkdir()
+            (Path(evidence) / "shards" / f"browser-shard-report-{outside}").mkdir()
             reasons, _reports = self.evaluate(evidence)
-            self.assertEqual(reasons, ["unexpected: shard evidence 'browser-shard-report-5' is outside 1..4"])
+            self.assertEqual(reasons, [f"unexpected: shard evidence 'browser-shard-report-{outside}' is outside 1..{SHARDS}"])
+
+    def test_a_report_for_the_wrong_shard_is_rejected(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=None)
+            (Path(evidence) / "shards" / "browser-shard-report-2" / "browser-shard-report.json") \
+                .write_text(json.dumps(shard_report(1, SHA)))
+            reasons, _reports = self.evaluate(evidence)
+            self.assertIn("mismatched: shard 2 directory carries a report for 1", reasons)
+
+    def test_a_report_with_the_wrong_shard_count_is_rejected(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=None)
+            report = shard_report(1, SHA, shards=SHARDS - 1)
+            (Path(evidence) / "shards" / "browser-shard-report-1" / "browser-shard-report.json") \
+                .write_text(json.dumps(report))
+            reasons, _reports = self.evaluate(evidence)
+            self.assertIn(f"mismatched: shard 1 report declares {SHARDS - 1} shards, expected {SHARDS}", reasons)
+
+    def test_unexpected_extra_results_are_rejected(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=None)
+            report = shard_report(1, SHA, summary=shard_summary(extra=2))
+            (Path(evidence) / "shards" / "browser-shard-report-1" / "browser-shard-report.json") \
+                .write_text(json.dumps(report))
+            reasons, _reports = self.evaluate(evidence)
+            self.assertIn("mismatched: shard 1 reports 2 unexpected extra browser test(s)", reasons)
 
     def test_an_invalid_report_is_rejected(self):
         with tempfile.TemporaryDirectory() as location:
@@ -437,6 +466,35 @@ class VersusRouteTest(unittest.TestCase):
             reasons, _records = self.evaluate(evidence)
             self.assertEqual(reasons,
                              [f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {SHA})"])
+
+    def test_a_route_with_the_wrong_shard_count_is_mismatched(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            results = versus_results(SHA)
+            results["run"]["shards"] = SHARDS - 1
+            write_versus_results(evidence, results)
+            reasons, _records = self.evaluate(evidence)
+            self.assertEqual(reasons,
+                             [f"mismatched: the Versus acceptance route result declares {SHARDS - 1} shards, expected {SHARDS}"])
+
+    def test_a_route_claiming_the_wrong_shard_is_mismatched(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            results = versus_results(SHA)
+            results["run"]["shard"] = 2
+            write_versus_results(evidence, results)
+            reasons, _records = self.evaluate(evidence)
+            self.assertEqual(reasons,
+                             ["mismatched: the Versus acceptance route result reports shard 2 from browser-shard-report-3"])
+
+    def test_an_unreadable_results_file_is_invalid(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            (Path(evidence) / "shards" / "browser-shard-report-3" / "browser-test-results.json") \
+                .write_text("{not json")
+            reasons, _records = self.evaluate(evidence)
+            self.assertTrue(any(reason.startswith("invalid: browser-shard-report-3/browser-test-results.json is unreadable")
+                                for reason in reasons), reasons)
 
 
 class ClassificationEvidenceTest(unittest.TestCase):
@@ -527,11 +585,11 @@ class EvaluateTest(unittest.TestCase):
 
     def test_a_skipped_shard_fails_a_full_candidate(self):
         with tempfile.TemporaryDirectory() as location:
-            evidence = build_evidence(location, SHA, shards=(1, 2, 3), versus_shard=None)
+            evidence = build_evidence(location, SHA, shards=ALL_SHARDS[:-1], versus_shard=None)
             write_classification(evidence, classification_artifact("full", ["README.md"]))
             verdict = evaluate_full(evidence)
             self.assertEqual(verdict["verdict"], "fail")
-            self.assertIn("missing: shard 4 evidence report", verdict["reasons"])
+            self.assertIn(f"missing: shard {SHARDS} evidence report", verdict["reasons"])
 
     def test_an_lfs_verification_failure_fails_the_verdict(self):
         def broken(base, head):
@@ -590,6 +648,15 @@ class EvaluateTest(unittest.TestCase):
             self.assertEqual(verdict["requiredChecks"], engine.shard_job_names())
             self.assertIsNone(verdict["lfs"])
 
+    def test_a_workflow_dispatch_candidate_requires_every_shard_and_the_route(self):
+        with tempfile.TemporaryDirectory() as location:
+            evidence = build_evidence(location, SHA, versus_shard=3)
+            verdict = evaluate_full(evidence, mode="workflow_dispatch", require_lfs=False)
+            self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
+            self.assertEqual(verdict["requiredChecks"], engine.shard_job_names())
+            self.assertIsNone(verdict["lfs"])
+            self.assertEqual(verdict["versusRoute"]["status"], "expected")
+
     def test_the_lfs_verification_head_can_differ_from_the_candidate_sha(self):
         seen = {}
 
@@ -632,6 +699,17 @@ def argparse_namespace(**kwargs):
     from types import SimpleNamespace
 
     return SimpleNamespace(**kwargs)
+
+
+class ShardCountContractTest(unittest.TestCase):
+    def test_workflow_planner_and_verdict_share_the_same_shard_count(self):
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+        planner = (ROOT / "scene-lab/scripts/ci/browser-shards.ts").read_text()
+        shard_list = ", ".join(str(index) for index in ALL_SHARDS)
+        self.assertIn(f"        shard: [{shard_list}]", workflow)
+        self.assertIn(f"--shards {SHARDS} --workers 2", workflow)
+        self.assertIn(f"export const CI_SHARDS = {SHARDS};", planner)
+        self.assertEqual(engine.shard_job_names(), [f"check ({index})" for index in ALL_SHARDS])
 
 
 class CommandLineTest(unittest.TestCase):
@@ -717,7 +795,7 @@ class CommandLineTest(unittest.TestCase):
             evidence = Path(location) / "evidence"
             build_evidence(evidence, SHA, versus_shard=None)
             write_classification(evidence, classification_artifact("full", ["README.md"]))
-            runs = [check_run(f"check ({index})") for index in range(1, 5)]
+            runs = [check_run(f"check ({index})") for index in ALL_SHARDS]
             (Path(location) / "check-runs.json").write_text(json.dumps(payload(*runs)))
             result = self.run_verdict("pending-names", "--mode", "pull_request",
                                       "--evidence-dir", str(evidence),

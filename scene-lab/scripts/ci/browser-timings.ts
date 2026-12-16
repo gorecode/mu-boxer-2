@@ -10,6 +10,8 @@ import {
   type BrowserTestResults,
 } from './browser-report.ts';
 import {
+  CI_SHARDS,
+  CI_WORKERS,
   defaultTimingsPath,
   loadPlaywrightList,
   parsePlaywrightList,
@@ -286,7 +288,7 @@ function main(): void {
     fallbackMs: args.fallbackMs ?? previous.fallbackMs,
   });
   console.log(formatTimingUpdate(update));
-  const options = { tests: listed, shards: 4, workers: 2, requiredProjects: REQUIRED_PROJECTS };
+  const options = { tests: listed, shards: CI_SHARDS, workers: CI_WORKERS, requiredProjects: REQUIRED_PROJECTS };
   const before = partitionBrowserShards({ ...options, manifest: cloneManifest(previous) });
   const after = partitionBrowserShards({ ...options, manifest: update.manifest });
   console.log(formatDistributionComparison(before, after));

@@ -6,7 +6,7 @@
   "runAttempt": "1",
   "job": "check",
   "shard": 4,
-  "shards": 4,
+  "shards": 6,
   "workers": 2,
   "tests": 40,
   "planTests": 180,

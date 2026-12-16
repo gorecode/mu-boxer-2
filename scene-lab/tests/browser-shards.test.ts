@@ -4,6 +4,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   applyShardSelection,
+  CI_SHARDS,
+  CI_WORKERS,
   defaultTimingsPath,
   formatPartitionSummary,
   loadPlaywrightList,
@@ -211,15 +213,18 @@ test('the checked-in timings cover the current playwright list without dropping 
   const partition = partitionBrowserShards({
     tests: listed,
     manifest,
-    shards: 4,
-    workers: 2,
+    shards: CI_SHARDS,
+    workers: CI_WORKERS,
     requiredProjects: ['desktop', 'mobile'],
   });
   const assigned = partition.assignments.flatMap(shard => shard.testIds);
   assert.equal(new Set(assigned).size, listed.length);
+  assert.equal(assigned.length, listed.length);
+  assert.equal(partition.shards, CI_SHARDS);
+  assert.equal(partition.assignments.length, CI_SHARDS);
   assert.ok(partition.assignments.every(shard => shard.testIds.length > 0));
   const summary = formatPartitionSummary(partition);
-  assert.match(summary, new RegExp(`tests ${listed.length}`));
+  assert.match(summary, new RegExp(`shards ${CI_SHARDS}, workers ${CI_WORKERS}, tests ${listed.length}`));
   const root = path.relative(sceneLabRoot, defaultTimingsPath);
   assert.match(root, /browser-timings\.json$/);
 });

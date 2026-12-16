@@ -19,6 +19,8 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const sceneLabRoot = path.resolve(scriptDir, '../..');
 export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
 export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
+export const CI_SHARDS = 6;
+export const CI_WORKERS = 2;
 
 export type ListedTest = {
   id: string;
@@ -432,7 +434,7 @@ function appendMissingResultsSummary(shard: number, shards: number, status: numb
 function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'all'; shards: number; workers: number } {
   const [command, ...rest] = argv;
   if (command !== 'plan' && command !== 'run') {
-    throw new Error('usage: browser-shards.ts <plan|run> (--shard N | --all) --shards 4|6 --workers 2');
+    throw new Error(`usage: browser-shards.ts <plan|run> (--shard N | --all) --shards ${CI_SHARDS} --workers ${CI_WORKERS}`);
   }
   let shard: number | 'all' | undefined;
   let shards: number | undefined;
@@ -451,8 +453,8 @@ function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'a
     else if (flag === '--workers') workers = Number(value);
     else throw new Error(`unknown argument ${flag}`);
   }
-  if (shards !== 4 && shards !== 6) throw new Error('shards must be 4 or 6 for the pilot');
-  if (workers !== 2) throw new Error('CI keeps 2 workers');
+  if (shards !== CI_SHARDS) throw new Error(`CI keeps ${CI_SHARDS} shards`);
+  if (workers !== CI_WORKERS) throw new Error(`CI keeps ${CI_WORKERS} workers`);
   if (shard === undefined) throw new Error('pass --shard N or --all');
   if (command === 'run' && shard === 'all') throw new Error('run executes one shard');
   if (shard !== 'all' && (!Number.isInteger(shard) || shard < 1 || shard > shards)) {

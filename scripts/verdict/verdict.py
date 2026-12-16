@@ -29,7 +29,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SOURCE_APP_SLUG = "github-actions"
-SHARD_COUNT = 4
+SHARD_COUNT = 6
 LFS_JOB_NAME = "LFS objects available"
 VERSUS_TEST_ID = (
     "[desktop] fight-versus-acceptance.spec.ts › "
@@ -293,17 +293,34 @@ def evaluate_versus_route(evidence_dir, expected_sha, test_id=VERSUS_TEST_ID, sh
     status = test.get("status")
     run_sha = run.get("sha")
     record = {"source": source, "status": status, "sha": run_sha}
+    route_reasons = []
+    if run:
+        if run.get("shards") != shard_count:
+            route_reasons.append(
+                f"mismatched: the Versus acceptance route result declares {run.get('shards')!r} shards, expected {shard_count}"
+            )
+        shard_index = run.get("shard")
+        source_match = re.fullmatch(r"browser-shard-report-(\d+)", source)
+        if isinstance(shard_index, bool) or not isinstance(shard_index, int) or not 1 <= shard_index <= shard_count:
+            route_reasons.append(
+                f"mismatched: the Versus acceptance route result declares shard {shard_index!r}, expected 1..{shard_count}"
+            )
+        elif source_match is None:
+            route_reasons.append(f"unexpected: the Versus acceptance route result came from {source!r}")
+        elif shard_index != int(source_match.group(1)):
+            route_reasons.append(
+                f"mismatched: the Versus acceptance route result reports shard {shard_index} from {source}"
+            )
     if run_sha is None:
-        reasons.append(f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {expected_sha})")
+        route_reasons.append(f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {expected_sha})")
     elif run_sha != expected_sha:
-        reasons.append(f"mismatched: the Versus acceptance route ran on {run_sha!r}, not the candidate {expected_sha}")
+        route_reasons.append(f"mismatched: the Versus acceptance route ran on {run_sha!r}, not the candidate {expected_sha}")
     elif status == "skipped":
-        reasons.append("skipped: the Versus acceptance route was skipped")
+        route_reasons.append("skipped: the Versus acceptance route was skipped")
     elif status not in ("expected", "flaky"):
-        reasons.append(f"failed: the Versus acceptance route ended {status!r}")
-    else:
-        return reasons, [record]
-    return reasons, []
+        route_reasons.append(f"failed: the Versus acceptance route ended {status!r}")
+    reasons.extend(route_reasons)
+    return reasons, [] if route_reasons else [record]
 
 
 def evaluate_classification(evidence_dir, mode, expected_sha, expected_tree, expected_base, bind=True):
@@ -494,9 +511,7 @@ def resolved_manifest(args):
         candidate, reasons = evaluate_classification(args.evidence_dir, args.mode, "", "", "", bind=False)
         if not reasons:
             classification_mode = candidate
-    return manifest_for(
-        args.mode, args.require_lfs, classification_mode, getattr(args, "shard_count", SHARD_COUNT)
-    )
+    return manifest_for(args.mode, args.require_lfs, classification_mode)
 
 
 def command_required_names(args):
@@ -545,7 +560,6 @@ def command_evaluate(args):
         check_runs_payload=payload,
         lfs_verify=None if args.no_lfs_verify else real_lfs_verify,
         source_app=args.source_app,
-        shard_count=args.shard_count,
         lfs_head=args.lfs_head,
         check_sha=args.check_sha,
     )
@@ -567,16 +581,6 @@ def parse_bool(value):
     raise argparse.ArgumentTypeError(f"expected a boolean, got {value!r}")
 
 
-def positive_int(value):
-    try:
-        number = int(value)
-    except (TypeError, ValueError) as error:
-        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}") from error
-    if number < 1:
-        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
-    return number
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -593,18 +597,15 @@ def main(argv=None):
         sub.add_argument("--mode", required=True)
         sub.add_argument("--evidence-dir", default="evidence")
         sub.add_argument("--require-lfs", type=parse_bool, default=False)
-        sub.add_argument("--shard-count", type=positive_int, default=SHARD_COUNT)
 
     pending = commands.add_parser("pending-names", help="print mandatory names without a completed run")
     pending.add_argument("--mode", required=True)
     pending.add_argument("--evidence-dir", default="evidence")
     pending.add_argument("--check-runs", required=True)
     pending.add_argument("--require-lfs", type=parse_bool, default=False)
-    pending.add_argument("--shard-count", type=positive_int, default=SHARD_COUNT)
 
     evaluate_cmd = commands.add_parser("evaluate", help="emit the fail-closed contract verdict")
     evaluate_cmd.add_argument("--mode", required=True)
-    evaluate_cmd.add_argument("--shard-count", type=positive_int, default=SHARD_COUNT)
     evaluate_cmd.add_argument("--sha", required=True)
     evaluate_cmd.add_argument("--tree", required=True)
     evaluate_cmd.add_argument("--base", required=True)

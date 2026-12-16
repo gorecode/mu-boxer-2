@@ -7,12 +7,6 @@ on:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
-    inputs:
-      shards:
-        description: Browser shard count for the pilot (4 control or 6 experiment)
-        type: choice
-        options: ['4', '6']
-        default: '4'
 
 permissions:
   contents: read
@@ -63,9 +57,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event.inputs.shards == '6' && '[1,2,3,4,5,6]' || '[1,2,3,4]') }}
+        shard: [1, 2, 3, 4, 5, 6]
     concurrency:
-      group: scene-check-${{ github.ref }}-${{ github.event.inputs.shards || 'ci' }}-${{ matrix.shard }}
+      group: scene-check-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
     defaults:
       run:
@@ -125,7 +119,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - name: Browser shard
-        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards ${{ github.event.inputs.shards || 4 }} --workers 2
+        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 6 --workers 2
       - name: Package release Pages bundle
         if: matrix.shard == 1
         run: npm run package:pages -- --revision "${{ github.sha }}"
@@ -197,7 +191,6 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
-          SHARD_COUNT: ${{ github.event.inputs.shards || 4 }}
         run: |
           deadline=$((SECONDS + 600))
           while :; do
@@ -205,7 +198,6 @@ jobs:
               "repos/${{ github.repository }}/commits/${CHECK_SHA}/check-runs" > check-runs.json
             pending="$(python3 scripts/verdict/verdict.py pending-names \
               --mode "$EVENT_NAME" --evidence-dir evidence \
-              --shard-count "$SHARD_COUNT" \
               --check-runs check-runs.json \
               --require-lfs "$REQUIRE_LFS" \
               || true)"
@@ -227,11 +219,9 @@ jobs:
           CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           VERIFIED_BASE: ${{ steps.base.outputs.base }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
-          SHARD_COUNT: ${{ github.event.inputs.shards || 4 }}
         run: |
           python3 scripts/verdict/verdict.py evaluate \
             --mode "$EVENT_NAME" \
-            --shard-count "$SHARD_COUNT" \
             --sha "$CANDIDATE_SHA" \
             --check-sha "$CHECK_SHA" \
             --tree "$(git rev-parse 'HEAD^{tree}')" \
