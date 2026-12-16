@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates';
+  | 'animator' | 'animatorStates' | 'animatorWalk';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -225,15 +225,16 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
 };
 
 /**
- * The approved Animator work-in-progress milestone (#830): the two idle cels
- * share one stable measured standing envelope, and the four-point crouch, the
- * airborne fall and the grounded pose each bind their own measured state
- * envelope. The fall envelope starts at the handoff's 31 px boot clearance so
- * the airborne silhouette hugs the drawn cel while the model rides its real
- * elevation, and its trailing outline is clamped so the wide body stays inside
- * the composition band at the fall-slide targets near either arena boundary.
- * The WIP grants no attack, so the registration carries no clip; the walk,
- * guard and dedicated hurt art belong to later milestones.
+ * The approved Animator work-in-progress art: the two idle cels share one
+ * stable measured standing envelope, the four-point crouch, airborne fall and
+ * grounded pose bind their measured state envelopes, and each of the seven
+ * upright-walk cels binds its own measured envelope (#830, #832). The fall
+ * envelope starts at the handoff's 31 px boot clearance so the airborne
+ * silhouette hugs the drawn cel while the model rides its real elevation, and
+ * its trailing outline is clamped so the wide body stays inside the composition
+ * band at the fall-slide targets near either arena boundary. The WIP grants no
+ * attack, so the registration carries no clip; guard and dedicated hurt art
+ * belong to a later milestone.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -243,6 +244,9 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     { pose: 2, set: 'animator', frame: 2, contact: { table: 'animatorStates', entry: 2 } },
     { pose: 3, set: 'animator', frame: 3, contact: { table: 'animatorStates', entry: 3 } },
     { pose: 4, set: 'animator', frame: 4, contact: { table: 'animatorStates', entry: 4 } },
+    ...Array.from({ length: 7 }, (_, index): PoseBinding => ({
+      pose: 5 + index, set: 'animator', frame: 5 + index, contact: { table: 'animatorWalk', entry: index },
+    })),
   ],
   clips: {},
 };

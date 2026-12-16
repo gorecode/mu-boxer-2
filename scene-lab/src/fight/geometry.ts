@@ -59,8 +59,8 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // strike; the shots carry no strike art, so their hit side stays empty. The
   // story dummy (#791) rides the same registered path with its own two measured
   // envelopes: the rest pose and the dedicated taking-hit pose. The Animator
-  // (#830) rides it with its shared idle envelope and the measured crouch, fall
-  // and grounded state envelopes.
+  // (#830, #832) rides it with its shared idle envelope, measured crouch, fall
+  // and grounded state envelopes, and a per-cel upright-walk envelope.
   // The family — declared in the descriptor registry — selects this resolver.
   // The Officer's registered poses (#722) resolve through one pose result:
   // the drawing (frame set and frame) and the measured contact geometry of

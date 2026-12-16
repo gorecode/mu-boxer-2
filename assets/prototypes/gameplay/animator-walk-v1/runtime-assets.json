@@ -1,0 +1,205 @@
+[
+ {
+  "key": "animator",
+  "index": 5,
+  "id": "animator-strut-0",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-0.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "7b1d7b2a69ff89906a537d34c4adb200374a142629420388e9fe1f2bcccf1182",
+  "runtime": "scene-lab/public/art/fight/animator-5.webp",
+  "runtime_sha256": "27b0af4cb4ab1588fb5ef5f15f58787038bbf5d6077cb33ba03945246c28783f",
+  "registration": {
+   "width": 951,
+   "height": 827,
+   "anchorX": 403,
+   "anchorY": 818,
+   "scale": 0.76
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   73,
+   11,
+   758,
+   818
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   0,
+   77
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 6,
+  "id": "animator-strut-1",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-1.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "b92d874f4f7827394a06e81c934d7467c157a4a0e2689b4a3e4bdc4ccec7493f",
+  "runtime": "scene-lab/public/art/fight/animator-6.webp",
+  "runtime_sha256": "bb60c245fcb74224745398de10c6be9b087f78e311737d7b9b0bd4d5d32d46c6",
+  "registration": {
+   "width": 951,
+   "height": 827,
+   "anchorX": 442,
+   "anchorY": 819,
+   "scale": 0.76
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   207,
+   8,
+   756,
+   819
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   77,
+   195
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 7,
+  "id": "animator-strut-pass-a",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-pass-a.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "4a12a83bcc4714d8f98b01cf563ac2b08d6d74fe75839d58b0b1f816f4de8a69",
+  "runtime": "scene-lab/public/art/fight/animator-7.webp",
+  "runtime_sha256": "87cd6f72d8f532c708046b4f1f0c838272718015ffc09e2f8006b70f0d5b7e5a",
+  "registration": {
+   "width": 951,
+   "height": 826,
+   "anchorX": 500,
+   "anchorY": 809,
+   "scale": 0.76
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   191,
+   16,
+   700,
+   809
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   195,
+   280
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 8,
+  "id": "animator-strut-2",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-2.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "aa0e629844aebf3f6ea3b68eaf188ae555c4ed91cebb94f2d9f7405d34acb4b9",
+  "runtime": "scene-lab/public/art/fight/animator-8.webp",
+  "runtime_sha256": "9bff4685612bfe80d8d255dfda1dfa678fa996ab4464b23e55dd6d95ac0bdeef",
+  "registration": {
+   "width": 951,
+   "height": 827,
+   "anchorX": 398,
+   "anchorY": 813,
+   "scale": 0.76
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   91,
+   13,
+   750,
+   813
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   280,
+   357
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 9,
+  "id": "animator-strut-load",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-load.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "193835543cd6f5f3f48c69c8ac05db863e4a0e24283d4e969a56630cdfce4fa4",
+  "runtime": "scene-lab/public/art/fight/animator-9.webp",
+  "runtime_sha256": "442653ad1b29308b67a3bd69eeb06d3159c3b428bb12e300e5a0bfa52a0c19d1",
+  "registration": {
+   "width": 1086,
+   "height": 1448,
+   "anchorX": 425,
+   "anchorY": 1378,
+   "scale": 0.45
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   126,
+   23,
+   888,
+   1378
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   357,
+   437
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 10,
+  "id": "animator-strut-3",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-3.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "1113d0146939b0ce09104651cb51fe62113e7749ae347e965e2da8268d887379",
+  "runtime": "scene-lab/public/art/fight/animator-10.webp",
+  "runtime_sha256": "7cde1f8941c994436972979d414ec441eec764ddfefa1e6ba1fb4d0467cac766",
+  "registration": {
+   "width": 951,
+   "height": 827,
+   "anchorX": 433,
+   "anchorY": 814,
+   "scale": 0.76
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   148,
+   10,
+   650,
+   814
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   437,
+   539
+  ]
+ },
+ {
+  "key": "animator",
+  "index": 11,
+  "id": "animator-strut-pass-b",
+  "source": "handoff/animator/movement-defense-v1/frames/strut-pass-b.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "94489d042922cabab975e9a65bf28ad13b2b3a587c68d37ded9c24b4e664e37a",
+  "runtime": "scene-lab/public/art/fight/animator-11.webp",
+  "runtime_sha256": "3c9c6364224c84aaf0cb795c86e6565ffd335d677852b1a1a5c6266a7e8dd46b",
+  "registration": {
+   "width": 952,
+   "height": 826,
+   "anchorX": 453,
+   "anchorY": 803,
+   "scale": 0.76
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   192,
+   16,
+   739,
+   803
+  ],
+  "sole_above_anchor": 0,
+  "phase": [
+   539,
+   570
+  ]
+ }
+]
