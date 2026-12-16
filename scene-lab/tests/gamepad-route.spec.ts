@@ -3,7 +3,10 @@ import { arena, beatOfficerWithPad, body, button, closeDistance, duration, insta
 
 test('the main route is playable with the pad alone: intro, menu, loss, retry, seven fights including the temporary dummies and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop pad route');
-  test.setTimeout(240_000);
+  // The defender-side budget (#818) ends the pad's no-gap jab chains in terminal
+  // knockdowns and protected hand-backs, so the route spends more simulation on the
+  // same story; the wall-time budget follows the intended behavior, not the old pace.
+  test.setTimeout(420_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });

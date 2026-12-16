@@ -273,6 +273,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * snapshot/Replay bounds, the Officers' policy gains the narrow high-block
  * response, so a moment recorded before the change replays under other timing
  * and stays rejected.
+ * Version 68 is that bump for the defender-side combo budget (#818): every seat
+ * carries a finite sequence budget over its accepted control-denying contacts,
+ * successive airborne launches lose lift in 75%/50% stages, a contact that fills
+ * the airborne or overall budget ends the sequence as the shared terminal
+ * knockdown with one protected hand-back step, and moment files store the
+ * per-seat budget — so a moment recorded before the change replays with another
+ * contact result and stays rejected.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -280,7 +287,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 67;
+export const RULES_IDENTITY_VERSION = 68;
 
 export interface RulesIdentity { version: number; digest: string }
 
