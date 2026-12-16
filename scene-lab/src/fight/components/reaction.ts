@@ -22,11 +22,20 @@ export class ReactionComponent {
   }
   settle(gettingUp: boolean): void {
     const f = this.state;
-    if (f.stun <= 0 && f.y === 0 && !gettingUp) f.reaction = null;
+    if (f.stun <= 0 && f.y === 0 && !gettingUp) {
+      f.reaction = null;
+      // The reaction ended: its pose-selection context clears with it (#833).
+      f.lowHurt = false;
+    }
   }
   /** `liftScale` carries the defender-side diminishing stages of one sequence (#818); the authored lift stays untouched at 1. */
   hit(move: MoveDefinition, direction: number, invulnerable: number, liftScale = 1): void {
     const f = this.state;
+    // The posture at impact (#833): an ordinary grounded hurt reaction that began
+    // against a crouched defender may resolve the dedicated low hurt drawing. The
+    // flag is pose-selection context only; the established crouch reset below and
+    // every launch, knockdown and KO priority keep running unchanged.
+    f.lowHurt = f.crouch && f.y === 0 && (move.reaction === 'light' || move.reaction === 'heavy');
     f.stun = move.hitstun; f.dodge = 0; f.hurt = .28; f.invulnerable = invulnerable;
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
     f.reaction = move.reaction; f.knockback = direction * move.push * 12;
@@ -41,6 +50,7 @@ export class ReactionComponent {
     const f = this.state;
     f.stun = hit.stun; f.dodge = 0; f.hurt = hit.hurt ?? .28; f.invulnerable = invulnerable;
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
+    f.lowHurt = false;
     f.reaction = 'down'; f.knockback = direction * hit.push * 12;
   }
 }

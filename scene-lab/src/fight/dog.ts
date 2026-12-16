@@ -217,7 +217,7 @@ export class DogSummons {
     }
     victim.stun = Math.max(victim.stun, tuning.hold);
     victim.action = null; victim.dash = null; victim.blocking = false; victim.crouch = false;
-    victim.reaction = 'heavy'; victim.knockback = 0; victim.velocity = 0; victim.walk = null;
+    victim.lowHurt = false; victim.reaction = 'heavy'; victim.knockback = 0; victim.velocity = 0; victim.walk = null;
     acceptContact(sequence, plan, 0);
     if (s.training.enabled && dog.target === 'worker') s.training.firstHit = true;
     emit(s, 'contact', owner, dog.target, 'bite', damage);

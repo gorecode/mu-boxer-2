@@ -59,13 +59,17 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
   // The Animator WIP milestone (#830): the five approved cels carry the pinned
   // handoff registration — the shared idle scale, the four-point crouch, the
-  // airborne fall with its 31 px boot clearance and the grounded side pose.
+  // airborne fall with its 31 px boot clearance and the grounded side pose. The
+  // guards and the crouched hit (#833) join the set with their own pinned frames.
   assert.deepEqual(manifest.animator, [
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1024, height: 1536, anchorX: 504.0, anchorY: 1516, scale: 0.414 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
     { width: 1536, height: 1024, anchorX: 645, anchorY: 1079, scale: 0.419 },
     { width: 2172, height: 724, anchorX: 900.6111111111111, anchorY: 673, scale: 0.36 },
+    { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 985, scale: 0.422 },
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 978, scale: 0.422 },
   ]);
   assert.equal(combatData.geometry.officer.length, 3);
   assert.equal(combatData.geometry.officerWalk.length, 6);

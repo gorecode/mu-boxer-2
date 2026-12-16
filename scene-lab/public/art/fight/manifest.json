@@ -1002,6 +1002,27 @@
       "anchorX": 900.6111111111111,
       "anchorY": 673,
       "scale": 0.36
+    },
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 985,
+      "scale": 0.422
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 978,
+      "scale": 0.422
     }
   ]
 }

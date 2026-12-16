@@ -53,7 +53,10 @@ export const officerCrouchPunchCount = 2;
 /** The approved passive story dummy (#791): the resting pose and the dedicated taking-hit pose. */
 export const storyDummyCount = 2;
 /** The approved Animator work-in-progress milestone (#830): two idle cels, the four-point crouch, the airborne fall and the grounded pose. */
-export const animatorCount = 5;
+export const animatorBaseCount = 5;
+/** The approved Animator guards and crouched hit (#833): the standing guard, the crouching guard and the dedicated low hurt cel after the base cels. */
+export const animatorDefenseCount = 3;
+export const animatorCount = animatorBaseCount + animatorDefenseCount;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -78,7 +81,8 @@ export const dogTugCount = 5;
  * the `officerRearKick` set the two approved standing rear-kick cels (#679), the
  * `officerCrouchPunch` set the two approved crouching-punch cels (#677), the
  * `storyDummy` set the two approved passive story-dummy cels (#791), the
- * `animator` set the five approved Animator work-in-progress cels (#830), and the
+ * `animator` set the five approved Animator work-in-progress cels (#830) and the
+ * three approved guard and crouched-hit cels (#833), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -106,6 +110,7 @@ export const spriteSets = {
   /** The approved passive story dummy (#791): the rest pose and the body-hit reaction on the shared ground line. */
   storyDummy: { count: storyDummyCount },
   /** The approved Animator WIP milestone (#830): two idle cels, the four-point crouch, the airborne fall and the grounded pose. */
+  /** The approved Animator guards and crouched hit (#833) follow the base cels: the standing guard, the crouching guard and the low hurt cel. */
   animator: { count: animatorCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */

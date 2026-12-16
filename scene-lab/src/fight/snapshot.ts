@@ -149,7 +149,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action', 'dash', 'dashCooldown'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
@@ -303,6 +303,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, seat.walkBound, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
+    // The crouched-hit pose context (#833): a file written before it carries no field and loads without one.
+    lowHurt: v.lowHurt === undefined ? false : s.bool(v.lowHurt, 'lowHurt'),
   };
   checkVoluntaryState(where, f, seat);
   return f;

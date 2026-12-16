@@ -167,7 +167,7 @@ export class ContactResolver {
     if (transfer.shift && progress > before) attacker.x = clamp(attacker.x + transfer.shift * (progress - before), combatData.arena.minX, combatData.arena.maxX);
     if (transfer.time < transfer.duration) return;
     victim.x = transfer.endX; victim.y = 0; victim.vy = 0; victim.knockback = 0; victim.walk = null;
-    victim.stun = Math.max(victim.stun, .3); victim.reaction = 'down';
+    victim.stun = Math.max(victim.stun, .3); victim.lowHurt = false; victim.reaction = 'down';
     // The flight bypassed motion.flight, so the thrown victim's airborne knockdown lands here.
     const getup = seatRuntime(s, seatOf(transfer.victim)).getup.state;
     if (getup?.phase === 'airborne') { getup.phase = 'down'; getup.landing = s.time; }

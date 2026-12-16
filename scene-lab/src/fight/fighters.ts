@@ -55,6 +55,8 @@ export interface StatePoses {
   readonly blockHigh?: number;
   readonly blockLow?: number;
   readonly hurt?: number;
+  /** The dedicated hit drawing of a reaction that began against a grounded crouched defender (#833). */
+  readonly hurtLow?: number;
   readonly falling?: number;
   readonly down?: number;
 }
@@ -131,7 +133,7 @@ const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILIT
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
 const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
-const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'falling', 'down'];
+const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'hurtLow', 'falling', 'down'];
 
 const fail = (id: string, field: string, why: string): never => {
   throw new FighterDescriptorError(`Invalid fighter descriptor ${JSON.stringify(id)}: ${field} — ${why}`);
@@ -450,19 +452,25 @@ const STORY_DUMMY: FighterDescriptor = {
  * loop on one shared standing envelope, the four-point crouch rides the shared
  * crouch state under held down, and the airborne fall and grounded side pose
  * ride the existing knockdown and ending paths through the shared fall slide
- * and elevation. No command button is answered and the only grant is the
- * supported crouch control, so every other voluntary request resolves to idle;
- * no policy names the generic neutral default, which starts nothing. The
- * vitals live in the catalog's `dummy` slot like the story dummy: a short
- * path to KO keeps the fall and grounded poses inspectable on the stand. The
- * identity stays a WIP milestone: `picker: false` keeps it out of the public
- * versus and free-practice pickers and `roster: false` out of the campaign
- * rosters, while the stand's lineup selector and every other DEV surface that
- * stages the whole registry still discover it. The authored walk cycle, guard,
- * dedicated hurt art, attacks and the campaign placeholder replacement are
- * later milestones (#832, #833): the registration here is their extension
- * point — new approved art joins the `animator` sprite set, a declared state
- * pose or clip, and its own measured envelope, with no renderer branch.
+ * and elevation. The guards and the dedicated crouched hit (#833) join the
+ * same set: the standing guard and crouching guard ride the shared guard
+ * control as declared state poses, and the low hurt cel answers only an
+ * ordinary damage hit that began against a grounded crouched Animator — every
+ * standing hit, guarded hit and guard break keeps the shared idle-under-
+ * reaction fallback. No command button is answered and the only grants are the
+ * supported crouch and guard controls, so every other voluntary request
+ * resolves to idle; no policy names the generic neutral default, which starts
+ * nothing. The vitals live in the catalog's `dummy` slot like the story dummy:
+ * a short path to KO keeps the fall and grounded poses inspectable on the
+ * stand. The identity stays a WIP milestone: `picker: false` keeps it out of
+ * the public versus and free-practice pickers and `roster: false` out of the
+ * campaign rosters, while the stand's lineup selector and every other DEV
+ * surface that stages the whole registry still discover it. The authored walk
+ * cycle, dedicated standing hurt art, attacks and the campaign placeholder
+ * replacement are later milestones (#832 and beyond): the registration here is
+ * their extension point — new approved art joins the `animator` sprite set, a
+ * declared state pose or clip, and its own measured envelope, with no
+ * renderer branch.
  */
 const ANIMATOR: FighterDescriptor = {
   id: 'animator',
@@ -474,11 +482,11 @@ const ANIMATOR: FighterDescriptor = {
     idle: { poses: [0, 1], durationsMs: [430, 330] },
     walk: null,
     reactions: 'idle',
-    states: { crouch: 2, falling: 3, down: 4 },
+    states: { crouch: 2, falling: 3, down: 4, blockHigh: 5, blockLow: 6, hurtLow: 7 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
   commands: [],
-  grants: ['crouch'],
+  grants: ['crouch', 'block'],
   policy: undefined,
   getup: 'natural',
   picker: false,

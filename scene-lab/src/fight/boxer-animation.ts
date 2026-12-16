@@ -92,7 +92,11 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
   }
   if (f.blocking || f.reaction === 'guard') return (f.crouch ? states.blockLow : states.blockHigh) ?? null;
   if (f.crouch) return states.crouch ?? null;
-  if (f.reaction || f.hurt > 0) return states.hurt ?? null;
+  // The dedicated low hurt cel (#833) rides only the reaction that began against
+  // a grounded crouched defender: the posture-at-impact context the reaction
+  // carries, cleared by every recovery, reset and replacement reaction. A
+  // standing hit keeps the declared hurt pose — or the fighter's own fallback.
+  if (f.reaction || f.hurt > 0) return (f.lowHurt ? states.hurtLow : states.hurt) ?? null;
   return null;
 }
 
