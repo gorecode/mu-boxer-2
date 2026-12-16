@@ -1,5 +1,5 @@
 {
-  "total_count": 5,
+  "total_count": 7,
   "check_runs": [
     {
       "name": "check (1)",
@@ -36,6 +36,28 @@
     },
     {
       "name": "check (4)",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:18:24Z"
+    },
+    {
+      "name": "check (5)",
+      "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+        "slug": "github-actions"
+      },
+      "started_at": "2026-12-14T10:00:00Z",
+      "completed_at": "2026-12-14T10:18:24Z"
+    },
+    {
+      "name": "check (6)",
       "head_sha": "ffffffffffffffffffffffffffffffffffffffff",
       "status": "completed",
       "conclusion": "success",

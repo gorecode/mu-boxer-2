@@ -8,7 +8,7 @@
     "runAttempt": "1",
     "job": "check",
     "shard": 3,
-    "shards": 4,
+    "shards": 6,
     "workers": 2
   },
   "plan": {

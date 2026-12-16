@@ -3,6 +3,7 @@ import path from 'node:path';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
 import { flashCorePixels, straightMuzzle } from './muzzle-flash.ts';
 
 const origin = harness.previewBase;
@@ -35,14 +36,14 @@ function longestWalkRun(cels: string[]): string[] {
   return best;
 }
 
-async function openGame(page: Page): Promise<void> {
+async function openGame(page: Page, renderScale: 0.25 | 1 = 1): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale: 'ru', difficulty: 'warmup', soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: false },
   })));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  // The 1:1 backing store makes the Canvas frames comparable with the approved preview raster.
-  await page.goto(`${origin}/game.html?renderScale=1`);
+  // Pixel and approved capture routes stay 1:1; behavioral routes may shrink only the backing store.
+  await page.goto(`${origin}/game.html?renderScale=${renderScale}`);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
@@ -92,13 +93,20 @@ async function winFightWithKeys(page: Page): Promise<void> {
   await page.clock.runFor(3000);
 }
 
-async function reachOfficerFight(page: Page): Promise<void> {
-  await reachWorkerFight(page);
-  await winFightWithKeys(page);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-  await page.locator('#fight-continue').click();
+/** Resumes the saved precinct chapter through its real menu and opening cutscene. */
+async function continueToPrecinct(page: Page, renderScale: 0.25 | 1 = 1): Promise<void> {
+  await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
+    key: campaignStorageKey, value: encodeCampaign('precinct'),
+  });
+  await openGame(page, renderScale);
+  await expect(page.locator('#continue')).toBeVisible();
+  await page.locator('#continue').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'precinct');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+}
+
+/** Skips the current precinct cutscene and enters its live fight under a facing guard. */
+async function enterOfficerFight(page: Page): Promise<void> {
   await skipIntro(page);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   // The guard rises before the first live second: the CPU's opening band shot
@@ -106,6 +114,21 @@ async function reachOfficerFight(page: Page): Promise<void> {
   await page.keyboard.down('KeyL');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+}
+
+async function reachOfficerFight(page: Page): Promise<void> {
+  await reachWorkerFight(page);
+  await winFightWithKeys(page);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await page.locator('#fight-continue').click();
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'precinct');
+  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await enterOfficerFight(page);
+}
+
+async function reachSavedOfficerFight(page: Page): Promise<void> {
+  await continueToPrecinct(page);
+  await enterOfficerFight(page);
 }
 
 /** Shell viewport, full page, the exact Canvas raster and the diagnostics of one captured moment. */
@@ -249,6 +272,7 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   page.on('pageerror', error => errors.push(error.message));
 
   await reachOfficerFight(page);
+  await expect(arena(page)).toHaveAttribute('data-render-scale', '1');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
@@ -352,12 +376,7 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
 test('an Officer art failure keeps the recovery card and the normal retry loads the same fight', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'story route recovery contract');
   test.setTimeout(240_000);
-  await reachWorkerFight(page);
-  await winFightWithKeys(page);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-  await page.locator('#fight-continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'precinct');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  await continueToPrecinct(page, 0.25);
 
   // The Officer's second cel fails only on the first fight load; the retry passes.
   let failed = false;
@@ -374,22 +393,26 @@ test('an Officer art failure keeps the recovery card and the normal retry loads 
 
   await page.locator('#retry').click();
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', 'precinct');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'precinct-office');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
+  await expect(arena(page)).toHaveAttribute('data-render-scale', '0.25');
+  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '6');
+  await expect(page.locator('#worker-ammo-value')).toHaveText('6');
   // The guard rises before the first live second, exactly like the story route.
   await page.keyboard.down('KeyL');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
-  // The retried fight reloads the same armed encounter: the held guard burns the
-  // CPU magazine, then the spent close seat answers with its own real output.
-  await burnCpuMagazine(page, null);
-  await page.keyboard.down('KeyD');
-  let output = '';
-  for (let i = 0; i < 240 && output === ''; i++) {
-    await page.clock.runFor(60);
-    output = (await walkCel(page)) || (await workerAction(page));
-  }
-  await page.keyboard.up('KeyD');
-  expect(output, 'the retried close fight keeps answering on the shared CPU path').not.toBe('');
+  // The complete magazine and the spent close answer stay in the full encounter
+  // witness above. Retry needs only one genuine release from its fresh gun.
+  for (let i = 0; i < 400 && (await number(page, 'worker-ammo')) === 6; i++) await page.clock.runFor(10);
+  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '5');
+  await expect(arena(page)).toHaveAttribute('data-shot-owner', 'worker');
+  await expect(arena(page)).toHaveAttribute('data-shot-kind', 'shot');
+  await expect(arena(page)).toHaveAttribute('data-worker-facing', '-1');
+  expect(await number(page, 'shot-x'), 'the released shot starts ahead of the left-facing muzzle')
+    .toBeLessThan(await number(page, 'worker-x'));
+  await page.keyboard.up('KeyL');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-recovery.png') });
 });
 
@@ -422,7 +445,8 @@ test('the spent campaign Officer enters the crouch and answers a held low guard'
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
 
-  await reachOfficerFight(page);
+  await reachSavedOfficerFight(page);
+  await expect(arena(page)).toHaveAttribute('data-render-scale', '1');
   await burnCpuMagazine(page, null);
   await page.clock.runFor(400);
 
