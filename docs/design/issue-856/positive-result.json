@@ -1,0 +1,44 @@
+{
+  "candidate": {
+    "inventorySha256": "69aa24629c400014b321394c0f5ad5a486c48c429df36eff51d62037352cf1d8",
+    "runAttempt": 1,
+    "runId": 49776163950,
+    "sha": "c5c2ff90282e933f372abeadcdeb1d5a9701da86",
+    "shards": 4,
+    "tests": 2096,
+    "versus": {
+      "shard": 3,
+      "status": "expected"
+    },
+    "workers": 2
+  },
+  "candidateSha": "c5c2ff90282e933f372abeadcdeb1d5a9701da86",
+  "decision": "reuse",
+  "kind": "release-reuse-decision",
+  "mainSha": "feaea1b7c4d60d2bb47329f9bed01f65430a9ce2",
+  "pullRequest": 793,
+  "reasons": [],
+  "recordedRelease": {
+    "inventorySha256": "69aa24629c400014b321394c0f5ad5a486c48c429df36eff51d62037352cf1d8",
+    "runAttempt": 1,
+    "runId": 49780557389,
+    "sha": "feaea1b7c4d60d2bb47329f9bed01f65430a9ce2",
+    "shards": 4,
+    "tests": 2096,
+    "versus": {
+      "shard": 3,
+      "status": "expected"
+    },
+    "workers": 2
+  },
+  "requiredMainWork": [
+    "Resolve the merged PR and validate its current-attempt run, contract verdict, LFS check and artifacts before selecting the fast path.",
+    "Check out the exact main SHA, hydrate and verify the LFS assets, run npm ci and npm run check so the actual main SHA is built.",
+    "Run fight-versus-acceptance.spec.ts, fight-replay.spec.ts and replay-import-race.spec.ts on that actual-SHA build with two workers.",
+    "Package with npm run package:pages -- --revision <main SHA>; require the staged manifest and every input to identify that SHA.",
+    "Run npm run release:smoke on the staged package, then deploy only that exact-SHA artifact after every gate is green.",
+    "Use the existing full browser path on any missing, stale, mismatched, incomplete or failed evidence; never reuse the candidate package or Versus result."
+  ],
+  "tree": "294d10ca42b18ff816fb4c41e693bac384edb73b",
+  "version": 1
+}

@@ -1,0 +1,381 @@
+{
+  "candidate": {
+    "artifacts": [
+      {
+        "created_at": "2026-12-16T10:50:04Z",
+        "expired": false,
+        "id": 16989810219,
+        "name": "browser-shard-report-4",
+        "size_in_bytes": 47474,
+        "workflow_run": {
+          "head_branch": "feature/current-main-swarm-audit",
+          "head_repository_id": 1466043290,
+          "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+          "id": 49776163950,
+          "repository_id": 1466043290
+        }
+      },
+      {
+        "created_at": "2026-12-16T10:53:04Z",
+        "expired": false,
+        "id": 16988772155,
+        "name": "browser-shard-report-3",
+        "size_in_bytes": 43986,
+        "workflow_run": {
+          "head_branch": "feature/current-main-swarm-audit",
+          "head_repository_id": 1466043290,
+          "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+          "id": 49776163950,
+          "repository_id": 1466043290
+        }
+      },
+      {
+        "created_at": "2026-12-16T10:50:25Z",
+        "expired": false,
+        "id": 16988547776,
+        "name": "browser-shard-report-2",
+        "size_in_bytes": 46300,
+        "workflow_run": {
+          "head_branch": "feature/current-main-swarm-audit",
+          "head_repository_id": 1466043290,
+          "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+          "id": 49776163950,
+          "repository_id": 1466043290
+        }
+      },
+      {
+        "created_at": "2026-12-16T10:56:25Z",
+        "expired": false,
+        "id": 16988194054,
+        "name": "browser-shard-report-1",
+        "size_in_bytes": 48752,
+        "workflow_run": {
+          "head_branch": "feature/current-main-swarm-audit",
+          "head_repository_id": 1466043290,
+          "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+          "id": 49776163950,
+          "repository_id": 1466043290
+        }
+      },
+      {
+        "created_at": "2026-12-16T10:34:42Z",
+        "expired": false,
+        "id": 16986219765,
+        "name": "verdict-classification",
+        "size_in_bytes": 588,
+        "workflow_run": {
+          "head_branch": "feature/current-main-swarm-audit",
+          "head_repository_id": 1466043290,
+          "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+          "id": 49776163950,
+          "repository_id": 1466043290
+        }
+      }
+    ],
+    "checkRuns": [
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "skipped",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153362307288",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153362307288,
+        "name": "deploy",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153361397354",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153361397354,
+        "name": "Contract verdict",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922411",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347922411,
+        "name": "check (1)",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922282",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347922282,
+        "name": "check (3)",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922277",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347922277,
+        "name": "check (2)",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922202",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347922202,
+        "name": "check (4)",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347205177",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347205177,
+        "name": "Candidate classification",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163925/job/153347203100",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347203100,
+        "name": "LFS objects available",
+        "status": "completed"
+      },
+      {
+        "app": {
+          "slug": "github-actions"
+        },
+        "conclusion": "success",
+        "details_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776151846/job/153347161762",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "id": 153347161762,
+        "name": "connectivity",
+        "status": "completed"
+      }
+    ],
+    "commit": {
+      "commit": {
+        "tree": {
+          "sha": "294d10ca42b18ff816fb4c41e693bac384edb73b"
+        }
+      },
+      "parents": [
+        {
+          "sha": "65523ce67bb8d6f52c94c310d9badd7dd7d0a11a"
+        },
+        {
+          "sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548"
+        }
+      ],
+      "sha": "c5c2ff90282e933f372abeadcdeb1d5a9701da86"
+    },
+    "jobs": [
+      {
+        "completed_at": "2026-12-16T10:34:44Z",
+        "conclusion": "success",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347205177",
+        "id": 153347205177,
+        "name": "Candidate classification",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:33:38Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-16T10:50:06Z",
+        "conclusion": "success",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922202",
+        "id": 153347922202,
+        "name": "check (4)",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:34:46Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-16T10:50:27Z",
+        "conclusion": "success",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922277",
+        "id": 153347922277,
+        "name": "check (2)",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:34:46Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-16T10:53:07Z",
+        "conclusion": "success",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922282",
+        "id": 153347922282,
+        "name": "check (3)",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:34:46Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-16T10:56:29Z",
+        "conclusion": "success",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153347922411",
+        "id": 153347922411,
+        "name": "check (1)",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:34:46Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-16T10:58:00Z",
+        "conclusion": "success",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153361397354",
+        "id": 153361397354,
+        "name": "Contract verdict",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:56:31Z",
+        "status": "completed"
+      },
+      {
+        "completed_at": "2026-12-16T10:58:00Z",
+        "conclusion": "skipped",
+        "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950/job/153362307288",
+        "id": 153362307288,
+        "name": "deploy",
+        "run_attempt": 1,
+        "run_id": 49776163950,
+        "started_at": "2026-12-16T10:58:00Z",
+        "status": "completed"
+      }
+    ],
+    "run": {
+      "conclusion": "success",
+      "created_at": "2026-12-16T10:33:36Z",
+      "event": "pull_request",
+      "head_branch": "feature/current-main-swarm-audit",
+      "head_commit": {
+        "id": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+        "tree_id": "294d10ca42b18ff816fb4c41e693bac384edb73b"
+      },
+      "head_repository": {
+        "full_name": "gorecode/mu-boxer-2",
+        "id": 1466043290
+      },
+      "head_sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548",
+      "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950",
+      "id": 49776163950,
+      "path": ".github/workflows/pages.yml",
+      "previous_attempt_url": null,
+      "repository": {
+        "full_name": "gorecode/mu-boxer-2",
+        "id": 1466043290
+      },
+      "run_attempt": 1,
+      "status": "completed",
+      "updated_at": "2026-12-16T10:58:00Z",
+      "workflow_id": 425605940
+    }
+  },
+  "capturedAt": "2026-12-16T17:10:05.590804Z",
+  "kind": "release-evidence-rehearsal",
+  "name": "PR #793 and its main push: different commits, identical tree and browser inventory",
+  "pr": {
+    "base": {
+      "ref": "main",
+      "repo": {
+        "full_name": "gorecode/mu-boxer-2",
+        "id": 1466043290
+      },
+      "sha": "65523ce67bb8d6f52c94c310d9badd7dd7d0a11a"
+    },
+    "head": {
+      "ref": "feature/current-main-swarm-audit",
+      "repo": {
+        "full_name": "gorecode/mu-boxer-2",
+        "id": 1466043290
+      },
+      "sha": "f7d0ed81ed43ac6f6f42f698aae0d383b3e39548"
+    },
+    "html_url": "https://github.com/gorecode/mu-boxer-2/pull/793",
+    "merge_commit_sha": "feaea1b7c4d60d2bb47329f9bed01f65430a9ce2",
+    "merged": true,
+    "merged_at": "2026-12-16T10:58:09Z",
+    "number": 793
+  },
+  "release": {
+    "commit": {
+      "commit": {
+        "tree": {
+          "sha": "294d10ca42b18ff816fb4c41e693bac384edb73b"
+        }
+      },
+      "parents": [
+        {
+          "sha": "65523ce67bb8d6f52c94c310d9badd7dd7d0a11a"
+        }
+      ],
+      "sha": "feaea1b7c4d60d2bb47329f9bed01f65430a9ce2"
+    },
+    "run": {
+      "conclusion": "success",
+      "created_at": "2026-12-16T10:58:12Z",
+      "event": "push",
+      "head_branch": "main",
+      "head_commit": {
+        "id": "feaea1b7c4d60d2bb47329f9bed01f65430a9ce2",
+        "tree_id": "294d10ca42b18ff816fb4c41e693bac384edb73b"
+      },
+      "head_repository": {
+        "full_name": "gorecode/mu-boxer-2",
+        "id": 1466043290
+      },
+      "head_sha": "feaea1b7c4d60d2bb47329f9bed01f65430a9ce2",
+      "html_url": "https://github.com/gorecode/mu-boxer-2/actions/runs/49780557389",
+      "id": 49780557389,
+      "path": ".github/workflows/pages.yml",
+      "previous_attempt_url": null,
+      "repository": {
+        "full_name": "gorecode/mu-boxer-2",
+        "id": 1466043290
+      },
+      "run_attempt": 1,
+      "status": "completed",
+      "updated_at": "2026-12-16T11:20:36Z",
+      "workflow_id": 425605940
+    }
+  },
+  "source": {
+    "candidateMergeCommit": "c5c2ff90282e933f372abeadcdeb1d5a9701da86",
+    "candidateRun": "https://github.com/gorecode/mu-boxer-2/actions/runs/49776163950",
+    "pullRequest": "https://github.com/gorecode/mu-boxer-2/pull/793",
+    "releaseRun": "https://github.com/gorecode/mu-boxer-2/actions/runs/49780557389"
+  },
+  "version": 1
+}
