@@ -1002,6 +1002,55 @@
       "anchorX": 900.6111111111111,
       "anchorY": 673,
       "scale": 0.36
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 403,
+      "anchorY": 818,
+      "scale": 0.76
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 442,
+      "anchorY": 819,
+      "scale": 0.76
+    },
+    {
+      "width": 951,
+      "height": 826,
+      "anchorX": 500,
+      "anchorY": 809,
+      "scale": 0.76
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 398,
+      "anchorY": 813,
+      "scale": 0.76
+    },
+    {
+      "width": 1086,
+      "height": 1448,
+      "anchorX": 425,
+      "anchorY": 1378,
+      "scale": 0.45
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 433,
+      "anchorY": 814,
+      "scale": 0.76
+    },
+    {
+      "width": 952,
+      "height": 826,
+      "anchorX": 453,
+      "anchorY": 803,
+      "scale": 0.76
     }
   ]
 }

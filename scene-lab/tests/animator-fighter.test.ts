@@ -94,7 +94,7 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.ok(!VERSUS_ROSTER.includes('animator' as never), 'the WIP stays out of the public versus roster');
   const d = FIGHTERS.descriptor('animator');
   assert.deepEqual(d.commands, [], 'no answered buttons: the human contract refuses every press');
-  assert.deepEqual(d.grants, ['crouch'], 'the only supported grant is the crouch control of this milestone');
+  assert.deepEqual(d.grants, ['walk', 'crouch'], 'the human stand seat owns the approved walk and the existing crouch control');
   assert.equal(d.policy, undefined, 'no named policy: the CPU seat runs the generic neutral default');
   assert.equal(hasNamedPolicy('animator'), false);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
@@ -105,11 +105,12 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.equal(d.geometry, 'animator');
   assert.equal(d.art.spriteSet, 'animator');
   assert.deepEqual(d.art.idle, { poses: [0, 1], durationsMs: [430, 330] }, 'the approved two-pose breathing loop');
-  assert.equal(d.art.walk, null, 'the authored walk cycle belongs to a later milestone');
+  assert.deepEqual(d.art.walk, { set: 'animator', poses: [5, 6, 7, 8, 9, 10, 11], stride: 570 }, 'the approved seven-cel strut and its signed ground stride');
   assert.deepEqual(d.art.states, { crouch: 2, falling: 3, down: 4 }, 'the crouch and the fall/ground poses ride the shared states');
   assert.equal(d.art.reactions, 'idle');
-  // The pose registration binds the five drawings: both idle cels share one
-  // envelope; the crouch, fall and grounded poses carry their own measured zones.
+  // The base registration keeps both idle cels on one envelope and gives the
+  // crouch, fall and grounded poses their measured zones; the walk bindings are
+  // covered with the live cycle in animator-walk.test.ts.
   const idle0 = registeredPose(ANIMATOR_POSE_REGISTRATION, 0);
   const idle1 = registeredPose(ANIMATOR_POSE_REGISTRATION, 1);
   assert.deepEqual(idle0.contact, { table: 'animator' });
@@ -119,12 +120,12 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   }
 });
 
-test('the runtime manifest carries the five approved cels at the handoff registration', () => {
+test('the runtime manifest carries the five approved base cels at the handoff registration', () => {
   const reg = JSON.parse(readFileSync(new URL('../../handoff/animator/feral-base-v1/registration.json', import.meta.url), 'utf8')) as {
     variants: Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number; alphaBounds: number[] }>;
   };
   const sources = ['idle-0', 'idle-1', 'crouch', 'fall', 'down'];
-  manifest.animator.forEach((frame, index) => {
+  manifest.animator.slice(0, sources.length).forEach((frame, index) => {
     const source = reg.variants[sources[index]!]!;
     assert.deepEqual(
       { width: frame.width, height: frame.height, anchorX: frame.anchorX, anchorY: frame.anchorY, scale: frame.scale },

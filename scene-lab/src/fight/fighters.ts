@@ -443,26 +443,24 @@ const STORY_DUMMY: FighterDescriptor = {
 };
 
 /**
- * The Animator (#830): the owner-approved feral mockup staged as a distinct
- * work-in-progress fighter on the fight stand. The five approved drawings
- * (handoff feral-base-v1, including the corrected palette on the second idle
- * cel) are the whole art: the two idle cels breathe as a 430 ms then 330 ms
- * loop on one shared standing envelope, the four-point crouch rides the shared
- * crouch state under held down, and the airborne fall and grounded side pose
- * ride the existing knockdown and ending paths through the shared fall slide
- * and elevation. No command button is answered and the only grant is the
- * supported crouch control, so every other voluntary request resolves to idle;
- * no policy names the generic neutral default, which starts nothing. The
- * vitals live in the catalog's `dummy` slot like the story dummy: a short
- * path to KO keeps the fall and grounded poses inspectable on the stand. The
- * identity stays a WIP milestone: `picker: false` keeps it out of the public
- * versus and free-practice pickers and `roster: false` out of the campaign
- * rosters, while the stand's lineup selector and every other DEV surface that
- * stages the whole registry still discover it. The authored walk cycle, guard,
- * dedicated hurt art, attacks and the campaign placeholder replacement are
- * later milestones (#832, #833): the registration here is their extension
- * point — new approved art joins the `animator` sprite set, a declared state
- * pose or clip, and its own measured envelope, with no renderer branch.
+ * The Animator (#830, #832): the owner-approved feral mockup staged as a
+ * distinct work-in-progress fighter on the fight stand. The base drawings are
+ * two idle cels breathing as a 430 ms then 330 ms loop on one shared standing
+ * envelope, the four-point crouch, the airborne fall and the grounded side pose.
+ * Seven approved upright-strut cels follow them, including the final
+ * weight-transfer drawing, over a signed 570 px voluntary-displacement cycle.
+ * No command button is answered; the grants are ground walking and the
+ * supported crouch control, so every other voluntary request resolves to idle.
+ * No policy names the generic neutral default, which starts nothing. The vitals
+ * live in the catalog's `dummy` slot like the story dummy: a short path to KO
+ * keeps the fall and grounded poses inspectable on the stand. The identity stays
+ * a WIP milestone: `picker: false` keeps it out of the public versus and
+ * free-practice pickers and `roster: false` out of the campaign rosters, while
+ * the stand's lineup selector and every other DEV surface that stages the whole
+ * registry still discover it. Guard, dedicated hurt art, attacks and campaign
+ * placeholder replacement are later milestones (#833); every approved drawing
+ * joins this set, its declared state or clip and its measured envelope, with no
+ * renderer branch.
  */
 const ANIMATOR: FighterDescriptor = {
   id: 'animator',
@@ -472,13 +470,13 @@ const ANIMATOR: FighterDescriptor = {
   art: {
     spriteSet: 'animator',
     idle: { poses: [0, 1], durationsMs: [430, 330] },
-    walk: null,
+    walk: { poses: [5, 6, 7, 8, 9, 10, 11], stride: 570 },
     reactions: 'idle',
     states: { crouch: 2, falling: 3, down: 4 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
   commands: [],
-  grants: ['crouch'],
+  grants: ['walk', 'crouch'],
   policy: undefined,
   getup: 'natural',
   picker: false,

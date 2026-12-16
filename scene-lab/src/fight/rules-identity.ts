@@ -285,6 +285,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * crouch, fall and grounded envelopes and pose registration, so a moment
  * recorded before the change replays under a different catalog and stays
  * rejected.
+ * Version 70 is that bump for the Animator's approved upright walk (#832): the
+ * human stand seat gains ground walking, the signed 570 px clip and its seven
+ * measured envelopes join the rules data, and a moment recorded before the
+ * change replays with another movement and contact history.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -292,7 +296,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 69;
+export const RULES_IDENTITY_VERSION = 70;
 
 export interface RulesIdentity { version: number; digest: string }
 

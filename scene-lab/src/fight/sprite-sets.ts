@@ -52,8 +52,11 @@ export const officerRearKickCount = 2;
 export const officerCrouchPunchCount = 2;
 /** The approved passive story dummy (#791): the resting pose and the dedicated taking-hit pose. */
 export const storyDummyCount = 2;
-/** The approved Animator work-in-progress milestone (#830): two idle cels, the four-point crouch, the airborne fall and the grounded pose. */
-export const animatorCount = 5;
+/** The approved Animator base milestone (#830): two idle cels, the four-point crouch, the airborne fall and the grounded pose. */
+export const animatorWalkBase = 5;
+/** The approved upright strut (#832), including the final weight-transfer in-between. */
+export const animatorWalkCount = 7;
+export const animatorCount = animatorWalkBase + animatorWalkCount;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -78,14 +81,15 @@ export const dogTugCount = 5;
  * the `officerRearKick` set the two approved standing rear-kick cels (#679), the
  * `officerCrouchPunch` set the two approved crouching-punch cels (#677), the
  * `storyDummy` set the two approved passive story-dummy cels (#791), the
- * `animator` set the five approved Animator work-in-progress cels (#830), and the
- * remaining sets are extra fighter drawings or standalone VFX sprites that no
- * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
- * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
- * crouch, both guards, hit, fall and ground poses, 17..18 are the summon call
- * cels, 19 is the down-aim cel (#522), 20..23 are the baton single (#654), 24..26
- * the baton return (#655), 27..31 the crouching baton uppercut (#675) and 32..36
- * the standing baton uppercut (#674).
+ * `animator` set the five base cels (#830) plus the seven upright-walk cels
+ * (#832), and the remaining sets are extra fighter drawings or standalone VFX
+ * sprites that no pose geometry follows. Worker poses 21..26 are the approved
+ * walk A «Ровный шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B,
+ * 11..16 are the crouch, both guards, hit, fall and ground poses, 17..18 are the
+ * summon call cels, 19 is the down-aim cel (#522), 20..23 are the baton single
+ * (#654), 24..26 the baton return (#655), 27..31 the crouching baton uppercut
+ * (#675) and 32..36 the standing baton uppercut (#674). Animator poses 5..11
+ * are the upright strut.
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -105,7 +109,7 @@ export const spriteSets = {
   officerCrouchPunch: { count: officerCrouchPunchCount },
   /** The approved passive story dummy (#791): the rest pose and the body-hit reaction on the shared ground line. */
   storyDummy: { count: storyDummyCount },
-  /** The approved Animator WIP milestone (#830): two idle cels, the four-point crouch, the airborne fall and the grounded pose. */
+  /** The approved Animator WIP art: the #830 base states plus the seven-cel upright strut (#832). */
   animator: { count: animatorCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
