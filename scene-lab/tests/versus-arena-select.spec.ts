@@ -856,16 +856,19 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await expectReachable(page, '#arena-back');
   await expectReachable(page, '#arena-start');
 
-  // 195×422 is the 390×844 CSS viewport at 200% zoom; the compact narrow rule
-  // keeps the exit, preview, list row, Back and Start inside the viewport.
+  // 195×422 is the 390×844 CSS viewport at 200% zoom; the narrow reflow keeps
+  // readable art and full labels, scrolls vertically when needed and never
+  // overflows horizontally. Every control is reachable after scrolling.
   await openHost(page, { catalog: 'two', viewport: { width: 195, height: 422 } });
   await picksCpu(page);
-  await expectReachable(page, '#arena-preview', 0);
-  await expectReachable(page, '#arena-option-fixture-yard');
-  await expectReachable(page, '#arena-back');
-  await expectReachable(page, '#arena-start');
-  await expectReachable(page, '#versus-exit');
-  expect(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight])).toEqual([true, true]);
+  for (const [selector, minSize] of [
+    ['#arena-preview', 0], ['#arena-option-fixture-yard', 44], ['#arena-back', 44], ['#arena-start', 44], ['#versus-exit', 44],
+  ] as const) {
+    await page.locator(selector).evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
+    await page.waitForTimeout(40);
+    await expectReachable(page, selector, minSize);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow at 200% zoom').toBe(true);
 
   // 683×384 is the desktop 1366×768 viewport at 200% zoom.
   await openHost(page, { catalog: 'two', viewport: { width: 683, height: 384 } });

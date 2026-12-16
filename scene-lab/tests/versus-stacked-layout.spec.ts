@@ -75,6 +75,12 @@ async function expectReachable(page: Page, selector: string, minSize = 44): Prom
   expect(result.hit, `${selector} is the hit target at its centre`).toBe(true);
 }
 
+async function expectReachableInPage(page: Page, selector: string, minSize = 44): Promise<void> {
+  await page.locator(selector).evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
+  await page.waitForTimeout(40);
+  await expectReachable(page, selector, minSize);
+}
+
 async function expectNoPageOverflow(page: Page, label: string): Promise<void> {
   const overflow = await page.evaluate(() => ({
     sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
@@ -82,6 +88,93 @@ async function expectNoPageOverflow(page: Page, label: string): Promise<void> {
   }));
   expect(overflow.sw, `${label} no horizontal page overflow`).toBeLessThanOrEqual(overflow.iw);
   expect(overflow.sh, `${label} no vertical page overflow`).toBeLessThanOrEqual(overflow.ih);
+}
+
+async function expectNoHorizontalOverflow(page: Page, label: string): Promise<void> {
+  const overflow = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+  expect(overflow.sw, `${label} no horizontal page overflow`).toBeLessThanOrEqual(overflow.iw);
+}
+
+interface Overlap { x: number; y: number }
+
+async function overlapOf(page: Page, first: string, second: string): Promise<Overlap> {
+  return page.evaluate(([a, b]) => {
+    const A = document.querySelector(a)!.getBoundingClientRect();
+    const B = document.querySelector(b)!.getBoundingClientRect();
+    return {
+      x: Math.min(A.right, B.right) - Math.max(A.left, B.left),
+      y: Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top),
+    };
+  }, [first, second] as const);
+}
+
+async function expectNoOverlap(page: Page, first: string, second: string, label: string): Promise<void> {
+  const overlap = await overlapOf(page, first, second);
+  expect(overlap.x <= 0.5 || overlap.y <= 0.5, `${label}: ${first} and ${second} overlap by ${overlap.x.toFixed(1)}×${overlap.y.toFixed(1)}px`).toBe(true);
+}
+
+/** The element's visible text fits its own box with no ellipsis or clipping. */
+async function expectTextFits(page: Page, selector: string): Promise<{ text: string; width: number; height: number }> {
+  const result = await page.locator(selector).evaluate((element) => {
+    const html = element as HTMLElement;
+    const style = getComputedStyle(element);
+    return {
+      text: html.innerText.trim(),
+      cw: element.clientWidth, sw: element.scrollWidth,
+      ch: element.clientHeight, sh: element.scrollHeight,
+      textOverflow: style.textOverflow, overflowX: style.overflowX, overflowY: style.overflowY,
+    };
+  });
+  expect(result.sw, `${selector} text fits horizontally`).toBeLessThanOrEqual(result.cw + 1);
+  expect(result.sh, `${selector} text fits vertically`).toBeLessThanOrEqual(result.ch + 1);
+  return { text: result.text, width: result.cw, height: result.ch };
+}
+
+async function expectFourActionsFit(
+  page: Page,
+  label: string,
+  expectedReady: { p1: string; p2: string },
+  expectedCancel: { p1: string; p2: string },
+  cancelMode: 'label' | 'icon' = 'label',
+): Promise<void> {
+  const ids = ['#versus-ready-p1', '#versus-cancel-p1', '#versus-ready-p2', '#versus-cancel-p2'];
+  for (const id of ids) {
+    const rect = await page.locator(id).evaluate(element => {
+      const b = element.getBoundingClientRect();
+      return { w: b.width, h: b.height };
+    });
+    expect(rect.w, `${label} ${id} touch width`).toBeGreaterThanOrEqual(44);
+    expect(rect.h, `${label} ${id} touch height`).toBeGreaterThanOrEqual(44);
+    await expectTextFits(page, id);
+  }
+  for (let i = 0; i < ids.length; i += 1) {
+    for (let j = i + 1; j < ids.length; j += 1) {
+      await expectNoOverlap(page, ids[i]!, ids[j]!, label);
+    }
+  }
+  for (const [id, expected] of [
+    ['#versus-ready-p1', expectedReady.p1],
+    ['#versus-ready-p2', expectedReady.p2],
+  ] as const) {
+    const { text } = await expectTextFits(page, id);
+    expect(text.toLocaleLowerCase(), `${label} ${id} visible label`).toContain(expected.toLocaleLowerCase());
+  }
+  for (const [id, expected] of [
+    ['#versus-cancel-p1', expectedCancel.p1],
+    ['#versus-cancel-p2', expectedCancel.p2],
+  ] as const) {
+    const labelSpan = page.locator(`${id} .versus-select-cancel-label`);
+    const iconSpan = page.locator(`${id} .versus-select-cancel-icon`);
+    if (cancelMode === 'label') {
+      await expect(labelSpan).toBeVisible();
+      const { text } = await expectTextFits(page, id);
+      expect(text.toLocaleLowerCase(), `${label} ${id} visible change label`).toContain(expected.toLocaleLowerCase());
+    } else {
+      await expect(iconSpan).toBeVisible();
+      await expect(labelSpan).toBeHidden();
+      await expect(page.locator(id)).toHaveAttribute('aria-label', new RegExp(expected));
+    }
+  }
 }
 
 async function expectColor(locator: ReturnType<Page['locator']>, property: 'backgroundColor' | 'borderTopColor' | 'color'): Promise<string> {
@@ -156,11 +249,19 @@ async function expectLayoutB(page: Page, viewport: { width: number; height: numb
     expect(geometry.p1.y, `${label} three panels share a top`).toBeCloseTo(geometry.preview.y, 0);
     expect(geometry.p2.y, `${label} three panels share a top`).toBeCloseTo(geometry.preview.y, 0);
   }
-  expect(geometry.dock.y + geometry.dock.h, `${label} fighter row in viewport`).toBeLessThanOrEqual(viewport.height + 0.5);
-  expect(geometry.arena.y + geometry.arena.h, `${label} arena row in viewport`).toBeLessThanOrEqual(viewport.height + 0.5);
   expect(geometry.arena.x, `${label} arena row left in viewport`).toBeGreaterThanOrEqual(-0.5);
   expect(geometry.arena.x + geometry.arena.w, `${label} arena row right in viewport`).toBeLessThanOrEqual(viewport.width + 0.5);
-  await expectNoPageOverflow(page, label);
+  if (viewport.width <= 280) {
+    // At 200% zoom the narrow reflow scrolls vertically while keeping every
+    // panel and both selector rows at readable sizes; horizontal overflow stays zero.
+    await expectNoHorizontalOverflow(page, label);
+    const height = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
+    expect(height.sh, `${label} vertical reflow scroll covers the selector`).toBeGreaterThanOrEqual(viewport.height);
+  } else {
+    expect(geometry.dock.y + geometry.dock.h, `${label} fighter row in viewport`).toBeLessThanOrEqual(viewport.height + 0.5);
+    expect(geometry.arena.y + geometry.arena.h, `${label} arena row in viewport`).toBeLessThanOrEqual(viewport.height + 0.5);
+    await expectNoPageOverflow(page, label);
+  }
   return geometry;
 }
 
@@ -595,6 +696,10 @@ test('viewport matrix keeps layout B rows readable and reachable in RU and EN, a
     expect(selectedRevealed, `${label} longest selected arena scrolls into view`).toBe(true);
 
     await expectLayoutB(page, size, label);
+    if (size.height > size.width) {
+      const previewArtHeight = await page.locator('#arena-preview > img').evaluate(image => image.getBoundingClientRect().height);
+      expect(previewArtHeight, `${label} portrait preview art keeps a readable height`).toBeGreaterThanOrEqual(40);
+    }
     for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-seat-p2', '#versus-ready-p1', '#versus-cancel-p1', `#arena-option-${target.id}`, '#arena-back']) {
       await expectReachable(page, selector);
     }
@@ -684,10 +789,10 @@ test('rotation while P1 is locked preserves picks, arena, layout and focus; 200%
     await expect(page.locator('#arena-option-shopfront')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
     await expectLayoutB(page, size, label);
-    for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-card-boxer', '#arena-option-shopfront', '#arena-back', '#arena-start']) {
-      await expectReachable(page, selector);
-    }
     await expect(page.locator('#arena-option-shopfront')).toBeFocused();
+    for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-card-boxer', '#arena-option-shopfront', '#arena-back', '#arena-start']) {
+      await expectReachableInPage(page, selector);
+    }
   }
 
   // Root text enlargement leaves the chooser usable and the helper text scaled.
@@ -699,6 +804,144 @@ test('rotation while P1 is locked preserves picks, arena, layout and focus; 200%
   await expectLayoutB(page, { width: 390, height: 844 }, 'root text 200%');
   await expectReachable(page, '#versus-exit');
   await expectReachable(page, '#versus-seat-p1');
+});
+
+test('200% zoom keeps preview and portrait art, full labels and four separate action controls in RU and EN', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
+  test.setTimeout(180_000);
+
+  const copies = {
+    ru: {
+      p1Name: 'Участковый', p2Name: 'Рабочий', p1Source: 'Клавиатура 1', p2Source: 'Клавиатура 2',
+      readyP1: '✓ Готов', readyP2: 'P2 · Готов', change: 'Изменить', cancel: 'Отмена',
+      arenaIndex: 6, arenaId: 'mfc-manager-office', arenaTitle: 'Кабинет начальника МФЦ',
+      cpuSource: 'CPU · Рабочий', cpuReady: 'CPU · Готов',
+    },
+    en: {
+      p1Name: 'Officer', p2Name: 'Worker', p1Source: 'Keyboard 1', p2Source: 'Keyboard 2',
+      readyP1: '✓ Ready', readyP2: 'P2 · Ready', change: 'Change', cancel: 'Cancel',
+      arenaIndex: 4, arenaId: 'mfc-queue', arenaTitle: 'Public Services Center Queue',
+      cpuSource: 'CPU · Worker', cpuReady: 'CPU · Ready',
+    },
+  } as const;
+
+  for (const locale of ['ru', 'en'] as const) {
+    const copy = copies[locale];
+    const label = `zoom 195x422 ${locale}`;
+    await openProduction(page, locale, { width: 195, height: 422 });
+    await page.locator('#versus-mode-two').click();
+    await page.locator('#versus-seat-p1').click();
+    await page.locator('#versus-card-officer').click();
+    await page.locator('#versus-seat-p2').click();
+    await page.locator('#versus-card-worker').click();
+    await expect(page.locator('.versus-select-portrait-p1 .versus-select-seat-name')).toHaveText(copy.p1Name);
+    await expect(page.locator('.versus-select-portrait-p2 .versus-select-seat-name')).toHaveText(copy.p2Name);
+    await page.locator('#versus-ready-p1').click();
+    for (let step = 0; step < 8; step += 1) {
+      const current = Number(await page.locator('#versus-select').getAttribute('data-arena-cursor'));
+      if (current === copy.arenaIndex) break;
+      await page.keyboard.press('KeyA');
+      await expect.poll(async () => Number(await page.locator('#versus-select').getAttribute('data-arena-cursor'))).not.toBe(current);
+    }
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', String(copy.arenaIndex));
+    await expect(page.locator('#arena-preview-name')).toHaveText(copy.arenaTitle);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await settle(page);
+    await expectLayoutB(page, { width: 195, height: 422 }, label);
+
+    // Art rows keep a meaningful minimum height instead of collapsing under the text.
+    const art = await page.evaluate(() => {
+      const rect = (selector: string) => {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        const b = element.getBoundingClientRect();
+        return { w: b.width, h: b.height };
+      };
+      return {
+        preview: rect('#arena-preview > img'),
+        art1: rect('.versus-select-portrait-p1 > .versus-select-art'),
+        art2: rect('.versus-select-portrait-p2 > .versus-select-art'),
+        img1: rect('.versus-select-portrait-p1 img'),
+        img2: rect('.versus-select-portrait-p2 img'),
+      };
+    });
+    expect(art.preview, `${label} preview image`).not.toBeNull();
+    expect(art.preview!.h, `${label} preview image height`).toBeGreaterThanOrEqual(48);
+    expect(art.preview!.w, `${label} preview image width`).toBeGreaterThan(100);
+    for (const [name, value] of [['p1 art', art.art1], ['p2 art', art.art2]] as const) {
+      expect(value, `${label} ${name}`).not.toBeNull();
+      expect(value!.h, `${label} ${name} height`).toBeGreaterThanOrEqual(48);
+    }
+    expect(art.img1!.h, `${label} P1 portrait image bleeds`).toBeGreaterThan(art.art1!.h);
+    expect(art.img2!.h, `${label} P2 portrait image bleeds`).toBeGreaterThan(art.art2!.h);
+
+    // Status chips clear the nameplates; full fighter names and device labels fit.
+    await expectNoOverlap(page, '.versus-select-portrait-p1 .versus-select-status', '.versus-select-portrait-p1 .versus-select-plate', `${label} P1 chip/plate`);
+    await expectNoOverlap(page, '.versus-select-portrait-p2 .versus-select-status', '.versus-select-portrait-p2 .versus-select-plate', `${label} P2 chip/plate`);
+    for (const [panel, expectedName, expectedSource] of [
+      ['.versus-select-portrait-p1', copy.p1Name, copy.p1Source],
+      ['.versus-select-portrait-p2', copy.p2Name, copy.p2Source],
+    ] as const) {
+      const nameStyle = await page.locator(`${panel} .versus-select-seat-name`).evaluate(element => getComputedStyle(element).textOverflow);
+      const sourceStyle = await page.locator(`${panel} .versus-select-source`).evaluate(element => getComputedStyle(element).textOverflow);
+      expect(nameStyle, `${label} ${panel} name has no ellipsis`).not.toBe('ellipsis');
+      expect(sourceStyle, `${label} ${panel} source has no ellipsis`).not.toBe('ellipsis');
+      const name = await expectTextFits(page, `${panel} .versus-select-seat-name`);
+      expect(name.text.toLocaleLowerCase(), `${label} ${panel} full name`).toBe(expectedName.toLocaleLowerCase());
+      const source = await expectTextFits(page, `${panel} .versus-select-source`);
+      expect(source.text.toLocaleLowerCase(), `${label} ${panel} full source`).toBe(expectedSource.toLocaleLowerCase());
+    }
+
+    // Four 44×44 actions stay separate and show complete ready/change labels.
+    await expectFourActionsFit(page, label, { p1: copy.readyP1, p2: copy.readyP2 }, { p1: copy.change, p2: copy.cancel });
+    const scrollable = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight }));
+    expect(scrollable.sw, `${label} no horizontal overflow`).toBeLessThanOrEqual(scrollable.iw);
+    expect(scrollable.sh, `${label} vertical reflow scroll`).toBeGreaterThanOrEqual(scrollable.ih);
+    for (const selector of [
+      '#versus-exit', '#versus-seat-p1', '#versus-seat-p2', '#versus-card-officer', '#versus-card-worker',
+      '#versus-ready-p1', '#versus-cancel-p1', '#versus-ready-p2', '#versus-cancel-p2',
+      `#arena-option-${copy.arenaId}`, '#arena-back', '#arena-start',
+    ]) {
+      await expectReachableInPage(page, selector);
+    }
+    await expectReachableInPage(page, '#arena-preview', 0);
+    await page.locator('#versus-ready-p2').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+    await expect(page.locator('#arena-start')).toBeEnabled();
+    await expectReachableInPage(page, '#arena-start');
+
+    // 683×384: the short-landscape CPU pick must keep the full confirm prefix and labels.
+    const zoomLabel = `zoom 683x384 ${locale}`;
+    await openProduction(page, locale, { width: 683, height: 384 });
+    await page.locator('#versus-mode-cpu').click();
+    await page.locator('#versus-seat-p1').click();
+    await page.locator('#versus-card-boxer').click();
+    await page.locator('#versus-ready-p1').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+    await page.locator('#versus-card-worker').click();
+    await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText(copy.cpuSource);
+    await settle(page);
+    await expectLayoutB(page, { width: 683, height: 384 }, zoomLabel);
+    await expectFourActionsFit(page, zoomLabel, { p1: copy.readyP1, p2: copy.cpuReady }, { p1: copy.change, p2: copy.cancel }, 'icon');
+    const seatVisibility = await page.locator('#versus-ready-p2 .versus-select-ready-seat').evaluate(element => ({
+      display: getComputedStyle(element).display,
+      visibility: getComputedStyle(element).visibility,
+      text: (element as HTMLElement).innerText.trim(),
+    }));
+    expect(seatVisibility.display, `${zoomLabel} CPU confirm prefix stays visible`).not.toBe('none');
+    expect(seatVisibility.visibility, `${zoomLabel} CPU confirm prefix stays visible`).not.toBe('hidden');
+    expect(seatVisibility.text, `${zoomLabel} CPU confirm prefix text`).toMatch(/^CPU ·/);
+    const confirm = await expectTextFits(page, '#versus-ready-p2');
+    expect(confirm.text.toLocaleLowerCase(), `${zoomLabel} CPU confirm label`).toContain(copy.cpuReady.toLocaleLowerCase());
+    await expectNoPageOverflow(page, zoomLabel);
+    await page.locator('#versus-ready-p2').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+    await expect(page.locator('#versus-select .versus-select-instruction')).toBeVisible();
+    await expect(page.locator('#arena-start')).toBeEnabled();
+    await expectReachable(page, '#arena-start');
+    await expectFourActionsFit(page, `${zoomLabel} ready`, { p1: copy.readyP1, p2: copy.readyP1 }, { p1: copy.change, p2: copy.change }, 'icon');
+    await expectNoPageOverflow(page, `${zoomLabel} ready`);
+  }
 });
 
 test('longer arena catalog scrolls inside the row and keeps the selected item visible at desktop and portrait', async ({ page }, info) => {
