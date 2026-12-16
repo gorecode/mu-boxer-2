@@ -221,13 +221,13 @@ const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust
 /** The Officer panel (#521, #569, #599, #522, #654, #655, #651, #680, #681, #678, #679, #674, #734): ground walking with the up direction the standing baton launcher holds, the crouch and guard stances, the light punches, the heavy baton with its return link and the forward-forward closing lunge, the declared Lead Kick button of the kick routes, the declared Rear Kick button of the standing rear kick, both shots and the direct shepherd call button. */
 const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'shot', 'shotDown', 'dogSummon'];
 
-/** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. */
+/** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. A WIP fighter whose only attack rides the shared crouch + Lead Kick buttons (#842) keeps that shared core too. */
 export function fighterTouchInputs(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly string[] {
   const fighter = source.descriptor(character);
   if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'folder' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'batonUpper' || grant === 'batonUpperStand' || grant === 'batonLunge' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerCrouchKick' || grant === 'officerSweep' || grant === 'officerRearKick' || grant === 'officerLeadKick' || grant === 'officerCrouchPunch')) {
     return OFFICER_TOUCH_INPUTS;
   }
-  if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'animatorLightLeft' || grant === 'animatorLightRight')) return SHARED_TOUCH_INPUTS;
+  if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'animatorLightLeft' || grant === 'animatorLightRight' || grant === 'animatorCrouchKick')) return SHARED_TOUCH_INPUTS;
   return fighter.control === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
 }
 
@@ -247,6 +247,10 @@ export const TOUCH_BUTTON_KEYS = {
     leadKick: 'hud:touch.workerSweep', rearKick: 'hud:touch.workerOverhead',
   },
   officer: {
+    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
+    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
+  },
+  animator: {
     light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
     leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
   },

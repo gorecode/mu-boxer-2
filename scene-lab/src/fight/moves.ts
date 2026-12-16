@@ -23,13 +23,14 @@ export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
 export type CelsSnapshot = Record<Attack, Cel[]>;
 /** Limits shared by the cel editor and the move profile codec. */
-export const celLimits = { minDuration: 1 / combatData.simulationHz, maxDuration: 2, minX: -600, maxX: 600, minY: 0, maxY: 800 } as const;
+export const celLimits = { minDuration: 1 / combatData.simulationHz, maxDuration: 2, minX: -650, maxX: 650, minY: 0, maxY: 800 } as const;
 export function poseLimit(kind: Attack): number {
   // An Officer move owns the frame set its clip was registered in (#722): the
   // base officer set for the shots, the baton pair, both uppercuts and the
   // lunge, a separately registered two- or five-cel set for the lights, the
-  // folder, the kicks, the sweep and the crouch punch. A pose beyond that set
-  // can never draw, so it is refused by the editor/profile validators.
+  // folder, the kicks, the sweep and the crouch punch. An Animator move owns
+  // its base-set clip (#842). A pose beyond that set can never draw, so it is
+  // refused by the editor/profile validators.
   if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);
   if (ANIMATOR_ATTACK_IDS.includes(kind)) return animatorCount - 1;
   return fighterPoseLimit(workerAttacks.includes(kind));
@@ -124,10 +125,10 @@ export function slideTravel(kind: Attack, time: number, catalog: MoveCatalog = m
 export const boxerHurtByPose = combatData.geometry.boxer;
 const workerHurtByPose = combatData.geometry.worker;
 function hurtForPose(kind: string, pose: number): readonly Box[] {
-  // Every Officer clip pose derives its hurt from the same explicit pose
-  // registration the live actor draws (#722): the base-set keys of the shots,
-  // the baton pair, both uppercuts and the lunge, and the separately registered
-  // light, kick, sweep and punch sets. A pose outside its registered frame set
+  // Every Officer and Animator clip pose derives its hurt from the same
+  // explicit pose registration the live actor draws (#722, #842): the
+  // Officer's base-set keys and separately registered sets, and the
+  // Animator's base-set cels. A pose outside its registered frame set
   // is a PoseRegistrationError, never another drawing's envelope.
   if (OFFICER_ATTACK_IDS.includes(kind as Attack)) return officerPoseContact(OFFICER_POSE_REGISTRATION, kind, pose);
   if (ANIMATOR_ATTACK_IDS.includes(kind as Attack)) return poseContactBoxes(registeredClipPose(ANIMATOR_POSE_REGISTRATION, kind, pose).contact);

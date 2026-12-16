@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -236,8 +236,13 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * the dedicated crouched hit (#833) follow the walk cels and bind their own
  * measured envelopes: the standing guard, the crouching guard and the low hurt
  * cel each collide with the silhouette of their own drawing. The four standing
- * claw cels follow them; both Light clips explicitly reuse the base registration
- * so their strut and idle recovery drawings keep the same registered envelopes.
+ * claw cels follow them, both Light clips explicitly reusing the base
+ * registration so their strut and idle recovery drawings keep the same
+ * registered envelopes. The crouching two-foot kick (#842) follows the claw
+ * cels: the four approved cels — lean, load, press and the two-boot extend —
+ * register at their handoff anchors and scales on the shared root and the
+ * normal floor, each bound to its measured silhouette bands, and the extend
+ * cel carries the one two-boot contact zone.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -256,8 +261,15 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     ...Array.from({ length: 4 }, (_, index): PoseBinding => ({
       pose: 15 + index, set: 'animator', frame: 15 + index, contact: { table: 'animatorStates', entry: 15 + index },
     })),
+    { pose: 19, set: 'animator', frame: 19, contact: { table: 'animatorCrouchKick', entry: 19 } },
+    { pose: 20, set: 'animator', frame: 20, contact: { table: 'animatorCrouchKick', entry: 20 } },
+    { pose: 21, set: 'animator', frame: 21, contact: { table: 'animatorCrouchKick', entry: 21 } },
+    { pose: 22, set: 'animator', frame: 22, contact: { table: 'animatorCrouchKick', entry: 22 } },
   ],
-  clips: { animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP } },
+  clips: {
+    animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP },
+    animatorCrouchKick: { alias: BASE_CLIP },
+  },
 };
 
 /**

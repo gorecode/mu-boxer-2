@@ -197,7 +197,7 @@ test('every attack injection is stored as the semantic command of its move, neve
     heelSlide: 'leadKick', crouchKick: 'leadKick', crouchSweep: 'leadKick', poke: 'light',
     shove: 'heavy', sweep: 'leadKick', overhead: 'rearKick', lowHigh: 'heavy',
     thrust: 'light', spin: 'heavy', dirtFlick: 'light', folder: 'light', baton: 'heavy', batonReturn: 'heavy',
-    batonUpper: 'heavy', batonUpperStand: 'light', batonLunge: 'heavy', lightLeft: 'light', lightRight: 'light', officerCrouchKick: 'leadKick', officerSweep: 'leadKick', officerRearKick: 'rearKick', officerLeadKick: 'leadKick', officerCrouchPunch: 'light', animatorLightLeft: 'light', animatorLightRight: 'light',
+    batonUpper: 'heavy', batonUpperStand: 'light', batonLunge: 'heavy', lightLeft: 'light', lightRight: 'light', officerCrouchKick: 'leadKick', officerSweep: 'leadKick', officerRearKick: 'rearKick', officerLeadKick: 'leadKick', officerCrouchPunch: 'light', animatorLightLeft: 'light', animatorLightRight: 'light', animatorCrouchKick: 'leadKick',
 
   };
   // The Officer shots (#520, #522) ship without a command mapping on purpose: their activation

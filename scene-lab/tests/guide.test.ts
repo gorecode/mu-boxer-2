@@ -61,10 +61,12 @@ function execute(entry: GuideEntry, facing: 1 | -1): Attack | undefined {
   return seen.at(-1);
 }
 
-test('the guide covers exactly the player command families, the Officer shots, and no other officer or worker attacks', () => {
+test('the guide covers exactly the player command families, the Officer shots, and no other officer, worker or Animator attacks', () => {
   // The shared guide owns the Boxer's player commands and the two Officer shots;
-  // the Officer's baton pair and lights are curated in the versus worker guide.
-  const playerMoves = (Object.keys(moves) as Attack[]).filter(move => !workerAttacks.includes(move) && !OFFICER_ATTACK_IDS.includes(move) && !ANIMATOR_ATTACK_IDS.includes(move)).sort();
+  // the Officer's baton pair, the lights and the Animator's own clips are
+  // curated in the versus worker guide and the WIP viewer.
+  const playerMoves = (Object.keys(moves) as Attack[]).filter(move =>
+    !workerAttacks.includes(move) && !OFFICER_ATTACK_IDS.includes(move) && !ANIMATOR_ATTACK_IDS.includes(move)).sort();
   const covered = guideEntries.filter(entry => entry.move).map(entry => entry.move!).sort();
   assert.deepEqual(covered, [...playerMoves, 'shot' as Attack, 'shotDown' as Attack].sort(), 'the granted Officer shots join the catalog (#521, #522)');
   for (const move of workerAttacks) {
