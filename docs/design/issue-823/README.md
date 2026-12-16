@@ -9,14 +9,17 @@ catalogs.
   the unified #822 selector kept the fighter stage/dock on the left and the
   arena preview/list on the right; P1/P2 portraits shared one stage and the
   compact fighter row sat beside, not above, the arena row.
-- **after** — `d6a63ffdcf16e391627511ea02ce76c4fb93f7b1` (implementation
-  commit): three upper comic panels (P1 portrait, 16:9 arena preview with
-  localized caption, P2 portrait), the compact shared fighter row with
-  ready/change actions below, and the full-width arena thumbnail row with
-  instruction, Back and Start beneath it. Portrait stacks the preview above
-  the paired portraits; short landscape places the two selector rows side by
-  side; an already-ready seat keeps the upper composition and both rows in
-  place.
+- **after** — `0631683cb18674860a6bad6041466bd2bfb35f53` (implementation
+  commit; earlier layout commit `d6a63ff`, plus 200% zoom review fixes): three
+  upper comic panels (P1 portrait, 16:9 arena preview with localized caption,
+  P2 portrait), the compact shared fighter row with ready/change actions
+  below, and the full-width arena thumbnail row with instruction, Back and
+  Start beneath it. Portrait stacks the preview above the paired portraits;
+  short landscape places the two selector rows side by side; an already-ready
+  seat keeps the upper composition and both rows in place. At 200% zoom the
+  preview/portrait art keeps a 56px minimum height, the four 44×44 actions use
+  a full-label 2×2 layout at 195×422 with vertical reflow, and 683×384 keeps
+  complete ready labels including the `CPU ·` prefix.
 
 ## Pinned references
 
@@ -29,7 +32,7 @@ catalogs.
 ## Captured pairs
 
 All images are full viewport. `before/` is the `5808381` production build;
-`after/` is `d6a63ff` with the stacked layout B.
+`after/` is `0631683` with the stacked layout B and zoom fixes.
 
 | Capture | Viewport | Locale | State |
 | --- | --- | --- | --- |
@@ -53,6 +56,22 @@ script drives the real menu entry and real pointer/keyboard selection; the
 screenshots are the final rendered screen after fonts and visible images
 settled.
 
+## 200% zoom after-fix evidence
+
+These four full-page captures address the independent review findings for
+`661b567` at the 200% zoom equivalents. `zoom-195x422-*` are full-page at the
+195×422 viewport (the narrow reflow scrolls vertically by ~141px while keeping
+zero horizontal overflow; the first viewport shows the header, both panels and
+all four action controls, then the arena row scrolls in). `zoom-683x384-*` fit
+the full short-landscape screen.
+
+| Capture | Viewport | Locale | State |
+| --- | --- | --- | --- |
+| `after/zoom-195x422-ru.png` | 195×422 full page | ru | Two humans, P1 Officer (`Участковый`) ready, P2 Worker (`Рабочий`) choosing, longest arena title `Кабинет начальника МФЦ` in the center caption; four full-label actions in a 2×2 grid |
+| `after/zoom-195x422-en.png` | 195×422 full page | en | Two humans, P1 Officer ready, P2 Worker choosing, longest arena title `Public Services Center Queue`; full English action labels |
+| `after/zoom-683x384-ru.png` | 683×384 | ru | Against CPU pick open: P1 Boxer ready, CPU opponent Worker, confirm action reads `CPU · Готов` without clipping |
+| `after/zoom-683x384-en.png` | 683×384 | en | Against CPU pick open: P1 Boxer ready, CPU opponent Worker, confirm action reads `CPU · Ready` without clipping |
+
 ## What changed
 
 - **Screen structure** (`scene-lab/src/game/versus-select-screen.tsx`): the
@@ -75,7 +94,9 @@ settled.
 - **Arena preview**: the centre panel keeps the shipped 16:9 thumbnail source
   (`object-fit: cover`) with a localized label (`Арена`/`Arena`) and full
   arena title (`#arena-preview-name`), split Random sample when Random is
-  highlighted, and a localized fallback when the art fails.
+  highlighted, and a localized fallback when the art fails. At 320×568 the
+  longest portrait title uses a 16px caption so the preview image keeps 57px
+  of height instead of collapsing under two caption lines.
 - **Portrait/landscape**: portrait stacks the preview above the paired
   portraits, then the stacked fighter controls and arena controls. Short
   landscape (height ≤ 520) keeps the three panels above the two compact
@@ -88,7 +109,7 @@ settled.
 
 ## Verified by
 
-- `npm run check` in `scene-lab/`: typecheck, lint, 1950 unit tests and the
+- `npm run check` in `scene-lab/`: typecheck, lint, 1977 unit tests and the
   production build passed.
 - New `versus-stacked-layout.spec.ts`: production two-human flow across
   choosing, one ready, both ready, Back/edit recovery and launch; production

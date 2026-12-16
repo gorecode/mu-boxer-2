@@ -5,7 +5,7 @@ References are the pinned `handoff/versus/stacked-b-v1` images at
 `b-stacked-desktop.jpg` (1366×768, P1 ready, P2 choosing, Shopfront),
 `b-stacked-ready.jpg` (both ready, Shopfront), and `b-stacked-phone.jpg`
 (390×844, paired sports panel above controls). After captures are from
-`d6a63ff`; before captures are `5808381`.
+`0631683` (with the 200% zoom review fixes); before captures are `5808381`.
 
 ## Desktop — 1366×768, ru, P1 ready / both ready
 
@@ -115,6 +115,41 @@ Captured: `after/short-landscape-p1-ready-844x390-ru.png` and
   `--rust`, `--p1`, `--p2`) and CSS dot/diagonal/ink gradients are used
   instead of shipping the mockup's generated texture image; no new art or
   LFS objects were added.
+
+## 200% zoom findings — fixes and evidence
+
+Independent review of `661b567` found the 195×422 and 683×384 zoom
+compositions broken; `0631683` resolves them and commits dedicated evidence.
+
+- **195×422 (390×844 at 200%)**: the preview image and both portrait art rows
+  now keep a 56px minimum height (with `object-fit: cover` fill against the
+  195-wide panels) and the arena caption never shrinks the image row. The two
+  panels keep the status chip clear above the nameplate. The four 44×44
+  actions form a 2×2 grid (ready above change per seat) with full labels
+  `✓ Готов` / `P2 · Готов` / `Изменить` / `Отмена` (RU) and `✓ Ready` /
+  `P2 · Ready` / `Change` / `Cancel` (EN), no overlap and no ellipsis.
+  Full fighter names (`Участковый`, `Рабочий`, `Officer`, `Worker`) and
+  device/source labels fit the 89px panels. The narrow reflow scrolls
+  vertically (~141px total) instead of clipping art or controls; horizontal
+  overflow remains zero and all actions are reachable after scrolling.
+  Evidence: `after/zoom-195x422-ru.png`, `after/zoom-195x422-en.png` (full
+  page at 195×422).
+- **683×384 (1366×768 at 200%)**: short-landscape ready buttons wrap instead
+  of ellipsizing, the narrow short-landscape dock gets a wider left column,
+  and the `CPU ·`/seat prefix is no longer hidden, so the CPU confirm action
+  reads `CPU · Готов` / `CPU · Ready` (two lines inside 44px) with no clipped
+  text or overlapping controls. Evidence: `after/zoom-683x384-ru.png`,
+  `after/zoom-683x384-en.png`.
+- **320×568 minor note**: the longest portrait caption now uses a 16px
+  minimum with tighter padding, keeping the preview image at ~57px instead of
+  ~35px. All standard after captures were re-taken at `0631683`.
+- **Test coverage**: `versus-stacked-layout.spec.ts` now asserts minimum art
+  heights, chip/nameplate clearance, full fighter name/source fit without
+  ellipsis, four non-overlapping 44×44 action rects with text-fit checks,
+  visible CPU prefix and visible change labels at 195×422, vertical reflow
+  reachability, and the full label/CPU-prefix checks at 683×384 in RU and EN.
+  The fixture zoom test was updated for vertical reflow at 195×422 while
+  keeping horizontal overflow at zero.
 
 ## Self-review corrections before visual review
 
