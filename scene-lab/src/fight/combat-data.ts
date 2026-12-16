@@ -1,5 +1,5 @@
 import source from './combat-data.json' with { type: 'json' };
-import type { Box, Cel, Move } from './moves.ts';
+import type { Box, Cel, Move, RecoveryExtensions } from './moves.ts';
 import { officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets, storyDummyCount } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
@@ -15,6 +15,8 @@ export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotD
 
 export const COMBAT_DATA_KIND = 'mu-boxer-combat';
 export const COMBAT_DATA_VERSION = 1;
+/** Valid bound of one optional outcome-dependent recovery tail, in seconds. */
+export const recoveryExtensionLimit = { min: 0, max: 2 } as const;
 export type MoveData = Omit<Move, 'windup' | 'active' | 'recovery' | 'range'>;
 /** One finite ground series of the hero: every continuation must extend a recipe prefix. */
 export interface ComboRecipe { id: string; moves: readonly Attack[] }
@@ -368,8 +370,18 @@ export function validateCombatData(value: unknown): CombatData {
   } };
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
-  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', 'slide', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
+  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', 'slide', 'recoveryExtensions', ...(id === 'thrust' ? ['travel'] as const : [])], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
+    let recoveryExtensions: RecoveryExtensions | undefined;
+    if (m.recoveryExtensions !== undefined) {
+      const raw = object(m.recoveryExtensions, ['hit', 'block', 'miss'], `${id}.recoveryExtensions`);
+      recoveryExtensions = {};
+      for (const outcome of ['hit', 'block', 'miss'] as const) {
+        if (raw[outcome] !== undefined) {
+          recoveryExtensions[outcome] = num(raw[outcome], `${id}.recoveryExtensions.${outcome}`, recoveryExtensionLimit.min, recoveryExtensionLimit.max);
+        }
+      }
+    }
     const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
     // Optional cumulative forward step: one arena-pixel offset per cel, never
@@ -414,7 +426,7 @@ export function validateCombatData(value: unknown): CombatData {
         return Object.fromEntries(Object.keys(patch).map(key => [key, validated[key as keyof typeof validated]]));
       });
     }
-    return [id, { ...data, cels, ...(strikes ? { strikes } : {}), ...(travel ? { travel } : {}), ...(advance ? { advance } : {}), ...(slide ? { slide } : {}) }];
+    return [id, { ...data, cels, ...(recoveryExtensions ? { recoveryExtensions } : {}), ...(strikes ? { strikes } : {}), ...(travel ? { travel } : {}), ...(advance ? { advance } : {}), ...(slide ? { slide } : {}) }];
   })) as CombatData['moves'];
   const reach = (id: Attack) => Math.max(0, ...moves[id].cels.flatMap(cel => cel.hit.map(box => box.right))) + 65;
   const thrustLimit = reach('thrust') + (moves.thrust.travel?.slide ?? 0);

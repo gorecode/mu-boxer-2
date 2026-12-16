@@ -1,5 +1,6 @@
 import type { VoluntaryAbility } from './abilities.ts';
-import { combatData } from './combat-data.ts';
+import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
+import { fighterGeometry, overlaps } from './geometry.ts';
 import { lightKindOf, meleeRoute, type LightHand } from './commands.ts';
 import { specialReady } from './cooldowns.ts';
 import { folderReady, folderReach } from './folder.ts';
@@ -42,6 +43,9 @@ export interface OfficerView {
   readonly comboReady: boolean;
   readonly canStand: boolean;
   readonly canCrouch: boolean;
+  readonly canBlock: boolean;
+  /** A visible, in-reach launch strike that this seat's standing high guard can meet. */
+  readonly incomingHighAttack: boolean;
   readonly dogOpportunity: boolean;
   readonly shotOpportunity: boolean;
   readonly shotDownOpportunity: boolean;
@@ -52,7 +56,7 @@ export interface OfficerView {
 }
 
 /** How one executable route starts; the brain owns the dispatch of the shared start. */
-export type OfficerRouteStart = 'dog' | 'shot' | 'folder' | 'melee' | 'crouch' | 'walk';
+export type OfficerRouteStart = 'dog' | 'shot' | 'folder' | 'melee' | 'block' | 'crouch' | 'walk';
 
 /**
  * The ordinary human binding of a migrated ability: the button the shared
@@ -164,6 +168,32 @@ function walkDirection(view: OfficerView): number {
 }
 
 /**
+ * Whether the opponent's live action is a visible launch strike that can still
+ * connect on this seat's current hurt envelope and that a standing high guard
+ * meets. The route reads only the real action state, live geometry and facing.
+ */
+function incomingHighAttack(context: CombatContext, seat: Seat): boolean {
+  const s = context.state, slot = seatSlot[seat];
+  const me = s[slot], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0) return false;
+  if (RANGED_ATTACK_IDS.includes(action.kind)) return false;
+  const move = context.moves[action.kind];
+  if (move.reaction !== 'launch' || move.level === 'low') return false;
+  if (action.time > move.windup + move.active + 1e-9) return false;
+  if (action.connected && !move.strikes && action.kind !== 'spin') return false;
+  const hurt = fighterGeometry(me, false, context.moves, s.match[seat], context.fighters).hurt;
+  return move.cels.some(cel => cel.phase === 'active' && cel.hit.some(box => {
+    const world = {
+      left: p.x + (p.facing === 1 ? box.left : -box.right),
+      right: p.x + (p.facing === 1 ? box.right : -box.left),
+      bottom: p.y + box.bottom,
+      top: p.y + box.top,
+    };
+    return hurt.some(part => overlaps(world, part));
+  }));
+}
+
+/**
  * Whether every owned special is currently unavailable. A special the seated
  * fighter does not declare never defers the melee (#708); only the ready gun
  * and the ready call suppress the close kit. The paths stay owned while a
@@ -199,6 +229,8 @@ export function officerView(context: CombatContext, seat: Seat): OfficerView {
     comboReady: rt.comboTime <= 0,
     canStand: me.hp > 0 && me.y === 0 && !me.blocking && !me.crouch && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash,
     canCrouch: me.hp > 0 && me.y === 0 && !me.blocking && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash,
+    canBlock: context.abilities.declares(s.match[seat], 'block') && context.abilities.eligible(s, seat, 'block'),
+    incomingHighAttack: incomingHighAttack(context, seat),
     dogOpportunity: false,
     shotOpportunity: officerShotOpportunity(context, seat),
     shotDownOpportunity: officerShotDownOpportunity(context, seat),
@@ -223,6 +255,7 @@ export const OFFICER_ROUTES: readonly OfficerRoute[] = [
     terminal: true, blocksMeleeWhileReady: true,
     human: [{ ability: 'dogSummon', button: 'heavy', hold: ['up'] }],
   }),
+  single('highBlock', 'block', 'block', 5, view => view.incomingHighAttack && view.canBlock),
   single('shotDown', 'shot', 'shotDown', 10, view => view.shotDownOpportunity, {
     blocksMeleeWhileReady: true,
     human: [{ ability: 'shotDown', button: 'light', chord: ['forward', 'back'] }],
@@ -306,7 +339,7 @@ export const OFFICER_ROUTES: readonly OfficerRoute[] = [
  * from neutral. Nothing here is a second hand-written path list.
  */
 export function officerPath(ability: VoluntaryAbility): readonly VoluntaryAbility[] {
-  if (ability === 'walk' || ability === 'crouch' || ability === 'dogSummon' ||
+  if (ability === 'walk' || ability === 'crouch' || ability === 'block' || ability === 'dogSummon' ||
     ability === 'shot' || ability === 'shotDown' || ability === 'folder') return [ability];
   const route = meleeRoute(ability as Attack);
   if (!route) return [ability];

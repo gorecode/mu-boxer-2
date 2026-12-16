@@ -1,5 +1,5 @@
 import { combatData } from './combat-data.ts';
-import { strikeStarts, type Attack } from './moves.ts';
+import { recoveryExtension, strikeStarts, type Attack, type RecoveryExtensions } from './moves.ts';
 
 /**
  * Facts a live action can actually be in, shared by the training-moment codec and
@@ -46,9 +46,16 @@ export function shotReleaseBoundary(kind: 'shot' | 'shotDown'): number {
  * Returns the first shared fact the action cannot have, or null when the clip,
  * the strikes and the recorded outcome agree.
  */
-export function checkSharedActionFacts(action: SharedActionFacts, cels: Parameters<typeof strikeStarts>[1]): ActionFactFault | null {
+export function checkSharedActionFacts(
+  action: SharedActionFacts,
+  cels: Parameters<typeof strikeStarts>[1],
+  recoveryExtensions?: RecoveryExtensions,
+): ActionFactFault | null {
   const duration = actionClipDuration(cels);
-  const past = action.clip === 'open' ? action.time >= duration : action.time > duration;
+  // The extension belongs only to the outcome the action actually resolved.
+  const resolved = action.connected ? action.result : undefined;
+  const deadline = duration + recoveryExtension(recoveryExtensions, resolved);
+  const past = action.clip === 'open' ? action.time >= deadline : action.time > deadline;
   if (!(action.time >= 0) || past) return { field: 'time' };
   const starts = strikeStarts(action.kind, cels);
   const contacts = action.contacts;
