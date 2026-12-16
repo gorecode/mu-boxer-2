@@ -88,8 +88,10 @@ export interface ProjectileTuning {
  */
 export interface ShotTuning {
   release: number; range: number; speed: number; magazine: number;
-  /** Max-health share of a clean hit; a guarded shot deals none and breaks the guard. */
+  /** Max-health share of a clean hit. */
   hitShare: number;
+  /** Guard meter points spent by either aim on a successful block. */
+  guardCost: number;
   muzzle: { ahead: number; height: number };
   /**
    * The downward aim profile (#522): the same clip timing and release boundary as B,
@@ -423,13 +425,14 @@ export function validateCombatData(value: unknown): CombatData {
     if (band.minGap < reach('poke')) return fail(`${id}.thrust.minGap`);
     if (band.maxGap >= thrustLimit) return fail(`${id}.thrust.maxGap`);
   }
-  const shotRaw = object(v.shot, ['release', 'range', 'speed', 'hitShare', 'magazine', 'muzzle', 'down'], 'shot');
+  const shotRaw = object(v.shot, ['release', 'range', 'speed', 'hitShare', 'guardCost', 'magazine', 'muzzle', 'down'], 'shot');
   const muzzleRaw = object(shotRaw.muzzle, ['ahead', 'height'], 'shot.muzzle');
   const shot = {
     release: num(shotRaw.release, 'shot.release', 1 / simulationHz, 10),
     range: num(shotRaw.range, 'shot.range', 1, 2000),
     speed: num(shotRaw.speed, 'shot.speed', 1, 5000),
     hitShare: num(shotRaw.hitShare, 'shot.hitShare', 0, 1),
+    guardCost: integer(shotRaw.guardCost, 'shot.guardCost', 0, 100),
     magazine: integer(shotRaw.magazine, 'shot.magazine', 1, 99),
     muzzle: { ahead: num(muzzleRaw.ahead, 'shot.muzzle.ahead', 0, 2000), height: num(muzzleRaw.height, 'shot.muzzle.height', 0, 2000) },
     down: (() => {

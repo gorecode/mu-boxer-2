@@ -114,7 +114,7 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   assert.equal(tuning.speed, 1100, 'the released shot travels its fixed line at the playtested speed');
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
-  assert.equal('blockedShareOfHit' in tuning, false, 'a guarded shot keeps no chip share: it breaks the guard outright (#642)');
+  assert.equal(tuning.guardCost, 35);
   assert.equal(combatData.cooldowns.shot, 2.2, 'the shared shot cooldown ships the #645 playtest value');
   assert.equal('cpuCooldown' in tuning, false, 'the CPU-only pacing is replaced by the shared rule (#641)');
   // The muzzle derives from the pinned shot-b registration (anchor [364,570], muzzle
@@ -233,26 +233,29 @@ test('a launched shot keeps its own facing and line after the shooter turns or d
   round.dispose();
 });
 
-test('a facing guard breaks outright with zero HP damage (#642)', () => {
-  const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
-  const s = begin(round);
-  assert.equal(round.requestShot('p1'), true);
-  stepUntil(round, events => shotEvents(events, 'release').length > 0, 90, { p2: holdBlock() });
-  assert.equal(s.worker.hp, 200, 'the guard still stands at the release step');
-  const resolved = stepUntil(round, events => events.some(event => event.type === 'break'), 140, { p2: holdBlock() });
-  assert.ok(resolved.index > 0, 'the guard meets the projectile on its own arrival step');
-  assert.equal(s.worker.hp, 200, 'a full meter takes no chip: the HP stands');
-  assert.equal(s.shot.ammo.player, 5, 'a guarded release still spends the cartridge');
-  const breaking = resolved.events.find(event => event.type === 'break')!;
-  assert.equal(breaking.attack, 'shot');
-  assert.equal(breaking.power, 0, 'the break feedback carries no damage number');
-  assert.equal(s.p2.blocked, 1, 'the block feedback counter counts the shot');
-  assert.equal(s.worker.blocking, false, 'the guard is open');
-  assert.equal(s.worker.guard, 0, 'the meter emptied with the break');
-  assert.ok(s.worker.stun > 0, 'the break stuns through the shared defense');
-  assert.equal(s.worker.reaction, 'heavy', 'the ordinary break reaction');
-  assert.equal(resolved.events.some(event => event.type === 'hit' || event.type === 'block'), false, 'no chip pass and no held-guard feedback');
-  round.dispose();
+test('a facing guard spends 35 points on arrival and breaks only when the meter empties', () => {
+  for (const [initial, remainder] of [[100, 65], [36, 1], [35, 0], [34, 0], [0, 0]] as const) {
+    const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
+    const s = begin(round);
+    round.stepFrame({ p1: idle(), p2: holdBlock() });
+    s.worker.guard = initial;
+    assert.equal(round.requestShot('p1'), true);
+    const frames = { p2: holdBlock() };
+    stepUntil(round, events => shotEvents(events, 'release').length > 0, 90, frames);
+    assert.equal(s.worker.guard, initial, 'release has not spent guard');
+    const resolved = stepUntilResolved(round, 140, frames);
+    assert.equal(shotEvents(resolved.events, 'contact')[0]?.shot?.outcome, 'blocked');
+    const feedback = resolved.events.filter(event => event.type === 'block' || event.type === 'break' || event.type === 'hit');
+    assert.deepEqual(feedback.map(event => [event.type, event.attack, event.power]), [[remainder ? 'block' : 'break', 'shot', 0]]);
+    assert.equal(s.worker.hp, 200);
+    assert.equal(s.worker.guard, remainder);
+    assert.equal(s.worker.blocking, remainder > 0);
+    assert.equal(s.worker.reaction, remainder ? 'guard' : 'heavy');
+    assert.equal(s.worker.stun, remainder ? .12 : .8);
+    assert.equal(s.p2.blocked, 1);
+    assert.equal(s.shot.ammo.player, 5);
+    round.dispose();
+  }
 });
 
 test('a close muzzle-inside release still honors the facing guard (#762)', () => {
@@ -260,7 +263,7 @@ test('a close muzzle-inside release still honors the facing guard (#762)', () =>
   // defender's center, inside the far half of the standing hurt envelope, and
   // the contact lands on the release step's very next sweep. The facing verdict
   // reads the flight's fixed travel direction there, not the segment start:
-  // the correctly facing standing guard breaks for zero HP and the turned back
+  // the correctly facing standing guard absorbs the shot and the turned back
   // takes the full share, while the ordinary mid-range arrival keeps its
   // verdict from either seat.
   const closeGap = 164;
@@ -273,17 +276,18 @@ test('a close muzzle-inside release still honors the facing guard (#762)', () =>
     const closeX = (): number => shooter === 'p1' ? 430 + closeGap : 1170 - closeGap;
     const frames = shooter === 'p1' ? { p2: holdBlock() } : { p1: holdBlock() };
 
-    // The correctly facing standing guard breaks outright from the muzzle-inside release.
+    // The correctly facing standing guard meets the muzzle-inside release.
     const guarded = createPvPRound(lineup, fixtureRegistry());
     const sg = begin(guarded);
     slot(sg, victim).x = closeX();
     assert.equal(guarded.requestShot(shooter), true);
     stepUntil(guarded, events => shotEvents(events, 'release').length > 0, 90, frames);
-    const broken = stepUntil(guarded, events => events.some(event => event.type === 'break'), 140, frames);
-    assert.equal(shotEvents(broken.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the facing guard meets the close contact`);
+    const blocked = stepUntilResolved(guarded, 140, frames);
+    assert.equal(shotEvents(blocked.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the facing guard meets the close contact`);
     assert.equal(slot(sg, victim).hp, 200, `${shooter}: the guard keeps its HP against the muzzle-inside release`);
+    assert.equal(slot(sg, victim).guard, 65);
     assert.equal(sg.shot.ammo[ammoKey], 5, `${shooter}: the guarded close release still spends one cartridge`);
-    assert.equal(broken.events.some(event => event.type === 'hit'), false, `${shooter}: no damage rides on the close break`);
+    assert.equal(blocked.events.some(event => event.type === 'hit'), false, `${shooter}: the close block costs no HP`);
     guarded.dispose();
 
     // The turned back takes the full share where the same close contact lands.
@@ -302,40 +306,38 @@ test('a close muzzle-inside release still honors the facing guard (#762)', () =>
     const sm = begin(mid);
     assert.equal(mid.requestShot(shooter), true);
     stepUntil(mid, events => shotEvents(events, 'release').length > 0, 90, frames);
-    const midBroken = stepUntil(mid, events => events.some(event => event.type === 'break'), 140, frames);
-    assert.equal(shotEvents(midBroken.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the mid-range guard verdict stands`);
+    const midBlocked = stepUntilResolved(mid, 140, frames);
+    assert.equal(shotEvents(midBlocked.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the mid-range guard verdict stands`);
     assert.equal(slot(sm, victim).hp, 200, `${shooter}: the mid-range guard keeps its HP`);
+    assert.equal(slot(sm, victim).guard, 65);
     mid.dispose();
   }
 });
 
-test('a guarded shot breaks a full meter the same as an empty one, and the next shot flies clean (#642)', () => {
+test('three successive blocked shots deplete a full meter without damaging HP', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
-  s.worker.guard = 100;
-  assert.equal(round.requestShot('p1'), true);
-  stepUntil(round, events => events.some(event => event.type === 'break'), 140, { p2: holdBlock() });
-  assert.equal(s.worker.hp, 200, 'the full meter broke for no HP');
-  assert.equal(s.worker.blocking, false);
-  // The guard is gone: the fixture keeps the broken target defenseless through the
-  // whole shared wait (the tuned cadence now outlasts the break stun, so a live
-  // defender re-guards before the next shot — that window is the #645 contract),
-  // and the next shot at the held-down target flies clean for the full share.
-  for (let i = 1; i <= 300 && !round.shotOf('p1').available; i++) {
-    s.worker.stun = Math.max(s.worker.stun, 2);
-    round.stepFrame({ p1: idle(), p2: holdBlock() });
+  const frames = { p2: holdBlock() };
+  for (const remainder of [65, 30, 0]) {
+    for (let i = 0; i < 300 && !round.shotOf('p1').available; i++) {
+      round.stepFrame({ p1: idle(), p2: holdBlock() });
+    }
+    assert.equal(round.requestShot('p1'), true);
+    const resolved = stepUntilResolved(round, 140, frames);
+    assert.equal(shotEvents(resolved.events, 'contact')[0]?.shot?.outcome, 'blocked');
+    assert.equal(s.worker.guard, remainder);
+    assert.equal(s.worker.hp, 200);
   }
-  assert.equal(round.requestShot('p1'), true);
-  stepUntil(round, events => shotEvents(events, 'release').length > 0, 90, { p2: holdBlock() });
-  const clean = stepUntil(round, events => shotEvents(events, 'contact').length > 0, 140, { p2: holdBlock() });
-  assert.equal(shotEvents(clean.events, 'contact')[0]!.shot!.outcome, 'hit');
-  assert.equal(s.worker.hp, 150, '200 − 50: no guard left to stop the next shot');
+  assert.equal(s.worker.reaction, 'heavy');
+  assert.equal(s.shot.ammo.player, 3);
   round.dispose();
 });
 
 test('a guarded opening leaves a real free window before the next possible release (#645)', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
+  round.stepFrame({ p1: idle(), p2: holdBlock() });
+  s.worker.guard = 35;
   assert.equal(round.requestShot('p1'), true);
   stepUntil(round, events => events.some(event => event.type === 'break'), 90, { p2: holdBlock() });
   assert.ok(s.worker.stun > 0, 'the break reaction stuns through the shared defense');
@@ -446,10 +448,12 @@ test('an invulnerable or downed opponent is not touched, behind the muzzle is ou
   behind.dispose();
 });
 
-test('a guarded shot at low HP breaks the guard and never KOes (#642)', () => {
+test('a guarded shot at low HP can break a depleted guard but cannot KO', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
   s.worker.hp = 20;
+  round.stepFrame({ p1: idle(), p2: holdBlock() });
+  s.worker.guard = 35;
   assert.equal(round.requestShot('p1'), true);
   const release = stepUntil(round, events => shotEvents(events, 'release').length > 0, 90, { p2: holdBlock() });
   const resolved = stepUntil(round, events => events.some(event => event.type === 'break'), 140, { p2: holdBlock() });
@@ -596,17 +600,18 @@ test('an interrupted windup cancels the window and spends nothing', () => {
   round.dispose();
 });
 
-test('a guard raised after the release meets the arriving bullet and breaks', () => {
+test('a guard raised after release absorbs the arriving bullet', () => {
   const round = createPvPRound({ p1: 'armedOfficer', p2: 'boxer' }, fixtureRegistry());
   const s = begin(round);
   assert.equal(round.requestShot('p1'), true);
   stepUntil(round, events => shotEvents(events, 'release').length > 0, 90);
   // The target sees the muzzle flash and only then raises the guard.
   for (let i = 0; i < 10; i++) round.stepFrame({ p1: idle(), p2: idle() });
-  const resolved = stepUntil(round, events => events.some(event => event.type === 'break'), 140, { p2: holdBlock() });
+  const resolved = stepUntilResolved(round, 140, { p2: holdBlock() });
   assert.equal(shotEvents(resolved.events, 'contact')[0]!.shot!.outcome, 'blocked', 'the guard state at arrival decides, not at the release');
-  assert.equal(s.worker.hp, 200, 'the matching guard breaks for zero HP');
-  assert.equal(s.worker.blocking, false, 'the guard broke');
+  assert.equal(s.worker.hp, 200);
+  assert.equal(s.worker.guard, 65);
+  assert.equal(s.worker.blocking, true);
   round.dispose();
 });
 

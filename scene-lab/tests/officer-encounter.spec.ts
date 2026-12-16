@@ -129,9 +129,8 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
  * The campaign CPU opens the encounter inside his shot band, so the Boxer parks in
  * a held facing guard and burns the magazine through covered shots (#521, #642):
  * every release spends one cartridge, the sightings and the muzzle flash play on
- * the approved clip, the holster returns him to his walk, and every covered shot
- * breaks the guard outright for zero HP — the parked Boxer finishes the magazine
- * untouched. The spent close answer is the standing melee kit (#695).
+ * the approved clip, and the holster returns him to his walk. Covered shots
+ * spend guard points and preserve HP. The spent close answer is the standing melee kit (#695).
  */
 async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () => Promise<void>): Promise<number> {
   const startAmmo = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
@@ -233,15 +232,13 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   await expect(arena(page)).toHaveAttribute('data-worker-idle-cel', /[01]/);
   await capture(page, info, 'officer-walk-idle');
 
-  // The Boxer parks in a facing guard and burns the CPU magazine through blocked
-  // chips; the sighting, the release and the fast holster play on the approved clip.
+  // The Boxer parks in a facing guard and burns the CPU magazine through blocked shots.
   const hpAfterMagazine = await burnCpuMagazine(page, info, async () => {
     await page.clock.runFor(340);
     expect(await arena(page).getAttribute('data-worker-action'), 'the captured frame belongs to the policy lunge').toBe('batonLunge');
     await capture(page, info, 'story-policy-lunge');
   });
-  // Covered shots break the guard outright for zero HP (#642): the parked Boxer
-  // finishes the magazine intact apart from any earlier shepherd contact.
+  // Any separately landed shepherd or melee hit can still spend HP.
   expect(hpAfterMagazine).toBeGreaterThan(0);
   expect(hpAfterMagazine).toBeLessThanOrEqual(200);
   // The holster is fast: the officer is back on his idle cel right after the last one.

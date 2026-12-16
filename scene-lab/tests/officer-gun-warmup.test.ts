@@ -149,7 +149,7 @@ test('a facing guard and a walk-in answer see the larger Warmup opening', () => 
   assert.equal(streetAnswer.hit, 499);
   assert.equal(streetAnswer.next, 357, 'Street fires again before the walk-in jab lands');
   assert.ok(streetAnswer.next! < streetAnswer.hit!);
-  assert.equal(warmupAnswer.hit, 792);
+  assert.equal(warmupAnswer.hit, 801);
   assert.equal(warmupAnswer.next, 513, 'the second Warmup shot still leaves before this full walk-in jab');
   const streetWindow = streetAnswer.next! - contacts(street)[0]!.step;
   const warmupWindow = warmupAnswer.next! - contacts(warmup)[0]!.step;

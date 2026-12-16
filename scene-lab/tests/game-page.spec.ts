@@ -143,8 +143,8 @@ async function winOfficerFight(page: Page): Promise<void> {
 
 /**
  * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
- * held guard and burns the six-cartridge magazine through blocked chips. Each
- * covered shot breaks the guard outright for zero HP (#642). The spent close
+ * held guard and burns the six-cartridge magazine through blocked shots. Each
+ * covered shot spends guard without costing HP. The spent close
  * Officer then answers with his standing kit (#695) and the pad win applies.
  */
 async function drainOfficerMagazineByPad(page: Page): Promise<void> {
