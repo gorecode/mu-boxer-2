@@ -15,6 +15,7 @@ import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
 import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
+import { shotTrailLength } from './shot-tracer.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -491,11 +492,10 @@ export class FightRenderer {
     c.restore();
   }
   /**
-   * The released Officer shot in flight (#732): a warm tracer streak along its fixed
-   * launch line — level for B, descending for the down aim — with a bright head, drawn
-   * from the readonly state so pause, hitstop and a restored moment show it exactly
-   * where the model keeps it. Reduced motion keeps the head as a plain dot without the
-   * streak, so the bullet stays readable with the sound off.
+   * Released Officer shots (#732, #828): a compact light-core bullet with a dark
+   * contrast rim and a short warm trail on its fixed launch line. Both are drawn
+   * from readonly flight state; the trail never exceeds travelled path length.
+   * Reduced motion keeps the same crisp head without the trail.
    */
   private shotTracers(s: Fight): void {
     if (!s.shot.active.length) return;
@@ -505,27 +505,38 @@ export class FightRenderer {
       const drop = shot.kind === 'shot' ? 0 : combatData.shot.down.slope;
       const norm = Math.hypot(1, drop);
       const dx = shot.facing / norm, dy = drop / norm;
+      const trailLength = shotTrailLength(shot.distance, drop, this.reducedMotion);
       c.save();
       c.translate(x, y);
       c.rotate(Math.atan2(dy, dx));
-      if (!this.reducedMotion) {
-        c.globalCompositeOperation = 'lighter';
-        const trail = c.createLinearGradient(-32, 0, 2, 0);
-        trail.addColorStop(0, 'rgba(255,170,80,0)');
-        trail.addColorStop(.65, 'rgba(255,186,96,.55)');
-        trail.addColorStop(1, 'rgba(255,228,160,.9)');
+      if (trailLength > 0) {
+        const backing = c.createLinearGradient(-trailLength, 0, 0, 0);
+        backing.addColorStop(0, 'rgba(61,31,24,0)');
+        backing.addColorStop(.6, 'rgba(61,31,24,.45)');
+        backing.addColorStop(1, 'rgba(61,31,24,.78)');
+        c.fillStyle = backing;
+        c.beginPath(); c.moveTo(-trailLength, 0); c.lineTo(0, -4); c.lineTo(0, 4); c.closePath(); c.fill();
+        const trail = c.createLinearGradient(-trailLength, 0, 0, 0);
+        trail.addColorStop(0, 'rgba(255,145,55,0)');
+        trail.addColorStop(.55, 'rgba(255,177,80,.5)');
+        trail.addColorStop(1, 'rgba(255,225,145,.95)');
         c.fillStyle = trail;
-        c.beginPath(); c.moveTo(-32, 0); c.lineTo(2, -2.6); c.lineTo(2, 2.6); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-trailLength, 0); c.lineTo(0, -1.8); c.lineTo(0, 1.8); c.closePath(); c.fill();
       }
       c.globalCompositeOperation = 'lighter';
-      const head = c.createRadialGradient(1, 0, 0, 1, 0, this.reducedMotion ? 5 : 7);
-      head.addColorStop(0, '#fffdf0');
-      head.addColorStop(.5, '#ffe6a2');
-      head.addColorStop(1, 'rgba(255,190,90,0)');
-      c.fillStyle = head;
-      c.beginPath(); c.arc(1, 0, this.reducedMotion ? 5 : 7, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#fff6cf';
-      c.beginPath(); c.arc(1, 0, 2.2, 0, Math.PI * 2); c.fill();
+      const halo = c.createRadialGradient(0, 0, 0, 0, 0, this.reducedMotion ? 6 : 10);
+      halo.addColorStop(0, 'rgba(255,244,200,.9)');
+      halo.addColorStop(.45, 'rgba(255,190,90,.55)');
+      halo.addColorStop(1, 'rgba(255,150,60,0)');
+      c.fillStyle = halo;
+      c.beginPath(); c.arc(0, 0, this.reducedMotion ? 6 : 10, 0, Math.PI * 2); c.fill();
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#3b241f';
+      c.beginPath(); c.arc(0, 0, 4.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffcc77';
+      c.beginPath(); c.arc(0, 0, 3.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fffdf0';
+      c.beginPath(); c.arc(0, 0, 1.9, 0, Math.PI * 2); c.fill();
       c.restore();
     }
   }
