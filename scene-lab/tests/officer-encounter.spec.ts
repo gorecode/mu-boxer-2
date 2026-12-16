@@ -108,6 +108,9 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
     action: await workerAction(page),
     cameraScale: await arena(page).getAttribute('data-camera-scale'),
     ammo: await arena(page).getAttribute('data-worker-ammo'),
+    shotKind: await arena(page).getAttribute('data-shot-kind'),
+    shotX: await arena(page).getAttribute('data-shot-x'), shotY: await arena(page).getAttribute('data-shot-y'),
+    shotDistance: await arena(page).getAttribute('data-shot-distance'),
     time: await number(page, 'time'), phase: await phase(page),
   }, null, 1));
   if (process.env.CAPTURE_OFFICER_LUNGE === '1' && name === 'story-policy-lunge') {
@@ -138,6 +141,7 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () =
   await page.keyboard.down('KeyL');
   let released = 0;
   let captured = false;
+  let capturedFlight = false;
   let lunge = false;
   let ammo = startAmmo;
   // The Warmup shepherd call (#713), the 0.25 s aimed hold and the 2.5 s shared
@@ -165,6 +169,10 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () =
         captured = true;
       }
       ammo = next;
+    }
+    if (info && captured && !capturedFlight && Number(await arena(page).getAttribute('data-shot-distance') ?? 0) >= 80) {
+      await capture(page, info, 'officer-shot-story-flight');
+      capturedFlight = true;
     }
   }
   await page.keyboard.up('KeyL');
