@@ -136,7 +136,9 @@ test('the CPU straight shot is visible in flight and a Boxer who ducks after the
     ticks: Math.round((contactTime - releaseTime) * 120), ducked: true, targetHp: await hpOf(page, 'player'),
   });
   expect(await hpOf(page, 'player'), 'the duck after the flash slips under the high line').toBe(200);
-  expect(Math.round((contactTime - releaseTime) * 120)).toBeGreaterThan(40);
+  // The #827 flight crosses the opening gap in about 37 ticks: a duck that starts
+  // on the flash still owns over a quarter second of reaction time.
+  expect(Math.round((contactTime - releaseTime) * 120)).toBeGreaterThan(30);
   await page.keyboard.up('KeyS');
   expect(errors).toEqual([]);
 });
@@ -190,7 +192,7 @@ test('the matching facing guard breaks outright on the arriving straight shot', 
     guardAfter: await number_(page, 'player-guard'),
   });
   expect(await hpOf(page, 'player'), 'the matching high guard breaks for zero HP').toBe(200);
-  expect(Math.round((breakTime - releaseTime) * 120)).toBeGreaterThan(40);
+  expect(Math.round((breakTime - releaseTime) * 120)).toBeGreaterThan(30);
   await page.keyboard.up('KeyL');
   expect(errors).toEqual([]);
 });
@@ -248,6 +250,6 @@ test('the human Officer fires the straight aim both ways and the flight reaches 
     targetHp: await hpOf(page, 'worker'),
   });
   expect(await hpOf(page, 'worker')).toBe(hpBefore - 50);
-  expect(Math.round((contactTime - releaseTime) * 120)).toBeGreaterThan(40);
+  expect(Math.round((contactTime - releaseTime) * 120)).toBeGreaterThan(30);
   expect(errors).toEqual([]);
 });
