@@ -10,6 +10,8 @@ import { runScenario } from './bots/technician.ts';
 // series behavior are pinned against the current component model, scenario for scenario.
 // Re-captured `exercise-final-ko` for #407: the worker now recognizes the repeated heavy and
 // defends it, so the same scripted exercise ends with more blocks and a faster final KO.
+// Re-captured the two `commands-upper` and two `timing-modifier-latch` scenarios for #817:
+// a landed `upper` keeps its approved recovery pose through the authored clean-hit tail.
 const expected = JSON.parse(readFileSync(new URL('./fixtures/combat-before-components.json', import.meta.url), 'utf8')) as Record<string, string>;
 test('component migration preserves pre-migration command, contact, phase and motion traces', () => {
   for (const scenario of scenarios()) {

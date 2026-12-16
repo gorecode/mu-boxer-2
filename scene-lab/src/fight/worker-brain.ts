@@ -1,5 +1,5 @@
 import type { CombatContext } from './context.ts';
-import type { Attack } from './moves.ts';
+import { actionDeadline, type Attack } from './moves.ts';
 import type { Fight } from './types.ts';
 import { difficultyProfiles, type DifficultyProfile } from './difficulty.ts';
 import { decideDirtFlick, type DirtFlickObservation } from './dirt-flick-policy.ts';
@@ -102,7 +102,7 @@ export class WorkerBrain {
       // end, every brain step where the execution is still live may answer — the last
       // recovery step included — and the first step after the end cannot (#438).
       const punished = brain.recovering && brain.observedAttack && !brain.observedOutcome ? moves[brain.observedAttack] : null;
-      brain.punishUntil = punished && action ? s.time + punished.windup + punished.active + punished.recovery - action.time : 0;
+      brain.punishUntil = punished && action ? s.time + actionDeadline(punished, action.result) - action.time : 0;
       // The visible phase of the observed execution refines the armed window's stance (#411):
       // the nearest contact the familiar move can still deliver decides the block level.
       if (action && action.time >= .06) observePreparedStance(s, action.kind, action.time, moves);

@@ -432,16 +432,21 @@ test('the spent campaign Officer enters the crouch and answers a held low guard'
   await captureCrouch(page, info, 'officer-crouch-answer');
   await page.clock.runFor(120);
   await captureCrouch(page, info, 'officer-crouch-rise');
-  for (let i = 0; i < 80 && (await workerAction(page)) !== ''; i++) await page.clock.runFor(20);
+  let lifted = await number(page, 'player-y') > 0;
+  for (let i = 0; i < 80 && (await workerAction(page)) !== ''; i++) {
+    if (await number(page, 'player-y') > 0) lifted = true;
+    await page.clock.runFor(20);
+  }
+  if (await number(page, 'player-y') > 0) lifted = true;
   await page.keyboard.up('KeyS');
   await page.clock.runFor(60);
   // The launcher finishes upright: no live action and the standing idle pose
-  // (the Officer's crouch state pose is 11), while the launched Boxer is still
-  // off the ground in the capture.
+  // (the Officer's crouch state pose is 11); its first hit visibly lifted the
+  // Boxer during the cast, and the extended recovery now lets him land.
   expect(await workerAction(page)).toBe('');
   await captureCrouch(page, info, 'officer-crouch-upright');
   expect(await arena(page).getAttribute('data-worker-pose'), 'the finished launcher leaves the standing idle pose').toMatch(/^[01]$/);
-  expect(await number(page, 'player-y'), 'the launcher visibly lifts the Boxer').toBeGreaterThan(0);
+  expect(lifted, 'the launcher visibly lifts the Boxer').toBe(true);
   await page.keyboard.up('KeyL');
   expect(errors).toEqual([]);
 });
