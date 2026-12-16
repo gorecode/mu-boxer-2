@@ -1,6 +1,7 @@
 import fcntl
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -455,7 +456,10 @@ class AuditScratchTest(unittest.TestCase):
     def test_completed_and_failed_reviews_remove_build_data_and_keep_bounded_trace(self):
         for failure in (False, True):
             with self.subTest(failure=failure):
+                scratch_paths = []
+
                 def reviewer(scratch, schema, output, prompt, lock):
+                    scratch_paths.append(scratch)
                     (scratch / 'dist').mkdir()
                     (scratch / 'dist' / 'app.js').write_text('build')
                     (scratch / 'transcript.log').write_bytes(b'x' * audit.TRANSCRIPT_TAIL + b'end')
@@ -471,14 +475,18 @@ class AuditScratchTest(unittest.TestCase):
                             audit.review({'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}, directory, 3)
                     else:
                         audit.review({'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}, directory, 3)
-                self.assertEqual(list(directory.glob('scratch-*')), [])
+                self.assertEqual(len(scratch_paths), 1)
+                self.assertFalse(scratch_paths[0].exists())
                 self.assertEqual((directory / 'candidate.json').read_text(), 'report')
                 trace = directory / 'transcript-tail.log'
                 self.assertEqual(trace.stat().st_size, audit.TRANSCRIPT_TAIL)
                 self.assertTrue(trace.read_bytes().endswith(b'end'))
 
     def test_range_reviews_isolate_scratch_and_keep_the_schema_evidence(self):
+        scratch_paths = []
+
         def reviewer(scratch, schema, output, prompt, lock):
+            scratch_paths.append(scratch)
             (scratch / 'build').mkdir()
             (scratch / 'build' / 'out.js').write_text('build')
             (scratch / 'transcript.log').write_bytes(b'log')
@@ -490,27 +498,33 @@ class AuditScratchTest(unittest.TestCase):
         with patch.object(audit, 'run_codex', side_effect=reviewer):
             self.assertEqual(audit.review_range({'base': BASE, 'head': HEAD}, items,
                                                 directory, 3), {'entries': []})
-        self.assertEqual(list(directory.glob('scratch-*')), [])
+        self.assertEqual(len(scratch_paths), 1)
+        self.assertFalse(scratch_paths[0].exists())
         self.assertTrue((directory / 'report-schema.json').exists())
         self.assertTrue((directory / 'transcript-tail.log').exists())
 
     def test_unexpected_git_or_object_storage_is_preserved(self):
         for storage_path in ('source/.git/lfs', 'alternate/objects'):
             with self.subTest(storage_path=storage_path):
+                isolated = self.directory / storage_path.split('/')[0]
+                isolated.mkdir()
+
                 def reviewer(scratch, schema, output, prompt, lock):
                     storage = scratch / storage_path
                     storage.mkdir(parents=True)
                     (storage / 'sentinel').write_text('preserve')
 
-                with patch.object(audit, 'run_codex', side_effect=reviewer), \
+                with patch.object(audit.tempfile, 'mkdtemp', return_value=str(isolated)), \
+                     patch.object(audit, 'run_codex', side_effect=reviewer), \
                      self.assertRaisesRegex(RuntimeError, 'preserved'):
                     audit.review({'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD},
                                  self.directory, 3)
-                self.assertIn('preserve', [p.read_text()
-                                           for p in self.directory.glob(f'scratch-*/{storage_path}/sentinel')])
+                self.assertEqual((isolated / storage_path / 'sentinel').read_text(), 'preserve')
 
     def test_reviewer_runs_in_isolated_scratch_with_a_bounded_environment(self):
         batch = {'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}
+        directory = self.directory / ('a' * 90) / HEAD
+        directory.mkdir(parents=True)
         observed = {}
 
         def record(args, **kwargs):
@@ -521,14 +535,16 @@ class AuditScratchTest(unittest.TestCase):
             return Mock(returncode=0)
 
         with patch.object(audit.subprocess, 'Popen', side_effect=record):
-            audit.review(batch, self.directory, 3)
+            audit.review(batch, directory, 3)
         self.assertTrue(observed['transcript'])
-        self.assertIn(str(self.directory), str(observed['scratch']))
+        socket = observed['scratch'] / 'com.google.Chrome.AAAAAA' / 'SingletonSocket'
+        self.assertLess(len(os.fsencode(socket)), 108)
+        self.assertTrue((directory / 'report-schema.json').exists())
         self.assertEqual(observed['env']['TMPDIR'], str(observed['scratch']))
         self.assertEqual(observed['env']['npm_config_cache'],
                          str(observed['scratch'] / 'npm-cache'))
         self.assertEqual(observed['env']['GIT_LFS_SKIP_SMUDGE'], '1')
-        self.assertEqual(list(self.directory.glob('scratch-*')), [])
+        self.assertFalse(observed['scratch'].exists())
 
 
 class PublishedAssociationTest(unittest.TestCase):

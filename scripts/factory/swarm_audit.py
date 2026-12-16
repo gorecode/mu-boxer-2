@@ -64,7 +64,8 @@ def keep_transcript_tail(scratch, directory):
 
 def run_isolated(directory, lock, invoke):
     """Run one review in isolated scratch and keep only bounded evidence."""
-    scratch = Path(tempfile.mkdtemp(prefix='scratch-', dir=directory))
+    # Chrome appends its singleton socket name to TMPDIR.
+    scratch = Path(tempfile.mkdtemp(prefix='mu-audit-', dir='/tmp'))
     try:
         invoke(scratch)
     finally:
