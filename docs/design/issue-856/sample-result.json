@@ -1,0 +1,31 @@
+{
+  "changedTree": 9,
+  "eligible": 22,
+  "eligiblePercent": 71.0,
+  "estimateOnly": "The reserve is a planning assumption, not a measured fast-path run.",
+  "estimatedMedianFastPathSeconds": 474.5,
+  "estimatedMedianSavedSeconds": 1013.5,
+  "estimatedSavingRangeSeconds": [
+    683.0,
+    1591.0
+  ],
+  "excluded": [
+    {
+      "candidateRun": 49471141633,
+      "mainRun": 49474572970,
+      "pr": 777,
+      "reason": "Deploy was skipped under the since-fixed #768 release contract; not a fully published release."
+    },
+    {
+      "candidateRun": 49456391756,
+      "mainRun": 49459984964,
+      "pr": 771,
+      "reason": "Deploy was skipped under the since-fixed #768 release contract; not a fully published release."
+    }
+  ],
+  "matchedReleases": 31,
+  "medianCheckSeconds": 1419.0,
+  "medianMainSeconds": 1507.0,
+  "medianRepeatedBrowserSeconds": 1313.5,
+  "reserveSeconds": 300
+}
