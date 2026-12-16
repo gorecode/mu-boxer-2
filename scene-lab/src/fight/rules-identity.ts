@@ -308,7 +308,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * planted standing high kick through the shared gate, with their registered
  * clips and measured contact envelopes, while the neutral CPU, roster scope
  * and combo-free route stay explicit in the registry.
- * Version 76 is that bump for the Story dummy's dedicated fall and grounded
+ * Version 76 is that bump for the Animator's named CPU policy (#857): the
+ * registered identity gains the seat-aware brain that closes on foot,
+ * alternates the approved swipes, extends the standing band with the approved
+ * high kick, answers a crouching target with the approved crouch kick and
+ * guards or backs off through the shared gate, so a moment recorded before the
+ * change replays with another decision history and another contact result.
+ * Version 77 is that bump for the Story dummy's dedicated fall and grounded
  * cels (#860): the rule-bearing pose registration and reaction state map gain
  * the two authored reaction poses while keeping the existing taking-hit
  * envelope, so the descriptor digest changes while collision, health and
@@ -320,7 +326,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 76;
+export const RULES_IDENTITY_VERSION = 77;
 
 export interface RulesIdentity { version: number; digest: string }
 

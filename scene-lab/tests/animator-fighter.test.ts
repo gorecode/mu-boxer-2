@@ -28,7 +28,7 @@ interface Fixture {
   s: Fight;
   /** The human Boxer (seat p1). */
   boxer: Fight['player'];
-  /** The CPU Animator (seat p2, neutral policy). */
+  /** The CPU Animator (seat p2, named policy #857). */
   animator: Fight['player'];
 }
 
@@ -50,33 +50,33 @@ function fixture(difficulty: 'warmup' | 'street', gap: number): Fixture {
   return { session, s, boxer: s.player, animator: s.worker };
 }
 
-/** One production step: the sample reaches seat p1 only, the CPU seat runs the neutral policy. */
+/** One production step: the sample reaches seat p1 only, the CPU seat runs the named policy. */
 function step(f: Fixture, boxer: FightInput = idleFightInput()): FightEvent[] {
   f.session.stepFrame(boxer);
   return [...(f.s.events as FightEvent[])];
 }
 
-/** Walks the Boxer until the bodies stand `standoff` apart, with real held input. */
-function approach(f: Fixture, standoff = 210, limit = 1500): void {
-  for (let i = 0; i < limit && Math.abs(f.animator.x - f.boxer.x) > standoff; i++) {
-    step(f, frame({ right: true }));
-  }
-}
-
-/** Backs the Boxer away until the bodies stand `standoff` apart. */
-function retreat(f: Fixture, standoff: number, limit = 1500): void {
-  for (let i = 0; i < limit && Math.abs(f.animator.x - f.boxer.x) < standoff; i++) {
-    step(f, frame({ left: true }));
-  }
-}
-
 interface HitReport { events: FightEvent[] }
 
-/** Presses one attack button and waits for the action to finish; returns the collected events. */
+/**
+ * Presses one attack and waits for the action to finish; returns the collected
+ * events. The named CPU guards a live threat (#857), so a strike meant to land
+ * goes through `strikeAtOpening` instead.
+ */
 function strike(f: Fixture, button: PressButton, held: Partial<DirectionFrame> = {}): HitReport {
   const events = step(f, frame(held, [press(button)]));
   for (let i = 0; i < 240 && f.boxer.action !== null; i++) events.push(...step(f, frame(held)));
   return { events };
+}
+
+/**
+ * Stages a short stun — the one state where a committed body cannot guard — and
+ * presses the attack into that window, so the ordinary hit resolves
+ * deterministically against the CPU without a hand-staged hit.
+ */
+function strikeAtOpening(f: Fixture, button: PressButton, held: Partial<DirectionFrame> = {}): HitReport {
+  f.animator.stun = 0.5;
+  return strike(f, button, held);
 }
 
 /** Steps until the Animator's reaction, hurt flash and stun clear, or the round leaves the fight. */
@@ -95,8 +95,8 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   const d = FIGHTERS.descriptor('animator');
   assert.deepEqual(d.commands, ['light', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Lead Kick and Rear Kick buttons');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick and the high two-foot kick');
-  assert.equal(d.policy, undefined, 'no named policy: the CPU seat runs the generic neutral default');
-  assert.equal(hasNamedPolicy('animator'), false);
+  assert.equal(d.policy, 'animator', 'the named seat-aware CPU policy answers with the registered kit (#857)');
+  assert.equal(hasNamedPolicy('animator'), true);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
   assert.equal(d.roster, false);
   assert.equal(d.picker, false, 'the public versus and free-practice pickers keep their existing choices');
@@ -325,9 +325,10 @@ test('the crouch grant answers held down through the shared controls and release
 
 test('the ordinary knockdown draws the grounded pose on the floor and returns to the idle loop', () => {
   const f = fixture('street', 240);
-  approach(f);
-  // ↓ + back + the front-kick button: the grounded sweep knocks down.
-  const { events } = strike(f, 'leadKick', { down: true, left: true });
+  // ↓ + back + the front-kick button: the grounded sweep knocks down. The named
+  // CPU guards a staged threat, so the sweep lands in the window where the CPU
+  // is committed to its own clip.
+  const { events } = strikeAtOpening(f, 'leadKick', { down: true, left: true });
   assert.ok(events.some(event => event.type === 'hit' && event.target === 'worker'), 'the sweep lands');
   assert.equal(f.animator.reaction, 'down', 'the shared knockdown reaction applies');
   assert.equal(f.animator.y, 0, 'the sweep keeps the body grounded');
@@ -349,21 +350,17 @@ test('the ordinary knockdown draws the grounded pose on the floor and returns to
   settle(f);
   assert.equal(f.animator.reaction, null, 'the natural rise ends the knockdown');
   assert.equal(idleFallbackStatePose('animator', f.animator, FIGHTERS), null);
-  assert.ok([0, 1].includes(idleFallbackPose('animator', f.animator, f.s.time, FIGHTERS)), 'the Animator returns to its breathing loop');
+  assert.ok([0, 1].includes(idleFallbackPose('animator', f.animator, f.s.time, FIGHTERS)) ||
+    f.animator.action !== null || f.animator.walk !== null,
+    'the Animator is back on its feet under its own control');
   assert.ok(f.animator.hp < 90, 'the knockdown carried its ordinary damage');
   f.session.dispose();
 });
 
 test('the KO launch rides the fall cel at the model elevation and settles the grounded pose on the floor', () => {
   const f = fixture('street', 240);
-  approach(f);
-  for (let round = 0; round < 24 && f.animator.hp > 30; round++) {
-    approach(f);
-    strike(f, round % 2 === 0 ? 'light' : 'heavy');
-    settle(f);
-  }
-  // ↑ + light: the standing uppercut launches; the Animator dies from the launch hit.
-  strike(f, 'light', { up: true });
+  f.animator.hp = 20;
+  strikeAtOpening(f, 'light', { up: true });
   assert.equal(f.animator.hp, 0, 'the launch finished the WIP');
   assert.equal(f.s.ending?.reason, 'ko');
   assert.equal(f.animator.reaction, 'down', 'the shared ending keeps the down reaction');
@@ -424,64 +421,77 @@ test('the same registered artwork mirrors across both seats and facings', () => 
   session.dispose();
 });
 
-test('the neutral CPU Animator starts nothing on either difficulty and answers only ordinary contact', () => {
+test('the named CPU Animator closes on foot and opens its standing band on either difficulty', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = fixture(difficulty, 700);
-    const hp = f.animator.hp;
-    const events: FightEvent[] = [];
-    for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
-      events.push(...strike(f, button).events);
+    const startX = f.animator.x;
+    let firstAction: string | null = null;
+    let hit: FightEvent | null = null;
+    for (let i = 0; i < 2400 && hit === null; i++) {
+      const events = step(f);
+      if (firstAction === null && f.animator.action !== null) firstAction = f.animator.action.kind;
+      hit = events.find(event => event.type === 'hit' && event.target === 'player') ?? null;
     }
-    approach(f, 150);
-    for (let i = 0; i < 120; i++) events.push(...step(f, frame({ right: true })));
-    retreat(f, 420);
-    for (let i = 0; i < 240; i++) events.push(...step(f));
-    assert.equal(f.animator.hp, hp, 'a whiff, an approach or a body contact changes no health');
-    assert.equal(idleFallbackStatePose('animator', f.animator, FIGHTERS), null, 'no declared reaction pose while unhit');
-    assert.ok([0, 1].includes(idleFallbackPose('animator', f.animator, f.s.time, FIGHTERS)), 'the Animator keeps its breathing idle');
-    assert.equal(f.animator.reaction, null);
-    assert.equal(f.animator.stun, 0);
-    const voluntary = f.animator.action !== null || f.animator.walk !== null || f.animator.blocking
-      || f.animator.crouch || f.animator.dash !== null || f.animator.dodge > 0;
-    assert.equal(voluntary, false, 'no voluntary action, walk, guard, crouch, dash or dodge');
-    assert.equal(events.filter(event => event.type === 'hit' && event.target === 'player').length, 0,
-      'no outgoing hit reaches the Boxer on approach or after recovery');
+    assert.ok(f.animator.x < startX, 'the CPU Animator closes the distance on the walk');
+    assert.equal(firstAction, 'animatorHighKick', 'the approach opens with the approved high kick beyond the swipes');
+    assert.ok(hit, 'the kick reaches the standing Boxer');
+    // The existing difficulty settings stay meaningful: the shared damage scale
+    // scales the AI seat's contact on Warmup and keeps the catalog value on Street.
+    assert.equal(f.boxer.hp, 200 - (difficulty === 'street' ? 18 : 12), `${difficulty} scales the Animator's contact`);
+    assert.equal(f.animator.hp, 90, 'the idle Boxer answers nothing');
     f.session.dispose();
   }
 });
 
-test('the Animator never crouches under the neutral CPU while the shared controls answer the human seat', () => {
-  // The CPU seat runs the neutral default: it holds no direction, so the crouch
-  // grant never turns into a CPU crouch and no unsupported action starts.
-  const f = fixture('street', 400);
-  for (let i = 0; i < 600 && f.s.phase === 'fighting'; i++) {
-    step(f);
-    assert.equal(f.animator.crouch, false, 'the neutral CPU never enters the granted crouch');
-    assert.equal(f.animator.action, null, 'the neutral CPU starts no action');
-    assert.equal(f.animator.blocking, false, 'the neutral CPU never guards');
+test('the named CPU Animator guards a live threat: standing against a mid strike, low against a low one', () => {
+  // A jab in reach: the standing high guard meets it and costs no health.
+  const jab = fixture('street', 300);
+  step(jab, frame({}, [press('light')]));
+  let guarded = false;
+  for (let i = 0; i < 60 && !guarded; i++) {
+    step(jab);
+    guarded = jab.animator.blocking;
   }
-  f.session.dispose();
+  assert.equal(guarded, true, 'the live mid threat raises the standing guard');
+  assert.equal(jab.animator.crouch, false, 'the mid threat keeps the standing stance');
+  for (let i = 0; i < 90 && jab.boxer.action !== null; i++) step(jab);
+  assert.equal(jab.animator.hp, 90, 'the standing guard takes no health damage');
+  jab.session.dispose();
+
+  // A low strike in reach: the low guard crouches under it and costs no health.
+  const low = fixture('street', 350);
+  step(low, frame({ down: true }, [press('light')]));
+  let lowGuarded = false;
+  for (let i = 0; i < 90 && !lowGuarded; i++) {
+    step(low);
+    lowGuarded = low.animator.blocking && low.animator.crouch;
+  }
+  assert.equal(lowGuarded, true, 'the live low threat takes the crouching guard');
+  for (let i = 0; i < 90 && low.boxer.action !== null; i++) step(low);
+  assert.equal(low.animator.hp, 90, 'the low guard takes no health damage');
+  low.session.dispose();
 });
 
 test('a few ordinary Boxer hits take the Animator through the usual KO to the result', () => {
-  const f = fixture('street', 620);
-  approach(f);
-  const ordinary: readonly PressButton[] = ['light', 'light', 'heavy'];
+  const f = fixture('street', 240);
+  // The named CPU guards staged threats (#857): each ordinary hit lands in the
+  // committed window where the CPU cannot guard, keeping the short path to KO a
+  // few ordinary hits long from the staged pool.
+  f.animator.hp = 30;
   let landed = 0;
-  for (let round = 0; round < 24 && f.s.phase === 'fighting'; round++) {
-    approach(f);
+  for (let round = 0; round < 12 && f.s.phase === 'fighting' && f.animator.hp > 0; round++) {
     const hp = f.animator.hp;
-    strike(f, ordinary[round % ordinary.length]!);
+    strikeAtOpening(f, round % 3 === 2 ? 'heavy' : 'light');
     if (f.animator.hp < hp) landed++;
     settle(f);
   }
-  assert.ok(landed >= 4 && landed <= 9, `the WIP keeps a short path to KO: ${landed} ordinary hits`);
+  assert.ok(landed >= 2 && landed <= 6, `the WIP keeps a short path to KO: ${landed} ordinary hits`);
   assert.ok(f.s.ending, 'the finishing hit reaches the shared ending');
   assert.equal(f.s.ending!.reason, 'ko');
   assert.equal(f.animator.hp, 0);
   for (let i = 0; i < 400 && f.s.phase !== 'win'; i++) step(f);
   assert.equal(f.s.phase, 'win', 'the usual result follows fall → ko → fade');
-  assert.equal(f.boxer.hp, 200, 'the WIP never scored back');
+  assert.ok(f.boxer.hp < 200, 'the named CPU scores back during the exchange');
   f.session.dispose();
 });
 

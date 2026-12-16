@@ -35,7 +35,7 @@ shared simulation, not the handoff GIF schedule.
   shake margin, floor contact stays vertical, and the old fallback rotation /
   squash is not applied to either dedicated cel. No render-only offsets or
   combat-physics changes were added.
-- `RULES_IDENTITY_VERSION` bumps to 76 because the rule-bearing pose
+- `RULES_IDENTITY_VERSION` bumps to 77 because the rule-bearing pose
   registration and reaction state map gain the two authored poses while keeping
   the same taking-hit collision envelope.
 

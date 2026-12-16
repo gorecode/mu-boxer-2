@@ -469,17 +469,24 @@ const STORY_DUMMY: FighterDescriptor = {
  * grounded start with the approved grounded high two-foot kick (#849), whose
  * own five-cel registered set stages lean -> load -> press -> rise -> extend
  * and recovers back through the same cels, planted with both palms supporting
- * the contact. No combo or named policy is added: the CPU remains the generic
- * neutral default, which starts nothing. The vitals live in the catalog's
- * `dummy` slot like the story dummy: a short path to KO keeps the fall and
- * grounded poses inspectable on the stand. The identity stays a WIP milestone:
- * `picker: false` keeps it out of the public versus and free-practice pickers
- * and `roster: false` out of the campaign rosters, while the stand's lineup
- * selector and every other DEV surface that stages the whole registry still
- * discover it. Dedicated standing hurt art, further attacks and the campaign
- * placeholder replacement are later milestones; every approved drawing joins
- * this set, its declared state or clip and its measured envelope, with no
- * renderer branch.
+ * the contact. No combo is added: the swipes and kicks stay standalone routes
+ * without a recipe. The named `animator` CPU policy (#857) drives both CPU
+ * seats through the shared gate with this registered kit alone — it closes on
+ * foot, alternates the swipes at legal range, extends the standing band with
+ * the high kick, answers a grounded crouching target with the crouch kick from
+ * the band its zone reaches, guards a live threat (low against a low strike)
+ * or backs off a spent one, and paces every offensive start with the existing
+ * difficulty profiles; the public roster and
+ * vitals live
+ * in the catalog's `dummy` slot like the story dummy: a short path to KO
+ * keeps the fall and grounded poses inspectable on the stand. The identity
+ * stays a WIP milestone: `picker: false` keeps it out of the public versus
+ * and free-practice pickers and `roster: false` out of the campaign rosters,
+ * while the stand's lineup selector and every other DEV surface that stages
+ * the whole registry still discover it. Dedicated standing hurt art, further
+ * attacks and the campaign placeholder replacement are later milestones; every
+ * approved drawing joins this set, its declared state or clip and its measured
+ * envelope, with no renderer branch.
  */
 const ANIMATOR: FighterDescriptor = {
   id: 'animator',
@@ -496,7 +503,7 @@ const ANIMATOR: FighterDescriptor = {
   },
   commands: ['light', 'leadKick', 'rearKick'],
   grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'],
-  policy: undefined,
+  policy: 'animator',
   getup: 'natural',
   picker: false,
   roster: false,
