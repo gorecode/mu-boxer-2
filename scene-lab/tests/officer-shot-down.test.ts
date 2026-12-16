@@ -137,22 +137,25 @@ test('the descending aim hits a grounded crouch at the preview spacing and the h
   }
 });
 
-test('a facing low guard breaks outright under the descending aim; a standing facing guard does not (#642)', () => {
+test('the descending shot spends 35 points on a facing low guard and damages a standing target', () => {
   for (const shooter of ['p1', 'p2'] as const) {
     const victim: 'p1' | 'p2' = shooter === 'p1' ? 'p2' : 'p1';
     const frames = shooter === 'p1' ? { p1: idle(), p2: holdDownBlock() } : { p1: holdDownBlock(), p2: idle() };
-    const guarded = createPvPRound({ p1: shooter === 'p1' ? 'armedOfficer' : 'boxer', p2: shooter === 'p1' ? 'boxer' : 'armedOfficer' }, fixtureRegistry());
-    const s = begin(guarded);
-    stage(s, shooter, previewSpacing);
-    slot(s, victim).crouch = true;
-    fireDownAndRelease(guarded, shooter, frames);
-    const resolved = stepUntilResolved(guarded, 140, frames);
-    assert.equal(shotEvents(resolved.events, 'contact')[0]!.shot!.outcome, 'blocked', `${shooter}: the facing low guard covers the descending line`);
-    const breakEvent = resolved.events.find(event => event.type === 'break')!;
-    assert.equal(breakEvent.attack, 'shotDown');
-    assert.equal(breakEvent.power, 0, 'the break carries no damage number');
-    assert.equal(slot(s, victim).hp, 200, 'the guard breaks for zero HP');
-    guarded.dispose();
+    for (const [initial, remainder] of [[100, 65], [35, 0]] as const) {
+      const guarded = createPvPRound({ p1: shooter === 'p1' ? 'armedOfficer' : 'boxer', p2: shooter === 'p1' ? 'boxer' : 'armedOfficer' }, fixtureRegistry());
+      const s = begin(guarded);
+      stage(s, shooter, previewSpacing);
+      guarded.stepFrame(frames);
+      slot(s, victim).guard = initial;
+      fireDownAndRelease(guarded, shooter, frames);
+      const resolved = stepUntilResolved(guarded, 140, frames);
+      assert.equal(shotEvents(resolved.events, 'contact')[0]?.shot?.outcome, 'blocked');
+      const feedback = resolved.events.filter(event => event.type === 'block' || event.type === 'break' || event.type === 'hit');
+      assert.deepEqual(feedback.map(event => [event.type, event.attack, event.power]), [[remainder ? 'block' : 'break', 'shotDown', 0]]);
+      assert.equal(slot(s, victim).guard, remainder);
+      assert.equal(slot(s, victim).hp, 200);
+      guarded.dispose();
+    }
 
     // The standing facing guard drops over the descending line: full damage.
     const standing = createPvPRound({ p1: shooter === 'p1' ? 'armedOfficer' : 'boxer', p2: shooter === 'p1' ? 'boxer' : 'armedOfficer' }, fixtureRegistry());

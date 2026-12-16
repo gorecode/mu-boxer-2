@@ -58,6 +58,7 @@ test('definition validation rejects incompatible versions, missing IDs, malforme
     ['commands.combo.windup.heavy', 3], ['commands.combo.damage.unknown', 5], ['commands.maxChain', 1.5],
     ['getup', undefined], ['getup.enabled', 'yes'], ['getup.window', -1], ['getup.max', Infinity],
     ['getup.getup', 0], ['getup.extra', 1],
+    ['shot.guardCost', undefined], ['shot.guardCost', -1], ['shot.guardCost', 101], ['shot.guardCost', 35.5],
     ['difficulties.street.dirtFlick', undefined], ['difficulties.street.dirtFlick.minRange', NaN],
     ['difficulties.street.dirtFlick.maxRange', 520], ['difficulties.street.dirtFlick.engageRange', 600],
     ['difficulties.street.dirtFlick.throwEvery', 1.5], ['difficulties.warmup.dirtFlick.extra', 1],

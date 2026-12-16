@@ -160,8 +160,8 @@ async function winOfficerFight(page: Page): Promise<void> {
 
 /**
  * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
- * held guard and burns the six-cartridge magazine through blocked chips. Each
- * covered shot breaks the guard outright for zero HP (#642). The spent close
+ * held guard and burns the six-cartridge magazine through blocked shots. Each
+ * covered shot spends guard without costing HP. The spent close
  * Officer then answers with his standing kit (#695) and the pad win applies.
  */
 /**
@@ -376,6 +376,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#result-copy')).toHaveText('Участковый больше не возражал.');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-stage', 'animator');
