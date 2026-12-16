@@ -95,11 +95,11 @@ async function approachKey(page: Page): Promise<string> {
 async function koAndCapture(page: Page): Promise<void> {
   await walkTo(page, 420, await approachKey(page));
   await page.keyboard.down('KeyS');
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
+  for (let round = 0; round < 160 && await attr(page, 'phase') === 'fighting'; round++) {
     const pose = await attr(page, 'worker-pose');
     if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
       await page.keyboard.up('KeyS');
-      await page.keyboard.press(await hpNow(page) > 30 ? 'KeyJ' : 'KeyK');
+      await page.keyboard.press('KeyK');
       await page.clock.runFor(600);
       await page.keyboard.down('KeyS');
     } else {

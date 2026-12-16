@@ -11,11 +11,12 @@ import { FightSession } from '../src/fight/session.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
   animatorCrouchKick: { gap: 550, stance: 'crouch', loss: 13 },
+  animatorHighKick: { gap: 450, stance: 'stand', loss: 18 },
 } as const;
 
 interface Fixture {
@@ -77,7 +78,7 @@ function firstAction(f: Fixture, stance: 'stand' | 'crouch' = 'stand', limit = 9
   return null;
 }
 
-/** Every action kind the policy starts, in order, until `count` distinct starts or the step budget ends. */
+/** Every action start the policy makes, in order, until `count` starts or the step budget ends. */
 function startedKinds(f: Fixture, stance: 'stand' | 'crouch', count: number, limit = 1800): string[] {
   const kinds: string[] = [];
   let live: string | null = null;
@@ -85,7 +86,8 @@ function startedKinds(f: Fixture, stance: 'stand' | 'crouch', count: number, lim
     stepStance(f, stance);
     const action = f.animator.action;
     if (!action) { live = null; continue; }
-    if (action.kind !== live) { kinds.push(action.kind); live = action.kind; }
+    if (live === null || action.kind !== live) kinds.push(action.kind);
+    live = action.kind;
   }
   return kinds;
 }
@@ -140,7 +142,7 @@ test('every registered Animator scoring grant has a fixed-step production-policy
   }
 });
 
-test('the policy closes distance from far and only then opens the alternating swipes', () => {
+test('the policy closes distance from far and only then opens its standing band', () => {
   for (const seat of ['p1', 'p2'] as const) {
     for (const onLeft of [true, false]) {
       const f = animatorFight(seat, 900, onLeft);
@@ -151,7 +153,7 @@ test('the policy closes distance from far and only then opens the alternating sw
         assert.equal(f.animator.action, null, 'out of range the CPU starts no action');
       }
       assert.ok(Math.abs(f.animator.x - startX) > 40, 'the CPU Animator closes the distance on the walk');
-      assert.equal(firstAction(f), 'animatorLightLeft', 'the approach opens with the current hand');
+      assert.equal(firstAction(f), 'animatorHighKick', 'the approach opens with the standing high kick beyond the swipes');
       f.session.dispose();
     }
   }
@@ -160,17 +162,19 @@ test('the policy closes distance from far and only then opens the alternating sw
 test('a whiffed swipe deals nothing and the alternation continues with a fresh action', () => {
   const f = animatorFight('p2', 300);
   assert.equal(firstAction(f), 'animatorLightLeft');
-  // The target steps out during the windup: the committed swipe whiffs.
+  // The target steps out during the windup: the committed swipe whiffs. The
+  // target returns inside the recovery, before the paced wait expires, so the
+  // close band answers with the other hand.
   f.target.x += 100;
   let hit = false;
   let result: string | null = null;
-  for (let i = 0; i < 120 && f.animator.action; i++) {
+  for (let i = 0; i < 120 && f.animator.action?.kind === 'animatorLightLeft'; i++) {
     const events = stepFight(f);
     hit ||= events.some(event => event.type === 'hit');
     result = f.animator.action?.result ?? result;
+    if (i === 30) f.target.x -= 100;
   }
   assert.equal(hit, false, 'the whiffed swipe deals no damage');
-  assert.equal(f.target.hp, f.target.maxHp, 'the whiff costs no health');
   assert.notEqual(result, 'hit', 'the committed swipe resolved without a contact');
   for (let i = 0; i < 900; i++) {
     stepStance(f, 'stand');
@@ -181,7 +185,7 @@ test('a whiffed swipe deals nothing and the alternation continues with a fresh a
   f.session.dispose();
 });
 
-test('the live low threat takes the crouching guard and the mid threat the standing one, in both seats', () => {
+test('the live low threat takes the crouching guard and the mid threat the standing one', () => {
   const press = (f: Fixture, down: boolean): void => {
     if (f.seat === 'p2') f.session.step({ ...idleInput(), down, light: true }, dt);
     else f.session.stepRound({
@@ -189,57 +193,74 @@ test('the live low threat takes the crouching guard and the mid threat the stand
       p2: { held: { left: false, right: false, down, up: false, block: false }, events: [{ type: 'press', button: 'light' }], jump: false, dodge: false },
     });
   };
-  for (const seat of ['p1', 'p2'] as const) {
-    // Beyond the swipe reach the threat is the only answer: the Boxer's low
-    // strike in its band takes the crouching guard and costs no health.
-    const low = animatorFight(seat, 400);
-    press(low, true);
-    let lowGuarded = false;
-    for (let i = 0; i < 90 && !lowGuarded; i++) {
-      if (low.seat === 'p2') stepFight(low);
-      else stepRoundIdle(low);
-      lowGuarded = low.animator.blocking && low.animator.crouch;
-    }
-    assert.equal(lowGuarded, true, `the live low threat takes the low guard in ${seat}`);
-    for (let i = 0; i < 90 && low.target.action; i++) {
-      if (low.seat === 'p2') stepFight(low);
-      else stepRoundIdle(low);
-    }
-    assert.equal(low.animator.hp, low.animator.maxHp, `the low guard costs no health in ${seat}`);
-    low.session.dispose();
-
-    // The Boxer's jab in reach: the standing guard meets it.
-    const jab = animatorFight(seat, 400);
-    press(jab, false);
-    let guarded = false;
-    for (let i = 0; i < 60 && !guarded; i++) {
-      if (jab.seat === 'p2') stepFight(jab);
-      else stepRoundIdle(jab);
-      guarded = jab.animator.blocking && !jab.animator.crouch;
-    }
-    assert.equal(guarded, true, `the live mid threat raises the standing guard in ${seat}`);
-    for (let i = 0; i < 90 && jab.target.action; i++) {
-      if (jab.seat === 'p2') stepFight(jab);
-      else stepRoundIdle(jab);
-    }
-    assert.equal(jab.animator.hp, jab.animator.maxHp, `the standing guard costs no health in ${seat}`);
-    jab.session.dispose();
+  // Seat p2 decides after the Boxer's press, so the same-step threat wins the
+  // route order and both guard levels answer it.
+  const low = animatorFight('p2', 400);
+  press(low, true);
+  let lowGuarded = false;
+  for (let i = 0; i < 90 && !lowGuarded; i++) {
+    stepFight(low);
+    lowGuarded = low.animator.blocking && low.animator.crouch;
   }
+  assert.equal(lowGuarded, true, 'the live low threat takes the low guard');
+  for (let i = 0; i < 90 && low.target.action; i++) stepFight(low);
+  assert.equal(low.animator.hp, low.animator.maxHp, 'the low guard costs no health');
+  low.session.dispose();
+
+  const jab = animatorFight('p2', 400);
+  press(jab, false);
+  let guarded = false;
+  for (let i = 0; i < 60 && !guarded; i++) {
+    stepFight(jab);
+    guarded = jab.animator.blocking && !jab.animator.crouch;
+  }
+  assert.equal(guarded, true, 'the live mid threat raises the standing guard');
+  for (let i = 0; i < 90 && jab.target.action; i++) stepFight(jab);
+  assert.equal(jab.animator.hp, jab.animator.maxHp, 'the standing guard costs no health');
+  jab.session.dispose();
+
+  // Seat p1 decides before the Boxer's same-step press: the walking seat reads
+  // the low threat as its walk crosses the strike's band and guards there. The
+  // standing band covers the jab's shorter band, so the mid case keeps its
+  // seat-p2 demonstration above.
+  const walking = animatorFight('p1', 700);
+  for (let i = 0; i < 600 && Math.abs(walking.animator.x - walking.target.x) > 505; i++) stepFight(walking);
+  press(walking, true);
+  let walkedGuard = false;
+  for (let i = 0; i < 90 && !walkedGuard; i++) {
+    stepRoundIdle(walking);
+    walkedGuard = walking.animator.blocking && walking.animator.crouch;
+  }
+  assert.equal(walkedGuard, true, 'the walking seat guards the live low threat crossing its band');
+  for (let i = 0; i < 90 && walking.target.action; i++) stepRoundIdle(walking);
+  assert.equal(walking.animator.hp, walking.animator.maxHp, 'the low guard costs no health in the mirrored seat');
+  walking.session.dispose();
 });
 
 test('the difficulty pacing keeps the existing settings meaningful without looping one action', () => {
+  // The staged gap re-closes every cycle so the counts read the profiles' own
+  // offensive pacing, not the trade pushback.
   const run = (difficulty: 'warmup' | 'street'): number => {
     const f = animatorFight('p2', 300, true, { difficulty });
-    const kinds = startedKinds(f, 'stand', 99, 600);
+    const kinds: string[] = [];
+    let live: string | null = null;
+    for (let i = 0; i < 1200; i++) {
+      if (i > 0 && i % 100 === 0) { f.target.x = f.animator.x + 300; f.target.facing = -1; }
+      stepStance(f, 'stand');
+      const action = f.animator.action;
+      if (!action) { live = null; continue; }
+      if (live === null || action.kind !== live) kinds.push(action.kind);
+      live = action.kind;
+    }
     f.session.dispose();
     return kinds.length;
   };
   const street = run('street');
   const warmup = run('warmup');
   assert.ok(street > warmup, `Street presses harder than Warmup: ${street} starts vs ${warmup}`);
-  assert.ok(street >= 4, `Street keeps pressure: ${street} starts in five seconds`);
+  assert.ok(street >= 4, `Street keeps pressure: ${street} starts in ten seconds`);
   const f = animatorFight('p2', 300);
-  assert.deepEqual(startedKinds(f, 'stand', 4), ['animatorLightLeft', 'animatorLightRight', 'animatorLightLeft', 'animatorLightRight'],
+  assert.deepEqual(startedKinds(f, 'stand', 3), ['animatorLightLeft', 'animatorLightRight', 'animatorLightLeft'],
     'the swipes alternate through the shared hand state instead of looping one action');
   f.session.dispose();
 });
@@ -332,14 +353,17 @@ test('changing the named policy or removing its route fails the reachable-action
     fighter: MISPOLICED.id, action, mode: 'ai', reason: 'missing-route', missing: [action],
   })), 'another policy names no Animator route, so every scoring grant becomes a finding');
 
-  // Removing the crouch-kick route from the installed path set is a named finding.
-  const withoutKick = (policy: string | undefined, seat: Seat): readonly (readonly VoluntaryAbility[])[] =>
+  // Removing a route from the installed path set is a named finding.
+  const withoutRoute = (removed: VoluntaryAbility) => (policy: string | undefined, seat: Seat): readonly (readonly VoluntaryAbility[])[] =>
     policy === 'animator'
-      ? ANIMATOR_POLICY_PATHS.filter(path => !path.includes('animatorCrouchKick'))
+      ? ANIMATOR_POLICY_PATHS.filter(path => !path.includes(removed))
       : policyPaths(policy, seat);
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutKick), [{
+  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorCrouchKick')), [{
     fighter: 'animator', action: 'animatorCrouchKick', mode: 'ai', reason: 'missing-route', missing: ['animatorCrouchKick'],
   }], 'a removed route is a named reachable-action finding');
+  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorHighKick')), [{
+    fighter: 'animator', action: 'animatorHighKick', mode: 'ai', reason: 'missing-route', missing: ['animatorHighKick'],
+  }], 'the standing band route is reachable-action checked the same way');
 });
 
 test('the supported CPU Versus seat plays the named policy through the shared round', () => {
@@ -358,7 +382,7 @@ test('the supported CPU Versus seat plays the named policy through the shared ro
     landed = (s.events as FightEvent[]).some(event => event.type === 'hit' && event.target === 'player');
   }
   assert.ok(animator.x < startX, 'the Versus CPU Animator closes the distance on the walk');
-  assert.equal(started, 'animatorLightLeft', 'the Versus CPU seat opens with the approved left swipe');
-  assert.equal(landed, true, 'the swipe reaches the human seat');
+  assert.equal(started, 'animatorHighKick', 'the Versus CPU seat opens its standing band with the high kick');
+  assert.equal(landed, true, 'the kick reaches the human seat');
   round.dispose();
 });

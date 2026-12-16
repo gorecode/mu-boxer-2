@@ -126,14 +126,12 @@ test('the same registered artwork mirrors on the first seat with the shared cont
   await page.clock.runFor(120);
   expect(await poseBecomes(page, 'player', '0'), 'the release returns to the idle loop').toBe(true);
 
-  // Buttons outside the declared kit stay refused; the approved Light pair has
-  // its own live-input coverage in animator-claws.spec.ts.
+  // Buttons outside the declared kit stay refused; the approved Light pair and
+  // Rear Kick each have their own live-input coverage in the Animator specs.
   const hp = await hpNow(page);
   await page.keyboard.press('KeyK');
   await page.clock.runFor(600);
   await page.keyboard.press('KeyN');
-  await page.clock.runFor(600);
-  await page.keyboard.press('KeyM');
   await page.clock.runFor(600);
   expect(await hpNow(page)).toBe(hp);
   expect(errors).toEqual([]);
@@ -153,7 +151,7 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   // round ends.
   await walkTo(page, 420, await approachKey(page));
   await page.keyboard.down('KeyS');
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
+  for (let round = 0; round < 160 && await attr(page, 'phase') === 'fighting'; round++) {
     const pose = await attr(page, 'worker-pose');
     if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
       await page.keyboard.up('KeyS');

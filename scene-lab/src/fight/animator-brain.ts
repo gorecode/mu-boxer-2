@@ -15,13 +15,15 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 /**
  * The named CPU policy of the Animator (#857). It drives either CPU seat through
  * the shared gate with the registered kit alone: close the distance on foot,
- * alternate the approved claw swipes at legal range, answer a grounded crouching
- * target with the crouching two-foot kick from the band its zone reaches, guard
- * a live contact-capable threat (low against a low strike) or back off a spent
- * one, and pace every offensive start with the existing difficulty profiles.
- * Selection and the tied-round reachability read one installed route set; each
- * start is the one authorized melee start or the shared voluntary request, so a
- * CPU decision obeys exactly the contract of a human button.
+ * alternate the approved claw swipes at legal range, extend the standing band
+ * with the approved high kick beyond the swipes' reach, answer a grounded
+ * crouching target with the crouching two-foot kick from the band its zone
+ * reaches, guard a live contact-capable threat (low against a low strike) or
+ * back off a spent one, and pace every offensive start with the existing
+ * difficulty profiles. Selection and the tied-round reachability read one
+ * installed route set; each start is the one authorized melee start or the
+ * shared voluntary request, so a CPU decision obeys exactly the contract of a
+ * human button.
  */
 
 /** Reach margin inside which a live or spent enemy action still reads as a threat (#260's worker margin). */
@@ -63,6 +65,7 @@ export interface AnimatorView {
   readonly leftReach: number;
   readonly rightReach: number;
   readonly kickReach: number;
+  readonly highKickReach: number;
   readonly kickMin: number;
   readonly walkDirection: number;
 }
@@ -109,9 +112,9 @@ function walkDirection(view: AnimatorView): number {
   if (view.threatRecovering) return -view.toward;
   if (view.targetCrouching) {
     if (view.gap < view.kickMin) return -view.toward;
-    return view.gap <= view.kickReach ? 0 : view.toward;
+    return view.gap <= view.kickReach - BODY_HALF ? 0 : view.toward;
   }
-  const reach = view.hand === 'jab' ? view.leftReach : view.rightReach;
+  const reach = Math.max(view.hand === 'jab' ? view.leftReach : view.rightReach, view.highKickReach - BODY_HALF);
   return view.gap > reach ? view.toward : 0;
 }
 
@@ -134,6 +137,7 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     leftReach: animatorReach(context, 'animatorLightLeft'),
     rightReach: animatorReach(context, 'animatorLightRight'),
     kickReach: animatorReach(context, 'animatorCrouchKick'),
+    highKickReach: animatorReach(context, 'animatorHighKick'),
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
     walkDirection: 0,
   };
@@ -171,16 +175,24 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
   {
     id: 'crouchKick', start: 'melee', priority: 10, abilities: ['animatorCrouchKick'],
-    candidates: view => view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach
+    candidates: view => view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
       ? ['animatorCrouchKick'] : [],
   },
   {
     id: 'swipes', start: 'melee', priority: 11, abilities: ['animatorLightLeft', 'animatorLightRight'],
     candidates: view => {
       if (!view.targetStanding) return [];
-      const kind = view.hand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight';
-      return view.gap <= (kind === 'animatorLightLeft' ? view.leftReach : view.rightReach) ? [kind] : [];
+      const preferred = view.hand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight';
+      const other = view.hand === 'jab' ? 'animatorLightRight' : 'animatorLightLeft';
+      const reachOf = (kind: Attack): number => kind === 'animatorLightLeft' ? view.leftReach : view.rightReach;
+      if (view.gap <= reachOf(preferred)) return [preferred];
+      return view.gap <= reachOf(other) ? [other] : [];
     },
+  },
+  {
+    id: 'highKick', start: 'melee', priority: 12, abilities: ['animatorHighKick'],
+    candidates: view => view.targetStanding && view.gap > Math.max(view.leftReach, view.rightReach)
+      && view.gap <= view.highKickReach - BODY_HALF ? ['animatorHighKick'] : [],
   },
   { id: 'walk', start: 'walk', priority: 900, abilities: ['walk'], candidates: view => view.walkDirection !== 0 ? ['walk'] : [] },
 ];

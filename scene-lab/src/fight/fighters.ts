@@ -26,7 +26,7 @@ export type VoluntaryAbility =
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
-  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick';
+  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -126,7 +126,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -464,14 +464,18 @@ const STORY_DUMMY: FighterDescriptor = {
  * the approved four-cel two-foot push — the same chord the Boxer's and the
  * Officer's crouch kicks answer — and every other state of the button keeps
  * the plain Worker mapping, whose kick kinds the gate refuses while no
- * standing kick is granted. No combo is added: the swipes stay standalone
- * routes without a recipe. The named `animator` CPU policy (#857) drives both
- * CPU seats through the shared gate with this registered kit alone — it closes
- * on foot, alternates the swipes at legal range, answers a grounded crouching
- * target with the crouch kick from the band its zone reaches, guards a live
- * threat (low against a low strike) or backs off a spent one, and paces every
- * offensive start with the existing difficulty profiles; the public roster and
- * the campaign substitution stay closed for the later milestone (#858). The
+ * standing kick is granted. The Rear Kick button answers only a legal standing
+ * grounded start with the approved grounded high two-foot kick (#849), whose
+ * own five-cel registered set stages lean -> load -> press -> rise -> extend
+ * and recovers back through the same cels, planted with both palms supporting
+ * the contact. No combo is added: the swipes and kicks stay standalone routes
+ * without a recipe. The named `animator` CPU policy (#857) drives both CPU
+ * seats through the shared gate with this registered kit alone — it closes on
+ * foot, alternates the swipes at legal range, extends the standing band with
+ * the high kick, answers a grounded crouching target with the crouch kick from
+ * the band its zone reaches, guards a live threat (low against a low strike)
+ * or backs off a spent one, and paces every offensive start with the existing
+ * difficulty profiles; the public roster and
  * vitals live
  * in the catalog's `dummy` slot like the story dummy: a short path to KO
  * keeps the fall and grounded poses inspectable on the stand. The identity
@@ -496,8 +500,8 @@ const ANIMATOR: FighterDescriptor = {
     states: { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
-  commands: ['light', 'leadKick'],
-  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'],
+  commands: ['light', 'leadKick', 'rearKick'],
+  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'],
   policy: 'animator',
   getup: 'natural',
   picker: false,

@@ -93,8 +93,8 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.deepEqual(fighterRoster().filter(id => id === 'animator'), [], 'the WIP stays out of the player-facing rosters');
   assert.ok(!VERSUS_ROSTER.includes('animator' as never), 'the WIP stays out of the public versus roster');
   const d = FIGHTERS.descriptor('animator');
-  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the human stand seat answers the shared Light button and the declared Lead Kick routes');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'], 'the human stand seat owns movement, guards, the two approved claw swipes and the one crouch kick (#842)');
+  assert.deepEqual(d.commands, ['light', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Lead Kick and Rear Kick buttons');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick and the high two-foot kick');
   assert.equal(d.policy, 'animator', 'the named seat-aware CPU policy answers with the registered kit (#857)');
   assert.equal(hasNamedPolicy('animator'), true);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
@@ -421,7 +421,7 @@ test('the same registered artwork mirrors across both seats and facings', () => 
   session.dispose();
 });
 
-test('the named CPU Animator closes on foot and opens with its own swipes on either difficulty', () => {
+test('the named CPU Animator closes on foot and opens its standing band on either difficulty', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = fixture(difficulty, 700);
     const startX = f.animator.x;
@@ -433,11 +433,11 @@ test('the named CPU Animator closes on foot and opens with its own swipes on eit
       hit = events.find(event => event.type === 'hit' && event.target === 'player') ?? null;
     }
     assert.ok(f.animator.x < startX, 'the CPU Animator closes the distance on the walk');
-    assert.equal(firstAction, 'animatorLightLeft', 'the approach opens with the approved left swipe');
-    assert.ok(hit, 'the swipe reaches the standing Boxer');
+    assert.equal(firstAction, 'animatorHighKick', 'the approach opens with the approved high kick beyond the swipes');
+    assert.ok(hit, 'the kick reaches the standing Boxer');
     // The existing difficulty settings stay meaningful: the shared damage scale
     // scales the AI seat's contact on Warmup and keeps the catalog value on Street.
-    assert.equal(f.boxer.hp, 200 - (difficulty === 'street' ? 9 : 6), `${difficulty} scales the Animator's contact`);
+    assert.equal(f.boxer.hp, 200 - (difficulty === 'street' ? 18 : 12), `${difficulty} scales the Animator's contact`);
     assert.equal(f.animator.hp, 90, 'the idle Boxer answers nothing');
     f.session.dispose();
   }

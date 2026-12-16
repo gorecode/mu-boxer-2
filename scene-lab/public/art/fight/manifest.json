@@ -1131,5 +1131,42 @@
       "anchorY": 667,
       "scale": 0.62
     }
+  ],
+  "animatorHighKick": [
+    {
+      "width": 721,
+      "height": 724,
+      "anchorX": 560,
+      "anchorY": 685,
+      "scale": 0.641437
+    },
+    {
+      "width": 651,
+      "height": 724,
+      "anchorX": 399,
+      "anchorY": 676,
+      "scale": 0.648929
+    },
+    {
+      "width": 988,
+      "height": 724,
+      "anchorX": 894,
+      "anchorY": 667,
+      "scale": 0.563063
+    },
+    {
+      "width": 1463,
+      "height": 1075,
+      "anchorX": 1175,
+      "anchorY": 989,
+      "scale": 0.41425
+    },
+    {
+      "width": 1254,
+      "height": 1254,
+      "anchorX": 1016,
+      "anchorY": 1131,
+      "scale": 0.508001
+    }
   ]
 }

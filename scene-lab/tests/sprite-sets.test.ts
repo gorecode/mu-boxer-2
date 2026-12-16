@@ -4,7 +4,7 @@ import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS,
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
-import { SpriteManifestError, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import { animatorClipPoseLimit, animatorClipSets, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, SpriteManifestError, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number; visibleBounds?: number[] }[]>;
@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -27,8 +27,9 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   for (const kind of ATTACK_IDS) {
     const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
     const category = animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
-    const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer' : category;
-    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? spriteSets.animator.count - 1 : setPoseLimit(worker), kind);
+    const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer'
+      : animator ? animatorClipSets[kind as keyof typeof animatorClipSets] ?? 'animator' : category;
+    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
     assert.equal(poseLimit(kind), spriteSets[clipCategory].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
