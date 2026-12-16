@@ -1,14 +1,30 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { FightEvent } from '../src/fight/model.ts';
+import type { Fight, FightEvent, Input } from '../src/fight/model.ts';
 import { FightAudio } from '../src/fight/fight-audio.ts';
 import { baselinePreset, fightNoiseInto, renderVoice, resolveEventSound } from '../src/audio/synth.ts';
+import { combatData } from '../src/fight/combat-data.ts';
+import { moves } from '../src/fight/moves.ts';
+import { createFightState, idleInput } from '../src/fight/state.ts';
+import { FightSession } from '../src/fight/session.ts';
+import { FIGHTERS } from '../src/fight/fighters.ts';
+import { SEQUENCE_CONTACTS } from '../src/fight/sequence.ts';
+import type { InputEvent } from '../src/fight/types.ts';
+import type { FightInput } from '../src/fight/control-input.ts';
 
 const fightEvent = (type: FightEvent['type'], target: 'player' | 'worker', power = 0, attack?: FightEvent['attack']): FightEvent =>
   ({ type, target, power, x: 0, y: 0, ...(attack ? { attack, direction: 1 as const } : {}) });
 
 test('dirt clod events route as a defined thud and quiet phase sounds, not accidental impacts', () => {
   assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'player', projectile: { phase: 'contact', id: 1, owner: 'worker', outcome: 'face' } }),
+    { kind: 'impact', material: 'body', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'contact', id: 1, owner: 'player', outcome: 'body' } }),
+    { kind: 'impact', material: 'body', heavy: false });
+  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'contact', id: 1, owner: 'player', outcome: 'blocked' } }),
+    { kind: 'impact', material: 'body', heavy: false });
+  // The resolver keeps reading every contact as an impact: the silence for a protected
+  // clod lives in the FightAudio boundary alone (#871).
+  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'contact', id: 1, owner: 'player', outcome: 'suppressed' } }),
     { kind: 'impact', material: 'body', heavy: false });
   assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'spawn', id: 1, owner: 'player' } }),
     { kind: 'whiff', material: 'body', heavy: false });
@@ -293,4 +309,139 @@ test('dispose during a pending start closes once and late completion revives not
   toggling.event(fightEvent('start', 'player'));
   assert.equal(stub.contexts.length, 2);
   assert.equal(secondContext.resumeCalls, 1);
+});
+
+// --- Suppressed clod contacts (#871): the real simulation drives the production handler. ---
+
+const dt = 1 / 120;
+const maxX = combatData.arena.maxX;
+const frame = (held: Partial<FightInput['held']> = {}, events: InputEvent[] = []): FightInput => ({
+  held: { left: false, right: false, down: false, up: false, block: false, ...held },
+  events, jump: false, dodge: false,
+});
+const idle = frame();
+
+/** FightAudio with sound enabled on a running stub context; each voiced event schedules nodes there. */
+function soundingAudio(stub: AudioStub): { audio: FightAudio; context: FightAudioContext } {
+  const audio = new FightAudio();
+  audio.setEnabled(true);
+  const context = stub.contexts[0]!;
+  context.state = 'running';
+  return { audio, context };
+}
+
+/** Whether passing one event to the production handler scheduled a voice on the stub context. */
+function schedulesVoice(context: FightAudioContext, audio: FightAudio, event: FightEvent): boolean {
+  const before = context.created.length;
+  audio.event(event);
+  return context.created.length > before;
+}
+
+/** A two-human corner with the Worker at the right wall and the Boxer one jab reach away. */
+function protectedCorner(): { session: FightSession; s: Fight } {
+  const s = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'human' } }, FIGHTERS);
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  s.phase = 'fighting'; s.countdown = 0;
+  s.worker.x = maxX - 20; s.worker.facing = -1;
+  s.player.x = maxX - 220; s.player.facing = 1;
+  return { session, s };
+}
+
+interface Stage { session: FightSession; s: Fight }
+/** Training fixture with the Worker's clod launched at the Boxer; both stay idle otherwise. */
+function clodStage(playerX = 430, workerX = 1170): Stage {
+  const s = createFightState('street', true), session = new FightSession('street', true, s);
+  s.phase = 'fighting'; s.resume = 'fighting'; s.countdown = 0;
+  s.player.x = playerX; s.worker.x = workerX;
+  s.player.facing = playerX < workerX ? 1 : -1; s.worker.facing = playerX < workerX ? -1 : 1;
+  session.training.launchDirtFlick('worker');
+  return { session, s };
+}
+/** Steps until the clod's spawn and contact events have both appeared; fails after a bound. */
+function untilContact(stage: Stage, input: () => Input = idleInput, bound = 420): { spawn: FightEvent; contact: FightEvent } {
+  let spawn: FightEvent | undefined, contact: FightEvent | undefined;
+  for (let i = 0; i < bound && !(spawn && contact); i++) {
+    stage.session.step(input(), dt);
+    spawn ??= stage.s.events.find(e => e.type === 'projectile' && e.projectile?.phase === 'spawn');
+    contact ??= stage.s.events.find(e => e.type === 'projectile' && e.projectile?.phase === 'contact');
+  }
+  assert.ok(spawn && contact, 'the clod reached its contact within the bound');
+  stage.session.dispose();
+  return { spawn: spawn!, contact: contact! };
+}
+
+test('the terminal melee tick keeps its hit voice and the suppressed clod stays silent', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const { audio, context } = soundingAudio(stub);
+  const { session, s } = protectedCorner();
+  s.p2.sequence = { total: SEQUENCE_CONTACTS - 1, airborne: 0, handback: false };
+  const jab = moves.jab;
+  s.player.action = { kind: 'jab', time: jab.windup + jab.active * .5, connected: false, exec: ++s.actionSeq };
+  s.dirtFlick.active.push({ id: 1, owner: 'player', facing: 1, x: maxX - 30, y: 400, vx: -800, vy: 0, age: 0 });
+  session.stepRound({ p1: idle, p2: idle });
+  assert.equal(s.dirtFlick.active.length, 0, 'the clod was consumed once');
+  const events = [...s.events];
+  const clod = events.filter(e => e.type === 'projectile' && e.projectile?.phase === 'contact');
+  assert.equal(clod.length, 1, 'the clod emitted one lifecycle contact');
+  assert.equal(clod[0]!.projectile!.outcome, 'suppressed', 'the protected contact is the harmless lifecycle outcome');
+  assert.equal(events.filter(e => e.type === 'hit').length, 1, 'the terminal jab hit once');
+  session.dispose();
+  let hitVoice = false;
+  for (const event of events) {
+    const voiced = schedulesVoice(context, audio, event);
+    if (event.type === 'hit') hitVoice = voiced;
+    else assert.equal(voiced, false, `only the melee hit sounds (${event.type})`);
+  }
+  assert.equal(hitVoice, true, 'the terminal melee hit keeps its impact voice');
+});
+
+test('a clod consumed on the protected recovery tick schedules no voice', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const { audio, context } = soundingAudio(stub);
+  const { session, s } = protectedCorner();
+  s.p2.sequence = { total: 0, airborne: 0, handback: true };
+  const hpBefore = s.worker.hp;
+  s.dirtFlick.active.push({ id: 1, owner: 'player', facing: 1, x: maxX - 30, y: 400, vx: -800, vy: 0, age: 0 });
+  session.stepRound({ p1: idle, p2: idle });
+  assert.equal(s.dirtFlick.active.length, 0, 'the clod was consumed once');
+  assert.equal(s.worker.hp, hpBefore, 'the protected contact costs no HP');
+  const events = [...s.events];
+  const clod = events.filter(e => e.type === 'projectile' && e.projectile?.phase === 'contact');
+  assert.equal(clod.length, 1, 'the clod emitted one lifecycle contact');
+  assert.equal(clod[0]!.projectile!.outcome, 'suppressed', 'the protected contact is the harmless lifecycle outcome');
+  session.dispose();
+  for (const event of events) {
+    assert.equal(schedulesVoice(context, audio, event), false, `the protected tick stays silent (${event.type})`);
+  }
+});
+
+test('ordinary clod cues keep their voices: the release whiff and the body impact', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const { audio, context } = soundingAudio(stub);
+  const { spawn, contact } = untilContact(clodStage(430));
+  assert.equal(contact.projectile!.outcome, 'body', 'the fixture produced the ordinary body contact');
+  assert.equal(schedulesVoice(context, audio, spawn), true, 'the release keeps its whiff cue');
+  assert.equal(schedulesVoice(context, audio, contact), true, 'the body contact keeps its impact voice');
+});
+
+test('an ordinary clod face hit keeps its impact voice', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const { audio, context } = soundingAudio(stub);
+  const { contact } = untilContact(clodStage(780));
+  assert.equal(contact.projectile!.outcome, 'face', 'the fixture produced the face contact');
+  assert.equal(schedulesVoice(context, audio, contact), true, 'the face contact keeps its impact voice');
+});
+
+test('an ordinary blocked clod keeps its impact voice', async t => {
+  const stub = installAudioContext(() => new FightAudioContext());
+  t.after(stub.restore);
+  const { audio, context } = soundingAudio(stub);
+  const holdBlock = () => ({ ...idleInput(), block: true });
+  const { contact } = untilContact(clodStage(620), holdBlock);
+  assert.equal(contact.projectile!.outcome, 'blocked', 'the held guard met the clod');
+  assert.equal(schedulesVoice(context, audio, contact), true, 'the blocked contact keeps its impact voice');
 });
