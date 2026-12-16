@@ -1,8 +1,7 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, press, selectPad, winWithPad, type PadWindow } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winPassiveWithKeys, winWithPad, type PadWindow } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
-import { stageById } from '../src/game/route.ts';
 import { harness } from '../browser-harness.ts';
 
 const scene = (id: string) => scenes.find((item) => item.id === id)!;
@@ -85,6 +84,8 @@ interface FightRoute extends GameRoute {
 async function reachFight(page: Page, route: FightRoute = {}): Promise<void> {
   await openGame(page, route);
   await page.locator('#new-game').click();
+  // A saved chapter from an earlier run asks once before New Game replaces it.
+  if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await skipIntro(page);
@@ -122,12 +123,28 @@ async function winFight(page: Page): Promise<void> {
  * guard-and-chip route no longer outlasts him. The story fight after the
  * magazine is driven with the keyboard exchange that keeps pressure and jabs:
  * the route contract below still uses the pad for the first fight and every
- * stub/exit action.
+ * stage action.
+ */
+/**
+ * The spaced shepherd (#825) is a live threat on its own cadence, so the jab
+ * pressure runs in the clear windows between the dog and the spent gun: while
+ * `data-worker-dog` is live a held facing guard turns its bite into a harmless
+ * snap, and the walk-and-jab exchange resumes once the dog has left.
  */
 async function winOfficerFight(page: Page): Promise<void> {
   await page.locator('#arena').focus();
-  for (let i = 0; i < 300; i++) {
+  let guarded = true;
+  await page.keyboard.down('KeyL');
+  for (let i = 0; i < 400; i++) {
     if ((await arena(page).getAttribute('data-phase')) !== 'fighting') break;
+    const dog = (await arena(page).getAttribute('data-worker-dog')) ?? '';
+    const needGuard = dog !== '';
+    if (needGuard !== guarded) {
+      guarded = needGuard;
+      if (guarded) await page.keyboard.down('KeyL');
+      else await page.keyboard.up('KeyL');
+    }
+    if (guarded) { await page.clock.runFor(60); continue; }
     const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
     const key = wx >= px ? 'KeyD' : 'KeyA';
     await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
@@ -136,6 +153,7 @@ async function winOfficerFight(page: Page): Promise<void> {
     await page.keyboard.press('KeyJ');
     await page.clock.runFor(220);
   }
+  await page.keyboard.up('KeyL');
   await page.keyboard.up('KeyA'); await page.keyboard.up('KeyD');
   await page.clock.runFor(3000);
 }
@@ -146,14 +164,67 @@ async function winOfficerFight(page: Page): Promise<void> {
  * covered shot breaks the guard outright for zero HP (#642). The spent close
  * Officer then answers with his standing kit (#695) and the pad win applies.
  */
+/**
+ * The campaign CPU opens inside his shot band (#521): the pad Boxer burns the
+ * six-cartridge magazine through blocked chips, and each covered shot breaks the
+ * guard outright for zero HP (#642). The spaced shepherd (#825) makes a passive
+ * camp a losing one — the CPU closes during his own dog phases and punishes a
+ * broken guard — so the pad Boxer plays the designed counter: jab bursts from
+ * inside his own reach keep the CPU staggered, and a held facing guard is
+ * handed back at paced intervals so the ready gun still opens and releases.
+ */
 async function drainOfficerMagazineByPad(page: Page): Promise<void> {
+  let guarded = true;
   await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
-  let guardAmmo = Number(await arena(page).getAttribute('data-worker-ammo'));
-  for (let i = 0; i < 500 && guardAmmo > 0; i++) {
-    await page.clock.runFor(60);
-    guardAmmo = Number(await arena(page).getAttribute('data-worker-ammo'));
+  let ammo = Number(await arena(page).getAttribute('data-worker-ammo'));
+  let pauseAt = 0;
+  let windowAmmo = ammo;
+  for (let i = 0; i < 1600 && ammo > 0; i++) {
+    if ((await arena(page).getAttribute('data-phase')) !== 'fighting') break;
+    const t = await num(page, 'time');
+    const dog = (await arena(page).getAttribute('data-worker-dog')) ?? '';
+    const action = (await arena(page).getAttribute('data-worker-action')) ?? '';
+    const wantGuard = dog !== '' || action !== '' || (t >= pauseAt && windowAmmo === ammo);
+    const holdFire = Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim()) <= 120;
+    if (wantGuard !== guarded) {
+      guarded = wantGuard;
+      await page.evaluate(([on]) => (window as unknown as PadWindow).__pad.setButton(4, on as boolean), [guarded]);
+      if (guarded) windowAmmo = ammo;
+    }
+    if (guarded || holdFire) {
+      if (!guarded) {
+        // The jab pressure is held back once the story CPU runs low: he stays
+        // alive to spend the rest of the magazine at the guarded pad Boxer.
+        await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
+        await page.clock.runFor(40);
+        continue;
+      }
+      if (windowAmmo !== ammo) pauseAt = t + 1.2;
+      else if (action === '' && t >= pauseAt + 1.4) pauseAt = t + 1.2;
+      await page.clock.runFor(40);
+    } else {
+      const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+      await page.evaluate(([left, right]) => {
+        const pad = (window as unknown as PadWindow).__pad;
+        pad.setButton(14, (left as number) < 0);
+        pad.setButton(15, (right as number) > 0);
+      }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
+      await page.clock.runFor(30);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
+      await page.clock.runFor(150);
+      await page.evaluate(() => {
+        const pad = (window as unknown as PadWindow).__pad;
+        pad.setButton(0, false);
+        pad.setButton(14, false);
+        pad.setButton(15, false);
+      });
+    }
+    ammo = Number(await arena(page).getAttribute('data-worker-ammo'));
   }
-  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, false));
+  await page.evaluate(() => {
+    const pad = (window as unknown as PadWindow).__pad;
+    for (const index of [0, 4, 14, 15]) pad.setButton(index, false);
+  });
   await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
 }
 
@@ -206,9 +277,10 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
   expect(reachable, `${selector} is the hit target at its centre`).toBe(true);
 }
 
-test('a full run: menu, backstory, a new game, story scenes, two fights, five stubs and the finale', async ({ page }, info) => {
+test('a full run: menu, backstory, a new game, seven fights in order, five temporary dummy wins and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await installPad(page);
@@ -250,6 +322,19 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   // The ordinary game URL keeps the full backing store for the visual checks.
   expect(await raster(page)).toMatchObject({ width: 1600, height: 900, scale: '1' });
+  await expect(arena(page)).toHaveAttribute('data-arena', 'courtyard');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
+  await expect(page.locator('.worker-hud strong')).toHaveText('РАБОЧИЙ');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Рабочий');
+  await expect(body(page)).toHaveAttribute('data-opponent', 'Рабочий');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  expect(await page.evaluate(() => {
+    const ids = [...document.querySelectorAll('.game-fight [id]')].map(node => node.id);
+    return ids.filter((id, index) => ids.indexOf(id) !== index);
+  })).toEqual([]);
+  const fightStages: string[] = ['worker'];
+  const passiveOpponents: string[] = [];
+  const temporaryArenas: string[] = [];
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('fight.png') });
 
   // The game host builds the same shell without page chrome or the DEV editor.
@@ -258,10 +343,6 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await expect(mounted.locator('#result-card')).toHaveCount(1);
   await expect(mounted.locator('#training-panel')).toHaveCount(0);
   await expect(mounted.locator('.instructions')).toHaveCount(0);
-  expect(await page.evaluate(() => {
-    const ids = [...document.querySelectorAll('.game-fight [id]')].map(node => node.id);
-    return ids.filter((id, index) => ids.indexOf(id) !== index);
-  })).toEqual([]);
 
   await winFight(page);
   await page.clock.runFor(3000);
@@ -279,10 +360,15 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
 
   // The precinct cutscene now opens the real Officer fight; its victory continues to the Animator chapter.
   await playStage(page, 'precinct', { screen: 'fight', stage: 'precinct' });
+  fightStages.push('precinct');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'precinct-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Участковый');
+  await expect(body(page)).toHaveAttribute('data-opponent', 'Участковый');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-fight.png') });
   await drainOfficerMagazineByPad(page);
@@ -294,20 +380,50 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-stage', 'animator');
 
-  for (const stage of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+  const temporary = [
+    { stage: 'animator', opponent: 'Аниматор', arena: 'shopfront' },
+    { stage: 'slider', opponent: 'Неформал', arena: 'underpass' },
+    { stage: 'service', opponent: 'Анжелика', arena: 'dressing-room' },
+    { stage: 'queue', opponent: 'Бабка', arena: 'mfc-queue' },
+    { stage: 'bandit', opponent: 'Бандит', arena: 'mfc-manager-office' },
+  ] as const;
+  for (const { stage, opponent, arena: arenaId } of temporary) {
     await expect(body(page)).toHaveAttribute('data-stage', stage);
-    const encounter = stageById(stage).encounter;
-    if (encounter?.kind !== 'stub') throw new Error(`expected a stub at ${stage}`);
-    await expect(page.locator('#stub')).toHaveCount(0);
-    await playStage(page, stage, { screen: 'stub', stage });
-    await expect(page.locator('#stub-opponent')).toHaveText(encounter.opponent);
-    await expect(page.locator('#stub-text')).toHaveText(encounter.message);
-    await expect(page.locator('#stub-continue')).toHaveText('Продолжить историю');
-    await expectQuickCornerClear(page, '#stub-continue');
-    await expectQuickCornerClear(page, '#stub-text');
-    if (stage === 'animator') await page.locator('#stub').screenshot({ path: info.outputPath('stub.png') });
-    await page.locator('#stub-continue').click();
+    await playStage(page, stage, { screen: 'fight', stage });
+    fightStages.push(stage);
+    await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+    await expect(body(page)).toHaveAttribute('data-arena', arenaId);
+    await expect(arena(page)).toHaveAttribute('data-arena', arenaId);
+    await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+    await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', stage);
+    await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', arenaId);
+    await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+    await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', opponent);
+    await expect(body(page)).toHaveAttribute('data-opponent', opponent);
+    await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
+    await expect(page.locator('.worker-hud strong')).toHaveText('МАНЕКЕН');
+    const label = page.locator('#fight-temporary-opponent');
+    await expect(label).toHaveText('Временный противник: манекен');
+    await expect(label).toBeVisible();
+    passiveOpponents.push(await arena(page).getAttribute('data-opponent-character') ?? '');
+    temporaryArenas.push(await page.locator('#game-fight').getAttribute('data-arena') ?? '');
+    await page.clock.runFor(1800);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await page.screenshot({ path: info.outputPath(`temporary-${stage}-1366x768-ru.png`) });
+    expect(await winPassiveWithKeys(page, async () => {
+      await page.screenshot({ path: info.outputPath(`temporary-${stage}-hurt-1366x768-ru.png`) });
+    }), `${stage}: a real contact showed the mannequin hurt pose`).toBe(true);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+    await expect(body(page)).toHaveAttribute('data-result', 'win');
+    await expect(page.locator('#fight-continue')).toBeVisible();
+    await expect(page.locator('#restart')).toBeHidden();
+    await page.locator('#fight-continue').click();
+    await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+    await expect(body(page)).toHaveAttribute('data-stage', stage === 'bandit' ? 'epilogue' : temporary[temporary.findIndex(entry => entry.stage === stage) + 1]!.stage);
   }
+  expect(fightStages).toEqual(['worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit']);
+  expect(passiveOpponents).toEqual(Array(5).fill('story-dummy'));
+  expect(temporaryArenas).toEqual(['shopfront', 'underpass', 'dressing-room', 'mfc-queue', 'mfc-manager-office']);
 
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
@@ -331,66 +447,6 @@ test('a full run: menu, backstory, a new game, story scenes, two fights, five st
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   expect(Number(await body(page).getAttribute('data-token'))).toBeGreaterThan(token);
   expect(errors).toEqual([]);
-});
-
-test('an intermediate stub card exits to the menu by pad, Escape and the button; each new entry restarts the story', async ({ page }) => {
-  test.setTimeout(420_000);
-  await installPad(page);
-  await openGame(page, { difficulty: 'warmup' });
-
-  /** Starts a new run from the menu, plays it into the first stub card and reports the intro token. */
-  const reachFirstStub = async (): Promise<number> => {
-    await page.locator('#new-game').click();
-    await expect(body(page)).toHaveAttribute('data-screen', 'intro');
-    const introToken = Number(await body(page).getAttribute('data-token'));
-    await skipIntro(page);
-    await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
-    await playStage(page, 'prologue', { screen: 'cutscene', stage: 'worker' });
-    await playStage(page, 'worker', { screen: 'fight', stage: 'worker' });
-    await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
-    await page.clock.runFor(1800);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-    await winFight(page);
-    await page.clock.runFor(3000);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-    await expect(body(page)).toHaveAttribute('data-result', 'win');
-    await page.locator('#fight-continue').click();
-    await playStage(page, 'precinct', { screen: 'fight', stage: 'precinct' });
-    await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
-    await page.clock.runFor(1800);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-    await drainOfficerMagazineByPad(page);
-    await winOfficerFight(page);
-    await page.clock.runFor(3000);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-    await page.locator('#fight-continue').click();
-    await playStage(page, 'animator', { screen: 'stub', stage: 'animator' });
-    return introToken;
-  };
-
-  const token = await reachFirstStub();
-  await expect(page.locator('#stub-continue')).toHaveText('Продолжить историю');
-  await expect(page.locator('#stub-back-to-menu')).toHaveText('В главное меню');
-  await expectQuickCornerClear(page, '#stub-back-to-menu');
-  await expectReachable(page, '#stub-back-to-menu');
-
-  // The pad back button leaves the card for the menu.
-  await press(page, 1);
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-
-  // A re-entry starts the story over, not the abandoned chapter.
-  const secondToken = await reachFirstStub();
-  expect(secondToken).toBeGreaterThan(token);
-  await page.keyboard.press('Escape');
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-
-  // The visible button is the shared route out of every intermediate card.
-  const thirdToken = await reachFirstStub();
-  expect(thirdToken).toBeGreaterThan(secondToken);
-  await page.locator('#stub-back-to-menu').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  await page.locator('#new-game').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'intro');
 });
 
 test('the game host keeps the full arena raster unless a test opts into the reduced backing store', async ({ page }, info) => {
@@ -509,11 +565,13 @@ test('the story pause exits to the main menu; the guide and resume keep the figh
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#arena')).toHaveCount(0);
   await page.keyboard.up('d');
-  // Focus lands on the menu's first action for keyboard and pad right away.
-  await expect(page.locator('#new-game')).toBeFocused();
+  // Focus lands on the menu's first action for keyboard and pad right away;
+  // the exited chapter stays saved, so that first action is Continue.
+  await expect(page.locator('#continue')).toBeFocused();
 
-  // A fresh run starts straight from the menu: no stuck movement while nothing is held.
+  // A fresh run replaces the saved chapter only after its confirmation.
   await page.locator('#new-game').click();
+  await page.locator('#confirm-new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await skipIntro(page);
@@ -549,7 +607,8 @@ test('the pause menu exit answers the pad: the menu button pauses and East confi
   await press(page, 1);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#arena')).toHaveCount(0);
-  await expect(page.locator('#new-game')).toBeFocused();
+  // The exited chapter stays saved, so the menu opens on its Continue action.
+  await expect(page.locator('#continue')).toBeFocused();
 });
 
 test('a fight that finishes loading blurred stays paused through the flow until an explicit resume', async ({ page }) => {

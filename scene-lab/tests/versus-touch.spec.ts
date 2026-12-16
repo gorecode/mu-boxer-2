@@ -1,6 +1,7 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * «Против CPU» on a touch-only device (#455): a finger answers the lobby seat,
@@ -43,6 +44,7 @@ async function openTouchCpuMatch(page: Page): Promise<void> {
   await page.locator('#versus-card-worker').tap();
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await page.locator('#versus-ready-p2').tap();
+  await confirmArenaStep(page);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await expect(arena).toHaveAttribute('data-phase', 'countdown');
@@ -343,6 +345,53 @@ test.describe('touch-only versus', () => {
       await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
     });
   }
+
+  test('touch CPU visit previews and selects the arena before both picks and launches the previewed location', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLobby(page, 'ru');
+    await page.locator('#versus-mode-cpu').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+    await expect(page.locator('.versus-select-stage')).toBeVisible();
+    await expect(page.locator('.versus-select-dock')).toBeVisible();
+    await expect(page.locator('#versus-arena-section')).toBeVisible();
+    await expect(page.locator('#arena-start')).toBeDisabled();
+
+    await page.locator('#versus-seat-p1').tap();
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'touch');
+    await page.locator('#arena-option-precinct-office').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+    await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+    await page.locator('#versus-ready-p1').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+
+    // The touch seat can still preview/choose the arena while the CPU opponent pick is open.
+    await page.locator('#arena-option-courtyard').tap();
+    await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'courtyard');
+    await page.locator('#versus-card-worker').tap();
+    await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+    await page.locator('#versus-ready-p2').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+    await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+    await expect(page.locator('#arena-start')).toBeEnabled();
+    await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'courtyard');
+
+    await page.locator('#arena-option-precinct-office').tap();
+    await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+    await page.locator('#arena-start').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+    await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'precinct-office');
+    await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'boxer-worker');
+    await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'precinct-office');
+    await expect(page.locator('.versus-fight')).toHaveAttribute('data-p1-device', 'touch');
+    await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+    expect(errors).toEqual([]);
+  });
 
   for (const size of [{ width: 360, height: 800 }, { width: 844, height: 390 }] as const) {
     test(`a swipe on the technique list scrolls it without attacking at ${size.width}x${size.height}`, async ({ page }, info) => {
@@ -1267,6 +1316,7 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
     await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page);
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1302,6 +1352,7 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
     await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page);
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1338,6 +1389,7 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'keys-p1');
     await page.locator('#versus-ready-p1').tap();
     await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page);
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1355,6 +1407,7 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-source', 'keys-p2');
     await page.locator('#versus-ready-p1').tap();
     await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page);
     await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await expect(arena).toHaveAttribute('data-phase', 'countdown');
@@ -1379,6 +1432,7 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
     await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
     await page.locator('#versus-ready-p2').tap();
+    await confirmArenaStep(page);
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1446,5 +1500,97 @@ test.describe('touch-only versus', () => {
     await expect(arena).toHaveAttribute('data-phase', 'fighting');
     expect(errors, 'no page error at all').toEqual([]);
     await page.screenshot({ path: info.outputPath('versus-touch-dog-call.png') });
+  });
+
+  test('a short portrait keeps the arena, HUD and Pause usable (#775)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openTouchCpuMatch(page);
+
+    const shell = '.versus-fight .arena-shell';
+    const hud = ['#timer', '.worker-hud .health-track', '.player-hud .health-track', '#pause'] as const;
+    const primaries = ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick'] as const;
+
+    const boxOf = async (selector: string) => {
+      const box = await page.locator(selector).boundingBox();
+      expect(box, `${selector} has a box`).not.toBeNull();
+      return box!;
+    };
+
+    const expectStacked = async (): Promise<void> => {
+      const arena = await boxOf(shell);
+      const controls = await boxOf('.versus-fight .touch-controls');
+      expect(arena.width, 'the stacked arena keeps a readable width').toBeGreaterThanOrEqual(240);
+      expect(arena.height, 'the stacked arena keeps a readable height').toBeGreaterThanOrEqual(120);
+      expect(controls.y, 'the panel sits below the arena').toBeGreaterThanOrEqual(arena.y + arena.height - 8);
+      const list = await page.locator('.versus-fight .technique-controls').evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return { overflowY: getComputedStyle(element).overflowY, top: box.top, bottom: box.bottom };
+      });
+      expect(['auto', 'scroll'], 'the technique list scrolls in its own area').toContain(list.overflowY);
+      const viewport = page.viewportSize()!;
+      expect(list.top, 'the technique list starts on screen').toBeGreaterThanOrEqual(-1);
+      expect(list.bottom, 'the technique list ends on screen').toBeLessThanOrEqual(viewport.height + 1);
+    };
+
+    const expectSideBySide = async (): Promise<void> => {
+      const arena = await boxOf(shell);
+      const controls = await boxOf('.versus-fight .touch-controls');
+      expect(controls.x, 'the panel owns the column beside the arena').toBeGreaterThanOrEqual(arena.x + arena.width - 8);
+      expect(controls.y, 'the panel shares the arena row').toBeLessThan(arena.y + arena.height / 2);
+    };
+
+    const expectPlayable = async (): Promise<void> => {
+      const arena = await boxOf(shell);
+      await expectInsideViewport(page, shell);
+      for (const selector of hud) {
+        await expectInsideViewport(page, selector);
+        const box = await boxOf(selector);
+        expect(box.width, `${selector} has a visible width`).toBeGreaterThanOrEqual(8);
+        expect(box.height, `${selector} has a visible height`).toBeGreaterThanOrEqual(8);
+        expect(box.x, `${selector} stays inside the arena`).toBeGreaterThanOrEqual(arena.x - 1);
+        expect(box.y, `${selector} stays inside the arena`).toBeGreaterThanOrEqual(arena.y - 1);
+        expect(box.x + box.width, `${selector} stays inside the arena`).toBeLessThanOrEqual(arena.x + arena.width + 1);
+        expect(box.y + box.height, `${selector} stays inside the arena`).toBeLessThanOrEqual(arena.y + arena.height + 1);
+      }
+      const pause = await boxOf('#pause');
+      expect(pause.width, 'pause hit width').toBeGreaterThanOrEqual(44);
+      expect(pause.height, 'pause hit height').toBeGreaterThanOrEqual(44);
+      await expectReachable(page, '#pause');
+      for (const action of primaries) {
+        await expectInsideViewport(page, panel(action));
+        await expectReachable(page, panel(action));
+      }
+    };
+
+    for (const size of [{ width: 320, height: 540 }, { width: 320, height: 560 }, { width: 320, height: 561 }] as const) {
+      await page.setViewportSize(size);
+      await expectStacked();
+      await expectPlayable();
+      await page.screenshot({ path: info.outputPath(`versus-short-portrait-${size.width}x${size.height}.png`) });
+    }
+
+    await page.setViewportSize({ width: 320, height: 540 });
+    await page.locator('#pause').tap();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    await page.locator('#pause').tap();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.locator('#versus-quit').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openTouchCpuMatch(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expectSideBySide();
+    await expectPlayable();
+    await page.locator('#pause').tap();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await page.locator('#resume').tap();
+    await waitFighting(page);
+    await page.screenshot({ path: info.outputPath('versus-short-portrait-844x390.png') });
   });
 });

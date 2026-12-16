@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { arena, beatOfficerWithPad, body, button, closeDistance, duration, installPad, openGame, press, winWithPad } from './gamepad-helpers.ts';
 
-test('the main route is playable with the pad alone: intro, menu, loss, retry, two fights, five stubs and the finale', async ({ page }, info) => {
+test('the main route is playable with the pad alone: intro, menu, loss, retry, seven fights including the temporary dummies and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop pad route');
-  test.setTimeout(240_000);
+  // The defender-side budget (#818) ends the pad's no-gap jab chains in terminal
+  // knockdowns and protected hand-backs, so the route spends more simulation on the
+  // same story; the wall-time budget follows the intended behavior, not the old pace.
+  test.setTimeout(420_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
@@ -100,7 +103,16 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, t
       await expect(arena(page)).not.toHaveAttribute('data-worker-ammo', '6');
       await press(page, 0);
     } else {
-      await expect(page.locator('#stub')).toBeVisible();
+      await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+      await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+      await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
+      await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+      await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+      await page.clock.runFor(1800);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+      await winWithPad(page);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+      await expect(body(page)).toHaveAttribute('data-result', 'win');
       await press(page, 0);
     }
   }

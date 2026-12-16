@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The Officer's plain Heavy baton single (#654) on the real hosts: the versus
@@ -38,6 +39,7 @@ async function openMirror(page: Page): Promise<void> {
   await page.locator('#versus-card-officer').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'officer-officer');
   for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);

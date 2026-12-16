@@ -6,6 +6,7 @@ import { FightSession } from './session.ts';
 import { createFightState, legacyMatch } from './state.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, type FighterRegistry } from './fighters.ts';
 import { STEP_SECONDS } from './time.ts';
+import { ARENAS, DEFAULT_ARENA_ID, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import type { FightInput } from './control-input.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { DirectionFrame, FightEvent, FightView, InputEvent, MatchConfig, Phase, PressButton } from './types.ts';
@@ -91,6 +92,10 @@ export interface ReplayConfig {
   /** The recorded seat composition: registry ids plus controllers (#516); every file names one. */
   match: MatchConfig;
 }
+/** Presentation-only identity of a recording: it never enters the simulation config or replay checks. */
+export interface ReplayPresentation {
+  readonly arena: ArenaId;
+}
 /** What a recording caller names up front; the composition defaults to the legacy pair. */
 export type ReplayRecordingConfig = Omit<ReplayConfig, 'match'> & { match?: MatchConfig };
 export interface FightReplay {
@@ -107,6 +112,8 @@ export interface FightReplay {
   commands: ReplayCommand[];
   contacts: ReplayContact[];
   final: ReplayFinalState;
+  /** Optional presentation identity; legacy files without it resolve the explicit courtyard. */
+  presentation?: ReplayPresentation;
 }
 
 export class ReplayError extends Error {}
@@ -253,7 +260,15 @@ export class FightReplayRecorder {
   private readonly commands: ReplayCommand[] = [];
   private readonly contacts: ReplayContact[] = [];
 
-  constructor(config: ReplayRecordingConfig & { build: string; fighters?: FighterRegistry }, profile: CelsSnapshot) {
+  readonly presentation: ReplayPresentation;
+  constructor(config: ReplayRecordingConfig & {
+    build: string;
+    fighters?: FighterRegistry;
+    /** Recorded presentation identity; absent writes the explicit default courtyard. */
+    presentation?: ReplayPresentation;
+    /** Shared arena catalog used to validate an explicit presentation arena; defaults to the shipped one. */
+    arenas?: ArenaRegistry;
+  }, profile: CelsSnapshot) {
     // The composition is stored as named: unknown ids fail here, and only the
     // supported human-against-AI pair may be recorded (#516).
     const fighters = config.fighters ?? FIGHTERS;
@@ -262,6 +277,9 @@ export class FightReplayRecorder {
     if (match.controllers.p1 !== SUPPORTED_CONTROLLERS.p1 || match.controllers.p2 !== SUPPORTED_CONTROLLERS.p2) {
       throw new ReplayError('Запись боя поддерживает только состав «человек против AI».');
     }
+    const arenas = config.arenas ?? ARENAS;
+    const arena = arenas.resolve(config.presentation?.arena);
+    this.presentation = { arena: arena.id };
     this.config = { difficulty: config.difficulty, training: config.training, dummy: config.dummy,
       match: { p1: match.p1, p2: match.p2, controllers: { ...match.controllers } } };
     this.build = config.build;
@@ -334,8 +352,14 @@ export class FightReplayRecorder {
       commands: this.commands.map(command => ({ ...command })),
       contacts: this.contacts.map(contact => ({ ...contact })),
       final,
+      presentation: { arena: this.presentation.arena },
     };
   }
+}
+
+/** The presentation arena of a replay; a legacy file without the field resolves the explicit courtyard. */
+export function replayArenaId(replay: FightReplay): ArenaId {
+  return replay.presentation?.arena ?? DEFAULT_ARENA_ID;
 }
 
 /** Serializes and enforces the file limit; an oversized recording is refused, never silently cut. */
@@ -393,7 +417,7 @@ function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfi
   const connected = s.bool(v.connected, 'connected');
   const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'] as const, 'result');
   const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'] as const, 'opening');
-  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'open' }, move.cels);
+  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'open' }, move.cels, move.recoveryExtensions);
   if (fault) rejectReplayAction(s, fault);
   return {
     kind, time, connected,
@@ -518,9 +542,18 @@ function parseContacts(raw: unknown, steps: number): ReplayContact[] {
   });
 }
 
-function validateReplay(raw: unknown, fighters: FighterRegistry): FightReplay {
+function parsePresentation(raw: unknown, arenas: ArenaRegistry): ReplayPresentation | undefined {
+  if (raw === undefined) return undefined;
+  const s = scope('Файл боя: представление'), v = s.object(raw, 'presentation');
+  s.keys(v, ['arena']);
+  const arena = s.str(v.arena, 'arena', 64);
+  if (!arenas.has(arena)) throw new ReplayError(`Файл боя: неизвестная арена ${JSON.stringify(arena)}.`);
+  return { arena };
+}
+
+function validateReplay(raw: unknown, fighters: FighterRegistry, arenas: ArenaRegistry): FightReplay {
   const s = scope('Файл боя'), v = s.object(raw, 'Файл боя');
-  s.keys(v, ['kind', 'version', 'build', 'step', 'config', 'profile', 'steps', 'truncated', 'transitions', 'inputs', 'commands', 'contacts', 'final']);
+  s.keys(v, ['kind', 'version', 'build', 'step', 'config', 'profile', 'steps', 'truncated', 'transitions', 'inputs', 'commands', 'contacts', 'final', 'presentation']);
   if (v.kind !== REPLAY_KIND) throw new ReplayError('Это не файл записи боя.');
   if (v.version !== REPLAY_VERSION) throw new ReplayError(`Неподдерживаемая версия записи боя: ${String(v.version)}.`);
   const build = s.str(v.build, 'build', 128);
@@ -544,6 +577,7 @@ function validateReplay(raw: unknown, fighters: FighterRegistry): FightReplay {
   } catch (error) {
     throw new ReplayError(`Файл боя: профиль несовместим (${error instanceof Error ? error.message : String(error)}).`);
   }
+  const presentation = parsePresentation(v.presentation, arenas);
   return {
     kind: REPLAY_KIND, version: REPLAY_VERSION, build, step: REPLAY_STEP, config,
     profile: v.profile as MovesProfile, steps, truncated,
@@ -552,16 +586,18 @@ function validateReplay(raw: unknown, fighters: FighterRegistry): FightReplay {
     commands: parseCommands(v.commands, steps, config.match, fighters),
     contacts: parseContacts(v.contacts, steps),
     final: parseFinal(v.final, config.match, fighters, catalog),
+    // A legacy payload predates presentation identity and keeps the explicit courtyard.
+    presentation: presentation ?? { arena: DEFAULT_ARENA_ID },
   };
 }
 
-export interface ParseReplayOptions { build?: string; fighters?: FighterRegistry }
+export interface ParseReplayOptions { build?: string; fighters?: FighterRegistry; arenas?: ArenaRegistry }
 /** Validates the whole file, including the embedded profile, before anything is applied. */
 export function parseFightReplay(text: string, options: ParseReplayOptions = {}): FightReplay {
   if (text.length > MAX_REPLAY_BYTES) throw new ReplayError(`Файл боя больше ${MAX_REPLAY_BYTES / 1024 / 1024} МБ.`);
   let root: unknown;
   try { root = JSON.parse(text); } catch { throw new ReplayError('Файл не содержит корректный JSON.'); }
-  const replay = validateReplay(root, options.fighters ?? FIGHTERS);
+  const replay = validateReplay(root, options.fighters ?? FIGHTERS, options.arenas ?? ARENAS);
   assertReplayBuild(replay, options.build);
   return replay;
 }

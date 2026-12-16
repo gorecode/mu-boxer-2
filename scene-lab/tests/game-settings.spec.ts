@@ -3,6 +3,7 @@ import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
 import { installPad, press } from './gamepad-helpers.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
@@ -307,6 +308,8 @@ test('the story fight launches with the difficulty chosen in settings', async ({
   const arena = page.locator('#arena');
   const reachFight = async (): Promise<void> => {
     await page.locator('#new-game').click();
+    // A saved chapter from an earlier run asks once before New Game replaces it.
+    if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
     await skipIntro(page);
     const cutscene = page.locator('#game-scene');
     await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
@@ -356,6 +359,7 @@ test('a difficulty change from the versus pause keeps the match and stores the c
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   const score = await page.locator('#versus-score').textContent();
@@ -649,6 +653,8 @@ test('the DEV camera choice reaches each new embedded fight without a page reloa
   const arena = page.locator('#arena');
   const reachFight = async (): Promise<void> => {
     await page.locator('#new-game').click();
+    // A saved chapter from an earlier run asks once before New Game replaces it.
+    if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
     await skipIntro(page);
     const cutscene = page.locator('#game-scene');
     await expect(cutscene).toHaveAttribute('data-scene', 'prologue');

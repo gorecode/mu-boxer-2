@@ -94,18 +94,28 @@ test('the CPU Officer answers a steady crouch with the downward shot in both fac
   expect(await holsteredWorker(page)).toBe(true);
 
   // The Boxer closes standing (the Officer would retreat from a close crouch-walk),
-  // then dashes past on one released beat; the crouch returns before the mirrored
-  // descending release.
-  await page.keyboard.up('KeyS');
+  // ducks under any straight aim the Officer starts during the approach — the
+  // #827 flight still leaves the whole telegraph-to-arrival window to that duck —
+  // and dashes past while the shared wait after each release keeps the air clear.
   await page.keyboard.down('KeyD');
-  for (let i = 0; i < 200 && Math.abs(await number_(page, 'player-x') - await number_(page, 'worker-x')) > 320; i++) {
-    await page.clock.runFor(80);
+  for (let i = 0; i < 40 && await number_(page, 'player-x') - await number_(page, 'worker-x') <= 0; i++) {
+    const aiming = await attr(page, 'worker-action') === 'shot' || Number(await attr(page, 'shots')) > 0;
+    if (aiming) {
+      // A started straight windup or a live flight: hold the crouch under the line.
+      await page.keyboard.down('KeyS');
+      await page.clock.runFor(40);
+      continue;
+    }
+    await page.keyboard.up('KeyS');
+    if (Math.abs(await number_(page, 'player-x') - await number_(page, 'worker-x')) <= 340) {
+      await page.keyboard.down('KeyU');
+      await page.clock.runFor(80);
+      await page.keyboard.up('KeyU');
+    }
+    await page.clock.runFor(120);
   }
-  await page.keyboard.down('KeyU');
-  await page.clock.runFor(80);
-  await page.keyboard.up('KeyU');
-  await page.clock.runFor(700);
   await page.keyboard.up('KeyD');
+  await page.keyboard.up('KeyS');
   await expect.poll(async () => await number_(page, 'player-x') - await number_(page, 'worker-x'), { timeout: 5000 }).toBeGreaterThan(0);
   await page.keyboard.down('KeyS');
   await captureDownRelease(page, info, 'officer-shot-down-right-release');

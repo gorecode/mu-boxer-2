@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { driveToKnockout, openVersus, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Issue #316: Escape on the versus select mirrors the visible «Меню» button —
@@ -76,6 +77,7 @@ test('Escape never confirms a seat, a clean re-entry launches, and the pause tog
   await joinBoth(page);
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-boxer');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
@@ -94,6 +96,7 @@ test('Escape closes one pause layer per press and returns focus to the toggle', 
   await joinBoth(page);
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
 
   await page.keyboard.press('Escape');

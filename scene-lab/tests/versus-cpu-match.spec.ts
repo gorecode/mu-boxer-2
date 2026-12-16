@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The «Против CPU» acceptance (#324, #512): one keyboard drives the entry and
@@ -37,6 +38,7 @@ async function openCpuMatch(page: Page): Promise<void> {
   await page.locator('#versus-card-worker').click();
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await expect(arena).toHaveAttribute('data-phase', 'countdown');
@@ -123,6 +125,7 @@ test('one keyboard plays «Против CPU» to the result, rematch and a two-p
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-boxer');
   const arena = page.locator('#arena');
@@ -187,12 +190,15 @@ test('the versus loading card follows the Settings language while the art list i
   await page.locator('#versus-ready-p1').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
 
   const card = page.locator('#intro-card');
   await expect(card).toBeVisible();
   await expect(page.locator('#start')).toHaveText('LOADING ARTWORK…');
   await expect(page.locator('#start')).toBeDisabled();
   await expect(page.locator('#load-status')).toHaveText('Preparing the yard and the fighters.');
+  await expect(page.locator('#load-quit')).toBeVisible();
+  await expect(page.locator('#load-quit')).toHaveText('MENU');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.screenshot({ path: info.outputPath('versus-loading-en.png') });
 

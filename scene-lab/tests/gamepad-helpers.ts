@@ -86,23 +86,32 @@ export async function openGame(page: Page): Promise<void> {
 
 /**
  * The precinct Officer opens in his shot band. A one-frame tap never arrives,
- * and soaking the travelling shots on a held guard leaves too little health.
- * Walking in with the light released for 48 ms and held for 256 ms chains the
- * cross and wins after the gun has fired (#732). Short holds and the 30/180 ms
- * worker cadence sit on a razor margin that headless Chrome loses.
+ * and soaking every travelling shot unreplied leaves too little health. The
+ * walk-in keeps the 48/256 ms cross chain, but any started aim or live flight
+ * is met with the facing guard: the #827 arrival still breaks it for zero HP,
+ * and the shared wait after each release buys the walk-in back for free (#732).
+ * Short holds and the 30/180 ms worker cadence sit on a razor margin that
+ * headless Chrome loses.
  */
 export async function beatOfficerWithPad(page: Page): Promise<void> {
   for (let i = 0; i < 160; i++) {
     if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
     const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
-    await page.evaluate(([left, right]) => {
+    const aimed = ((await arena(page).getAttribute('data-worker-action')) ?? '').startsWith('shot')
+      || Number(await arena(page).getAttribute('data-shots')) > 0;
+    await page.evaluate(([left, right, block]) => {
       const pad = (window as unknown as PadWindow).__pad;
       pad.setButton(14, (left as number) < 0);
       pad.setButton(15, (right as number) > 0);
       pad.setButton(0, false);
-    }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
+      pad.setButton(4, (block as boolean));
+    }, [wx < px ? 1 : 0, wx > px ? 1 : 0, aimed]);
     await page.clock.runFor(48);
     if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    if (aimed) {
+      await page.clock.runFor(256);
+      continue;
+    }
     await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
     await page.clock.runFor(256);
   }
@@ -133,4 +142,33 @@ export async function winWithPad(page: Page): Promise<void> {
     for (const index of [0, 14, 15]) pad.setButton(index, false);
   });
   await page.clock.runFor(3000);
+}
+
+/**
+ * Wins a passive Story placeholder with real keyboard input: walks toward the
+ * dummy, throws jabs and reports whether the dedicated hurt pose appeared.
+ */
+export async function winPassiveWithKeys(page: Page, onHurt?: () => Promise<void>): Promise<boolean> {
+  await arena(page).focus();
+  let hurt = false;
+  for (let i = 0; i < 240; i++) {
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    const key = wx >= px ? 'KeyD' : 'KeyA';
+    await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
+    await page.keyboard.down(key);
+    await page.clock.runFor(120);
+    await page.keyboard.press('KeyJ');
+    for (let step = 0; step < 6; step++) {
+      await page.clock.runFor(30);
+      if (!hurt && await arena(page).getAttribute('data-worker-pose') === '1') {
+        hurt = true;
+        await onHurt?.();
+      }
+    }
+  }
+  await page.keyboard.up('KeyA');
+  await page.keyboard.up('KeyD');
+  await page.clock.runFor(3000);
+  return hurt;
 }

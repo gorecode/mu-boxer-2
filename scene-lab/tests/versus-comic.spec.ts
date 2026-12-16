@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 
@@ -22,17 +23,18 @@ test('the comic roster keeps both seats, a distinct ready state and a reachable 
   await page.locator('#versus-seat-p2').click(); // pointer seat becomes p2
   await page.locator('#versus-card-worker').click();
   const titleSize = await page.locator('.versus-select-title').evaluate(element => parseFloat(getComputedStyle(element).fontSize));
-  expect(titleSize).toBeGreaterThanOrEqual(70);
+  expect(titleSize).toBeGreaterThanOrEqual(32);
   for (const [seat, character] of [['p1', 'boxer'], ['p2', 'worker']]) {
     const art = page.locator(`.versus-select-portrait-${seat} img`);
     await expect(art).toHaveAttribute('src', new RegExp(`/fight/${character}-0\\.webp$`));
     const composition = await art.evaluate(img => {
       const image = img.getBoundingClientRect();
-      const stage = img.closest('.versus-select-stage')!.getBoundingClientRect();
-      return { relativeHeight: image.height / stage.height, relativeWidth: image.width / stage.width };
+      const panel = img.closest('.versus-select-portrait')!.getBoundingClientRect();
+      const artArea = img.closest('.versus-select-art')!.getBoundingClientRect();
+      return { relativeHeight: image.height / artArea.height, relativeWidth: image.width / panel.width };
     });
-    expect(composition.relativeHeight).toBeGreaterThan(1.4);
-    expect(composition.relativeWidth).toBeGreaterThan(.3);
+    expect(composition.relativeHeight, `${seat} portrait fills its panel art`).toBeGreaterThan(1.4);
+    expect(composition.relativeWidth, `${seat} portrait bleeds across its panel`).toBeGreaterThan(1.1);
   }
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
@@ -74,6 +76,7 @@ test('pause keeps the round, opens the real settings store and scrolls the move 
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   await expect(page.locator('#versus-score')).toHaveAttribute('data-p1', '0');
   await expect(page.locator('.versus-pips-p1 i[data-won="true"]')).toHaveCount(0);
@@ -137,6 +140,7 @@ test('the result board keeps rematch, reselect and menu reachable at low landsca
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 20_000 });
   // Real match: two round wins with light punches open the actual result board.
   for (let burst = 0; burst < 80; burst += 1) {

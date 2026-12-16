@@ -34,6 +34,8 @@ export interface FightShellOptions {
   fightCards?: boolean;
   /** Menu escape on the load error card; the game host shows it, page hosts keep it hidden. */
   loadQuit?: boolean;
+  /** Optional persistent stage notice in the toolbar (temporary Story opponent label). */
+  stageLabel?: string;
 }
 
 const playerStartHp = combatData.fighters.player.hp;
@@ -129,7 +131,7 @@ export function fightShell(options: FightShellOptions): string {
     `      ${options.roundClock}`,
     `      ${WORKER_HUD}`,
     '    </div>',
-    '    <div id="callout" aria-hidden="true"></div>',
+    '    <div class="callout-layer" aria-hidden="true"><div id="callout" aria-hidden="true"></div></div>',
     '    <div id="ko-callout" aria-hidden="true" hidden></div>',
     '    <div id="finish-fade" aria-hidden="true"></div>',
     '    <div id="overlay" class="overlay">',
@@ -143,7 +145,7 @@ export function fightShell(options: FightShellOptions): string {
     GUARD_STATE,
     PAD_STATUS,
     PLAYER_TECHNIQUE,
-    `  <div class="toolbar"><span id="state-label" class="toolbar-notice" role="status" aria-live="polite" hidden></span><div class="toolbar-actions">${options.toolbarLead ?? ''}${TOOLBAR_BASE}</div></div>`,
+    `  <div class="toolbar"><span id="state-label" class="toolbar-notice" role="status" aria-live="polite" hidden></span>${options.stageLabel ?? ''}<div class="toolbar-actions">${options.toolbarLead ?? ''}${TOOLBAR_BASE}</div></div>`,
     ...(options.beforeTouch ? [options.beforeTouch] : []),
     `${TOUCH_CONTROLS_HEAD}${TOUCH_CONTROLS_TAIL}`,
   ];

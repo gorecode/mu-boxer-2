@@ -12,6 +12,7 @@ import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import { createFightState, initialDogSummonState, legacyMatch } from './state.ts';
+import { freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialShotState } from './shot.ts';
 import { RULES_IDENTITY_VERSION, canonicalRulesText, currentRulesIdentity, momentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
@@ -113,9 +114,16 @@ export interface SnapshotState {
    * field loads every seat ready, keeping the restore a pre-cooldown moment was recorded with.
    */
   cooldowns: CooldownState;
+  /**
+   * Defender-side sequence budget of the p1 seat (#818); a file written before the
+   * budget loads the seat fresh. The p2 budget rides in its own runtime.
+   */
+  sequence?: SnapshotSequence;
 }
+/** The stored defender-side sequence budget (#818): accepted contacts, their airborne portion and the hand-back flag. */
+export interface SnapshotSequence { total: number; airborne: number; handback: boolean }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
-export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number }
+export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number; sequence?: SnapshotSequence }
 /**
  * A parsed and fully validated snapshot; nothing is applied until the caller does it.
  * `fighters` is the registry the rules were checked against. Restore consumes this
@@ -141,7 +149,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'action', 'dash', 'dashCooldown'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
@@ -149,7 +157,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -246,7 +254,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   const aimHold = v.aimHold === undefined ? undefined : s.num(v.aimHold, 0, Math.max(aimHoldMax, 0), 'aimHold');
   if (aimHold !== undefined && (aimHold <= 0 || aimHold > aimHoldMax || (kind !== 'shot' && kind !== 'shotDown'))) s.bad('aimHold');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, HANDS.hand, 'hand');
-  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels);
+  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels, moves[kind].recoveryExtensions);
   if (fault) rejectActionFact(s, fault);
   return {
     kind, time, connected,
@@ -295,6 +303,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, seat.walkBound, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
+    // The crouched-hit pose context (#833): a file written before it carries no field and loads without one.
+    lowHurt: v.lowHurt === undefined ? false : s.bool(v.lowHurt, 'lowHurt'),
   };
   checkVoluntaryState(where, f, seat);
   return f;
@@ -469,6 +479,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
       dogCallTiming(difficulty, match.controllers[owner === 'player' ? 'p1' : 'p2'] === 'ai')),
     // Files written before #641 carry no cooldown field: every seat loads ready.
     cooldowns: parseCooldowns(v.cooldowns),
+    // Files written before the defender-side budget (#818) carry no sequence: the p1 seat loads fresh.
+    sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'sequence'), 'sequence'),
     actionSeq, dashResidual,
   };
 }
@@ -478,13 +490,29 @@ function parseOptions(raw: unknown): SnapshotOptions {
   return { speed: inner.oneOf(v.speed, [1, 0.25] as const, 'speed'), hitboxes: inner.bool(v.hitboxes, 'hitboxes') };
 }
 /** Seat-p2 landed-hit bookkeeping; the fields mirror the hero's own ranges. */
+/**
+ * One stored defender-side sequence budget (#818). Counters beyond the runtime's
+ * own bounds are a malformed state: the import refuses them instead of letting a
+ * stale or hand-edited terminal flag travel with impossible counts.
+ */
+function parseSequence(v: Data, name: string): SnapshotSequence {
+  const s = scope(`Снимок: ${name}`);
+  s.keys(v, ['total', 'airborne', 'handback']);
+  return {
+    total: s.int(v.total, 0, 64, 'total'), airborne: s.int(v.airborne, 0, 8, 'airborne'),
+    handback: s.bool(v.handback, 'handback'),
+  };
+}
+
 function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
   const s = scope('Снимок: место p2');
-  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay']);
+  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay', 'sequence']);
   return {
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
     comboDamage: s.num(v.comboDamage, 0, maxHp, 'comboDamage'), comboActive: s.bool(v.comboActive, 'comboActive'),
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
+    // Files written before the defender-side budget (#818) carry no sequence: the seat loads fresh.
+    sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'p2 sequence'), 'p2 sequence'),
   };
 }
 const HIT_LEVELS: readonly HitLevel[] = ['high', 'mid', 'low', 'overhead'];
@@ -888,7 +916,8 @@ const copyCooldowns = (cooldowns: CooldownState): CooldownState => ({
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
   const copy = copyTraining(s);
   const p2: SnapshotSeatRuntime = { combo: copy.p2.combo, comboTime: copy.p2.comboTime, comboDamage: copy.p2.comboDamage,
-    comboActive: copy.p2.comboActive, hits: copy.p2.hits, blocked: copy.p2.blocked, linkDelay: copy.p2.linkDelay };
+    comboActive: copy.p2.comboActive, hits: copy.p2.hits, blocked: copy.p2.blocked, linkDelay: copy.p2.linkDelay,
+    sequence: { total: copy.p2.sequence.total, airborne: copy.p2.sequence.airborne, handback: copy.p2.sequence.handback } };
   const state: SnapshotState = {
     difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
@@ -896,6 +925,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
     getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
+    sequence: { total: copy.sequence.total, airborne: copy.sequence.airborne, handback: copy.sequence.handback },
   };
   const session = sessionOf(s);
   const profile = JSON.parse(serializeMovesProfile(session.profile())) as MovesProfile;
@@ -957,8 +987,12 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };
+  // The defender-side sequence budgets (#818) ride in the file; a file before them keeps both seats fresh.
+  if (state.sequence) restored.sequence = { ...state.sequence };
   // The AI seat's landed-hit bookkeeping rides in the file; its input artifacts stay freshly empty.
   if (state.p2) Object.assign(restored.p2, state.p2);
+  if (state.p2?.sequence) restored.p2.sequence = { ...state.p2.sequence };
+  else restored.p2.sequence = freshSequence();
   new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile), match, fighters);
   return restored;
 }

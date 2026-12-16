@@ -1,5 +1,5 @@
 import type { Fighter, FightEvent } from '../types.ts';
-import { risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { actionDeadline, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -69,7 +69,7 @@ export class ActionComponent {
     if (f.action.kind === 'ram' && !f.action.contacts?.includes(0) && f.action.time - dt >= m.cels[0].duration + m.cels[1].duration - 1e-9) {
       f.action.time = Math.max(f.action.time, m.windup + m.active + m.cels[5].duration);
     }
-    if (f.action.time >= m.windup + m.active + m.recovery) {
+    if (f.action.time >= actionDeadline(m, f.action.result)) {
       // A launched shot owns its outcome: the flight reports contact or the miss
       // on its own step, so the holstered clip never adds a second whiff (#732).
       if (!f.action.connected && !f.action.launched) emit('miss');

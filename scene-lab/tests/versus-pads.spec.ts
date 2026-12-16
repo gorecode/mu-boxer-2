@@ -86,6 +86,8 @@ test('two emulated pads join, fight, pause and reclaim a lost seat without the m
   await press(page, 1, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 1, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
 
@@ -197,6 +199,8 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
 
@@ -282,6 +286,8 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
@@ -378,6 +384,8 @@ test('a fresh LT strike fires while the resume button is still held (#370)', asy
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
@@ -407,4 +415,192 @@ test('a fresh LT strike fires while the resume button is still held (#370)', asy
   await expect.poll(async () => Number(await arena.getAttribute('data-player-y')), { timeout: 5_000 }).toBeGreaterThan(0);
   await setButton(page, 0, 0, false);
   await frames(page, 3);
+});
+
+test('production unified select: real keyboard and a Standard pad pick two humans, P1 browses while P2 picks, one explicit Start launches the previewed arena', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'production keyboard/pad route on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const plates: string[] = [];
+  page.on('request', request => {
+    const url = request.url();
+    if (url.includes('/art/fight/')) plates.push(url.split('/').pop() ?? url);
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
+    }));
+    const make = (id: string, index: number) => ({
+      id, index, connected: true, mapping: 'standard', timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    });
+    const pads = [make('Xbox Wireless Controller', 0)];
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => pads.filter(pad => pad.connected),
+    });
+    (window as unknown as PadsWindow).__pads = {
+      setButton(slot, index, pressed) {
+        const state = pads[slot]!.buttons[index]!;
+        state.pressed = pressed;
+        state.value = pressed ? 1 : 0;
+      },
+      connect(slot, connected) { pads[slot]!.connected = connected; },
+    };
+  });
+  await page.goto(`${harness.previewBase}/game.html?renderScale=0.25&lang=ru`);
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await frames(page);
+  await page.locator('#versus-mode-two').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await expect(page.locator('.versus-select-stage')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+  await expect(page.locator('#versus-arena-section')).toBeVisible();
+  await expect(page.locator('#arena-option-precinct-office')).toBeVisible();
+  await expect(page.locator('#arena-start')).toBeDisabled();
+
+  // Real keyboard answers seat p1; the Standard pad answers seat p2.
+  await page.keyboard.press('KeyJ');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'keys-p1');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-source', /^pad:/);
+
+  // P1 changes fighter and confirms; directions hand P1 to the arena while P2 still decides.
+  await page.keyboard.press('KeyD');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await page.keyboard.press('KeyJ');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await page.keyboard.press('KeyD');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'precinct-office');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+  await expect(page.locator('#arena-start')).toBeDisabled();
+  await page.keyboard.press('KeyJ');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+
+  // The pad keeps driving P2's unlocked roster and confirms; the last confirm never starts.
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('#arena-start')).toBeEnabled();
+  await expect(page.locator('.versus-select-stage')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+
+  // The P2 pad cannot move the arena or Start.
+  await press(page, 0, 15);
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('#versus-select')).toBeVisible();
+
+  // One explicit fresh P1 confirmation launches the previewed arena and real plate.
+  await page.keyboard.press('KeyJ');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'precinct-office');
+  await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'worker-worker');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p1-device', 'keys-p1');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-device', /^pad:/);
+  await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'precinct-office');
+  await expect.poll(() => plates.includes('precinct-office.webp'), { timeout: 20_000 }).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('production CPU visit: reconnect after pad loss reopens fresh picks with the CPU cursor and reset arena, then launches the selected arena', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pad on the desktop project');
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
+    }));
+    const make = (id: string, index: number) => ({
+      id, index, connected: true, mapping: 'standard', timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    });
+    const pads = [make('Xbox Wireless Controller', 0)];
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => pads.filter(pad => pad.connected),
+    });
+    (window as unknown as PadsWindow).__pads = {
+      setButton(slot, index, pressed) {
+        const state = pads[slot]!.buttons[index]!;
+        state.pressed = pressed;
+        state.value = pressed ? 1 : 0;
+      },
+      connect(slot, connected) { pads[slot]!.connected = connected; },
+    };
+  });
+  await page.goto(`${harness.previewBase}/game.html?renderScale=0.25&lang=ru`);
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await frames(page);
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('.versus-select-stage')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+  await expect(page.locator('#versus-arena-section')).toBeVisible();
+  await expect(page.locator('#arena-start')).toBeDisabled();
+  await frames(page);
+
+  // One pad answers the visit twice and picks the arena while the CPU seat stays device-free.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'precinct-office');
+
+  // Losing the only human pad returns to seat recovery and invalidates the pending Start.
+  await connect(page, 0, false);
+  await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'lost');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('.versus-fight')).toHaveCount(0);
+
+  // Reclaiming the seat reopens both picks with the previous CPU highlight preserved.
+  await connect(page, 0, true);
+  await frames(page);
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-ready-p2')).toBeEnabled();
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'courtyard');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'precinct-office');
+  await press(page, 0, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'precinct-office');
+  await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'boxer-officer');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-device', '');
+  expect(errors).toEqual([]);
 });

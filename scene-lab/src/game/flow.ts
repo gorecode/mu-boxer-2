@@ -1,7 +1,8 @@
+import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
 import type { ControllerKind } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
 import type { VersusLineup } from './versus-match.ts';
-import { firstStageId, stageById, type StageId } from './route.ts';
+import { firstStageId, isStageId, stageById, type StageId } from './route.ts';
 
 export type Outcome = 'win' | 'loss' | 'draw';
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -45,11 +46,6 @@ export interface FightScreen {
   result: Outcome | null;
 }
 
-export interface StubScreen {
-  kind: 'stub';
-  stage: StageId;
-}
-
 export interface CompletedScreen {
   kind: 'completed';
 }
@@ -74,6 +70,8 @@ export interface VersusScreen {
   lineup: VersusLineup;
   /** Controller of seat p2 for the whole match; the CPU seat stays device-free. */
   p2Controller: ControllerKind;
+  /** Arena identity bound for this match; a new accepted launch may select another. */
+  arena: ArenaId;
 }
 
 export type Screen =
@@ -81,7 +79,6 @@ export type Screen =
   | MenuScreen
   | CutsceneScreen
   | FightScreen
-  | StubScreen
   | DevScreen
   | SettingsScreen
   | VersusSelectScreen
@@ -92,10 +89,16 @@ export interface FlowState {
   screen: Screen;
   /** Monotonic launch counter. Every new intro, cutscene or fight consumes one. */
   nextToken: number;
+  /**
+   * Chapter position of the active run. `null` means no resumable chapter.
+   * Persistence stays outside this reducer.
+   */
+  campaign: StageId | null;
 }
 
 export type FlowAction =
   | { type: 'new-game' }
+  | { type: 'resume-chapter'; stage: string }
   | { type: 'backstory' }
   | { type: 'intro-ready'; token: number }
   | { type: 'intro-error'; token: number }
@@ -115,7 +118,6 @@ export type FlowAction =
   | { type: 'fight-continue'; token: number }
   | { type: 'fight-retry'; token: number }
   | { type: 'quit-to-menu'; token: number }
-  | { type: 'stub-continue' }
   | { type: 'back-to-menu' }
   | { type: 'open-dev-tools' }
   | { type: 'dev-back' }
@@ -123,17 +125,23 @@ export type FlowAction =
   | { type: 'settings-back' }
   | { type: 'open-versus' }
   | { type: 'versus-exit' }
-  | { type: 'versus-launch'; lineup: VersusLineup; p2Controller: ControllerKind }
+  | { type: 'versus-launch'; lineup: VersusLineup; p2Controller: ControllerKind; arena?: ArenaId }
   | { type: 'versus-ready'; token: number }
   | { type: 'versus-error'; token: number }
   | { type: 'versus-retry' }
   | { type: 'versus-quit'; token: number }
   | { type: 'versus-reselect'; token: number };
 
-export function createFlowState(focus?: MenuFocus): FlowState {
+/**
+ * `campaign` seeds the shell with the persisted chapter position; a shell
+ * without a save passes nothing. The menu offers Continue exactly when this
+ * holds a valid stage.
+ */
+export function createFlowState(focus?: MenuFocus, campaign?: StageId | null): FlowState {
   return {
     screen: focus ? { kind: 'menu', focus } : { kind: 'menu' },
     nextToken: 1,
+    campaign: campaign ?? null,
   };
 }
 
@@ -146,7 +154,7 @@ export function currentToken(state: FlowState): number | undefined {
 
 export function currentStage(state: FlowState): StageId | undefined {
   const { screen } = state;
-  return screen.kind === 'cutscene' || screen.kind === 'fight' || screen.kind === 'stub'
+  return screen.kind === 'cutscene' || screen.kind === 'fight'
     ? screen.stage
     : undefined;
 }
@@ -168,7 +176,9 @@ function intro(context: IntroContext, token: number): IntroScreen {
 }
 
 function finishIntro(state: FlowState, screen: IntroScreen): FlowState {
-  if (screen.context === 'new-game') return launched(state, (token) => cutscene(firstStageId, token));
+  if (screen.context === 'new-game') {
+    return launched(remember(state, firstStageId), (token) => cutscene(firstStageId, token));
+  }
   return { ...state, screen: { kind: 'menu', focus: 'backstory' } };
 }
 
@@ -180,14 +190,22 @@ function toMenu(state: FlowState, focus?: MenuFocus): FlowState {
   return { ...state, screen: focus ? { kind: 'menu', focus } : { kind: 'menu' } };
 }
 
-function versusFight(lineup: VersusLineup, p2Controller: ControllerKind, token: number): VersusScreen {
-  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 }, p2Controller };
+function versusFight(lineup: VersusLineup, p2Controller: ControllerKind, arena: ArenaId, token: number): VersusScreen {
+  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 }, p2Controller, arena };
+}
+
+function remember(state: FlowState, stage: StageId): FlowState {
+  return state.campaign === stage ? state : { ...state, campaign: stage };
+}
+
+function forget(state: FlowState): FlowState {
+  return state.campaign === null ? state : { ...state, campaign: null };
 }
 
 function advance(state: FlowState, stage: StageId): FlowState {
   const next = stageById(stage).next;
-  if (!next) return { ...state, screen: { kind: 'completed' } };
-  return launched(state, (token) => cutscene(next, token));
+  if (!next) return { ...forget(state), screen: { kind: 'completed' } };
+  return launched(remember(state, next), (token) => cutscene(next, token));
 }
 
 function matches(screen: IntroScreen | CutsceneScreen | FightScreen, token: number): boolean {
@@ -202,19 +220,22 @@ function finishCutscene(state: FlowState): FlowState {
   if (definition.encounter?.kind === 'fight') {
     return launched(state, (token) => fight(screen.stage, token));
   }
-  if (definition.encounter?.kind === 'stub') {
-    return { ...state, screen: { kind: 'stub', stage: screen.stage } };
-  }
   return advance(state, screen.stage);
 }
 
-export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
+export function reduceFlow(state: FlowState, action: FlowAction, arenas: ArenaRegistry = ARENAS): FlowState {
   const { screen } = state;
 
   switch (action.type) {
     case 'new-game': {
       if (screen.kind !== 'menu') return state;
-      return launched(state, (token) => intro('new-game', token));
+      return launched(forget(state), (token) => intro('new-game', token));
+    }
+
+    case 'resume-chapter': {
+      const stage = action.stage;
+      if (screen.kind !== 'menu' || !isStageId(stage)) return state;
+      return launched(remember(state, stage), (token) => cutscene(stage, token));
     }
 
     case 'backstory': {
@@ -301,7 +322,9 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
     case 'fight-result': {
       if (screen.kind !== 'fight' || !matches(screen, action.token) ||
         screen.load !== 'ready' || screen.paused || screen.result !== null) return state;
-      return { ...state, screen: { ...screen, result: action.outcome } };
+      const successor = action.outcome === 'win' ? stageById(screen.stage).next : null;
+      const progressed = successor ? remember(state, successor) : state;
+      return { ...progressed, screen: { ...screen, result: action.outcome } };
     }
 
     case 'fight-continue': {
@@ -323,13 +346,8 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
       return toMenu(state);
     }
 
-    case 'stub-continue': {
-      if (screen.kind !== 'stub') return state;
-      return advance(state, screen.stage);
-    }
-
     case 'back-to-menu': {
-      if (screen.kind !== 'completed' && screen.kind !== 'stub') return state;
+      if (screen.kind !== 'completed') return state;
       return toMenu(state);
     }
 
@@ -370,7 +388,13 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
       // resolves — named brain or the generic neutral default (#512).
       if (!FIGHTERS.has(action.lineup.p1) || !FIGHTERS.has(action.lineup.p2)) return state;
       if (action.p2Controller !== 'human' && action.p2Controller !== 'ai') return state;
-      return launched(state, (token) => versusFight(action.lineup, action.p2Controller, token));
+      let arena: ArenaId;
+      try {
+        arena = arenas.resolveFor('versus', action.arena, action.p2Controller).id;
+      } catch {
+        return state;
+      }
+      return launched(state, (token) => versusFight(action.lineup, action.p2Controller, arena, token));
     }
 
     case 'versus-ready': {
@@ -385,7 +409,7 @@ export function reduceFlow(state: FlowState, action: FlowAction): FlowState {
 
     case 'versus-retry': {
       if (screen.kind !== 'versus' || screen.load !== 'error') return state;
-      return launched(state, (token) => versusFight(screen.lineup, screen.p2Controller, token));
+      return launched(state, (token) => versusFight(screen.lineup, screen.p2Controller, screen.arena, token));
     }
 
     case 'versus-quit': {

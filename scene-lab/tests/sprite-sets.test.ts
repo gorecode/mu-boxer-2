@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -57,7 +57,28 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   // The shepherd is one registered 1.189 frame table for every approved cel.
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
+  // The Animator WIP art: the five #830 base cels plus the seven approved
+  // upright-walk cels, each at its pinned handoff registration (#832), and the
+  // three #833 guard and crouched-hit cels after the walk cels.
+  assert.deepEqual(manifest.animator, [
+    { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
+    { width: 1024, height: 1536, anchorX: 504.0, anchorY: 1516, scale: 0.414 },
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
+    { width: 1536, height: 1024, anchorX: 645, anchorY: 1079, scale: 0.419 },
+    { width: 2172, height: 724, anchorX: 900.6111111111111, anchorY: 673, scale: 0.36 },
+    { width: 951, height: 827, anchorX: 403, anchorY: 818, scale: 0.76 },
+    { width: 951, height: 827, anchorX: 442, anchorY: 819, scale: 0.76 },
+    { width: 951, height: 826, anchorX: 500, anchorY: 809, scale: 0.76 },
+    { width: 951, height: 827, anchorX: 398, anchorY: 813, scale: 0.76 },
+    { width: 1086, height: 1448, anchorX: 425, anchorY: 1378, scale: 0.45 },
+    { width: 951, height: 827, anchorX: 433, anchorY: 814, scale: 0.76 },
+    { width: 952, height: 826, anchorX: 453, anchorY: 803, scale: 0.76 },
+    { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 985, scale: 0.422 },
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 978, scale: 0.422 },
+  ]);
   assert.equal(combatData.geometry.officer.length, 3);
+  assert.equal(combatData.geometry.animatorWalk.length, 7);
   assert.equal(combatData.geometry.officerWalk.length, 6);
   assert.equal(combatData.geometry.officerShot.length, 3);
   assert.equal(combatData.geometry.officerShotDown.length, 1);

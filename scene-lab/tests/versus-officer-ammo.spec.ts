@@ -1,7 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
 import { combatData } from '../src/fight/combat-data.ts';
 import { driveToTimeUp, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Issue #572: the versus HUD paints each shot-capable seat's round magazine
@@ -34,10 +36,10 @@ const settings = (locale: 'ru' | 'en'): string => JSON.stringify({
 });
 
 /** One versus launch with an explicit per-seat character and mode, frozen fake clock. */
-async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: string, mode: 'two' | 'cpu' = 'two'): Promise<void> {
+async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: string, mode: 'two' | 'cpu' = 'two', renderScale: '0.25' | '1' = '0.25'): Promise<void> {
   await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), settings(locale));
   await page.clock.install({ time: new Date('2026-12-06T09:00:00Z') });
-  await page.goto(`${origin}/game.html?renderScale=0.25&lang=${locale}`);
+  await page.goto(`${origin}/game.html?renderScale=${renderScale}&lang=${locale}`);
   await page.clock.pauseAt(new Date('2026-12-06T10:00:00Z'));
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
@@ -51,11 +53,13 @@ async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: strin
     await page.locator(`#versus-card-${p2}`).click();
     await page.locator('#versus-ready-p1').click();
     await page.locator('#versus-ready-p2').click();
+    await confirmArenaStep(page);
   } else {
     // The CPU pick is the visit's second answer: own fighter, then the opponent.
     await page.locator('#versus-ready-p1').click();
     await page.locator(`#versus-card-${p2}`).click();
     await page.locator('#versus-ready-p2').click();
+    await confirmArenaStep(page);
   }
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   for (let i = 0; i < 100 && (await arena(page).getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
@@ -88,6 +92,38 @@ async function fireP2(page: Page): Promise<void> {
   await page.keyboard.up('Numpad7');
 }
 
+/** The downward aim's forward → back + light chord at either facing. */
+async function fireDown(page: Page, seat: 'p1' | 'p2'): Promise<void> {
+  const forward = seat === 'p1' ? 'KeyD' : 'ArrowLeft';
+  const back = seat === 'p1' ? 'KeyA' : 'ArrowRight';
+  const light = seat === 'p1' ? 'KeyJ' : 'Numpad7';
+  await page.keyboard.down(forward);
+  await page.clock.runFor(60);
+  await page.keyboard.up(forward);
+  await page.clock.runFor(60);
+  await page.keyboard.down(back);
+  await page.keyboard.down(light);
+  await page.clock.runFor(80);
+  await page.keyboard.up(back);
+  await page.keyboard.up(light);
+}
+
+/** Captures the real Versus canvas 90 ms after the selected seat releases. */
+async function captureFlight(page: Page, info: TestInfo, seat: 'p1' | 'p2', name: string): Promise<void> {
+  const slot = seat === 'p1' ? 'player' : 'worker';
+  const opening = Number(await ammo(page, slot));
+  for (let i = 0; i < 100 && Number(await ammo(page, slot)) === opening; i++) await page.clock.runFor(16);
+  expect(Number(await ammo(page, slot)), `${seat} released one cartridge`).toBe(opening - 1);
+  const releaseTime = await arena(page).getAttribute('data-time');
+  await page.clock.runFor(90);
+  const png = await page.evaluate(() => (document.querySelector('#arena') as HTMLCanvasElement).toDataURL('image/png'));
+  writeFileSync(info.outputPath(`${name}-canvas.png`), Buffer.from(png.split(',')[1]!, 'base64'));
+  writeFileSync(info.outputPath(`${name}.json`), JSON.stringify({
+    seat, releaseTime, captureTime: await arena(page).getAttribute('data-time'),
+    action: await arena(page).getAttribute(`data-${slot}-action`), ammo: await ammo(page, slot),
+  }, null, 2));
+}
+
 /** Lets the fired seat finish the 330 ms action and the release settle. */
 async function recover(page: Page): Promise<void> {
   // The shared cooldown between releases runs out with the holster; the ride-out
@@ -108,7 +144,7 @@ async function walkP1(page: Page, direction: 'KeyD' | 'KeyA', until: (gap: numbe
 test('the Officer mirror paints both magazines and each release spends only the firing seat', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'keyboard seats are set explicitly');
   test.setTimeout(180_000);
-  await openLineup(page, 'ru', 'officer', 'officer');
+  await openLineup(page, 'ru', 'officer', 'officer', 'two', '1');
   // Both seats own the shot: both rows show the full magazine with the seated fighter's name.
   await expect(page.locator('#player-ammo')).toBeVisible();
   await expect(page.locator('#worker-ammo')).toBeVisible();
@@ -122,6 +158,7 @@ test('the Officer mirror paints both magazines and each release spends only the 
   // P1 fires from the opening in-range gap: his magazine spends one, P2's stays
   // full, and only the non-firing seat takes the hit.
   await fireP1(page);
+  await captureFlight(page, info, 'p1', 'versus-straight-right');
   await recover(page);
   expect(await ammo(page, 'player')).toBe(String(magazine - 1));
   expect(await ammo(page, 'worker')).toBe(String(magazine));
@@ -133,6 +170,7 @@ test('the Officer mirror paints both magazines and each release spends only the 
   await walkP1(page, 'KeyD', distance => distance <= bandFar - 100);
   // P2 answers through his own chord: only his magazine moves, P1 takes the hit.
   await fireP2(page);
+  await captureFlight(page, info, 'p2', 'versus-straight-left');
   await recover(page);
   expect(await ammo(page, 'worker')).toBe(String(magazine - 1));
   expect(await ammo(page, 'player')).toBe(String(magazine - 1));
@@ -149,6 +187,20 @@ test('the Officer mirror paints both magazines and each release spends only the 
   await page.keyboard.press('Escape');
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   expect(await ammo(page, 'player')).toBe(String(magazine - 1));
+  expect(await ammo(page, 'worker')).toBe(String(magazine - 1));
+});
+
+test('the descending tracer is visible from both human seats in Versus', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'keyboard seats are set explicitly');
+  test.setTimeout(180_000);
+  await openLineup(page, 'ru', 'officer', 'officer', 'two', '1');
+  await fireDown(page, 'p1');
+  await captureFlight(page, info, 'p1', 'versus-down-right');
+  await recover(page);
+  expect(await ammo(page, 'player')).toBe(String(magazine - 1));
+  await fireDown(page, 'p2');
+  await captureFlight(page, info, 'p2', 'versus-down-left');
+  await recover(page);
   expect(await ammo(page, 'worker')).toBe(String(magazine - 1));
 });
 

@@ -9,9 +9,9 @@ import { i18n } from '../../src/i18n/index.ts';
 
 configure({ enforceActions: 'always' });
 
-/** Test shell around the real flow: menu, stubs and the ending are plain buttons, so a test can walk the route. */
+/** Test shell around the real flow: menu, fights and the ending are plain buttons, so a test can walk the route. */
 function Harness() {
-  const [state, dispatch] = useReducer(reduceFlow, undefined, createFlowState);
+  const [state, dispatch] = useReducer((current: ReturnType<typeof createFlowState>, action: Parameters<typeof reduceFlow>[1]) => reduceFlow(current, action), undefined, createFlowState);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const { screen } = state;
   useEffect(() => {
@@ -23,7 +23,7 @@ function Harness() {
     body.context = screen.kind === 'intro' ? screen.context : '';
     body.paused = 'paused' in screen ? String(screen.paused) : '';
   }, [screen]);
-  const encounter = () => stageById(screen.kind === 'fight' || screen.kind === 'stub' ? screen.stage : 'prologue').encounter?.opponent;
+  const encounter = () => stageById(screen.kind === 'fight' ? screen.stage : 'prologue').encounter?.opponent;
   let content;
   if (screen.kind === 'intro' || screen.kind === 'cutscene') {
     content = <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />;
@@ -42,14 +42,6 @@ function Harness() {
         <p>БОЙ: {encounter()}</p>
         <button id="fight-win" onClick={() => { dispatch({ type: 'stage-ready', token }); dispatch({ type: 'fight-result', token, outcome: 'win' }); dispatch({ type: 'fight-continue', token }); }}>Победа</button>
         <button id="fight-lose" onClick={() => { dispatch({ type: 'stage-ready', token }); dispatch({ type: 'fight-result', token, outcome: 'loss' }); dispatch({ type: 'fight-retry', token }); }}>Поражение</button>
-      </main>
-    );
-  } else if (screen.kind === 'stub') {
-    content = (
-      <main id="stub">
-        <p>ЗАГЛУШКА: {encounter()}</p>
-        <button id="stub-continue" onClick={() => dispatch({ type: 'stub-continue' })}>Дальше</button>
-        <button id="stub-back-to-menu" onClick={() => dispatch({ type: 'back-to-menu' })}>В меню</button>
       </main>
     );
   } else {

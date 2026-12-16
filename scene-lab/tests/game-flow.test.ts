@@ -8,7 +8,10 @@ import {
   type FlowAction,
   type FlowState,
 } from '../src/game/flow.ts';
-import { firstStageId, isStageId, stageById, stages } from '../src/game/route.ts';
+import {
+  fightArena, fightCharacter, fightOpponent, firstStageId, isStageId, stageArena, stageById, stageOpponent, stages,
+  temporaryEncounter,
+} from '../src/game/route.ts';
 import { scenes } from '../src/scenes.ts';
 
 function act(state: FlowState, action: FlowAction): FlowState {
@@ -63,7 +66,7 @@ function precinctFight(): FlowState {
   return finishCutscene(cutscene);
 }
 
-test('route is the approved ordered chain with two real fights and five stubs', () => {
+test('route is the approved ordered chain with two real fights and five temporary story-dummy fights', () => {
   assert.deepEqual(stages.map((stage) => stage.id), [
     'prologue', 'worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit', 'epilogue',
   ]);
@@ -75,17 +78,36 @@ test('route is the approved ordered chain with two real fights and five stubs', 
   }
   assert.deepEqual(
     stages.filter((stage) => stage.encounter?.kind === 'fight').map((stage) => stage.id),
-    ['worker', 'precinct'],
+    ['worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit'],
   );
-  assert.deepEqual(
-    stages.filter((stage) => stage.encounter?.kind === 'stub').map((stage) => stage.id),
-    ['animator', 'slider', 'service', 'queue', 'bandit'],
-  );
-  assert.equal(stageById('service').encounter?.opponent, 'Анжелика');
-  assert.equal(stageById('worker').encounter?.opponent, 'Рабочий');
-  assert.equal(stageById('precinct').encounter?.opponent, 'Участковый');
+  assert.deepEqual(stages.filter((stage) => stage.encounter?.kind !== 'fight' && stage.encounter !== null), []);
+  const authored = {
+    worker: { opponent: 'Рабочий', character: 'worker', arena: 'courtyard', temporary: false },
+    precinct: { opponent: 'Участковый', character: 'officer', arena: 'precinct-office', temporary: false },
+    animator: { opponent: 'Аниматор', character: 'story-dummy', arena: 'shopfront', temporary: true },
+    slider: { opponent: 'Неформал', character: 'story-dummy', arena: 'underpass', temporary: true },
+    service: { opponent: 'Анжелика', character: 'story-dummy', arena: 'dressing-room', temporary: true },
+    queue: { opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
+    bandit: { opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true },
+  } as const;
+  for (const [id, expected] of Object.entries(authored) as Array<[keyof typeof authored, typeof authored[keyof typeof authored]]>) {
+    const stage = stageById(id);
+    assert.equal(stage.encounter?.kind, 'fight');
+    assert.equal(stage.encounter?.kind === 'fight' ? stage.encounter.opponent : null, expected.opponent);
+    assert.equal(stage.encounter?.kind === 'fight' ? stage.encounter.character : null, expected.character);
+    assert.equal(stage.encounter?.kind === 'fight' ? stage.encounter.arena : null, expected.arena);
+    assert.equal(stageOpponent(stage), expected.opponent);
+    assert.equal(fightOpponent(stage), expected.character);
+    assert.equal(fightCharacter(id), expected.character);
+    assert.equal(stageArena(stage), expected.arena);
+    assert.equal(fightArena(id), expected.arena);
+    assert.equal(temporaryEncounter(stage), expected.temporary);
+    assert.equal(stage.encounter?.kind === 'fight' && stage.encounter.temporary === true, expected.temporary);
+  }
   assert.equal(stageById('prologue').encounter, null);
   assert.equal(stageById('epilogue').encounter, null);
+  assert.equal(stageOpponent(stageById('prologue')), null);
+  assert.equal(temporaryEncounter(stageById('epilogue')), false);
   assert.equal(isStageId('intro'), false);
   assert.equal(isStageId('unknown'), false);
 });
@@ -243,10 +265,10 @@ test('intro loading and error cannot complete the intro; retry keeps its context
   );
 });
 
-test('complete route visits every stage, two fights, five stubs and the completed screen exactly once', () => {
+test('complete route visits every stage, seven fights and the completed screen exactly once', () => {
   let state = beginRun();
   const cutscenes: string[] = [];
-  const stubs: string[] = [];
+  const fights: string[] = [];
 
   for (const stage of stages) {
     assert.equal(state.screen.kind, 'cutscene', `cutscene of ${stage.id}`);
@@ -258,20 +280,23 @@ test('complete route visits every stage, two fights, five stubs and the complete
     if (stage.encounter?.kind === 'fight') {
       assert.equal(state.screen.kind, 'fight');
       assert.equal(currentStage(state), stage.id);
+      assert.equal(fightArena(currentStage(state)!), stage.encounter.arena);
+      assert.equal(fightOpponent(stageById(currentStage(state)!)), stage.encounter.character);
       state = ready(state);
       state = act(state, { type: 'fight-result', token: token(state), outcome: 'win' });
       assert.equal(state.screen.kind, 'fight');
       assert.equal(state.screen.kind === 'fight' && state.screen.result, 'win');
       state = act(state, { type: 'fight-continue', token: token(state) });
-    } else if (stage.encounter?.kind === 'stub') {
-      assert.deepEqual(state.screen, { kind: 'stub', stage: stage.id });
-      stubs.push(stage.id);
-      state = act(state, { type: 'stub-continue' });
+      fights.push(stage.id);
+    } else if (stage.next) {
+      assert.equal(state.screen.kind, 'cutscene');
+    } else {
+      assert.equal(state.screen.kind, 'completed');
     }
   }
 
   assert.deepEqual(cutscenes, stages.map((stage) => stage.id));
-  assert.deepEqual(stubs, ['animator', 'slider', 'service', 'queue', 'bandit']);
+  assert.deepEqual(fights, ['worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit']);
   assert.deepEqual(state.screen, { kind: 'completed' });
   assert.equal(currentToken(state), undefined);
   assert.deepEqual(act(state, { type: 'back-to-menu' }).screen, { kind: 'menu' });
@@ -281,6 +306,8 @@ test('the Officer fight continues into the Animator chapter only from its win re
   const state = precinctFight();
   assert.equal(state.screen.kind, 'fight');
   assert.equal(currentStage(state), 'precinct');
+  assert.equal(fightArena('worker'), 'courtyard', 'Worker still starts outside');
+  assert.equal(fightArena(currentStage(state)!), 'precinct-office', 'the precinct encounter binds the office');
   assert.equal(state.screen.kind === 'fight' && state.screen.result, null);
 
   const winReady = ready(state);
@@ -296,8 +323,182 @@ test('the Officer fight continues into the Animator chapter only from its win re
     assert.deepEqual(act(lost, { type: 'fight-continue', token: token(lost) }).screen, lost.screen);
     const retry = act(lost, { type: 'fight-retry', token: token(lost) });
     assert.equal(currentStage(retry), 'precinct');
+    assert.equal(fightArena(currentStage(retry)!), 'precinct-office');
     assert.equal(retry.screen.kind === 'fight' && retry.screen.result, null);
     assert.notEqual(token(retry), token(lost));
+  }
+
+  // An image-load failure retries the same precinct screen and therefore the same office arena.
+  const failedFight = ready(precinctFight());
+  const failed = act(failedFight, { type: 'stage-error', token: token(failedFight) });
+  assert.equal(failed.screen.kind, 'fight');
+  assert.equal(failed.screen.kind === 'fight' && failed.screen.load, 'error');
+  const retried = act(failed, { type: 'stage-retry' });
+  assert.equal(currentStage(retried), 'precinct');
+  assert.equal(fightArena(currentStage(retried)!), 'precinct-office');
+  assert.notEqual(token(retried), token(failedFight));
+});
+
+test('each temporary Story encounter enters its authored dummy fight from cutscene end and skip', () => {
+  const expected = {
+    animator: { opponent: 'Аниматор', arena: 'shopfront', next: 'slider' },
+    slider: { opponent: 'Неформал', arena: 'underpass', next: 'service' },
+    service: { opponent: 'Анжелика', arena: 'dressing-room', next: 'queue' },
+    queue: { opponent: 'Бабка', arena: 'mfc-queue', next: 'bandit' },
+    bandit: { opponent: 'Бандит', arena: 'mfc-manager-office', next: 'epilogue' },
+  } as const;
+  for (const [stage, authored] of Object.entries(expected) as Array<[keyof typeof expected, typeof expected[keyof typeof expected]]>) {
+    for (const transition of ['scene-end', 'scene-skip'] as const) {
+      const cutscene = act(createFlowState(), { type: 'resume-chapter', stage });
+      assert.equal(cutscene.screen.kind, 'cutscene');
+      assert.equal(currentStage(cutscene), stage);
+      const context = ready(cutscene);
+      const fight = act(context, { type: transition, token: token(context) });
+      assert.equal(fight.screen.kind, 'fight');
+      assert.equal(currentStage(fight), stage);
+      assert.equal(fight.screen.kind === 'fight' && fight.screen.load, 'loading');
+      assert.equal(fight.screen.kind === 'fight' && fight.screen.result, null);
+      assert.equal(fightOpponent(stageById(stage)), 'story-dummy');
+      assert.equal(stageOpponent(stageById(stage)), authored.opponent);
+      assert.equal(fightArena(stage), authored.arena);
+      assert.equal(temporaryEncounter(stageById(stage)), true);
+      // The fight must be ready and won with an explicit Continue before the next cutscene.
+      assert.deepEqual(act(fight, { type: 'fight-continue', token: token(fight) }).screen, fight.screen);
+      const fightReady = ready(fight);
+      assert.deepEqual(act(fightReady, { type: 'fight-continue', token: token(fightReady) }).screen, fightReady.screen);
+      const won = act(fightReady, { type: 'fight-result', token: token(fightReady), outcome: 'win' });
+      assert.equal(won.screen.kind === 'fight' && won.screen.result, 'win');
+      const next = act(won, { type: 'fight-continue', token: token(won) });
+      assert.equal(next.screen.kind, 'cutscene');
+      assert.equal(currentStage(next), authored.next);
+      // A late result, continue or retry from the finished launch is inert.
+      assert.deepEqual(act(next, { type: 'fight-result', token: token(won), outcome: 'loss' }).screen, next.screen);
+      assert.deepEqual(act(next, { type: 'fight-continue', token: token(won) }).screen, next.screen);
+      assert.deepEqual(act(next, { type: 'fight-retry', token: token(won) }).screen, next.screen);
+    }
+  }
+});
+
+test('temporary Story fights retry loss and draw on the same identity and arena, and reject stale tokens', () => {
+  for (const stage of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+    for (const outcome of ['loss', 'draw'] as const) {
+      let state = act(createFlowState(), { type: 'resume-chapter', stage });
+      const cutsceneToken = token(state);
+      state = ready(state);
+      state = act(state, { type: 'scene-skip', token: cutsceneToken });
+      const fight = ready(state);
+      const launchToken = token(fight);
+      const failed = act(fight, { type: 'fight-result', token: launchToken, outcome });
+      assert.equal(failed.screen.kind === 'fight' && failed.screen.result, outcome);
+      assert.equal(failed.campaign, stage);
+      assert.deepEqual(act(failed, { type: 'fight-continue', token: launchToken }).screen, failed.screen);
+      const retry = act(failed, { type: 'fight-retry', token: launchToken });
+      assert.equal(retry.screen.kind, 'fight');
+      assert.equal(currentStage(retry), stage);
+      assert.equal(retry.screen.kind === 'fight' && retry.screen.load, 'loading');
+      assert.equal(retry.screen.kind === 'fight' && retry.screen.result, null);
+      assert.equal(fightArena(stage), stageById(stage).encounter!.arena);
+      assert.equal(fightOpponent(stageById(stage)), 'story-dummy');
+      assert.notEqual(token(retry), launchToken);
+      // Stale launch events cannot ready, fail, retry or alter the fresh launch.
+      assert.deepEqual(act(retry, { type: 'stage-ready', token: launchToken }).screen, retry.screen);
+      assert.deepEqual(act(retry, { type: 'stage-error', token: launchToken }).screen, retry.screen);
+      assert.deepEqual(act(retry, { type: 'fight-result', token: launchToken, outcome: 'win' }).screen, retry.screen);
+      assert.deepEqual(act(retry, { type: 'fight-retry', token: launchToken }).screen, retry.screen);
+      // A fresh loss is retryable only at the ready, unpaused result.
+      const paused = act(ready(retry), { type: 'stage-pause', token: token(retry) });
+      assert.deepEqual(act(paused, { type: 'fight-result', token: token(retry), outcome: 'loss' }).screen, paused.screen);
+      assert.deepEqual(act(paused, { type: 'fight-retry', token: token(retry) }).screen, paused.screen);
+      const resumed = act(paused, { type: 'stage-resume', token: token(paused) });
+      const won = act(resumed, { type: 'fight-result', token: token(resumed), outcome: 'win' });
+      assert.deepEqual(act(won, { type: 'fight-retry', token: token(won) }).screen, won.screen);
+    }
+  }
+});
+
+test('a temporary Story art-load error never completes the fight or launches the next stage', () => {
+  for (const stage of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+    let state = act(createFlowState(), { type: 'resume-chapter', stage });
+    state = ready(state);
+    state = act(state, { type: 'scene-end', token: token(state) });
+    const failedLaunch = token(state);
+    const errored = act(state, { type: 'stage-error', token: failedLaunch });
+    assert.equal(errored.screen.kind, 'fight');
+    assert.equal(errored.screen.kind === 'fight' && errored.screen.stage, stage);
+    assert.equal(errored.screen.kind === 'fight' && errored.screen.load, 'error');
+    assert.equal(errored.screen.kind === 'fight' && errored.screen.result, null);
+    assert.equal(currentStage(errored), stage);
+    assert.equal(errored.campaign, stage);
+    for (const action of [
+      { type: 'fight-result', token: failedLaunch, outcome: 'win' },
+      { type: 'fight-continue', token: failedLaunch },
+      { type: 'scene-end', token: failedLaunch },
+      { type: 'stage-ready', token: failedLaunch },
+    ] as const) {
+      assert.deepEqual(act(errored, action).screen, errored.screen);
+    }
+    const retried = act(errored, { type: 'stage-retry' });
+    assert.equal(retried.screen.kind, 'fight');
+    assert.equal(currentStage(retried), stage);
+    assert.equal(retried.screen.kind === 'fight' && retried.screen.load, 'loading');
+    assert.equal(retried.screen.kind === 'fight' && retried.screen.result, null);
+    assert.equal(stageArena(stageById(currentStage(retried)!)), stageById(stage).encounter!.arena);
+    assert.notEqual(token(retried), failedLaunch);
+    const quit = act(errored, { type: 'quit-to-menu', token: failedLaunch });
+    assert.deepEqual(quit.screen, { kind: 'menu' });
+  }
+});
+
+test('the Worker fight keeps the shared courtyard on normal scene end, skip and retry, and victory opens the precinct scene', () => {
+  const natural = finishCutscene(finishCutscene(beginRun()));
+  assert.equal(natural.screen.kind, 'fight');
+  assert.equal(currentStage(natural), 'worker');
+  assert.equal(fightArena(currentStage(natural)!), 'courtyard');
+
+  const failed = act(natural, { type: 'stage-error', token: token(natural) });
+  assert.equal(failed.screen.kind, 'fight');
+  assert.equal(failed.screen.kind === 'fight' && failed.screen.load, 'error');
+  const retried = act(failed, { type: 'stage-retry' });
+  assert.equal(currentStage(retried), 'worker');
+  assert.equal(fightArena(currentStage(retried)!), 'courtyard');
+
+  const retryReady = ready(retried);
+  const lost = act(retryReady, { type: 'fight-result', token: token(retryReady), outcome: 'loss' });
+  const fightRetry = act(lost, { type: 'fight-retry', token: token(lost) });
+  assert.equal(currentStage(fightRetry), 'worker');
+  assert.equal(fightArena(currentStage(fightRetry)!), 'courtyard');
+  const naturalNext = winFight(fightRetry);
+  assert.equal(currentStage(naturalNext), 'precinct');
+  assert.equal(stageById(currentStage(naturalNext)!).scene, 'precinct');
+
+  const workerCutscene = finishCutscene(beginRun());
+  const skipReady = ready(workerCutscene);
+  const skipped = act(skipReady, { type: 'scene-skip', token: token(skipReady) });
+  assert.equal(skipped.screen.kind, 'fight');
+  assert.equal(currentStage(skipped), 'worker');
+  assert.equal(fightArena(currentStage(skipped)!), 'courtyard');
+  const skippedNext = winFight(skipped);
+  assert.equal(currentStage(skippedNext), 'precinct');
+  assert.equal(stageById(currentStage(skippedNext)!).scene, 'precinct');
+});
+
+test('normal cutscene end and skip both launch the Officer fight in the office', () => {
+  for (const transition of ['scene-end', 'scene-skip'] as const) {
+    const cutscene = winFight(workerFight());
+    assert.equal(currentStage(cutscene), 'precinct');
+    const context = ready(cutscene);
+    assert.equal(context.screen.kind, 'cutscene');
+    const fight = act(context, { type: transition, token: token(context) });
+    assert.equal(fight.screen.kind, 'fight');
+    assert.equal(currentStage(fight), 'precinct');
+    assert.equal(fightArena(currentStage(fight)!), 'precinct-office');
+    // A load failure retry re-enters the same precinct stage and arena.
+    const failed = act(fight, { type: 'stage-error', token: token(fight) });
+    assert.equal(failed.screen.kind === 'fight' && failed.screen.load, 'error');
+    const retried = act(failed, { type: 'stage-retry' });
+    assert.equal(currentStage(retried), 'precinct');
+    assert.equal(fightArena(currentStage(retried)!), 'precinct-office');
+    assert.notEqual(token(retried), token(fight));
   }
 });
 
@@ -356,7 +557,6 @@ test('fight exit and invalid menu actions cannot skip a chapter', () => {
 
   state = act(state, { type: 'quit-to-menu', token: token(state) });
   assert.deepEqual(state.screen, { kind: 'menu' });
-  assert.deepEqual(act(state, { type: 'stub-continue' }).screen, state.screen);
   assert.deepEqual(act(state, { type: 'back-to-menu' }).screen, state.screen);
 });
 
@@ -432,7 +632,6 @@ test('repeated, closed and previous-run events never advance the story', () => {
   state = act(state, { type: 'fight-result', token: officerToken, outcome: 'win' });
   state = act(state, { type: 'fight-continue', token: officerToken });
   assert.equal(currentStage(state), 'animator');
-  assert.deepEqual(act(state, { type: 'stub-continue' }).screen, state.screen);
   assert.deepEqual(act(state, { type: 'scene-end', token: precinctToken }).screen, state.screen);
 
   const stale = act(state, { type: 'quit-to-menu', token: workerToken });
@@ -472,53 +671,53 @@ test('scene skip follows the natural continuation and does not award a fight', (
   assert.equal(act(state, { type: 'scene-skip', token: worker }).screen, state.screen);
 });
 
-test('skipping a stub chapter opens that stub, and skipping the finale opens the ending', () => {
+test('skipping a temporary chapter cutscene opens its fight, and skipping the finale opens the ending', () => {
   const reach = (id: string) => {
     let state = beginRun();
     while (currentStage(state) !== id) {
       if (state.screen.kind === 'cutscene') state = finishCutscene(state);
-      else if (state.screen.kind === 'fight') {
-        state = ready(state);
-        state = act(state, { type: 'fight-result', token: token(state), outcome: 'win' });
-        state = act(state, { type: 'fight-continue', token: token(state) });
-      } else if (state.screen.kind === 'stub') state = act(state, { type: 'stub-continue' });
+      else if (state.screen.kind === 'fight') state = winFight(state);
       else assert.fail(state.screen.kind);
     }
     return ready(state);
   };
 
   const animatorState = reach('animator');
-  assert.deepEqual(act(animatorState, { type: 'scene-skip', token: token(animatorState) }).screen, { kind: 'stub', stage: 'animator' });
+  const animatorFight = act(animatorState, { type: 'scene-skip', token: token(animatorState) });
+  assert.equal(animatorFight.screen.kind, 'fight');
+  assert.equal(currentStage(animatorFight), 'animator');
+  assert.equal(fightArena(currentStage(animatorFight)!), 'shopfront');
+  assert.equal(fightOpponent(stageById('animator')), 'story-dummy');
+  assert.equal(animatorFight.screen.kind === 'fight' && animatorFight.screen.result, null);
   const finale = reach('epilogue');
   assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
 });
 
-test('every stub card exits to the menu, and the next entry starts the story from the prologue', () => {
-  const reachStub = (id: string): FlowState => {
+test('every temporary Story fight exits to the menu, and the next entry restarts the story from the prologue', () => {
+  const reachFight = (id: string): FlowState => {
     let state = beginRun();
-    while (!(state.screen.kind === 'stub' && currentStage(state) === id)) {
+    while (!(state.screen.kind === 'fight' && currentStage(state) === id)) {
       if (state.screen.kind === 'cutscene') state = finishCutscene(state);
-      else if (state.screen.kind === 'fight') {
-        state = ready(state);
-        state = act(state, { type: 'fight-result', token: token(state), outcome: 'win' });
-        state = act(state, { type: 'fight-continue', token: token(state) });
-      } else if (state.screen.kind === 'stub') state = act(state, { type: 'stub-continue' });
+      else if (state.screen.kind === 'fight') state = winFight(state);
       else assert.fail(state.screen.kind);
     }
     return state;
   };
 
   for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
-    let state = reachStub(id);
-    assert.deepEqual(state.screen, { kind: 'stub', stage: id });
-
-    state = act(state, { type: 'back-to-menu' });
+    let state = ready(reachFight(id));
+    const launch = token(state);
+    assert.equal(state.screen.kind, 'fight');
+    assert.equal(currentStage(state), id);
+    assert.equal(temporaryEncounter(stageById(id)), true);
+    state = act(state, { type: 'stage-pause', token: launch });
+    state = act(state, { type: 'quit-to-menu', token: launch });
     assert.deepEqual(state.screen, { kind: 'menu' });
     assert.equal(currentToken(state), undefined, 'the run is released');
     assert.equal(currentStage(state), undefined, 'the run is released');
-    assert.deepEqual(act(state, { type: 'stub-continue' }).screen, state.screen, 'the released stub answers no actions');
+    assert.deepEqual(act(state, { type: 'fight-continue', token: launch }).screen, state.screen, 'a released fight answers no actions');
+    assert.deepEqual(act(state, { type: 'fight-result', token: launch, outcome: 'win' }).screen, state.screen);
 
-    // A re-entry begins a new story, not the abandoned chapter.
     state = act(state, { type: 'new-game' });
     assert.equal(state.screen.kind, 'intro');
     assert.equal(state.screen.kind === 'intro' && state.screen.context, 'new-game');
@@ -540,7 +739,6 @@ test('completed ending does not loop; screens keep their own state', () => {
   while (state.screen.kind !== 'completed') {
     if (state.screen.kind === 'cutscene') state = finishCutscene(state);
     else if (state.screen.kind === 'fight') state = winFight(state);
-    else if (state.screen.kind === 'stub') state = act(state, { type: 'stub-continue' });
     else assert.fail(`unexpected ${state.screen.kind} while finishing the run`);
   }
   assert.deepEqual(state.screen, { kind: 'completed' });

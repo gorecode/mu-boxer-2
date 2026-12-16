@@ -27,10 +27,11 @@ credential.
   pinned by
   `tests/factory/test_lfs_gate.py::MergeGroupRangeTest::test_group_range_catches_an_asset_introduced_by_the_earlier_pr`.
 - `scene-lab/tests/fight-versus-acceptance.spec.ts` — the one short real
-  Versus acceptance route: expected lineup (Boxer versus Worker, the shipped
-  matchup), the real keyboard controller (walk plus a light attack action) and
-  a reached result (a real knockout with the K.O. callout). It runs inside the
-  existing 4-shard browser pass — no extra full browser run per candidate.
+  Versus acceptance route: it enters through the production menu (Play
+  Together → Against CPU), explicitly selects Boxer against the Worker CPU
+  opponent, asserts the live lineup and controller assignment, accepts a real
+  keyboard walk and jab, and reaches the Versus result board. It runs inside
+  the existing 4-shard browser pass — no extra full browser run per candidate.
 - GitHub Pages is unchanged: it keeps deploying only from the trusted
   `push` → `main` path with its own build identity. `merge_group` candidates
   never deploy.
@@ -49,8 +50,9 @@ run per name from the `github-actions` app on the candidate SHA, and rejects
 anything else (`missing`, `duplicate`, `skipped`, `neutral`, `incomplete`,
 `failed`, `mismatched`). Shard evidence artifacts are validated per shard
 (version, index, candidate SHA, exit status, failed/missing/extra counts), and
-the Versus route record must appear exactly once with a passed status on the
-candidate SHA.
+the Versus route record must appear exactly once with a passed status and a run
+SHA equal to the candidate SHA; a result that omits or nulls its run SHA is
+rejected as missing identity.
 
 ## Dry activation checklist
 
@@ -145,8 +147,11 @@ the verified target base, and the Versus route record
 - The docs-only fast path applies to `pull_request` and `merge_group`
   candidates; `push` to `main` and `workflow_dispatch` always run the full
   set. An empty diff is never classified docs-only.
-- The `deploy` job is intentionally unchanged: it keeps gating on the shard
-  matrix only, preserving the trusted main deployment path.
+- The `deploy` job runs only on the trusted main push path, after both the
+  shard matrix and the contract verdict succeeded. Its condition carries the
+  explicit `!cancelled()` continuation GitHub requires to run past the skipped
+  candidate classification (issue #768), and failed or cancelled release
+  checks or verdicts never deploy.
 - The verdict's classification audit trusts the classification artifact's file
   list (produced by `verdict.py classify` in the same run) and re-validates it
   against the exclusion rules; the diff itself is computed once per run on the

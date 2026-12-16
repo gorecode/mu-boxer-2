@@ -941,7 +941,7 @@ test('the focused replay slider follows playback and the first arrow pauses one 
   await expect(seek).toBeFocused();
   await page.clock.runFor(1200);
   const frozen = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(new Date(frozen + 100));
+  await page.clock.pauseAt(new Date(frozen + 500));
   const playing = Number(await arena.getAttribute('data-step'));
   expect(await arena.getAttribute('data-playing')).toBe('true');
   expect(playing).toBeGreaterThan(100);

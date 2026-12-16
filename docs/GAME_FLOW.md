@@ -14,12 +14,12 @@
 |---|---|---|---|
 | `prologue` | `prologue` | — | `worker` |
 | `worker` | `worker` | настоящий бой с Рабочим | `precinct` |
-| `precinct` | `precinct` | заглушка с Участковым | `animator` |
-| `animator` | `animator` | заглушка с Аниматором | `slider` |
-| `slider` | `slider` | заглушка с Неформалом | `service` |
-| `service` | `service` | заглушка с Анжеликой | `queue` |
-| `queue` | `queue` | заглушка с Бабкой | `bandit` |
-| `bandit` | `bandit` | заглушка с Бандитом | `epilogue` |
+| `precinct` | `precinct` | настоящий бой с Участковым | `animator` |
+| `animator` | `animator` | бой с временным `story-dummy` за Аниматора | `slider` |
+| `slider` | `slider` | бой с временным `story-dummy` за Неформала | `service` |
+| `service` | `service` | бой с временным `story-dummy` за Анжелику | `queue` |
+| `queue` | `queue` | бой с временным `story-dummy` за Бабку | `bandit` |
+| `bandit` | `bandit` | бой с временным `story-dummy` за Бандита | `epilogue` |
 | `epilogue` | `epilogue` | — | конец прохождения |
 
 `nextStage`, `stageById`, `firstStageId` и `isStageId` — helpers для адаптеров и
@@ -38,7 +38,6 @@
   практики или предыстории.
 - `cutscene` — сцена главы; `stage`, `token`, `load`, `paused`.
 - `fight` — настоящий бой; дополнительно `result: 'win' | 'loss' | 'draw' | null`.
-- `stub` — текстовая заглушка боя; ждёт явного `stub-continue`.
 - `dev` — подменю DEV-инструментов.
 - `settings` — экран настроек; значения живут в общем снимке, не в reducer.
 - `completed` — завершённый экран после эпилога; ждёт `back-to-menu`.
@@ -83,12 +82,11 @@
 | `stage-ready` / `stage-error` | текущий токен кат-сцены или боя | загрузка этапа |
 | `stage-retry` | этап в `error` | новый токен, повторная загрузка того же этапа |
 | `stage-pause` / `stage-resume` | текущий токен, `ready` | пауза только текущего этапа |
-| `scene-end` | текущий токен, `ready`, не пауза | бой, заглушка, следующий этап или `completed` |
+| `scene-end` | текущий токен, `ready`, не пауза | бой, следующий этап или `completed` |
 | `fight-result` | текущий токен, `ready`, не пауза, результата ещё нет | первый результат фиксируется навсегда |
 | `fight-continue` | результат `win` | следующий этап |
 | `fight-retry` | результат `loss` или `draw` | свежий бой того же этапа без кат-сцены |
 | `quit-to-menu` | текущий токен кат-сцены или боя | меню, проход прерывается |
-| `stub-continue` | экран `stub` | следующий этап |
 | `back-to-menu` | `completed` | меню |
 | `open-dev-tools` | только `menu` | подменю DEV-инструментов |
 | `dev-back` | только `dev` | меню, фокус на пункте DEV |
@@ -155,7 +153,7 @@ DEV-хитбоксы и выбор боевой камеры; reducer прохо
 Оболочке достаточно смонтировать `CutsceneScreen` для экранов `intro` и
 `cutscene` и заменить его на следующем экране; при смене `(kind, token)` экран
 сам создаёт новый запуск и останавливает предыдущий. Тестовый каркас с меню,
-заглушками и финалом для браузерных проверок — `tests/fixtures/cutscene.html`.
+боями и финалом для браузерных проверок — `tests/fixtures/cutscene.html`.
 
 ## Адаптер боя
 
@@ -183,6 +181,11 @@ const app: FightApp = createFightApp({
 });
 ```
 
+- Маршрут хранит рассказочное имя `encounter.opponent` отдельно от регистрации
+  бойца `encounter.character`. У пяти глав с `temporary: true` бой идёт против
+  `story-dummy` на своей арене; в оболочке видна локализованная подпись
+  «Временный противник: манекен» / “Temporary opponent: dummy”. Бой без контакта
+  на таймере даёт ничью (доли здоровья), а не победу из-за меньшего max HP.
 - `onReady` вызывается после загрузки рисунков; оболочка отправляет `stage-ready`
   и вызывает `app.start()`. Ошибка загрузки даёт `onError`/`stage-error`; повтор —
   `app.load()`, выход — `onQuit`. Ошибка не считается победой.
@@ -211,14 +214,14 @@ const app: FightApp = createFightApp({
 ## Минимальная схема оболочки
 
 Реализованная оболочка — `scene-lab/game.html` с `src/game/main.tsx` и `src/game/app.tsx`;
-бой монтирует `src/game/fight-screen.tsx` по правилам выше, заглушки показывают
-утверждённые тексты из `route.ts`, финал возвращает «В главное меню». Сквозной
+бой монтирует `src/game/fight-screen.tsx` по правилам выше, все семь глав идут
+через бой, финал возвращает «В главное меню». Сквозной
 маршрут проверяет `tests/game-page.spec.ts` из production-сборки. Общая схема для
 повторного использования:
 
 1. Создать `createFlowState()` и подписаться на состояние; начальный экран — меню.
 2. По экрану и токену смонтировать нужный адаптер: интро, `PlayerStore` для
-   кат-сцены, бой или экран заглушки.
+   кат-сцены или бой.
 3. Передавать в reducer события адаптера с его токеном.
 4. При смене `(screen.kind, token)` сначала остановить старый адаптер, затем
    запустить новый; меню, `dev`, `settings` и `completed` адаптеров не требуют.

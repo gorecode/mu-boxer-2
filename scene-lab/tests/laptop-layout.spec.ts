@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 // Issue #322: MacBook Pro 2019 laptop conditions. The reproduced conditions are
 // CSS-viewports only (retina DPR does not change CSS layout), so the matrix pins
@@ -122,13 +123,25 @@ test('the versus select keeps seats, roster and exit usable at laptop sizes', as
       await expectReachable(page, selector, viewport);
     }
     const dock = await rectOf(page, '.versus-select-dock');
-    for (const seat of ['#versus-seat-p1', '#versus-seat-p2']) {
+    for (const [seat, panel] of [['#versus-seat-p1', '.versus-select-portrait-p1'], ['#versus-seat-p2', '.versus-select-portrait-p2']] as const) {
       const r = await rectOf(page, seat);
-      expect(r.y + r.h, `${seat} inside the dock`).toBeLessThanOrEqual(dock.y + dock.h + 1);
+      const p = await rectOf(page, panel);
+      expect(r.x, `${seat} inside its portrait panel`).toBeGreaterThanOrEqual(p.x - 1);
+      expect(r.x + r.w, `${seat} inside its portrait panel`).toBeLessThanOrEqual(p.x + p.w + 1);
+      expect(r.y + r.h, `${seat} inside its portrait panel`).toBeLessThanOrEqual(p.y + p.h + 1);
+    }
+    for (const selector of ['.versus-select-roster', '#arena-choices', '#versus-ready-p1', '#versus-cancel-p1']) {
+      await expectReachable(page, selector, viewport);
+    }
+    for (const selector of ['#versus-ready-p1', '#versus-ready-p2']) {
+      const r = await rectOf(page, selector);
+      expect(r.y, `${selector} inside the dock`).toBeGreaterThanOrEqual(dock.y - 1);
+      expect(r.y + r.h, `${selector} inside the dock`).toBeLessThanOrEqual(dock.y + dock.h + 1);
     }
   }
   await page.click('#versus-ready-p1');
   await page.click('#versus-ready-p2');
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus', { timeout: 20_000 });
 });
 

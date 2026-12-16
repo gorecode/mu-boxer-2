@@ -21,6 +21,8 @@ const manifest: SpriteManifest = {
   officerLeadKick: Array.from({ length: 2 }, () => ({ width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 })),
   officerRearKick: Array.from({ length: 2 }, () => ({ width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 })),
   officerCrouchPunch: Array.from({ length: 2 }, () => ({ width: 760, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 })),
+  storyDummy: Array.from({ length: 2 }, () => ({ width: 1024, height: 1536, anchorX: 473, anchorY: 1490, scale: 0.4024556616643929 })),
+  animator: Array.from({ length: 8 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],
   walk: Array.from({ length: 4 }, () => ({ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 })),

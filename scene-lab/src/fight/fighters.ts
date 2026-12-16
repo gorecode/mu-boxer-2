@@ -1,7 +1,7 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey } from './cpu-policy-keys.ts';
 import {
-  OFFICER_POSE_REGISTRATION, PoseRegistrationError, registeredClip, registeredPose,
+  ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
   validatePoseRegistration, type PoseRegistration,
 } from './pose-registration.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
@@ -55,6 +55,8 @@ export interface StatePoses {
   readonly blockHigh?: number;
   readonly blockLow?: number;
   readonly hurt?: number;
+  /** The dedicated hit drawing of a reaction that began against a grounded crouched defender (#833). */
+  readonly hurtLow?: number;
   readonly falling?: number;
   readonly down?: number;
 }
@@ -70,11 +72,11 @@ export interface FighterDescriptor {
   /** Stable unique registry id; seats resolve their fighter by this identity. */
   readonly id: string;
   /** The combat-catalog fighter slot that supplies hp and walk speed. */
-  readonly vitals: 'player' | 'worker';
+  readonly vitals: 'player' | 'worker' | 'dummy';
   /** Which existing human control path the seat rides: command recognizer and movement branch. */
   readonly control: 'boxer' | 'worker';
   /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
-  readonly geometry: 'boxer' | 'worker' | 'officer';
+  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator';
   /** Approved art references: base set, idle clip, optional walk clip, optional state poses and the reaction fallback. */
   readonly art: {
     /** The base sprite set that owns pose indices and pose hurt geometry. */
@@ -102,6 +104,14 @@ export interface FighterDescriptor {
   readonly policy?: string;
   /** Knockdown wake-up: `delay` reads the catalog hold-to-get-up policy, `natural` rises at once. */
   readonly getup: 'delay' | 'natural';
+  /**
+   * Whether the public versus select and free-practice pickers offer the fighter;
+   * absent keeps it offered. A fighter a dedicated host supplies explicitly (the
+   * campaign story dummy, #791) stays out of those public pickers, while every
+   * surface that stages the whole registry — the stand's lineup selector, the
+   * lighting lab, the viewer — keeps discovering it through its id.
+   */
+  readonly picker?: boolean;
   /** Selectable in the player-facing rosters; campaign-only fighters stay out of the pickers. */
   readonly roster: boolean;
   /** Presentation-only name reference: the suffix of the `hud:names.` i18n key. */
@@ -121,9 +131,9 @@ const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'b
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
-const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer'];
+const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
-const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'falling', 'down'];
+const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'hurtLow', 'falling', 'down'];
 
 const fail = (id: string, field: string, why: string): never => {
   throw new FighterDescriptorError(`Invalid fighter descriptor ${JSON.stringify(id)}: ${field} — ${why}`);
@@ -251,6 +261,7 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
     return fail(id, 'policy', `must name a registered CPU policy (${CPU_POLICY_KEYS.join(', ')}) or stay absent`);
   }
   strings(id, 'getup', d.getup, ['delay', 'natural']);
+  if (d.picker !== undefined && typeof d.picker !== 'boolean') return fail(id, 'picker', 'must state public picker inclusion explicitly as a boolean');
   if (typeof d.roster !== 'boolean') return fail(id, 'roster', 'must state the roster selection explicitly');
   const name = d.name as unknown as Record<string, unknown>;
   if (!name || typeof name !== 'object' || typeof name.key !== 'string' || !name.key.length) return fail(id, 'name.key', 'must name the i18n key suffix');
@@ -295,7 +306,7 @@ export function defineFighterRegistry(descriptors: readonly FighterDescriptor[])
   });
 }
 
-/** The registered fighters of the game: the Boxer and the Worker are selectable, the campaign Officer is not. */
+/** The registered fighters of the game: the Boxer and the Worker are selectable, the campaign Officer, the opt-in story dummy and the work-in-progress Animator are not. */
 const BOXER: FighterDescriptor = {
   id: 'boxer',
   vitals: 'player',
@@ -392,8 +403,97 @@ const OFFICER: FighterDescriptor = {
   portrait: 'art/fight/officer-0.webp',
 };
 
+/**
+ * The passive story dummy (#791): the owner-selected burlap mannequin (variant A
+ * with the dedicated taking-hit pose) the remaining campaign chapters stage as a
+ * strictly passive opponent. It declares no command and no grant — an empty grant
+ * set keeps every request safely idle — and names no policy, so a CPU seat runs
+ * the generic neutral default that starts nothing: it waits with its arms
+ * lowered and answers only ordinary contact through the shared reaction,
+ * knockback, knockdown and grounded-KO paths. The two approved drawings are the
+ * whole art: the rest pose draws while it waits, the dedicated hurt drawing
+ * plays while a contact reaction is live and stays the source of the fall,
+ * ground and ending drawings, tipped over by the shared fall transforms for a
+ * readable knockdown and KO. The `worker` control family mirrors the seat's
+ * facing so the drawn reaction bends away from the attacker in both seats. Its
+ * vitals live in the catalog's `dummy` slot: a short path to KO under a few
+ * ordinary Boxer hits. The identity stays opt-in for campaign: the public
+ * versus and free-practice pickers keep their existing choices, and the
+ * campaign routing belongs to the separate integration issue.
+ */
+const STORY_DUMMY: FighterDescriptor = {
+  id: 'story-dummy',
+  vitals: 'dummy',
+  control: 'worker',
+  geometry: 'storyDummy',
+  art: {
+    spriteSet: 'storyDummy',
+    idle: { poses: [0], durationsMs: [1] },
+    walk: null,
+    reactions: 'idle',
+    states: { hurt: 1 },
+    poses: STORY_DUMMY_POSE_REGISTRATION,
+  },
+  commands: [],
+  grants: [],
+  policy: undefined,
+  getup: 'natural',
+  picker: false,
+  roster: false,
+  name: { key: 'storyDummy' },
+  portrait: 'art/fight/story-dummy-0.webp',
+};
+
+/**
+ * The Animator (#830, #832): the owner-approved feral mockup staged as a
+ * distinct work-in-progress fighter on the fight stand. The base drawings are
+ * two idle cels breathing as a 430 ms then 330 ms loop on one shared standing
+ * envelope, the four-point crouch, the airborne fall and the grounded side pose.
+ * Seven approved upright-strut cels follow them, including the final
+ * weight-transfer drawing, over a signed 570 px voluntary-displacement cycle.
+ * The guards and the dedicated crouched hit (#833) follow the walk cels: the
+ * standing guard and crouching guard ride the shared guard control as declared
+ * state poses, and the low hurt cel answers only an ordinary damage hit that
+ * began against a grounded crouched Animator — every standing hit, guarded hit
+ * and guard break keeps the shared idle-under-reaction fallback. No command
+ * button is answered; the grants are ground walking, the supported crouch
+ * control and the guard control, so every other voluntary request resolves to
+ * idle. No policy names the generic neutral default, which starts nothing. The
+ * vitals live in the catalog's `dummy` slot like the story dummy: a short path
+ * to KO keeps the fall and grounded poses inspectable on the stand. The
+ * identity stays a WIP milestone: `picker: false` keeps it out of the public
+ * versus and free-practice pickers and `roster: false` out of the campaign
+ * rosters, while the stand's lineup selector and every other DEV surface that
+ * stages the whole registry still discover it. Dedicated standing hurt art,
+ * attacks and the campaign placeholder replacement are later milestones; every
+ * approved drawing joins this set, its declared state or clip and its measured
+ * envelope, with no renderer branch.
+ */
+const ANIMATOR: FighterDescriptor = {
+  id: 'animator',
+  vitals: 'dummy',
+  control: 'worker',
+  geometry: 'animator',
+  art: {
+    spriteSet: 'animator',
+    idle: { poses: [0, 1], durationsMs: [430, 330] },
+    walk: { poses: [5, 6, 7, 8, 9, 10, 11], stride: 570 },
+    reactions: 'idle',
+    states: { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
+    poses: ANIMATOR_POSE_REGISTRATION,
+  },
+  commands: [],
+  grants: ['walk', 'crouch', 'block'],
+  policy: undefined,
+  getup: 'natural',
+  picker: false,
+  roster: false,
+  name: { key: 'animator' },
+  portrait: 'art/fight/animator-0.webp',
+};
+
 /** The one descriptor registry of the game; tests may define their own with `defineFighterRegistry`. */
-export const FIGHTERS: FighterRegistry = defineFighterRegistry([BOXER, WORKER, OFFICER]);
+export const FIGHTERS: FighterRegistry = defineFighterRegistry([BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR]);
 
 /** Roster characters in declaration order; the pickers derive their options from this. */
 export function fighterRoster(source: FighterRegistry = FIGHTERS): readonly string[] { return source.roster; }
@@ -456,7 +556,7 @@ export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHT
 }
 
 /** The hurt/face geometry family of the character. */
-export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' {
+export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' {
   return source.descriptor(id).geometry;
 }
 

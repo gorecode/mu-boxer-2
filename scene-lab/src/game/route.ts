@@ -1,4 +1,5 @@
 import type { CharacterId } from '../fight/types.ts';
+import type { ArenaId } from '../fight/arenas.ts';
 
 export type StageId =
   | 'prologue'
@@ -11,25 +12,22 @@ export type StageId =
   | 'bandit'
   | 'epilogue';
 
-export type EncounterKind = 'fight' | 'stub';
+interface EncounterArena {
+  /** Arena identity authored for this story encounter; the fight host binds it from here. */
+  arena: ArenaId;
+}
 
-export interface FightEncounter {
+export interface FightEncounter extends EncounterArena {
   kind: 'fight';
-  /** Nominative display name used by the game shell. */
+  /** Nominative narrative display name kept by the cutscene and the fight context. */
   opponent: string;
   /** Character identity the fight host runs on seat p2. */
   character: CharacterId;
+  /** Set while a temporary stand-in fighter represents the narrative opponent. */
+  temporary?: true;
 }
 
-export interface StubEncounter {
-  kind: 'stub';
-  /** Nominative display name used by the game shell. */
-  opponent: string;
-  /** Approved stub message shown by the game shell. */
-  message: string;
-}
-
-export type StageEncounter = FightEncounter | StubEncounter;
+export type StageEncounter = FightEncounter;
 
 export interface Stage {
   id: StageId;
@@ -43,13 +41,13 @@ export interface Stage {
 
 export const stages: readonly Stage[] = [
   { id: 'prologue', scene: 'prologue', encounter: null, next: 'worker' },
-  { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker' }, next: 'precinct' },
-  { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer' }, next: 'animator' },
-  { id: 'animator', scene: 'animator', encounter: { kind: 'stub', opponent: 'Аниматор', message: 'Заглушка боя с Аниматором. После победы Боксёр продолжил бы путь к МФЦ.' }, next: 'slider' },
-  { id: 'slider', scene: 'slider', encounter: { kind: 'stub', opponent: 'Неформал', message: 'Заглушка боя с Неформалом. После победы Боксёр продолжил бы путь к зданию МФЦ.' }, next: 'service' },
-  { id: 'service', scene: 'service', encounter: { kind: 'stub', opponent: 'Анжелика', message: 'Заглушка боя с Анжеликой. После победы Боксёр отправился бы за справкой к другим сотрудникам.' }, next: 'queue' },
-  { id: 'queue', scene: 'queue', encounter: { kind: 'stub', opponent: 'Бабка', message: 'Заглушка боя с Бабкой. После победы Боксёр прошёл бы к окошку.' }, next: 'bandit' },
-  { id: 'bandit', scene: 'bandit', encounter: { kind: 'stub', opponent: 'Бандит', message: 'Заглушка боя с Бандитом. После победы Боксёр забрал бы пустой бланк справки.' }, next: 'epilogue' },
+  { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard' }, next: 'precinct' },
+  { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office' }, next: 'animator' },
+  { id: 'animator', scene: 'animator', encounter: { kind: 'fight', opponent: 'Аниматор', character: 'story-dummy', arena: 'shopfront', temporary: true }, next: 'slider' },
+  { id: 'slider', scene: 'slider', encounter: { kind: 'fight', opponent: 'Неформал', character: 'story-dummy', arena: 'underpass', temporary: true }, next: 'service' },
+  { id: 'service', scene: 'service', encounter: { kind: 'fight', opponent: 'Анжелика', character: 'story-dummy', arena: 'dressing-room', temporary: true }, next: 'queue' },
+  { id: 'queue', scene: 'queue', encounter: { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true }, next: 'bandit' },
+  { id: 'bandit', scene: 'bandit', encounter: { kind: 'fight', opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true }, next: 'epilogue' },
   { id: 'epilogue', scene: 'epilogue', encounter: null, next: null },
 ];
 
@@ -72,21 +70,46 @@ export function nextStage(id: StageId): Stage | null {
   return next ? stageById(next) : null;
 }
 
-/** Approved text for the stub fight of this stage; real fights and pure scenes have none. */
-export function stubMessage(id: StageId): string {
-  const encounter = stageById(id).encounter;
-  if (encounter?.kind !== 'stub') throw new Error(`Stage ${id} has no stub fight`);
-  return encounter.message;
+/** Arena identity authored on any stage encounter. */
+export function encounterArena(encounter: StageEncounter): ArenaId {
+  return encounter.arena;
 }
 
-/** Character identity of a real story fight in an authored stage definition; a stub or a pure scene has none. */
+/** Narrative opponent name authored on any stage encounter. */
+export function encounterOpponent(encounter: StageEncounter): string {
+  return encounter.opponent;
+}
+
+/** Narrative opponent name of a story stage; a pure scene has none. */
+export function stageOpponent(stage: Stage): string | null {
+  return stage.encounter ? encounterOpponent(stage.encounter) : null;
+}
+
+/** Whether a stage encounter is represented by a temporary stand-in opponent. */
+export function temporaryEncounter(stage: Stage): boolean {
+  return stage.encounter?.temporary === true;
+}
+
+/** Arena identity of an authored stage; null for a pure scene with no encounter. */
+export function stageArena(stage: Stage): ArenaId | null {
+  return stage.encounter ? encounterArena(stage.encounter) : null;
+}
+
+/** Arena identity of a story stage; a pure scene or a stage without an encounter is a named error. */
+export function fightArena(id: StageId): ArenaId {
+  const arena = stageArena(stageById(id));
+  if (!arena) throw new Error(`Stage ${id} has no encounter arena`);
+  return arena;
+}
+
+/** Character identity of a real story fight in an authored stage definition; a pure scene has none. */
 export function fightOpponent(stage: Stage): CharacterId {
   const encounter = stage.encounter;
   if (encounter?.kind !== 'fight') throw new Error(`Stage ${stage.id} has no real fight`);
   return encounter.character;
 }
 
-/** Character identity of a real story fight; a stub or a pure scene has none. */
+/** Character identity of a real story fight; a pure scene has none. */
 export function fightCharacter(id: StageId): CharacterId {
   return fightOpponent(stageById(id));
 }

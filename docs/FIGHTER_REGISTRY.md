@@ -12,7 +12,7 @@ never the reverse.
 
 ## Registry entry points (`src/fight/fighters.ts`)
 
-- `FIGHTERS` — the one built-in registry (`boxer`, `worker`, `officer`).
+- `FIGHTERS` — the one built-in registry (`boxer`, `worker`, `officer`, `story-dummy`, `animator`).
 - `defineFighterRegistry(descriptors)` — validated, frozen registry for tests
   and tools; duplicate ids, missing data, invalid numbers and unknown
   references throw `FighterDescriptorError`; lookups of unknown ids throw
@@ -237,6 +237,12 @@ data is a named `FighterDescriptorError`, never a fallback:
   idle and names no attack kinds in the codecs.
 - `getup` — `'delay'` reads the catalog hold-to-get-up policy, `'natural'`
   rises at once.
+- `picker` — optional; whether the public versus select and free-practice
+  pickers offer the fighter. Absent keeps it offered, so the whole registry
+  stays playable where those pickers enumerate every id; an identity a
+  dedicated host supplies explicitly (the campaign story dummy, #791) declares
+  `false` and stays out of the public pickers while every DEV surface that
+  enumerates the registry keeps discovering it.
 - `roster` — whether the player-facing pickers offer the fighter. Versus and
   the practice seats stage the whole registry regardless; the flag governs the
   campaign pickers only.

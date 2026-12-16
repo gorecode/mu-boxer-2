@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Acceptance frames for the PvP seat markers (#290). Gated so it never runs
@@ -48,6 +49,7 @@ async function openFight(page: Page): Promise<void> {
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await page.clock.runFor(3600);
@@ -115,6 +117,7 @@ test('capture the versus fight with the seat plates at the acceptance sizes and 
   await camera.locator('#versus-seat-p2').click();
   await camera.locator('#versus-ready-p1').click();
   await camera.locator('#versus-ready-p2').click();
+  await confirmArenaStep(camera);
   await expect(camera.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await camera.clock.runFor(3600);
   await expect(camera.locator('#arena')).toHaveAttribute('data-phase', 'fighting');

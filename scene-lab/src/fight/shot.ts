@@ -4,6 +4,8 @@ import { fighterGeometry } from './geometry.ts';
 import { entryT } from './projectiles.ts';
 import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
+import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
+import { releaseHeldVictim } from './dog.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Fight, FightEvent, Seat, ShotFlight, ShotOutcome } from './types.ts';
 import type { Attack } from './moves.ts';
@@ -45,6 +47,9 @@ const aimProfile = (kind: ShotKind): { ahead: number; height: number; drop: numb
 
 /** Remaining cartridges of a seat's shared magazine. */
 export const shotAmmo = (s: Fight, seat: Seat): number => s.shot.ammo[seatSlot[seat]];
+/** Whether one of this seat's released shots is still travelling: the readable story call defers to it (#825). */
+export const shotInFlight = (s: Fight, seat: Seat): boolean =>
+  s.shot.active.some(shot => shot.owner === seatSlot[seat]);
 /** Damage of a clean hit: an exact share of the defender's max health, identical everywhere and for both aims. */
 export const shotHitDamage = (victimMaxHp: number): number => victimMaxHp * combatData.shot.hitShare;
 
@@ -312,6 +317,11 @@ export class Shots {
     // holster is identified by its own recorded execution instead (#732).
     const action = s[contact.owner].action;
     if (action?.kind === contact.kind && action.exec === contact.exec) this.context.fighter(contact.owner).action.connect(0, contact.outcome === 'blocked');
+    const sequence = seatRuntime(s, victimSeat).sequence;
+    // A defender inside the protected hand-back of a terminal knockdown (#818) takes no
+    // damage and no control change: the flight is already spent, its contact event stands,
+    // and the pending source state cannot retry the same contact forever.
+    if (handback(sequence)) return;
     if (contact.outcome === 'blocked') {
       if (victimSeat === 'p2' && aiWorkerControlled(s)) clearPreparedDefense(s);
       seatRuntime(s, victimSeat).blocked++;
@@ -323,6 +333,8 @@ export class Shots {
       victim.knockback = contact.direction * 140;
       s[contact.owner].stop = Math.max(s[contact.owner].stop, .025);
       emit('break', 0);
+      // A no-gap guard-break refresh denies the defensive turn the same way a hit does (#818).
+      acceptGuardRefresh(sequence);
       return;
     }
     if (victimSeat === 'p2' && aiWorkerControlled(s)) {
@@ -333,10 +345,22 @@ export class Shots {
     }
     const damage = shotHitDamage(victim.maxHp);
     this.context.fighter(contact.victim).vitality.damage(damage, s.training.enabled);
-    this.context.fighter(contact.victim).reaction.hit(move, contact.direction, .19);
+    // The gun hit joins the same defender-side budget (#818): a contact that fills it is
+    // the terminal one and sends a surviving defender into the shared knockdown.
+    const plan = planContact(sequence, move.lift);
+    const victimRuntime = seatRuntime(s, victimSeat);
+    if (plan.terminal) {
+      this.context.fighter(contact.victim).reaction.terminal({ stun: move.hitstun, push: move.push }, contact.direction, .19);
+      const knockdown = victimRuntime.getup.policy !== null && victim.hp > 0;
+      victimRuntime.getup.state = knockdown ? { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
+      releaseHeldVictim(s, contact.victim);
+    } else {
+      this.context.fighter(contact.victim).reaction.hit(move, contact.direction, .19);
+    }
+    acceptContact(sequence, plan, move.lift);
     victim.stop = Math.max(victim.stop, move.stop[1]);
     s[contact.owner].stop = Math.max(s[contact.owner].stop, move.stop[0]);
-    const attacker = seatRuntime(s, ownerSeat), victimRuntime = seatRuntime(s, victimSeat);
+    const attacker = seatRuntime(s, ownerSeat);
     attacker.hits++;
     attacker.combo = 1; attacker.comboDamage = damage; attacker.comboTime = 1.05; attacker.comboActive = true;
     attacker.linkDelay = combatData.commands.combo.delay;

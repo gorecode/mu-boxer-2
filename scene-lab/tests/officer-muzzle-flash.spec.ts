@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { harness } from '../browser-harness.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { downMuzzle, flashCorePixels, straightMuzzle } from './muzzle-flash.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The Officer's muzzle flash (#643): one warm star with a bright core at the
@@ -229,6 +230,7 @@ test('versus: the common presentation shows the flash of a released shot', async
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');

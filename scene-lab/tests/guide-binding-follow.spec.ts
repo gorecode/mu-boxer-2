@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installPad, press } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Browser acceptance of #723: a guide command follows the binding the active
@@ -157,6 +158,7 @@ async function openVersus(page: Page): Promise<void> {
   await page.locator('#versus-card-worker').click();
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);

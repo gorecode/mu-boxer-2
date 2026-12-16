@@ -935,6 +935,22 @@
       "scale": 1.07
     }
   ],
+  "storyDummy": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 473,
+      "anchorY": 1490,
+      "scale": 0.4024556616643929
+    },
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 473.5,
+      "anchorY": 1490,
+      "scale": 0.4024556616643929
+    }
+  ],
   "officerLeadKick": [
     {
       "width": 760,
@@ -949,6 +965,113 @@
       "anchorX": 466,
       "anchorY": 570,
       "scale": 1.07
+    }
+  ],
+  "animator": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.0,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 645,
+      "anchorY": 1079,
+      "scale": 0.419
+    },
+    {
+      "width": 2172,
+      "height": 724,
+      "anchorX": 900.6111111111111,
+      "anchorY": 673,
+      "scale": 0.36
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 403,
+      "anchorY": 818,
+      "scale": 0.76
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 442,
+      "anchorY": 819,
+      "scale": 0.76
+    },
+    {
+      "width": 951,
+      "height": 826,
+      "anchorX": 500,
+      "anchorY": 809,
+      "scale": 0.76
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 398,
+      "anchorY": 813,
+      "scale": 0.76
+    },
+    {
+      "width": 1086,
+      "height": 1448,
+      "anchorX": 425,
+      "anchorY": 1378,
+      "scale": 0.45
+    },
+    {
+      "width": 951,
+      "height": 827,
+      "anchorX": 433,
+      "anchorY": 814,
+      "scale": 0.76
+    },
+    {
+      "width": 952,
+      "height": 826,
+      "anchorX": 453,
+      "anchorY": 803,
+      "scale": 0.76
+    },
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 985,
+      "scale": 0.422
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 978,
+      "scale": 0.422
     }
   ]
 }

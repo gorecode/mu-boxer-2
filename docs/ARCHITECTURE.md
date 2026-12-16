@@ -10,7 +10,7 @@
 
 | Слой | Что входит | Может импортировать |
 | --- | --- | --- |
-| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `officer-brain`, `cpu-policy`, `cpu-policy-keys`, `fighters`, `matchup`, `abilities`, `dirt-flick-policy`, `contacts`, `shot`, `dog`, `projectiles`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `dummy-recipe`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `free-practice`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
+| `core` | Чистая симуляция, данные и кодеки: `fight/model`, `session`, `fighter`, `components/*`, `player-controller`, `worker-brain`, `officer-brain`, `cpu-policy`, `cpu-policy-keys`, `fighters`, `arenas`, `matchup`, `abilities`, `dirt-flick-policy`, `contacts`, `shot`, `dog`, `projectiles`, `round`, `state`, `types`, `context`, `math`, `moves`, `commands`, `difficulty`, `geometry`, `boxer-animation`, `sprite`, `sprite-sets` (состав кадров и проверка manifest), `time`, `control-input`, `legacy-input`, `training-controls`, `dummy-recipe`, `combat-data.ts/json`, `profile`, `snapshot`, `replay`, `lessons`, `free-practice`, `history`, `result`; `game/flow`, `route`, `navigation`, `legacy`, `settings`, `controls`, `versus-select`, `versus-match`. | только `core` |
 | `shared` | Общая runtime-библиотека без DEV-страниц: `audio/synth.ts` — маршрутизация событий боя в звук и параметры голоса. | `core`, `shared` |
 | `presentation` | Браузерное представление: рендер, UI, ввод, звук, сюжет, player, `fight/render`, `fight/shell`. | `core`, `shared`, `presentation` |
 | `dev` | DEV-страницы и их браузерные модули: animation-viewer, camera-lab, getup-lab, lab-common, lab-shell (общий CSS A/B-лабораторий), lighting-lab, DEV-инструменты боя `fight/training` (редактор и панель тренировки) и `fight/practice` (страница упражнений). | `core`, `shared`, `presentation`, `dev`, `perf` |
@@ -188,6 +188,10 @@ flat-config-правило: оно резолвит импорт в файл и 
   Экран настроек и `fight.html` используют один снимок; второй модели хранения
   для языка, звука, хитбоксов или клавиш не добавлять. Контракт и операции
   камеры — [SETTINGS.md](SETTINGS.md).
+- `game/campaign.ts` — `core`-кодек одного версионированного id главы; маршрут
+  остаётся источником стадий. `game/campaign-store.ts` — `presentation`-доступ
+  к отдельному ключу localStorage. Редьюсер истории хранит позицию главы в
+  памяти и не читает storage.
 
 Blanket `eslint-disable`/`ignore` для `core` или новых файлов не добавляются.
 В конфиге игнорируются только `dist`, артефакты тестов и fixture-каталог

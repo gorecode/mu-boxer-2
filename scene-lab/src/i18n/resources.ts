@@ -1,7 +1,7 @@
 /**
  * Static RU/EN catalogs for the game shell and the fight HUD. Russian is the
- * source of truth and the fallback; scene data, cutscene speech, narrative
- * stub paragraphs, internal tools and drawn artwork stay Russian.
+ * source of truth and the fallback; scene data, cutscene speech, internal tools
+ * and drawn artwork stay Russian.
  */
 
 export const common = {
@@ -38,7 +38,11 @@ export const common = {
 export const game = {
   menu: {
     label: 'Главное меню',
+    continue: 'Продолжить',
     newGame: 'Начать игру',
+    newGameConfirm: 'Начать сюжет заново? Текущий прогресс будет потерян.',
+    newGameConfirmAccept: 'Начать заново',
+    newGameConfirmCancel: 'Отмена',
     practice: 'Практика',
     backstory: 'Предыстория',
     devTools: 'DEV-инструменты',
@@ -125,6 +129,15 @@ export const game = {
     cpuSeat: 'CPU · {{name}}',
     cpuHelp: 'Выбери своего бойца и подтверди. Второй слот — соперник CPU.',
     cpuPickHelp: 'Теперь выбери соперника CPU и подтверди.',
+    arenaTitle: 'ВЫБОР АРЕНЫ',
+    arenaLabel: 'Арена',
+    arenaList: 'Арены',
+    arenaRandom: 'Случайная арена',
+    arenaStart: 'НАЧАТЬ БОЙ',
+    arenaBack: 'Назад',
+    arenaUnavailable: 'Нет доступных арен',
+    arenaUnavailableHelp: 'Для этого режима нет подходящей арены. Вернитесь к выбору бойцов или выйдите в меню.',
+    arenaHelp: 'Игрок 1 выбирает арену и подтверждает бой. Назад возвращает к выбору бойцов.',
     exit: 'Меню',
     roster: 'Бойцы',
     join: 'Подключиться',
@@ -133,6 +146,15 @@ export const game = {
     lost: 'Устройство потеряно',
     confirm: 'Готов',
     cancel: 'Отмена',
+    change: 'Изменить',
+    artUnavailable: 'Изображение недоступно',
+    noImage: 'Нет фото',
+    pickHint: 'Подтвердите обоих бойцов',
+    waitP1: 'Ждём P1',
+    waitP2: 'Ждём P2',
+    readyHint: 'Бойцы готовы',
+    cpuOwnHint: 'Выбери своего бойца и подтверди',
+    cpuOpponentHint: 'Выбери соперника CPU',
     devices: 'Устройства',
     settings: 'Настройки',
     mainMenu: 'В главное меню',
@@ -147,11 +169,15 @@ export const game = {
       boxer: 'Боксёр',
       worker: 'Рабочий',
       officer: 'Участковый',
+      storyDummy: 'Манекен',
+      animator: 'Аниматор',
     },
     charactersGenitive: {
       boxer: 'Боксёра',
       worker: 'Рабочего',
       officer: 'Участкового',
+      storyDummy: 'Манекена',
+      animator: 'Аниматора',
     },
     seat: { p1: 'P1', p2: 'P2' },
     round: 'МАТЧ',
@@ -203,11 +229,6 @@ export const game = {
     queue: 'Бабка',
     bandit: 'Бандит',
   },
-  stub: {
-    eyebrow: 'БОЙ ПОКА ЕЩЁ ВПЕРЕДИ',
-    continue: 'Продолжить историю',
-    back: 'В главное меню',
-  },
   completed: {
     eyebrow: 'ИСТОРИЯ ПРОЙДЕНА',
     back: 'В главное меню',
@@ -241,6 +262,17 @@ export const hud = {
     boxer: 'БОКСЁР',
     worker: 'РАБОЧИЙ',
     officer: 'УЧАСТКОВЫЙ',
+    storyDummy: 'МАНЕКЕН',
+    animator: 'АНИМАТОР',
+  },
+  arenas: {
+    courtyard: 'Двор у участкового',
+    'precinct-office': 'Кабинет участкового',
+    shopfront: 'У магазина',
+    underpass: 'Подземный переход',
+    'mfc-queue': 'Очередь в МФЦ',
+    'dressing-room': 'Гримёрная Анжелики',
+    'mfc-manager-office': 'Кабинет начальника МФЦ',
   },
   guard: {
     label: 'ЗАЩИТА',
@@ -250,15 +282,16 @@ export const hud = {
     aria: 'Патроны: {{name}}',
   },
   roundNote: 'ОДИН БОЙ',
+  temporaryOpponent: 'Временный противник: манекен',
   aria: {
     shell: 'Арена боя',
     arena: 'Бой с Рабочим.',
     arenaMatchup: 'Бой: {{p1}} против {{p2}}.',
     hud: 'Состояние боя',
-    health: { boxer: 'Здоровье Боксёра', worker: 'Здоровье Рабочего', officer: 'Здоровье Участкового' },
-    guard: { boxer: 'Защита Боксёра', worker: 'Защита Рабочего', officer: 'Защита Участкового' },
-    healthSeat: { boxer: 'Здоровье {{seat}} Боксёра', worker: 'Здоровье {{seat}} Рабочего', officer: 'Здоровье {{seat}} Участкового' },
-    guardSeat: { boxer: 'Защита {{seat}} Боксёра', worker: 'Защита {{seat}} Рабочего', officer: 'Защита {{seat}} Участкового' },
+    health: { boxer: 'Здоровье Боксёра', worker: 'Здоровье Рабочего', officer: 'Здоровье Участкового', storyDummy: 'Здоровье Манекена', animator: 'Здоровье Аниматора' },
+    guard: { boxer: 'Защита Боксёра', worker: 'Защита Рабочего', officer: 'Защита Участкового', storyDummy: 'Защита Манекена', animator: 'Защита Аниматора' },
+    healthSeat: { boxer: 'Здоровье {{seat}} Боксёра', worker: 'Здоровье {{seat}} Рабочего', officer: 'Здоровье {{seat}} Участкового', storyDummy: 'Здоровье {{seat}} Манекена', animator: 'Здоровье {{seat}} Аниматора' },
+    guardSeat: { boxer: 'Защита {{seat}} Боксёра', worker: 'Защита {{seat}} Рабочего', officer: 'Защита {{seat}} Участкового', storyDummy: 'Защита {{seat}} Манекена', animator: 'Защита {{seat}} Аниматора' },
     touch: 'Сенсорное управление',
   },
   guardLowSuffix: ' · низкая защита',

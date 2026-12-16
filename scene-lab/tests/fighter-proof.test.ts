@@ -167,6 +167,9 @@ test('the versus select state machine discovers the fixture through its roster',
   state = reduceVersusSelect(state, { type: 'point', seat: 'p2', token: 1, index: 3 }, roster).state;
   assert.equal(versusCharacter(state, 'p2', roster), 'scout');
   state = reduceVersusSelect(state, { type: 'confirm', seat: 'p2', token: 1 }, roster).state;
+  assert.equal(state.phase, 'arena');
+  assert.deepEqual(state.arena?.options, ['courtyard', 'precinct-office', 'shopfront', 'underpass', 'mfc-queue', 'dressing-room', 'mfc-manager-office']);
+  state = reduceVersusSelect(state, { type: 'arena-confirm', seat: 'p1', token: 1 }, roster).state;
   assert.deepEqual(state.launch && { ...state.launch.lineup }, { p1: 'scout', p2: 'scout' });
   assert.equal(state.launch?.p2Controller, 'ai');
 });
@@ -297,7 +300,7 @@ test('story stays authored: the route data references registered ids and the sam
   const fixtureStage: Stage = {
     id: 'precinct',
     scene: 'precinct',
-    encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID },
+    encounter: { kind: 'fight', opponent: 'Разведчик', character: SCOUT_ID, arena: 'courtyard' },
     next: null,
   };
   assert.equal(fightOpponent(precinct), 'officer', 'the shipped chapter keeps its authored opponent');
@@ -312,7 +315,7 @@ test('story stays authored: the route data references registered ids and the sam
 });
 
 test('the fixture stays out of every built-in membership list', () => {
-  assert.deepEqual(fighterIds(), ['boxer', 'worker', 'officer']);
+  assert.deepEqual(fighterIds(), ['boxer', 'worker', 'officer', 'story-dummy', 'animator']);
   assert.deepEqual(fighterRoster(), ['boxer', 'worker']);
 });
 
