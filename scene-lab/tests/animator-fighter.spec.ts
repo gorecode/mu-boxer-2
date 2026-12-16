@@ -151,7 +151,7 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   // committed window of its own kit: the Boxer baits the approved crouch kick
   // from the held crouch and jabs the long committed kick window until the
   // round ends.
-  await walkTo(page, 205, await approachKey(page));
+  await walkTo(page, 420, await approachKey(page));
   await page.keyboard.down('KeyS');
   for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
     const pose = await attr(page, 'worker-pose');
