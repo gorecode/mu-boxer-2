@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { moves } from '../src/fight/moves.ts';
 import { createFightState, idleInput } from '../src/fight/state.ts';
-import { FightSession } from '../src/fight/session.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
 import { checkFightReplay, FightReplayRecorder, parseFightReplay, serializeFightReplay } from '../src/fight/replay.ts';
 import { AIRBORNE_CONTACTS, SEQUENCE_CONTACTS, freshSequence, planContact } from '../src/fight/sequence.ts';
@@ -246,36 +246,74 @@ test('the sequence survives landings without control and clears after one full a
   assert.ok(best <= 3, 'no uninterrupted chain ran long');
 });
 
-test('moment save and restore keep the per-seat sequence budget', () => {
+test('moment save and restore keep valid mid-sequence, guard-refresh and terminal budgets for both seats', () => {
   const s = createFightState('street', true, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   const session = new FightSession('street', true, s, undefined, undefined, FIGHTERS);
   s.phase = 'fighting'; s.countdown = 0;
   s.worker.x = maxX - 20; s.worker.facing = -1;
   s.player.x = maxX - 220; s.player.facing = 1;
-  s.p2.sequence = { total: 2, airborne: 1, handback: false };
-  s.sequence = { total: 1, airborne: 0, handback: true };
-  const saved = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
-  const parsed = parseTrainingSnapshot(saved);
-  const restored = restoreTrainingSnapshot(parsed);
-  assert.equal(restored.p2.sequence.total, 2, 'the p2 budget rides in the file');
-  assert.equal(restored.p2.sequence.airborne, 1);
-  assert.equal(restored.sequence.handback, true, 'the p1 budget rides in the file');
-  // The restored moment keeps planning by the restored budget.
-  const restoredSession = new FightSession('street', true, restored, undefined, undefined, FIGHTERS);
-  restoredSession.dispose();
+  const cases = [
+    { total: 2, airborne: 1, handback: false },
+    // Guard refreshes do not plan a terminal contact and may exceed the clean-hit cap.
+    { total: SEQUENCE_CONTACTS + 2, airborne: 0, handback: false },
+    { total: 0, airborne: 0, handback: true },
+  ];
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const sequence of cases) {
+      s.sequence = freshSequence(); s.p2.sequence = freshSequence();
+      if (seat === 'p1') s.sequence = { ...sequence };
+      else s.p2.sequence = { ...sequence };
+      const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false })));
+      assert.deepEqual(seat === 'p1' ? restored.sequence : restored.p2.sequence, sequence, `${seat} keeps its stored budget`);
+      sessionOf(restored).dispose();
+    }
+  }
   session.dispose();
 });
 
-test('a malformed stored sequence is refused at import', () => {
+test('impossible stored sequences are refused at import for both seats', () => {
   const s = createFightState('street', true, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   const session = new FightSession('street', true, s, undefined, undefined, FIGHTERS);
   s.phase = 'fighting'; s.countdown = 0;
   s.p2.sequence = { total: 1, airborne: 1, handback: false };
   const saved = JSON.parse(serializeTrainingSnapshot(s, { speed: 1, hitboxes: false }));
-  saved.state.p2.sequence.total = 1000;
-  assert.throws(() => parseTrainingSnapshot(JSON.stringify(saved)), SnapshotError, 'impossible counters are refused');
-  saved.state.p2.sequence = { total: 1, airborne: 1, handback: 'yes' };
-  assert.throws(() => parseTrainingSnapshot(JSON.stringify(saved)), SnapshotError, 'a malformed hand-back flag is refused');
+  const invalid = [
+    { total: 0, airborne: 3, handback: false },
+    { total: 4, airborne: AIRBORNE_CONTACTS + 1, handback: false },
+    { total: 1, airborne: 1, handback: true },
+    { total: 1000, airborne: 0, handback: false },
+    { total: 1, airborne: 1, handback: 'yes' },
+  ];
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const sequence of invalid) {
+      const candidate = structuredClone(saved);
+      if (seat === 'p1') candidate.state.sequence = sequence;
+      else candidate.state.p2.sequence = sequence;
+      assert.throws(() => parseTrainingSnapshot(JSON.stringify(candidate)), SnapshotError, `${seat} rejects ${JSON.stringify(sequence)}`);
+    }
+  }
+  session.dispose();
+});
+
+test('an unchanged opening uppercut keeps its authored lift after import', () => {
+  const s = createFightState('street', true, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  const session = new FightSession('street', true, s, undefined, undefined, FIGHTERS);
+  s.phase = 'fighting'; s.countdown = 0;
+  s.player.x = 600; s.player.facing = 1; s.worker.x = 860; s.worker.facing = -1;
+  // The next fixed step delivers the opening crouching-uppercut contact.
+  s.player.action = { kind: 'upper', time: moves.upper.windup, connected: false, exec: ++s.actionSeq };
+  const saved = serializeTrainingSnapshot(s, { speed: 1, hitboxes: false });
+  const malformed = JSON.parse(saved);
+  malformed.state.p2.sequence = { total: 0, airborne: 3, handback: false };
+  assert.throws(() => parseTrainingSnapshot(JSON.stringify(malformed)), SnapshotError, 'the reported impossible budget is refused');
+
+  const restored = restoreTrainingSnapshot(parseTrainingSnapshot(saved));
+  const restoredSession = sessionOf(restored);
+  restoredSession.step(idleInput(), dt);
+  assert.equal(Math.round(restored.worker.vy), moves.upper.lift, 'the first clean launcher is unchanged');
+  assert.ok(restored.worker.y > 0, 'the defender leaves the ground');
+  assert.deepEqual(restored.p2.sequence, { total: 1, airborne: 1, handback: false });
+  restoredSession.dispose();
   session.dispose();
 });
 
