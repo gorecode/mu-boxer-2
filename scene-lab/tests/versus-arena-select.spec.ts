@@ -695,7 +695,7 @@ test('unified CPU view previews the arena before picks, keeps pointer choice dur
   expect(errors).toEqual([]);
 });
 
-test('layout matrix stacks portrait, places the list beside preview in landscape, and keeps actions reachable', async ({ page }, info) => {
+test('layout matrix stacks portrait, keeps both selector rows below the panels, and keeps actions reachable', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
   test.setTimeout(120_000);
   const sizes = [
@@ -710,6 +710,9 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
     await openHost(page, { catalog: 'two', locale: size.locale, viewport: size });
     await picksCpu(page);
     await expect.poll(() => page.locator('#arena-preview > img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('.versus-select-stage')).toBeVisible();
+    await expect(page.locator('.versus-select-dock')).toBeVisible();
+    await expect(page.locator('#versus-arena-section')).toBeVisible();
     await expectReachable(page, '#arena-preview', 0);
     await expectReachable(page, '#arena-option-fixture-yard');
     await expectReachable(page, '#arena-back');
@@ -725,6 +728,11 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
       };
       return {
         preview: rect('#arena-preview'),
+        p1: rect('.versus-select-portrait-p1'),
+        p2: rect('.versus-select-portrait-p2'),
+        stage: rect('.versus-select-stage'),
+        dock: rect('.versus-select-dock'),
+        arena: rect('#versus-arena-section'),
         choices: rect('#arena-choices'),
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
@@ -738,10 +746,21 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
     });
     expect(geometry.scrollWidth, `${size.width}x${size.height} no horizontal overflow`).toBeLessThanOrEqual(geometry.width);
     expect(geometry.scrollHeight, `${size.width}x${size.height} no vertical overflow`).toBeLessThanOrEqual(geometry.height);
-    if (size.width > size.height) {
-      expect(geometry.choices.left, `${size.width}x${size.height} list beside preview`).toBeGreaterThanOrEqual(geometry.preview.right - 1);
+    expect(geometry.dock.top, `${size.width}x${size.height} fighter row below the panels`).toBeGreaterThanOrEqual(geometry.stage.bottom - 1);
+    expect(geometry.arena.top, `${size.width}x${size.height} arena row below the panels`).toBeGreaterThanOrEqual(geometry.stage.bottom - 1);
+    if (size.width > size.height && size.height <= 520) {
+      // Short landscape keeps the two compact selector rows side by side.
+      expect(geometry.arena.left, `${size.width}x${size.height} arena row beside the fighter row`).toBeGreaterThanOrEqual(geometry.dock.right - 1);
     } else {
-      expect(geometry.choices.top, `${size.width}x${size.height} list below preview`).toBeGreaterThanOrEqual(geometry.preview.bottom - 1);
+      expect(geometry.arena.top, `${size.width}x${size.height} arena row below the fighter row`).toBeGreaterThanOrEqual(geometry.dock.bottom - 1);
+    }
+    expect(geometry.choices.top, `${size.width}x${size.height} arena choices below the preview`).toBeGreaterThanOrEqual(geometry.preview.bottom - 1);
+    if (size.height > size.width) {
+      expect(geometry.p1.top, `${size.width}x${size.height} paired portraits below the preview`).toBeGreaterThanOrEqual(geometry.preview.bottom - 1);
+      expect(geometry.p2.top, `${size.width}x${size.height} paired portraits aligned`).toBeCloseTo(geometry.p1.top, 0);
+    } else {
+      expect(geometry.p1.right, `${size.width}x${size.height} P1 panel frames the preview`).toBeLessThanOrEqual(geometry.preview.left + 1);
+      expect(geometry.p2.left, `${size.width}x${size.height} P2 panel frames the preview`).toBeGreaterThanOrEqual(geometry.preview.right - 1);
     }
     if (size.locale === 'en') {
       expect(geometry.title).toBe('CHOOSE ARENA');
@@ -750,13 +769,14 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
       expect(geometry.start).toBe('START FIGHT');
     } else {
       expect(geometry.title).toBe('ВЫБОР АРЕНЫ');
+      expect(geometry.option).toBe('Фикстурный двор');
       expect(geometry.back).toBe('Назад');
       expect(geometry.start).toBe('НАЧАТЬ БОЙ');
     }
   }
 });
 
-test('long arena lists scroll only inside the list; selection stays revealed and actions stay reachable', async ({ page }, info) => {
+test('long arena lists scroll only inside the row; selection stays revealed and actions stay reachable', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
   test.setTimeout(120_000);
   for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
@@ -765,19 +785,19 @@ test('long arena lists scroll only inside the list; selection stays revealed and
     await expect(page.locator('#arena-choices button')).toHaveCount(9);
     const before = await page.evaluate(() => {
       const list = document.querySelector('#arena-choices')!;
-      return { scrollTop: list.scrollTop, listScroll: list.scrollHeight, listClient: list.clientHeight };
+      return { scrollLeft: list.scrollLeft, listScroll: list.scrollWidth, listClient: list.clientWidth };
     });
-    expect(before.listScroll, `${size.width}x${size.height} list has its own scroll range`).toBeGreaterThan(before.listClient);
+    expect(before.listScroll, `${size.width}x${size.height} row has its own scroll range`).toBeGreaterThan(before.listClient);
     await expectReachable(page, '#arena-back');
     await expectReachable(page, '#arena-start');
 
-    // P1 keyboard wraps from the first entry to the final Random row; the list
-    // scrolls inside itself and the selected row is fully revealed and focused.
+    // P1 keyboard wraps from the first entry to the final Random row; the row
+    // scrolls inside itself and the selected thumbnail is fully revealed and focused.
     await page.keyboard.press('KeyA');
     await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '8');
     await expect(page.locator('#arena-option-random')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#arena-preview-name')).toHaveText('Случайная арена');
-    await expect.poll(() => page.locator('#arena-choices').evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => page.locator('#arena-choices').evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
     expect(await page.evaluate(() => (window as unknown as FixtureWindow).proofVersusSelect.randomCalls())).toBe(0);
     const randomRevealed = await page.locator('#arena-option-random').evaluate((element) => {
       const list = element.closest('#arena-choices')!;
@@ -786,7 +806,7 @@ test('long arena lists scroll only inside the list; selection stays revealed and
       const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
       return {
         focused: document.activeElement === element,
-        inside: rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+        inside: rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
         hit: !!hit && (hit === element || element.contains(hit)),
       };
     });
@@ -796,6 +816,12 @@ test('long arena lists scroll only inside the list; selection stays revealed and
     await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '7');
     await expect(page.locator('#arena-option-fixture-long-six')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#arena-preview-name')).toHaveText('Длинная арена шесть');
+    const longRevealed = await page.locator('#arena-option-fixture-long-six').evaluate((element) => {
+      const box = element.closest('#arena-choices')!.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      return rect.left >= box.left - 1 && rect.right <= box.right + 1;
+    });
+    expect(longRevealed, `${size.width}x${size.height} long selected arena revealed`).toBe(true);
     await expectReachable(page, '#arena-preview', 0);
     await expectReachable(page, '#arena-back');
     await expectReachable(page, '#arena-start');
@@ -818,8 +844,10 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(() => page.evaluate(() => {
     const preview = document.querySelector('#arena-preview')!.getBoundingClientRect();
+    const p1 = document.querySelector('.versus-select-portrait-p1')!.getBoundingClientRect();
+    const p2 = document.querySelector('.versus-select-portrait-p2')!.getBoundingClientRect();
     const choices = document.querySelector('#arena-choices')!.getBoundingClientRect();
-    return choices.left >= preview.right - 1;
+    return choices.top >= preview.bottom - 1 && p1.right <= preview.left + 1 && p2.left >= preview.right - 1;
   })).toBe(true);
   await expectReachable(page, '#arena-back');
   await expectReachable(page, '#arena-start');
