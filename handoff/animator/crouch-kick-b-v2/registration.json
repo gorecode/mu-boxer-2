@@ -1,0 +1,142 @@
+{
+  "arena": "shopfront",
+  "canvas": [
+    1600,
+    900
+  ],
+  "ground": 820,
+  "slowMultiplier": 4,
+  "approvedVersion": "animator-base-attacks-v2 / kick-b",
+  "sprites": {
+    "kick-b-lean": {
+      "anchor": [
+        560,
+        685
+      ],
+      "scale": 0.77,
+      "size": [
+        721,
+        724
+      ],
+      "visualAlphaBounds": [
+        26,
+        121,
+        715,
+        685
+      ],
+      "sha256": "bffa545e94ea159cd5404d7854c88c1329f3178aea7cb2dd6a73e6fc841c961a"
+    },
+    "kick-b-load": {
+      "anchor": [
+        399,
+        676
+      ],
+      "scale": 0.77,
+      "size": [
+        651,
+        724
+      ],
+      "visualAlphaBounds": [
+        6,
+        90,
+        635,
+        676
+      ],
+      "sha256": "89834e25b2cd177d17913dba3a8f1badff7ed052f2696ed89fff8bda7466c17b"
+    },
+    "kick-b-press": {
+      "anchor": [
+        894,
+        667
+      ],
+      "scale": 0.62,
+      "size": [
+        988,
+        724
+      ],
+      "visualAlphaBounds": [
+        79,
+        71,
+        952,
+        667
+      ],
+      "sha256": "10170d405fd73ca099f93116af3d19f03f304d4a4b897fe604d909ddc04779fe"
+    },
+    "kick-b-extend": {
+      "anchor": [
+        1030,
+        667
+      ],
+      "scale": 0.62,
+      "size": [
+        1184,
+        724
+      ],
+      "visualAlphaBounds": [
+        37,
+        70,
+        1099,
+        667
+      ],
+      "sha256": "e32b7b02367de88d76cb15d4b742b5a87af5debd472e9f13be99d22c5b967118"
+    }
+  },
+  "preview": {
+    "title": "\u041e\u0442\u043f\u043e\u0440 \u0411 \u00b7 \u0442\u043e\u043b\u0447\u043e\u043a \u0440\u0443\u043a\u0430\u043c\u0438",
+    "crop": [
+      600,
+      71,
+      1000,
+      779
+    ],
+    "hero": 4,
+    "frames": [
+      {
+        "pose": "idle-0",
+        "ms": 480,
+        "x": 1136
+      },
+      {
+        "pose": "kick-b-lean",
+        "ms": 120,
+        "x": 1246
+      },
+      {
+        "pose": "kick-b-load",
+        "ms": 120,
+        "x": 1248
+      },
+      {
+        "pose": "kick-b-press",
+        "ms": 100,
+        "x": 1310
+      },
+      {
+        "pose": "kick-b-extend",
+        "ms": 180,
+        "x": 1310
+      },
+      {
+        "pose": "kick-b-press",
+        "ms": 90,
+        "x": 1310
+      },
+      {
+        "pose": "kick-b-load",
+        "ms": 100,
+        "x": 1248
+      },
+      {
+        "pose": "kick-b-lean",
+        "ms": 130,
+        "x": 1246
+      },
+      {
+        "pose": "idle-1",
+        "ms": 460,
+        "x": 1136
+      }
+    ]
+  },
+  "existingCrouch": "https://github.com/gorecode/mu-boxer-2/blob/1800ec00e14931162d522e40727aedf7098ddf55/handoff/animator/feral-base-v1/frames/crouch.png"
+}
