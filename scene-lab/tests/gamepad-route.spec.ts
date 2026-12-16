@@ -11,7 +11,8 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, s
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await installPad(page);
-  await openGame(page);
+  // Only input, state attributes and transitions are asserted here; the CSS geometry is unchanged.
+  await openGame(page, { renderScale: 0.25 });
 
   await press(page, 0); // selects the controller; the press is consumed
   await expect(page.locator('#game-pad-status')).toContainText('XBOX');
@@ -50,6 +51,7 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, s
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-render-scale', '0.25');
 
   let damaged = false;
   for (let i = 0; i < 12 && !damaged; i++) {
