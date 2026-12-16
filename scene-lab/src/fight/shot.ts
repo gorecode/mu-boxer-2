@@ -47,6 +47,9 @@ const aimProfile = (kind: ShotKind): { ahead: number; height: number; drop: numb
 
 /** Remaining cartridges of a seat's shared magazine. */
 export const shotAmmo = (s: Fight, seat: Seat): number => s.shot.ammo[seatSlot[seat]];
+/** Whether one of this seat's released shots is still travelling: the readable story call defers to it (#825). */
+export const shotInFlight = (s: Fight, seat: Seat): boolean =>
+  s.shot.active.some(shot => shot.owner === seatSlot[seat]);
 /** Damage of a clean hit: an exact share of the defender's max health, identical everywhere and for both aims. */
 export const shotHitDamage = (victimMaxHp: number): number => victimMaxHp * combatData.shot.hitShare;
 

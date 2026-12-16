@@ -1,0 +1,49 @@
+{
+  "sha": "3423b7ad6329",
+  "viewport": "1366x768",
+  "locale": "ru",
+  "difficulty": "warmup",
+  "runs": {
+    "approach": {
+      "bite": {
+        "at": 1.7499999999999962,
+        "playerHp": 170
+      },
+      "leaveAt": 2.3749999999999942,
+      "aimAt": 2.966666666666659,
+      "aimKind": "shot",
+      "bulletAt": 3.408333333333324,
+      "bulletKind": "shot",
+      "gapLeaveToAim": 0.592,
+      "jab": {
+        "at": 3.7249999999999894,
+        "playerAction": "",
+        "workerHpBefore": 240,
+        "workerHpAfter": 231
+      },
+      "secondDogCallAt": 8.633333333333484,
+      "whistles": 0,
+      "playerHpEnd": 31,
+      "workerHpEnd": 231
+    },
+    "blockCounter": {
+      "snap": {
+        "at": 2.774999999999993,
+        "playerHp": 200
+      },
+      "leaveAt": 2.9333333333333256,
+      "walkedDuringTail": {
+        "from": 430,
+        "to": 604.5,
+        "dogStill": "leave@0.840:guard"
+      },
+      "aimAt": 3.5416666666666567,
+      "aimKind": "shot",
+      "gapLeaveToAim": 0.608,
+      "shotAt": 3.991666666666655,
+      "shotKind": "shot",
+      "whistles": 0,
+      "playerHpEnd": 200
+    }
+  }
+}

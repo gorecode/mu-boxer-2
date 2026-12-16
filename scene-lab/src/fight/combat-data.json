@@ -112,7 +112,8 @@
       },
       "shot": {
         "aimHold": 0.25,
-        "recover": 2.5
+        "recover": 2.5,
+        "afterDog": 0.6
       },
       "thrust": {
         "minGap": 320,
