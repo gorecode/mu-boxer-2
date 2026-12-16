@@ -4,7 +4,7 @@ import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS,
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
-import { SpriteManifestError, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import { animatorClipPoseLimit, animatorClipSets, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, SpriteManifestError, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number; visibleBounds?: number[] }[]>;
@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -27,8 +27,9 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   for (const kind of ATTACK_IDS) {
     const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
     const category = animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
-    const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer' : category;
-    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? spriteSets.animator.count - 1 : setPoseLimit(worker), kind);
+    const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer'
+      : animator ? animatorClipSets[kind as keyof typeof animatorClipSets] ?? 'animator' : category;
+    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
     assert.equal(poseLimit(kind), spriteSets[clipCategory].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
@@ -59,8 +60,9 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
   // The Animator WIP art: the five #830 base cels plus the seven approved
-  // upright-walk cels, each at its pinned handoff registration (#832), and the
-  // three #833 guard and crouched-hit cels after the walk cels.
+  // upright-walk cels, each at its pinned handoff registration (#832), the
+  // three #833 guard and crouched-hit cels after the walk cels and the four
+  // #842 crouching-kick cels after the defense cels.
   assert.deepEqual(manifest.animator, [
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1024, height: 1536, anchorX: 504.0, anchorY: 1516, scale: 0.414 },
@@ -81,6 +83,10 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 741, height: 701, anchorX: 390, anchorY: 701, scale: 0.87 },
     { width: 864, height: 887, anchorX: 480, anchorY: 877, scale: 0.689 },
     { width: 910, height: 887, anchorX: 466, anchorY: 876, scale: 0.689 },
+    { width: 721, height: 724, anchorX: 560, anchorY: 685, scale: 0.77 },
+    { width: 651, height: 724, anchorX: 399, anchorY: 676, scale: 0.77 },
+    { width: 988, height: 724, anchorX: 894, anchorY: 667, scale: 0.62 },
+    { width: 1184, height: 724, anchorX: 1030, anchorY: 667, scale: 0.62 },
   ]);
   assert.equal(combatData.geometry.officer.length, 3);
   assert.equal(combatData.geometry.animatorWalk.length, 7);
