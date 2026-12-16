@@ -314,7 +314,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * high kick, answers a crouching target with the approved crouch kick and
  * guards or backs off through the shared gate, so a moment recorded before the
  * change replays with another decision history and another contact result.
- * Version 77 releases the Animator into ordinary play (#858): the registered
+ * Version 77 is that bump for the Story dummy's dedicated fall and grounded
+ * cels (#860): the rule-bearing pose registration and reaction state map gain
+ * the two authored reaction poses while keeping the existing taking-hit
+ * envelope, so the descriptor digest changes while collision, health and
+ * outcomes stay unchanged.
+ * Version 78 releases the Animator into ordinary play (#858): the registered
  * identity swaps the stand-only `dummy` vitals slot for the catalog's combat
  * `worker` slot, so the same contacts take a real health pool to finish and
  * the walk speed reads from the opponent slot, while the roster and picker
@@ -326,7 +331,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 77;
+export const RULES_IDENTITY_VERSION = 78;
 
 export interface RulesIdentity { version: number; digest: string }
 

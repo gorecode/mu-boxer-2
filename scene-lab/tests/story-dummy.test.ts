@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
-import { idleFallbackPose, idleFallbackStatePose } from '../src/fight/boxer-animation.ts';
+import { idleFallbackDrawData, idleFallbackPose, idleFallbackStatePose } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import { FIGHTERS, fighterRoster, fighterVitals, hasNamedPolicy } from '../src/fight/fighters.ts';
 import { STORY_DUMMY_POSE_REGISTRATION, registeredPose } from '../src/fight/pose-registration.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
+import { apply, fighterSprites, spriteMatrix } from '../src/fight/sprite.ts';
+import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
 import { FightSession } from '../src/fight/session.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent, MatchConfig, PressButton } from '../src/fight/types.ts';
@@ -101,13 +106,174 @@ test('the story dummy registers as a strictly passive, picker-less identity', ()
   assert.deepEqual(fighterVitals('story-dummy'), { hp: 90, walkSpeed: 320 }, 'health lives in the normal catalog fighter data');
   assert.equal(d.art.spriteSet, 'storyDummy');
   assert.deepEqual(d.art.idle, { poses: [0], durationsMs: [1] });
-  assert.deepEqual(d.art.states, { hurt: 1 }, 'the dedicated taking-hit drawing is the declared reaction pose');
+  assert.deepEqual(d.art.states, { hurt: 1, falling: 2, down: 3 }, 'the hitting, falling and grounded drawings are the declared reaction poses');
   assert.equal(d.art.reactions, 'idle');
-  // The pose registration binds both approved drawings to their measured envelopes.
+  // The pose registration binds the rest and taking-hit drawings to their
+  // measured envelopes, and reuses the taking-hit envelope for the authored
+  // falling and grounded cels so downed collision data stays unchanged.
   const rest = registeredPose(STORY_DUMMY_POSE_REGISTRATION, 0);
   assert.deepEqual(rest.contact, { table: 'storyDummy' });
-  const hit = registeredPose(STORY_DUMMY_POSE_REGISTRATION, 1);
-  assert.deepEqual(hit.contact, { table: 'storyDummyStates', entry: 1 });
+  for (const [pose, frame] of [[1, 1], [2, 2], [3, 3]] as const) {
+    const binding = registeredPose(STORY_DUMMY_POSE_REGISTRATION, pose);
+    assert.equal(binding.set, 'storyDummy');
+    assert.equal(binding.frame, frame);
+    assert.deepEqual(binding.contact, { table: 'storyDummyStates', entry: 1 });
+  }
+});
+
+test('the dedicated fall and grounded cels certify the pinned handoff, checksums and lossless runtime ledger', () => {
+  type Handoff = { poses: Record<string, { size: number[]; bounds: number[]; anchor: number[]; scale: number }> };
+  type LedgerRecord = {
+    key: string; index: number; id: string; source: string; source_revision: string; source_sha256: string;
+    runtime: string; runtime_sha256: string;
+    registration: { width: number; height: number; anchorX: number; anchorY: number; scale: number };
+    rgba_matches_source: boolean; bbox: number[]; sole_above_anchor: number;
+  };
+  const handoff = JSON.parse(readFileSync(new URL('../../handoff/story-dummy/fall-v1/registration.json', import.meta.url), 'utf8')) as Handoff;
+  const sums = new Map(readFileSync(new URL('../../handoff/story-dummy/fall-v1/SHA256SUMS', import.meta.url), 'utf8')
+    .split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+      const [hash, path] = line.split(/\s+/);
+      return [path.replace(/^\.\//, ''), hash];
+    }));
+  const ledger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/story-dummy-fall-v1/runtime-assets.json', import.meta.url), 'utf8')) as LedgerRecord[];
+  const manifest = validateSpriteManifest(manifestJson);
+  assert.equal(manifest.storyDummy.length, 4);
+  assert.deepEqual(ledger.map(record => record.index), [2, 3]);
+  const expected = [
+    ['story-dummy-falling', 'falling.png', 2, 'falling'],
+    ['story-dummy-grounded', 'grounded.png', 3, 'grounded'],
+  ] as const;
+  for (const record of ledger) {
+    const [id, filename, index, poseName] = expected[record.index - 2]!;
+    const pose = handoff.poses[poseName]!;
+    const frame = manifest.storyDummy[index]!;
+    assert.equal(record.key, 'storyDummy');
+    assert.equal(record.id, id);
+    assert.equal(record.source_revision, '42fc2203fe50a5779253a532e13c0b3cf16f2f51');
+    assert.equal(record.source, `handoff/story-dummy/fall-v1/${filename}`);
+    assert.equal(record.runtime, `scene-lab/public/art/fight/story-dummy-${index}.webp`);
+    const source = readFileSync(new URL(`../../${record.source}`, import.meta.url));
+    assert.equal(createHash('sha256').update(source).digest('hex'), record.source_sha256, `${filename}: pinned source hash`);
+    assert.equal(record.source_sha256, sums.get(filename), `${filename}: pinned SHA256SUMS`);
+    const bytes = readFileSync(new URL(`../public/art/fight/story-dummy-${index}.webp`, import.meta.url));
+    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'RIFF', `story-dummy-${index}.webp is a WebP image`);
+    assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `story-dummy-${index}.webp is a WebP image`);
+    assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `story-dummy-${index}.webp stays lossless`);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), record.runtime_sha256, `story-dummy-${index}.webp hash`);
+    assert.equal(record.rgba_matches_source, true, `${id}: decoded runtime pixels match the approved source`);
+    assert.deepEqual(record.bbox, pose.bounds, `${id}: silhouette bounds match the handoff`);
+    assert.equal(record.sole_above_anchor, 0, `${id}: floor anchor rests on the ground line`);
+    assert.deepEqual(
+      { width: frame.width, height: frame.height, anchorX: frame.anchorX, anchorY: frame.anchorY, scale: frame.scale },
+      { width: pose.size[0], height: pose.size[1], anchorX: pose.anchor[0], anchorY: pose.anchor[1], scale: pose.scale },
+      `${id}: manifest registration matches the handoff`,
+    );
+    assert.deepEqual(frame.visibleBounds, pose.bounds, `${id}: manifest visible bounds match the handoff`);
+    assert.deepEqual(record.registration, {
+      width: frame.width, height: frame.height, anchorX: frame.anchorX, anchorY: frame.anchorY, scale: frame.scale,
+    });
+  }
+  // The existing rest and taking-hit registrations stay at their original scale and anchors.
+  assert.deepEqual(manifest.storyDummy[0], {
+    width: 1024, height: 1536, anchorX: 473, anchorY: 1490, scale: 0.4024556616643929,
+  });
+  assert.deepEqual(manifest.storyDummy[1], {
+    width: 1024, height: 1536, anchorX: 473.5, anchorY: 1490, scale: 0.4024556616643929,
+  });
+});
+
+test('the dedicated fall and grounded poses keep the existing taking-hit collision envelope', () => {
+  const s = createFightState('street', false, { p1: 'boxer', p2: 'story-dummy', controllers: { p1: 'human', p2: 'ai' } });
+  const dummy = s.worker;
+  dummy.x = 800; dummy.facing = -1; dummy.y = 0; dummy.hurt = 0.2; dummy.reaction = 'light';
+  const hit = fighterGeometry(dummy, true, undefined, 'story-dummy');
+  dummy.reaction = 'down'; dummy.hurt = 0.2;
+  const falling = fighterGeometry(dummy, true, undefined, 'story-dummy');
+  dummy.hurt = 0;
+  const grounded = fighterGeometry(dummy, true, undefined, 'story-dummy');
+  assert.deepEqual(falling, hit, 'the falling cel keeps the prior downed collision envelope');
+  assert.deepEqual(grounded, hit, 'the grounded cel keeps the prior downed collision envelope');
+  assert.deepEqual(grounded.hit, [], 'the passive dummy owns no strike art in the downed state');
+  assert.deepEqual(grounded.hurt, combatData.geometry.storyDummyStates[1]!.map(box => ({
+    left: 800 + (dummy.facing === 1 ? box.left : -box.right),
+    right: 800 + (dummy.facing === 1 ? box.right : -box.left),
+    bottom: box.bottom,
+    top: box.top,
+  })));
+});
+
+test('the authored fall and grounded cels mirror through the real transform and stay inside both arena walls', () => {
+  const manifest = validateSpriteManifest(manifestJson);
+  const width = combatData.arena.width, ground = combatData.arena.ground;
+  const state = createFightState('street', false, { p1: 'boxer', p2: 'story-dummy', controllers: { p1: 'human', p2: 'ai' } });
+  const dummy = state.worker;
+  const ending = { result: 'win', reason: 'ko', stage: 'fall', elapsed: 0 } as const;
+  const drawAt = (x: number, facing: 1 | -1, mode: 'airborne' | 'tipping' | 'grounded') => {
+    dummy.x = x; dummy.facing = facing; dummy.hp = 0; dummy.reaction = 'down';
+    dummy.y = mode === 'airborne' ? 180 : 0;
+    dummy.hurt = mode === 'tipping' ? 0.2 : 0;
+    dummy.vy = 0;
+    const sprites = fighterSprites(dummy, true, manifest, state.time, ending, false, false, undefined, undefined, undefined, 'story-dummy', FIGHTERS);
+    assert.equal(sprites.length, 1, 'one authored cel draws, never a blend or old fallback pair');
+    assert.equal(dummy.x, x, 'the simulation position is untouched by sprite placement');
+    const draw = sprites[0]!;
+    assert.equal(draw.category, 'storyDummy');
+    assert.equal(draw.index, mode === 'grounded' ? 3 : 2, `${mode}: the authored cel is selected`);
+    assert.equal(draw.pose, 0);
+    assert.equal(draw.squash, 1, 'no old fallback squash is applied to the dedicated cel');
+    assert.equal(draw.rotation, 0, 'no old fallback rotation is applied to the dedicated cel');
+    assert.equal(draw.offsetX, 0, 'no extra render-only offset is added');
+    assert.equal(draw.alpha, 1);
+    assert.equal(draw.facing, -facing, 'the worker control family mirrors the seat facing');
+    assert.equal(draw.frame, manifest.storyDummy[draw.index], 'the registered frame drives the transform');
+    return draw;
+  };
+  const project = (draw: ReturnType<typeof drawAt>) => {
+    const bounds = draw.frame.visibleBounds!;
+    const matrix = spriteMatrix(draw);
+    const points = [[bounds[0], bounds[1]], [bounds[2], bounds[1]], [bounds[2], bounds[3]], [bounds[0], bounds[3]]] as const;
+    const world = points.map(([x, y]) => apply(matrix, x, y));
+    return {
+      left: Math.min(...world.map(([x]) => x)), right: Math.max(...world.map(([x]) => x)),
+      top: Math.min(...world.map(([, y]) => y)), bottom: Math.max(...world.map(([, y]) => y)),
+    };
+  };
+  for (const frame of manifest.storyDummy) {
+    assert.equal(frame.scale, 0.4024556616643929, 'both dedicated cels keep the approved mannequin scale');
+  }
+  // Center: the model x stays exact and the authored drawings keep their floor registration.
+  const centerFall = drawAt(800, -1, 'airborne');
+  assert.equal(centerFall.x, 800, 'center fall keeps the model x');
+  const fallBounds = project(centerFall);
+  assert.ok(Math.abs(fallBounds.bottom - (ground - 180)) < 1e-9, 'the airborne fall rides the model elevation with no floor hover');
+  assert.equal(centerFall.y, ground - 180);
+  const centerTip = drawAt(800, -1, 'tipping');
+  assert.equal(centerTip.index, 2, 'a grounded knocked body shows the tipping fall cel through the hurt window');
+  assert.ok(Math.abs(project(centerTip).bottom - ground) < 1e-9, 'the tipping cel rests on the floor line');
+  const centerGrounded = drawAt(800, -1, 'grounded');
+  assert.equal(centerGrounded.x, 800, 'center grounded keeps the model x');
+  assert.ok(Math.abs(project(centerGrounded).bottom - ground) < 1e-9, 'the grounded visible bottom rests on the floor line');
+  // Both model facings mirror the drawings around the same anchor.
+  for (const mode of ['airborne', 'grounded'] as const) {
+    const first = project(drawAt(800, 1, mode)), second = project(drawAt(800, -1, mode));
+    assert.ok(Math.abs(first.left + second.right - 2 * 800) < 1e-9, `${mode}: mirrored left edge`);
+    assert.ok(Math.abs(first.right + second.left - 2 * 800) < 1e-9, `${mode}: mirrored right edge`);
+    assert.ok(Math.abs((first.right - first.left) - (second.right - second.left)) < 1e-9, `${mode}: same size in both facings`);
+  }
+  // Every facing/wall pair keeps the full visible silhouette inside the arena with the shake margin.
+  for (const facing of [1, -1] as const) {
+    for (const x of [combatData.arena.minX, combatData.arena.maxX] as const) {
+      for (const mode of ['airborne', 'tipping', 'grounded'] as const) {
+        const draw = drawAt(x, facing, mode);
+        const world = project(draw);
+        assert.ok(world.left >= 10 - 1e-9 && world.right <= width - 10 + 1e-9,
+          `${mode} facing ${facing} at x=${x}: ${world.left}..${world.right}`);
+        const expectedBottom = mode === 'airborne' ? ground - 180 : ground;
+        assert.ok(Math.abs(world.bottom - expectedBottom) < 1e-9,
+          `${mode}: visible bottom ${world.bottom} stays anchored to ${expectedBottom}`);
+      }
+    }
+  }
 });
 
 test('the dummy keeps the real measured body and leg zones of its approved scale in both facings', () => {
@@ -171,6 +337,7 @@ test('a legal hit spends health on the dedicated hurt drawing and the forced pus
   assert.equal(f.dummy.hp, before.hp - 9, 'the ordinary jab damage applies');
   assert.equal(idleFallbackStatePose('story-dummy', f.dummy, FIGHTERS), 1, 'the taking-hit drawing is the live reaction pose');
   assert.equal(idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS), 1);
+  assert.equal(idleFallbackDrawData('story-dummy', f.dummy, f.s.time, FIGHTERS)?.stateCel, 1, 'the diagnostic names the taking-hit cel');
   // Forced movement is physics, not an authored command: the body moves with no
   // walk cycle, action, guard or crouch of its own.
   assert.ok(Math.abs(f.dummy.x - before.x) > 2, 'the contact pushes the dummy back');
@@ -194,19 +361,139 @@ test('a whiff out of reach leaves the dummy idle', () => {
   f.session.dispose();
 });
 
-test('a knockdown uses the shared down state and the natural rise back to idle', () => {
+test('a nonlethal knockdown draws the authored fall, holds the grounded cel, then recovers to idle', () => {
   const f = fixture('street', 240);
   approach(f);
   // ↓ + back + the front-kick button: the approved grounded sweep knocks down.
-  const { events } = strike(f, 'leadKick', { down: true, left: true });
-  assert.ok(events.some(event => event.type === 'hit' && event.target === 'worker'), 'the sweep lands');
-  assert.equal(f.dummy.reaction, 'down', 'the shared knockdown reaction applies');
-  assert.equal(f.dummy.y, 0, 'the sweep keeps the body grounded');
-  settle(f);
+  step(f, frame({ down: true, left: true }, [press('leadKick')]));
+  let sawFalling = false, sawGrounded = false, sawDown = false;
+  for (let i = 0; i < 300 && f.s.phase === 'fighting'; i++) {
+    const pose = idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS);
+    if (f.dummy.reaction === 'down') {
+      sawDown = true;
+      assert.equal(f.dummy.y, 0, 'the sweep keeps the body grounded');
+      assert.equal(f.dummy.hp > 0, true, 'the sweep stays nonlethal');
+      if (f.dummy.hurt > 0) {
+        sawFalling = true;
+        assert.equal(pose, 2, 'the tipping window draws the authored falling cel');
+        assert.equal(idleFallbackDrawData('story-dummy', f.dummy, f.s.time, FIGHTERS)?.stateCel, 2);
+      } else {
+        sawGrounded = true;
+        assert.equal(pose, 3, 'the landed knockdown draws the grounded cel');
+        assert.equal(idleFallbackDrawData('story-dummy', f.dummy, f.s.time, FIGHTERS)?.stateCel, 3);
+      }
+      assert.equal(voluntary(f), false, 'the knocked-down dummy issues no voluntary command');
+    }
+    step(f);
+    if (sawDown && f.dummy.reaction === null && f.dummy.stun <= 0) break;
+  }
+  assert.equal(sawDown, true, 'the shared knockdown reaction applies');
+  assert.equal(sawFalling, true, 'the knockdown opens on the authored falling cel');
+  assert.equal(sawGrounded, true, 'the grounded cel holds before the natural rise');
   assert.equal(f.dummy.reaction, null, 'the natural rise ends the knockdown');
-  assert.equal(idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS), 0, 'the dummy stands back in its rest pose');
-  assert.ok(f.dummy.hp < 90, 'the knockdown carried its ordinary damage');
+  assert.equal(idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS), 0, 'the dummy recovers to its rest pose');
+  assert.equal(voluntary(f), false, 'the recovered dummy stays passive');
+  assert.ok(f.dummy.hp < 90 && f.dummy.hp > 0, 'the knockdown carried its ordinary damage');
   f.session.dispose();
+});
+
+interface KoTrace { sequence: number[]; hitstopPose: number | null; airborne: boolean; grounded: boolean; time: number; hp: number }
+
+/** Weakens the dummy with real Heavies to one more lethal Heavy, then traces the answered reaction cels. */
+function finishWithLethalHeavy(f: Fixture, onFrame?: (f: Fixture, pose: number) => void): KoTrace {
+  for (let round = 0; round < 8 && f.dummy.hp > 20; round++) {
+    approach(f);
+    const hp = f.dummy.hp;
+    strike(f, 'heavy');
+    assert.ok(f.dummy.hp < hp, 'the weakening Heavy lands');
+    settle(f);
+  }
+  assert.ok(f.dummy.hp > 0 && f.dummy.hp <= 20, 'one heavy remains to deliver the lethal contact');
+  approach(f);
+  step(f, frame({}, [press('heavy')]));
+  const trace: KoTrace = { sequence: [], hitstopPose: null, airborne: false, grounded: false, time: 0, hp: 0 };
+  for (let i = 0; i < 500 && f.s.phase !== 'win'; i++) {
+    const pose = idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS);
+    onFrame?.(f, pose);
+    if (f.dummy.hp === 0) {
+      assert.equal(f.dummy.reaction, 'down', 'the lethal contact keeps the knockdown reaction');
+      assert.equal(f.dummy.action, null, 'no voluntary action');
+      assert.equal(f.dummy.walk, null, 'no voluntary walk');
+      assert.equal(voluntary(f), false, 'the defeated dummy issues no voluntary command');
+      if (trace.sequence.at(-1) !== pose) trace.sequence.push(pose);
+      if (f.dummy.stop > 0) {
+        assert.equal(pose, 2, 'the authored falling cel stays readable through hitstop');
+        trace.hitstopPose = pose;
+      }
+      if (f.dummy.y > 0) {
+        assert.equal(pose, 2, 'the airborne fall draws the authored falling cel');
+        trace.airborne = true;
+      }
+      if (f.dummy.y === 0 && f.dummy.hurt <= 0) {
+        assert.equal(pose, 3, 'the landing draws the grounded cel');
+        trace.grounded = true;
+      }
+      if (f.s.ending?.stage === 'fade') assert.equal(pose, 3, 'the grounded cel holds through the fade');
+    }
+    step(f);
+  }
+  assert.equal(f.s.phase, 'win', 'the usual result follows fall → ko → fade');
+  assert.equal(f.s.ending?.reason, 'ko');
+  assert.equal(f.dummy.hp, 0);
+  assert.equal(f.boxer.hp, 200, 'the passive dummy never scored back');
+  assert.equal(trace.hitstopPose, 2, 'the lethal contact showed the authored fall cel through hitstop');
+  assert.equal(trace.airborne, true, 'the lethal hit went through the airborne state');
+  assert.equal(trace.grounded, true, 'the grounded finish settled on the floor');
+  assert.deepEqual(trace.sequence, [2, 3], 'only the authored fall and grounded cels answer the KO');
+  trace.time = f.s.time;
+  trace.hp = f.dummy.hp;
+  return trace;
+}
+
+test('a lethal KO drives hitstop, the airborne fall, the grounded finish and the usual result', () => {
+  const f = fixture('street', 620);
+  finishWithLethalHeavy(f);
+  f.session.dispose();
+});
+
+test('pause freezes the authored fall and grounded cels and a retry replays the same selection', () => {
+  const paused = fixture('street', 620);
+  let pausedFall = false, pausedGrounded = false;
+  const trace = finishWithLethalHeavy(paused, (f, pose) => {
+    if (pose === 2 && !pausedFall) {
+      pausedFall = true;
+      f.session.pause();
+      assert.equal(f.s.phase, 'paused');
+      const time = f.s.time;
+      for (let i = 0; i < 30; i++) step(f);
+      assert.equal(f.s.time, time, 'the fight clock stays frozen during the fall pause');
+      assert.equal(idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS), 2, 'the paused airborne cel stays selected');
+      f.session.resume();
+    } else if (pose === 3 && !pausedGrounded) {
+      pausedGrounded = true;
+      f.session.pause();
+      assert.equal(f.s.phase, 'paused');
+      const time = f.s.time;
+      for (let i = 0; i < 30; i++) step(f);
+      assert.equal(f.s.time, time, 'the fight clock stays frozen during the grounded pause');
+      assert.equal(idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS), 3, 'the paused grounded cel stays selected');
+      f.session.resume();
+    }
+  });
+  assert.equal(pausedFall && pausedGrounded, true, 'both authored reaction stages were paused');
+  paused.session.dispose();
+  const retry = fixture('street', 620);
+  let retryTrace!: KoTrace;
+  try {
+    retryTrace = finishWithLethalHeavy(retry);
+    assert.deepEqual(
+      { sequence: retryTrace.sequence, hitstopPose: retryTrace.hitstopPose, airborne: retryTrace.airborne, grounded: retryTrace.grounded },
+      { sequence: trace.sequence, hitstopPose: trace.hitstopPose, airborne: trace.airborne, grounded: trace.grounded },
+      'a retry reproduces the same authored cel selection',
+    );
+  } finally {
+    retry.session.dispose();
+  }
 });
 
 test('a few ordinary Boxer hits take the dummy through the usual KO to the result', () => {
@@ -240,11 +527,20 @@ test('a finishing launch still reaches the same KO through the shared fall', () 
     settle(f);
   }
   // ↑ + light: the standing uppercut launches; the dummy dies from the launch hit.
-  strike(f, 'light', { up: true });
-  settle(f);
+  step(f, frame({ up: true }, [press('light')]));
+  let sawFalling = false, sawGrounded = false;
+  for (let i = 0; i < 500 && f.s.phase !== 'win'; i++) {
+    const pose = idleFallbackPose('story-dummy', f.dummy, f.s.time, FIGHTERS);
+    if (f.dummy.hp === 0) {
+      if (f.dummy.y > 0) { sawFalling = true; assert.equal(pose, 2, 'the launched KO draws the falling cel'); }
+      if (f.dummy.y === 0 && f.dummy.hurt <= 0) { sawGrounded = true; assert.equal(pose, 3, 'the launched KO settles on the grounded cel'); }
+      assert.equal(voluntary(f), false);
+    }
+    step(f);
+  }
   assert.equal(f.dummy.hp, 0, 'the launch finished the dummy');
   assert.equal(f.s.ending?.reason, 'ko');
-  for (let i = 0; i < 400 && f.s.phase !== 'win'; i++) step(f);
+  assert.equal(sawFalling && sawGrounded, true, 'the launch KO uses the authored fall and grounded cels');
   assert.equal(f.s.phase, 'win');
   f.session.dispose();
 });

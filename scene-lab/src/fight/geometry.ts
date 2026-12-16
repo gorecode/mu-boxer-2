@@ -57,8 +57,10 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // sets. All use the registered anchor, scale and facing, and the same passive
   // reactions and ending keep the idle envelope. The baton is his only melee
   // strike; the shots carry no strike art, so their hit side stays empty. The
-  // story dummy (#791) rides the same registered path with its own two measured
-  // envelopes: the rest pose and the dedicated taking-hit pose. The Animator
+  // story dummy (#791, #860) rides the same registered path with its own two
+  // measured envelopes: the rest pose and the dedicated taking-hit pose; the
+  // dedicated fall and grounded drawings explicitly reuse the taking-hit
+  // envelope so collision stays unchanged. The Animator
   // (#830, #832) rides it with its shared idle envelope, measured crouch, fall
   // and grounded state envelopes, and a per-cel upright-walk envelope.
   // The family — declared in the descriptor registry — selects this resolver.
