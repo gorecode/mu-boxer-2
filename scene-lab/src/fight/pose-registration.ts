@@ -209,17 +209,21 @@ export const OFFICER_POSE_REGISTRATION: PoseRegistration = {
 };
 
 /**
- * The approved passive story dummy (#791): the resting pose and the dedicated
- * taking-hit pose, each bound to its own measured body-and-legs envelope at the
- * handoff's approved scale and ground anchors. The dummy grants no action, so
- * the registration carries no clip; the fall, ground and ending drawings keep
- * the rest envelope like the Officer's reactions do.
+ * The approved passive story dummy (#791, #860): the resting pose and the
+ * dedicated taking-hit pose, each bound to its own measured body-and-legs
+ * envelope at the handoff's approved scale and ground anchors, plus the
+ * dedicated falling and grounded cels from handoff/story-dummy/fall-v1. The
+ * dummy grants no action, so the registration carries no clip; both reaction
+ * cels keep the taking-hit envelope explicitly so the downed and ending
+ * collision data stays unchanged.
  */
 export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'storyDummy',
   base: [
     { pose: 0, set: 'storyDummy', frame: 0, contact: { table: 'storyDummy' } },
     { pose: 1, set: 'storyDummy', frame: 1, contact: { table: 'storyDummyStates', entry: 1 } },
+    { pose: 2, set: 'storyDummy', frame: 2, contact: { table: 'storyDummyStates', entry: 1 } },
+    { pose: 3, set: 'storyDummy', frame: 3, contact: { table: 'storyDummyStates', entry: 1 } },
   ],
   clips: {},
 };

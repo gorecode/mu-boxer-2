@@ -1,0 +1,126 @@
+{
+  "sourceFacing": "left",
+  "coordinateConvention": "Top-left source pixels, excluding pixels with alpha below 128 for visible bounds. Mirror around each registered anchor.",
+  "poses": {
+    "idle": {
+      "size": [
+        1024,
+        1536
+      ],
+      "bounds": [
+        263,
+        25,
+        718,
+        1490
+      ],
+      "clear": 1138229,
+      "anchor": [
+        473,
+        1490
+      ],
+      "scale": 0.4024556616643929
+    },
+    "hurt": {
+      "size": [
+        1024,
+        1536
+      ],
+      "bounds": [
+        249,
+        68,
+        880,
+        1490
+      ],
+      "clear": 1137578,
+      "anchor": [
+        474,
+        1490
+      ],
+      "scale": 0.4024556616643929
+    },
+    "falling": {
+      "size": [
+        1536,
+        696
+      ],
+      "bounds": [
+        195,
+        44,
+        1352,
+        640
+      ],
+      "clear": 787003,
+      "anchor": [
+        746,
+        640
+      ],
+      "scale": 0.4024556616643929
+    },
+    "grounded": {
+      "size": [
+        1536,
+        328
+      ],
+      "bounds": [
+        140,
+        58,
+        1386,
+        304
+      ],
+      "clear": 277724,
+      "anchor": [
+        768,
+        304
+      ],
+      "scale": 0.4024556616643929
+    }
+  },
+  "preview": {
+    "logicalGroundY": 820,
+    "dummyX": 1054,
+    "schedule": [
+      {
+        "pose": 0,
+        "attack": false,
+        "offset": 0,
+        "elevation": 0,
+        "holdMs": 510
+      },
+      {
+        "pose": 1,
+        "attack": true,
+        "offset": 0,
+        "elevation": 0,
+        "holdMs": 100
+      },
+      {
+        "pose": 1,
+        "attack": false,
+        "offset": 14,
+        "elevation": 0,
+        "holdMs": 110
+      },
+      {
+        "pose": 2,
+        "attack": false,
+        "offset": 32,
+        "elevation": 31,
+        "holdMs": 80
+      },
+      {
+        "pose": 2,
+        "attack": false,
+        "offset": 46,
+        "elevation": 9,
+        "holdMs": 90
+      },
+      {
+        "pose": 3,
+        "attack": false,
+        "offset": 54,
+        "elevation": 0,
+        "holdMs": 780
+      }
+    ]
+  }
+}

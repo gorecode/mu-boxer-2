@@ -125,8 +125,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const downed = f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup';
     const states = descriptor.art.states;
     // A fighter without declared fall and ground cels keeps the shared
-    // fall/ground rendering with its own art as the source (#791): the resolved
-    // hit drawing tips over around its boot line on the same fall clock, anchor
+    // fall/ground rendering with its own art as the source: the resolved hit
+    // drawing tips over around its boot line on the same fall clock, anchor
     // slide and reduced-motion fallbacks every fighter uses, foreshortening as
     // it lies down so the fallen body stays composed on the stage.
     if (downed && !summon && states?.falling === undefined && states?.down === undefined) {

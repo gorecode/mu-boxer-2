@@ -1,0 +1,52 @@
+[
+  {
+    "key": "storyDummy",
+    "index": 2,
+    "id": "story-dummy-falling",
+    "source": "handoff/story-dummy/fall-v1/falling.png",
+    "source_revision": "42fc2203fe50a5779253a532e13c0b3cf16f2f51",
+    "source_sha256": "9342e400fd4c63891c9b4d521b4a2e368ad184f456c10a1c6fd2d47f69255490",
+    "runtime": "scene-lab/public/art/fight/story-dummy-2.webp",
+    "runtime_sha256": "0252f234605c2ad137fa218dd8199a21cb7f9601e3e67c8e3ed66df2ba611e4c",
+    "registration": {
+      "width": 1536,
+      "height": 696,
+      "anchorX": 746,
+      "anchorY": 640,
+      "scale": 0.4024556616643929
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      195,
+      44,
+      1352,
+      640
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "storyDummy",
+    "index": 3,
+    "id": "story-dummy-grounded",
+    "source": "handoff/story-dummy/fall-v1/grounded.png",
+    "source_revision": "42fc2203fe50a5779253a532e13c0b3cf16f2f51",
+    "source_sha256": "423988e82d483ac3ed93722acaf6baa00c58ccc3fa36f3ffeba0e70b0a863265",
+    "runtime": "scene-lab/public/art/fight/story-dummy-3.webp",
+    "runtime_sha256": "1b27f6948109ff836a482ededf8a020a1876a86d55ce7d50e37a45a75ba315c3",
+    "registration": {
+      "width": 1536,
+      "height": 328,
+      "anchorX": 768,
+      "anchorY": 304,
+      "scale": 0.4024556616643929
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      140,
+      58,
+      1386,
+      304
+    ],
+    "sole_above_anchor": 0.0
+  }
+]

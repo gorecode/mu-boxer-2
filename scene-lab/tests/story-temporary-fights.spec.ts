@@ -186,6 +186,7 @@ test('the temporary opponent label stays readable and clear, pause works, and an
   await expect(page.locator('#timer')).toHaveText('90');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
   expect(errors).toEqual([]);
 });
 

@@ -50,8 +50,8 @@ export const officerLeadKickCount = 2;
 export const officerRearKickCount = 2;
 /** The approved Officer crouch punch (#677): the crouched prepare and its contact, one clip set of two cels. */
 export const officerCrouchPunchCount = 2;
-/** The approved passive story dummy (#791): the resting pose and the dedicated taking-hit pose. */
-export const storyDummyCount = 2;
+/** The approved passive story dummy (#791, #860): the resting and taking-hit poses plus the dedicated falling and grounded cels. */
+export const storyDummyCount = 4;
 /** The approved Animator base milestone (#830): two idle cels, the four-point crouch, the airborne fall and the grounded pose. */
 export const animatorBaseCount = 5;
 /** The approved upright strut (#832), including the final weight-transfer in-between, occupies the walk cels after the base cels. */
@@ -89,7 +89,8 @@ export const dogTugCount = 5;
  * `officerLeadKick` set the two approved standing front-kick cels (#678) and
  * the `officerRearKick` set the two approved standing rear-kick cels (#679), the
  * `officerCrouchPunch` set the two approved crouching-punch cels (#677), the
- * `storyDummy` set the two approved passive story-dummy cels (#791), the
+ * `storyDummy` set the rest, taking-hit, falling and grounded passive
+ * story-dummy cels (#791, #860), the
  * `animator` set the five approved Animator base cels (#830), the seven
  * upright-walk cels (#832), the three approved guard and crouched-hit cels
  * (#833), the four standing claw-swipe cels (#843), the four approved
@@ -121,7 +122,7 @@ export const spriteSets = {
   officerRearKick: { count: officerRearKickCount },
   /** The approved Officer crouch punch (#677): the crouched prepare and its contact on the shared origin. */
   officerCrouchPunch: { count: officerCrouchPunchCount },
-  /** The approved passive story dummy (#791): the rest pose and the body-hit reaction on the shared ground line. */
+  /** The approved passive story dummy (#791, #860): the rest and body-hit poses plus the dedicated fall and grounded cels on the shared ground line. */
   storyDummy: { count: storyDummyCount },
   /** The approved Animator WIP art: the #830 base states, the seven-cel upright strut (#832), the #833 guards and crouched hit, the #843 claw swipes and the #842 crouching kick. */
   animator: { count: animatorCount },

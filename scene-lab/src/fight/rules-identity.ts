@@ -314,6 +314,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * high kick, answers a crouching target with the approved crouch kick and
  * guards or backs off through the shared gate, so a moment recorded before the
  * change replays with another decision history and another contact result.
+ * Version 77 is that bump for the Story dummy's dedicated fall and grounded
+ * cels (#860): the rule-bearing pose registration and reaction state map gain
+ * the two authored reaction poses while keeping the existing taking-hit
+ * envelope, so the descriptor digest changes while collision, health and
+ * outcomes stay unchanged.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -321,7 +326,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 76;
+export const RULES_IDENTITY_VERSION = 77;
 
 export interface RulesIdentity { version: number; digest: string }
 

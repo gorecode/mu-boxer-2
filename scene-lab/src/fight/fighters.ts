@@ -411,11 +411,12 @@ const OFFICER: FighterDescriptor = {
  * set keeps every request safely idle — and names no policy, so a CPU seat runs
  * the generic neutral default that starts nothing: it waits with its arms
  * lowered and answers only ordinary contact through the shared reaction,
- * knockback, knockdown and grounded-KO paths. The two approved drawings are the
- * whole art: the rest pose draws while it waits, the dedicated hurt drawing
- * plays while a contact reaction is live and stays the source of the fall,
- * ground and ending drawings, tipped over by the shared fall transforms for a
- * readable knockdown and KO. The `worker` control family mirrors the seat's
+ * knockback, knockdown and grounded-KO paths. The rest pose draws while it
+ * waits and the dedicated hurt drawing answers ordinary hits; the authored
+ * falling cel rides the airborne or tipping knockdown window and the grounded
+ * cel holds from landing through the KO and the round ending (#860), all
+ * through the shared reaction state resolver and visible-bounds placement. The
+ * `worker` control family mirrors the seat's
  * facing so the drawn reaction bends away from the attacker in both seats. Its
  * vitals live in the catalog's `dummy` slot: a short path to KO under a few
  * ordinary Boxer hits. The identity stays opt-in for campaign: the public
@@ -432,7 +433,7 @@ const STORY_DUMMY: FighterDescriptor = {
     idle: { poses: [0], durationsMs: [1] },
     walk: null,
     reactions: 'idle',
-    states: { hurt: 1 },
+    states: { hurt: 1, falling: 2, down: 3 },
     poses: STORY_DUMMY_POSE_REGISTRATION,
   },
   commands: [],

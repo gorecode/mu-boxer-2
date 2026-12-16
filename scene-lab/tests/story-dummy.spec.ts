@@ -12,7 +12,7 @@ import { harness } from '../browser-harness.ts';
  * is the real Canvas, reviewed by eye from the saved shots.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-791');
+const shots = path.resolve(process.cwd(), '../docs/design/issue-860');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -131,17 +131,20 @@ test('the dash crossing flips the drawn facing and the KO reaches the shared gro
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-hurt-mirrored-1366x768-ru.png') });
   expect(await poseBecomes(page, '0'), 'the mirrored reaction clears').toBe(true);
 
-  // A few ordinary heavies take the dummy through the shared ending; the fall
-  // tips the dummy over and the grounded KO holds before the fade. The chase
-  // key follows the sides the crossing produced.
+  // A few ordinary heavies take the dummy through the shared ending; the
+  // authored falling cel answers the KO launch and the grounded cel holds
+  // before the fade. The chase key follows the sides the crossing produced.
   for (let round = 0; round < 14 && await attr(page, 'phase') === 'fighting'; round++) {
     await walkTo(page, 205, await approachKey(page));
     await page.keyboard.press('KeyK');
-    await page.clock.runFor(900);
+    for (let step = 0; step < 30 && await attr(page, 'phase') === 'fighting'; step++) await page.clock.runFor(30);
   }
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
-  expect(await poseBecomes(page, '1'), 'the fall keeps the declared hit drawing as its source').toBe(true);
-  await page.clock.runFor(500);
+  expect(await poseBecomes(page, '2'), 'the lethal hit opens on the authored falling cel').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-fall-mirrored-stand-1366x768-ru.png') });
+  expect(await poseBecomes(page, '3'), 'the landing settles on the authored grounded cel').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-grounded-ko-mirrored-1366x768-ru.png') });
   for (let i = 0; i < 60 && await attr(page, 'phase') !== 'win'; i++) await page.clock.runFor(120);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
@@ -187,15 +190,13 @@ test('the public practice picker keeps its existing choices and offers no dummy'
   expect(players, 'the free-practice picker keeps its existing fighter choices').toEqual(['boxer', 'worker', 'officer']);
 });
 
-test('a refused dummy drawing keeps the named load failure and its retry route', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
-  test.setTimeout(60_000);
+async function expectRefusedDrawing(page: Page, refused: string): Promise<void> {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: false },
   })));
-  await page.route('**/art/fight/story-dummy-0.webp', route => route.abort());
+  await page.route(`**/art/fight/${refused}`, route => route.abort());
   await page.clock.install({ time: new Date('2026-12-10T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
   // The loader refuses the batch: the note names the failure and the start
@@ -203,9 +204,27 @@ test('a refused dummy drawing keeps the named load failure and its retry route',
   await expect(page.locator('#load-status')).toBeVisible();
   await expect(page.locator('#load-status')).not.toHaveText('');
   await expect(page.locator('#start')).toBeEnabled();
-  expect(errors, 'the load failure never becomes a page error').toEqual([]);
+  expect(errors, `${refused}: the load failure never becomes a page error`).toEqual([]);
   // The retry without the refusal loads the fight.
-  await page.unroute('**/art/fight/story-dummy-0.webp');
+  await page.unroute(`**/art/fight/${refused}`);
   await page.locator('#start').click();
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+}
+
+test('a refused dummy drawing keeps the named load failure and its retry route', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(90_000);
+  await expectRefusedDrawing(page, 'story-dummy-0.webp');
+});
+
+test('a refused falling cel keeps the same named load failure and retry route', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(90_000);
+  await expectRefusedDrawing(page, 'story-dummy-2.webp');
+});
+
+test('a refused grounded cel keeps the same named load failure and retry route', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(90_000);
+  await expectRefusedDrawing(page, 'story-dummy-3.webp');
 });
