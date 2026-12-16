@@ -112,7 +112,8 @@
       },
       "shot": {
         "aimHold": 0.25,
-        "recover": 2.5
+        "recover": 2.5,
+        "afterDog": 0.6
       },
       "thrust": {
         "minGap": 320,
@@ -198,6 +199,9 @@
     "officerStates": {"11":[{"left":-157.3,"bottom":0,"right":166.9,"top":350},{"left":-65.3,"bottom":350,"right":92.0,"top":423.7}],"13":[{"left":-157.3,"bottom":0,"right":166.9,"top":350},{"left":-56.7,"bottom":350,"right":95.2,"top":429.1}]},
     "storyDummy": [{"left":-78.1,"bottom":0,"right":84.5,"top":235},{"left":-98.6,"bottom":235,"right":84.5,"top":497},{"left":-43.1,"bottom":497,"right":29,"top":590}],
     "storyDummyStates": {"1":[{"left":-77.9,"bottom":0,"right":85.1,"top":235},{"left":-147.5,"bottom":235,"right":90.8,"top":497},{"left":-163.6,"bottom":497,"right":-66.2,"top":572.7}]},
+    "animator": [{"left":-186.2,"bottom":0,"right":181.9,"top":130},{"left":-159.7,"bottom":130,"right":128.9,"top":300},{"left":-134.9,"bottom":300,"right":133.9,"top":450},{"left":-74.5,"bottom":450,"right":128.5,"top":622}],
+    "animatorStates": {"2":[{"left":-221.0,"bottom":0,"right":283.1,"top":135},{"left":-218.8,"bottom":135,"right":222.7,"top":271}],"3":[{"left":-350.0,"bottom":31,"right":224.1,"top":180},{"left":-350.0,"bottom":180,"right":251.7,"top":449}],"4":[{"left":-350.0,"bottom":0,"right":277.3,"top":90},{"left":-350.0,"bottom":90,"right":268.3,"top":198}],"12":[{"left":-180.7,"bottom":0,"right":185.3,"top":130},{"left":-121.9,"bottom":130,"right":157.5,"top":300},{"left":-129.4,"bottom":300,"right":93.8,"top":495.1}],"13":[{"left":-235.9,"bottom":0,"right":211.0,"top":135},{"left":-187.4,"bottom":135,"right":203.8,"top":217.3}],"14":[{"left":-223.2,"bottom":0,"right":234.2,"top":200},{"left":-92.0,"bottom":200,"right":242.2,"top":348.6}]},
+    "animatorWalk": [[{"left":-267.5,"bottom":0,"right":250.8,"top":130},{"left":-269.0,"bottom":130,"right":220.4,"top":300},{"left":-193.8,"bottom":300,"right":216.6,"top":450},{"left":-183.9,"bottom":450,"right":48.6,"top":613.3}],[{"left":-183.2,"bottom":0,"right":130.7,"top":130},{"left":-237.9,"bottom":130,"right":178.6,"top":300},{"left":-177.1,"bottom":300,"right":138.3,"top":450},{"left":-175.6,"bottom":450,"right":53.2,"top":616.4}],[{"left":-151.2,"bottom":0,"right":234.8,"top":130},{"left":-137.6,"bottom":130,"right":221.2,"top":300},{"left":-94.2,"bottom":300,"right":225.0,"top":450},{"left":-95.0,"bottom":450,"right":146.7,"top":602.7}],[{"left":-266.8,"bottom":0,"right":233.3,"top":130},{"left":-212.8,"bottom":130,"right":209.0,"top":300},{"left":-153.5,"bottom":300,"right":210.5,"top":450},{"left":-173.3,"bottom":450,"right":60.8,"top":608.0}],[{"left":-188.6,"bottom":0,"right":134.6,"top":130},{"left":-207.9,"bottom":130,"right":107.5,"top":300},{"left":-149.0,"bottom":300,"right":72.9,"top":450},{"left":-189.0,"bottom":450,"right":14.0,"top":609.8}],[{"left":-83.6,"bottom":0,"right":216.6,"top":130},{"left":-164.2,"bottom":130,"right":155.8,"top":300},{"left":-123.9,"bottom":300,"right":78.3,"top":450},{"left":-157.3,"bottom":450,"right":79.0,"top":611.0}],[{"left":-178.6,"bottom":0,"right":198.4,"top":130},{"left":-216.6,"bottom":130,"right":184.7,"top":300},{"left":-149.0,"bottom":300,"right":171.8,"top":450},{"left":-158.8,"bottom":450,"right":85.1,"top":598.1}]],
     "officerWalk": [[{"left":-248.2,"bottom":0,"right":139.1,"top":192.6},{"left":-166.9,"bottom":192.6,"right":94.2,"top":481.5},{"left":-81.3,"bottom":481.5,"right":34.2,"top":566.0}],[{"left":-192.6,"bottom":0,"right":52.4,"top":192.6},{"left":-171.2,"bottom":192.6,"right":88.8,"top":481.5},{"left":-76.0,"bottom":481.5,"right":33.2,"top":563.9}],[{"left":-154.1,"bottom":0,"right":115.6,"top":192.6},{"left":-165.9,"bottom":192.6,"right":89.9,"top":481.5},{"left":-99.5,"bottom":481.5,"right":35.3,"top":577.8}],[{"left":-250.4,"bottom":0,"right":157.3,"top":192.6},{"left":-168.0,"bottom":192.6,"right":94.2,"top":481.5},{"left":-74.9,"bottom":481.5,"right":34.2,"top":563.9}],[{"left":-199.0,"bottom":0,"right":51.4,"top":192.6},{"left":-170.1,"bottom":192.6,"right":88.8,"top":481.5},{"left":-88.8,"bottom":481.5,"right":34.2,"top":568.2}],[{"left":-150.9,"bottom":0,"right":82.4,"top":192.6},{"left":-165.9,"bottom":192.6,"right":91.0,"top":481.5},{"left":-87.7,"bottom":481.5,"right":36.4,"top":569.2}]],
     "officerShot": [[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-161.6,"bottom":192.6,"right":122.0,"top":481.5},{"left":-69.5,"bottom":481.5,"right":46.0,"top":561.8}],[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-139.1,"bottom":192.6,"right":111.3,"top":481.5},{"left":-58.9,"bottom":481.5,"right":46.0,"top":562.8}],[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-123.1,"bottom":192.6,"right":189.4,"top":481.5},{"left":-72.8,"bottom":481.5,"right":40.7,"top":560.7}]],
     "officerShotDown": [[{"left":-173.3,"bottom":0,"right":166.9,"top":192.6},{"left":-123.1,"bottom":192.6,"right":174.4,"top":481.5},{"left":-79.2,"bottom":481.5,"right":57.8,"top":562.8}]],
@@ -247,7 +251,7 @@
   "shot": {
     "release": 0.19,
     "range": 600,
-    "speed": 1100,
+    "speed": 1650,
     "hitShare": 0.25,
     "magazine": 6,
     "muzzle": { "ahead": 188.32, "height": 461.17 },
@@ -347,6 +351,7 @@
       "stop": [0.07,0.1],
       "reaction": "launch",
       "lift": 620,
+      "recoveryExtensions": {"hit": 0.12},
       "cels": [
         {"phase":"windup","duration":0.2,"pose":5,"hurt":[{"left":-65,"bottom":0,"right":65,"top":155},{"left":-55,"bottom":155,"right":75,"top":265}],"hit":[]},
         {"phase":"active","duration":0.12,"pose":9,"hurt":[{"left":-100,"bottom":0,"right":100,"top":150},{"left":-80,"bottom":170,"right":60,"top":345},{"left":-25,"bottom":345,"right":60,"top":480},{"left":40,"bottom":430,"right":190,"top":520}],"hit":[{"left":55,"bottom":210,"right":223,"top":548}]},
@@ -750,6 +755,7 @@
       "stop": [0.07,0.1],
       "reaction": "launch",
       "lift": 620,
+      "recoveryExtensions": {"hit": 0.36},
       "cels": [
         {"phase":"windup","duration":0.09,"pose":27,"hit":[],"hurt":[{"left":-163.7,"bottom":0,"right":265.4,"top":192.6},{"left":-144.5,"bottom":192.6,"right":202.2,"top":476.2}]},
         {"phase":"active","duration":0.07,"pose":28,"hit":[{"left":55,"bottom":192.6,"right":264.3,"top":486.9}],"hurt":[{"left":-157.3,"bottom":0,"right":170.1,"top":192.6},{"left":-139.1,"bottom":192.6,"right":264.3,"top":486.9}]},

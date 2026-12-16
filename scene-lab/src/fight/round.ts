@@ -1,5 +1,6 @@
 import type { CombatContext } from './context.ts';
 import { endingTiming, idleInput } from './state.ts';
+import { freshSequence } from './sequence.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -12,7 +13,7 @@ export class RoundLifecycle {
     s.ending = { result: delta > 0 ? 'win' : delta < 0 ? 'loss' : 'draw', reason: p.hp === 0 || w.hp === 0 ? 'ko' : 'time', stage: 'fall', elapsed: 0 };
     s.phase = 'ending';
     for (const [name, f] of [['player', p], ['worker', w]] as const) {
-      f.blocking = false; f.velocity = 0; f.crouch = false; f.dodge = 0; f.dash = null;
+      f.blocking = false; f.velocity = 0; f.crouch = false; f.lowHurt = false; f.dodge = 0; f.dash = null;
       if (f.hp === 0) {
         f.action = null; f.reaction = 'down';
         if (s.transfer?.victim !== name) { f.y = Math.max(.1, f.y); f.vy = Math.max(420, f.vy); }
@@ -20,6 +21,8 @@ export class RoundLifecycle {
     }
     s.comboQueue = []; s.buffered = null; s.held = idleInput(); s.series = []; s.linkDelay = 0; s.getup.state = null;
     s.p2.comboQueue = []; s.p2.buffered = null; s.p2.held = idleInput(); s.p2.series = []; s.p2.linkDelay = 0; s.p2.getup.state = null;
+    // The defender-side sequence state is a round-scoped budget: an actual round reset starts both seats fresh (#818).
+    s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     // Round end is explicit: no further clod contacts or damage, no surviving stun confirmation.
     this.context.projectiles.clearForRound();
     // No further shot releases either; both magazines stay as the round spent them (#520).
@@ -50,7 +53,7 @@ export class RoundLifecycle {
     } else if (ending.stage === 'fade' && ending.elapsed >= endingTiming.fade - 1e-9) {
       ending.elapsed = endingTiming.fade; s.phase = ending.result;
       for (const f of [s.player, s.worker]) {
-        f.action = null; f.velocity = 0; f.stop = 0; f.knockback = 0; f.reaction = f.hp === 0 ? 'down' : null;
+        f.action = null; f.velocity = 0; f.stop = 0; f.knockback = 0; f.reaction = f.hp === 0 ? 'down' : null; f.lowHurt = false;
       }
       s.hitstop = 0;
     }

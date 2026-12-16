@@ -23,7 +23,8 @@ export type PoseContactTable =
   | 'officerBaton' | 'officerBatonReturn' | 'officerBatonUpper' | 'officerBatonUpperStand'
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
-  | 'storyDummy' | 'storyDummyStates';
+  | 'storyDummy' | 'storyDummyStates'
+  | 'animator' | 'animatorStates' | 'animatorWalk';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -60,7 +61,7 @@ export class PoseRegistrationError extends Error {}
 type ContactSource = readonly (readonly Box[])[] | Readonly<Partial<Record<number, readonly Box[]>>>;
 const contactSource = (table: PoseContactTable): ContactSource => combatData.geometry[table] as ContactSource;
 /** The measured whole-silhouette envelopes: one flat table per fighter's rest pose. */
-const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy'];
+const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator'];
 const entryBoxes = (source: ContactSource, entry: number): readonly Box[] | undefined =>
   (source as Readonly<Record<number, readonly Box[] | undefined>>)[entry];
 const entryValid = (source: ContactSource, entry: number): boolean => {
@@ -219,6 +220,38 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
   base: [
     { pose: 0, set: 'storyDummy', frame: 0, contact: { table: 'storyDummy' } },
     { pose: 1, set: 'storyDummy', frame: 1, contact: { table: 'storyDummyStates', entry: 1 } },
+  ],
+  clips: {},
+};
+
+/**
+ * The approved Animator work-in-progress art: the two idle cels share one
+ * stable measured standing envelope, the four-point crouch, airborne fall and
+ * grounded pose bind their measured state envelopes, and each of the seven
+ * upright-walk cels binds its own measured envelope (#830, #832). The fall
+ * envelope starts at the handoff's 31 px boot clearance so the airborne
+ * silhouette hugs the drawn cel while the model rides its real elevation, and
+ * its trailing outline is clamped so the wide body stays inside the composition
+ * band at the fall-slide targets near either arena boundary. The guards and
+ * the dedicated crouched hit (#833) follow the walk cels and bind their own
+ * measured envelopes: the standing guard, the crouching guard and the low hurt
+ * cel each collide with the silhouette of their own drawing. The WIP grants no
+ * attack, so the registration carries no clip.
+ */
+export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
+  baseSet: 'animator',
+  base: [
+    { pose: 0, set: 'animator', frame: 0, contact: { table: 'animator' } },
+    { pose: 1, set: 'animator', frame: 1, contact: { table: 'animator' } },
+    { pose: 2, set: 'animator', frame: 2, contact: { table: 'animatorStates', entry: 2 } },
+    { pose: 3, set: 'animator', frame: 3, contact: { table: 'animatorStates', entry: 3 } },
+    { pose: 4, set: 'animator', frame: 4, contact: { table: 'animatorStates', entry: 4 } },
+    ...Array.from({ length: 7 }, (_, index): PoseBinding => ({
+      pose: 5 + index, set: 'animator', frame: 5 + index, contact: { table: 'animatorWalk', entry: index },
+    })),
+    { pose: 12, set: 'animator', frame: 12, contact: { table: 'animatorStates', entry: 12 } },
+    { pose: 13, set: 'animator', frame: 13, contact: { table: 'animatorStates', entry: 13 } },
+    { pose: 14, set: 'animator', frame: 14, contact: { table: 'animatorStates', entry: 14 } },
   ],
   clips: {},
 };

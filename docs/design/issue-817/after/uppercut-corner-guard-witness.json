@@ -1,0 +1,20 @@
+{
+  "step": 15,
+  "hp": 215,
+  "playerAction": "upper",
+  "playerReaction": "",
+  "playerBlocking": "false",
+  "playerX": "1190.3",
+  "workerX": "1385.0",
+  "workerAction": "",
+  "workerBlocking": "true",
+  "workerReaction": "guard",
+  "gap": "194.7",
+  "time": "6.292",
+  "viewport": "1366x768",
+  "locale": "ru",
+  "cornerGap": 194.70000000000005,
+  "openingHp": 240,
+  "hitstopFreeHp": 215,
+  "pngBytes": 1110428
+}

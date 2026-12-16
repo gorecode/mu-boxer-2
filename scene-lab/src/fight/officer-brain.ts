@@ -112,6 +112,8 @@ export class OfficerBrain implements CpuPolicy {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
     const rt = seatRuntime(s, this.seat);
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    // The held high guard is this step's choice; the guard reaction keeps its pose until stun ends.
+    if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: a scripted or restored light still travels on
     // the same motion rule, and the landed single may continue through its own
     // link window while the policy starts nothing else.
@@ -144,6 +146,10 @@ export class OfficerBrain implements CpuPolicy {
       }
       if (route.start === 'folder') {
         if (startFolder(this.context, this.seat)) return;
+        continue;
+      }
+      if (route.start === 'block') {
+        if (this.context.abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = false; })) return;
         continue;
       }
       if (route.start === 'melee') {

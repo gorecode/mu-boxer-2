@@ -6,15 +6,16 @@ import { FIGHTERS, fighterIdleClip, fighterIdlePose, fighterWalkClip, type Fight
 import {
   PoseRegistrationError, poseContactBoxes, registeredClipPose, registeredPose, type PoseBinding,
 } from './pose-registration.ts';
-import { officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
+import { animatorWalkBase, officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
 /**
  * The approved walk clips are descriptor data (#510): the Boxer's four-frame
- * strip over 134 game pixels, the Worker's six-pose walk A over 376 and the
- * Officer's six-cel walk C over 389. The constants below derive from the
- * registry so a clip change lands in one place.
+ * strip over 134 game pixels, the Worker's six-pose walk A over 376, the
+ * Officer's six-cel walk C over 389 and the Animator's seven-cel strut over 570.
+ * The constants below derive from the registry so a clip change lands in one
+ * place.
  */
 export const walkStride = fighterWalkClip('boxer', FIGHTERS)!.stride;
 const boxerWalkPoses = fighterWalkClip('boxer', FIGHTERS)!.poses;
@@ -37,13 +38,27 @@ export function officerWalkPose(walk: number): number {
 }
 
 /**
- * Approved asymmetric walk registrations, keyed by the character they were
- * measured for. A declared walk clip without a registration here — any new
- * idle-fallback descriptor — divides its stride evenly over its poses, so a
- * new character never needs a render branch; the shipped Officer keeps his
- * hand-registered walk C bands (#504).
+ * The Animator's upright strut (#832): seven approved drawings over the 570 px
+ * between the pinned mockup's first walk anchor and its return to idle. The
+ * asymmetric boundaries are the anchor distances at which the reference changes
+ * cels, including strut-load at 357 px. Only resolved voluntary ground advances
+ * or rewinds this phase; the mockup's display holds and travel speed do not
+ * retune the stand's walk.
  */
-const approvedWalkRegistrations: Partial<Record<CharacterId, readonly number[]>> = { officer: officerWalkBands };
+export const animatorWalkStride = fighterWalkClip('animator', FIGHTERS)!.stride;
+const animatorWalkBands = [0, 77, 195, 280, 357, 437, 539, 570] as const;
+export function animatorWalkPose(walk: number): number {
+  const phase = ((walk % animatorWalkStride) + animatorWalkStride) % animatorWalkStride;
+  return animatorWalkBase + animatorWalkBands.findIndex((edge, index) => index > 0 && phase < edge) - 1;
+}
+
+/**
+ * Approved asymmetric walk registrations, keyed by the character they were
+ * measured for. A declared walk clip without a registration here divides its
+ * stride evenly over its poses; the shipped Officer and Animator keep their
+ * hand-registered bands (#504, #832).
+ */
+const approvedWalkRegistrations: Partial<Record<CharacterId, readonly number[]>> = { officer: officerWalkBands, animator: animatorWalkBands };
 
 /** Position of a walked phase inside one clip's pose list: the approved registration when one exists, otherwise an even division of the stride. */
 function walkClipPosition(character: CharacterId, walk: number, clip: WalkClip): number {
@@ -92,7 +107,11 @@ export function idleFallbackStatePose(character: CharacterId, f: Fighter, fighte
   }
   if (f.blocking || f.reaction === 'guard') return (f.crouch ? states.blockLow : states.blockHigh) ?? null;
   if (f.crouch) return states.crouch ?? null;
-  if (f.reaction || f.hurt > 0) return states.hurt ?? null;
+  // The dedicated low hurt cel (#833) rides only the reaction that began against
+  // a grounded crouched defender: the posture-at-impact context the reaction
+  // carries, cleared by every recovery, reset and replacement reaction. A
+  // standing hit keeps the declared hurt pose — or the fighter's own fallback.
+  if (f.reaction || f.hurt > 0) return (f.lowHurt ? states.hurtLow : states.hurt) ?? null;
   return null;
 }
 

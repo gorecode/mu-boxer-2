@@ -25,6 +25,12 @@ export interface ShotPressureOverride {
   aimHold: number;
   /** Seconds after a committed release before either aim may start again. */
   recover: number;
+  /**
+   * Combat seconds the seat's own shepherd keeps either aim waiting after it
+   * starts leaving (#825). While the call, the run, the snap or the hold is
+   * live the wait is total; the leaving tail is the readable gap.
+   */
+  afterDog: number;
 }
 
 /**
@@ -168,4 +174,16 @@ export function shotPressure(difficulty: Difficulty, cpuShooter: boolean): ShotP
   if (!cpuShooter) return base;
   const override = difficultyProfiles[difficulty].shot;
   return override ? { aimHold: override.aimHold, recover: override.recover } : base;
+}
+
+/**
+ * The readable Warmup spacing between the story CPU's own shepherd and either
+ * gun aim (#825). A human seat and every Street seat keep 0: the gun never
+ * waits for the dog. Both rules of the spacing read this one value — the total
+ * wait while the shepherd attacks and the leaving tail the Boxer gets.
+ */
+export function dogGunGap(difficulty: Difficulty, cpuSeat: boolean): number {
+  if (!cpuSeat) return 0;
+  const override = difficultyProfiles[difficulty].shot;
+  return override ? override.afterDog : 0;
 }

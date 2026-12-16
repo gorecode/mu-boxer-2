@@ -44,7 +44,7 @@ const seatFrame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []
 });
 
 test('the registry is the one declaration of identity, vitals, art and capabilities', () => {
-  assert.deepEqual(FIGHTERS.ids, ['boxer', 'worker', 'officer', 'story-dummy']);
+  assert.deepEqual(FIGHTERS.ids, ['boxer', 'worker', 'officer', 'story-dummy', 'animator']);
   assert.deepEqual(fighterRoster(), ['boxer', 'worker'], 'the campaign Officer stays out of the pickers');
   assert.deepEqual(CHARACTER_IDS, fighterRoster(), 'the roster adapter derives from the registry');
   assert.equal(FIGHTERS.descriptor('officer').vitals, 'worker', 'the Officer borrows the provisional catalog vitals');
@@ -146,10 +146,10 @@ test('the policy factory builds both declared keys for the seats they drive and 
 
 test('a policy declares the abilities it can request and the tied-round rule intersects them with grants (#626)', () => {
   assert.deepEqual(policyAbilities('officer', 'p1'), [
-    'dogSummon', 'shotDown', 'shot', 'folder',
+    'dogSummon', 'block', 'shotDown', 'shot', 'folder',
     'batonUpperStand', 'officerLeadKick', 'lightLeft', 'lightRight', 'baton', 'officerRearKick', 'batonLunge',
     'crouch', 'batonUpper', 'officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'batonReturn', 'walk',
-  ], 'the Officer policy requests both shots, the crouch, both melee kits and the closing lunge in either seat');
+  ], 'the Officer policy requests the high guard, both shots, the crouch, both melee kits and the closing lunge in either seat');
   assert.deepEqual(policyAbilities('officer', 'p2'), policyAbilities('officer', 'p1'));
   assert.deepEqual(policyAbilities('worker', 'p2'), ['walk', 'dash', 'block', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick']);
   assert.deepEqual(policyAbilities('worker', 'p1'), [], 'the Worker policy does not drive p1');

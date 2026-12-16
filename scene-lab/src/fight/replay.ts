@@ -417,7 +417,7 @@ function parseAction(raw: unknown, actor: 'player' | 'worker', match: MatchConfi
   const connected = s.bool(v.connected, 'connected');
   const result = v.result === undefined ? undefined : s.oneOf(v.result, ['hit', 'block'] as const, 'result');
   const opening = v.opening === undefined ? undefined : s.oneOf(v.opening, ['hit', 'block'] as const, 'opening');
-  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'open' }, move.cels);
+  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'open' }, move.cels, move.recoveryExtensions);
   if (fault) rejectReplayAction(s, fault);
   return {
     kind, time, connected,

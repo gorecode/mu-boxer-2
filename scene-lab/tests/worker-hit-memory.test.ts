@@ -540,12 +540,12 @@ test('the heavy window closes on its completion step despite the drifted accumul
   assert.equal(s.brain.recovering, true, 'the whiff was not read as recovering');
   assert.equal(s.worker.action?.kind, 'poke', 'the busy poke ran out early');
   assert.equal(preparedOf(s)?.kind, 'heavy', 'the busy steps lost the window');
-  // The sixth step completes the whiff and frees the Worker on the same step: the drifted
-  // deadline still sits ahead of s.time, yet the fight's own cleanup closes the window —
-  // no fresh poke, the stance kept for the next observation.
+  // The sixth step completes the whiff and frees the Worker on the same step: the single
+  // action deadline closes exactly at completion, and the fight's own live-execution check
+  // still closes the window — no fresh poke, the stance kept for the next observation.
   stepFight(s, { ...idleInput() }, dt);
   assert.equal(s.player.action, null, 'the whiff did not complete on the sixth step');
-  assert.ok(s.brain.punishUntil > s.time, 'the fixture lost the clock drift the issue reported');
+  assert.ok(s.brain.punishUntil <= s.time + 1e-12, 'the unified deadline outlived completion');
   assert.equal(s.worker.action, null, 'the Worker punished the completed whiff');
   assert.equal(preparedOf(s)?.kind, 'heavy', 'the completion step spent the prepared window');
   // A jab or cross begun on that same completion step is a fresh windup, never the stale
@@ -617,7 +617,7 @@ test('a fresh heavy begun on the completion step of the old one never spends the
   assert.equal(s.player.action?.kind, 'heavy', 'the fresh heavy did not start on the completion step');
   assert.equal(s.player.action!.time, 0, 'the fresh heavy did not start at time zero');
   assert.notEqual(s.player.action!.exec, observed, 'the fresh heavy reused the observed execution id');
-  assert.ok(s.brain.punishUntil > s.time, 'the fixture lost the clock drift the issue reported');
+  assert.ok(s.brain.punishUntil <= s.time + 1e-12, 'the unified deadline outlived the old execution');
   assert.equal(s.worker.action, null, 'the Worker answered the stale whiff under the fresh heavy');
   assert.equal(preparedOf(s)?.kind, 'heavy', 'the completion step spent the prepared defense');
   // The next observation reads the fresh windup: the held stance keeps meeting it, no punish.

@@ -7,6 +7,7 @@ import { TrainingControls } from './training-controls.ts';
 import { STEP_SECONDS, validateStep } from './time.ts';
 import { copyFightInput, heldInput, idleFightInput, type FightInput } from './control-input.ts';
 import { createFightState, idleInput, identifyLiveExecutions, seatRuntime, stepSeatGetup } from './state.ts';
+import { captureFreeSeats, settleSequences } from './sequence.ts';
 import type { Difficulty } from './difficulty.ts';
 import type { Fight, FightEvent, Input, FightView, MatchConfig, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
@@ -315,6 +316,9 @@ export class FightSession {
     }
     // Every live execution owns an id before this step observes or answers anything (#446).
     identifyLiveExecutions(s);
+    // The per-seat freedom before this step runs: a hand-back or ordinary sequence
+    // releases only after a full control step that both started and finished free (#818).
+    const startedFree = captureFreeSeats(s);
     sample();
     // Walk cycles belong to every seat: the boxer draws its four-step strip, the worker
     // plays the approved six-pose walk A, the campaign Officer the approved six-cel walk C,
@@ -362,7 +366,11 @@ export class FightSession {
     // sees this step's contacts, so a hit before the whistle cancels the call at once.
     this.dogs.step(frozen ? 0 : dt);
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
-    this.contacts.separate(dt); this.round.finish();    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
+    this.contacts.separate(dt); this.round.finish();
+    // The defender-side sequence closes after its finite release step: the protected
+    // hand-back and an ordinary sequence both end here, before the next step's contacts (#818).
+    settleSequences(s, frozen, startedFree);
+    for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
   }
   /**
    * Advances one seat's walk cycle from the resolved displacement of this step. `acted`
