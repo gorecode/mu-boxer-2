@@ -360,18 +360,48 @@ test('hitstop is never a hand-back step: the protection outlives a frozen step',
   session.dispose();
 });
 
-test('a pending clod reaching a protected defender is spent without damage or stun', () => {
+test('a clod collected on the terminal melee tick is spent with a harmless outcome', () => {
+  const { session, s } = corner();
+  s.p2.sequence = { total: SEQUENCE_CONTACTS - 1, airborne: 0, handback: false };
+  const hpBefore = s.worker.hp;
+  const jab = moves.jab;
+  s.player.action = { kind: 'jab', time: jab.windup + jab.active * .5, connected: false, exec: ++s.actionSeq };
+  s.dirtFlick.active.push({ id: 1, owner: 'player', facing: 1, x: maxX - 30, y: 400, vx: -800, vy: 0, age: 0 });
+  session.stepRound({ p1: idle, p2: idle });
+  assert.equal(s.p2.sequence.handback, true, 'the jab was the terminal contact');
+  assert.equal(s.worker.hp, hpBefore - jab.damage, 'only the terminal jab dealt damage');
+  assert.equal(s.dirtFlick.active.length, 0, 'the collected clod was consumed once');
+  assert.equal(s.dirtFlick.faceStun.worker, null, 'the suppressed clod confirmed no face stun');
+  const contact = s.events.filter(e => e.type === 'projectile' && e.projectile?.phase === 'contact');
+  assert.equal(contact.length, 1, 'the clod emitted one lifecycle contact');
+  assert.equal(contact[0]!.power, 0, 'the harmless contact has no damage power');
+  assert.equal(contact[0]!.projectile!.outcome, 'suppressed', 'the renderer receives no hit or block outcome');
+  assert.equal(contact[0]!.projectile!.stunRemaining, undefined, 'the harmless contact reports no stun');
+  session.stepRound({ p1: idle, p2: idle });
+  assert.equal(s.events.some(e => e.type === 'projectile' && e.projectile?.phase === 'contact'), false, 'the consumed flight cannot contact again');
+  session.dispose();
+});
+
+test('a clod arriving on the protected recovery tick has no hit, stun or guard feedback', () => {
   const { session, s } = corner();
   s.p2.sequence = { total: 0, airborne: 0, handback: true };
-  const hpBefore = s.worker.hp;
-  // Stage the flying clod already overlapping the protected defender: its contact lands
-  // on the very next flight step, inside the protected window.
+  const hpBefore = s.worker.hp, guardBefore = s.worker.guard, blockedBefore = s.p2.blocked;
   s.dirtFlick.active.push({ id: 1, owner: 'player', facing: 1, x: maxX - 30, y: 400, vx: -800, vy: 0, age: 0 });
   session.stepRound({ p1: idle, p2: idle });
   assert.equal(s.dirtFlick.active.length, 0, 'the clod was consumed by its contact');
   assert.equal(s.worker.hp, hpBefore, 'no damage reached the protected defender');
+  assert.equal(s.worker.stun, 0, 'the clod added no stun');
+  assert.equal(s.worker.hurt, 0, 'the clod added no hurt flash');
+  assert.equal(s.worker.guard, guardBefore, 'the clod did not resolve as a block');
+  assert.equal(s.p2.blocked, blockedBefore, 'the protected contact did not increment guard feedback');
   assert.equal(s.dirtFlick.faceStun.worker, null, 'no face stun was confirmed');
-  assert.ok(s.events.some(e => e.type === 'projectile' && e.projectile?.phase === 'contact'), 'the clod lifecycle event still fired');
+  const contact = s.events.filter(e => e.type === 'projectile' && e.projectile?.phase === 'contact');
+  assert.equal(contact.length, 1, 'the clod emitted one lifecycle contact');
+  assert.equal(contact[0]!.power, 0, 'the harmless contact has no damage power');
+  assert.equal(contact[0]!.projectile!.outcome, 'suppressed', 'the renderer receives no hit or block outcome');
+  assert.equal(contact[0]!.projectile!.stunRemaining, undefined, 'the harmless contact reports no stun');
+  session.stepRound({ p1: idle, p2: idle });
+  assert.equal(s.events.some(e => e.type === 'projectile' && e.projectile?.phase === 'contact'), false, 'the consumed flight cannot contact again');
   session.dispose();
 });
 

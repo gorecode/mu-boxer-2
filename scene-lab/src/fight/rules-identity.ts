@@ -300,6 +300,8 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * human stand seat gains the Light button, two independently grounded attacks
  * through the shared hand alternation, and four measured action cels, while
  * the neutral CPU and combo-free route stay explicit in the registry.
+ * Version 74 makes a clod collected during protected combo recovery emit a
+ * suppressed zero-power contact instead of a damaging hit or guard outcome.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -307,7 +309,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 73;
+export const RULES_IDENTITY_VERSION = 74;
 
 export interface RulesIdentity { version: number; digest: string }
 

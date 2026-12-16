@@ -255,7 +255,7 @@ export class FightRenderer {
       }
       return;
     }
-    if (clod.phase !== 'contact') return;
+    if (clod.phase !== 'contact' || clod.outcome === 'suppressed') return;
     const face = clod.outcome === 'face';
     const color = clod.outcome === 'blocked' ? '#c2c4e0' : '#a98b6f';
     const count = face ? 10 : 7;

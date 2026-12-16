@@ -188,11 +188,9 @@ export class Projectiles {
       projectile: { phase: 'contact', id: clod.id, owner: clod.owner, outcome, ...(stunRemaining === undefined ? {} : { stunRemaining }) },
     });
     const sequence = seatRuntime(s, seatOf(victimId)).sequence;
-    // A defender inside the protected hand-back of a terminal knockdown (#818) takes no
-    // damage and no stun: the clod is spent — its pending source state is released with
-    // the outcome it actually reached — and cannot retry the same contact forever.
+    // Protection consumes the flight without turning its lifecycle contact into hit or guard feedback.
     if (handback(sequence)) {
-      emit(contact.outcome, tuning.damage);
+      emit('suppressed', 0);
       return;
     }
     // The AI worker records a damaging clod at this contact, apart from the launch and

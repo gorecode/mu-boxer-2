@@ -96,7 +96,7 @@ export interface FightEvent {
   /** Present only on `folder` events: the release, contact, expiry or interruption of one folder pass (#733). */
   folder?: FolderEvent;
 }
-export type DirtFlickOutcome = 'face' | 'body' | 'blocked';
+export type DirtFlickOutcome = 'face' | 'body' | 'blocked' | 'suppressed';
 /** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
 export interface ProjectileEvent {
   phase: 'spawn' | 'contact' | 'expire'; id: number; owner: 'player' | 'worker';
