@@ -294,30 +294,30 @@ test('the story fight launches with the difficulty chosen in settings', async ({
   test.skip(info.project.name === 'mobile', 'desktop fight renderer');
   test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1,
-    locale: 'ru',
-    soundEnabled: true,
-    difficulty: 'warmup',
-    dev: { showHitboxes: false, combatCameraEnabled: true },
-  })));
+  await page.addInitScript(() => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1,
+      locale: 'ru',
+      soundEnabled: true,
+      difficulty: 'warmup',
+      dev: { showHitboxes: false, combatCameraEnabled: true },
+    }));
+    // Resume the Worker chapter through the real Continue action instead of replaying the opening scenes.
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'worker' }));
+  });
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto(gameUrl);
+  await page.goto(`${gameUrl}?renderScale=0.25`);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   const arena = page.locator('#arena');
+  const cutscene = page.locator('#game-scene');
   const reachFight = async (): Promise<void> => {
-    await page.locator('#new-game').click();
-    // A saved chapter from an earlier run asks once before New Game replaces it.
-    if (await page.locator('#confirm-new-game').count()) await page.locator('#confirm-new-game').click();
-    await skipIntro(page);
-    const cutscene = page.locator('#game-scene');
-    await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
-    await expect(cutscene).toHaveAttribute('data-load', 'ready');
-    await page.clock.runFor(duration('prologue') + 500);
+    await page.locator('#continue').click();
     await expect(cutscene).toHaveAttribute('data-scene', 'worker');
     await expect(cutscene).toHaveAttribute('data-load', 'ready');
-    await page.clock.runFor(duration('worker') + 500);
+    await skipIntro(page);
+    await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+    await expect(body(page)).toHaveAttribute('data-stage', 'worker');
     await expect(arena).toHaveAttribute('data-loaded', 'true');
     await page.clock.runFor(1800);
     await expect(arena).toHaveAttribute('data-phase', 'fighting');
@@ -386,27 +386,29 @@ test('a difficulty change from the story pause keeps the fight and applies on th
   test.skip(info.project.name === 'mobile', 'desktop story pause route');
   test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1,
-    locale: 'ru',
-    soundEnabled: true,
-    difficulty: 'warmup',
-    dev: { showHitboxes: false, combatCameraEnabled: true },
-  })));
+  await page.addInitScript(() => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({
+      version: 1,
+      locale: 'ru',
+      soundEnabled: true,
+      difficulty: 'warmup',
+      dev: { showHitboxes: false, combatCameraEnabled: true },
+    }));
+    // Resume the Worker chapter through the real Continue action instead of replaying the opening scenes.
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'worker' }));
+  });
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto(gameUrl);
+  await page.goto(`${gameUrl}?renderScale=0.25`);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   const arena = page.locator('#arena');
-  await page.locator('#new-game').click();
-  await skipIntro(page);
+  await page.locator('#continue').click();
   const cutscene = page.locator('#game-scene');
-  await expect(cutscene).toHaveAttribute('data-scene', 'prologue');
-  await expect(cutscene).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('prologue') + 500);
   await expect(cutscene).toHaveAttribute('data-scene', 'worker');
   await expect(cutscene).toHaveAttribute('data-load', 'ready');
-  await page.clock.runFor(duration('worker') + 500);
+  await skipIntro(page);
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expect(body(page)).toHaveAttribute('data-stage', 'worker');
   await expect(arena).toHaveAttribute('data-loaded', 'true');
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
@@ -483,7 +485,7 @@ test('the pad reaches the story pause settings and East returns to the pause', a
   })));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await installPad(page);
-  await page.goto(gameUrl);
+  await page.goto(`${gameUrl}?renderScale=0.25`);
   await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await press(page, 0); // selects the controller; the press is consumed
@@ -543,7 +545,7 @@ test('fight.html reads the shared difficulty into its select and writes the choi
     dev: { showHitboxes: false, combatCameraEnabled: true },
   })));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
-  await page.goto('./fight.html');
+  await page.goto('./fight.html?renderScale=0.25');
   await expect(page.locator('#difficulty')).toHaveValue('warmup');
 
   // The select is the same shared choice: a change here reaches the game snapshot…
