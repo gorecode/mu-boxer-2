@@ -1,0 +1,127 @@
+[
+  {
+    "key": "animator",
+    "index": 0,
+    "id": "animator-idle-0",
+    "source": "handoff/animator/feral-base-v1/frames/idle-0.png",
+    "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+    "source_sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+    "runtime": "scene-lab/public/art/fight/animator-0.webp",
+    "runtime_sha256": "cc7f15b193dafa6f7db004d40c7cf68bb54a1ebb5302c6b9adfe1acf8421ea2f",
+    "registration": {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      70,
+      15,
+      948,
+      1516
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "animator",
+    "index": 1,
+    "id": "animator-idle-1",
+    "source": "handoff/animator/feral-base-v1/frames/idle-1.png",
+    "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+    "source_sha256": "2889fb199518cb07c06fb4bc255a77f547b0b26eafa6342b4ef2b3fe2475b90e",
+    "runtime": "scene-lab/public/art/fight/animator-1.webp",
+    "runtime_sha256": "4e88808ea41e006641fe5300ec433fa4b2afdbd19824ebfb8e55e975bf5fde9a",
+    "registration": {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.0,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      70,
+      42,
+      950,
+      1516
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "animator",
+    "index": 2,
+    "id": "animator-crouch",
+    "source": "handoff/animator/feral-base-v1/frames/crouch.png",
+    "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+    "source_sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7",
+    "runtime": "scene-lab/public/art/fight/animator-2.webp",
+    "runtime_sha256": "3ad75160ab0838abe969d00bb5b233ffc73b7d1020e12d5fb87fefc7037dcde2",
+    "registration": {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      119,
+      364,
+      1305,
+      1005
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "animator",
+    "index": 3,
+    "id": "animator-fall",
+    "source": "handoff/animator/feral-base-v1/frames/fall.png",
+    "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+    "source_sha256": "ea365cc8e677cc8a28129fc49053a4918922bb7130317985b6f01aacb3aa7b45",
+    "runtime": "scene-lab/public/art/fight/animator-3.webp",
+    "runtime_sha256": "65b8f4c206f30414eaf6264f7c72f114626901d1a942b9bc78cfb86259e6948f",
+    "registration": {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 645,
+      "anchorY": 1079,
+      "scale": 0.419
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      49,
+      8,
+      1518,
+      1005
+    ],
+    "sole_above_anchor": 31.006
+  },
+  {
+    "key": "animator",
+    "index": 4,
+    "id": "animator-down",
+    "source": "handoff/animator/feral-base-v1/frames/down.png",
+    "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+    "source_sha256": "d8dbef181253257600238c952277daf10f09d47e443a2f2094f3de07dc9e024c",
+    "runtime": "scene-lab/public/art/fight/animator-4.webp",
+    "runtime_sha256": "524a07215b79494f1525ad1953b4365d8ef2ee1b11cf4d7bbb2de8e6c82d1630",
+    "registration": {
+      "width": 2172,
+      "height": 724,
+      "anchorX": 900.6111111111111,
+      "anchorY": 673,
+      "scale": 0.36
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      136,
+      125,
+      2043,
+      673
+    ],
+    "sole_above_anchor": 0.0
+  }
+]

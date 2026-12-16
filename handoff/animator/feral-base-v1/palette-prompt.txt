@@ -1,0 +1,5 @@
+Built-in ImageGen, transparent PNG.
+Edit target: previous idle-1.png (the exhale pose).
+Palette master: idle-0.png.
+
+Use case: precise color-only edit of Image 1. Image 1 is the exact animation drawing to retain, Image 2 is the matching color reference. Return Image 1 unchanged except for a VERY tiny photographic midtone color grade, about 2% lower illumination overall and about 2% less red as seen in Image 2. This should still look like the warm salmon terracotta from Image 1, nearly identical. Compare the shoe toes and knee patch to Image 2. The original toe brightness is only a hair too high and needs a three or four RGB level decrease in green/blue and eight levels in red. Do not appreciably change contrast. Do not make a neutral version, darker version, faded version, alternate style or new pose. In particular preserve the lowered head of Image 1, the full transparent canvas, the two identical planted soles, and all solid and transparent boundaries. Same portrait 1024 x 1536 cutout, no background and no shadow.

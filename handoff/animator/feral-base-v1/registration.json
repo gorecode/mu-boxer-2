@@ -1,0 +1,158 @@
+{
+  "revision": "d63b20bb7e53ddf19abe9febea8e0460a03be249",
+  "canvas": [
+    1600,
+    900
+  ],
+  "ground": 820,
+  "stand": {
+    "fighter": "story-dummy",
+    "method": "Single-cel override in a local Chromium tab, not an implemented fighter",
+    "x": [
+      430,
+      1170
+    ]
+  },
+  "poses": {
+    "idle": "Same scale in both cels; anchor uses both shoe contacts",
+    "crouch": "Four visible points near the floor; same helmet scale range",
+    "fall": "Lowest boot above ground",
+    "down": "Side on the ground, head trails backwards"
+  },
+  "validation": {
+    "largestIdleSoleOffset": 0.20699999999999363,
+    "correctedIdle1SilhouetteOverlap": 0.99656
+  },
+  "variants": {
+    "idle-0": {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414,
+      "alphaBounds": [
+        70,
+        15,
+        948,
+        1516
+      ],
+      "clearPixels": 935175,
+      "logicalHeight": 621.414,
+      "groundClearance": 0.0,
+      "sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+      "supports": [
+        [
+          187.0,
+          1516
+        ],
+        [
+          822.0,
+          1514
+        ]
+      ],
+      "relativeSupports": [
+        [
+          -131.445,
+          0.0
+        ],
+        [
+          131.445,
+          -0.828
+        ]
+      ],
+      "path": "frames/idle-0.png"
+    },
+    "idle-1": {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.0,
+      "anchorY": 1516,
+      "scale": 0.414,
+      "alphaBounds": [
+        70,
+        42,
+        950,
+        1516
+      ],
+      "clearPixels": 955152,
+      "logicalHeight": 610.236,
+      "groundClearance": 0.0,
+      "sha256": "2889fb199518cb07c06fb4bc255a77f547b0b26eafa6342b4ef2b3fe2475b90e",
+      "supports": [
+        [
+          187.0,
+          1516
+        ],
+        [
+          822.0,
+          1514
+        ]
+      ],
+      "relativeSupports": [
+        [
+          -131.238,
+          0.0
+        ],
+        [
+          131.652,
+          -0.828
+        ]
+      ],
+      "path": "frames/idle-1.png"
+    },
+    "crouch": {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422,
+      "alphaBounds": [
+        119,
+        364,
+        1305,
+        1005
+      ],
+      "clearPixels": 1059251,
+      "logicalHeight": 270.502,
+      "groundClearance": 0.0,
+      "sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7",
+      "path": "frames/crouch.png"
+    },
+    "fall": {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 645,
+      "anchorY": 1079,
+      "scale": 0.419,
+      "alphaBounds": [
+        49,
+        8,
+        1518,
+        1005
+      ],
+      "clearPixels": 940365,
+      "logicalHeight": 417.743,
+      "groundClearance": 31.006,
+      "sha256": "ea365cc8e677cc8a28129fc49053a4918922bb7130317985b6f01aacb3aa7b45",
+      "path": "frames/fall.png"
+    },
+    "down": {
+      "width": 2172,
+      "height": 724,
+      "anchorX": 900.6111111111111,
+      "anchorY": 673,
+      "scale": 0.36,
+      "alphaBounds": [
+        136,
+        125,
+        2043,
+        673
+      ],
+      "clearPixels": 898765,
+      "logicalHeight": 197.28,
+      "groundClearance": 0.0,
+      "sha256": "d8dbef181253257600238c952277daf10f09d47e443a2f2094f3de07dc9e024c",
+      "path": "frames/down.png"
+    }
+  }
+}
