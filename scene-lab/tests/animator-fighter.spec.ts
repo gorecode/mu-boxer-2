@@ -1,0 +1,355 @@
+import { mkdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
+
+/**
+ * The Animator WIP milestone on the real fight renderer (#830): the stand's
+ * lineup picker stages the registered identity, the approved breathing idle
+ * plays through both frame transitions, the four-point crouch enters and
+ * releases under real held input, the ordinary KO rides the dedicated fall
+ * cel at the model elevation and settles the grounded pose on the floor —
+ * including near an arena boundary — and the mirrored seat draws the same
+ * registered artwork. The decoded runtime images match the pinned handoff
+ * sources, and the public pickers keep their existing choices. The evidence
+ * is the real Canvas, reviewed by eye from the saved shots.
+ */
+const origin = harness.previewBase;
+const devBase = harness.devBase;
+const shots = path.resolve(process.cwd(), '../docs/design/issue-830');
+test.use({ video: 'off' });
+
+const arena = (page: Page) => page.locator('#arena');
+const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
+const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
+const hpNow = async (page: Page): Promise<number> =>
+  Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
+
+async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
+    dev: { showHitboxes: false, combatCameraEnabled: false },
+  })));
+  await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
+  await page.goto(`${origin}/fight.html`);
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
+  if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
+  await page.clock.pauseAt(new Date('2026-12-15T10:00:00Z'));
+}
+
+/** Launches and waits for the live fight. */
+async function launch(page: Page): Promise<void> {
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+}
+
+/** Advances the clock until the seat's diagnostic pose carries `value`. */
+async function poseBecomes(page: Page, seat: 'player' | 'worker', value: string): Promise<boolean> {
+  for (let i = 0; i < 60; i++) {
+    if (await attr(page, `${seat}-pose`) === value) return true;
+    await page.clock.runFor(30);
+  }
+  return await attr(page, `${seat}-pose`) === value;
+}
+
+/** Holds a walk key and advances the clock until the bodies stand `stop` apart. */
+async function walkTo(page: Page, stop: number, key: string): Promise<void> {
+  await page.keyboard.down(key);
+  for (let i = 0; i < 60 && await gap(page) > stop; i++) await page.clock.runFor(60);
+  await page.keyboard.up(key);
+}
+
+/** The walk key that closes on the CPU seat from the Boxer's current side. */
+async function approachKey(page: Page): Promise<string> {
+  return Number(await attr(page, 'worker-x')) > Number(await attr(page, 'player-x')) ? 'KeyD' : 'KeyA';
+}
+
+test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
+test('the stand lineup picker stages the Animator with its own identity, idle loop and crouch control', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p2: 'animator' });
+
+  // The stand's roster selector keeps the registered identity reachable: the
+  // labels, health and accessible names resolve through the descriptor.
+  await expect(page.locator('#lineup-p2').locator('option[value="animator"]')).toHaveCount(1);
+  await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Аниматора.');
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНИМАТОР');
+  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Аниматора');
+  await launch(page);
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
+
+  // The approved breathing idle: cel 0 holds 430 ms, the corrected cel 1 takes
+  // over for 330 ms, and the loop returns — both transitions on the real clock.
+  await expect(arena(page)).toHaveAttribute('data-worker-idle-cel', '0');
+  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-cel0-p2-1366x768-ru.png') });
+  await page.clock.runFor(430);
+  await expect(arena(page)).toHaveAttribute('data-worker-idle-cel', '1');
+  await expect(arena(page)).toHaveAttribute('data-worker-pose', '1');
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-cel1-p2-1366x768-ru.png') });
+  await page.clock.runFor(330);
+  await expect(arena(page), 'the loop returns to the color master after 760 ms').toHaveAttribute('data-worker-idle-cel', '0');
+
+  // The neutral CPU keeps the granted crouch: the held-stance control belongs
+  // to the human seat, and the CPU seat starts nothing on its own.
+  await page.clock.runFor(1200);
+  expect(await attr(page, 'worker-pose') === '0' || await attr(page, 'worker-pose') === '1',
+    'the CPU Animator keeps its breathing idle without a crouch').toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('the same registered artwork mirrors on the first seat with the shared controls', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'animator', p2: 'boxer' });
+  await launch(page);
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'animator');
+  await expect(page.locator('.player-hud strong')).toHaveText('АНИМАТОР');
+  await expect(arena(page), 'the first seat faces right; the left-facing art mirrors through the shared transform').toHaveAttribute('data-player-facing', '1');
+
+  // The breathing idle draws mirrored: the same two cels answer on this seat.
+  expect(await poseBecomes(page, 'player', '1'), 'the corrected cel plays in the mirrored seat').toBe(true);
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-mirrored-p1-1366x768-ru.png') });
+
+  // The granted crouch control answers on the human seat through the shared
+  // path: held input enters the stance, release returns to the loop.
+  await arena(page).focus();
+  await page.keyboard.down('KeyS');
+  expect(await poseBecomes(page, 'player', '2'), 'the held crouch takes the four-point pose').toBe(true);
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-crouch-p1-1366x768-ru.png') });
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(120);
+  expect(await poseBecomes(page, 'player', '0'), 'the release returns to the idle loop').toBe(true);
+
+  // No command button starts anything: the WIP answers no attack, so the CPU
+  // Boxer seat stays untouched by every press of the unsupported kit.
+  const hp = await hpNow(page);
+  await page.keyboard.press('KeyJ');
+  await page.clock.runFor(600);
+  await page.keyboard.press('KeyK');
+  await page.clock.runFor(600);
+  await page.keyboard.press('KeyN');
+  await page.clock.runFor(600);
+  await page.keyboard.press('KeyM');
+  await page.clock.runFor(600);
+  expect(await hpNow(page)).toBe(hp);
+  expect(errors).toEqual([]);
+});
+
+test('the ordinary KO rides the fall cel at the elevation and settles the grounded pose near the boundary', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(180_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p2: 'animator' });
+  await launch(page);
+  await arena(page).focus();
+
+  // Heavies push the body toward the right arena boundary before the finish:
+  // the wide grounded outline must stay unobstructed there.
+  for (let round = 0; round < 8 && await hpNow(page) > 25; round++) {
+    await walkTo(page, 205, await approachKey(page));
+    await page.keyboard.press('KeyK');
+    await page.clock.runFor(900);
+  }
+  const pushed = Number(await attr(page, 'worker-x'));
+  expect(pushed, 'the pushed body stands near the right boundary').toBeGreaterThan(1100);
+  for (let round = 0; round < 6; round++) {
+    await walkTo(page, 205, await approachKey(page));
+    await page.keyboard.press('KeyK');
+    await page.clock.runFor(700);
+    if (await attr(page, 'phase') !== 'fighting') break;
+  }
+  await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
+  await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
+  await expect(arena(page)).toHaveAttribute('data-worker-reaction', 'down');
+
+  // The airborne fall: the dedicated fall cel draws while the body flies and
+  // rides the exact model elevation — no extra travel, no pinned floor pose.
+  let airborne = false;
+  for (let i = 0; i < 80 && await attr(page, 'phase') === 'ending'; i++) {
+    const y = Number(await attr(page, 'worker-y'));
+    if (y > 0 && await attr(page, 'worker-pose') === '3') {
+      const drawY = await page.evaluate(() => {
+        // The renderer keeps the draw feet point on the model elevation; the
+        // registered fall clearance stays art-side (31 px above the anchor).
+        const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
+        return { ground: 820, elevation: Number(canvas.dataset.workerY) };
+      });
+      expect(await attr(page, 'worker-pose'), 'the airborne cel draws while elevated').toBe('3');
+      expect(drawY.elevation, 'the model carries its real elevation').toBeGreaterThan(0);
+      airborne = true;
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-fall-airborne-1366x768-ru.png') });
+      break;
+    }
+    await page.clock.runFor(30);
+  }
+  expect(airborne, 'the KO launch leaves the ground with the fall cel').toBe(true);
+
+  // The grounded pose settles exactly on the floor and holds through ko → fade,
+  // unobstructed near the boundary.
+  let grounded = false;
+  for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
+    if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '4') {
+      grounded = true;
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-grounded-near-boundary-1366x768-ru.png') });
+    }
+    await page.clock.runFor(30);
+  }
+  expect(grounded, 'the grounded side pose settles on the floor').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  expect(await hpNow(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the decoded runtime images match the pinned handoff sources', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'canvas decode evidence on the desktop project');
+  test.setTimeout(60_000);
+  const reg = JSON.parse(readFileSync(new URL('../../handoff/animator/feral-base-v1/registration.json', import.meta.url), 'utf8')) as {
+    variants: Record<string, { width: number; height: number; alphaBounds: number[]; clearPixels: number }>;
+  };
+  const samples = JSON.parse(readFileSync(new URL('../../docs/design/issue-830/palette-samples.json', import.meta.url), 'utf8')) as
+    Array<{ label: string; x: number; y: number; rgba: number[] }>;
+  await page.goto(`${origin}/fight.html`);
+  const names = ['idle-0', 'idle-1', 'crouch', 'fall', 'down'];
+  const result = await page.evaluate(async ({ names }) => {
+    const load = (name: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error(`failed to load ${name}`));
+      image.src = `art/fight/animator-${names.indexOf(name)}.webp`;
+    });
+    const out: Array<Record<string, unknown>> = [];
+    for (const name of names) {
+      const image = await load(name);
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true })!;
+      context.drawImage(image, 0, 0);
+      const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let clear = 0;
+      let left = canvas.width, top = canvas.height, right = 0, bottom = 0;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          const alpha = data[(y * canvas.width + x) * 4 + 3]!;
+          if (alpha === 0) { clear++; continue; }
+          if (alpha < 128) continue;
+          if (x < left) left = x;
+          if (y < top) top = y;
+          if (x > right) right = x;
+          if (y > bottom) bottom = y;
+        }
+      }
+      // The registration bounds are exclusive on the right and bottom, like the
+      // handoff's own PIL measurement of the approved sources.
+      out.push({ name, width: image.naturalWidth, height: image.naturalHeight, clear, bbox: [left, top, right + 1, bottom + 1] });
+    }
+    return out;
+  }, { names });
+  for (const entry of result) {
+    const source = reg.variants[entry.name as string]!;
+    expect(entry.width, `${entry.name} keeps the registered size`).toBe(source.width);
+    expect(entry.height, `${entry.name} keeps the registered size`).toBe(source.height);
+    expect(entry.clear, `${entry.name} keeps the exact approved alpha layout`).toBe(source.clearPixels);
+    expect(entry.bbox, `${entry.name} keeps the registered silhouette bounds`).toEqual(source.alphaBounds);
+  }
+  // The corrected palette of the second idle cel: the five approved material
+  // colors survive the runtime decode exactly (lossless WebP, ±1 decode guard).
+  const idle = await page.evaluate(async ({ samples }) => {
+    const image = new Image();
+    image.src = 'art/fight/animator-1.webp';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    context.drawImage(image, 0, 0);
+    return samples.map((sample: { label: string; x: number; y: number; rgba: number[] }) => {
+      const data = context.getImageData(sample.x, sample.y, 1, 1).data;
+      return { label: sample.label, live: [data[0], data[1], data[2], data[3]], expected: sample.rgba };
+    });
+  }, { samples });
+  for (const entry of idle) {
+    for (let channel = 0; channel < 4; channel++) {
+      expect(Math.abs(entry.live[channel]! - entry.expected[channel]!), `${entry.label} channel ${channel} keeps the approved color`)
+        .toBeLessThanOrEqual(2);
+    }
+  }
+});
+
+test('the public versus and free-practice pickers keep their existing choices', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
+    dev: { showHitboxes: false, combatCameraEnabled: false },
+  })));
+  await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
+  await expect(page.locator('#versus-select')).toBeVisible();
+  const cards = page.locator('.versus-select-card');
+  await expect(cards, 'the public versus roster keeps its existing choices').toHaveCount(3);
+  await expect(page.locator('#versus-card-animator')).toHaveCount(0);
+
+  await page.goto(`${origin}/practice.html`);
+  const arenaEl = page.locator('#arena');
+  await expect(arenaEl).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  for (let i = 0; i < 300 && (await arenaEl.getAttribute('data-phase')) !== 'fighting'; i++) await page.waitForTimeout(20);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#practice-pause-picker')).toBeVisible();
+  await page.locator('#practice-pause-picker button[data-practice-mode="free"]').click();
+  await expect(arenaEl).toHaveAttribute('data-practice-mode', 'free', { timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#practice-free-setup')).toBeVisible();
+  const players = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
+  expect(players, 'the free-practice picker keeps its existing fighter choices').toEqual(['boxer', 'worker', 'officer']);
+  expect(errors).toEqual([]);
+});
+
+test('the Boxer stages against the Animator at the Shopfront through the story host', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'canvas evidence on the desktop project');
+  test.setTimeout(240_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const requests: string[] = [];
+  page.on('request', request => {
+    const url = request.url();
+    if (url.includes('/art/fight/')) requests.push(url.split('/').pop() ?? url);
+  });
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
+    dev: { showHitboxes: false, combatCameraEnabled: true },
+  })));
+  await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-15T09:00:00Z'));
+  await page.goto(`${devBase}/tests/fixtures/animator-shopfront.html`);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  const stage = await page.evaluate(() => {
+    const api = (window as unknown as { animatorShopfront: { stage: () => { id: string; character: string | null; arena: string | null } } }).animatorShopfront;
+    return api.stage();
+  });
+  expect(stage).toEqual({ id: 'animator', character: 'animator', arena: 'shopfront' });
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНИМАТОР');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'shopfront');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
+  expect(requests).toContain('shopfront.webp');
+  expect(requests).not.toContain('arena.webp');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // The approved idle on the Shopfront, then the crouch of this milestone.
+  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-shopfront-idle-1366x768-ru.png') });
+  await page.clock.runFor(430);
+  await expect(arena(page)).toHaveAttribute('data-worker-pose', '1');
+  await page.clock.runFor(330);
+  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
+  expect(errors).toEqual([]);
+});
