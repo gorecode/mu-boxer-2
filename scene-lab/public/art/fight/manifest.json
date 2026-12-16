@@ -1072,6 +1072,34 @@
       "anchorX": 785,
       "anchorY": 978,
       "scale": 0.422
+    },
+    {
+      "width": 721,
+      "height": 724,
+      "anchorX": 560,
+      "anchorY": 685,
+      "scale": 0.77
+    },
+    {
+      "width": 651,
+      "height": 724,
+      "anchorX": 399,
+      "anchorY": 676,
+      "scale": 0.77
+    },
+    {
+      "width": 988,
+      "height": 724,
+      "anchorX": 894,
+      "anchorY": 667,
+      "scale": 0.62
+    },
+    {
+      "width": 1184,
+      "height": 724,
+      "anchorX": 1030,
+      "anchorY": 667,
+      "scale": 0.62
     }
   ]
 }

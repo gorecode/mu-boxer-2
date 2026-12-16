@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
+import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
@@ -25,9 +25,10 @@ test('the runtime manifest is the registered composition and every frame carries
 test('every move cel and every extra fighter drawing has a registered picture', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), category = officer ? 'officer' : worker ? 'worker' : 'boxer';
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
+    const category = officer ? 'officer' : animator ? 'animator' : worker ? 'worker' : 'boxer';
     const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer' : category;
-    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : setPoseLimit(worker), kind);
+    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? spriteSets.animator.count - 1 : setPoseLimit(worker), kind);
     assert.equal(poseLimit(kind), spriteSets[clipCategory].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
@@ -58,8 +59,9 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
   // The Animator WIP art: the five #830 base cels plus the seven approved
-  // upright-walk cels, each at its pinned handoff registration (#832), and the
-  // three #833 guard and crouched-hit cels after the walk cels.
+  // upright-walk cels, each at its pinned handoff registration (#832), the
+  // three #833 guard and crouched-hit cels after the walk cels and the four
+  // #842 crouching-kick cels after the defense cels.
   assert.deepEqual(manifest.animator, [
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1024, height: 1536, anchorX: 504.0, anchorY: 1516, scale: 0.414 },
@@ -76,6 +78,10 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 985, scale: 0.422 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 978, scale: 0.422 },
+    { width: 721, height: 724, anchorX: 560, anchorY: 685, scale: 0.77 },
+    { width: 651, height: 724, anchorX: 399, anchorY: 676, scale: 0.77 },
+    { width: 988, height: 724, anchorX: 894, anchorY: 667, scale: 0.62 },
+    { width: 1184, height: 724, anchorX: 1030, anchorY: 667, scale: 0.62 },
   ]);
   assert.equal(combatData.geometry.officer.length, 3);
   assert.equal(combatData.geometry.animatorWalk.length, 7);

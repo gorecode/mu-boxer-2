@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -235,8 +235,11 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * band at the fall-slide targets near either arena boundary. The guards and
  * the dedicated crouched hit (#833) follow the walk cels and bind their own
  * measured envelopes: the standing guard, the crouching guard and the low hurt
- * cel each collide with the silhouette of their own drawing. The WIP grants no
- * attack, so the registration carries no clip.
+ * cel each collide with the silhouette of their own drawing. The crouching
+ * two-foot kick (#842) follows them: the four approved cels — lean, load,
+ * press and the two-boot extend — register at their handoff anchors and scales
+ * on the shared root and the normal floor, each bound to its measured
+ * silhouette bands, and the extend cel carries the one two-boot contact zone.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -252,8 +255,14 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     { pose: 12, set: 'animator', frame: 12, contact: { table: 'animatorStates', entry: 12 } },
     { pose: 13, set: 'animator', frame: 13, contact: { table: 'animatorStates', entry: 13 } },
     { pose: 14, set: 'animator', frame: 14, contact: { table: 'animatorStates', entry: 14 } },
+    { pose: 15, set: 'animator', frame: 15, contact: { table: 'animatorCrouchKick', entry: 15 } },
+    { pose: 16, set: 'animator', frame: 16, contact: { table: 'animatorCrouchKick', entry: 16 } },
+    { pose: 17, set: 'animator', frame: 17, contact: { table: 'animatorCrouchKick', entry: 17 } },
+    { pose: 18, set: 'animator', frame: 18, contact: { table: 'animatorCrouchKick', entry: 18 } },
   ],
-  clips: {},
+  clips: {
+    animatorCrouchKick: { alias: BASE_CLIP },
+  },
 };
 
 /**
@@ -263,4 +272,9 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  */
 export function officerPoseContact(registration: PoseRegistration, kind: string, pose: number): readonly Box[] {
   return poseContactBoxes(registeredClipPose(registration, kind, pose).contact);
+}
+
+/** The same registration read for one Animator clip pose (#842). */
+export function animatorPoseContact(registration: PoseRegistration, kind: string, pose: number): readonly Box[] {
+  return officerPoseContact(registration, kind, pose);
 }

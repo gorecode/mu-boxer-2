@@ -477,6 +477,7 @@ export const hud = {
     lightRight: 'ПРАВЫЙ ЛЁГКИЙ',
     officerSweep: 'ПОДСЕЧКА С ОПОРОЙ',
     officerLeadKick: 'ПРЯМОЙ ПЕРЕДНЕЙ НОГОЙ',
+    animatorCrouchKick: 'ТОЛЧОК ДВУМЯ НОГАМИ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

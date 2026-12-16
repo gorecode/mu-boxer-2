@@ -93,8 +93,8 @@ test('the Animator registers as a distinct work-in-progress, picker-less identit
   assert.deepEqual(fighterRoster().filter(id => id === 'animator'), [], 'the WIP stays out of the player-facing rosters');
   assert.ok(!VERSUS_ROSTER.includes('animator' as never), 'the WIP stays out of the public versus roster');
   const d = FIGHTERS.descriptor('animator');
-  assert.deepEqual(d.commands, [], 'no answered buttons: the human contract refuses every press');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block'], 'the human stand seat owns the approved walk, the crouch and the guard controls');
+  assert.deepEqual(d.commands, ['leadKick'], 'the declared Lead Kick button answers the grounded crouch-kick routes');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorCrouchKick'], 'the human stand seat owns the approved walk, the crouch, the guard and the one crouch kick (#842)');
   assert.equal(d.policy, undefined, 'no named policy: the CPU seat runs the generic neutral default');
   assert.equal(hasNamedPolicy('animator'), false);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
@@ -136,11 +136,12 @@ test('the runtime manifest carries the approved cels at the handoff registration
   };
   const base = ['idle-0', 'idle-1', 'crouch', 'fall', 'down'] as const;
   const defenseNames = ['guard-high', 'guard-low', 'hurt-low'] as const;
-  const animatorDefenseStart = manifest.animator.length - defenseNames.length;
+  const animatorDefenseStart = manifest.animator.length - defenseNames.length - 4;
   // The walk range (5..11) is covered with its own pinned registration in
-  // animator-walk.test.ts; this witness checks the base and defense frames.
+  // animator-walk.test.ts and the crouching kick (15..18) in
+  // animator-crouch-kick.test.ts; this witness checks the base and defense frames.
   for (const [index, frame] of manifest.animator.entries()) {
-    if (index >= base.length && index < animatorDefenseStart) continue;
+    if ((index >= base.length && index < animatorDefenseStart) || index >= animatorDefenseStart + defenseNames.length) continue;
     const source = index < base.length
       ? feral.variants[base[index]!]!
       : (() => {
@@ -311,11 +312,11 @@ test('the crouch grant answers held down through the shared controls and release
   assert.equal(s.player.crouch, false, 'the crouch releases with the held direction');
   assert.equal(idleFallbackStatePose('animator', s.player, FIGHTERS), null, 'no declared state pose while standing');
   assert.ok([0, 1].includes(idleFallbackPose('animator', s.player, s.time, FIGHTERS)), 'the breathing loop resumes');
-  // An attack button stays refused: the WIP answers no command.
+  // The other attack buttons stay refused: the WIP answers only the declared Lead Kick.
   const hp = s.worker.hp;
   session.stepFrame(frame({}, [press('light')]));
   for (let i = 0; i < 60; i++) session.stepFrame(idleFightInput());
-  assert.equal(s.worker.hp, hp, 'no press starts an action or scores');
+  assert.equal(s.worker.hp, hp, 'no ungranted press starts an action or scores');
   session.dispose();
 });
 

@@ -59,7 +59,9 @@ export const animatorWalkBase = animatorBaseCount;
 export const animatorWalkCount = 7;
 /** The approved Animator guards and crouched hit (#833): the standing guard, the crouching guard and the dedicated low hurt cel after the walk cels. */
 export const animatorDefenseCount = 3;
-export const animatorCount = animatorBaseCount + animatorWalkCount + animatorDefenseCount;
+/** The approved Animator crouching two-foot kick (#842): the lean, load and press push cels and the two-boot extend, after the defense cels. */
+export const animatorKickCount = 4;
+export const animatorCount = animatorBaseCount + animatorWalkCount + animatorDefenseCount + animatorKickCount;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -85,8 +87,8 @@ export const dogTugCount = 5;
  * `officerCrouchPunch` set the two approved crouching-punch cels (#677), the
  * `storyDummy` set the two approved passive story-dummy cels (#791), the
  * `animator` set the five approved Animator base cels (#830), the seven
- * upright-walk cels (#832) and the three approved guard and crouched-hit cels
- * (#833), and the
+ * upright-walk cels (#832), the three approved guard and crouched-hit cels
+ * (#833) and the four approved crouching-kick cels (#842), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -94,7 +96,7 @@ export const dogTugCount = 5;
  * cels, 19 is the down-aim cel (#522), 20..23 are the baton single (#654), 24..26
  * the baton return (#655), 27..31 the crouching baton uppercut (#675) and 32..36
  * the standing baton uppercut (#674). Animator poses 5..11 are the upright
- * strut, 12..14 the guards and the crouched hit.
+ * strut, 12..14 the guards and the crouched hit, 15..18 the crouching kick.
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -114,7 +116,7 @@ export const spriteSets = {
   officerCrouchPunch: { count: officerCrouchPunchCount },
   /** The approved passive story dummy (#791): the rest pose and the body-hit reaction on the shared ground line. */
   storyDummy: { count: storyDummyCount },
-  /** The approved Animator WIP art: the #830 base states, the seven-cel upright strut (#832) and the #833 guards and crouched hit. */
+  /** The approved Animator WIP art: the #830 base states, the seven-cel upright strut (#832), the #833 guards and crouched hit and the #842 crouching kick. */
   animator: { count: animatorCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
