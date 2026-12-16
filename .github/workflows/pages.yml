@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     concurrency:
       group: scene-check-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
@@ -119,7 +119,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - name: Browser shard
-        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 4 --workers 2
+        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 6 --workers 2
       - name: Package release Pages bundle
         if: matrix.shard == 1
         run: npm run package:pages -- --revision "${{ github.sha }}"

@@ -29,7 +29,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SOURCE_APP_SLUG = "github-actions"
-SHARD_COUNT = 4
+SHARD_COUNT = 6
 LFS_JOB_NAME = "LFS objects available"
 VERSUS_TEST_ID = (
     "[desktop] fight-versus-acceptance.spec.ts › "
@@ -88,14 +88,14 @@ class Manifest:
         return list(self.check_names)
 
 
-def manifest_for(mode, require_lfs, classification):
+def manifest_for(mode, require_lfs, classification, shard_count=SHARD_COUNT):
     """Build the mandatory set. An absent classification never shrinks it."""
     if mode in ("pull_request", "merge_group"):
         if classification == "docs-only":
             return Manifest([LFS_JOB_NAME] if require_lfs else [], False, False, True)
-        names = shard_job_names() + ([LFS_JOB_NAME] if require_lfs else [])
+        names = shard_job_names(shard_count) + ([LFS_JOB_NAME] if require_lfs else [])
         return Manifest(names, True, True, True)
-    return Manifest(shard_job_names(), True, True, False)
+    return Manifest(shard_job_names(shard_count), True, True, False)
 
 
 def read_check_runs(payload):
@@ -293,17 +293,34 @@ def evaluate_versus_route(evidence_dir, expected_sha, test_id=VERSUS_TEST_ID, sh
     status = test.get("status")
     run_sha = run.get("sha")
     record = {"source": source, "status": status, "sha": run_sha}
+    route_reasons = []
+    if run:
+        if run.get("shards") != shard_count:
+            route_reasons.append(
+                f"mismatched: the Versus acceptance route result declares {run.get('shards')!r} shards, expected {shard_count}"
+            )
+        shard_index = run.get("shard")
+        source_match = re.fullmatch(r"browser-shard-report-(\d+)", source)
+        if isinstance(shard_index, bool) or not isinstance(shard_index, int) or not 1 <= shard_index <= shard_count:
+            route_reasons.append(
+                f"mismatched: the Versus acceptance route result declares shard {shard_index!r}, expected 1..{shard_count}"
+            )
+        elif source_match is None:
+            route_reasons.append(f"unexpected: the Versus acceptance route result came from {source!r}")
+        elif shard_index != int(source_match.group(1)):
+            route_reasons.append(
+                f"mismatched: the Versus acceptance route result reports shard {shard_index} from {source}"
+            )
     if run_sha is None:
-        reasons.append(f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {expected_sha})")
+        route_reasons.append(f"missing: the Versus acceptance route result does not identify its run SHA (expected the candidate {expected_sha})")
     elif run_sha != expected_sha:
-        reasons.append(f"mismatched: the Versus acceptance route ran on {run_sha!r}, not the candidate {expected_sha}")
+        route_reasons.append(f"mismatched: the Versus acceptance route ran on {run_sha!r}, not the candidate {expected_sha}")
     elif status == "skipped":
-        reasons.append("skipped: the Versus acceptance route was skipped")
+        route_reasons.append("skipped: the Versus acceptance route was skipped")
     elif status not in ("expected", "flaky"):
-        reasons.append(f"failed: the Versus acceptance route ended {status!r}")
-    else:
-        return reasons, [record]
-    return reasons, []
+        route_reasons.append(f"failed: the Versus acceptance route ended {status!r}")
+    reasons.extend(route_reasons)
+    return reasons, [] if route_reasons else [record]
 
 
 def evaluate_classification(evidence_dir, mode, expected_sha, expected_tree, expected_base, bind=True):
@@ -379,7 +396,7 @@ def evaluate(
             evidence_dir, mode, sha, tree, base
         )
         reasons.extend(classification_reasons)
-    manifest = manifest_for(mode, require_lfs, classification_mode)
+    manifest = manifest_for(mode, require_lfs, classification_mode, shard_count)
     check_reasons, check_records = evaluate_check_runs(
         check_runs_payload, manifest.required_names(), check_sha if check_sha is not None else sha, source_app
     )
