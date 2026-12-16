@@ -107,7 +107,7 @@ async function koAndCapture(page: Page): Promise<void> {
     }
     await page.keyboard.up('KeyL');
     await page.clock.runFor(20);
-    for (const jab of [0, 1]) {
+    for (let jab = 0; jab < 2; jab++) {
       await page.keyboard.down('KeyJ');
       await page.clock.runFor(40);
       await page.keyboard.up('KeyJ');
