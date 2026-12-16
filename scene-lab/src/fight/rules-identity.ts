@@ -308,6 +308,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * planted standing high kick through the shared gate, with their registered
  * clips and measured contact envelopes, while the neutral CPU, roster scope
  * and combo-free route stay explicit in the registry.
+ * Version 76 is that bump for the Story dummy's dedicated fall and grounded
+ * cels (#860): the rule-bearing pose registration and reaction state map gain
+ * the two authored reaction poses while keeping the existing taking-hit
+ * envelope, so the descriptor digest changes while collision, health and
+ * outcomes stay unchanged.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -315,7 +320,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 75;
+export const RULES_IDENTITY_VERSION = 76;
 
 export interface RulesIdentity { version: number; digest: string }
 
