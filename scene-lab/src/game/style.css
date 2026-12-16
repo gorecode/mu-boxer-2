@@ -1310,7 +1310,7 @@
   position: relative; z-index: 3; top: auto; left: auto; right: auto;
   grid-area: head;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: 'exit banner lineup';
   align-items: center; gap: 12px;
   min-width: 0;
@@ -1837,4 +1837,214 @@
   .versus-fight #versus-result-name { font-size: 22px; }
   .versus-fight #versus-result-score { margin: 10px 0 14px; font-size: 43px; }
   .versus-fight #versus-guide-list { max-height: 45vh; }
+}
+
+/* Unified fighter and arena selection (#822). Plain responsive composition:
+   the existing fighter stage and dock stay beside the always-mounted arena
+   preview, list and actions once a mode is chosen; the stacked comic layout
+   remains the following layout task (#823). */
+#versus-select.versus-select {
+  display: grid;
+  width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  row-gap: 8px; column-gap: 10px;
+  overflow: hidden;
+}
+#versus-select .versus-select-head {
+  position: relative; z-index: 3; top: auto; left: auto; right: auto;
+  grid-area: head; padding: 0; margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'exit banner lineup';
+  align-items: center; gap: 10px; min-width: 0;
+  pointer-events: auto;
+}
+#versus-select .versus-select-exit {
+  position: relative; left: auto; top: auto; justify-self: start;
+  min-width: 44px; min-height: 44px; padding: 6px 18px 6px 12px;
+  font-size: clamp(16px, 2vw, 29px);
+}
+#versus-select .versus-select-banner {
+  grid-area: banner; max-width: 100%; min-width: 0; justify-items: center; text-align: center;
+}
+#versus-select .versus-select-kicker {
+  margin: 0 0 3px; padding: 3px 24px; font-size: clamp(11px, 1.5vw, 22px);
+}
+#versus-select .versus-select-title {
+  font-size: clamp(28px, 5.8vw, 104px); padding: 4px 22px 9px;
+}
+#versus-select .versus-arena-lineup {
+  grid-area: lineup; justify-self: end; margin: 0; min-width: 0;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 .4em;
+  color: var(--paper); font-size: clamp(16px, 1.8vw, 30px); line-height: 1.1;
+  text-align: right; text-transform: uppercase; text-shadow: 2px 2px 0 var(--ink);
+}
+#versus-select[data-mode=""] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) clamp(108px, 17vh, 166px);
+  grid-template-areas: 'head' 'stage' 'dock';
+}
+#versus-select[data-mode="two"],
+#versus-select[data-mode="cpu"] {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  grid-template-rows: auto minmax(0, 1fr) clamp(108px, 19vh, 168px);
+  grid-template-areas:
+    'head head'
+    'stage arena'
+    'dock arena';
+}
+#versus-select .versus-select-stage {
+  grid-area: stage; min-width: 0; min-height: 0;
+}
+#versus-select .versus-select-portrait > .versus-select-art { inset: 6% 0 0; }
+#versus-select .versus-select-dock {
+  grid-area: dock; min-width: 0; min-height: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 20%) minmax(0, 1fr);
+  gap: 8px; padding: 6px 4px 4px;
+}
+#versus-select .versus-select-seat {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px; padding: 2px; border-width: 2px;
+}
+#versus-select .versus-select-seat-button { padding: 2px 4px; gap: 4px; flex-wrap: nowrap; }
+#versus-select .versus-select-seat-actions {
+  grid-template-columns: minmax(0, 1fr) auto; gap: 2px;
+}
+#versus-select .versus-select-ready {
+  min-height: 44px; padding: 2px 6px; font-size: 16px;
+}
+#versus-select .versus-select-cancel {
+  min-height: 44px; padding: 0 4px; font-size: 13px;
+}
+#versus-select .versus-select-roster { min-height: 0; }
+#versus-select .versus-select-modes { z-index: 4; }
+#versus-select .versus-select-arena {
+  grid-area: arena; min-width: 0; min-height: 0;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; overflow: hidden;
+}
+#versus-select .versus-arena-layout {
+  grid-area: auto; min-width: 0; min-height: 0; height: 100%;
+}
+#versus-select .versus-arena-actions {
+  grid-area: auto; min-width: 0; display: flex; align-items: center;
+  justify-content: space-between; gap: 12px;
+}
+#versus-select .versus-arena-unavailable { grid-area: auto; }
+@media (max-width: 1100px) {
+  #versus-select .versus-select-status { display: none; }
+  #versus-select .versus-select-seat-actions { grid-template-columns: minmax(0, 1fr) auto; }
+  #versus-select .versus-select-ready { padding: 2px 4px; }
+  #versus-select .versus-select-cancel { padding: 0 3px; }
+}
+@media (orientation: portrait) {
+  #versus-select .versus-select-head {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'exit banner' 'lineup lineup';
+    row-gap: 4px;
+  }
+  #versus-select .versus-select-banner { justify-items: start; text-align: left; }
+  #versus-select .versus-arena-lineup {
+    justify-self: start; justify-content: flex-start; text-align: left;
+    font-size: clamp(16px, 4vw, 20px);
+  }
+  #versus-select[data-mode="two"],
+  #versus-select[data-mode="cpu"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto clamp(70px, 15vh, 140px) auto minmax(0, 1fr);
+    grid-template-areas: 'head' 'stage' 'dock' 'arena';
+    row-gap: 6px;
+  }
+  #versus-select .versus-select-dock {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 100px minmax(0, 1fr);
+    grid-template-areas: 'roster roster' 'p1 p2';
+    gap: 8px; padding: 8px 4px 4px; transform: none;
+  }
+  #versus-select .versus-select-roster { justify-self: center; width: 160px; }
+  #versus-select .versus-arena-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, .9fr) minmax(0, 1.1fr);
+    gap: 6px; height: 100%;
+  }
+  #versus-select .versus-arena-preview {
+    height: 100%; width: auto; max-width: 100%; max-height: 100%;
+    justify-self: center; align-self: stretch; aspect-ratio: 16 / 9;
+  }
+  #versus-select .versus-arena-choices { height: 100%; max-height: 100%; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  #versus-select.versus-select { padding: 8px; row-gap: 6px; }
+  #versus-select .versus-select-kicker { display: none; }
+  #versus-select .versus-select-title {
+    font-size: clamp(22px, 7.2vw, 40px); padding: 4px 10px 6px;
+  }
+  #versus-select .versus-select-exit { padding: 6px 12px 6px 10px; font-size: 16px; }
+  #versus-select .versus-arena-choice { min-height: 48px; padding: 8px 12px; font-size: 16px; }
+  #versus-select .versus-arena-back,
+  #versus-select .versus-arena-start { min-height: 48px; padding: 8px 14px; font-size: 17px; }
+  #versus-select .versus-arena-start { padding-inline: 22px; }
+  #versus-select .versus-arena-actions { gap: 8px; }
+  #versus-select .versus-arena-unavailable { max-width: 100%; padding: 14px 12px; }
+  #versus-select .versus-arena-unavailable-help { font-size: 16px; }
+}
+@media (orientation: portrait) and (max-height: 640px) {
+  #versus-select[data-mode="two"],
+  #versus-select[data-mode="cpu"] {
+    grid-template-rows: auto 0 auto minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  #versus-select[data-mode="two"] .versus-select-stage,
+  #versus-select[data-mode="cpu"] .versus-select-stage { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #versus-select.versus-select { padding: 8px; row-gap: 4px; column-gap: 8px; }
+  #versus-select .versus-select-kicker { display: none; }
+  #versus-select .versus-select-title {
+    font-size: clamp(22px, 4vw, 34px); padding: 4px 16px 6px;
+  }
+  #versus-select .versus-select-exit { padding: 4px 10px; font-size: 16px; }
+  #versus-select .versus-arena-lineup { font-size: 16px; }
+  #versus-select[data-mode="two"],
+  #versus-select[data-mode="cpu"] {
+    grid-template-rows: auto minmax(0, 1fr) 108px;
+  }
+  #versus-select .versus-arena-choice { min-height: 44px; padding: 4px 10px; font-size: 16px; }
+  #versus-select .versus-arena-back,
+  #versus-select .versus-arena-start { min-height: 44px; padding: 5px 14px; font-size: 16px; }
+  #versus-select .versus-arena-unavailable { padding: 10px 14px; }
+  #versus-select .versus-arena-unavailable-title { font-size: 22px; }
+  #versus-select .versus-arena-unavailable-help { font-size: 16px; }
+}
+@media (orientation: portrait) and (max-width: 280px) {
+  #versus-select.versus-select { padding: 4px; row-gap: 3px; column-gap: 4px; }
+  #versus-select .versus-select-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'exit' 'banner' 'lineup';
+    gap: 2px;
+  }
+  #versus-select .versus-select-banner { justify-items: start; text-align: left; }
+  #versus-select .versus-select-exit { padding: 4px 8px 4px 6px; font-size: 16px; }
+  #versus-select .versus-select-title { font-size: 20px; padding: 2px 6px 4px; white-space: nowrap; }
+  #versus-select .versus-select-exit,
+  #versus-select .versus-select-ready,
+  #versus-select .versus-select-cancel { min-width: 44px; }
+  #versus-select .versus-select-dock {
+    grid-template-rows: 56px minmax(0, 1fr);
+    gap: 4px; padding: 4px 2px 2px;
+  }
+  #versus-select .versus-select-seat { padding: 1px; gap: 1px; }
+  #versus-select .versus-select-ready,
+  #versus-select .versus-select-cancel { min-height: 44px; font-size: 16px; }
+  #versus-select .versus-arena-lineup { font-size: 14px; }
+  #versus-select .versus-arena-choice { min-height: 44px; padding: 5px 8px; font-size: 16px; }
+  #versus-select .versus-arena-actions { flex-wrap: nowrap; gap: 4px; }
+  #versus-select .versus-arena-back,
+  #versus-select .versus-arena-start {
+    min-height: 44px; padding: 4px 4px; font-size: 16px; min-width: 44px;
+  }
+  #versus-select .versus-arena-start { padding-inline: 4px; }
 }
