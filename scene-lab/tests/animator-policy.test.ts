@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { idleFightInput } from '../src/fight/control-input.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { ANIMATOR_POLICY_ABILITIES, ANIMATOR_POLICY_PATHS } from '../src/fight/animator-brain.ts';
 import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor, type FighterRegistry, type VoluntaryAbility } from '../src/fight/fighters.ts';
 import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
@@ -154,6 +155,35 @@ test('the policy closes distance from far and only then opens its standing band'
       }
       assert.ok(Math.abs(f.animator.x - startX) > 40, 'the CPU Animator closes the distance on the walk');
       assert.equal(firstAction(f), 'animatorHighKick', 'the approach opens with the standing high kick beyond the swipes');
+      f.session.dispose();
+    }
+  }
+});
+
+test('a close crouching opponent cannot pin the production policy into a wall retreat', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const wall of ['left', 'right'] as const) {
+      const onLeft = wall === 'left';
+      const f = animatorFight(seat, 220, onLeft);
+      f.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
+      f.target.x = f.animator.x + (onLeft ? 220 : -220);
+      f.animator.facing = onLeft ? 1 : -1;
+      f.target.facing = onLeft ? -1 : 1;
+      const startX = f.animator.x;
+      let moved = false;
+      let started = false;
+      let landed = false;
+      for (let i = 0; i < 600 && !landed; i++) {
+        const events = stepStance(f, 'crouch');
+        moved ||= Math.abs(f.animator.x - startX) > 1;
+        started ||= f.animator.action?.kind === 'animatorCrouchKick';
+        landed ||= events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchKick');
+        assert.ok(f.animator.x >= combatData.arena.minX && f.animator.x <= combatData.arena.maxX,
+          `${seat} ${wall}: the fallback stays inside the arena`);
+      }
+      assert.ok(moved || started, `${seat} ${wall}: five seconds produce a legal displacement or a contact route`);
+      assert.equal(started, true, `${seat} ${wall}: the escape reopens the installed crouch-kick route`);
+      assert.equal(landed, true, `${seat} ${wall}: the crouch kick reaches the held-down target`);
       f.session.dispose();
     }
   }

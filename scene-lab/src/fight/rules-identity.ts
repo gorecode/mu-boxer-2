@@ -324,6 +324,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * `worker` slot, so the same contacts take a real health pool to finish and
  * the walk speed reads from the opponent slot, while the roster and picker
  * flags stay presentation-only outside this identity.
+ * Version 79 changes the Animator's close crouch spacing at a wall (#872):
+ * when the legal retreat cannot reopen the installed kick's contact band, the
+ * policy advances until that retreat is available, so an earlier moment replays
+ * with another decision and contact history.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -331,7 +335,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 78;
+export const RULES_IDENTITY_VERSION = 79;
 
 export interface RulesIdentity { version: number; digest: string }
 
