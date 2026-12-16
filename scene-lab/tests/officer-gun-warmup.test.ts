@@ -178,11 +178,12 @@ test('a facing guard and a walk-in answer see the larger Warmup opening', () => 
   assert.equal(streetAnswer.hit, 497);
   assert.equal(streetAnswer.next, 357, 'Street fires again before the walk-in jab lands');
   assert.ok(streetAnswer.next! < streetAnswer.hit!);
-  // The spacing flips the walk-in race (#825): the committed jab now lands before
-  // the next Warmup release, and no second shot left the muzzle while it travelled.
-  assert.equal(warmupAnswer.hit, 622);
+  assert.notEqual(warmupAnswer.hit, null, 'the Boxer can land the Warmup walk-in jab');
   assert.equal(warmupAnswer.next, null);
-  assert.ok(warmupAnswer.hpAtAnswer > streetAnswer.hpAtAnswer, 'at the Street jab the Warmup round has taken less damage');
+  const warmupApproach = warmupAnswer.hit! - contacts(warmup)[0]!.step;
+  const streetApproach = streetAnswer.hit! - contacts(street)[0]!.step;
+  assert.ok(warmupApproach < streetApproach, 'Warmup leaves a shorter successful approach after the block');
+  assert.ok(warmupAnswer.hpAtAnswer > streetAnswer.hpAtAnswer, 'the Warmup walk-in lands with more health');
 });
 
 test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round keep the one gun clock', () => {

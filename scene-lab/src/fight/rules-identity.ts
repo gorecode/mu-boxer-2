@@ -299,6 +299,9 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * through the shared hand alternation, and four measured action cels, while
  * the neutral CPU and combo-free route stay explicit in the registry.
  *
+ * Version 72 changes the guard cost of both shot aims and their guarded-arrival
+ * reaction. Older recordings replay those contacts under different rules.
+ *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of

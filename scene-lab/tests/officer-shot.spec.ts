@@ -91,8 +91,7 @@ test('the keyboard route: the campaign CPU fires into a held guard and spends th
   await canvasShot(page, info, 'officer-shot-left-release');
   expect(await holsteredWorker(page)).toBe(true);
 
-  // The magazine drains against the held guard keys — each covered shot breaks the
-  // guard outright (#642) — and the spent seat keeps answering on its shared
+  // The magazine drains against the held guard keys and the spent seat keeps answering on its shared
   // standing gate (#695, #734). Since that answer can now open at mid range, a
   // round may end before the last cartridge; the drain-to-empty and no-overdraw
   // contract is covered by `versus-officer-ammo.spec.ts`, and the restart refills
