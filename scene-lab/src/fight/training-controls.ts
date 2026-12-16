@@ -4,6 +4,7 @@ import { risingHop, type Attack } from './moves.ts';
 import { commandState } from './commands.ts';
 import { fighterMoveSeat } from './fighters.ts';
 import { idleInput } from './state.ts';
+import { freshSequence } from './sequence.ts';
 import { resetShotState } from './shot.ts';
 import { resetFolderState } from './folder.ts';
 import { resetDogSummonState } from './dog.ts';
@@ -33,6 +34,8 @@ export class TrainingControls {
     if (!s.training.enabled) throw new Error('Requires training');
     // The CPU mode accepts every registered fighter (#513): the session runs the
     // seat's own named policy, or the generic neutral default without one.
+    // A fresh dummy stance starts without a stale sequence budget (#818).
+    s.p2.sequence = freshSequence();
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, dash: null, dashCooldown: 0 });
   }
@@ -52,6 +55,8 @@ export class TrainingControls {
     for (const [i, f] of [s.player, s.worker].entries()) {
       Object.assign(f, { x: i ? 900 : kind === 'shove' ? 700 : kind === 'dirtFlick' ? 250 : 600, y: 0, vy: 0, facing: i ? -1 : 1, action: null, reaction: null, stun: 0, stop: 0, hurt: 0, invulnerable: 0, knockback: 0, velocity: 0, walk: null, dodge: 0, dash: null, dashCooldown: 0, blocking: false, crouch: false });
     }
+    // The preview owns the whole stage: both seats leave their sequence budgets with it (#818).
+    s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     const actor = this.context.fighter(actorId);
     // The preview owns the whole stage: a leftover clod must not block the ranged launch or keep flying from an old scene.
     const dirt = s.dirtFlick;
@@ -67,7 +72,10 @@ export class TrainingControls {
     this.requireAlive();
     if (!this.context.state.training.enabled || this.context.state.phase !== 'fighting') throw new Error('Requires active training');
     for (const f of [this.context.fighter('player'), this.context.fighter('worker')]) { f.vitality.restore(); f.defense.restore(); }
-    const s = this.context.state; s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
+    const s = this.context.state;
+    // A practice reset returns both seats to a fresh exchange: the sequence budgets clear with it (#818).
+    s.sequence = freshSequence(); s.p2.sequence = freshSequence();
+    s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
   }
   /**
    * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
@@ -100,6 +108,7 @@ export class TrainingControls {
     Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, dash: null, dashCooldown: 0 });
     // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
     s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
+    s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
   /**
@@ -140,6 +149,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.combo = 0; s.comboTime = 0; s.comboDamage = 0; s.comboActive = false;
   s.p2.comboQueue = []; s.p2.buffered = null; s.p2.series = []; s.p2.linkDelay = 0;
   s.p2.combo = 0; s.p2.comboTime = 0; s.p2.comboDamage = 0; s.p2.comboActive = false;
+  s.sequence = freshSequence(); s.p2.sequence = freshSequence();
   s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
   // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
   s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;

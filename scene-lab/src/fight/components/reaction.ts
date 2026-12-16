@@ -1,6 +1,9 @@
 import type { Fighter } from '../types.ts';
 import type { MoveDefinition } from '../moves.ts';
 
+/** Authored contact data the terminal knockdown keeps: stun, push and the hurt flash. */
+export interface TerminalHit { stun: number; push: number; hurt?: number }
+
 export class ReactionComponent {
   private readonly state: Fighter;
   constructor(state: Fighter) { this.state = state; }
@@ -21,11 +24,23 @@ export class ReactionComponent {
     const f = this.state;
     if (f.stun <= 0 && f.y === 0 && !gettingUp) f.reaction = null;
   }
-  hit(move: MoveDefinition, direction: number, invulnerable: number): void {
+  /** `liftScale` carries the defender-side diminishing stages of one sequence (#818); the authored lift stays untouched at 1. */
+  hit(move: MoveDefinition, direction: number, invulnerable: number, liftScale = 1): void {
     const f = this.state;
     f.stun = move.hitstun; f.dodge = 0; f.hurt = .28; f.invulnerable = invulnerable;
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
     f.reaction = move.reaction; f.knockback = direction * move.push * 12;
-    if (move.lift) { f.vy = move.lift; f.y = Math.max(.1, f.y); }
+    if (move.lift) { const lift = move.lift * liftScale; if (lift > 0) { f.vy = lift; f.y = Math.max(.1, f.y); } }
+  }
+  /**
+   * The terminal knockdown of an exhausted sequence (#818): the contact's normal
+   * stun, push and hurt flash route the defender into the shared down state with
+   * no new upward launch — a falling body keeps descending, a grounded one stays.
+   */
+  terminal(hit: TerminalHit, direction: number, invulnerable: number): void {
+    const f = this.state;
+    f.stun = hit.stun; f.dodge = 0; f.hurt = hit.hurt ?? .28; f.invulnerable = invulnerable;
+    f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
+    f.reaction = 'down'; f.knockback = direction * hit.push * 12;
   }
 }

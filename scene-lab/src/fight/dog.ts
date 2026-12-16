@@ -2,6 +2,7 @@ import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming } from './difficulty.ts';
 import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
+import { acceptContact, handback, planContact } from './sequence.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { DogEvent, DogOutcome, DogSummon, Fight, FightEvent, Seat } from './types.ts';
 
@@ -73,6 +74,20 @@ export function startDogSummon(context: CombatContext, seat: Seat): boolean {
 export function resetDogSummonState(s: Fight): void {
   s.dogSummon.active.player = null;
   s.dogSummon.active.worker = null;
+}
+
+/**
+ * The terminal knockdown of an exhausted sequence (#818) supersedes an already
+ * active hold: the dog lets the downed defender go and keeps its bounded leave,
+ * so the hold can neither extend the knockdown nor refresh the hand-back.
+ */
+export function releaseHeldVictim(s: Fight, victimId: FighterId): void {
+  for (const owner of OWNERS) {
+    const dog = s.dogSummon.active[owner];
+    if (!dog || dog.target !== victimId || dog.phase !== 'hold') continue;
+    dog.phase = 'leave'; dog.time = 0;
+    emit(s, 'release', owner, victimId, dog.outcome ?? 'bite');
+  }
 }
 
 /**
@@ -169,6 +184,13 @@ export class DogSummons {
       emit(s, 'contact', owner, dog.target, 'guard');
       return;
     }
+    // A defender inside the protected hand-back of a terminal knockdown (#818) takes no
+    // bite and no hold: the dog resolves its contact as cleared and its lifecycle completes.
+    if (handback(seatRuntime(s, seatOf(dog.target)).sequence)) {
+      dog.phase = 'leave'; dog.time = 0; dog.outcome = 'cleared';
+      emit(s, 'contact', owner, dog.target, 'cleared');
+      return;
+    }
     dog.phase = 'hold'; dog.time = 0; dog.outcome = 'bite';
     this.bite(owner, dog, tuning);
   }
@@ -177,11 +199,26 @@ export class DogSummons {
     const s = this.context.state, victim = s[dog.target];
     const damage = victim.maxHp * tuning.hitShare;
     this.context.fighter(dog.target).vitality.damage(damage, s.training.enabled);
+    // One accepted bite or grab consumes one sequence entry regardless of how many
+    // steps maintain the same hold (#818); the terminal bite damages once and sends a
+    // surviving defender into the shared knockdown instead of the hold.
+    const sequence = seatRuntime(s, seatOf(dog.target)).sequence;
+    const plan = planContact(sequence, 0);
+    const rt = seatRuntime(s, seatOf(dog.target));
+    rt.comboQueue = []; rt.series = []; rt.comboActive = false; rt.combo = 0; rt.comboDamage = 0;
+    if (plan.terminal) {
+      this.context.fighter(dog.target).reaction.terminal({ stun: tuning.hold, push: 0 }, dog.facing, .19);
+      const downed = rt.getup.policy !== null && victim.hp > 0;
+      rt.getup.state = downed ? { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
+      dog.phase = 'leave'; dog.time = 0;
+      emit(s, 'release', owner, dog.target, 'bite');
+      acceptContact(sequence, plan, 0);
+      return;
+    }
     victim.stun = Math.max(victim.stun, tuning.hold);
     victim.action = null; victim.dash = null; victim.blocking = false; victim.crouch = false;
     victim.reaction = 'heavy'; victim.knockback = 0; victim.velocity = 0; victim.walk = null;
-    const rt = seatRuntime(s, seatOf(dog.target));
-    rt.comboQueue = []; rt.series = []; rt.comboActive = false; rt.combo = 0; rt.comboDamage = 0;
+    acceptContact(sequence, plan, 0);
     if (s.training.enabled && dog.target === 'worker') s.training.firstHit = true;
     emit(s, 'contact', owner, dog.target, 'bite', damage);
     // The damage rides the ordinary hit feedback path too; the dog event names the outcome.
