@@ -15,8 +15,8 @@ import {
 const courtyardOnly = defineArenaRegistry([ARENAS.descriptor(DEFAULT_ARENA_ID)]);
 
 /** The default runs answer the mode row like the screen does: «Два игрока». */
-function twoPlayers(): VersusSelectState {
-  return reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'two' }).state;
+function twoPlayers(catalog = courtyardOnly): VersusSelectState {
+  return reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'two' }, undefined, { arenas: catalog }).state;
 }
 
 function run(
@@ -217,7 +217,7 @@ describe('versus mode: two players or CPU', () => {
   });
 
   it('rejects the CPU pick before the own fighter confirms and any foreign token', () => {
-    const state = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }).state;
+    const state = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, undefined, { arenas: courtyardOnly }).state;
     // Stage one: the p2 cursor answers nobody.
     const early = run([
       { type: 'move', seat: 'p2', token: 9, delta: 1 },
@@ -259,10 +259,10 @@ describe('versus mode: two players or CPU', () => {
 
     // A confirmed seat blocks the mode switch; dropping the lock re-opens it,
     // and the switch resets both the pick and the CPU cursor.
-    const fresh = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }).state;
+    const fresh = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, undefined, { arenas: courtyardOnly }).state;
     const picked = run([join('p1', 1), confirm('p1', 1), { type: 'point', seat: 'p2', token: 1, index: 2 }], fresh).state;
     assert.equal(picked.seats.p2.index, 2);
-    const blocked = reduceVersusSelect(picked, { type: 'mode', mode: 'two' });
+    const blocked = reduceVersusSelect(picked, { type: 'mode', mode: 'two' }, undefined, { arenas: courtyardOnly });
     assert.equal(blocked.state.mode, 'cpu');
     const unlocked = run([{ type: 'cancel', seat: 'p1', token: 1 }, { type: 'mode', mode: 'two' }], picked).state;
     assert.equal(unlocked.cpuPick, false);
@@ -284,8 +284,8 @@ describe('versus mode: two players or CPU', () => {
 
   it('switches mode while nobody confirmed and keeps the mode over a cancelled seat', () => {
     const start = createVersusSelectState();
-    const toCpu = reduceVersusSelect(start, { type: 'mode', mode: 'cpu' }).state;
-    const back = reduceVersusSelect(toCpu, { type: 'mode', mode: 'two' }).state;
+    const toCpu = reduceVersusSelect(start, { type: 'mode', mode: 'cpu' }, undefined, { arenas: courtyardOnly }).state;
+    const back = reduceVersusSelect(toCpu, { type: 'mode', mode: 'two' }, undefined, { arenas: courtyardOnly }).state;
     assert.equal(back.mode, 'two');
     // The CPU pick does not outlive the mode switch.
     assert.equal(back.cpuPick, false);
