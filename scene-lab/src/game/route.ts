@@ -43,7 +43,7 @@ export const stages: readonly Stage[] = [
   { id: 'prologue', scene: 'prologue', encounter: null, next: 'worker' },
   { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard' }, next: 'precinct' },
   { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office' }, next: 'animator' },
-  { id: 'animator', scene: 'animator', encounter: { kind: 'fight', opponent: 'Аниматор', character: 'story-dummy', arena: 'shopfront', temporary: true }, next: 'slider' },
+  { id: 'animator', scene: 'animator', encounter: { kind: 'fight', opponent: 'Аниматор', character: 'animator', arena: 'shopfront' }, next: 'slider' },
   { id: 'slider', scene: 'slider', encounter: { kind: 'fight', opponent: 'Неформал', character: 'story-dummy', arena: 'underpass', temporary: true }, next: 'service' },
   { id: 'service', scene: 'service', encounter: { kind: 'fight', opponent: 'Анжелика', character: 'story-dummy', arena: 'dressing-room', temporary: true }, next: 'queue' },
   { id: 'queue', scene: 'queue', encounter: { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true }, next: 'bandit' },

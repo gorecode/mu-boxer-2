@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ARENAS } from '../src/fight/arenas.ts';
 import { idleFallbackStatePose } from '../src/fight/boxer-animation.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
@@ -9,10 +10,9 @@ import { FightSession } from '../src/fight/session.ts';
 import type { DirectionFrame, Fight, InputEvent, PressButton } from '../src/fight/types.ts';
 import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from '../src/game/route.ts';
 
-const TEMPORARY_STAGES = ['animator', 'slider', 'service', 'queue', 'bandit'] as const;
+const TEMPORARY_STAGES = ['slider', 'service', 'queue', 'bandit'] as const;
 
 const AUTHORED: Record<(typeof TEMPORARY_STAGES)[number], { opponent: string; arena: string }> = {
-  animator: { opponent: 'Аниматор', arena: 'shopfront' },
   slider: { opponent: 'Неформал', arena: 'underpass' },
   service: { opponent: 'Анжелика', arena: 'dressing-room' },
   queue: { opponent: 'Бабка', arena: 'mfc-queue' },
@@ -38,7 +38,7 @@ function sessionFor(id: StageId): { session: FightSession; s: Fight } {
   return { session, s };
 }
 
-test('all five temporary Story stages author their narrative name, story-dummy identity and arena', () => {
+test('the four remaining temporary Story stages author their narrative name, story-dummy identity and arena', () => {
   for (const id of TEMPORARY_STAGES) {
     const stage = stageById(id);
     const encounter = stage.encounter;
@@ -57,6 +57,38 @@ test('all five temporary Story stages author their narrative name, story-dummy i
   assert.equal(stageById('precinct').encounter?.character, 'officer');
   assert.equal(temporaryEncounter(stageById('worker')), false);
   assert.equal(temporaryEncounter(stageById('precinct')), false);
+});
+
+test('the released Animator chapter stages the real Animator fight without the temporary label (#858)', () => {
+  const stage = stageById('animator');
+  assert.equal(stage.encounter?.kind, 'fight');
+  assert.deepEqual(stage.encounter, { kind: 'fight', opponent: 'Аниматор', character: 'animator', arena: 'shopfront' });
+  assert.equal(FIGHTERS.descriptor(stage.encounter!.character).id, 'animator');
+  assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the Story CPU seat runs the named Animator policy');
+  assert.equal(stageArena(stage), 'shopfront');
+  assert.equal(ARENAS.resolveFor('story', stage.encounter!.arena).id, 'shopfront');
+  assert.equal(temporaryEncounter(stage), false);
+  assert.equal(stage.next, 'slider', 'a real victory still advances to the Slider');
+  // The named policy sits in seat p2 of the real fight: the CPU Animator walks
+  // its registered approach instead of the passive dummy wait.
+  const s = createFightState('street', false, {
+    p1: 'boxer', p2: stage.encounter!.character, controllers: { p1: 'human', p2: 'ai' },
+  });
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  session.start();
+  assert.equal(s.player.maxHp, 200);
+  assert.equal(s.worker.maxHp, combatData.fighters.worker.hp, 'the Story Animator keeps combat vitals');
+  for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
+  assert.equal(s.phase, 'fighting');
+  let walked = false, started: string | null = null;
+  for (let i = 0; i < 6000 && started === null; i++) {
+    session.stepFrame(idleFightInput());
+    if (started === null && s.worker.action) started = s.worker.action.kind;
+    if (s.worker.walk !== null) walked = true;
+  }
+  assert.ok(walked, 'the CPU Animator closes on foot from its spawn');
+  assert.equal(started, 'animatorHighKick', 'the approach opens the standing band beyond the swipes');
+  session.dispose();
 });
 
 test('the passive dummy cannot win a Story placeholder on time without contact despite the lower max HP', () => {

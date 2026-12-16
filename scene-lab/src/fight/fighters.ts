@@ -307,7 +307,7 @@ export function defineFighterRegistry(descriptors: readonly FighterDescriptor[])
   });
 }
 
-/** The registered fighters of the game: the Boxer and the Worker are selectable, the campaign Officer, the opt-in story dummy and the work-in-progress Animator are not. */
+/** The one descriptor registry of the game; tests may define their own with `defineFighterRegistry`. */
 const BOXER: FighterDescriptor = {
   id: 'boxer',
   vitals: 'player',
@@ -475,21 +475,23 @@ const STORY_DUMMY: FighterDescriptor = {
  * the high kick, answers a grounded crouching target with the crouch kick from
  * the band its zone reaches, guards a live threat (low against a low strike)
  * or backs off a spent one, and paces every offensive start with the existing
- * difficulty profiles; the public roster and
- * vitals live
- * in the catalog's `dummy` slot like the story dummy: a short path to KO
- * keeps the fall and grounded poses inspectable on the stand. The identity
- * stays a WIP milestone: `picker: false` keeps it out of the public versus
- * and free-practice pickers and `roster: false` out of the campaign rosters,
- * while the stand's lineup selector and every other DEV surface that stages
- * the whole registry still discover it. Dedicated standing hurt art, further
- * attacks and the campaign placeholder replacement are later milestones; every
+ * difficulty profiles. The release (#858) promotes the identity into ordinary
+ * play: the vitals move from the stand-only `dummy` slot to the catalog's
+ * combat `worker` slot, the opponent slot the campaign Officer already
+ * borrows, with the same walk speed and spawn as the stand staging, and the
+ * public versus select, free-practice seats and campaign rosters offer it like
+ * every other released fighter, while the stand's lineup selector and every
+ * other DEV surface that stages the whole registry keeps discovering it
+ * through the same declaration. The Animator chapter stages this descriptor as
+ * the real Story opponent; the remaining mannequin chapters keep their story
+ * dummy. Dedicated standing hurt art and further attacks are later milestones;
+ * every
  * approved drawing joins this set, its declared state or clip and its measured
  * envelope, with no renderer branch.
  */
 const ANIMATOR: FighterDescriptor = {
   id: 'animator',
-  vitals: 'dummy',
+  vitals: 'worker',
   control: 'worker',
   geometry: 'animator',
   art: {
@@ -504,8 +506,7 @@ const ANIMATOR: FighterDescriptor = {
   grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'],
   policy: 'animator',
   getup: 'natural',
-  picker: false,
-  roster: false,
+  roster: true,
   name: { key: 'animator' },
   portrait: 'art/fight/animator-0.webp',
 };
