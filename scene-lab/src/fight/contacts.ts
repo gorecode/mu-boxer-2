@@ -9,6 +9,8 @@ import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './h
 import { dashPhase } from './dash.ts';
 import { clamp } from './math.ts';
 import { seatRuntime } from './state.ts';
+import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
+import { releaseHeldVictim } from './dog.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
@@ -50,7 +52,10 @@ export class ContactResolver {
   private contact(s: Fight, from: Contact['from'], to: Contact['to']): Contact | null {
     const a = s[from], b = s[to], attack = a.action;
     if (!attack || (attack.connected && attack.kind !== 'spin' && !this.context.moves[attack.kind].strikes) || a.stop > 0 || b.hp <= 0 ||
-      (b.invulnerable > 0 && (attack.chain ?? 0) === 0) || b.reaction === 'down') return null;
+      (b.invulnerable > 0 && (attack.chain ?? 0) === 0) || b.reaction === 'down' ||
+      // A defender inside the protected hand-back of a terminal knockdown (#818) is not touched:
+      // the strike stays pending and may connect once the finite release step has passed.
+      handback(seatRuntime(s, seatOf(to)).sequence)) return null;
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
     const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
@@ -86,6 +91,9 @@ export class ContactResolver {
       event(held ? 'block' : 'break', m.damage);
       a.stop = Math.max(a.stop, .025); b.stop = Math.max(b.stop, .04);
       b.knockback = c.direction * (c.kind === 'shove' ? 480 : 140);
+      // A no-gap blockstun or guard-break refresh denies the defensive turn the same way a hit does (#818);
+      // a qualifying block keeps its usual HP and guard-meter outcome and never plans a terminal knockdown.
+      acceptGuardRefresh(seatRuntime(s, toSeat).sequence);
       return;
     }
     const continuation = c.chain > 0;
@@ -94,7 +102,20 @@ export class ContactResolver {
     const damage = Math.ceil((continuation ? comboDamage(c.kind) ?? m.damage : m.damage) * scale);
     const victimEntity = this.context.fighter(c.to);
     victimEntity.vitality.damage(damage, s.training.enabled);
-    victimEntity.reaction.hit(m, c.direction, c.chain > 0 || this.context.moves[c.kind].strikes && c.strike === 0 ? .06 : .19);
+    // The defender's own sequence decides whether this contact keeps its authored
+    // response, launches with a diminished stage or ends the sequence as the terminal
+    // knockdown (#818): damage and hit feedback stay, the new launch does not.
+    const sequence = seatRuntime(s, toSeat).sequence;
+    const plan = planContact(sequence, m.lift);
+    const invulnerable = c.chain > 0 || this.context.moves[c.kind].strikes && c.strike === 0 ? .06 : .19;
+    if (plan.terminal) {
+      victimEntity.reaction.terminal({ stun: m.hitstun, push: m.push }, c.direction, invulnerable);
+      // An already active hold keeps its bounded lifecycle unless superseded by the terminal recovery.
+      releaseHeldVictim(s, c.to);
+    } else {
+      victimEntity.reaction.hit(m, c.direction, invulnerable, plan.liftScale);
+    }
+    acceptContact(sequence, plan, m.lift);
     a.stop = Math.max(a.stop, m.stop[0]); b.stop = Math.max(b.stop, m.stop[1]);
     attacker.hits++;
     attacker.combo = c.continuing ? attacker.combo + 1 : 1;
@@ -114,8 +135,9 @@ export class ContactResolver {
     }
     if (s.training.enabled && toSeat === 'p2') s.training.firstHit = true;
     event('hit', damage);
-    if (c.kind === 'heelSlide') this.startTransfer(s, c.from, c.to, c.direction);
-    const knockdown = victim.getup.policy !== null && m.reaction === 'down' && b.hp > 0;
+    if (c.kind === 'heelSlide' && !plan.terminal) this.startTransfer(s, c.from, c.to, c.direction);
+    const downed = plan.terminal || m.reaction === 'down';
+    const knockdown = victim.getup.policy !== null && downed && b.hp > 0;
     victim.getup.state = knockdown ? { phase: b.y > 0 ? 'airborne' : 'down', armed: false, landing: b.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
   }
   /** Clearance behind the attacker, the arc peak and the composition band the renderer keeps a downed body inside. */

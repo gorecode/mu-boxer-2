@@ -229,7 +229,7 @@ test('a downward flight released into the arena wall ends at the wall', () => {
 test('the downward release and its arrival land on their own recorded ticks', () => {
   for (const shooter of ['p1', 'p2'] as const) {
     const victim: 'p1' | 'p2' = shooter === 'p1' ? 'p2' : 'p1';
-    for (const [spacing, expected] of [[previewSpacing, 20], [300, 8]] as const) {
+    for (const [spacing, expected] of [[previewSpacing, 13], [300, 5]] as const) {
       const round = createPvPRound({ p1: shooter === 'p1' ? 'armedOfficer' : 'boxer', p2: shooter === 'p1' ? 'boxer' : 'armedOfficer' }, fixtureRegistry());
       const s = begin(round);
       stage(s, shooter, spacing);
@@ -237,9 +237,9 @@ test('the downward release and its arrival land on their own recorded ticks', ()
       const frames = shooter === 'p1' ? { p1: idle(), p2: holdDown() } : { p1: holdDown(), p2: idle() };
       fireDownAndRelease(round, shooter, frames);
       const resolved = stepUntilResolved(round, 140, frames);
-      // The authored 1100 px/s flight: the preview spacing reaches the crouch in
-      // about 20 ticks, the near one sooner. The exact tick is recorded, not guessed
-      // per distance, so a speed change moves these numbers visibly.
+      // The authored 1650 px/s flight (#827): the preview spacing reaches the
+      // crouch in about 13 ticks, the near one sooner. The exact tick is recorded,
+      // not guessed per distance, so a speed change moves these numbers visibly.
       const ticks = resolved.index;
       assert.ok(ticks >= 2 && ticks <= 32, `${shooter}@${spacing}: ${ticks} ticks between launch and contact`);
       assert.ok(Math.abs(ticks - expected) <= 2, `${shooter}@${spacing}: recorded ${ticks} ticks, expected about ${expected}`);
