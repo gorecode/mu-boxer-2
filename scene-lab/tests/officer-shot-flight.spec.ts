@@ -22,9 +22,10 @@ const hpOf = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
 const shots = async (page: Page): Promise<number> => number_(page, 'shots');
 
 /** The exact Canvas raster of one moment. */
-async function canvasShot(page: Page, info: TestInfo, name: string): Promise<void> {
+async function canvasShot(page: Page, info: TestInfo, name: string): Promise<string> {
   const png = await page.evaluate(() => (document.querySelector('#arena') as HTMLCanvasElement).toDataURL('image/png'));
   writeFileSync(info.outputPath(`${name}-canvas.png`), Buffer.from(png.split(',')[1]!, 'base64'));
+  return png;
 }
 /** One measured flight record, written next to the screenshots for the PR. */
 function recordFlight(info: TestInfo, name: string, data: Record<string, unknown>): void {
@@ -126,8 +127,9 @@ test('the CPU straight shot is visible in flight and a Boxer who ducks after the
   // input ducks the standing Boxer under the high line.
   await page.keyboard.down('KeyS');
   await waitFlightDistance(page, 120, 520);
+  const mid = { midX: await number_(page, 'shot-x'), midY: await number_(page, 'shot-y'), midDistance: await number_(page, 'shot-distance') };
   await canvasShot(page, info, 'flight-straight-left-mid');
-  const travel = { gapAtRelease, releaseTime, facing: await number_(page, 'worker-facing') };
+  const travel = { gapAtRelease, releaseTime, facing: await number_(page, 'worker-facing'), ...mid };
   await waitFlightEnd(page);
   const contactTime = await number_(page, 'time');
   await canvasShot(page, info, 'flight-straight-left-evaded');
@@ -158,12 +160,13 @@ test('the CPU downward shot lands on the crouching Boxer it was aimed at', async
   const mounting = await number_(page, 'shot-y');
   await canvasShot(page, info, 'flight-down-left-release');
   await waitFlightDistance(page, 40);
+  const mid = { midX: await number_(page, 'shot-x'), midY: await number_(page, 'shot-y'), midDistance: await number_(page, 'shot-distance') };
   await canvasShot(page, info, 'flight-down-left-mid');
   await waitFlightEnd(page);
   const contactTime = await number_(page, 'time');
   await canvasShot(page, info, 'flight-down-left-contact');
   recordFlight(info, 'flight-down-left', {
-    kind: 'shotDown', owner: 'worker', facing: -1, releaseTime, contactTime, launchX,
+    kind: 'shotDown', owner: 'worker', facing: -1, releaseTime, contactTime, launchX, ...mid,
     ticks: Math.round((contactTime - releaseTime) * 120), muzzleHeight: mounting, targetHp: await hpOf(page, 'player'),
   });
   // The descending flight reached the grounded crouch: the share is 25% of 200.
@@ -240,16 +243,63 @@ test('the human Officer fires the straight aim both ways and the flight reaches 
   expect(await number_(page, 'player-facing')).toBe(1);
   await canvasShot(page, info, 'flight-straight-right-release');
   await waitFlightDistance(page, 220, 520);
+  const mid = { midX: await number_(page, 'shot-x'), midY: await number_(page, 'shot-y'), midDistance: await number_(page, 'shot-distance') };
   await canvasShot(page, info, 'flight-straight-right-mid');
   await pollUntil(page, async () => await hpOf(page, 'worker') !== hpBefore);
   const contactTime = await number_(page, 'time');
   await canvasShot(page, info, 'flight-straight-right-contact');
   recordFlight(info, 'flight-straight-right', {
-    kind: 'shot', owner: 'player', gapAtRelease, releaseTime, contactTime, launchX, launchY,
+    kind: 'shot', owner: 'player', gapAtRelease, releaseTime, contactTime, launchX, launchY, ...mid,
     ticks: Math.round((contactTime - releaseTime) * 120), facing: await number_(page, 'player-facing'),
     targetHp: await hpOf(page, 'worker'),
   });
   expect(await hpOf(page, 'worker')).toBe(hpBefore - 50);
   expect(Math.round((contactTime - releaseTime) * 120)).toBeGreaterThan(30);
+  expect(errors).toEqual([]);
+});
+
+test('pause freezes the live tracer and a round reset leaves no bullet behind', async ({ page }, info: TestInfo) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(180_000);
+  const errors = await openHumanOfficer(page);
+  await fireStraightChords(page);
+  await waitRelease(page, 'player');
+  await waitFlightDistance(page, 80, 200);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause-card')).toBeVisible();
+  const frozen = {
+    x: await attr(page, 'shot-x'), y: await attr(page, 'shot-y'), distance: await attr(page, 'shot-distance'),
+  };
+  const paused = await canvasShot(page, info, 'flight-straight-right-paused');
+  await page.clock.runFor(300);
+  expect({ x: await attr(page, 'shot-x'), y: await attr(page, 'shot-y'), distance: await attr(page, 'shot-distance') }).toEqual(frozen);
+  const pausedLater = await page.evaluate(() => (document.querySelector('#arena') as HTMLCanvasElement).toDataURL('image/png'));
+  expect(pausedLater, 'the frozen flight draws the same canvas').toBe(paused);
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.keyboard.press('KeyR');
+  await page.clock.runFor(50);
+  expect(await shots(page)).toBe(0);
+  await expect(arena(page)).toHaveAttribute('data-shot-x', '');
+  await expect(arena(page)).toHaveAttribute('data-shot-distance', '');
+  await canvasShot(page, info, 'flight-round-reset');
+  expect(errors).toEqual([]);
+});
+
+test('reduced motion keeps the crisp bullet head without a long trail', async ({ page }, info: TestInfo) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = await openHumanOfficer(page);
+  await fireStraightChords(page);
+  await waitRelease(page, 'player');
+  await waitFlightDistance(page, 80, 200);
+  await canvasShot(page, info, 'flight-straight-right-reduced');
+  recordFlight(info, 'flight-straight-right-reduced', {
+    reducedMotion: true, x: await number_(page, 'shot-x'), y: await number_(page, 'shot-y'),
+    distance: await number_(page, 'shot-distance'), facing: await number_(page, 'player-facing'),
+  });
+  await waitFlightEnd(page);
+  expect(await shots(page)).toBe(0);
   expect(errors).toEqual([]);
 });

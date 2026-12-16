@@ -1,0 +1,117 @@
+{
+  "before": {
+    "straight": {
+      "name": "flight-straight-right",
+      "kind": "shot",
+      "owner": "player",
+      "gapAtRelease": 740,
+      "releaseTime": 0.45000000000000057,
+      "contactTime": 0.9166666666666659,
+      "launchX": 608.8,
+      "launchY": 461.2,
+      "ticks": 56,
+      "facing": 1,
+      "targetHp": 150
+    },
+    "down": {
+      "name": "flight-down-left",
+      "kind": "shotDown",
+      "owner": "worker",
+      "facing": -1,
+      "releaseTime": 0.9666666666666657,
+      "contactTime": 1.2999999999999978,
+      "launchX": 857.4,
+      "ticks": 40,
+      "muzzleHeight": 310,
+      "targetHp": 150
+    }
+  },
+  "after": {
+    "straight": {
+      "name": "flight-straight-right",
+      "kind": "shot",
+      "owner": "player",
+      "gapAtRelease": 740,
+      "releaseTime": 0.45000000000000057,
+      "contactTime": 0.9166666666666659,
+      "launchX": 608.8,
+      "launchY": 461.2,
+      "midX": 819.7,
+      "midY": 461.2,
+      "midDistance": 220,
+      "ticks": 56,
+      "facing": 1,
+      "targetHp": 150
+    },
+    "down": {
+      "name": "flight-down-left",
+      "kind": "shotDown",
+      "owner": "worker",
+      "facing": -1,
+      "releaseTime": 0.9666666666666657,
+      "contactTime": 1.2999999999999978,
+      "launchX": 857.4,
+      "midX": 811.5,
+      "midY": 271,
+      "midDistance": 55,
+      "ticks": 40,
+      "muzzleHeight": 310,
+      "targetHp": 150
+    },
+    "reducedMotion": {
+      "name": "flight-straight-right-reduced",
+      "reducedMotion": true,
+      "x": 682.2,
+      "y": 461.2,
+      "distance": 82.5,
+      "facing": 1
+    },
+    "story": {
+      "playerX": 215,
+      "workerX": 585,
+      "workerFacing": -1,
+      "idleCel": "0",
+      "walkCel": "",
+      "pose": "9",
+      "action": "shot",
+      "cameraScale": "1.0000",
+      "ammo": "4",
+      "shotKind": "shot",
+      "shotX": "314.2",
+      "shotY": "461.2",
+      "shotDistance": "82.5",
+      "time": 5.808333333333412,
+      "phase": "fighting"
+    },
+    "versus": {
+      "versus-straight-right": {
+        "seat": "p1",
+        "releaseTime": "2.358",
+        "captureTime": "2.433",
+        "action": "shot",
+        "ammo": "5"
+      },
+      "versus-straight-left": {
+        "seat": "p2",
+        "releaseTime": "5.325",
+        "captureTime": "5.408",
+        "action": "shot",
+        "ammo": "5"
+      },
+      "versus-down-right": {
+        "seat": "p1",
+        "releaseTime": "2.392",
+        "captureTime": "2.483",
+        "action": "shotDown",
+        "ammo": "5"
+      },
+      "versus-down-left": {
+        "seat": "p2",
+        "releaseTime": "5.192",
+        "captureTime": "5.283",
+        "action": "shotDown",
+        "ammo": "5"
+      }
+    }
+  }
+}
