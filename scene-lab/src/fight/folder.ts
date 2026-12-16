@@ -2,6 +2,8 @@ import { combatData } from './combat-data.ts';
 import { fighterGeometry } from './geometry.ts';
 import { entryT } from './projectiles.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
+import { releaseHeldVictim } from './dog.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Fight, FolderFlight, FolderOutcome, FolderState, FightEvent, Seat } from './types.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
@@ -242,6 +244,11 @@ export class Folders {
     const emit = (type: FightEvent['type'], power: number) => s.events.push({
       type, target: contact.victim, x: contact.x, y: contact.y, power, attack: 'folder', direction: contact.direction,
     });
+    const sequence = seatRuntime(s, victimSeat).sequence;
+    // A defender inside the protected hand-back of a terminal knockdown (#818) takes no
+    // damage and no control change: the pass is already spent, its contact event stands,
+    // and the pending source state cannot retry the same contact forever.
+    if (handback(sequence)) return;
     if (contact.outcome === 'blocked') {
       if (victimSeat === 'p2' && aiWorkerControlled(s)) clearPreparedDefense(s);
       seatRuntime(s, victimSeat).blocked++;
@@ -250,6 +257,8 @@ export class Folders {
       victim.knockback = contact.direction * 140;
       s[contact.owner].stop = Math.max(s[contact.owner].stop, .025);
       emit(held ? 'block' : 'break', m.damage);
+      // A no-gap blockstun or guard-break refresh denies the defensive turn the same way a hit does (#818).
+      acceptGuardRefresh(sequence);
       return;
     }
     // The pass records its own execution for the AI history, even when the throw
@@ -260,10 +269,22 @@ export class Folders {
       s.brain.observedOutcome = 'hit'; s.brain.observedExec = contact.exec; s.brain.low = false;
     }
     this.context.fighter(contact.victim).vitality.damage(m.damage, s.training.enabled);
-    this.context.fighter(contact.victim).reaction.hit(m, contact.direction, .19);
+    // The folder hit joins the same defender-side budget (#818): a contact that fills it
+    // is the terminal one and sends a surviving defender into the shared knockdown.
+    const plan = planContact(sequence, m.lift);
+    const victimRuntime = seatRuntime(s, victimSeat);
+    if (plan.terminal) {
+      this.context.fighter(contact.victim).reaction.terminal({ stun: m.hitstun, push: m.push }, contact.direction, .19);
+      const knockdown = victimRuntime.getup.policy !== null && victim.hp > 0;
+      victimRuntime.getup.state = knockdown ? { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
+      releaseHeldVictim(s, contact.victim);
+    } else {
+      this.context.fighter(contact.victim).reaction.hit(m, contact.direction, .19);
+    }
+    acceptContact(sequence, plan, m.lift);
     victim.stop = Math.max(victim.stop, m.stop[1]);
     s[contact.owner].stop = Math.max(s[contact.owner].stop, m.stop[0]);
-    const attacker = seatRuntime(s, ownerSeat), victimRuntime = seatRuntime(s, victimSeat);
+    const attacker = seatRuntime(s, ownerSeat);
     attacker.hits++;
     attacker.combo = 1; attacker.comboDamage = m.damage; attacker.comboTime = 1.05; attacker.comboActive = true;
     attacker.linkDelay = combatData.commands.combo.delay;

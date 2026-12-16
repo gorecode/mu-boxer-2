@@ -203,8 +203,7 @@ test('keyboard two-human chooser: highlight, P2 cannot take over, Back keeps pic
   // step restarts on its initial entry, the P1 keyboard picks alley and confirms.
   await page.keyboard.press('Enter');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');
-  await page.keyboard.press('KeyD');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
   await expect(page.locator('#arena-option-fixture-alley')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('KeyJ');
   await waitArenaPaint(page, ALIASES.alley);
@@ -260,10 +259,10 @@ test('two emulated pads drive two-human arena choice; P2 pad cannot move or conf
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'false');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
 
-  // P2 pad confirms the reopened fighter; P1 pad starts the selected alley.
+  // P2 pad confirms the reopened fighter; the highlighted alley stays selected and P1 starts it.
   await padPress(page, 1, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await padPress(page, 0, 15);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
   await expect(page.locator('#arena-option-fixture-alley')).toHaveAttribute('aria-pressed', 'true');
   await padPress(page, 0, 0);
   await waitArenaPaint(page, ALIASES.alley);
@@ -389,30 +388,39 @@ test('touch CPU visit taps an arena, Back keeps the pick and Start resolves the 
   await openHost(page, { viewport: { width: 390, height: 844 } });
   // Enter the CPU visit by tap; every lobby and arena answer is a real touch.
   await page.locator('#versus-mode-cpu').tap();
+  await expect(page.locator('#versus-arena-section')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+  await expect(page.locator('#arena-start')).toBeDisabled();
   await page.locator('#versus-seat-p1').tap();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'touch');
+  // A joined P1 finger previews an arena before either pick confirms.
+  await page.locator('#arena-option-fixture-alley').tap();
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
   await page.locator('#versus-ready-p1').tap();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await page.locator('#versus-card-worker').tap();
   await page.locator('#versus-ready-p2').tap();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
 
   await page.evaluate(() => {
     (window as unknown as FixtureWindow).proofVersusSelect.setRandom([0.75]);
   });
-  await page.locator('#arena-option-fixture-alley').tap();
-  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
   await page.locator('#arena-back').tap();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   // CPU back reopened the CPU opponent pick, not the human fighter; tapping p2's
-  // ready button confirms the CPU opponent again.
+  // ready button confirms the CPU opponent again and keeps the arena highlight.
   await page.locator('#versus-ready-p2').tap();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
 
   await page.locator('#arena-option-random').tap();
   await expect(page.locator('#arena-preview-name')).toHaveText('Случайная арена');
@@ -538,7 +546,156 @@ test('one eligible arena auto-launches; zero eligible shows the localized unavai
   expect(errors).toEqual([]);
 });
 
-test('layout matrix stacks portrait, places the list beside preview in landscape, and keeps actions reachable', async ({ page }, info) => {
+test('unified two-human view mounts both selector groups, previews arenas before picks, keeps P1 browsing during P2 picks and reopens a fighter with arena retained', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard/pointer route on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openHost(page, { catalog: 'two', viewport: { width: 1366, height: 768 } });
+  await page.locator('#versus-mode-two').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await expect(page.locator('.versus-select-stage')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+  await expect(page.locator('#versus-arena-section')).toBeVisible();
+  await expect(page.locator('#arena-preview')).toBeVisible();
+  await expect(page.locator('#arena-option-fixture-yard')).toBeVisible();
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный двор');
+  await expect(page.locator('#arena-start')).toBeDisabled();
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+
+  // Once P1 joins, the pointer previews an arena before any fighter pick confirms.
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#arena-option-fixture-alley').click();
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
+  await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'fixture-alley');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#arena-start')).toBeDisabled();
+
+  // P1 locks their own fighter; P1 keyboard directions now browse the arena while P2 is still deciding.
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await page.keyboard.press('KeyD');
+  await expect(page.locator('#arena-option-random')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Случайная арена');
+  await page.keyboard.press('KeyA');
+  await expect(page.locator('#arena-option-fixture-alley')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await page.keyboard.press('KeyJ');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+
+  // P2 joins, navigates their own roster and confirms; the last fighter confirm never starts the match.
+  await page.locator('#versus-seat-p2').click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await page.keyboard.press('Numpad7');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await expect(page.locator('#arena-start')).toBeEnabled();
+
+  // P2 keyboard input cannot move the arena or start; both selector groups stay mounted.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Numpad7');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('.versus-select-stage')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+  await expect(page.locator('#versus-arena-section')).toBeVisible();
+
+  // Reopening one fighter keeps the other valid pick and highlighted arena; Start stays gated.
+  await page.locator('#versus-cancel-p1').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-preview', 'fixture-alley');
+  await expect(page.locator('#arena-start')).toBeDisabled();
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+
+  // One explicit Start launches the previewed alley through the shared fight path.
+  await page.locator('#arena-start').click();
+  await waitArenaPaint(page, ALIASES.alley);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+  const painted = await arenaPixel(page);
+  expect(painted!.b, 'the previewed alley fixture paints in the launched fight').toBeGreaterThan(painted!.r + 40);
+  expect(errors).toEqual([]);
+});
+
+test('unified CPU view previews the arena before picks, keeps pointer choice during picks, serves directions to the open pick and starts once', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard/pointer route on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openHost(page, { catalog: 'two', viewport: { width: 1366, height: 768 } });
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('.versus-select-stage')).toBeVisible();
+  await expect(page.locator('.versus-select-dock')).toBeVisible();
+  await expect(page.locator('#versus-arena-section')).toBeVisible();
+  await expect(page.locator('#arena-option-fixture-yard')).toBeVisible();
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный двор');
+  await expect(page.locator('#arena-start')).toBeDisabled();
+
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#arena-option-fixture-alley').click();
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#arena-start')).toBeDisabled();
+
+  // Pointer arena choice remains usable during the CPU pick.
+  await page.locator('#arena-option-fixture-yard').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный двор');
+
+  // P1 keyboard directions serve the outstanding CPU opponent pick, not the arena.
+  await page.keyboard.press('KeyD');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный двор');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+
+  // Confirming the CPU opponent finishes the picks without launching.
+  await page.keyboard.press('KeyJ');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('#arena-start')).toBeEnabled();
+  await expect(page.locator('#arena-lineup')).toContainText('Рабочий');
+
+  // P2 keyboard group input cannot move the arena or Start now.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Numpad7');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('#versus-select')).toBeVisible();
+
+  // P1 keyboard directions move the arena once both picks are ready; P1 Start launches once.
+  await page.keyboard.press('KeyD');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
+  await page.keyboard.press('KeyJ');
+  await waitArenaPaint(page, ALIASES.alley);
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+  const painted = await arenaPixel(page);
+  expect(painted!.b, 'the previewed alley paints in the CPU match').toBeGreaterThan(painted!.r + 40);
+  expect(errors).toEqual([]);
+});
+
+test('layout matrix stacks portrait, keeps both selector rows below the panels, and keeps actions reachable', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
   test.setTimeout(120_000);
   const sizes = [
@@ -553,6 +710,9 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
     await openHost(page, { catalog: 'two', locale: size.locale, viewport: size });
     await picksCpu(page);
     await expect.poll(() => page.locator('#arena-preview > img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('.versus-select-stage')).toBeVisible();
+    await expect(page.locator('.versus-select-dock')).toBeVisible();
+    await expect(page.locator('#versus-arena-section')).toBeVisible();
     await expectReachable(page, '#arena-preview', 0);
     await expectReachable(page, '#arena-option-fixture-yard');
     await expectReachable(page, '#arena-back');
@@ -568,6 +728,11 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
       };
       return {
         preview: rect('#arena-preview'),
+        p1: rect('.versus-select-portrait-p1'),
+        p2: rect('.versus-select-portrait-p2'),
+        stage: rect('.versus-select-stage'),
+        dock: rect('.versus-select-dock'),
+        arena: rect('#versus-arena-section'),
         choices: rect('#arena-choices'),
         scrollWidth: document.documentElement.scrollWidth,
         scrollHeight: document.documentElement.scrollHeight,
@@ -581,10 +746,21 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
     });
     expect(geometry.scrollWidth, `${size.width}x${size.height} no horizontal overflow`).toBeLessThanOrEqual(geometry.width);
     expect(geometry.scrollHeight, `${size.width}x${size.height} no vertical overflow`).toBeLessThanOrEqual(geometry.height);
-    if (size.width > size.height) {
-      expect(geometry.choices.left, `${size.width}x${size.height} list beside preview`).toBeGreaterThanOrEqual(geometry.preview.right - 1);
+    expect(geometry.dock.top, `${size.width}x${size.height} fighter row below the panels`).toBeGreaterThanOrEqual(geometry.stage.bottom - 1);
+    expect(geometry.arena.top, `${size.width}x${size.height} arena row below the panels`).toBeGreaterThanOrEqual(geometry.stage.bottom - 1);
+    if (size.width > size.height && size.height <= 520) {
+      // Short landscape keeps the two compact selector rows side by side.
+      expect(geometry.arena.left, `${size.width}x${size.height} arena row beside the fighter row`).toBeGreaterThanOrEqual(geometry.dock.right - 1);
     } else {
-      expect(geometry.choices.top, `${size.width}x${size.height} list below preview`).toBeGreaterThanOrEqual(geometry.preview.bottom - 1);
+      expect(geometry.arena.top, `${size.width}x${size.height} arena row below the fighter row`).toBeGreaterThanOrEqual(geometry.dock.bottom - 1);
+    }
+    expect(geometry.choices.top, `${size.width}x${size.height} arena choices below the preview`).toBeGreaterThanOrEqual(geometry.preview.bottom - 1);
+    if (size.height > size.width) {
+      expect(geometry.p1.top, `${size.width}x${size.height} paired portraits below the preview`).toBeGreaterThanOrEqual(geometry.preview.bottom - 1);
+      expect(geometry.p2.top, `${size.width}x${size.height} paired portraits aligned`).toBeCloseTo(geometry.p1.top, 0);
+    } else {
+      expect(geometry.p1.right, `${size.width}x${size.height} P1 panel frames the preview`).toBeLessThanOrEqual(geometry.preview.left + 1);
+      expect(geometry.p2.left, `${size.width}x${size.height} P2 panel frames the preview`).toBeGreaterThanOrEqual(geometry.preview.right - 1);
     }
     if (size.locale === 'en') {
       expect(geometry.title).toBe('CHOOSE ARENA');
@@ -593,13 +769,14 @@ test('layout matrix stacks portrait, places the list beside preview in landscape
       expect(geometry.start).toBe('START FIGHT');
     } else {
       expect(geometry.title).toBe('ВЫБОР АРЕНЫ');
+      expect(geometry.option).toBe('Фикстурный двор');
       expect(geometry.back).toBe('Назад');
       expect(geometry.start).toBe('НАЧАТЬ БОЙ');
     }
   }
 });
 
-test('long arena lists scroll only inside the list; selection stays revealed and actions stay reachable', async ({ page }, info) => {
+test('long arena lists scroll only inside the row; selection stays revealed and actions stay reachable', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
   test.setTimeout(120_000);
   for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
@@ -608,19 +785,19 @@ test('long arena lists scroll only inside the list; selection stays revealed and
     await expect(page.locator('#arena-choices button')).toHaveCount(9);
     const before = await page.evaluate(() => {
       const list = document.querySelector('#arena-choices')!;
-      return { scrollTop: list.scrollTop, listScroll: list.scrollHeight, listClient: list.clientHeight };
+      return { scrollLeft: list.scrollLeft, listScroll: list.scrollWidth, listClient: list.clientWidth };
     });
-    expect(before.listScroll, `${size.width}x${size.height} list has its own scroll range`).toBeGreaterThan(before.listClient);
+    expect(before.listScroll, `${size.width}x${size.height} row has its own scroll range`).toBeGreaterThan(before.listClient);
     await expectReachable(page, '#arena-back');
     await expectReachable(page, '#arena-start');
 
-    // P1 keyboard wraps from the first entry to the final Random row; the list
-    // scrolls inside itself and the selected row is fully revealed and focused.
+    // P1 keyboard wraps from the first entry to the final Random row; the row
+    // scrolls inside itself and the selected thumbnail is fully revealed and focused.
     await page.keyboard.press('KeyA');
     await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '8');
     await expect(page.locator('#arena-option-random')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#arena-preview-name')).toHaveText('Случайная арена');
-    await expect.poll(() => page.locator('#arena-choices').evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => page.locator('#arena-choices').evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
     expect(await page.evaluate(() => (window as unknown as FixtureWindow).proofVersusSelect.randomCalls())).toBe(0);
     const randomRevealed = await page.locator('#arena-option-random').evaluate((element) => {
       const list = element.closest('#arena-choices')!;
@@ -629,7 +806,7 @@ test('long arena lists scroll only inside the list; selection stays revealed and
       const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
       return {
         focused: document.activeElement === element,
-        inside: rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+        inside: rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
         hit: !!hit && (hit === element || element.contains(hit)),
       };
     });
@@ -639,6 +816,12 @@ test('long arena lists scroll only inside the list; selection stays revealed and
     await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '7');
     await expect(page.locator('#arena-option-fixture-long-six')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#arena-preview-name')).toHaveText('Длинная арена шесть');
+    const longRevealed = await page.locator('#arena-option-fixture-long-six').evaluate((element) => {
+      const box = element.closest('#arena-choices')!.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      return rect.left >= box.left - 1 && rect.right <= box.right + 1;
+    });
+    expect(longRevealed, `${size.width}x${size.height} long selected arena revealed`).toBe(true);
     await expectReachable(page, '#arena-preview', 0);
     await expectReachable(page, '#arena-back');
     await expectReachable(page, '#arena-start');
@@ -661,8 +844,10 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(() => page.evaluate(() => {
     const preview = document.querySelector('#arena-preview')!.getBoundingClientRect();
+    const p1 = document.querySelector('.versus-select-portrait-p1')!.getBoundingClientRect();
+    const p2 = document.querySelector('.versus-select-portrait-p2')!.getBoundingClientRect();
     const choices = document.querySelector('#arena-choices')!.getBoundingClientRect();
-    return choices.left >= preview.right - 1;
+    return choices.top >= preview.bottom - 1 && p1.right <= preview.left + 1 && p2.left >= preview.right - 1;
   })).toBe(true);
   await expectReachable(page, '#arena-back');
   await expectReachable(page, '#arena-start');
@@ -671,16 +856,19 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await expectReachable(page, '#arena-back');
   await expectReachable(page, '#arena-start');
 
-  // 195×422 is the 390×844 CSS viewport at 200% zoom; the compact narrow rule
-  // keeps the exit, preview, list row, Back and Start inside the viewport.
+  // 195×422 is the 390×844 CSS viewport at 200% zoom; the narrow reflow keeps
+  // readable art and full labels, scrolls vertically when needed and never
+  // overflows horizontally. Every control is reachable after scrolling.
   await openHost(page, { catalog: 'two', viewport: { width: 195, height: 422 } });
   await picksCpu(page);
-  await expectReachable(page, '#arena-preview', 0);
-  await expectReachable(page, '#arena-option-fixture-yard');
-  await expectReachable(page, '#arena-back');
-  await expectReachable(page, '#arena-start');
-  await expectReachable(page, '#versus-exit');
-  expect(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight])).toEqual([true, true]);
+  for (const [selector, minSize] of [
+    ['#arena-preview', 0], ['#arena-option-fixture-yard', 44], ['#arena-back', 44], ['#arena-start', 44], ['#versus-exit', 44],
+  ] as const) {
+    await page.locator(selector).evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
+    await page.waitForTimeout(40);
+    await expectReachable(page, selector, minSize);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no horizontal overflow at 200% zoom').toBe(true);
 
   // 683×384 is the desktop 1366×768 viewport at 200% zoom.
   await openHost(page, { catalog: 'two', viewport: { width: 683, height: 384 } });

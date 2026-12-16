@@ -267,8 +267,36 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the `story-dummy` identity with its own vitals slot, measured rest and
  * taking-hit envelopes and pose registration, so a moment recorded before the
  * change replays under a different catalog and stays rejected.
- * Version 67 changes the guard cost of both shot aims. Guarded arrivals from
- * earlier rules could always break the guard and no longer replay identically.
+ * Version 67 is that bump for the outcome-dependent recovery extensions (#817):
+ * `upper` and `batonUpper` add a clean-hit recovery tail to the live action
+ * deadline used by expiry, Worker punish observation, training timing and the
+ * snapshot/Replay bounds, the Officers' policy gains the narrow high-block
+ * response, so a moment recorded before the change replays under other timing
+ * and stays rejected.
+ * Version 68 is that bump for the defender-side combo budget (#818): every seat
+ * carries a finite sequence budget over its accepted control-denying contacts,
+ * successive airborne launches lose lift in 75%/50% stages, a contact that fills
+ * the airborne or overall budget ends the sequence as the shared terminal
+ * knockdown with one protected hand-back step, and moment files store the
+ * per-seat budget — so a moment recorded before the change replays with another
+ * contact result and stays rejected.
+ * Version 69 is that bump for the Animator work-in-progress milestone (#830):
+ * the registry gains the `animator` identity with the measured standing,
+ * crouch, fall and grounded envelopes and pose registration, so a moment
+ * recorded before the change replays under a different catalog and stays
+ * rejected.
+ * Version 70 is that bump for the Animator's approved upright walk (#832): the
+ * human stand seat gains ground walking, the signed 570 px clip and its seven
+ * measured envelopes join the rules data, and a moment recorded before the
+ * change replays with another movement and contact history.
+ * Version 71 is that bump for the Animator guards and crouched hit (#833): the
+ * `animator` registration gains the measured standing-guard, crouching-guard
+ * and low-hurt envelopes and the crouched-hit pose context rides the stored
+ * moments, so a moment recorded before the change replays under a different
+ * catalog and stays rejected.
+ *
+ * Version 72 changes the guard cost of both shot aims and their guarded-arrival
+ * reaction. Older recordings replay those contacts under different rules.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -276,7 +304,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 67;
+export const RULES_IDENTITY_VERSION = 72;
 
 export interface RulesIdentity { version: number; digest: string }
 

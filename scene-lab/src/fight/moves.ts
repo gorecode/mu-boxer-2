@@ -14,7 +14,10 @@ export interface ThrustTravel { slide: number; follow: number; slideCel: number;
 export type MoveAdvance = readonly number[];
 /** One continuous grounded root slide: the distance is spent across the named cels, in arena pixels. */
 export interface MoveSlide { distance: number; cels: readonly number[] }
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
+export type RecoveryOutcome = 'hit' | 'block' | 'miss';
+/** Optional outcome-dependent recovery tails, in seconds on top of the authored clip. */
+export interface RecoveryExtensions { hit?: number; block?: number; miss?: number }
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -42,6 +45,21 @@ export function poseValid(kind: Attack, value: number): boolean {
   return Number.isInteger(value) && value >= 0 && value <= poseLimit(kind);
 }
 export const { standing, crouching } = combatData.geometry;
+export { recoveryExtensionLimit } from './combat-data.ts';
+/** The branch selected by a resolved contact; an unconnected action uses the no-contact tail. */
+export function recoveryOutcome(result: 'hit' | 'block' | null | undefined): RecoveryOutcome {
+  return result === 'hit' ? 'hit' : result === 'block' ? 'block' : 'miss';
+}
+export function recoveryExtension(
+  extensions: { readonly hit?: number; readonly block?: number; readonly miss?: number } | undefined,
+  result: 'hit' | 'block' | null | undefined,
+): number {
+  return extensions?.[recoveryOutcome(result)] ?? 0;
+}
+/** The one live action lifetime: the authored clip plus the tail its resolved outcome selects. */
+export function actionDeadline(move: DeepReadonly<Move> | Move, result: 'hit' | 'block' | null | undefined): number {
+  return move.windup + move.active + move.recovery + recoveryExtension(move.recoveryExtensions, result);
+}
 function sequence(cels: Cel[], data: Omit<Move, 'cels' | 'windup' | 'active' | 'recovery'>): Move {
   const sum = (from: number, to = cels.length) => cels.slice(from, to).reduce((n, c) => n + c.duration, 0);
   const first = () => cels.findIndex(c => c.phase === 'active'), last = () => cels.findLastIndex(c => c.phase === 'active');
@@ -212,6 +230,7 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
     return [kind, sequence(structuredClone(snapshot[kind]), {
       damage: data.damage, level: data.level, push: data.push, hitstun: data.hitstun,
       stop: [...data.stop], reaction: data.reaction, lift: data.lift,
+      ...(data.recoveryExtensions ? { recoveryExtensions: { ...data.recoveryExtensions } as Move['recoveryExtensions'] } : {}),
       ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),
       ...(data.travel ? { travel: { ...data.travel } } : {}),
       ...(data.advance ? { advance: [...data.advance] } : {}),

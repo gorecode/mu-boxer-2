@@ -111,7 +111,7 @@ test('the shot is one authored clip, one release boundary and one validated tuni
   const total = move.cels.reduce((sum, cel) => sum + cel.duration, 0);
   assert.ok(Math.abs(total - 0.33) < 1e-9, 'the pinned registration holsters at 330 ms');
   assert.equal(tuning.range, 600, 'one authored forward range from the muzzle');
-  assert.equal(tuning.speed, 1100, 'the released shot travels its fixed line at the playtested speed');
+  assert.equal(tuning.speed, 1650, 'the released shot travels its fixed line at the #827 playtested speed');
   assert.equal(tuning.magazine, 6, 'six cartridges per seat per round');
   assert.equal(tuning.hitShare, 0.25);
   assert.equal(tuning.guardCost, 35);
@@ -187,7 +187,7 @@ test('a clean hit takes 25% of the target max health from either seat and facing
   const contactEvent = shotEvents(resolved.events, 'contact')[0]!;
   assert.equal(contactEvent.shot!.outcome, 'hit');
   assert.equal(contactEvent.shot!.kind, 'shot');
-  assert.equal(resolved.index, 55, 'mid-range travel takes 55 fixed steps at the authored speed');
+  assert.equal(resolved.index, 37, 'mid-range travel takes 37 fixed steps at the #827 playtest speed');
   assert.equal(sr.worker.hp, 150, '200 max health lose exactly 50 at arrival');
   assert.equal(sr.shot.ammo.player, 5);
   assert.equal(sr.shot.active.length, 0, 'the flight is consumed by its one contact');
@@ -253,6 +253,7 @@ test('a facing guard spends 35 points on arrival and breaks only when the meter 
     assert.equal(s.worker.reaction, remainder ? 'guard' : 'heavy');
     assert.equal(s.worker.stun, remainder ? .12 : .8);
     assert.equal(s.p2.blocked, 1);
+    assert.equal(s.p2.sequence.total, 1, 'either guard reaction accounts for one accepted contact');
     assert.equal(s.shot.ammo.player, 5);
     round.dispose();
   }

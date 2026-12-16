@@ -7,6 +7,7 @@ import { FIGHTERS, fighterGetupPolicy, fighterVitals, type FighterRegistry } fro
 import { initialShotState } from './shot.ts';
 import { initialFolderState } from './folder.ts';
 import { initialCooldownState } from './cooldowns.ts';
+import { freshSequence } from './sequence.ts';
 import type { Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
 export const endingTiming = combatData.round.ending;
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
@@ -17,7 +18,7 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
   return {
     x, y: 0, vy: 0, velocity: 0, facing, hp, maxHp: hp, guard: 100, crouch: false, blocking: false,
     guardDelay: 0, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, stun: 0, invulnerable: 0, action: null, dash: null, dashCooldown: 0,
-    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null
+    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null, lowHurt: false
   };
 }
 /** The DTO slot that carries a seat's fighter; the names are legacy, the seat decides who plays. */
@@ -32,6 +33,7 @@ export function seatRuntimeState(): Omit<SeatRuntime, 'getup'> {
   return {
     commands: commandState(), comboQueue: [], series: [], lightHand: 'jab', heavyHand: 'left', held: idleInput(),
     buffered: null, linkDelay: 0, combo: 0, comboTime: 0, comboDamage: 0, comboActive: false, hits: 0, blocked: 0, dashRequested: false, dogRequested: false,
+    sequence: freshSequence(),
   };
 }
 /**
@@ -94,7 +96,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     folder: initialFolderState(),
     dogSummon: initialDogSummonState(),
     cooldowns: initialCooldownState(),
-    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, observedRetreat: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, observedOutcome: null, observedExec: null, punishUntil: 0, jabStreak: 0, recoverStreak: 0, thrustCooldown: 0, retreatMemory: 0, dirt: brainDirt(), history: [], prepared: null, hitSeq: 0, dash: initialDashMemory() }, actionSeq: 0, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false, dashRequested: false, dogRequested: false,
+    training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, observedRetreat: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, observedOutcome: null, observedExec: null, punishUntil: 0, jabStreak: 0, recoverStreak: 0, thrustCooldown: 0, retreatMemory: 0, dirt: brainDirt(), history: [], prepared: null, hitSeq: 0, dash: initialDashMemory() }, actionSeq: 0, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false, dashRequested: false, dogRequested: false, sequence: freshSequence(),
     p2: { ...seatRuntimeState(), getup: { policy: fighterGetupPolicy(match.p2, fighters), state: null } },
   };
 }

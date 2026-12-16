@@ -3,6 +3,8 @@ import { difficultyProfiles } from './difficulty.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 import { fighterFaceZones, fighterGeometry } from './geometry.ts';
 import { seatRuntime } from './state.ts';
+import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
+import { releaseHeldVictim } from './dog.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
@@ -181,16 +183,24 @@ export class Projectiles {
     const index = d.active.indexOf(clod);
     if (index >= 0) d.active.splice(index, 1);
     this.sweeps.delete(clod.id);
+    const emit = (outcome: DirtFlickOutcome, power: number, stunRemaining?: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: clod.facing,
+      projectile: { phase: 'contact', id: clod.id, owner: clod.owner, outcome, ...(stunRemaining === undefined ? {} : { stunRemaining }) },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    // A defender inside the protected hand-back of a terminal knockdown (#818) takes no
+    // damage and no stun: the clod is spent — its pending source state is released with
+    // the outcome it actually reached — and cannot retry the same contact forever.
+    if (handback(sequence)) {
+      emit(contact.outcome, tuning.damage);
+      return;
+    }
     // The AI worker records a damaging clod at this contact, apart from the launch and
     // whatever input produced it (#407); a blocked clod only ends a prepared window.
     if (victimId === 'worker' && aiWorkerControlled(s)) {
       if (contact.outcome === 'blocked') clearPreparedDefense(s);
       else recordOpponentHit(s, 'dirtFlick', tuning.level, 0, null);
     }
-    const emit = (outcome: DirtFlickOutcome, power: number, stunRemaining?: number) => s.events.push({
-      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: clod.facing,
-      projectile: { phase: 'contact', id: clod.id, owner: clod.owner, outcome, ...(stunRemaining === undefined ? {} : { stunRemaining }) },
-    });
     if (contact.outcome === 'blocked') {
       seatRuntime(s, seatOf(victimId)).blocked++;
       const held = this.context.fighter(victimId).defense.block(tuning.damage);
@@ -198,6 +208,8 @@ export class Projectiles {
       victim.knockback = clod.facing * 140;
       emit('blocked', tuning.damage);
       if (!held) d.faceStun[victimId] = null;
+      // A no-gap blockstun or guard-break refresh denies the defensive turn the same way a hit does (#818).
+      acceptGuardRefresh(sequence);
       return;
     }
     const scale = s.match.controllers[seatOf(clod.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
@@ -205,10 +217,22 @@ export class Projectiles {
     this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
     if (contact.outcome === 'face') {
       victim.stop = Math.max(victim.stop, .04);
-      this.context.fighter(victimId).reaction.hit(faceHit(tuning.faceStun), clod.facing, .19);
+      // The clod stun joins the same defender-side budget (#818): a contact that fills it
+      // is the terminal one and sends a surviving defender into the shared knockdown.
+      const plan = planContact(sequence, 0);
+      if (plan.terminal) {
+        this.context.fighter(victimId).reaction.terminal({ stun: tuning.faceStun, push: 0 }, clod.facing, .19);
+        const victimSeat = seatOf(victimId), victimRuntime = seatRuntime(s, victimSeat);
+        const knockdown = victimRuntime.getup.policy !== null && victim.hp > 0;
+        victimRuntime.getup.state = knockdown ? { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
+        releaseHeldVictim(s, victimId);
+      } else {
+        this.context.fighter(victimId).reaction.hit(faceHit(tuning.faceStun), clod.facing, .19);
+      }
+      acceptContact(sequence, plan, 0);
       const runtime = seatRuntime(s, seatOf(victimId));
       runtime.comboQueue = []; runtime.series = []; runtime.comboActive = false; runtime.combo = 0; runtime.comboDamage = 0;
-      d.faceStun[victimId] = { owner: clod.owner, projectileId: clod.id, remaining: tuning.faceStun };
+      if (!plan.terminal) d.faceStun[victimId] = { owner: clod.owner, projectileId: clod.id, remaining: tuning.faceStun };
       emit('face', damage, tuning.faceStun);
       return;
     }

@@ -1,7 +1,142 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
+import { harness } from '../browser-harness.ts';
+import { confirmArenaStep } from './versus-arena-step.ts';
 
 type Draw = { pose: number; time: number; x: number; y: number; scale: number; dx: number; dy: number };
 type Recorded = Window & { risingDraws?: Draw[] };
+
+/**
+ * #817 Chrome witness: the grounded corner Boxer uppercut and standing guard
+ * through ordinary Versus keyboard input and the production fight host.
+ */
+async function cornerGuardWitness(page: Page, info: TestInfo): Promise<void> {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const arena = page.locator('#arena');
+  const attr = async (key: string): Promise<string> => (await arena.getAttribute(`data-${key}`)) ?? '';
+  const num = async (key: string): Promise<number> => Number(await attr(key));
+  const hp = async (seat: 'player' | 'worker'): Promise<number> =>
+    Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
+  await page.evaluate(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', soundEnabled: false, difficulty: 'street',
+    dev: { showHitboxes: false, combatCameraEnabled: false },
+  })));
+  await page.goto(`${harness.previewBase}/game.html?renderScale=0.25&lang=ru`);
+  await expect(page.locator('#versus')).toBeVisible();
+  await page.locator('#versus').click();
+  await page.locator('#versus-mode-two').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-boxer').click();
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-card-worker').click();
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+  for (let i = 0; i < 120 && (await attr('phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  await page.clock.runFor(3600);
+  await expect(arena).toHaveAttribute('data-phase', 'fighting');
+  await arena.focus();
+
+  // Walk the second seat to the right wall, then bring the Boxer within 200 px.
+  await page.keyboard.down('ArrowRight');
+  for (let i = 0; i < 120; i++) {
+    await page.clock.runFor(20);
+    if (await num('worker-x') >= 1385) break;
+  }
+  await page.keyboard.up('ArrowRight');
+  await page.clock.runFor(60);
+  expect(await num('worker-x')).toBeGreaterThanOrEqual(1384);
+  await page.keyboard.down('KeyD');
+  for (let i = 0; i < 240; i++) {
+    await page.clock.runFor(20);
+    if ((await num('worker-x')) - (await num('player-x')) <= 200) break;
+  }
+  await page.keyboard.up('KeyD');
+  await page.clock.runFor(80);
+  const cornerGap = (await num('worker-x')) - (await num('player-x'));
+  expect(cornerGap).toBeGreaterThanOrEqual(180);
+  expect(cornerGap).toBeLessThanOrEqual(205);
+  expect(await num('player-x')).toBeLessThan(await num('worker-x'));
+  const openingHp = await hp('worker');
+  expect(openingHp).toBe(240);
+
+  // Ordinary Down + Heavy: the first uppercut lands and launches the Worker.
+  await page.keyboard.down('KeyS');
+  await page.clock.runFor(80);
+  await page.keyboard.down('KeyK');
+  await page.clock.runFor(50);
+  await page.keyboard.up('KeyK');
+  await page.keyboard.up('KeyS');
+  let firstHit = false;
+  for (let i = 0; i < 80; i++) {
+    await page.clock.runFor(10);
+    if (await hp('worker') === openingHp - 25) { firstHit = true; break; }
+  }
+  expect(firstHit, 'the first ordinary uppercut lands').toBe(true);
+  expect(await attr('player-action')).toBe('upper');
+  expect(await attr('worker-reaction')).toBe('launch');
+
+  // After the first hit, hold the Worker's standing block through recovery.
+  await page.keyboard.down('Numpad5');
+  let actionCleared = false, guardReady = false;
+  for (let i = 0; i < 220; i++) {
+    await page.clock.runFor(20);
+    if ((await attr('player-action')) === '') actionCleared = true;
+    if ((await attr('worker-blocking')) === 'true' && (await attr('worker-reaction')) === '') guardReady = true;
+    if (actionCleared && guardReady) break;
+  }
+  expect(actionCleared, 'the hit-stunned uppercut finishes its extended recovery').toBe(true);
+  expect(guardReady, 'the held standing block becomes legal before the repeat').toBe(true);
+  const hpAfterFirst = await hp('worker');
+  expect(hpAfterFirst).toBe(openingHp - 25);
+
+  // Repeat the ordinary Down + Heavy uppercut into the held standing guard.
+  await page.keyboard.down('KeyS');
+  await page.clock.runFor(80);
+  await page.keyboard.down('KeyK');
+  await page.clock.runFor(50);
+  await page.keyboard.up('KeyK');
+  await page.keyboard.up('KeyS');
+  await expect(arena).toHaveAttribute('data-player-action', 'upper');
+  let guarded = false;
+  let witness: Record<string, string | number> = {};
+  for (let i = 0; i < 100; i++) {
+    await page.clock.runFor(10);
+    if ((await attr('worker-reaction')) === 'guard' && (await attr('worker-blocking')) === 'true') {
+      guarded = true;
+      witness = {
+        step: i,
+        hp: await hp('worker'),
+        playerAction: await attr('player-action'),
+        playerReaction: await attr('player-reaction'),
+        playerBlocking: await attr('player-blocking'),
+        playerX: await attr('player-x'),
+        workerX: await attr('worker-x'),
+        workerAction: await attr('worker-action'),
+        workerBlocking: await attr('worker-blocking'),
+        workerReaction: await attr('worker-reaction'),
+        gap: ((await num('worker-x')) - (await num('player-x'))).toFixed(1),
+        time: await attr('time'),
+        viewport: `${await page.evaluate(() => innerWidth)}x${await page.evaluate(() => innerHeight)}`,
+        locale: 'ru',
+      };
+      const png = await page.screenshot({ path: info.outputPath('uppercut-corner-guard-1366x768-ru.png') });
+      writeFileSync(info.outputPath('uppercut-corner-guard-witness.json'), JSON.stringify({ ...witness, cornerGap, openingHp, hitstopFreeHp: hpAfterFirst, pngBytes: png.length }, null, 2));
+      break;
+    }
+  }
+  expect(guarded, 'the repeated uppercut meets the standing guard').toBe(true);
+  expect(witness.hp).toBe(hpAfterFirst);
+  expect(witness.workerReaction).toBe('guard');
+  expect(witness.workerBlocking).toBe('true');
+  expect(witness.playerAction).toBe('upper');
+  expect(witness.gap).toMatch(/1[89]\d|20\d/);
+  await page.clock.runFor(1200);
+  expect(await hp('worker'), 'the blocked repeat deals no damage').toBe(openingHp - 25);
+  expect(await attr('player-action')).toBe('');
+  await page.keyboard.up('Numpad5');
+}
 async function begin(page: Page, training = true) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-26T09:00:00Z') });
@@ -104,6 +239,7 @@ test('a real hit launches once; hitstop, pause and training save/load keep the c
   await expect(page.locator('#edit-bottom')).toHaveValue('400');
   expect(Number(await arena.getAttribute('data-player-y'))).toBeGreaterThan(30);
   await page.locator('#edit-attack').selectOption('poke'); await expect(page.locator('#edit-pose')).toHaveAttribute('max', '26');
+  if (info.project.name === 'desktop') await cornerGuardWitness(page, info);
 });
 
 test('up+J also works in a regular fight and missing new art reports a retryable error', async ({ page }) => {

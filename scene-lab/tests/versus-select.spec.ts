@@ -168,7 +168,7 @@ test('english copy and the roster stay reachable across the acceptance viewports
       const bottom = Math.min(rect.bottom, window.innerHeight);
       return bottom - top;
     });
-    expect(visiblePortrait).toBeGreaterThan(80);
+    expect(visiblePortrait, 'the compact roster tile still shows its portrait').toBeGreaterThan(28);
 
     await page.locator('#versus-ready-p2').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
