@@ -10,7 +10,9 @@ trail.
 Only presentation changed. Shot speed, release timing, range, contact, guard,
 HP, pause, hitstop and round cleanup use the existing model state. The before
 and after straight flight both resolve in 56 fixed ticks; the descending flight
-both resolve in 40 ticks. See `shots/flight-metadata.json`.
+both resolve in 40 ticks. See `shots/flight-metadata.json`. After #827 landed,
+the same tracer scenarios were rerun successfully at 1,650 units/s; their tail
+geometry remains distance-based and speed-independent.
 
 ## Canvas evidence
 
@@ -46,10 +48,11 @@ shot coordinates; reset leaves no active shot or tracer.
 
 From `scene-lab/`:
 
-- `npm run check` — typecheck, lint, all 1,953 unit tests and production build on the head merged with current `main`.
+- `npm run check` — typecheck, lint, all 1,980 unit tests and production build on the head merged with current `main`.
 - `npx playwright test tests/officer-shot-flight.spec.ts tests/versus-officer-ammo.spec.ts --project=desktop` — 13 passed.
 - `npx playwright test tests/officer-encounter.spec.ts --project=desktop -g "the campaign Officer walks in"` — 1 passed, including the production Story CPU flight capture.
 - `npx playwright test tests/officer-shot.spec.ts tests/officer-shot-down.spec.ts tests/officer-shot-dummy.spec.ts tests/officer-muzzle-flash.spec.ts tests/fight-replay.spec.ts --project=desktop` — 31 passed.
+- `npx playwright test tests/gamepad-route.spec.ts --project=desktop` — 1 passed on the final combined head, using current main's longer route budget and live-shot guard.
 
 The focused unit tests pin zero trail length at the muzzle, diagonal path
 length, the shared cap and reduced motion. Existing flight tests cover contact,
