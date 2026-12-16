@@ -5,6 +5,7 @@ import { fighterScoringGrants, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, ControllerKind, Seat } from './types.ts';
 import { WORKER_POLICY_PATHS, WorkerBrain } from './worker-brain.ts';
 import { OFFICER_POLICY_PATHS, OfficerBrain } from './officer-brain.ts';
+import { ANIMATOR_POLICY_PATHS, AnimatorBrain } from './animator-brain.ts';
 
 /**
  * The CPU policy layer (#510): the narrow contract every AI seat implements and
@@ -65,13 +66,15 @@ interface PolicyEntry {
 /**
  * The named policy table, typed by the shared key list: a key without a factory
  * fails the type. Each entry declares the seats its brain drives: the Officer
- * policy reads its own seat's body, magazine and walk grant, while the Worker
+ * policy reads its own seat's body, magazine and walk grant, the Worker
  * policy owns the single AI brain block of the fight state and the p2 hit-memory
- * hooks, so it stays a p2 policy until that state becomes per-seat.
+ * hooks, so it stays a p2 policy until that state becomes per-seat, and the
+ * Animator policy reads its own seat's body and grants in either seat (#857).
  */
 const FACTORIES: Readonly<Record<CpuPolicyKey, PolicyEntry>> = {
   worker: { seats: ['p2'], paths: WORKER_POLICY_PATHS, create: context => new WorkerBrain(context) },
   officer: { seats: ['p1', 'p2'], paths: OFFICER_POLICY_PATHS, create: (context, seat) => new OfficerBrain(context, seat) },
+  animator: { seats: ['p1', 'p2'], paths: ANIMATOR_POLICY_PATHS, create: (context, seat) => new AnimatorBrain(context, seat) },
 };
 /** Own keys only: an inherited name (`constructor`, `toString`, `__proto__`) resolves to no policy. */
 const POLICIES = new Map<string, PolicyEntry>(Object.entries(FACTORIES));

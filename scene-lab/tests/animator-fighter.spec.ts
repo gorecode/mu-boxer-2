@@ -5,13 +5,14 @@ import { harness } from '../browser-harness.ts';
 
 /**
  * The Animator WIP milestone on the real fight renderer (#830): the stand's
- * lineup picker stages the registered identity, the approved breathing idle
- * plays through both frame transitions, the four-point crouch enters and
- * releases under real held input, the ordinary KO rides the dedicated fall
- * cel at the model elevation and settles the grounded pose on the floor —
- * including near an arena boundary — and the mirrored seat draws the same
- * registered artwork. The decoded runtime images match the pinned handoff
- * sources, and the public pickers keep their existing choices. The evidence
+ * lineup picker stages the registered identity and the named CPU (#857)
+ * answers on the walk, the approved breathing idle plays through both frame
+ * transitions on the human seat, the four-point crouch enters and releases
+ * under real held input, the ordinary KO rides the dedicated fall cel at the
+ * model elevation and settles the grounded pose on the floor under the live
+ * named-CPU exchange, and the mirrored seat draws the same registered
+ * artwork. The decoded runtime images match the pinned handoff sources, and
+ * the public pickers keep their existing choices. The evidence
  * is the real Canvas, reviewed by eye from the saved shots.
  */
 const origin = harness.previewBase;
@@ -70,7 +71,7 @@ async function approachKey(page: Page): Promise<string> {
 
 test.beforeAll(() => { mkdirSync(shots, { recursive: true }); mkdirSync(defenseShots, { recursive: true }); });
 
-test('the stand lineup picker stages the Animator with its own identity, idle loop and crouch control', async ({ page }, info) => {
+test('the stand lineup picker stages the Animator identity and the named CPU answers on the walk', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -86,23 +87,13 @@ test('the stand lineup picker stages the Animator with its own identity, idle lo
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
 
-  // The approved breathing idle: cel 0 holds 430 ms, the corrected cel 1 takes
-  // over for 330 ms, and the loop returns — both transitions on the real clock.
-  await expect(arena(page)).toHaveAttribute('data-worker-idle-cel', '0');
-  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-cel0-p2-1366x768-ru.png') });
-  await page.clock.runFor(430);
-  await expect(arena(page)).toHaveAttribute('data-worker-idle-cel', '1');
-  await expect(arena(page)).toHaveAttribute('data-worker-pose', '1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-cel1-p2-1366x768-ru.png') });
-  await page.clock.runFor(330);
-  await expect(arena(page), 'the loop returns to the color master after 760 ms').toHaveAttribute('data-worker-idle-cel', '0');
-
-  // The neutral CPU keeps the granted crouch: the held-stance control belongs
-  // to the human seat, and the CPU seat starts nothing on its own.
-  await page.clock.runFor(1200);
-  expect(await attr(page, 'worker-pose') === '0' || await attr(page, 'worker-pose') === '1',
-    'the CPU Animator keeps its breathing idle without a crouch').toBe(true);
+  // The named CPU policy (#857) answers on the stand: the seat closes the
+  // staged distance on the approved walk and opens its own swipe at legal
+  // range instead of holding the breathing idle.
+  const startX = Number(await attr(page, 'worker-x'));
+  await page.clock.runFor(1500);
+  expect(Number(await attr(page, 'worker-x')), 'the named CPU closes the distance on the walk').toBeLessThan(startX);
+  expect(await poseBecomes(page, 'worker', '15'), 'the CPU opens the approved left swipe').toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -119,6 +110,11 @@ test('the same registered artwork mirrors on the first seat with the shared cont
   // The breathing idle draws mirrored: the same two cels answer on this seat.
   expect(await poseBecomes(page, 'player', '1'), 'the corrected cel plays in the mirrored seat').toBe(true);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-mirrored-p1-1366x768-ru.png') });
+
+  // The approved breathing idle loop returns on the human seat: the corrected
+  // cel hands back to the color master after its 330 ms hold.
+  await page.clock.runFor(430);
+  expect(await poseBecomes(page, 'player', '0'), 'the loop returns to the color master').toBe(true);
 
   // The granted crouch control answers on the human seat through the shared
   // path: held input enters the stance, release returns to the loop.
@@ -143,7 +139,7 @@ test('the same registered artwork mirrors on the first seat with the shared cont
   expect(errors).toEqual([]);
 });
 
-test('the ordinary KO rides the fall cel at the elevation and settles the grounded pose near the boundary', async ({ page }, info) => {
+test('the ordinary KO rides the fall cel at the elevation and settles the grounded pose on the floor', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -151,21 +147,24 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   await launch(page);
   await arena(page).focus();
 
-  // Heavies push the body toward the right arena boundary before the finish:
-  // the wide grounded outline must stay unobstructed there.
-  for (let round = 0; round < 8 && await hpNow(page) > 25; round++) {
-    await walkTo(page, 205, await approachKey(page));
-    await page.keyboard.press('KeyK');
-    await page.clock.runFor(900);
+  // The named CPU (#857) guards a live threat, so the ordinary jab lands in the
+  // committed window of its own kit: the Boxer baits the approved crouch kick
+  // from the held crouch and jabs the long committed kick window until the
+  // round ends.
+  await walkTo(page, 205, await approachKey(page));
+  await page.keyboard.down('KeyS');
+  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
+    const pose = await attr(page, 'worker-pose');
+    if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
+      await page.keyboard.up('KeyS');
+      await page.keyboard.press('KeyJ');
+      await page.clock.runFor(600);
+      await page.keyboard.down('KeyS');
+    } else {
+      await page.clock.runFor(40);
+    }
   }
-  const pushed = Number(await attr(page, 'worker-x'));
-  expect(pushed, 'the pushed body stands near the right boundary').toBeGreaterThan(1100);
-  for (let round = 0; round < 6; round++) {
-    await walkTo(page, 205, await approachKey(page));
-    await page.keyboard.press('KeyK');
-    await page.clock.runFor(700);
-    if (await attr(page, 'phase') !== 'fighting') break;
-  }
+  await page.keyboard.up('KeyS');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
   await expect(arena(page)).toHaveAttribute('data-worker-reaction', 'down');
@@ -192,13 +191,12 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   }
   expect(airborne, 'the KO launch leaves the ground with the fall cel').toBe(true);
 
-  // The grounded pose settles exactly on the floor and holds through ko → fade,
-  // unobstructed near the boundary.
+  // The grounded pose settles exactly on the floor and holds through ko → fade.
   let grounded = false;
   for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
     if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '4') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-grounded-near-boundary-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-grounded-1366x768-ru.png') });
     }
     await page.clock.runFor(30);
   }
@@ -344,13 +342,10 @@ test('the Boxer stages against the Animator at the Shopfront through the story h
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  // The approved idle on the Shopfront, then the crouch of this milestone.
-  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
+  // The named CPU (#857) answers through the story host: the seat leaves the
+  // idle for its approved walk toward the staged Boxer.
+  expect(await poseBecomes(page, 'worker', '5'), 'the named CPU walks through the story host').toBe(true);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-shopfront-idle-1366x768-ru.png') });
-  await page.clock.runFor(430);
-  await expect(arena(page)).toHaveAttribute('data-worker-pose', '1');
-  await page.clock.runFor(330);
-  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
   expect(errors).toEqual([]);
 });
 

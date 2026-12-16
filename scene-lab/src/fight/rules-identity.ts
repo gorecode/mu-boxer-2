@@ -302,6 +302,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the neutral CPU and combo-free route stay explicit in the registry.
  * Version 74 makes a clod collected during protected combo recovery emit a
  * suppressed zero-power contact instead of a damaging hit or guard outcome.
+ * Version 75 is that bump for the Animator's named CPU policy (#857): the
+ * registered identity gains the seat-aware brain that closes on foot,
+ * alternates the approved swipes, answers a crouching target with the approved
+ * crouch kick and guards or backs off through the shared gate, so a moment
+ * recorded before the change replays with another decision history and another
+ * contact result.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -309,7 +315,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 74;
+export const RULES_IDENTITY_VERSION = 75;
 
 export interface RulesIdentity { version: number; digest: string }
 

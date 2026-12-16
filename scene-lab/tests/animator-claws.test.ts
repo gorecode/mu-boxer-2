@@ -111,7 +111,7 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.some(kind => ANIMATOR_ATTACK_IDS.includes(kind))), false);
   assert.ok(FIGHTERS.descriptor('animator').commands.includes('light'), 'the shared Light button stays answered');
   assert.deepEqual(fighterAttackGrants('animator').slice(0, 2), ['animatorLightLeft', 'animatorLightRight'], 'the claw swipes keep their production grants beside the crouch kick (#842)');
-  assert.equal(FIGHTERS.descriptor('animator').policy, undefined, 'the neutral CPU stays unchanged');
+  assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the swipes answer the named CPU policy (#857)');
   assert.ok(fighterTouchInputs('animator').includes('light'));
 });
 

@@ -464,8 +464,15 @@ const STORY_DUMMY: FighterDescriptor = {
  * the approved four-cel two-foot push — the same chord the Boxer's and the
  * Officer's crouch kicks answer — and every other state of the button keeps
  * the plain Worker mapping, whose kick kinds the gate refuses while no
- * standing kick is granted. No combo or named policy is added: the CPU
- * remains the generic neutral default, which starts nothing. The vitals live
+ * standing kick is granted. No combo is added: the swipes stay standalone
+ * routes without a recipe. The named `animator` CPU policy (#857) drives both
+ * CPU seats through the shared gate with this registered kit alone — it closes
+ * on foot, alternates the swipes at legal range, answers a grounded crouching
+ * target with the crouch kick from the band its zone reaches, guards a live
+ * threat (low against a low strike) or backs off a spent one, and paces every
+ * offensive start with the existing difficulty profiles; the public roster and
+ * the campaign substitution stay closed for the later milestone (#858). The
+ * vitals live
  * in the catalog's `dummy` slot like the story dummy: a short path to KO
  * keeps the fall and grounded poses inspectable on the stand. The identity
  * stays a WIP milestone: `picker: false` keeps it out of the public versus
@@ -491,7 +498,7 @@ const ANIMATOR: FighterDescriptor = {
   },
   commands: ['light', 'leadKick'],
   grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick'],
-  policy: undefined,
+  policy: 'animator',
   getup: 'natural',
   picker: false,
   roster: false,
