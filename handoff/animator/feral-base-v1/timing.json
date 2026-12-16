@@ -1,0 +1,28 @@
+{
+  "idle": [
+    [
+      "idle-0",
+      430
+    ],
+    [
+      "idle-1",
+      330
+    ]
+  ],
+  "fall": [
+    [
+      "idle-0",
+      570
+    ],
+    [
+      "fall",
+      190
+    ],
+    [
+      "down",
+      1080
+    ]
+  ],
+  "slowMultiplier": 4,
+  "loop": true
+}

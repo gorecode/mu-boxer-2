@@ -1,0 +1,77 @@
+[
+ {
+  "key": "animator",
+  "index": 12,
+  "id": "animator-guard-high",
+  "source": "handoff/animator/movement-defense-v1/frames/guard-high.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "644fc8839d5f1d4d13ea4af2659065e6e38e7f7d18ed716057c41ac31938b778",
+  "runtime": "scene-lab/public/art/fight/animator-12.webp",
+  "runtime_sha256": "e658c18576ad4bf0a0647227b58f31cb79fee133bc60226ae75c02e05ce62421",
+  "registration": {
+   "width": 1024,
+   "height": 1536,
+   "anchorX": 504.5,
+   "anchorY": 1516,
+   "scale": 0.414
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   68,
+   320,
+   953,
+   1516
+  ],
+  "sole_above_anchor": 0.0
+ },
+ {
+  "key": "animator",
+  "index": 13,
+  "id": "animator-guard-low",
+  "source": "handoff/animator/movement-defense-v1/frames/guard-low.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "11d1c7222b3249ae619d4c8cf815608faa02adcf8f1c5f66d2b445104c23eec1",
+  "runtime": "scene-lab/public/art/fight/animator-13.webp",
+  "runtime_sha256": "3fcaece8c20419e8fb4d199128135abc073f90058c46601db5b0e5e1c14af9fc",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 985,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   226,
+   470,
+   1286,
+   985
+  ],
+  "sole_above_anchor": 0.0
+ },
+ {
+  "key": "animator",
+  "index": 14,
+  "id": "animator-hurt-low",
+  "source": "handoff/animator/movement-defense-v1/frames/hurt-low.png",
+  "source_revision": "48b5c2502bd0b4f1deb0cfe54413aa48febd302b",
+  "source_sha256": "8010ff14a9d97c3bb5ae35867b394ca943f4237388b4ca769e0f1150a885eef0",
+  "runtime": "scene-lab/public/art/fight/animator-14.webp",
+  "runtime_sha256": "5e18250dad37f63a67e383bf56b615760c42fe1c2c1430688f738254247b31bd",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 978,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   256,
+   152,
+   1360,
+   978
+  ],
+  "sole_above_anchor": 0.0
+ }
+]

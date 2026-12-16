@@ -346,6 +346,53 @@ test.describe('touch-only versus', () => {
     });
   }
 
+  test('touch CPU visit previews and selects the arena before both picks and launches the previewed location', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport matrix on the desktop project');
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLobby(page, 'ru');
+    await page.locator('#versus-mode-cpu').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+    await expect(page.locator('.versus-select-stage')).toBeVisible();
+    await expect(page.locator('.versus-select-dock')).toBeVisible();
+    await expect(page.locator('#versus-arena-section')).toBeVisible();
+    await expect(page.locator('#arena-start')).toBeDisabled();
+
+    await page.locator('#versus-seat-p1').tap();
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'touch');
+    await page.locator('#arena-option-precinct-office').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+    await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+    await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+    await page.locator('#versus-ready-p1').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+
+    // The touch seat can still preview/choose the arena while the CPU opponent pick is open.
+    await page.locator('#arena-option-courtyard').tap();
+    await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'courtyard');
+    await page.locator('#versus-card-worker').tap();
+    await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+    await page.locator('#versus-ready-p2').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+    await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+    await expect(page.locator('#arena-start')).toBeEnabled();
+    await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'courtyard');
+
+    await page.locator('#arena-option-precinct-office').tap();
+    await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+    await page.locator('#arena-start').tap();
+    await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+    await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'precinct-office');
+    await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'boxer-worker');
+    await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'precinct-office');
+    await expect(page.locator('.versus-fight')).toHaveAttribute('data-p1-device', 'touch');
+    await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+    expect(errors).toEqual([]);
+  });
+
   for (const size of [{ width: 360, height: 800 }, { width: 844, height: 390 }] as const) {
     test(`a swipe on the technique list scrolls it without attacking at ${size.width}x${size.height}`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');

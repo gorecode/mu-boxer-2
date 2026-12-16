@@ -63,10 +63,22 @@ async function reachWorkerFight(page: Page): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
-/** Holds the Boxer into the Officer and throws jabs until the round result appears. */
+/** Holds the Boxer into the Officer and throws jabs until the round result appears.
+ * A live shepherd (#825) pauses the pressure on a held facing guard: its bite
+ * stays a harmless snap while the dog runs, and the jabs resume once it left. */
 async function winFightWithKeys(page: Page): Promise<void> {
-  for (let i = 0; i < 300; i++) {
+  let guarded = true;
+  await page.keyboard.down('KeyL');
+  for (let i = 0; i < 400; i++) {
     if (await phase(page) !== 'fighting') break;
+    const dog = (await arena(page).getAttribute('data-worker-dog')) ?? '';
+    const needGuard = dog !== '';
+    if (needGuard !== guarded) {
+      guarded = needGuard;
+      if (guarded) await page.keyboard.down('KeyL');
+      else await page.keyboard.up('KeyL');
+    }
+    if (guarded) { await page.clock.runFor(60); continue; }
     const px = await number(page, 'player-x'), wx = await number(page, 'worker-x');
     const key = wx >= px ? 'KeyD' : 'KeyA';
     await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
@@ -75,6 +87,7 @@ async function winFightWithKeys(page: Page): Promise<void> {
     await page.keyboard.press('KeyJ');
     await page.clock.runFor(220);
   }
+  await page.keyboard.up('KeyL');
   await page.keyboard.up('KeyA'); await page.keyboard.up('KeyD');
   await page.clock.runFor(3000);
 }
@@ -108,6 +121,9 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
     action: await workerAction(page),
     cameraScale: await arena(page).getAttribute('data-camera-scale'),
     ammo: await arena(page).getAttribute('data-worker-ammo'),
+    shotKind: await arena(page).getAttribute('data-shot-kind'),
+    shotX: await arena(page).getAttribute('data-shot-x'), shotY: await arena(page).getAttribute('data-shot-y'),
+    shotDistance: await arena(page).getAttribute('data-shot-distance'),
     time: await number(page, 'time'), phase: await phase(page),
   }, null, 1));
   if (process.env.CAPTURE_OFFICER_LUNGE === '1' && name === 'story-policy-lunge') {
@@ -126,36 +142,90 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
 }
 
 /**
- * The campaign CPU opens the encounter inside his shot band, so the Boxer parks in
- * a held facing guard and burns the magazine through covered shots (#521, #642):
- * every release spends one cartridge, the sightings and the muzzle flash play on
- * the approved clip, the holster returns him to his walk, and every covered shot
- * breaks the guard outright for zero HP — the parked Boxer finishes the magazine
- * untouched. The spent close answer is the standing melee kit (#695).
+ * The campaign CPU opens the encounter inside his shot band, so the Boxer burns
+ * the magazine through covered shots (#521, #642): every release spends one
+ * cartridge, the sightings and the muzzle flash play on the approved clip, and
+ * every covered shot breaks the guard outright for zero HP. The spaced shepherd
+ * (#825) makes a passive wall camp a losing one — the CPU closes during his own
+ * dog phases and punishes the broken guard from his kick band — so the Boxer
+ * plays the designed counter: jab pressure from inside his own reach keeps the
+ * CPU staggered, and a held facing guard is returned to him at paced intervals
+ * so the ready gun still opens, aims and releases at its spaced cadence.
  */
 async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () => Promise<void>): Promise<number> {
   const startAmmo = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
-  await page.keyboard.down('KeyL');
+  let ammo = startAmmo;
   let released = 0;
   let captured = false;
+  let capturedFlight = false;
   let lunge = false;
-  let ammo = startAmmo;
-  // The Warmup shepherd call (#713), the 0.25 s aimed hold and the 2.5 s shared
-  // wait (#712) sit between the six releases. 16 ms slices still catch the flash.
-  for (let i = 0; i < 2400 && ammo > 0; i++) {
-    // Short slices catch the 50 ms flash on the release frame itself.
-    await page.clock.runFor(16);
-    // The mid-range opening of the named policy (#734): once the shot cooldown
-    // runs, the spent-lull window starts its closing lunge; capture that move
-    // while the held guard is still up, so the frame is the real policy start.
-    if (!lunge && onLunge && (await arena(page).getAttribute('data-worker-action')) === 'batonLunge') {
+  let guarded = true;
+  let keyGuard = true;
+  const setGuard = async (on: boolean): Promise<void> => {
+    if (on === keyGuard) return;
+    keyGuard = on;
+    if (on) {
+      await page.keyboard.up('KeyD');
+      await page.keyboard.down('KeyL');
+    } else {
+      await page.keyboard.up('KeyL');
+    }
+  };
+  await setGuard(true);
+  // The paced window: once the shared gun cooldown has run out since the last
+  // observed release, the CPU gets a guarded pause in which his ready gun (or
+  // his close kit) may act once before the jab lock returns. Once his health
+  // runs low the pressure is held back entirely, so the story CPU stays alive
+  // to spend the whole magazine before the close answer and the chase.
+  let lockUntil = -1;
+  let lastReleaseAt = -10;
+  let windowOpenedAt = 0;
+  let nextJabAt = 0;
+  for (let i = 0; i < 3600 && ammo > 0; i++) {
+    if (await phase(page) !== 'fighting') break;
+    const t = await number(page, 'time');
+    const dog = (await arena(page).getAttribute('data-worker-dog')) ?? '';
+    const action = await workerAction(page);
+    if (!lunge && onLunge && action === 'batonLunge') {
       lunge = true;
       await onLunge();
       continue;
     }
-    const next = Number((await arena(page).getAttribute('data-worker-ammo')) ?? 6);
+    const wantGuard = dog !== '' || action !== '' || t < lockUntil || t >= lastReleaseAt + 2.6;
+    const holdFire = Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim()) <= 120;
+    if (wantGuard !== guarded) {
+      guarded = wantGuard;
+      if (guarded) windowOpenedAt = t;
+    }
+    const px = await number(page, 'player-x'), wx = await number(page, 'worker-x');
+    const gap = Math.abs(wx - px);
+    const toward = wx >= px ? 'KeyD' : 'KeyA';
+    if (guarded || holdFire) {
+      await setGuard(true);
+      // An empty window: the CPU declined to act for 1.4 s, so the lock returns.
+      if (guarded && action === '' && t >= windowOpenedAt + 1.4) lockUntil = t + 1.2;
+      // Short slices still catch the 50 ms flash on the release frame itself.
+      await page.clock.runFor(captured ? 30 : 16);
+    } else {
+      await setGuard(false);
+      if (gap > 330) {
+        await page.keyboard.down(toward);
+        await page.clock.runFor(50);
+        await page.keyboard.up(toward);
+      } else if (t >= nextJabAt) {
+        // One spaced jab: it staggers the CPU out of his punish follow-ups and
+        // keeps the story seat alive to spend the rest of the magazine.
+        await page.keyboard.press('KeyJ');
+        nextJabAt = t + 1.8;
+        await page.clock.runFor(160);
+      } else {
+        await page.clock.runFor(60);
+      }
+    }
+    const next = Number((await arena(page).getAttribute('data-worker-ammo')) ?? ammo);
     if (next < ammo) {
       released++;
+      lastReleaseAt = t;
       if (!captured && info) {
         // The story host draws through the shared renderer: the same warm core is
         // visible at the registered left-facing muzzle on the release frame.
@@ -166,9 +236,14 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () =
       }
       ammo = next;
     }
+    if (info && captured && !capturedFlight && Number(await arena(page).getAttribute('data-shot-distance') ?? 0) >= 80) {
+      await capture(page, info, 'officer-shot-story-flight');
+      capturedFlight = true;
+    }
   }
+  await setGuard(true);
   await page.keyboard.up('KeyL');
-  expect(released, 'the paced CPU empties the rest of its magazine into the guard').toBe(startAmmo);
+  await page.keyboard.up('KeyD');  expect(released, 'the paced CPU empties the rest of its magazine into the guard').toBe(startAmmo);
   expect(ammo).toBe(0);
   await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
   return Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
@@ -255,45 +330,19 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   // Mid and close range with the magazine spent: the named policy keeps the gun
   // and the dog ahead of the walk, but answers the closing Boxer with its own
   // standing kit instead of retreating forever (#695). Its mid-range opening is
-  // captured separately while the magazine is being spent (#734).
-  // The longer Warmup gun (#712) leaves the shepherd more of this corner camp.
-  // Cover a live bite, then close: the standing kit starts once the dog is done.
-  const hpNow = async () => Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
-  const coverBite = async (melee: string): Promise<string> => {
-    await page.keyboard.up('KeyD');
-    await page.keyboard.down('KeyL');
-    let calm = 0;
-    for (let g = 0; g < 120 && calm < 16 && melee === '' && await phase(page) === 'fighting'; g++) {
-      const before = await hpNow();
-      await page.clock.runFor(50);
-      const action = await workerAction(page);
-      if (STANDING.includes(action)) melee = action;
-      calm = (await hpNow()) >= before ? calm + 1 : 0;
-    }
-    await page.keyboard.up('KeyL');
-    return melee;
-  };
-  let melee = await coverBite('');
-  let hp = await hpNow();
-  if (melee === '' && await phase(page) === 'fighting') await page.keyboard.down('KeyD');
-  for (let i = 0; i < 400 && melee === '' && await phase(page) === 'fighting'; i++) {
-    const now = await hpNow();
-    if (now < hp) {
-      melee = await coverBite(melee);
-      hp = await hpNow();
-      if (melee !== '' || await phase(page) !== 'fighting') break;
-      await page.keyboard.down('KeyD');
-      continue;
-    }
-    hp = now;
-    await page.clock.runFor(50);
+  // captured separately while the magazine is being spent (#734). After the
+  // paced burn the Boxer holds a facing guard at reach: both specials are
+  // cooling, so the standing answer starts against the guard and the frame is
+  // the real start of that answer.
+  let melee = '';
+  await page.keyboard.down('KeyL');
+  for (let i = 0; i < 300 && melee === '' && await phase(page) === 'fighting'; i++) {
+    await page.clock.runFor(40);
     const action = await workerAction(page);
     if (STANDING.includes(action)) melee = action;
   }
-  await page.keyboard.up('KeyD');
   expect(melee, 'the spent close Officer starts a genuine standing melee action').not.toBe('');
   expect(STANDING).toContain(melee);
-  await page.keyboard.down('KeyL');
   await page.clock.runFor(40);
   melee = await workerAction(page);
   expect(STANDING, 'the captured frame is still the started standing action').toContain(melee);
@@ -432,16 +481,21 @@ test('the spent campaign Officer enters the crouch and answers a held low guard'
   await captureCrouch(page, info, 'officer-crouch-answer');
   await page.clock.runFor(120);
   await captureCrouch(page, info, 'officer-crouch-rise');
-  for (let i = 0; i < 80 && (await workerAction(page)) !== ''; i++) await page.clock.runFor(20);
+  let lifted = await number(page, 'player-y') > 0;
+  for (let i = 0; i < 80 && (await workerAction(page)) !== ''; i++) {
+    if (await number(page, 'player-y') > 0) lifted = true;
+    await page.clock.runFor(20);
+  }
+  if (await number(page, 'player-y') > 0) lifted = true;
   await page.keyboard.up('KeyS');
   await page.clock.runFor(60);
   // The launcher finishes upright: no live action and the standing idle pose
-  // (the Officer's crouch state pose is 11), while the launched Boxer is still
-  // off the ground in the capture.
+  // (the Officer's crouch state pose is 11); its first hit visibly lifted the
+  // Boxer during the cast, and the extended recovery now lets him land.
   expect(await workerAction(page)).toBe('');
   await captureCrouch(page, info, 'officer-crouch-upright');
   expect(await arena(page).getAttribute('data-worker-pose'), 'the finished launcher leaves the standing idle pose').toMatch(/^[01]$/);
-  expect(await number(page, 'player-y'), 'the launcher visibly lifts the Boxer').toBeGreaterThan(0);
+  expect(lifted, 'the launcher visibly lifts the Boxer').toBe(true);
   await page.keyboard.up('KeyL');
   expect(errors).toEqual([]);
 });

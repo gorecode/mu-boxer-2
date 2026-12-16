@@ -287,9 +287,9 @@ const twoPads = async (page: Page): Promise<void> => {
     Object.defineProperty(navigator, 'getGamepads', {
       configurable: true,
       value: () => {
-        const south = pads[1]!.buttons[0]!;
-        const east = pads[1]!.buttons[1]!;
-        if (south.pressed && east.pressed) shared += 1;
+        for (const pad of pads) {
+          if (pad.buttons[0]!.pressed && pad.buttons[1]!.pressed) shared += 1;
+        }
         return pads.filter(pad => pad.connected);
       },
     });
@@ -561,4 +561,111 @@ test('confirm and cancel sharing one pad read close the CPU pick without a launc
   ]);
   await frames(page);
   await expectJoinedPick(page);
+});
+
+test('confirm and cancel sharing one pad at the ready arena never start: Back reopens the last fighter and keeps the highlighted arena', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await twoPads(page);
+  await openSelect(page);
+  await frames(page);
+
+  // P1 and P2 join and confirm through their own pads; the last confirm only enables Start.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+
+  // P1 browses to the second shipped arena before the shared confirm+cancel press.
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-option-precinct-office')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+
+  // South and East land in one poll: the stale confirm must not start; Back wins,
+  // reopens the last confirmed fighter and keeps the other pick and highlighted arena.
+  await setButtons(page, [
+    { slot: 0, index: 0, pressed: true },
+    { slot: 0, index: 1, pressed: true },
+  ]);
+  await frames(page);
+  expect(await sharedReads(page)).toBeGreaterThan(0);
+  await setButtons(page, [
+    { slot: 0, index: 0, pressed: false },
+    { slot: 0, index: 1, pressed: false },
+  ]);
+  await frames(page);
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
+  await expect(page.locator('#versus-ready-p2')).toBeFocused();
+
+  // P2's fresh confirm returns to the ready view without starting; P1's fresh
+  // Start is the single explicit launch of the preserved arena.
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await press(page, 0, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'precinct-office');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-arena', 'precinct-office');
+  expect(errors).toEqual([]);
+});
+
+test('a confirm batch that finishes the last fighter never starts the match; the next fresh P1 Start does', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await twoPads(page);
+  await openSelect(page);
+  await frames(page);
+
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await press(page, 1, 0);
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
+
+  // P1's confirm and P2's last-fighter confirm share one poll; P2 stays held.
+  await setButtons(page, [
+    { slot: 0, index: 0, pressed: true },
+    { slot: 1, index: 0, pressed: true },
+  ]);
+  await frames(page, 4);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+  await frames(page, 10);
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+  await setButtons(page, [
+    { slot: 0, index: 0, pressed: false },
+    { slot: 1, index: 0, pressed: false },
+  ]);
+  await frames(page);
+
+  // One explicit fresh P1 Start launches; P2 can no longer start anything.
+  await press(page, 0, 0);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-arena', 'courtyard');
+  expect(errors).toEqual([]);
 });

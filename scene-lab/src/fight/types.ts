@@ -3,6 +3,7 @@ import type { Difficulty } from './difficulty.ts';
 import type { DirtFlickIntent, DirtFlickMemory } from './dirt-flick-policy.ts';
 import type { HitMemoryRecord, PreparedDefense } from './hit-memory.ts';
 import type { Attack, Move } from './moves.ts';
+import type { SequenceState } from './sequence.ts';
 export type Outcome = 'win' | 'loss' | 'draw';
 export type Phase = 'menu' | 'countdown' | 'fighting' | 'ending' | 'paused' | Outcome;
 export interface Ending { result: Outcome; reason: 'ko' | 'time'; stage: 'fall' | 'ko' | 'fade'; elapsed: number }
@@ -38,6 +39,13 @@ export interface SeatRuntime {
   dashRequested: boolean;
   /** One live dog-call request of this step (#569); it never survives into the next sample. */
   dogRequested: boolean;
+  /**
+   * Defender-side budget of this seat's current uninterrupted forced-reaction
+   * sequence (#818): the accepted control-denying contacts, their airborne
+   * portion and the protected hand-back after a terminal knockdown. Separate
+   * from `combo`, `comboActive` and the HUD.
+   */
+  sequence: SequenceState;
 }
 export interface DirectionFrame { left: boolean; right: boolean; down: boolean; up: boolean; block: boolean }
 /**
@@ -67,6 +75,14 @@ export interface Fighter {
   /** Seconds before this fighter may start another dash; it counts from the start of the last one. */
   dashCooldown: number;
   travel: number; walk: number | null; hurt: number; stop: number; knockback: number; reaction: Move['reaction'] | 'guard' | 'getup' | null;
+  /**
+   * Pose-selection context of the live hurt reaction (#833): the reaction began
+   * against a grounded crouched defender, so a dedicated low hurt drawing may
+   * resolve instead of the shared fallback. It changes no gameplay outcome — the
+   * established crouch reset, stun, push and recovery all keep running — and
+   * every recovery, reset and replacement reaction clears it.
+   */
+  lowHurt: boolean;
 }
 export interface FightEvent {
   type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder';
@@ -312,6 +328,8 @@ export interface Fight {
   dashRequested: boolean;
   /** One live dog-call request of this step (#569), mirroring `SeatRuntime.dogRequested` of seat p1. */
   dogRequested: boolean;
+  /** Defender-side sequence budget of seat p1 (#818), mirroring `SeatRuntime.sequence`. */
+  sequence: SequenceState;
   /** Last move-execution id issued to an attacking action; the next execution always gets the next one (#410). Lives outside the brain: a memory reset must not reissue ids of in-flight actions. */
   actionSeq: number;
   /** Runtime of seat p2, mirroring the p1 seat fields above; inert while an AI drives p2. */

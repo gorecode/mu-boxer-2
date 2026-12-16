@@ -2,6 +2,8 @@
 
 The owner approved outcome-dependent recovery and diminishing airborne follow-ups. The delivery goal is to end repeatable stunlocks while preserving earned combos and a playable campaign. The timing and budget values below are implementation starting points. Acceptance is based on actual contacts and defensive actions. [Combat contracts](../../COMBAT_CONTRACTS.md#защита-от-бесконечных-связок)
 
+Recovery by outcome shipped in [#826](https://github.com/gorecode/mu-boxer-2/pull/826). The defender-side combo budget shipped in [#831](https://github.com/gorecode/mu-boxer-2/pull/831). The baseline and delivery sections record the original diagnosis and acceptance criteria.
+
 ## Baseline and player outcome
 
 On [`d63b20b`](https://github.com/gorecode/mu-boxer-2/tree/d63b20bb7e53ddf19abe9febea8e0460a03be249), put Worker against either wall with Boxer 200 arena pixels away. Drive both seats through the normal 120 Hz `FightSession` input. Hold Down and repeatedly press Heavy with Boxer. After the first hit, keep Worker’s standing block held. Boxer hits again after 96 simulation steps and Worker’s first block would have taken effect after 98. Worker remains in the launch reaction even after `stun` reaches zero and loses all 240 HP in ten hits. Officer’s `batonUpper` can reconnect after 66 steps in the same setup. The wall clamps displacement, so it cannot create the separation seen in the center. The real Worker and Officer policies and the neutral Story dummy were also exercised during diagnosis.
