@@ -4,7 +4,7 @@ import { idleFallbackPose } from '../src/fight/boxer-animation.ts';
 import { combatData, CombatDataError, validateCombatData, type CombatData } from '../src/fight/combat-data.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { resetCooldownState } from '../src/fight/cooldowns.ts';
-import { shotPressure } from '../src/fight/difficulty.ts';
+import { dogGunGap, difficultyProfiles, shotPressure } from '../src/fight/difficulty.ts';
 import { defineFighterRegistry, FIGHTERS, type FighterDescriptor, type FighterRegistry } from '../src/fight/fighters.ts';
 import { shotAimPoseStart } from '../src/fight/moves.ts';
 import { FightSession, sessionOf } from '../src/fight/session.ts';
@@ -21,18 +21,18 @@ const TICK = 1 / combatData.simulationHz;
 
 /**
  * Chosen on the fixed-step story spacing (Boxer 430, Officer 1170, idle or guard):
- * the aimed cel holds 0.25 s, and the shared wait after either release is 2.5 s
- * instead of Street's 2.2 s. The aimed pose is the existing shot key. A passive
- * Warmup round still ends later than Street's. From the blocked
- * contact to the next release the player has 322 ticks instead of Street's 256.
- * A full walk-in jab from this spacing still meets that second Warmup shot.
- * A 0.5 s hold left the story wall camp low enough that the close ended the round.
+ * the aimed cel holds 0.25 s, the shared wait after either release is 2.5 s
+ * instead of Street's 2.2 s, and the story shepherd keeps either aim waiting
+ * through its attack plus a 0.6 s leaving tail (#825). The aimed pose is the
+ * existing shot key. A passive Warmup round ends later than Street's.
  */
 const AIM_HOLD = 0.25;
 const RECOVER = 2.5;
+const AFTER_DOG = 0.6;
 
 interface Mark { step: number; phase: 'release' | 'contact'; kind: string; outcome: string | null }
-interface StoryRun { marks: Mark[]; ko: number | null; hp: number; moved: boolean }
+interface DogMarks { call?: number; whistle?: number; enter?: number; contact?: number; release?: number; leave?: number }
+interface StoryRun { marks: Mark[]; aim: number | null; dog: DogMarks; ko: number | null; hp: number; moved: boolean }
 
 function stage(s: Fight): void {
   s.player.x = 430; s.worker.x = 1170;
@@ -48,16 +48,23 @@ function story(difficulty: Difficulty, input: (step: number, s: Fight) => FightI
   assert.equal(s.phase, 'fighting');
   stage(s);
   const marks: Mark[] = [];
+  const dog: DogMarks = {};
+  let aim: number | null = null;
   let ko: number | null = null;
   let seenFree = false;
   let xAtFree = s.worker.x;
   for (let step = 0; step < ticks && s.phase === 'fighting'; step++) {
     session.stepFrame(input(step, s));
     const aiming = s.worker.action?.kind === 'shot' || s.worker.action?.kind === 'shotDown';
+    if (aiming && aim === null) aim = step;
     if (!aiming && marks.some(mark => mark.phase === 'release') && !marks.some((mark, index) => index > 0 && mark.phase === 'release')) {
       if (!seenFree) { seenFree = true; xAtFree = s.worker.x; }
     }
     for (const event of s.events as FightEvent[]) {
+      if (event.type === 'dog' && event.dog) {
+        const phase = event.dog.phase as keyof DogMarks;
+        if (phase === 'call' || phase === 'whistle' || phase === 'enter' || phase === 'contact' || phase === 'release' || phase === 'leave') dog[phase] ??= step;
+      }
       if (event.type !== 'shot' || !event.shot || event.shot.owner !== 'worker') continue;
       if (event.shot.phase === 'release' || event.shot.phase === 'contact') {
         marks.push({ step, phase: event.shot.phase, kind: event.shot.kind, outcome: event.shot.outcome ?? null });
@@ -68,7 +75,7 @@ function story(difficulty: Difficulty, input: (step: number, s: Fight) => FightI
   const moved = seenFree && Math.abs(s.worker.x - xAtFree) > 1;
   const hp = s.player.hp;
   session.dispose();
-  return { marks, ko, hp, moved };
+  return { marks, aim, dog, ko, hp, moved };
 }
 
 const releases = (run: StoryRun): number[] => run.marks.filter(mark => mark.phase === 'release').map(mark => mark.step);
@@ -80,29 +87,46 @@ test('Street keeps the post-projectile gun timeline and Warmup opens a larger wi
   assert.deepEqual(shotPressure('warmup', false), { aimHold: 0, recover: combatData.cooldowns.shot });
   assert.equal(combatData.cooldowns.shot, 2.2);
   assert.ok(RECOVER > combatData.cooldowns.shot);
+  assert.equal(difficultyProfiles.warmup.shot!.afterDog, AFTER_DOG);
+  assert.equal(dogGunGap('warmup', true), AFTER_DOG);
+  assert.equal(dogGunGap('street', true), 0);
+  assert.equal(dogGunGap('warmup', false), 0, 'a human seat never waits for its shepherd');
 
   const street = story('street', () => idle());
-  const warmup = story('warmup', () => idle());
+  const warmup = story('warmup', () => idle(), 1700);
   assert.deepEqual(releases(street), [64, 362, 682], 'Street releases stay on the measured projectile cadence');
   assert.deepEqual(contacts(street).map(mark => mark.step), [101, 383, 700]);
   assert.equal(street.ko, 700);
-  assert.deepEqual(releases(warmup), [154, 518, 893], 'Warmup releases later and repeats more slowly');
-  assert.deepEqual(contacts(warmup).map(mark => mark.step), [191, 539, 907]);
-  assert.equal(warmup.ko, 1066);
-  // Street's first release is step 64. Warmup's longer dog call already pushed the
-  // old gun to step 124; the 0.25 s aim hold adds the next 30 ticks, to 154.
-  assert.equal(releases(warmup)[0]! - releases(street)[0]!, 90);
+  // Street's aim opens as soon as the call releases him (41 ticks) and releases
+  // while the dog is already running — the shipped overlap the story spacing
+  // removes on Warmup. That shepherd waits out the whole attack on Warmup: the
+  // call (101 ticks), the run, the bite hold to step 403, the 0.6 s leaving tail
+  // and the aimed hold put the first release at step 529.
+  assert.equal(street.aim, 41);
+  assert.ok(releases(street)[0]! < street.dog.contact!, 'the Street release still precedes the dog contact');
+  assert.deepEqual(releases(warmup), [529, 915], 'Warmup releases after the shepherd spacing and repeats more slowly');
+  assert.deepEqual(contacts(warmup).map(mark => mark.step), [550, 933]);
+  assert.equal(warmup.ko, 1520);
+  assert.ok(warmup.aim! > warmup.dog.contact!, 'no Warmup aim during the shepherd attack');
+  assert.ok(warmup.aim! - warmup.dog.release! >= Math.round(AFTER_DOG / TICK), 'no aim inside the 0.6 s leaving tail');
+  assert.ok(warmup.aim! < warmup.dog.leave!, 'the aim opens while the dog is still leaving');
+  const spaced = Math.round((AFTER_DOG + combatData.shot.release + AIM_HOLD) / TICK);
+  assert.ok(Math.abs((releases(warmup)[0]! - warmup.dog.release!) - spaced) <= 2,
+    'the leaving tail plus the aim hold separate the leave start from the first release');
+  assert.equal(releases(warmup)[0]! - releases(street)[0]!, 465);
   assert.ok(releases(warmup)[1]! - releases(warmup)[0]! > releases(street)[1]! - releases(street)[0]! + Math.round((RECOVER - combatData.cooldowns.shot) / TICK));
   assert.equal(contacts(street)[0]!.outcome, 'hit');
   assert.equal(contacts(warmup)[0]!.outcome, 'hit');
   assert.equal(warmup.moved, true, 'between Warmup shots the Officer is free to move');
 
   const streetDown = story('street', () => ({ ...idle(), held: { left: false, right: false, down: true, up: false, block: false } }));
-  const warmupDown = story('warmup', () => ({ ...idle(), held: { left: false, right: false, down: true, up: false, block: false } }));
+  const warmupDown = story('warmup', () => ({ ...idle(), held: { left: false, right: false, down: true, up: false, block: false } }), 1700);
   assert.ok(streetDown.marks.every(mark => mark.kind === 'shotDown'));
   assert.ok(warmupDown.marks.every(mark => mark.kind === 'shotDown'));
   assert.deepEqual(releases(streetDown).slice(0, 3), [114, 412, 709]);
-  assert.deepEqual(releases(warmupDown).slice(0, 3), [204, 567, 930]);
+  assert.deepEqual(releases(warmupDown).slice(0, 3), [529, 892, 1580]);
+  assert.ok(warmupDown.aim! > warmupDown.dog.contact!, 'no downward aim during the shepherd attack');
+  assert.ok(warmupDown.aim! - warmupDown.dog.release! >= Math.round(AFTER_DOG / TICK));
   const streetGap = releases(streetDown)[1]! - releases(streetDown)[0]!;
   const downGap = releases(warmupDown)[1]! - releases(warmupDown)[0]!;
   assert.ok(downGap >= Math.round(RECOVER / TICK), 'a downward repeat cannot skip the shared Warmup wait');
@@ -115,19 +139,24 @@ test('a facing guard and a walk-in answer see the larger Warmup opening', () => 
   assert.equal(contacts(street)[0]!.outcome, 'blocked');
   assert.equal(contacts(warmup)[0]!.outcome, 'blocked');
   assert.equal(contacts(street)[0]!.step, 101);
-  assert.equal(contacts(warmup)[0]!.step, 191);
+  assert.equal(contacts(warmup)[0]!.step, 498);
+  // A blocking Boxer stays a legal standing target the whole time: the blocked
+  // snap still holds the Warmup gun through the shepherd attack plus the leaving
+  // tail, and the aim then opens while the dog is still leaving.
+  assert.ok(warmup.aim! > warmup.dog.release! + Math.round(AFTER_DOG / TICK) - 1);
+  assert.ok(warmup.aim! < warmup.dog.leave!);
   assert.ok(warmup.hp > street.hp, 'the same guard soaks fewer Warmup arrivals in the same span');
   assert.equal(street.ko, null);
   assert.equal(warmup.ko, null);
 
-  const respond = (difficulty: Difficulty): { hit: number | null; next: number | null; hp: number; hpAtStreetHit: number } => {
+  const respond = (difficulty: Difficulty): { hit: number | null; next: number | null; hpAtAnswer: number } => {
     const session = new FightSession(difficulty, false, createFightState(difficulty, false, STORY));
     session.start();
     const s = session.state as unknown as Fight;
     for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
     stage(s);
-    let blockedAt: number | null = null, hit: number | null = null, next: number | null = null, hpAtStreetHit = s.player.hp;
-    for (let step = 0; step < 1600 && s.phase === 'fighting' && (hit === null || next === null); step++) {
+    let blockedAt: number | null = null, hit: number | null = null, next: number | null = null, hpAtAnswer = s.player.hp;
+    for (let step = 0; step < 1600 && s.phase === 'fighting' && hit === null; step++) {
       const input: FightInput = blockedAt !== null
         ? { ...idle(), held: { left: false, right: true, down: false, up: false, block: false }, events: step % 18 === 0 ? [{ type: 'press', button: 'light' }] : [] }
         : guard();
@@ -137,27 +166,23 @@ test('a facing guard and a walk-in answer see the larger Warmup opening', () => 
         if (blockedAt !== null && step > blockedAt && next === null && event.type === 'shot' && event.shot?.phase === 'release') next = step;
         if (blockedAt !== null && hit === null && (event.type === 'hit' || event.type === 'block') && event.target === 'worker') {
           // The walk-in jab's landing step is its own health clock for this run.
-          hit = step; hpAtStreetHit = s.player.hp;
+          hit = step; hpAtAnswer = s.player.hp;
         }
       }
     }
-    const hp = s.player.hp;
     session.dispose();
-    return { hit, next, hp, hpAtStreetHit };
+    return { hit, next, hpAtAnswer };
   };
   const streetAnswer = respond('street');
   const warmupAnswer = respond('warmup');
   assert.equal(streetAnswer.hit, 497);
   assert.equal(streetAnswer.next, 357, 'Street fires again before the walk-in jab lands');
   assert.ok(streetAnswer.next! < streetAnswer.hit!);
-  assert.equal(warmupAnswer.hit, 792);
-  assert.equal(warmupAnswer.next, 513, 'the second Warmup shot still leaves before this full walk-in jab');
-  const streetWindow = streetAnswer.next! - contacts(street)[0]!.step;
-  const warmupWindow = warmupAnswer.next! - contacts(warmup)[0]!.step;
-  assert.equal(streetWindow, 256);
-  assert.equal(warmupWindow, 322);
-  assert.ok(warmupWindow > streetWindow, 'the blocked Warmup shot leaves a longer gap before the next release');
-  assert.ok(warmupAnswer.hpAtStreetHit > streetAnswer.hpAtStreetHit, 'at the Street jab the Warmup round has taken less damage');
+  // The spacing flips the walk-in race (#825): the committed jab now lands before
+  // the next Warmup release, and no second shot left the muzzle while it travelled.
+  assert.equal(warmupAnswer.hit, 622);
+  assert.equal(warmupAnswer.next, null);
+  assert.ok(warmupAnswer.hpAtAnswer > streetAnswer.hpAtAnswer, 'at the Street jab the Warmup round has taken less damage');
 });
 
 test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round keep the one gun clock', () => {
@@ -167,11 +192,11 @@ test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round k
   for (let i = 0; i < 240 && s.phase !== 'fighting'; i++) session.stepFrame(idle());
   stage(s);
   let release = -1;
-  for (let step = 0; step < 400 && release < 0; step++) {
+  for (let step = 0; step < 700 && release < 0; step++) {
     session.stepFrame(idle());
     if ((s.events as FightEvent[]).some(event => event.type === 'shot' && event.shot?.phase === 'release')) release = step;
   }
-  assert.equal(release, 154);
+  assert.equal(release, 529);
   const ammo = s.shot.ammo.worker;
   const armed = s.cooldowns.shot.worker - s.time;
   assert.ok(Math.abs(armed - RECOVER) < 0.05, 'the release itself arms the long shared wait, hit or miss');
@@ -186,7 +211,7 @@ test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round k
   assert.equal(s.shot.ammo.worker, ammo, 'the miss already paid the cartridge at release');
   const deadline = s.cooldowns.shot.worker;
   let next = -1;
-  for (let step = 0; step < 800 && next < 0; step++) {
+  for (let step = 0; step < 900 && next < 0; step++) {
     session.stepFrame(idle());
     if ((s.events as FightEvent[]).some(event => event.type === 'shot' && event.shot?.phase === 'release')) next = step;
   }
@@ -199,6 +224,10 @@ test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round k
   const hs = held.state as unknown as Fight;
   for (let i = 0; i < 240 && hs.phase !== 'fighting'; i++) held.stepFrame(idle());
   stage(hs);
+  // The aim hold's own clock runs without the shepherd: this segment pins the
+  // hold, pause, hitstop and the interrupted spend, while the spacing has its
+  // own coverage, so the seat's call wait is pinned off here (#825).
+  hs.cooldowns.dogSummon.worker = Number.POSITIVE_INFINITY;
   let aiming = false;
   for (let i = 0; i < 200 && !aiming; i++) {
     held.stepFrame(idle());
@@ -225,13 +254,13 @@ test('a missed Warmup shot, an interrupted aim, pause, hitstop and a new round k
   held.dispose();
 
   const again = story('warmup', () => idle());
-  assert.equal(releases(again)[0], 154, 'a new round starts the same Warmup clock');
+  assert.equal(releases(again)[0], 529, 'a new round starts the same Warmup clock');
   const fresh = new FightSession('warmup', false, createFightState('warmup', false, STORY));
   fresh.start();
   const fs = fresh.state as unknown as Fight;
   for (let i = 0; i < 240 && fs.phase !== 'fighting'; i++) fresh.stepFrame(idle());
   stage(fs);
-  for (let i = 0; i < 190; i++) fresh.stepFrame(idle());
+  for (let i = 0; i < 600; i++) fresh.stepFrame(idle());
   assert.ok(fs.cooldowns.shot.worker > fs.time);
   resetCooldownState(fs);
   assert.ok(fs.cooldowns.shot.worker <= fs.time, 'a round reset clears the Warmup gun wait');
@@ -381,9 +410,9 @@ test('swapping aims cannot repeat faster than the shared Warmup wait, and a dela
 
 test('the Warmup gun override is refused on Street and must outlast the catalog wait', () => {
   const streetOverride = structuredClone(combatData) as unknown as CombatData;
-  streetOverride.difficulties.street.shot = { aimHold: AIM_HOLD, recover: RECOVER };
+  streetOverride.difficulties.street.shot = { aimHold: AIM_HOLD, recover: RECOVER, afterDog: AFTER_DOG };
   assert.throws(() => validateCombatData(streetOverride), CombatDataError);
   const short = structuredClone(combatData) as unknown as CombatData;
-  short.difficulties.warmup.shot = { aimHold: AIM_HOLD, recover: combatData.cooldowns.shot };
+  short.difficulties.warmup.shot = { aimHold: AIM_HOLD, recover: combatData.cooldowns.shot, afterDog: AFTER_DOG };
   assert.throws(() => validateCombatData(short), CombatDataError);
 });

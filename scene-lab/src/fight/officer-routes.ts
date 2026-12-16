@@ -1,12 +1,14 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
+import { dogBlocksGun } from './dog.ts';
+import { dogGunGap } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { lightKindOf, meleeRoute, type LightHand } from './commands.ts';
 import { specialReady } from './cooldowns.ts';
 import { folderReady, folderReach } from './folder.ts';
 import type { Attack } from './moves.ts';
-import { shotAmmo, shotDownInRange, shotInRange } from './shot.ts';
-import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { shotAmmo, shotDownInRange, shotInRange, shotInFlight } from './shot.ts';
+import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import type { PressButton, Seat } from './types.ts';
 import type { CombatContext } from './context.ts';
 
@@ -118,11 +120,14 @@ export function officerReach(context: CombatContext, kind: Attack): number {
  * (#521, #712): a standing opponent inside the authored band, neither crouching
  * under the high line nor down, invulnerable or already beaten. Warmup stretches
  * the aimed pose and the committed wait inside the same request, so this route
- * reads only the shared gate's readiness. The gate revalidates grant, stance and
- * magazine at the request itself; this read only chooses the moment.
+ * reads only the shared gate's readiness, and the seat's own shepherd keeps both
+ * aims waiting through its attack and its readable leaving tail (#825). The gate
+ * revalidates grant, stance and magazine at the request itself; this read only
+ * chooses the moment.
  */
 export function officerShotOpportunity(context: CombatContext, seat: Seat): boolean {
   const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
+  if (dogBlocksGun(s, seat)) return false;
   if (shotAmmo(s, seat) <= 0 || !shotInRange(s, seat)) return false;
   return p.hp > 0 && p.y === 0 && !p.crouch && p.reaction === null && p.invulnerable <= 0;
 }
@@ -130,10 +135,12 @@ export function officerShotOpportunity(context: CombatContext, seat: Seat): bool
 /**
  * Whether the descending query of the downward aim (#522) reaches the opposing
  * body right now: a grounded crouching target whose hurt geometry the predicted
- * path intersects, neither down, invulnerable nor already beaten.
+ * path intersects, neither down, invulnerable nor already beaten. The seat's own
+ * shepherd keeps this aim waiting like the straight one (#825).
  */
 export function officerShotDownOpportunity(context: CombatContext, seat: Seat): boolean {
   const s = context.state, p = s[seatSlot[opponentSeat(seat)]];
+  if (dogBlocksGun(s, seat)) return false;
   if (shotAmmo(s, seat) <= 0 || !shotDownInRange(context, seat)) return false;
   return p.hp > 0 && p.y === 0 && p.crouch && p.reaction === null && p.invulnerable <= 0;
 }
@@ -159,7 +166,11 @@ function dogOpportunity(context: CombatContext, seat: Seat, view: OfficerView): 
   const ready = context.abilities.declares(s.match[seat], 'dogSummon') &&
     s.dogSummon.active[slot] === null && specialReady(s, seat, 'dogSummon') &&
     me.hp > 0 && me.y === 0 && !me.action && !me.blocking && !me.crouch && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash;
-  return !s.training.enabled && ready && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0 && view.dogClear;
+  // The readable Warmup spacing defers the call to the seat's own flying bullet
+  // (#825): the committed projectile resolves first, then the call may start.
+  const spaced = dogGunGap(s.difficulty, seatController(s, seat) === 'ai') > 0;
+  return !s.training.enabled && ready && p.hp > 0 && p.y === 0 && p.reaction === null && p.invulnerable <= 0 && view.dogClear
+    && !(spaced && shotInFlight(s, seat));
 }
 
 /** The Officer's walking direction of the wide distance band. */

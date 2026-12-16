@@ -285,7 +285,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * crouch, fall and grounded envelopes and pose registration, so a moment
  * recorded before the change replays under a different catalog and stays
  * rejected.
- * Version 70 is that bump for the Animator guards and crouched hit (#833): the
+ * Version 70 is that bump for the Animator's approved upright walk (#832): the
+ * human stand seat gains ground walking, the signed 570 px clip and its seven
+ * measured envelopes join the rules data, and a moment recorded before the
+ * change replays with another movement and contact history.
+ * Version 71 is that bump for the Animator guards and crouched hit (#833): the
  * `animator` registration gains the measured standing-guard, crouching-guard
  * and low-hurt envelopes and the crouched-hit pose context rides the stored
  * moments, so a moment recorded before the change replays under a different
@@ -297,7 +301,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 70;
+export const RULES_IDENTITY_VERSION = 71;
 
 export interface RulesIdentity { version: number; digest: string }
 

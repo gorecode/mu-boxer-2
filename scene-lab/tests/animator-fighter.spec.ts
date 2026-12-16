@@ -368,13 +368,13 @@ test('the approved guards answer the shared guard control with real keyboard inp
   // Held guard: the standing guard cel draws, both mitts over the head with the
   // ears pinned, on the mirrored first seat.
   await page.keyboard.down('KeyL');
-  expect(await poseBecomes(page, 'player', '5'), 'the standing guard pose draws').toBe(true);
+  expect(await poseBecomes(page, 'player', '12'), 'the standing guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
   await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-guard-high-p1-1366x768-ru.png') });
 
   // Down held with the guard: the distinct crouching guard, mask at the floor.
   await page.keyboard.down('KeyS');
-  expect(await poseBecomes(page, 'player', '6'), 'the crouching guard pose draws').toBe(true);
+  expect(await poseBecomes(page, 'player', '13'), 'the crouching guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
   await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-guard-low-p1-1366x768-ru.png') });
 
@@ -404,11 +404,11 @@ test('the stand touch panel answers the same guard grants with real pointer inpu
   const blockBounds = (await block.boundingBox())!;
   await page.mouse.move(blockBounds.x + blockBounds.width / 2, blockBounds.y + blockBounds.height / 2);
   await page.mouse.down();
-  expect(await poseBecomes(page, 'player', '5'), 'the touch guard enters the standing guard').toBe(true);
+  expect(await poseBecomes(page, 'player', '12'), 'the touch guard enters the standing guard').toBe(true);
   // A second held direction composes through the shared input: the keyboard's
   // down under the pressed block button takes the crouching guard.
   await page.keyboard.down('KeyS');
-  expect(await poseBecomes(page, 'player', '6'), 'the held down under the touch guard takes the crouching guard').toBe(true);
+  expect(await poseBecomes(page, 'player', '13'), 'the held down under the touch guard takes the crouching guard').toBe(true);
   await page.mouse.up();
   await page.clock.runFor(90);
   expect(await poseBecomes(page, 'player', '2'), 'the touch release returns to the ordinary crouch').toBe(true);
@@ -448,7 +448,7 @@ test('an unblocked low hit against the crouched Animator draws the dedicated cro
   await stageLow();
   let landed = false;
   for (let i = 0; i < 80 && !landed; i++) {
-    if (await attr(page, 'player-pose') === '7') landed = true;
+    if (await attr(page, 'player-pose') === '14') landed = true;
     else {
       await page.clock.runFor(60);
       // Re-stage while the Animator keeps crouching, until the low connects.
