@@ -7,7 +7,7 @@ import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/bo
 import { SpriteManifestError, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
-type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number }[]>;
+type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number; visibleBounds?: number[] }[]>;
 const runtimeManifest = manifestJson as RawManifest;
 
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
@@ -65,8 +65,8 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1024, height: 1536, anchorX: 504.0, anchorY: 1516, scale: 0.414 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
-    { width: 1536, height: 1024, anchorX: 645, anchorY: 1079, scale: 0.419 },
-    { width: 2172, height: 724, anchorX: 900.6111111111111, anchorY: 673, scale: 0.36 },
+    { width: 1536, height: 1024, anchorX: 645, anchorY: 1079, scale: 0.419, visibleBounds: [49, 8, 1518, 1005] },
+    { width: 2172, height: 724, anchorX: 900.6111111111111, anchorY: 673, scale: 0.36, visibleBounds: [136, 125, 2043, 673] },
     { width: 951, height: 827, anchorX: 403, anchorY: 818, scale: 0.76 },
     { width: 951, height: 827, anchorX: 442, anchorY: 819, scale: 0.76 },
     { width: 951, height: 826, anchorX: 500, anchorY: 809, scale: 0.76 },
@@ -190,6 +190,10 @@ test('the manifest validator rejects missing, extra and malformed records instea
     ['missing field', mutate(m => { delete (m.walk[0] as Partial<RawManifest['walk'][number]>).anchorY; })],
     ['unknown field', mutate(m => { (m.walk[0] as unknown as Record<string, unknown>).rotation = 0; })],
     ['NaN anchor', mutate(m => { m.jab[0].anchorX = NaN; })],
+    ['bounds wrong arity', mutate(m => { m.animator[3]!.visibleBounds = [49, 8, 1518]; })],
+    ['bounds outside frame', mutate(m => { m.animator[4]!.visibleBounds = [0, 125, 2173, 673]; })],
+    ['bounds reversed', mutate(m => { m.animator[4]!.visibleBounds = [500, 125, 400, 673]; })],
+    ['bounds non-integer', mutate(m => { m.animator[3]!.visibleBounds = [49.5, 8, 1518, 1005]; })],
   ];
   for (const [name, value] of cases) assert.throws(() => validateSpriteManifest(value), SpriteManifestError, name);
   for (const value of [null, undefined, [], 'manifest', 1, {}]) assert.throws(() => validateSpriteManifest(value), SpriteManifestError);

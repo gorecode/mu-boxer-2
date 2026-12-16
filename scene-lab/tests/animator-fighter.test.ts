@@ -11,7 +11,7 @@ import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
-import { fighterSprites } from '../src/fight/sprite.ts';
+import { apply, fighterSprites, spriteMatrix } from '../src/fight/sprite.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { VERSUS_ROSTER } from '../src/game/versus-select.ts';
 import type { SpriteManifest } from '../src/fight/sprite-sets.ts';
@@ -155,6 +155,8 @@ test('the runtime manifest carries the approved cels at the handoff registration
       `${name} registers the pinned handoff frame`,
     );
   }
+  assert.deepEqual(manifest.animator[3]!.visibleBounds, feral.variants.fall!.alphaBounds, 'the fall cel registers its measured visible bounds');
+  assert.deepEqual(manifest.animator[4]!.visibleBounds, feral.variants.down!.alphaBounds, 'the grounded cel registers its measured visible bounds');
 });
 
 test('the approved cels are certified: pinned sources, lossless WebP, SHA-256 and the rgba ledger', () => {
@@ -710,4 +712,70 @@ test('a knockdown of the crouched Animator keeps the #830 fall poses and the nex
   assert.equal(d.p1.lowHurt, false);
   assert.ok([0, 1].includes(idleFallbackPose('animator', d.p1, d.s.time, FIGHTERS)), 'the breathing idle returns');
   d.session.dispose();
+});
+
+test('the registered fall and grounded visible bounds keep the Animator silhouette inside either wall in both facings', () => {
+  const width = combatData.arena.width, ground = combatData.arena.ground;
+  const state = createFightState('street', false, { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' } });
+  const animator = state.worker;
+  const fallEnding = { result: 'loss', reason: 'ko', stage: 'fall', elapsed: 0 } as const;
+  const drawAt = (x: number, facing: 1 | -1, airborne: boolean, ending: typeof fallEnding | null = null) => {
+    animator.x = x; animator.facing = facing; animator.hp = 0; animator.reaction = 'down';
+    animator.y = airborne ? 180 : 0; animator.vy = 0; animator.hurt = 0;
+    const [draw] = fighterSprites(animator, true, manifest, state.time, ending, false, false, undefined, undefined, undefined, 'animator', FIGHTERS);
+    assert.ok(draw, 'the registered Animator draws');
+    assert.equal(animator.x, x, 'the simulation position is untouched by sprite placement');
+    return draw!;
+  };
+  const project = (draw: ReturnType<typeof drawAt>, bounds: readonly [number, number, number, number]) => {
+    const matrix = spriteMatrix(draw);
+    const points = [[bounds[0], bounds[1]], [bounds[2], bounds[1]], [bounds[2], bounds[3]], [bounds[0], bounds[3]]] as const;
+    const world = points.map(([x, y]) => apply(matrix, x, y));
+    return {
+      left: Math.min(...world.map(([x]) => x)), right: Math.max(...world.map(([x]) => x)),
+      top: Math.min(...world.map(([, y]) => y)), bottom: Math.max(...world.map(([, y]) => y)),
+    };
+  };
+  const fallFrame = manifest.animator[3]!, downFrame = manifest.animator[4]!;
+  const fallBounds = fallFrame.visibleBounds!, downBounds = downFrame.visibleBounds!;
+  assert.deepEqual(fallBounds, [49, 8, 1518, 1005]);
+  assert.deepEqual(downBounds, [136, 125, 2043, 673]);
+  // Center: the drawing keeps the model x and the grounded visible bottom is the floor line.
+  const centerFall = drawAt(800, -1, true, { ...fallEnding });
+  assert.equal(centerFall.index, 3);
+  assert.equal(centerFall.x, 800, 'center placement keeps the model x');
+  assert.equal(centerFall.y, ground - 180, 'the fall keeps its vertical model elevation');
+  const centerDown = drawAt(800, -1, false);
+  assert.equal(centerDown.index, 4);
+  assert.equal(centerDown.x, 800, 'the grounded center keeps the model x');
+  assert.equal(centerDown.y, ground);
+  assert.ok(Math.abs(project(centerDown, downBounds).bottom - ground) < 1e-9, 'the grounded visible bottom rests on the floor line');
+  assert.ok(Math.abs(project(centerFall, fallBounds).bottom - (ground - 180 + (fallBounds[3] - fallFrame.anchorY) * fallFrame.scale)) < 1e-9,
+    'the airborne visible bottom keeps the registered clearance above its elevation');
+  // Every wall/facing pair projects both cels wholly inside the arena; the real sprite
+  // transform carries the facing mirror, so no hand-mirrored bound arithmetic is used.
+  for (const facing of [1, -1] as const) {
+    for (const x of [combatData.arena.minX, combatData.arena.maxX] as const) {
+      const fall = drawAt(x, facing, true, { ...fallEnding });
+      const down = drawAt(x, facing, false);
+      const fallWorld = project(fall, fallBounds), downWorld = project(down, downBounds);
+      assert.ok(fallWorld.left >= -1e-9 && fallWorld.right <= width + 1e-9,
+        `fall facing ${facing} at x=${x}: ${fallWorld.left}..${fallWorld.right}`);
+      assert.ok(downWorld.left >= -1e-9 && downWorld.right <= width + 1e-9,
+        `down facing ${facing} at x=${x}: ${downWorld.left}..${downWorld.right}`);
+      assert.equal(fall.y, ground - 180, 'horizontal placement leaves vertical registration intact');
+      assert.equal(down.y, ground, 'the grounded drawing remains anchored on the floor');
+      assert.ok(Math.abs(downWorld.bottom - ground) < 1e-9, 'the grounded visible bottom is the floor line at either wall');
+    }
+  }
+  // The reported #846 projection: the grounded cel used to reach 1661.26 at the right
+  // wall and -61.26 mirrored at the left wall; both facings now stay wholly inside.
+  const rightWall = drawAt(combatData.arena.maxX, -1, false);
+  const rightWorld = project(rightWall, downBounds);
+  assert.ok(rightWorld.right <= width - 10 && rightWorld.left >= 0, `right wall grounded edges ${rightWorld.left}..${rightWorld.right}`);
+  assert.ok(Math.abs(rightWall.x - (width - 10 - (downBounds[2] - downFrame.anchorX) * downFrame.scale)) < 1e-9);
+  const leftWall = drawAt(combatData.arena.minX, 1, false);
+  const leftWorld = project(leftWall, downBounds);
+  assert.ok(leftWorld.left >= 10 && leftWorld.right <= width, `left wall mirrored grounded edges ${leftWorld.left}..${leftWorld.right}`);
+  assert.ok(Math.abs(leftWall.x - (10 + (downBounds[2] - downFrame.anchorX) * downFrame.scale)) < 1e-9);
 });
