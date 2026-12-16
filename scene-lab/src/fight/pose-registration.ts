@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorHighKick';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -238,6 +238,10 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * cel each collide with the silhouette of their own drawing. The four standing
  * claw cels follow them; both Light clips explicitly reuse the base registration
  * so their strut and idle recovery drawings keep the same registered envelopes.
+ * The high two-foot kick (#849) owns the separately registered five-cel
+ * `animatorHighKick` set, so its lean, load, press, rise and extend drawings
+ * carry their own measured envelopes without colliding with other milestone
+ * asset indices.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -257,7 +261,10 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
       pose: 15 + index, set: 'animator', frame: 15 + index, contact: { table: 'animatorStates', entry: 15 + index },
     })),
   ],
-  clips: { animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP } },
+  clips: {
+    animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP },
+    animatorHighKick: clipSet('animatorHighKick'),
+  },
 };
 
 /**

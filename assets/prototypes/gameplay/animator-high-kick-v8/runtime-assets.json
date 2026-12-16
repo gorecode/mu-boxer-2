@@ -1,0 +1,239 @@
+[
+ {
+  "key": "animatorHighKick",
+  "index": 0,
+  "id": "animator-high-kick-lean",
+  "source": "handoff/animator/high-kick-b-v8/frames/kick-b-lean.png",
+  "source_revision": "fb23e2b3881a7f6debb778387a016bb9728b2eae",
+  "source_sha256": "bffa545e94ea159cd5404d7854c88c1329f3178aea7cb2dd6a73e6fc841c961a",
+  "runtime": "scene-lab/public/art/fight/animator-high-kick-0.webp",
+  "runtime_sha256": "a109f55961df12d460bc8a292cd890b8a97ccd8a6c27edbec7bba92f5443752f",
+  "registration": {
+   "width": 721,
+   "height": 724,
+   "anchorX": 560,
+   "anchorY": 685,
+   "scale": 0.641437
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   26,
+   121,
+   715,
+   685
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -98.8,
+    "bottom": 0,
+    "right": 342.5,
+    "top": 130
+   },
+   {
+    "left": -93.6,
+    "bottom": 130,
+    "right": 288.0,
+    "top": 300
+   },
+   {
+    "left": -44.3,
+    "bottom": 300,
+    "right": 173.8,
+    "top": 361.8
+   }
+  ]
+ },
+ {
+  "key": "animatorHighKick",
+  "index": 1,
+  "id": "animator-high-kick-load",
+  "source": "handoff/animator/high-kick-b-v8/frames/kick-b-load.png",
+  "source_revision": "fb23e2b3881a7f6debb778387a016bb9728b2eae",
+  "source_sha256": "89834e25b2cd177d17913dba3a8f1badff7ed052f2696ed89fff8bda7466c17b",
+  "runtime": "scene-lab/public/art/fight/animator-high-kick-1.webp",
+  "runtime_sha256": "45518c6cf0ce969bee8a084f2a89178bc7902031649ef093f42cae4dc81096a8",
+  "registration": {
+   "width": 651,
+   "height": 724,
+   "anchorX": 399,
+   "anchorY": 676,
+   "scale": 0.648929
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   6,
+   90,
+   635,
+   676
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -101.9,
+    "bottom": 0,
+    "right": 254.4,
+    "top": 130
+   },
+   {
+    "left": -152.5,
+    "bottom": 130,
+    "right": 255.0,
+    "top": 300
+   },
+   {
+    "left": -144.1,
+    "bottom": 300,
+    "right": 96.7,
+    "top": 380.3
+   }
+  ]
+ },
+ {
+  "key": "animatorHighKick",
+  "index": 2,
+  "id": "animator-high-kick-press",
+  "source": "handoff/animator/high-kick-b-v8/frames/kick-b-press.png",
+  "source_revision": "fb23e2b3881a7f6debb778387a016bb9728b2eae",
+  "source_sha256": "10170d405fd73ca099f93116af3d19f03f304d4a4b897fe604d909ddc04779fe",
+  "runtime": "scene-lab/public/art/fight/animator-high-kick-2.webp",
+  "runtime_sha256": "70e7b44b00ebbe76be0996c25a174d33ea4590646f725c2f6a938b3244285134",
+  "registration": {
+   "width": 988,
+   "height": 724,
+   "anchorX": 894,
+   "anchorY": 667,
+   "scale": 0.563063
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   79,
+   71,
+   952,
+   667
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -32.1,
+    "bottom": 0,
+    "right": 458.3,
+    "top": 130
+   },
+   {
+    "left": -24.8,
+    "bottom": 130,
+    "right": 458.9,
+    "top": 300
+   },
+   {
+    "left": 47.3,
+    "bottom": 300,
+    "right": 201.0,
+    "top": 335.6
+   }
+  ]
+ },
+ {
+  "key": "animatorHighKick",
+  "index": 3,
+  "id": "animator-high-kick-rise",
+  "source": "handoff/animator/high-kick-b-v8/frames/kick-b-rise.png",
+  "source_revision": "fb23e2b3881a7f6debb778387a016bb9728b2eae",
+  "source_sha256": "4b615ddd3763d117560d21e90cb9065c5e50a9387d4f417cde54ef74507f71c1",
+  "runtime": "scene-lab/public/art/fight/animator-high-kick-3.webp",
+  "runtime_sha256": "c6de27e727f30182c3cf0f40d28bb35d8446990d85a031f3cebc8768297475a6",
+  "registration": {
+   "width": 1463,
+   "height": 1075,
+   "anchorX": 1175,
+   "anchorY": 989,
+   "scale": 0.41425
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   89,
+   77,
+   1372,
+   989
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -39.8,
+    "bottom": 0,
+    "right": 277.5,
+    "top": 130
+   },
+   {
+    "left": -81.2,
+    "bottom": 130,
+    "right": 448.6,
+    "top": 300
+   },
+   {
+    "left": -10.8,
+    "bottom": 300,
+    "right": 449.9,
+    "top": 377.8
+   }
+  ]
+ },
+ {
+  "key": "animatorHighKick",
+  "index": 4,
+  "id": "animator-high-kick-extend",
+  "source": "handoff/animator/high-kick-b-v8/frames/kick-b-extend.png",
+  "source_revision": "fb23e2b3881a7f6debb778387a016bb9728b2eae",
+  "source_sha256": "193dee106edf166869533c3d2fce82bf603b77e25fc250098601953d4145b5e5",
+  "runtime": "scene-lab/public/art/fight/animator-high-kick-4.webp",
+  "runtime_sha256": "8d442c43b0f41342224f79eb6d7019c9051ec75da127dcb6a1d404a068d07a81",
+  "registration": {
+   "width": 1254,
+   "height": 1254,
+   "anchorX": 1016,
+   "anchorY": 1131,
+   "scale": 0.508001
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   118,
+   134,
+   1166,
+   1131
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -46.7,
+    "bottom": 0,
+    "right": 229.1,
+    "top": 130
+   },
+   {
+    "left": -75.7,
+    "bottom": 130,
+    "right": 352.6,
+    "top": 300
+   },
+   {
+    "left": -62.0,
+    "bottom": 300,
+    "right": 456.2,
+    "top": 450
+   },
+   {
+    "left": 322.1,
+    "bottom": 450,
+    "right": 449.6,
+    "top": 506.5
+   }
+  ],
+  "hit": {
+   "left": 259.6,
+   "bottom": 400,
+   "right": 456.2,
+   "top": 506.5
+  }
+ }
+]

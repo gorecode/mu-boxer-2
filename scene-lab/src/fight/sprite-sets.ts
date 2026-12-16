@@ -62,6 +62,8 @@ export const animatorDefenseCount = 3;
 /** The approved standing claw swipes (#843): left windup/contact and right turn/contact after the defense cels. */
 export const animatorClawCount = 4;
 export const animatorCount = animatorBaseCount + animatorWalkCount + animatorDefenseCount + animatorClawCount;
+/** The approved grounded high two-foot kick (#849): lean, load, press, rise and extend in its own clip set. */
+export const animatorHighKickCount = 5;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -88,7 +90,8 @@ export const dogTugCount = 5;
  * `storyDummy` set the two approved passive story-dummy cels (#791), the
  * `animator` set the five approved Animator base cels (#830), the seven
  * upright-walk cels (#832) and the three approved guard and crouched-hit cels
- * (#833), and the four standing claw-swipe cels (#843), and the
+ * (#833), the four standing claw-swipe cels (#843), the `animatorHighKick` set
+ * the five approved high two-foot kick cels (#849), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -118,6 +121,8 @@ export const spriteSets = {
   storyDummy: { count: storyDummyCount },
   /** The approved Animator WIP art: the #830 base states, the seven-cel upright strut (#832), the #833 guards and crouched hit, and the #843 claw swipes. */
   animator: { count: animatorCount },
+  /** The approved Animator grounded high two-foot kick (#849): lean, load, press, rise and extend. */
+  animatorHighKick: { count: animatorHighKickCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },
@@ -146,6 +151,15 @@ export const officerClipSets = {
 /** Highest drawing index a registered Officer clip draws: its own frame set, else the base `officer` set. */
 export function officerClipPoseLimit(kind: string): number {
   const set = (officerClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'officer';
+  return spriteSets[set].count - 1;
+}
+/** Registered Animator clips drawn outside the base `animator` set; the claw swipes stay on the base set. */
+export const animatorClipSets = {
+  animatorHighKick: 'animatorHighKick',
+} as const satisfies Readonly<Record<string, SpriteCategory>>;
+/** Highest drawing index a registered Animator clip draws: its own frame set, else the base `animator` set. */
+export function animatorClipPoseLimit(kind: string): number {
+  const set = (animatorClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'animator';
   return spriteSets[set].count - 1;
 }
 /** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */

@@ -476,6 +476,7 @@ export const hud = {
     officerLeadKick: 'LEAD KICK',
     animatorLightLeft: 'LEFT CLAW SWIPE',
     animatorLightRight: 'RIGHT CLAW SWIPE',
+    animatorHighKick: 'HIGH TWO-FOOT KICK',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

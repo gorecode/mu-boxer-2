@@ -206,6 +206,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   officerRearKick: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   animatorLightLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   animatorLightRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  animatorHighKick: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */

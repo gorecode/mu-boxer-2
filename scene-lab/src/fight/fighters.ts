@@ -26,7 +26,7 @@ export type VoluntaryAbility =
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
-  | 'animatorLightLeft' | 'animatorLightRight';
+  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorHighKick';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -126,7 +126,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorHighKick'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -459,7 +459,11 @@ const STORY_DUMMY: FighterDescriptor = {
  * and guard break keeps the shared idle-under-reaction fallback. The Light
  * button answers through the shared hand alternation with two standalone,
  * grounded claw swipes (#843), whose four approved cels follow the defense set
- * and whose recovery reuses the registered strut and idle. No combo or named
+ * and whose recovery reuses the registered strut and idle. The Rear Kick
+ * button answers only a legal standing grounded start with the approved
+ * grounded high two-foot kick (#849), whose own five-cel registered set stages
+ * lean -> load -> press -> rise -> extend and recovers back through the same
+ * cels, planted with both palms supporting the contact. No combo or named
  * policy is added: the CPU remains the generic neutral default, which starts
  * nothing. The
  * vitals live in the catalog's `dummy` slot like the story dummy: a short path
@@ -485,8 +489,8 @@ const ANIMATOR: FighterDescriptor = {
     states: { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
-  commands: ['light'],
-  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight'],
+  commands: ['light', 'rearKick'],
+  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorHighKick'],
   policy: undefined,
   getup: 'natural',
   picker: false,

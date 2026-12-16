@@ -109,8 +109,8 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   assert.deepEqual(left.cels[3]!.hurt, combatData.geometry.animator, 'the left finishes on the registered idle');
   assert.deepEqual(right.cels[2]!.hurt, combatData.geometry.animatorStates[17]);
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.some(kind => ANIMATOR_ATTACK_IDS.includes(kind))), false);
-  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light']);
-  assert.deepEqual(fighterAttackGrants('animator'), ['animatorLightLeft', 'animatorLightRight']);
+  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'rearKick']);
+  assert.deepEqual(fighterAttackGrants('animator'), ['animatorLightLeft', 'animatorLightRight', 'animatorHighKick']);
   assert.equal(FIGHTERS.descriptor('animator').policy, undefined, 'the neutral CPU stays unchanged');
   assert.ok(fighterTouchInputs('animator').includes('light'));
 });

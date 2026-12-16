@@ -1,0 +1,249 @@
+{
+  "arena": "shopfront",
+  "canvas": [
+    1600,
+    900
+  ],
+  "ground": 820,
+  "slowMultiplier": 4,
+  "estimatedMaskSpans": {
+    "idle-0": 240.7,
+    "idle-1": 241.7,
+    "kick-b-lean": 155.9,
+    "kick-b-load": 154.1,
+    "kick-b-press": 177.6,
+    "kick-b-rise": 241.4,
+    "kick-b-extend": 196.85
+  },
+  "legMeasurement": {
+    "method": "Manual landmarks in the approved walk and grounded contact sprites. World distances are approximate projected sprite lengths.",
+    "walkNearShinWorld": [
+      116,
+      135
+    ],
+    "oldContactNearShinWorld": 171,
+    "newContactNearShinWorld": 129
+  },
+  "approvedVersion": "animator-base-attacks-v8 / kick-b",
+  "sprites": {
+    "kick-b-lean": {
+      "anchor": [
+        560,
+        685
+      ],
+      "scale": 0.641437,
+      "size": [
+        721,
+        724
+      ],
+      "visualAlphaBounds": [
+        26,
+        121,
+        715,
+        685
+      ],
+      "sha256": "bffa545e94ea159cd5404d7854c88c1329f3178aea7cb2dd6a73e6fc841c961a",
+      "source": "frames/kick-b-lean.png"
+    },
+    "kick-b-load": {
+      "anchor": [
+        399,
+        676
+      ],
+      "scale": 0.648929,
+      "size": [
+        651,
+        724
+      ],
+      "visualAlphaBounds": [
+        6,
+        90,
+        635,
+        676
+      ],
+      "sha256": "89834e25b2cd177d17913dba3a8f1badff7ed052f2696ed89fff8bda7466c17b",
+      "source": "frames/kick-b-load.png"
+    },
+    "kick-b-press": {
+      "anchor": [
+        894,
+        667
+      ],
+      "scale": 0.563063,
+      "size": [
+        988,
+        724
+      ],
+      "visualAlphaBounds": [
+        79,
+        71,
+        952,
+        667
+      ],
+      "sha256": "10170d405fd73ca099f93116af3d19f03f304d4a4b897fe604d909ddc04779fe",
+      "source": "frames/kick-b-press.png"
+    },
+    "kick-b-rise": {
+      "anchor": [
+        1175,
+        989
+      ],
+      "scale": 0.41425,
+      "size": [
+        1463,
+        1075
+      ],
+      "visualAlphaBounds": [
+        89,
+        77,
+        1372,
+        989
+      ],
+      "sha256": "4b615ddd3763d117560d21e90cb9065c5e50a9387d4f417cde54ef74507f71c1",
+      "source": "frames/kick-b-rise.png"
+    },
+    "kick-b-extend": {
+      "anchor": [
+        1016,
+        1131
+      ],
+      "scale": 0.508001,
+      "size": [
+        1254,
+        1254
+      ],
+      "visualAlphaBounds": [
+        118,
+        134,
+        1166,
+        1131
+      ],
+      "sha256": "193dee106edf166869533c3d2fce82bf603b77e25fc250098601953d4145b5e5",
+      "source": "frames/kick-b-extend.png"
+    },
+    "idle-0": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "size": [
+        1024,
+        1536
+      ],
+      "visualAlphaBounds": [
+        70,
+        15,
+        948,
+        1516
+      ],
+      "sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+      "source": "https://github.com/gorecode/mu-boxer-2/blob/1800ec00e14931162d522e40727aedf7098ddf55/handoff/animator/feral-base-v1/frames/idle-0.png"
+    },
+    "idle-1": {
+      "anchor": [
+        504,
+        1516
+      ],
+      "scale": 0.414,
+      "size": [
+        1024,
+        1536
+      ],
+      "visualAlphaBounds": [
+        70,
+        42,
+        950,
+        1516
+      ],
+      "sha256": "2889fb199518cb07c06fb4bc255a77f547b0b26eafa6342b4ef2b3fe2475b90e",
+      "source": "https://github.com/gorecode/mu-boxer-2/blob/1800ec00e14931162d522e40727aedf7098ddf55/handoff/animator/feral-base-v1/frames/idle-1.png"
+    }
+  },
+  "preview": {
+    "title": "\u041e\u0442\u043f\u043e\u0440 \u0411 \u00b7 \u043f\u0440\u043e\u043f\u043e\u0440\u0446\u0438\u0438 \u043d\u043e\u0433",
+    "crop": [
+      425,
+      0,
+      1155,
+      900
+    ],
+    "hero": 5,
+    "target": {
+      "x": 873,
+      "anchor": [
+        164,
+        495
+      ],
+      "scale": 1.19
+    },
+    "frames": [
+      {
+        "pose": "idle-0",
+        "ms": 430,
+        "x": 1136,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-lean",
+        "ms": 110,
+        "x": 1246,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-load",
+        "ms": 120,
+        "x": 1248,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-press",
+        "ms": 110,
+        "x": 1310,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-rise",
+        "ms": 100,
+        "x": 1310,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-extend",
+        "ms": 180,
+        "x": 1310,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-rise",
+        "ms": 90,
+        "x": 1310,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-press",
+        "ms": 90,
+        "x": 1310,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-load",
+        "ms": 90,
+        "x": 1248,
+        "lift": 0
+      },
+      {
+        "pose": "kick-b-lean",
+        "ms": 110,
+        "x": 1246,
+        "lift": 0
+      },
+      {
+        "pose": "idle-1",
+        "ms": 450,
+        "x": 1136,
+        "lift": 0
+      }
+    ]
+  }
+}

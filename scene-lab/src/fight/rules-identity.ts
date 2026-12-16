@@ -302,6 +302,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the neutral CPU and combo-free route stay explicit in the registry.
  * Version 74 makes a clod collected during protected combo recovery emit a
  * suppressed zero-power contact instead of a damaging hit or guard outcome.
+ * Version 75 is that bump for the Animator's grounded high two-foot kick
+ * (#849): the human stand seat gains the declared Rear Kick button and one
+ * planted standing high kick through the shared gate, with a separately
+ * registered five-cel clip and measured contact envelopes, while the neutral
+ * CPU, roster scope and combo-free route stay explicit in the registry.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -309,7 +314,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 74;
+export const RULES_IDENTITY_VERSION = 75;
 
 export interface RulesIdentity { version: number; digest: string }
 
