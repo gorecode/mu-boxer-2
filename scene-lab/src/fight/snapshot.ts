@@ -12,7 +12,7 @@ import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import { createFightState, initialDogSummonState, legacyMatch } from './state.ts';
-import { freshSequence } from './sequence.ts';
+import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialShotState } from './shot.ts';
 import { RULES_IDENTITY_VERSION, canonicalRulesText, currentRulesIdentity, momentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
@@ -491,17 +491,19 @@ function parseOptions(raw: unknown): SnapshotOptions {
 }
 /** Seat-p2 landed-hit bookkeeping; the fields mirror the hero's own ranges. */
 /**
- * One stored defender-side sequence budget (#818). Counters beyond the runtime's
- * own bounds are a malformed state: the import refuses them instead of letting a
- * stale or hand-edited terminal flag travel with impossible counts.
+ * One stored defender-side sequence budget (#818). Guard refreshes may carry the
+ * total beyond the clean-hit cap; airborne contacts use the combat model's limit.
+ * A protected hand-back has the zeroed counters written by the terminal contact.
  */
 function parseSequence(v: Data, name: string): SnapshotSequence {
   const s = scope(`Снимок: ${name}`);
   s.keys(v, ['total', 'airborne', 'handback']);
-  return {
-    total: s.int(v.total, 0, 64, 'total'), airborne: s.int(v.airborne, 0, 8, 'airborne'),
-    handback: s.bool(v.handback, 'handback'),
-  };
+  const total = s.int(v.total, 0, 64, 'total');
+  const airborne = s.int(v.airborne, 0, AIRBORNE_CONTACTS, 'airborne');
+  const handback = s.bool(v.handback, 'handback');
+  if (airborne > total) s.bad('airborne');
+  if (handback && (total !== 0 || airborne !== 0)) s.bad('handback');
+  return { total, airborne, handback };
 }
 
 function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
