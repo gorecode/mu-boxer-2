@@ -397,6 +397,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
     const listRect = list.getBoundingClientRect();
     const itemRect = node.getBoundingClientRect();
     const pad = 4;
+    if (itemRect.left < listRect.left + pad) list.scrollLeft -= listRect.left + pad - itemRect.left;
+    else if (itemRect.right > listRect.right - pad) list.scrollLeft += itemRect.right - listRect.right + pad;
     if (itemRect.top < listRect.top + pad) list.scrollTop -= listRect.top + pad - itemRect.top;
     else if (itemRect.bottom > listRect.bottom - pad) list.scrollTop += itemRect.bottom - listRect.bottom + pad;
   }, []);
@@ -625,12 +627,19 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
     // The CPU slot names itself in the source line: «CPU · Участковый» must survive any width.
     if (cpuSeat(seat)) {
       if (cursor.ready) return t('game:versus.ready');
-      return cpuPickOpen ? t('game:versus.choosing') : '';
+      return cpuPickOpen ? t('game:versus.choosing') : t('game:versus.source.cpu');
     }
     if (lost[seat] && !cursor.joined) return t('game:versus.lost');
     if (!cursor.joined) return t('game:versus.join');
     if (cursor.ready) return t('game:versus.ready');
     return t('game:versus.choosing');
+  };
+  const seatStateFor = (seat: Seat): string => {
+    const cursor = state.seats[seat];
+    if (cpuSeat(seat)) return cursor.ready ? 'ready' : cpuPickOpen ? 'choosing' : 'cpu';
+    if (lost[seat] && !cursor.joined) return 'lost';
+    if (cursor.ready) return 'ready';
+    return cursor.joined ? 'choosing' : 'waiting';
   };
 
   const lineup = {
@@ -650,6 +659,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
     ? randomSamples.map(id => arenaThumbnailUrl(id, catalog))
     : arenaPreview ? [arenaThumbnailUrl(arenaPreview, catalog)] : [];
   const previewMissing = previewUrls.length > 0 && previewUrls.every(url => brokenThumbs.has(url));
+  const stageHasArena = modeKnown && !!arenaStep && arenaStep.options.length > 0;
   const helpHidden = state.launch !== null || state.mode === null || arenaActive
     || !(cpuVisit || VERSUS_SEATS.some(seat => !state.seats[seat].joined));
   const helpText = arenaActive
@@ -657,10 +667,80 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
     : cpuVisit
       ? t(cpuPickOpen ? 'game:versus.cpuPickHelp' : 'game:versus.cpuHelp')
       : t('game:versus.help');
+  const instruction = arenaActive
+    ? t('game:versus.readyHint')
+    : cpuVisit
+      ? cpuPickOpen ? t('game:versus.cpuOpponentHint') : t('game:versus.cpuOwnHint')
+      : state.seats.p1.ready && !state.seats.p2.ready
+        ? t('game:versus.waitP2')
+        : state.seats.p2.ready && !state.seats.p1.ready
+          ? t('game:versus.waitP1')
+          : t('game:versus.pickHint');
   const cancelDisabled = (seat: Seat, cpu: boolean, pick: boolean, ready: boolean, joined: boolean): boolean => {
     if (modeOpen || state.exited || state.launch !== null) return true;
     if (cpu) return !(pick || ready);
     return !joined;
+  };
+
+  const seatPanel = (seat: Seat) => {
+    const character = versusCharacter(state, seat);
+    const cursor = state.seats[seat];
+    const cpu = cpuSeat(seat);
+    const name = t(`game:versus.characters.${character}`);
+    const portraitUrl = portraits[character];
+    const portraitBroken = brokenThumbs.has(portraitUrl);
+    const status = seatStateFor(seat);
+    return (
+      <figure
+        key={seat}
+        className={`versus-select-portrait versus-select-portrait-${seat}`}
+        data-character={character}
+        data-status={status}
+      >
+        <div className="versus-select-art" data-art={portraitBroken ? 'missing' : 'ready'}>
+          {portraitBroken ? (
+            <span className="versus-select-art-fallback">{t('game:versus.artUnavailable')}</span>
+          ) : (
+            <img
+              data-character={character}
+              data-family={fighterControlFamily(character)}
+              src={portraitUrl}
+              alt=""
+              draggable={false}
+              onError={() => markBroken(portraitUrl)}
+            />
+          )}
+        </div>
+        <span className={`versus-select-status versus-select-status-${seat}`}>
+          {cursor.ready ? '✓ ' : ''}{seatStatus(seat)}
+        </span>
+        <button
+          type="button"
+          id={`versus-seat-${seat}`}
+          className={`versus-select-seat-button versus-select-plate versus-select-plate-${seat}`}
+          aria-pressed={!cpu && pointerSeat === seat}
+          disabled={modeOpen || cpu}
+          data-joined={cursor.joined ? 'true' : 'false'}
+          data-ready={cursor.ready ? 'true' : 'false'}
+          data-character={cursor.joined ? versusCharacter(state, seat) : ''}
+          data-source={cursor.sourceId ?? ''}
+          onPointerDown={event => { pointerKind.current = event.pointerType; }}
+          onClick={() => {
+            const kind = pointerKind.current;
+            pointerKind.current = '';
+            joinSeat(seat, kind);
+          }}
+          onKeyDown={event => onSeatKeyDown(seat, event)}
+        >
+          <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
+          <span className="versus-select-seat-copy">
+            <span className="versus-select-seat-name versus-select-plate-name">{name}</span>
+            <span className="versus-select-source">{cpu ? t('game:versus.cpuSeat', { name }) : t(sourceKey(cursor.sourceId))}</span>
+          </span>
+          <span className="versus-select-seat-chevron" aria-hidden="true">⌄</span>
+        </button>
+      </figure>
+    );
   };
 
   return (
@@ -677,152 +757,78 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
       data-lineup={modeKnown ? `${lineup.p1}-${lineup.p2}` : undefined}
       data-arena-cursor={arenaStep && arenaStep.options.length > 0 ? String(arenaStep.cursor) : ''}
       data-arena-preview={arenaPreview}
+      data-arena-focus={modeKnown && state.seats.p1.ready ? 'true' : 'false'}
     >
       <header className="versus-select-head">
         <button type="button" id="versus-exit" className="versus-select-exit" data-pad-back onClick={exit}>
           {t('game:versus.exit')}
         </button>
         <div className="versus-select-banner">
-          <p className="versus-select-kicker">{t('game:settings.kicker')}</p>
           <h1 className="versus-select-title">{t(arenaActive ? 'game:versus.arenaTitle' : 'game:versus.title')}</h1>
         </div>
-        {modeKnown && (
-          <p className="versus-arena-lineup" id="arena-lineup">
-            <span>{t(`game:versus.characters.${lineup.p1}`)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t(`game:versus.characters.${lineup.p2}`)}</span>
-          </p>
-        )}
+        <div className="versus-select-head-meta">
+          <p className="versus-select-kicker">{t('game:settings.kicker')}</p>
+          {modeKnown && (
+            <p className="versus-arena-lineup" id="arena-lineup">
+              <span>{t(`game:versus.characters.${lineup.p1}`)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t(`game:versus.characters.${lineup.p2}`)}</span>
+            </p>
+          )}
+        </div>
       </header>
 
-      <div className="versus-select-stage">
-        {VERSUS_SEATS.map(seat => {
-          const character = versusCharacter(state, seat);
-          return (
-            <figure key={seat} className={`versus-select-portrait versus-select-portrait-${seat}`} data-character={character}>
-              <div className="versus-select-art">
-                <img data-character={character} data-family={fighterControlFamily(character)} src={portraits[character]} alt="" />
+      <div className={`versus-select-stage${stageHasArena ? '' : ' versus-select-stage-split'}`}>
+        {seatPanel('p1')}
+        {stageHasArena && (
+          <figure
+            className="versus-arena-preview"
+            id="arena-preview"
+            data-preview={arenaPreview}
+            data-art={previewMissing ? 'missing' : 'ready'}
+          >
+            {arenaPreview === 'random' ? (
+              <div className="versus-arena-random-art" id="arena-random-art">
+                {randomSamples.map(id => {
+                  const url = arenaThumbnailUrl(id, catalog);
+                  if (brokenThumbs.has(url)) return null;
+                  return <img key={id} src={url} alt="" draggable={false} onError={() => markBroken(url)} />;
+                })}
               </div>
-              <figcaption className={`versus-select-plate versus-select-plate-${seat}`}>
-                <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
-                <span className="versus-select-plate-name">{t(`game:versus.characters.${character}`)}</span>
-              </figcaption>
-            </figure>
-          );
-        })}
-        <p className="versus-select-vs" aria-hidden="true"><span>VS</span></p>
+            ) : arenaPreview ? (
+              brokenThumbs.has(arenaThumbnailUrl(arenaPreview, catalog)) ? null : (
+                <img
+                  src={arenaThumbnailUrl(arenaPreview, catalog)}
+                  alt=""
+                  draggable={false}
+                  onError={() => markBroken(arenaThumbnailUrl(arenaPreview, catalog))}
+                />
+              )
+            ) : null}
+            {previewMissing && (
+              <span className="versus-arena-fallback">{t('game:versus.artUnavailable')}</span>
+            )}
+            <figcaption className="versus-arena-caption">
+              <span className="versus-arena-caption-label">{t('game:versus.arenaLabel')}</span>
+              <span className="versus-arena-caption-name" id="arena-preview-name" aria-live="polite">
+                {arenaPreviewLabel}
+              </span>
+            </figcaption>
+          </figure>
+        )}
+        {seatPanel('p2')}
       </div>
 
       <div className="versus-select-dock">
-        {VERSUS_SEATS.map(seat => {
-          const cursor = state.seats[seat];
-          const cpu = cpuSeat(seat);
-          const pick = cpu && cpuPickOpen;
-          const cpuToken = tokens.current.p1;
-          const name = t(`game:versus.characters.${versusCharacter(state, seat)}`);
-          return (
-            <section
-              key={seat}
-              className={`versus-select-seat versus-select-seat-${seat}`}
-              data-status={cpu ? (cursor.ready ? 'ready' : pick ? 'choosing' : 'cpu') : lost[seat] && !cursor.joined ? 'lost' : cursor.ready ? 'ready' : cursor.joined ? 'choosing' : 'waiting'}
-              data-cpu={cpu ? 'true' : 'false'}
-              aria-label={seat.toUpperCase()}
-            >
-              <button
-                type="button"
-                id={`versus-seat-${seat}`}
-                className="versus-select-seat-button"
-                aria-pressed={!cpu && pointerSeat === seat}
-                disabled={modeOpen || cpu}
-                data-joined={cursor.joined ? 'true' : 'false'}
-                data-ready={cursor.ready ? 'true' : 'false'}
-                data-character={cursor.joined ? versusCharacter(state, seat) : ''}
-                data-source={cursor.sourceId ?? ''}
-                onPointerDown={event => { pointerKind.current = event.pointerType; }}
-                onClick={() => {
-                  const kind = pointerKind.current;
-                  pointerKind.current = '';
-                  joinSeat(seat, kind);
-                }}
-                onKeyDown={event => onSeatKeyDown(seat, event)}
-              >
-                <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
-                <span className="versus-select-seat-copy">
-                  <span className="versus-select-seat-name">{name}</span>
-                  <span className="versus-select-source">{cpu ? t('game:versus.cpuSeat', { name }) : t(sourceKey(cursor.sourceId))}</span>
-                </span>
-                <span className="versus-select-status">{seatStatus(seat)}</span>
-              </button>
-              <div className="versus-select-seat-actions">
-                <button
-                  type="button"
-                  id={`versus-ready-${seat}`}
-                  className="versus-select-ready"
-                  disabled={modeOpen || state.exited || state.launch !== null
-                    || (cpu ? !pick : !cursor.joined || cursor.ready)}
-                  data-ready={cursor.ready ? 'true' : 'false'}
-                  onKeyDown={event => { if (pick) onCpuPickKeyDown(event); else if (event.repeat) event.preventDefault(); }}
-                  onClick={() => {
-                    if (cpu) {
-                      // The pick confirm rides the human's own token.
-                      if (!pick || cpuToken === null) return;
-                      send({ type: 'confirm', seat: 'p2', token: cpuToken });
-                      return;
-                    }
-                    const token = tokens.current[seat];
-                    if (token === null) return;
-                    send({ type: 'confirm', seat, token });
-                  }}
-                >
-                  {cursor.ready ? `✓ ${t('game:versus.ready')}` : t('game:versus.confirm')}
-                </button>
-                <button
-                  type="button"
-                  id={`versus-cancel-${seat}`}
-                  className="versus-select-cancel"
-                  disabled={cancelDisabled(seat, cpu, pick, cursor.ready, cursor.joined)}
-                  onClick={() => {
-                    if (cpu) {
-                      // During the CPU pick, Cancel is the shared Back of that
-                      // level. Once the CPU opponent is confirmed it reopens just
-                      // that pick while the human fighter and arena stay valid.
-                      if (pick) {
-                        stepBack();
-                        return;
-                      }
-                      if (cursor.ready) {
-                        const token = tokens.current.p1;
-                        if (token !== null) send({ type: 'cancel', seat: 'p2', token });
-                      }
-                      return;
-                    }
-                    const token = tokens.current[seat];
-                    if (token === null) return;
-                    // The human's own Cancel at the CPU pick level is that same
-                    // Back, not the per-seat cancel of a two-human answer.
-                    if (cpuVisit && cpuPickOpen && seat === 'p1') {
-                      stepBack();
-                      return;
-                    }
-                    if (!cursor.ready) {
-                      adapter?.releaseSeat(seat);
-                      tokens.current[seat] = null;
-                    }
-                    send({ type: 'cancel', seat, token });
-                  }}
-                >
-                  {t('game:versus.cancel')}
-                </button>
-              </div>
-            </section>
-          );
-        })}
+        <h2 className="versus-select-section-title versus-select-fighter-title">{t('game:versus.roster')}</h2>
         <div ref={rosterRef} className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
           {VERSUS_ROSTER.map((character, index) => {
             const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
             // In the CPU visit the device-free seat's cursor is the CPU pick.
             const cpuMark = cpuVisit && state.seats.p2.index === index;
             const p2Cursor = cpuMark || (state.seats.p2.joined && state.seats.p2.index === index);
+            const portraitUrl = portraits[character];
+            const cardBroken = brokenThumbs.has(portraitUrl);
             return (
               <button
                 key={character}
@@ -836,19 +842,120 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
                 disabled={modeOpen}
                 onClick={() => pointAt(index)}
               >
-                <div className="versus-select-art versus-select-card-art">
-                  <img data-character={character} src={portraits[character]} alt="" />
-                </div>
+                <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
+                  {cardBroken ? (
+                    <span className="versus-select-card-fallback">{t('game:versus.noImage')}</span>
+                  ) : (
+                    <img
+                      data-character={character}
+                      src={portraitUrl}
+                      alt=""
+                      draggable={false}
+                      onError={() => markBroken(portraitUrl)}
+                    />
+                  )}
+                </span>
                 <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
                 <span className="versus-select-marks">
-                  {cpuMark && <span className="versus-select-mark versus-select-mark-p2">CPU</span>}
+                  {cpuMark && (
+                    <span className="versus-select-mark versus-select-mark-p2">
+                      {t('game:versus.source.cpu')}{state.seats.p2.ready ? ' ✓' : ''}
+                    </span>
+                  )}
                   {marked.map(seat => (
                     <span key={seat} className={`versus-select-mark versus-select-mark-${seat}`}>
-                      {seat.toUpperCase()}
+                      {seat.toUpperCase()}{state.seats[seat].ready ? ' ✓' : ''}
                     </span>
                   ))}
                 </span>
               </button>
+            );
+          })}
+        </div>
+        <div className="versus-select-players">
+          {VERSUS_SEATS.map(seat => {
+            const cursor = state.seats[seat];
+            const cpu = cpuSeat(seat);
+            const pick = cpu && cpuPickOpen;
+            const cpuToken = tokens.current.p1;
+            const seatLabel = cpu ? t('game:versus.source.cpu') : seat.toUpperCase();
+            const cancelLabel = cursor.ready ? t('game:versus.change') : t('game:versus.cancel');
+            return (
+              <section
+                key={seat}
+                className={`versus-select-seat versus-select-seat-${seat}`}
+                data-status={seatStateFor(seat)}
+                data-cpu={cpu ? 'true' : 'false'}
+                aria-label={seat.toUpperCase()}
+              >
+                <div className="versus-select-seat-actions">
+                  <button
+                    type="button"
+                    id={`versus-ready-${seat}`}
+                    className="versus-select-ready"
+                    disabled={modeOpen || state.exited || state.launch !== null
+                      || (cpu ? !pick : !cursor.joined || cursor.ready)}
+                    data-ready={cursor.ready ? 'true' : 'false'}
+                    onKeyDown={event => { if (pick) onCpuPickKeyDown(event); else if (event.repeat) event.preventDefault(); }}
+                    onClick={() => {
+                      if (cpu) {
+                        // The pick confirm rides the human's own token.
+                        if (!pick || cpuToken === null) return;
+                        send({ type: 'confirm', seat: 'p2', token: cpuToken });
+                        return;
+                      }
+                      const token = tokens.current[seat];
+                      if (token === null) return;
+                      send({ type: 'confirm', seat, token });
+                    }}
+                  >
+                    {cursor.ready
+                      ? <span className="versus-select-ready-check">✓ </span>
+                      : <span className="versus-select-ready-seat">{seatLabel} · </span>}
+                    {t('game:versus.ready')}
+                  </button>
+                  <button
+                    type="button"
+                    id={`versus-cancel-${seat}`}
+                    className="versus-select-cancel"
+                    aria-label={`${seatLabel} · ${cancelLabel}`}
+                    title={cancelLabel}
+                    disabled={cancelDisabled(seat, cpu, pick, cursor.ready, cursor.joined)}
+                    onClick={() => {
+                      if (cpu) {
+                        // During the CPU pick, Cancel is the shared Back of that
+                        // level. Once the CPU opponent is confirmed it reopens just
+                        // that pick while the human fighter and arena stay valid.
+                        if (pick) {
+                          stepBack();
+                          return;
+                        }
+                        if (cursor.ready) {
+                          const token = tokens.current.p1;
+                          if (token !== null) send({ type: 'cancel', seat: 'p2', token });
+                        }
+                        return;
+                      }
+                      const token = tokens.current[seat];
+                      if (token === null) return;
+                      // The human's own Cancel at the CPU pick level is that same
+                      // Back, not the per-seat cancel of a two-human answer.
+                      if (cpuVisit && cpuPickOpen && seat === 'p1') {
+                        stepBack();
+                        return;
+                      }
+                      if (!cursor.ready) {
+                        adapter?.releaseSeat(seat);
+                        tokens.current[seat] = null;
+                      }
+                      send({ type: 'cancel', seat, token });
+                    }}
+                  >
+                    <span className="versus-select-cancel-label">{cancelLabel}</span>
+                    <span className="versus-select-cancel-icon" aria-hidden="true">✎</span>
+                  </button>
+                </div>
+              </section>
             );
           })}
         </div>
@@ -877,96 +984,84 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
       </div>
 
       {modeKnown && arenaStep && (
-        <section className="versus-select-arena" id="versus-arena-section">
+        <section className="versus-select-arena" id="versus-arena-section" data-arena-focus={state.seats.p1.ready ? 'true' : 'false'}>
+          <h2 className="versus-select-section-title versus-select-arena-title">
+            {t('game:versus.arenaLabel')} <span className="versus-select-section-seat">· P1</span>
+          </h2>
           {arenaStep.options.length === 0 ? (
             <section className="versus-arena-unavailable" id="arena-unavailable" role="status">
               <p className="versus-arena-unavailable-title">{t('game:versus.arenaUnavailable')}</p>
               <p className="versus-arena-unavailable-help">{t('game:versus.arenaUnavailableHelp')}</p>
             </section>
           ) : (
-            <div className="versus-arena-layout">
-              <figure
-                className="versus-arena-preview"
-                id="arena-preview"
-                data-preview={arenaPreview}
-                data-art={previewMissing ? 'missing' : 'ready'}
+            <div
+              ref={choicesRef}
+              className="versus-arena-choices"
+              id="arena-choices"
+              role="group"
+              aria-label={t('game:versus.arenaList')}
+            >
+              {arenaStep.options.map((id, index) => {
+                const highlighted = arenaStep.cursor === index;
+                const pickDisabled = !state.seats.p1.joined || state.launch !== null || state.exited;
+                const thumbUrl = arenaThumbnailUrl(id, catalog);
+                const thumbBroken = brokenThumbs.has(thumbUrl);
+                const label = arenaName(id, catalog);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    id={`arena-option-${id}`}
+                    className="versus-arena-choice"
+                    aria-pressed={highlighted}
+                    data-arena-id={id}
+                    data-index={index}
+                    data-highlighted={highlighted ? 'true' : 'false'}
+                    data-art={thumbBroken ? 'missing' : 'ready'}
+                    disabled={pickDisabled}
+                    title={label}
+                    onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
+                    onClick={() => {
+                      const kind = arenaPointerKind.current;
+                      arenaPointerKind.current = '';
+                      pointArena(index, kind);
+                    }}
+                  >
+                    <span className="versus-arena-choice-art">
+                      {thumbBroken ? (
+                        <span className="versus-arena-choice-fallback">{t('game:versus.noImage')}</span>
+                      ) : (
+                        <img src={thumbUrl} alt="" draggable={false} onError={() => markBroken(thumbUrl)} />
+                      )}
+                    </span>
+                    <span className="versus-arena-choice-label">{label}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                id="arena-option-random"
+                className="versus-arena-choice versus-arena-choice-random"
+                aria-pressed={arenaStep.cursor === arenaStep.options.length}
+                data-index={arenaStep.options.length}
+                data-highlighted={arenaStep.cursor === arenaStep.options.length ? 'true' : 'false'}
+                data-random="true"
+                disabled={!state.seats.p1.joined || state.launch !== null || state.exited}
+                title={t('game:versus.arenaRandom')}
+                onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
+                onClick={() => {
+                  const kind = arenaPointerKind.current;
+                  arenaPointerKind.current = '';
+                  pointArena(arenaStep.options.length, kind);
+                }}
               >
-                {arenaPreview === 'random' ? (
-                  <div className="versus-arena-random-art" id="arena-random-art">
-                    {randomSamples.map(id => {
-                      const url = arenaThumbnailUrl(id, catalog);
-                      if (brokenThumbs.has(url)) return null;
-                      return <img key={id} src={url} alt="" draggable={false} onError={() => markBroken(url)} />;
-                    })}
-                  </div>
-                ) : arenaPreview ? (
-                  brokenThumbs.has(arenaThumbnailUrl(arenaPreview, catalog)) ? null : (
-                    <img
-                      src={arenaThumbnailUrl(arenaPreview, catalog)}
-                      alt=""
-                      draggable={false}
-                      onError={() => markBroken(arenaThumbnailUrl(arenaPreview, catalog))}
-                    />
-                  )
-                ) : null}
-                <figcaption className="versus-arena-caption" id="arena-preview-name" aria-live="polite">
-                  {arenaPreviewLabel}
-                </figcaption>
-              </figure>
-              <div
-                ref={choicesRef}
-                className="versus-arena-choices"
-                id="arena-choices"
-                role="group"
-                aria-label={t('game:versus.arenaList')}
-              >
-                {arenaStep.options.map((id, index) => {
-                  const highlighted = arenaStep.cursor === index;
-                  const pickDisabled = !state.seats.p1.joined || state.launch !== null || state.exited;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      id={`arena-option-${id}`}
-                      className="versus-arena-choice"
-                      aria-pressed={highlighted}
-                      data-arena-id={id}
-                      data-index={index}
-                      data-highlighted={highlighted ? 'true' : 'false'}
-                      disabled={pickDisabled}
-                      onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
-                      onClick={() => {
-                        const kind = arenaPointerKind.current;
-                        arenaPointerKind.current = '';
-                        pointArena(index, kind);
-                      }}
-                    >
-                      {arenaName(id, catalog)}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  id="arena-option-random"
-                  className="versus-arena-choice versus-arena-choice-random"
-                  aria-pressed={arenaStep.cursor === arenaStep.options.length}
-                  data-index={arenaStep.options.length}
-                  data-highlighted={arenaStep.cursor === arenaStep.options.length ? 'true' : 'false'}
-                  data-random="true"
-                  disabled={!state.seats.p1.joined || state.launch !== null || state.exited}
-                  onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
-                  onClick={() => {
-                    const kind = arenaPointerKind.current;
-                    arenaPointerKind.current = '';
-                    pointArena(arenaStep.options.length, kind);
-                  }}
-                >
-                  {t('game:versus.arenaRandom')}
-                </button>
-              </div>
+                <span className="versus-arena-choice-art versus-arena-choice-question" aria-hidden="true">?</span>
+                <span className="versus-arena-choice-label">{t('game:versus.arenaRandom')}</span>
+              </button>
             </div>
           )}
           <footer className="versus-arena-actions">
+            <p className="versus-select-instruction" aria-live="polite">{instruction}</p>
             <button
               type="button"
               id="arena-back"
