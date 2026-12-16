@@ -994,14 +994,16 @@
       "height": 1024,
       "anchorX": 645,
       "anchorY": 1079,
-      "scale": 0.419
+      "scale": 0.419,
+      "visibleBounds": [49, 8, 1518, 1005]
     },
     {
       "width": 2172,
       "height": 724,
       "anchorX": 900.6111111111111,
       "anchorY": 673,
-      "scale": 0.36
+      "scale": 0.36,
+      "visibleBounds": [136, 125, 2043, 673]
     },
     {
       "width": 951,

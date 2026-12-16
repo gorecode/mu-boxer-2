@@ -75,7 +75,32 @@ export function fighterAnchor(f: Fighter, ending: Fight['ending'], flight?: numb
 const FALL_TIP = 1.45;
 const FALL_TIP_SQUASH = 0.45;
 
-/** Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform. */
+/**
+ * The renderer's impact and landing shake translate the scene by up to 10 px;
+ * registered silhouettes keep that same margin from either arena edge so the
+ * complete picture stays inside the canvas through the shake too.
+ */
+const VISIBLE_BOUND_MARGIN = 10;
+
+/**
+ * Horizontal placement of one drawing with its registered visible bounds:
+ * mirrored with the real sprite transform, then clamped so the whole visible
+ * silhouette stays inside the arena. Frames without registered bounds and
+ * drawings already inside the range keep their exact anchor.
+ */
+export function fitVisibleX(frame: SpriteFrame, facing: number, x: number): number {
+  const bounds = frame.visibleBounds;
+  if (!bounds) return x;
+  const left = (bounds[0] - frame.anchorX) * frame.scale;
+  const right = (bounds[2] - frame.anchorX) * frame.scale;
+  const min = (facing > 0 ? -left : right) + VISIBLE_BOUND_MARGIN;
+  const max = (facing > 0 ? combatData.arena.width - right : combatData.arena.width + left) - VISIBLE_BOUND_MARGIN;
+  return min > max ? (min + max) / 2 : Math.max(min, Math.min(max, x));
+}
+
+/**
+ * Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform.
+ */
 export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null): SpriteDraw[] {
   // The draw family is the character's, resolved through the registry: the
   // mirrored worker-family path and the pose resolver follow the seat's
@@ -122,8 +147,10 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     // for every stationary and passive drawing. The registered summon call
     // (#569) is a base-set cel and owns the drawing while the call runs.
     const { category, index } = summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const x = downed ? fighterAnchor(f, ending, flight).x : f.x;
-    return [{ ...base(worker, category, index, 0, manifest[category][index], x, combatData.arena.ground - f.y, facing, hurt) }];
+    const frame = manifest[category][index]!;
+    const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
+    const x = fitVisibleX(frame, facing, anchoredX);
+    return [{ ...base(worker, category, index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) }];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
     if (f.reaction === 'getup') return risingSprites(f, family, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);

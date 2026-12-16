@@ -151,7 +151,13 @@ export const fighterSet = (worker: boolean): 'boxer' | 'worker' => worker ? 'wor
 /** Highest pose index a fighter set draws: its drawings are exactly `0 .. count - 1`. */
 export const poseLimit = (worker: boolean): number => spriteSets[fighterSet(worker)].count - 1;
 
-export interface SpriteFrame { width: number; height: number; anchorX: number; anchorY: number; scale: number }
+/** Measured visible silhouette bounds in source pixels: `[left, top, right, bottom]`, right/bottom exclusive. */
+export type VisibleBounds = readonly [left: number, top: number, right: number, bottom: number];
+export interface SpriteFrame {
+  width: number; height: number; anchorX: number; anchorY: number; scale: number;
+  /** Registered alpha bounds of the drawing; placement uses them to keep the silhouette inside the arena. */
+  visibleBounds?: VisibleBounds;
+}
 export type SpriteManifest = { [K in SpriteCategory]: SpriteFrame[] };
 
 export class SpriteManifestError extends Error {}
@@ -160,14 +166,30 @@ const FRAME_FIELDS = ['width', 'height', 'anchorX', 'anchorY', 'scale'] as const
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const invalid = (where: string): never => { throw new SpriteManifestError(`Invalid sprite manifest: ${where}`); };
 
+function bounds(value: unknown, width: number, height: number, where: string): VisibleBounds {
+  if (!Array.isArray(value) || value.length !== 4 || !value.every(entry => typeof entry === 'number' && Number.isInteger(entry))) {
+    return invalid(`${where}: visibleBounds`);
+  }
+  const [left, top, right, bottom] = value as number[];
+  if (left! < 0 || top! < 0 || right! > width || bottom! > height || left! >= right! || top! >= bottom!) {
+    return invalid(`${where}: visibleBounds`);
+  }
+  return [left!, top!, right!, bottom!];
+}
+
 function frame(value: unknown, where: string): SpriteFrame {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid(where);
   const raw = value as Record<string, unknown>;
-  if (Object.keys(raw).length !== FRAME_FIELDS.length || !FRAME_FIELDS.every(field => Object.hasOwn(raw, field))) return invalid(where);
+  const keys = Object.keys(raw);
+  const hasBounds = Object.hasOwn(raw, 'visibleBounds');
+  if (keys.length !== FRAME_FIELDS.length + (hasBounds ? 1 : 0)
+    || !FRAME_FIELDS.every(field => Object.hasOwn(raw, field))
+    || keys.some(key => key !== 'visibleBounds' && !(FRAME_FIELDS as readonly string[]).includes(key))) return invalid(where);
   const { width, height, anchorX, anchorY, scale } = raw;
   if (!finite(width) || width <= 0 || !finite(height) || height <= 0) return invalid(`${where}: size`);
   if (!finite(anchorX) || !finite(anchorY)) return invalid(`${where}: anchor`);
   if (!finite(scale) || scale <= 0 || scale > 3) return invalid(`${where}: scale`);
+  if (hasBounds) return { width, height, anchorX, anchorY, scale, visibleBounds: bounds(raw.visibleBounds, width, height, where) };
   return { width, height, anchorX, anchorY, scale };
 }
 
