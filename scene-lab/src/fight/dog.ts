@@ -1,5 +1,5 @@
 import { combatData, type DogSummonTuning } from './combat-data.ts';
-import { dogCallTiming } from './difficulty.ts';
+import { dogCallTiming, dogGunGap } from './difficulty.ts';
 import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
 import { acceptContact, handback, planContact } from './sequence.ts';
@@ -46,6 +46,24 @@ export const dogActive = (s: Fight, seat: Seat): DogSummon | null => s.dogSummon
 export function dogSummonCalling(s: Fight, seat: Seat): boolean {
   const dog = dogActive(s, seat);
   return !!dog && dog.owner === seatSlot[seat] && dog.callTime < callEnd(seatDogCallTiming(s, seat));
+}
+
+/**
+ * The readable Warmup story spacing (#825): whether this seat's own shepherd
+ * still keeps the gun waiting. The wait is total while the summon is calling,
+ * running in, snapping or holding, and lasts `afterDog` combat seconds into the
+ * leaving tail, so the Boxer gets that gap before either aim may start and the
+ * dog can still be leaving when it ends. The clocks are the summon's own
+ * unfrozen phase clocks: pause and hitstop consume none of the wait, a call
+ * canceled before the whistle leaves no summon and no wait, and a new round
+ * clears it with the summon. A human seat and every Street seat keep the gun
+ * free: their gap reads 0.
+ */
+export function dogBlocksGun(s: Fight, seat: Seat): boolean {
+  const gap = dogGunGap(s.difficulty, seatController(s, seat) === 'ai');
+  if (gap <= 0) return false;
+  const dog = dogActive(s, seat);
+  return !!dog && (dog.phase !== 'leave' || dog.time < gap);
 }
 
 /**

@@ -258,12 +258,14 @@ export function validateCombatData(value: unknown): CombatData {
     // base schedule, and the whistle stays the catalog's committed boundary.
     const dogRaw = d.dogSummon === undefined ? undefined : object(d.dogSummon, ['turn', 'runSpeed'], `${id}.dogSummon`);
     if (dogRaw && id !== 'warmup') return fail(`${id}.dogSummon`);
-    // The readable Warmup gun (#712) belongs to Warmup alone. Both aims share it.
-    const shotRaw = d.shot === undefined ? undefined : object(d.shot, ['aimHold', 'recover'], `${id}.shot`);
+    // The readable Warmup gun (#712) belongs to Warmup alone. Both aims share it,
+    // and the shepherd spacing (#825) is one field of the same override.
+    const shotRaw = d.shot === undefined ? undefined : object(d.shot, ['aimHold', 'recover', 'afterDog'], `${id}.shot`);
     if (shotRaw && id !== 'warmup') return fail(`${id}.shot`);
     const shot = shotRaw && {
       aimHold: num(shotRaw.aimHold, `${id}.shot.aimHold`, 1 / simulationHz, 2),
       recover: num(shotRaw.recover, `${id}.shot.recover`, 1 / simulationHz, 8),
+      afterDog: num(shotRaw.afterDog, `${id}.shot.afterDog`, 0, 4),
     };
     const dogSummon = dogRaw && {
       turn: num(dogRaw.turn, `${id}.dogSummon.turn`, 1 / simulationHz, 2),
