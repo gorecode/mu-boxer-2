@@ -432,7 +432,7 @@ function appendMissingResultsSummary(shard: number, shards: number, status: numb
 function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'all'; shards: number; workers: number } {
   const [command, ...rest] = argv;
   if (command !== 'plan' && command !== 'run') {
-    throw new Error('usage: browser-shards.ts <plan|run> (--shard N | --all) --shards 4 --workers 2');
+    throw new Error('usage: browser-shards.ts <plan|run> (--shard N | --all) --shards 4|6 --workers 2');
   }
   let shard: number | 'all' | undefined;
   let shards: number | undefined;
@@ -451,7 +451,7 @@ function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'a
     else if (flag === '--workers') workers = Number(value);
     else throw new Error(`unknown argument ${flag}`);
   }
-  if (shards !== 4) throw new Error('CI keeps 4 shards');
+  if (shards !== 4 && shards !== 6) throw new Error('shards must be 4 or 6 for the pilot');
   if (workers !== 2) throw new Error('CI keeps 2 workers');
   if (shard === undefined) throw new Error('pass --shard N or --all');
   if (command === 'run' && shard === 'all') throw new Error('run executes one shard');

@@ -371,8 +371,8 @@ test('one shard owns typecheck, lint and unit tests while every shard builds the
 
   const check = jobBlock('check');
   assert.match(check, /^ {6}fail-fast: false$/m);
-  assert.match(check, /^ {8}shard: \[1, 2, 3, 4\]$/m);
-  assert.match(check, /^ {6}group: scene-check-\$\{\{ github\.ref \}\}-\$\{\{ matrix\.shard \}\}$/m);
+  assert.match(check, /^ {8}shard: \$\{\{ fromJSON\(github\.event\.inputs\.shards == '6' && '\[1,2,3,4,5,6\]' \|\| '\[1,2,3,4\]'\) \}\}$/m);
+  assert.match(check, /^ {6}group: scene-check-\$\{\{ github\.ref \}\}-\$\{\{ github\.event\.inputs\.shards \|\| 'ci' \}\}-\$\{\{ matrix\.shard \}\}$/m);
   assert.match(check, /^ {6}cancel-in-progress: true$/m);
   assert.match(check, /^ {10}node-version: 24$/m);
 
@@ -399,7 +399,7 @@ test('all four shards run the same browser gate on two workers', () => {
   const browser = singleStepByName(jobSteps(jobBlock('check')), 'Browser shard');
   assert.equal(
     browser.props.get('run'),
-    'node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 4 --workers 2',
+    'node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards ${{ github.event.inputs.shards || 4 }} --workers 2',
   );
   assert.doesNotMatch(browser.props.get('run') ?? '', /--last-failed|--grep|--project/);
 });

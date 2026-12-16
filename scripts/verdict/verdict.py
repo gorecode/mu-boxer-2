@@ -88,14 +88,14 @@ class Manifest:
         return list(self.check_names)
 
 
-def manifest_for(mode, require_lfs, classification):
+def manifest_for(mode, require_lfs, classification, shard_count=SHARD_COUNT):
     """Build the mandatory set. An absent classification never shrinks it."""
     if mode in ("pull_request", "merge_group"):
         if classification == "docs-only":
             return Manifest([LFS_JOB_NAME] if require_lfs else [], False, False, True)
-        names = shard_job_names() + ([LFS_JOB_NAME] if require_lfs else [])
+        names = shard_job_names(shard_count) + ([LFS_JOB_NAME] if require_lfs else [])
         return Manifest(names, True, True, True)
-    return Manifest(shard_job_names(), True, True, False)
+    return Manifest(shard_job_names(shard_count), True, True, False)
 
 
 def read_check_runs(payload):
@@ -379,7 +379,7 @@ def evaluate(
             evidence_dir, mode, sha, tree, base
         )
         reasons.extend(classification_reasons)
-    manifest = manifest_for(mode, require_lfs, classification_mode)
+    manifest = manifest_for(mode, require_lfs, classification_mode, shard_count)
     check_reasons, check_records = evaluate_check_runs(
         check_runs_payload, manifest.required_names(), check_sha if check_sha is not None else sha, source_app
     )
@@ -494,7 +494,9 @@ def resolved_manifest(args):
         candidate, reasons = evaluate_classification(args.evidence_dir, args.mode, "", "", "", bind=False)
         if not reasons:
             classification_mode = candidate
-    return manifest_for(args.mode, args.require_lfs, classification_mode)
+    return manifest_for(
+        args.mode, args.require_lfs, classification_mode, getattr(args, "shard_count", SHARD_COUNT)
+    )
 
 
 def command_required_names(args):
@@ -543,6 +545,7 @@ def command_evaluate(args):
         check_runs_payload=payload,
         lfs_verify=None if args.no_lfs_verify else real_lfs_verify,
         source_app=args.source_app,
+        shard_count=args.shard_count,
         lfs_head=args.lfs_head,
         check_sha=args.check_sha,
     )
@@ -564,6 +567,16 @@ def parse_bool(value):
     raise argparse.ArgumentTypeError(f"expected a boolean, got {value!r}")
 
 
+def positive_int(value):
+    try:
+        number = int(value)
+    except (TypeError, ValueError) as error:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}") from error
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"expected a positive integer, got {value!r}")
+    return number
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -580,15 +593,18 @@ def main(argv=None):
         sub.add_argument("--mode", required=True)
         sub.add_argument("--evidence-dir", default="evidence")
         sub.add_argument("--require-lfs", type=parse_bool, default=False)
+        sub.add_argument("--shard-count", type=positive_int, default=SHARD_COUNT)
 
     pending = commands.add_parser("pending-names", help="print mandatory names without a completed run")
     pending.add_argument("--mode", required=True)
     pending.add_argument("--evidence-dir", default="evidence")
     pending.add_argument("--check-runs", required=True)
     pending.add_argument("--require-lfs", type=parse_bool, default=False)
+    pending.add_argument("--shard-count", type=positive_int, default=SHARD_COUNT)
 
     evaluate_cmd = commands.add_parser("evaluate", help="emit the fail-closed contract verdict")
     evaluate_cmd.add_argument("--mode", required=True)
+    evaluate_cmd.add_argument("--shard-count", type=positive_int, default=SHARD_COUNT)
     evaluate_cmd.add_argument("--sha", required=True)
     evaluate_cmd.add_argument("--tree", required=True)
     evaluate_cmd.add_argument("--base", required=True)
