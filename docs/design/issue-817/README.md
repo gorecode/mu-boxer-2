@@ -7,10 +7,10 @@ hitstop are unchanged.
 
 ## Chrome witness
 
-`scene-lab/tests/uppercut-recovery.spec.ts` opens production Versus
+The Chrome witness in `scene-lab/tests/standing-uppercut.spec.ts` opens production Versus
 (`game.html?renderScale=0.25&lang=ru`) with two keyboard seats, Boxer P1 and
 Worker P2. Through ordinary keyboard input it walks Worker to the right wall
-(`x = 1385`), positions Boxer at a 197.7 px gap (`player x = 1187.3`), lands the
+(`x = 1385`), positions Boxer at a 194.7 px gap (`player x = 1190.3`), lands the
 first Down + Heavy uppercut (`240 -> 215` HP) and then holds P2 standing block
 through the extended recovery. The next ordinary Down + Heavy uppercut meets
 `workerReaction=guard` with `workerBlocking=true`, `playerAction=upper` and HP
