@@ -46,7 +46,7 @@ shot coordinates; reset leaves no active shot or tracer.
 
 From `scene-lab/`:
 
-- `npm run check` — typecheck, lint, all 1,949 unit tests and production build.
+- `npm run check` — typecheck, lint, all 1,953 unit tests and production build on the head merged with current `main`.
 - `npx playwright test tests/officer-shot-flight.spec.ts tests/versus-officer-ammo.spec.ts --project=desktop` — 13 passed.
 - `npx playwright test tests/officer-encounter.spec.ts --project=desktop -g "the campaign Officer walks in"` — 1 passed, including the production Story CPU flight capture.
 - `npx playwright test tests/officer-shot.spec.ts tests/officer-shot-down.spec.ts tests/officer-shot-dummy.spec.ts tests/officer-muzzle-flash.spec.ts tests/fight-replay.spec.ts --project=desktop` — 31 passed.
