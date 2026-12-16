@@ -114,7 +114,7 @@ test('the approved v8 high kick owns one planted clip, measured envelopes and th
   assert.deepEqual(fighterAttackGrants('animator'), [
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick',
   ]);
-  assert.equal(FIGHTERS.descriptor('animator').policy, undefined, 'the neutral CPU stays unchanged');
+  assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
   assert.equal(FIGHTERS.descriptor('animator').picker, false);
   assert.equal(FIGHTERS.descriptor('animator').roster, false);
   assert.ok(fighterTouchInputs('animator').includes('rearKick'));
