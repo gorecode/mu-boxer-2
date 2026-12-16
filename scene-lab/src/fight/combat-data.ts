@@ -4,12 +4,14 @@ import { animatorCount, animatorWalkCount, officerBatonCount, officerBatonReturn
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight'] as const;
 export type Attack = typeof ATTACK_IDS[number];
 /** Moves whose drawings live in the Worker's base pose set; the Officer's moves own their separately registered clips. */
 export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
 /** The Officer's melee and firearm clips, drawn from his own measured art rather than the Worker pose set. */
 export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
+/** The Animator's approved grounded claw swipes, drawn from his own registered base set. */
+export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorLightLeft', 'animatorLightRight'];
 /** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. */
 export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown', 'folder'];
 
@@ -384,7 +386,7 @@ export function validateCombatData(value: unknown): CombatData {
         }
       }
     }
-    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
+    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : ANIMATOR_ATTACK_IDS.includes(id) ? animatorCount - 1 : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
     // Optional cumulative forward step: one arena-pixel offset per cel, never
     // decreasing. The left light uses it to account for its approved advance

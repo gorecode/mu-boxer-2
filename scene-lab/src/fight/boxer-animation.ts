@@ -181,6 +181,8 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     : f.action?.kind === 'batonLunge' ? 'batonLunge' as const
     : f.action?.kind === 'lightLeft' ? 'lightLeft' as const
     : f.action?.kind === 'lightRight' ? 'lightRight' as const
+    : f.action?.kind === 'animatorLightLeft' ? 'animatorLightLeft' as const
+    : f.action?.kind === 'animatorLightRight' ? 'animatorLightRight' as const
     : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
     : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
     : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const
