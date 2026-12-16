@@ -60,8 +60,9 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   assert.equal(manifest.dog.length, 17);
   for (const frame of manifest.dog) assert.deepEqual(frame, { width: 542, height: 375, anchorX: 270, anchorY: 335, scale: 1.189 });
   // The Animator WIP art: the five #830 base cels plus the seven approved
-  // upright-walk cels, each at its pinned handoff registration (#832), and the
-  // three #833 guard and crouched-hit cels after the walk cels.
+  // upright-walk cels, each at its pinned handoff registration (#832), the
+  // three #833 guard and crouched-hit cels after the walk cels and the four
+  // #842 crouching-kick cels after the defense cels.
   assert.deepEqual(manifest.animator, [
     { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
     { width: 1024, height: 1536, anchorX: 504.0, anchorY: 1516, scale: 0.414 },
@@ -82,6 +83,10 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 741, height: 701, anchorX: 390, anchorY: 701, scale: 0.87 },
     { width: 864, height: 887, anchorX: 480, anchorY: 877, scale: 0.689 },
     { width: 910, height: 887, anchorX: 466, anchorY: 876, scale: 0.689 },
+    { width: 721, height: 724, anchorX: 560, anchorY: 685, scale: 0.77 },
+    { width: 651, height: 724, anchorX: 399, anchorY: 676, scale: 0.77 },
+    { width: 988, height: 724, anchorX: 894, anchorY: 667, scale: 0.62 },
+    { width: 1184, height: 724, anchorX: 1030, anchorY: 667, scale: 0.62 },
   ]);
   assert.equal(combatData.geometry.officer.length, 3);
   assert.equal(combatData.geometry.animatorWalk.length, 7);

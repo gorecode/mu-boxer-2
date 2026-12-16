@@ -39,7 +39,7 @@ test('editor rejects invalid duration, pose, phase and rectangles atomically', (
   for (const pose of [-1, 28, .5, NaN]) assert.throws(() => editCel('jab', 1, { pose }, moves), RangeError);
   assert.throws(() => editCel('poke', 1, { pose: 27 }, moves), RangeError);
   assert.throws(() => editCel('jab', 7, { pose: 0 }, moves), RangeError);
-  for (const b of [{ left: 20, right: 10, bottom: 0, top: 10 }, { left: -601, right: 10, bottom: 0, top: 10 }, { left: 0, right: 10, bottom: 20, top: 10 }, { left: 0, right: 10, bottom: 0, top: 801 }]) assert.throws(() => editCel('jab', 1, { hit: [b] }, moves), RangeError);
+  for (const b of [{ left: 20, right: 10, bottom: 0, top: 10 }, { left: -651, right: 10, bottom: 0, top: 10 }, { left: 0, right: 10, bottom: 20, top: 10 }, { left: 0, right: 10, bottom: 0, top: 801 }]) assert.throws(() => editCel('jab', 1, { hit: [b] }, moves), RangeError);
   assert.throws(() => editCel('jab', 0, { hit: [] }, moves), RangeError);
   assert.equal(JSON.stringify(moves.jab.cels), before);
 });

@@ -17,6 +17,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   lowHigh: 'подсечка → удар сверху', dirtFlick: 'подброс земли', shot: 'выстрел', shotDown: 'выстрел вниз', folder: 'папка «Дело закрыто»', baton: 'удар дубинкой', batonReturn: 'обратный удар дубинкой', batonUpper: 'апперкот дубинкой из приседа', batonUpperStand: 'апперкот дубинкой стоя', batonLunge: 'выпад дубинкой «Пройдёмте»',
   lightLeft: 'левый лёгкий', lightRight: 'правый лёгкий', officerCrouchKick: 'прямой из приседа', officerCrouchPunch: 'прямой рукой из приседа', officerSweep: 'подсечка с опорой', officerRearKick: 'прямой задней ногой', officerLeadKick: 'прямой передней ногой',
   animatorLightLeft: 'левый взмах когтями', animatorLightRight: 'правый взмах когтями',
+  animatorCrouchKick: 'толчок двумя ногами',
   animatorHighKick: 'высокий удар двумя ногами',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',

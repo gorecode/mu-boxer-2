@@ -171,8 +171,12 @@ if 'animatorHighKick' not in json.loads(text)['moves']:
     suffix = '  }\n}\n'
     assert text.endswith(suffix), 'unexpected combat catalog ending'
     prefix = text[:-len(suffix)]
+    trailing = ''
+    while prefix.endswith('\n\n'):
+        trailing += '\n'
+        prefix = prefix[:-1]
     assert prefix.endswith('    }\n'), 'the final move boundary is missing'
-    text = prefix[:-1] + ',\n' + move_block('animatorHighKick', expected_moves['animatorHighKick']) + '\n' + suffix
+    text = prefix[:-1] + ',\n' + move_block('animatorHighKick', expected_moves['animatorHighKick']) + '\n' + trailing + suffix
 combat_path.write_text(text)
 assert json.loads(combat_path.read_text())['moves']['animatorHighKick'] == expected_moves['animatorHighKick'], 'animatorHighKick schedule drifted'
 

@@ -479,6 +479,7 @@ export const hud = {
     officerLeadKick: 'ПРЯМОЙ ПЕРЕДНЕЙ НОГОЙ',
     animatorLightLeft: 'ЛЕВЫЙ ВЗМАХ КОГТЯМИ',
     animatorLightRight: 'ПРАВЫЙ ВЗМАХ КОГТЯМИ',
+    animatorCrouchKick: 'ТОЛЧОК ДВУМЯ НОГАМИ',
     animatorHighKick: 'ВЫСОКИЙ УДАР ДВУМЯ НОГАМИ',
   },
   hints: {
