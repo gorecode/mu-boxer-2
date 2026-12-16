@@ -88,12 +88,13 @@ test('the stand lineup picker stages the Animator identity and the named CPU ans
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
 
   // The named CPU policy (#857) answers on the stand: the seat closes the
-  // staged distance on the approved walk and opens its own swipe at legal
-  // range instead of holding the breathing idle.
+  // staged distance on the approved walk and its standing band reaches the
+  // staged Boxer, so the Boxer's health moves without any player input.
   const startX = Number(await attr(page, 'worker-x'));
+  const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
   await page.clock.runFor(1500);
   expect(Number(await attr(page, 'worker-x')), 'the named CPU closes the distance on the walk').toBeLessThan(startX);
-  expect(await poseBecomes(page, 'worker', '15'), 'the CPU opens the approved left swipe').toBe(true);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the CPU opens its standing band').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });
 
@@ -155,6 +156,7 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
     const pose = await attr(page, 'worker-pose');
     if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
       await page.keyboard.up('KeyS');
+      await page.clock.runFor(20);
       await page.keyboard.press('KeyJ');
       await page.clock.runFor(600);
       await page.keyboard.down('KeyS');

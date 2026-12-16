@@ -99,6 +99,7 @@ async function koAndCapture(page: Page): Promise<void> {
     const pose = await attr(page, 'worker-pose');
     if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
       await page.keyboard.up('KeyS');
+      await page.clock.runFor(20);
       await page.keyboard.press('KeyK');
       await page.clock.runFor(600);
       await page.keyboard.down('KeyS');
