@@ -109,8 +109,9 @@ the full short-landscape screen.
 
 ## Verified by
 
-- `npm run check` in `scene-lab/`: typecheck, lint, 1977 unit tests and the
-  production build passed.
+- `npm run check` in `scene-lab/` on the merged head: typecheck, lint, 1980
+  unit tests (1977 at the implementation commit before merging current main)
+  and the production build passed.
 - New `versus-stacked-layout.spec.ts`: production two-human flow across
   choosing, one ready, both ready, Back/edit recovery and launch; production
   CPU flow with keyboard/pointer labels and preview; touch production CPU
