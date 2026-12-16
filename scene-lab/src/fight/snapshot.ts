@@ -246,7 +246,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   const aimHold = v.aimHold === undefined ? undefined : s.num(v.aimHold, 0, Math.max(aimHoldMax, 0), 'aimHold');
   if (aimHold !== undefined && (aimHold <= 0 || aimHold > aimHoldMax || (kind !== 'shot' && kind !== 'shotDown'))) s.bad('aimHold');
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, HANDS.hand, 'hand');
-  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels);
+  const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels, moves[kind].recoveryExtensions);
   if (fault) rejectActionFact(s, fault);
   return {
     kind, time, connected,

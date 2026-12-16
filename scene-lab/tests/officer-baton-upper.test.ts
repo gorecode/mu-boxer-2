@@ -10,7 +10,7 @@ import { createFightState, directionFrame, idleInput, legacyMatch } from '../src
 import { stepFight, type Fight } from '../src/fight/model.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
-import { actorSprite } from '../src/fight/boxer-animation.ts';
+import { actorSprite, officerIdleIndex } from '../src/fight/boxer-animation.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import type { DirectionFrame, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 import { FIGHTERS as REGISTRY } from '../src/fight/fighters.ts';
@@ -224,7 +224,7 @@ test('the rise lands one launch, keeps both footholds planted and completes thro
     assert.equal(hits, 1, `${seat}: exactly one contact`);
     assert.equal(b.other.hp, 175, `${seat}: the launcher deals the crouching uppercut's 25`);
     assert.equal(launched, true, `${seat}: the valid hit launches the target off the ground`);
-    assert.ok(finish > 0 && finish <= 90, `${seat}: the move completes on time (${finish} steps)`);
+    assert.ok(finish > 0 && finish <= 120, `${seat}: the move completes on time (${finish} steps)`);
     const order = poses.filter((pose, index) => index === 0 || pose !== poses[index - 1]);
     assert.deepEqual(order, [27, 28, 29, 30, 31, 11], `${seat}: rise → rise-sweep → rise-finish → rise-stow → upright, then the held crouch`);
     assert.equal(b.me.action, null);
@@ -249,7 +249,8 @@ test('releasing or holding down through the rise never skips the finish and norm
       if (!b.me.action && i > 1) break;
     }
     const order = poses.filter((pose, index) => index === 0 || pose !== poses[index - 1]);
-    assert.deepEqual(order, [27, 28, 29, 30, 31, 0], `release at ${releaseAt}: the same rise ends on the upright finish and the idle`);
+    assert.deepEqual(order.slice(0, 5), [27, 28, 29, 30, 31], `release at ${releaseAt}: the same rise ends on the upright finish`);
+    assert.equal(order[5], officerIdleIndex(b.s.time), `release at ${releaseAt}: the idle follows the upright finish`);
     assert.equal(hits, 1, `release at ${releaseAt}: the released crouch never arms a second contact`);
     assert.equal(b.me.crouch, false, `release at ${releaseAt}: the released crouch does not resume`);
     // Normal held input returns: a standing Heavy starts the standing single, not the launcher.
@@ -329,7 +330,7 @@ test('hitstop holds the ascending contact pose and pause freezes the rise', () =
   for (let i = 0; i < 3; i++) step(b, frame({ down: true }));
   assert.equal(b.me.action?.time, pausedTime, 'pause holds the action clock');
   b.round.resume();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 160; i++) {
     step(b, frame({ down: true }));
     if (!b.me.action) break;
   }

@@ -1,6 +1,6 @@
 import type { Trainer, TrainingHost } from './app.ts';
 import { copyTraining, type Attack, type Fight, type FightView } from './model.ts';
-import { celAt, poseLimit, type Box, type CelsSnapshot } from './moves.ts';
+import { actionDeadline, celAt, poseLimit, type Box, type CelsSnapshot, type MoveCatalog } from './moves.ts';
 import { CelsHistory } from './history.ts';
 import { MAX_PROFILE_BYTES, parseMovesProfile, serializeMovesProfile } from './profile.ts';
 import { fighterGeometry } from './geometry.ts';
@@ -9,6 +9,11 @@ import { fighterName } from './presentation.ts';
 import {
   MAX_SNAPSHOT_BYTES, parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, trainingSnapshotFileName, type TrainingSnapshot,
 } from './snapshot.ts';
+
+/** Remaining stun or live action time in milliseconds, using the same action deadline as the simulation. */
+export function remainingTimingMs(f: FightView['player'], catalog: () => MoveCatalog): number {
+  return Math.round(1000 * (f.stop + Math.max(f.stun, f.action ? actionDeadline(catalog()[f.action.kind], f.action.result) - f.action.time : 0)));
+}
 
 export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, signal: AbortSignal): Trainer {
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -79,7 +84,7 @@ export function mountTraining(canvas: HTMLCanvasElement, host: TrainingHost, sig
     undoButton.disabled = !active() || !history.canUndo;
     redoButton.disabled = !active() || !history.canRedo;
     const s = host.fight();
-    const remaining = (f: FightView['player']) => Math.round(1000 * (f.stop + Math.max(f.stun, f.action ? catalog()[f.action.kind].windup + catalog()[f.action.kind].active + catalog()[f.action.kind].recovery - f.action.time : 0)));
+    const remaining = (f: FightView['player']) => remainingTimingMs(f, catalog);
     const names = { windup: 'замах', active: 'контакт', settle: 'выдержка', recovery: 'возврат' };
     const name = (f: FightView['player']) => f.action ? names[celAt(f.action.kind, f.action.time, catalog()).cel.phase] : 'стойка';
     stats.textContent = `${fighterName(s.match.p1)}: ${name(s.player)} / ${fighterName(s.match.p2)}: ${name(s.worker)} · остаток приёма/оглушения ${remaining(s.player)} мс / ${remaining(s.worker)} мс · ${s.training.gap ? 'ЕСТЬ РАЗРЫВ — МАНЕКЕН ЗАБЛОКИРОВАЛ' : `серия ${s.combo}`} · AI: ${s.brain.intent}`;
