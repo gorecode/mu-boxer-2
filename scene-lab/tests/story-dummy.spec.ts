@@ -149,7 +149,7 @@ test('the dash crossing flips the drawn facing and the KO reaches the shared gro
   expect(errors).toEqual([]);
 });
 
-test('the public versus select keeps its three fighter cards and offers no dummy', async ({ page }, info) => {
+test('the public versus select keeps its four fighter cards and offers no dummy', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard roster route');
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
@@ -158,9 +158,9 @@ test('the public versus select keeps its three fighter cards and offers no dummy
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster keeps its existing choices').toHaveCount(3);
+  await expect(cards, 'the public versus roster keeps its existing choices plus the released Animator').toHaveCount(4);
   await expect(page.locator('#versus-card-story-dummy')).toHaveCount(0);
-  for (const id of ['boxer', 'worker', 'officer']) {
+  for (const id of ['boxer', 'worker', 'officer', 'animator']) {
     await expect(page.locator(`#versus-card-${id}`)).toHaveCount(1);
   }
 });
@@ -184,7 +184,7 @@ test('the public practice picker keeps its existing choices and offers no dummy'
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker keeps its existing fighter choices').toEqual(['boxer', 'worker', 'officer']);
+  expect(players, 'the free-practice picker keeps its existing fighter choices plus the released Animator').toEqual(['boxer', 'worker', 'officer', 'animator']);
 });
 
 test('a refused dummy drawing keeps the named load failure and its retry route', async ({ page }, info) => {

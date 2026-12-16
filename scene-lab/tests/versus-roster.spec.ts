@@ -240,7 +240,7 @@ test('ordinary scoring keeps its points and the result exit returns to the menu'
   await expect(page.locator('#versus')).toBeFocused();
 });
 
-test('the three-fighter roster stays reachable on narrow and desktop viewports', async ({ page }, info) => {
+test('the four-fighter roster stays reachable on narrow and desktop viewports', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports are set explicitly');
   test.setTimeout(120_000);
   mkdirSync(shots, { recursive: true });
@@ -256,10 +256,10 @@ test('the three-fighter roster stays reachable on narrow and desktop viewports',
     await page.locator('#versus-seat-p1').click();
     await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
 
-    // Every registered fighter owns a card; the third one lives in the
+    // Every registered fighter owns a card; the later ones live in the
     // roster's own scroll on the narrow dock, never a page-level squeeze.
     const cards = page.locator('.versus-select-card');
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(4);
     const roster = page.locator('.versus-select-roster');
     const scroll = await roster.evaluate(element => ({
       scrollWidth: element.scrollWidth, clientWidth: element.clientWidth, clientHeight: element.clientHeight,

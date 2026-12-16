@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, press, selectPad, winPassiveWithKeys, winWithPad, type PadWindow } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winAnimatorFight, winPassiveWithKeys, winWithPad, type PadWindow } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
@@ -277,7 +277,7 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
   expect(reachable, `${selector} is the hit target at its centre`).toBe(true);
 }
 
-test('a full run: menu, backstory, a new game, seven fights in order, five temporary dummy wins and the finale', async ({ page }, info) => {
+test('a full run: menu, backstory, a new game, seven fights in order, the real Animator win, four temporary dummy wins and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -380,8 +380,36 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-stage', 'animator');
 
+  // The Animator chapter is a real fight now (#858): the released identity,
+  // combat vitals and the named CPU policy, without the temporary label.
+  await playStage(page, 'animator', { screen: 'fight', stage: 'animator' });
+  fightStages.push('animator');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(body(page)).toHaveAttribute('data-arena', 'shopfront');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'shopfront');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', 'animator');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'shopfront');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'animator');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Аниматор');
+  await expect(body(page)).toHaveAttribute('data-opponent', 'Аниматор');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНИМАТОР');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
+  await page.screenshot({ path: info.outputPath('animator-fight-1366x768-ru.png') });
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await winAnimatorFight(page);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#fight-continue')).toBeVisible();
+  await expect(page.locator('#restart')).toBeHidden();
+  await page.locator('#fight-continue').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body(page)).toHaveAttribute('data-stage', 'slider');
+
   const temporary = [
-    { stage: 'animator', opponent: 'Аниматор', arena: 'shopfront' },
     { stage: 'slider', opponent: 'Неформал', arena: 'underpass' },
     { stage: 'service', opponent: 'Анжелика', arena: 'dressing-room' },
     { stage: 'queue', opponent: 'Бабка', arena: 'mfc-queue' },
@@ -422,8 +450,8 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
     await expect(body(page)).toHaveAttribute('data-stage', stage === 'bandit' ? 'epilogue' : temporary[temporary.findIndex(entry => entry.stage === stage) + 1]!.stage);
   }
   expect(fightStages).toEqual(['worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit']);
-  expect(passiveOpponents).toEqual(Array(5).fill('story-dummy'));
-  expect(temporaryArenas).toEqual(['shopfront', 'underpass', 'dressing-room', 'mfc-queue', 'mfc-manager-office']);
+  expect(passiveOpponents).toEqual(Array(4).fill('story-dummy'));
+  expect(temporaryArenas).toEqual(['underpass', 'dressing-room', 'mfc-queue', 'mfc-manager-office']);
 
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
