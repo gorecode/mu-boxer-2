@@ -115,8 +115,8 @@ test('the approved v8 high kick owns one planted clip, measured envelopes and th
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick',
   ]);
   assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
-  assert.equal(FIGHTERS.descriptor('animator').picker, false);
-  assert.equal(FIGHTERS.descriptor('animator').roster, false);
+  assert.equal(FIGHTERS.descriptor('animator').picker, undefined);
+  assert.equal(FIGHTERS.descriptor('animator').roster, true, 'the release joins the public rosters (#858)');
   assert.ok(fighterTouchInputs('animator').includes('rearKick'));
 });
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { arena, beatOfficerWithPad, body, button, closeDistance, duration, installPad, openGame, press, winWithPad } from './gamepad-helpers.ts';
+import { arena, beatOfficerWithPad, body, button, closeDistance, duration, installPad, openGame, press, winAnimatorWithPad, winWithPad } from './gamepad-helpers.ts';
 
-test('the main route is playable with the pad alone: intro, menu, loss, retry, seven fights including the temporary dummies and the finale', async ({ page }, info) => {
+test('the main route is playable with the pad alone: intro, menu, loss, retry, the real Animator, the temporary dummies and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop pad route');
   // The defender-side budget (#818) ends the pad's no-gap jab chains in terminal
   // knockdowns and protected hand-backs, so the route spends more simulation on the
@@ -11,8 +11,10 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, s
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   await installPad(page);
-  // Only input, state attributes and transitions are asserted here; the CSS geometry is unchanged.
-  await openGame(page, { renderScale: 0.25 });
+  // Only input, state attributes and transitions are asserted here; the CSS
+  // geometry is unchanged. The route plays the Warmup profile like the full
+  // keyboard run: the route contract is pad-only input, not combat difficulty.
+  await openGame(page, { renderScale: 0.25, difficulty: 'warmup' });
 
   await press(page, 0); // selects the controller; the press is consumed
   await expect(page.locator('#game-pad-status')).toContainText('XBOX');
@@ -63,8 +65,9 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, s
   expect(damaged).toBe(true);
 
   // A real pad-only loss opens no next chapter; South on the result retries the same stage.
+  // The Warmup profile paces the CPU slower, so the idle loss needs more clock.
   const token = Number(await body(page).getAttribute('data-token'));
-  for (let i = 0; i < 14 && await arena(page).getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
+  for (let i = 0; i < 40 && await arena(page).getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
   await expect(body(page)).toHaveAttribute('data-result', 'loss');
@@ -103,6 +106,20 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, s
       await beatOfficerWithPad(page);
       await expect(arena(page)).toHaveAttribute('data-phase', 'win');
       await expect(arena(page)).not.toHaveAttribute('data-worker-ammo', '6');
+      await press(page, 0);
+    } else if (stage === 'animator') {
+      // The released Animator chapter is a real fight (#858): the pad Boxer
+      // beats the named CPU through the shared win route.
+      await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+      await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'animator');
+      await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+      await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+      await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+      await page.clock.runFor(1800);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+      await winAnimatorWithPad(page);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+      await expect(body(page)).toHaveAttribute('data-result', 'win');
       await press(page, 0);
     } else {
       await expect(body(page)).toHaveAttribute('data-screen', 'fight');

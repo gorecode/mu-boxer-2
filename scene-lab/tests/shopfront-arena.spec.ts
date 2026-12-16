@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
-import { winPassiveWithKeys } from './gamepad-helpers.ts';
+import { winAnimatorFight } from './gamepad-helpers.ts';
 
 const preview = harness.previewBase;
 const shopfrontHost = harness.devUrl('/tests/fixtures/shopfront-story.html');
@@ -146,9 +146,9 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   }
 }
 
-test('the Animator chapter runs the temporary dummy fight on the shopfront and keeps its slider continuation', async ({ page }, info) => {
+test('the Animator chapter runs the real Animator fight on the shopfront through KO, retry and its slider continuation', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -163,30 +163,64 @@ test('the Animator chapter runs the temporary dummy fight on the shopfront and k
   await expect(body(page)).toHaveAttribute('data-stage', 'animator');
   await expect(body(page)).toHaveAttribute('data-arena', 'shopfront');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'shopfront');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'animator');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Аниматор');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'shopfront');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНИМАТОР');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
+  await expect(page.locator('#worker-ammo')).toBeHidden();
   expect(requests).toContain(SHOPFRONT_PLATE);
+  expect(requests).toContain('animator-0.webp');
   expect(requests).not.toContain(YARD_PLATE);
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  // The named CPU Animator plays the real fight: it closes on foot through its
+  // own registered walk before the exchange settles the round.
+  let walked = false;
+  for (let i = 0; i < 60 && !walked; i++) {
+    await page.clock.runFor(120);
+    walked = Number(await arena(page).getAttribute('data-worker-x')) < 1000;
+  }
+  expect(walked, 'the CPU Animator closes on foot from its spawn').toBe(true);
+
+  // An idle Boxer loses the real fight, and the loss's Retry relaunches the
+  // same Animator stage with full health — Retry retains the real opponent.
+  for (let i = 0; i < 16 && await arena(page).getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
+  await page.clock.runFor(3000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
+  await expect(body(page)).toHaveAttribute('data-result', 'loss');
+  const lossToken = Number(await body(page).getAttribute('data-token'));
+  await page.locator('#restart').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expect(body(page)).toHaveAttribute('data-stage', 'animator');
+  expect(Number(await body(page).getAttribute('data-token'))).toBe(lossToken + 1);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
+  await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // Real input takes the retry through a real KO against the named CPU.
+  await winAnimatorFight(page);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win', { timeout: 30_000 });
   await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#fight-continue')).toBeVisible();
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'slider');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'slider');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+  expect(await page.evaluate(() => localStorage.getItem('mu-boxer.campaign'))).toBe(JSON.stringify({ version: 1, stage: 'slider' }));
   expect(errors).toEqual([]);
 });
 
-test('the shipped animator stage upgraded to a real fight runs the shopfront through the real host', async ({ page }, info) => {
+test('the shipped animator stage runs the real Animator fight through the real host on the shopfront', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'canvas evidence on the desktop project');
   test.setTimeout(240_000);
   const errors: string[] = [];
@@ -204,16 +238,16 @@ test('the shipped animator stage upgraded to a real fight runs the shopfront thr
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  // The upgraded stage is plain story data: the real screen resolved the
-  // authored shopfront through the shipped catalog and seated the registered worker.
+  // The shipped stage is plain story data: the real screen resolved the
+  // authored shopfront through the shipped catalog and seated the released Animator (#858).
   expect(await page.evaluate(() => (window as unknown as { shopfrontStory: { stage(): { id: string; character: string | null; arena: string | null } } }).shopfrontStory.stage()))
-    .toEqual({ id: 'animator', character: 'worker', arena: 'shopfront' });
+    .toEqual({ id: 'animator', character: 'animator', arena: 'shopfront' });
   await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'shopfront');
   await expect(arena(page)).toHaveAttribute('data-arena', 'shopfront');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'boxer');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
   expect(await page.evaluate(() => (window as unknown as { shopfrontStory: { hudName(seat: string): string } }).shopfrontStory.hudName('right')))
-    .toContain('РАБОЧИЙ');
+    .toContain('АНИМАТОР');
   expect(await page.evaluate(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
     return { width: canvas.width, height: canvas.height };
@@ -233,14 +267,23 @@ test('the shipped animator stage upgraded to a real fight runs the shopfront thr
   expect(spawn.workerX).toBeGreaterThan(1000);
   await capture(page, info, 'spawn-1366x768-ru');
 
-  // Walk the Boxer toward the right edge; the camera pans/zooms while the fight stays on the shopfront.
+  // Walk the Boxer toward the right edge; the camera pans/zooms while the fight
+  // stays on the shopfront plate. The real CPU Animator holds the inside lane,
+  // so each walk burst rides a jab: while the Boxer's spent jab recovers, the
+  // named CPU backs off and the lane toward the wall opens.
   await arena(page).focus();
-  await page.keyboard.down('KeyD');
-  for (let i = 0; i < 90; i++) {
-    await page.clock.runFor(60);
+  for (let burst = 0; burst < 60; burst++) {
     if ((await number(page, 'player-x')) > 1050) break;
+    await page.keyboard.down('KeyJ');
+    await page.clock.runFor(30);
+    await page.keyboard.up('KeyJ');
+    await page.clock.runFor(60);
+    // Walk only inside the CPU's back-off window: it yields while the Boxer's
+    // spent jab is still live, so each burst trades one jab for a step right.
+    await page.keyboard.down('KeyD');
+    for (let i = 0; i < 4; i++) await page.clock.runFor(60);
+    await page.keyboard.up('KeyD');
   }
-  await page.keyboard.up('KeyD');
   await page.clock.runFor(100);
   const shifted = {
     playerX: await number(page, 'player-x'),

@@ -1301,3 +1301,65 @@ test('free practice: the touch panel follows the driven fighter and its real ars
   await page.screenshot({ path: info.outputPath('free-panel-boxer-320x568-ru.png') });
   expect(errors).toEqual([]);
 });
+
+test('free practice: the released Animator stages as trainee and partner with its own kit (#858)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const freeAttr = async (key: string) => attr(page, `free-${key}`);
+  const runTo = async (read: () => Promise<string>, want: string): Promise<void> => {
+    for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
+  };
+  await open(page);
+
+  // One pause-picker action into the free session; the rebuild resumes fighting.
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // The Animator takes both seats through the picker buttons; every applied
+  // change rebuilds the session on the paused boundary and resumes.
+  const setup = page.locator('#practice-free-setup');
+  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
+  await setup.locator('[data-player=animator]').click();
+  await runTo(() => freeAttr('player'), 'animator');
+  await page.keyboard.press('Escape');
+  await setup.locator('[data-dummy=animator]').click();
+  await runTo(() => freeAttr('dummy'), 'animator');
+  await page.keyboard.press('Escape');
+  await expect(arena(page)).toHaveAttribute('data-free-player', 'animator');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy', 'animator');
+  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('АНИМАТОР');
+  await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('АНИМАТОР');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
+  await expect(page.locator('#player-hp')).toHaveText('240 / 240');
+
+  // The named policy backs the CPU recipe: the neutral-AI note stays hidden.
+  await setup.locator('[data-mode=cpu]').click();
+  await runTo(() => freeAttr('dummy-mode'), 'cpu');
+  await page.keyboard.press('Escape');
+  await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
+  await expect(page.locator('#practice-free-ai-note')).toBeHidden();
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // The trainee Animator answers the Light button with its own registered swipe.
+  await page.keyboard.press('j');
+  let swiped = false;
+  for (let i = 0; i < 40 && !swiped; i++) {
+    await page.clock.runFor(30);
+    swiped = await attr(page, 'player-action') === 'animatorLightLeft';
+  }
+  expect(swiped, 'the Animator trainee starts its own swipe').toBe(true);
+
+  // The sides swap: the same kit mirrors into seat p2 through the picker.
+  await page.locator('#practice-free-swap').click();
+  await runTo(() => attr(page, 'free-side'), 'right');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-free-side', 'right');
+  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('АНИМАТОР');
+  expect(errors).toEqual([]);
+});

@@ -101,10 +101,11 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await expect(page.locator('.versus-select-help')).toContainText('соперника CPU');
 
   // The pick stage answers through the device-free seat: its confirm button is
-  // focused, arrows move the CPU cursor, a tap points it, one confirm launches.
+  // focused, arrows move the CPU cursor (backwards wraps to the released
+  // Animator), a tap points it, one confirm launches.
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
@@ -265,4 +266,47 @@ test('the CPU pick stays reachable and photographed across the acceptance viewpo
     await expect(page.locator('#versus-modes')).toBeVisible();
     await page.screenshot({ path: path.join(shots, `${name}.jpg`), type: 'jpeg', quality: 80 });
   }
+});
+
+test('the released Animator takes each human seat and the CPU pick through the real select (#858)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  // Two players: the Animator takes seat p1 against the Boxer in seat p2.
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-animator').click();
+  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-card-animator .versus-select-marks')).toContainText('P1');
+  await page.locator('#versus-ready-p1').click();
+  await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Аниматор против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'human');
+
+  // The second human seat offers the same card: the Animator mirrors there.
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p2').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
+  await page.locator('#versus-card-animator').click();
+  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-animator .versus-select-marks')).toContainText('P2');
+
+  // Against CPU: the visit's second answer picks the Animator opponent.
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await page.locator('#versus-card-animator').click();
+  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Аниматор');
+  await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Аниматор');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 });

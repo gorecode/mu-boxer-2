@@ -28,14 +28,16 @@ function officerFight(): Fight {
   return state;
 }
 
-test('the story route selects the Worker and Officer, and the five temporary dummy fights keep the narrative names', () => {
+test('the story route selects the Worker, Officer and Animator, and the four temporary dummy fights keep the narrative names', () => {
   assert.equal(fightCharacter('worker'), 'worker');
   assert.equal(fightCharacter('precinct'), 'officer');
   assert.deepEqual(stages.find(stage => stage.id === 'precinct')!.encounter, {
     kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office',
   });
+  assert.deepEqual(stages.find(stage => stage.id === 'animator')!.encounter, {
+    kind: 'fight', opponent: 'Аниматор', character: 'animator', arena: 'shopfront',
+  }, 'the Animator chapter is a real fight (#858)');
   const temporary = {
-    animator: { opponent: 'Аниматор', arena: 'shopfront' },
     slider: { opponent: 'Неформал', arena: 'underpass' },
     service: { opponent: 'Анжелика', arena: 'dressing-room' },
     queue: { opponent: 'Бабка', arena: 'mfc-queue' },

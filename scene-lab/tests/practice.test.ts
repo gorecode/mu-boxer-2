@@ -397,6 +397,28 @@ test('exercises are offered only when the staged pair satisfies their declared a
     'the granted Officer shot is a scoring strike, so the exercise stages for him too');
   // The Officer dummy owns none of the scripted threats, so the mirror stages nothing.
   for (const id of lessonIds) assert.equal(lessonEligible(id, { player: 'officer', dummy: 'officer' }), false);
+  // The released Animator owns the guards and a scoring strike but none of the
+  // judged chains: the guard and recovery exercises stage for the Animator
+  // trainee, every chain exercise stays filtered (#858).
+  assert.deepEqual(lessonMissingCapabilities('combo', { player: 'animator', dummy: 'worker' }), [
+    { seat: 'player', ability: 'jab' }, { seat: 'player', ability: 'cross' }, { seat: 'player', ability: 'heavy' },
+  ]);
+  for (const id of ['combo', 'mixed', 'ram', 'heelSwap'] as const) {
+    assert.equal(lessonEligible(id, { player: 'animator', dummy: 'worker' }), false);
+  }
+  for (const id of ['lowHigh', 'punish'] as const) {
+    assert.equal(lessonEligible(id, { player: 'animator', dummy: 'worker' }), true,
+      `${id} stages for the released trainee through its own declared guards and scoring swipes`);
+  }
+  // The Animator dummy owns no scripted threat: the exercises that stage one
+  // stay filtered, while the threat-free exercises keep staging the pair.
+  for (const id of ['lowHigh', 'punish'] as const) {
+    assert.equal(lessonEligible(id, { player: 'boxer', dummy: 'animator' }), false);
+  }
+  for (const id of ['combo', 'mixed', 'ram', 'heelSwap'] as const) {
+    assert.equal(lessonEligible(id, { player: 'boxer', dummy: 'animator' }), true,
+      `${id} stages the released Animator dummy where no scripted threat is declared`);
+  }
 });
 
 test('an exercise stages its chosen actors and refuses an ineligible pair by name', () => {

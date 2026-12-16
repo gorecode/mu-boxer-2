@@ -548,15 +548,23 @@ test('every game roster character declares a complete human profile and walks by
       run(r, .1, seat === 'p1' ? { block: true } : {}, seat === 'p2' ? { block: true } : {});
       assert.equal(me.blocking, true, `${character} at ${seat}: block holds`);
       assert.equal(me.x, free, `${character} at ${seat}: the block pins the walk`);
-      // Every declared button starts an action.
+      // Every declared button starts an action. A button that answers only
+      // through its declared route (the grounded crouch + button convention)
+      // starts through the held crouch instead of a plain standing press.
       for (const button of profile.buttons) {
         r.stepFrame({
           p1: seat === 'p1' ? seatFrame({}, [press(button)]) : seatFrame(),
           p2: seat === 'p2' ? seatFrame({}, [press(button)]) : seatFrame(),
         });
+        if (me.action === null) {
+          r.stepFrame({
+            p1: seat === 'p1' ? seatFrame({ down: true }, [press(button)]) : seatFrame({ down: true }),
+            p2: seat === 'p2' ? seatFrame({ down: true }, [press(button)]) : seatFrame({ down: true }),
+          });
+        }
         assert.ok(me.action !== null, `${character} at ${seat}: ${button} starts an action`);
         let guard = 0;
-        for (; guard < 300 && (me.action || me.reaction || me.stun > 0); guard++) r.stepFrame({ p1: seatFrame(), p2: seatFrame() });
+        for (; guard < 300 && (me.action || me.reaction || me.stun > 0 || me.crouch); guard++) r.stepFrame({ p1: seatFrame(), p2: seatFrame() });
         assert.ok(guard < 300, `${character} at ${seat}: ${button} recovers to a free stance`);
         assert.equal(me.reaction, null);
       }

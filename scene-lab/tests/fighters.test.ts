@@ -45,7 +45,7 @@ const seatFrame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []
 
 test('the registry is the one declaration of identity, vitals, art and capabilities', () => {
   assert.deepEqual(FIGHTERS.ids, ['boxer', 'worker', 'officer', 'story-dummy', 'animator']);
-  assert.deepEqual(fighterRoster(), ['boxer', 'worker'], 'the campaign Officer stays out of the pickers');
+  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator'], 'the released Animator joins the rosters; the campaign Officer and the story dummy stay out (#858)');
   assert.deepEqual(CHARACTER_IDS, fighterRoster(), 'the roster adapter derives from the registry');
   assert.equal(FIGHTERS.descriptor('officer').vitals, 'worker', 'the Officer borrows the provisional catalog vitals');
   assert.equal(characterHp('officer'), combatData.fighters.worker.hp);

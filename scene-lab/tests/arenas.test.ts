@@ -430,7 +430,7 @@ test('shared validation is distinct from mode eligibility and lists filter by mo
   assert.equal(catalog.resolveFor('practice', 'cpu-only').id, 'cpu-only');
 });
 
-test('story looks up the authored arena on every real fight, including the five temporary encounters', () => {
+test('story looks up the authored arena on every real fight, including the four temporary encounters', () => {
   const expected: Record<string, string | null> = {
     prologue: null,
     worker: 'courtyard',
@@ -458,12 +458,15 @@ test('story looks up the authored arena on every real fight, including the five 
   assert.equal(stageById('service').next, 'queue');
   assert.equal(stageById('queue').next, 'bandit');
   assert.equal(stageById('bandit').next, 'epilogue');
-  for (const id of ['animator', 'slider', 'service', 'queue', 'bandit'] as const) {
+  for (const id of ['slider', 'service', 'queue', 'bandit'] as const) {
     const stage = stageById(id);
     assert.equal(stage.encounter?.kind, 'fight');
     assert.equal(stage.encounter?.character, 'story-dummy');
     assert.equal(temporaryEncounter(stage), true);
   }
+  assert.equal(stageById('animator').encounter?.kind, 'fight');
+  assert.equal(stageById('animator').encounter?.character, 'animator', 'the Animator chapter is a real fight (#858)');
+  assert.equal(temporaryEncounter(stageById('animator')), false);
   assert.equal(temporaryEncounter(stageById('worker')), false);
   assert.equal(temporaryEncounter(stageById('precinct')), false);
   // A fixture encounter keeps its own arena and narrative fields.

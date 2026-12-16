@@ -4,6 +4,7 @@ import { combatData } from '../src/fight/combat-data.ts';
 import { hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { commandState } from '../src/fight/commands.ts';
 import { FIGHTERS, defineFighterRegistry, type FighterDescriptor } from '../src/fight/fighters.ts';
+import { dummyRecipeSupported } from '../src/fight/dummy-recipe.ts';
 import {
   FreePracticeTrainer, freePracticeBoundary, prepareFreePractice,
 } from '../src/fight/free-practice.ts';
@@ -354,6 +355,33 @@ test('the Officer trains in every practice role: walking trainee, quiet and CPU 
   assert.equal(g.fight.worker.blocking, true, 'the officer dummy holds the block he declares');
   assert.equal(g.fight.worker.action, null, 'the dummy recipe starts no action');
   assert.equal(g.fight.training.dummy, 'guard');
+  sessionOf(g.fight).dispose();
+});
+
+test('the released Animator trains in every practice role: swiping trainee, guarded and CPU dummy (#858)', () => {
+  // Trainee: the Animator walks by its declared vitals and answers the Light
+  // button with its own registered claw swipe.
+  const t = free('animator', 'worker', 'idle');
+  walkIntoRange(t);
+  step(t, { light: true });
+  assert.equal(t.fight.player.action?.kind, 'animatorLightLeft', 'the Animator trainee starts its own swipe');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.worker.hp, 'the trainee keeps the combat vitals');
+  sessionOf(t.fight).dispose();
+  // CPU dummy: the named policy opens its standing band on its own cadence.
+  const ai = free('boxer', 'animator', 'cpu');
+  assert.equal(dummyRecipeSupported('cpu', 'animator'), true, 'the named policy backs the cpu recipe');
+  assert.equal(until(ai, x => x.fight.worker.action !== null, {}, 6000), true, 'the Animator dummy plays its own policy');
+  assert.ok(['animatorLightLeft', 'animatorLightRight', 'animatorHighKick'].includes(ai.fight.worker.action?.kind ?? ''),
+    'the policy starts only its registered kit');
+  sessionOf(ai.fight).dispose();
+  // Guard recipe: the declared block grant holds the guard against a jab.
+  const g = free('boxer', 'animator', 'guard');
+  assert.equal(dummyRecipeSupported('guard', 'animator'), true);
+  walkIntoRange(g);
+  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { light: true }, 600), true,
+    'the supported guard recipe holds the Animator\'s own standing guard');
+  assert.equal(g.fight.worker.blocking, true);
+  assert.equal(g.fight.worker.hp, g.fight.worker.maxHp, 'a guarded jab never costs health');
   sessionOf(g.fight).dispose();
 });
 

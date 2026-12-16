@@ -88,19 +88,20 @@ function settle(f: Fixture): FightEvent[] {
   return events;
 }
 
-test('the Animator registers as a distinct work-in-progress, picker-less identity', () => {
+test('the released Animator registers as a selectable identity with combat vitals', () => {
   assert.deepEqual([...fighterIds()].slice(-1), ['animator'], 'the Animator registers once, after the shipped fighters');
-  assert.deepEqual(fighterRoster().filter(id => id === 'animator'), [], 'the WIP stays out of the player-facing rosters');
-  assert.ok(!VERSUS_ROSTER.includes('animator' as never), 'the WIP stays out of the public versus roster');
+  assert.deepEqual(fighterRoster().filter(id => id === 'animator'), ['animator'], 'the release joins the player-facing rosters (#858)');
+  assert.ok(VERSUS_ROSTER.includes('animator' as never), 'the release joins the public versus roster');
   const d = FIGHTERS.descriptor('animator');
   assert.deepEqual(d.commands, ['light', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Lead Kick and Rear Kick buttons');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick and the high two-foot kick');
   assert.equal(d.policy, 'animator', 'the named seat-aware CPU policy answers with the registered kit (#857)');
   assert.equal(hasNamedPolicy('animator'), true);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
-  assert.equal(d.roster, false);
-  assert.equal(d.picker, false, 'the public versus and free-practice pickers keep their existing choices');
-  assert.deepEqual(fighterVitals('animator'), { hp: 90, walkSpeed: 320 }, 'health lives in the existing catalog dummy slot');
+  assert.equal(d.roster, true);
+  assert.equal(d.picker, undefined, 'the public versus and free-practice pickers offer the released fighter like every other');
+  assert.deepEqual(fighterVitals('animator'), { hp: combatData.fighters.worker.hp, walkSpeed: combatData.fighters.worker.walk },
+    'health and speed live in the existing catalog combat slot (#858)');
   assert.equal(d.control, 'worker');
   assert.equal(d.geometry, 'animator');
   assert.equal(d.art.spriteSet, 'animator');
@@ -353,7 +354,7 @@ test('the ordinary knockdown draws the grounded pose on the floor and returns to
   assert.ok([0, 1].includes(idleFallbackPose('animator', f.animator, f.s.time, FIGHTERS)) ||
     f.animator.action !== null || f.animator.walk !== null,
     'the Animator is back on its feet under its own control');
-  assert.ok(f.animator.hp < 90, 'the knockdown carried its ordinary damage');
+  assert.ok(f.animator.hp < f.animator.maxHp, 'the knockdown carried its ordinary damage');
   f.session.dispose();
 });
 
@@ -438,7 +439,7 @@ test('the named CPU Animator closes on foot and opens its standing band on eithe
     // The existing difficulty settings stay meaningful: the shared damage scale
     // scales the AI seat's contact on Warmup and keeps the catalog value on Street.
     assert.equal(f.boxer.hp, 200 - (difficulty === 'street' ? 18 : 12), `${difficulty} scales the Animator's contact`);
-    assert.equal(f.animator.hp, 90, 'the idle Boxer answers nothing');
+    assert.equal(f.animator.hp, f.animator.maxHp, 'the idle Boxer answers nothing');
     f.session.dispose();
   }
 });
@@ -455,7 +456,7 @@ test('the named CPU Animator guards a live threat: standing against a mid strike
   assert.equal(guarded, true, 'the live mid threat raises the standing guard');
   assert.equal(jab.animator.crouch, false, 'the mid threat keeps the standing stance');
   for (let i = 0; i < 90 && jab.boxer.action !== null; i++) step(jab);
-  assert.equal(jab.animator.hp, 90, 'the standing guard takes no health damage');
+  assert.equal(jab.animator.hp, jab.animator.maxHp, 'the standing guard takes no health damage');
   jab.session.dispose();
 
   // A low strike in reach: the low guard crouches under it and costs no health.
@@ -468,7 +469,7 @@ test('the named CPU Animator guards a live threat: standing against a mid strike
   }
   assert.equal(lowGuarded, true, 'the live low threat takes the crouching guard');
   for (let i = 0; i < 90 && low.boxer.action !== null; i++) step(low);
-  assert.equal(low.animator.hp, 90, 'the low guard takes no health damage');
+  assert.equal(low.animator.hp, low.animator.maxHp, 'the low guard takes no health damage');
   low.session.dispose();
 });
 

@@ -78,7 +78,10 @@ export async function closeDistance(page: Page, target = 200): Promise<void> {
   await page.clock.runFor(80);
 }
 
-export async function openGame(page: Page, options: { renderScale?: number } = {}): Promise<void> {
+export async function openGame(page: Page, options: { renderScale?: number; difficulty?: 'warmup' | 'street' } = {}): Promise<void> {
+  if (options.difficulty) {
+    await page.addInitScript(difficulty => localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, difficulty })), options.difficulty);
+  }
   const query = options.renderScale === undefined ? '' : `?renderScale=${options.renderScale}`;
   await page.goto(`${gameUrl}${query}`);
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -146,6 +149,42 @@ export async function winWithPad(page: Page): Promise<void> {
 }
 
 /**
+ * Wins the released Animator Story fight (#858) with the pad: the named CPU
+ * guards live threats and paces its own starts, so the pad Boxer holds the
+ * bumper guard and answers every committed CPU action with sampled South
+ * jabs — the interrupt route the keyboard exchange runs, on the pad's buttons.
+ */
+export async function winAnimatorWithPad(page: Page): Promise<void> {
+  // The named CPU parks just outside the Boxer's jab reach and backs off while
+  // a Boxer action recovers, so the pad Boxer keeps the chase direction held
+  // the whole time — the walk advances between jabs because an action pins it —
+  // and South-spams at the reachable band until the cornered CPU's guard
+  // breaks: the same continuous pressure that wins the Worker fight.
+  for (let i = 0; i < 340; i++) {
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    await page.evaluate(([left, right]) => {
+      const pad = (window as unknown as PadWindow).__pad;
+      pad.setButton(14, (left as number) < 0);
+      pad.setButton(15, (right as number) > 0);
+      pad.setButton(4, false);
+    }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
+    // Walk phase: the held direction really moves while no action pins it.
+    await page.clock.runFor(170);
+    // Jab phase: the hold stays sampled, the walk stalls under the action.
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
+    await page.clock.runFor(50);
+    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, false));
+    await page.clock.runFor(120);
+  }
+  await page.evaluate(() => {
+    const pad = (window as unknown as PadWindow).__pad;
+    for (const index of [0, 4, 14, 15]) pad.setButton(index, false);
+  });
+  await page.clock.runFor(3000);
+}
+
+/**
  * Wins a passive Story placeholder with real keyboard input: walks toward the
  * dummy, throws jabs and reports whether the dedicated hurt pose appeared.
  */
@@ -172,4 +211,44 @@ export async function winPassiveWithKeys(page: Page, onHurt?: () => Promise<void
   await page.keyboard.up('KeyD');
   await page.clock.runFor(3000);
   return hurt;
+}
+
+/**
+ * Wins the released Animator Story fight (#858) with real keyboard input: the
+ * named CPU closes, guards live threats and attacks on its own cadence, so the
+ * Boxer holds the facing guard between sampled jabs until the guard chips
+ * break and the round ends in a real KO — no staged state, no passive pose
+ * report.
+ */
+export async function winAnimatorFight(page: Page): Promise<void> {
+  await arena(page).focus();
+  for (let i = 0; i < 320; i++) {
+    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    if (Math.abs(wx - px) > 330) {
+      // The CPU backed off a spent threat: chase with the guard down.
+      await page.keyboard.up('KeyL');
+      const key = wx >= px ? 'KeyD' : 'KeyA';
+      await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
+      await page.keyboard.down(key);
+      await page.clock.runFor(120);
+      await page.keyboard.up(key);
+      await page.keyboard.down('KeyL');
+      continue;
+    }
+    await page.keyboard.up('KeyL');
+    await page.clock.runFor(30);
+    await page.keyboard.down('KeyJ');
+    await page.clock.runFor(40);
+    await page.keyboard.up('KeyJ');
+    await page.clock.runFor(150);
+    await page.keyboard.down('KeyJ');
+    await page.clock.runFor(40);
+    await page.keyboard.up('KeyJ');
+    await page.clock.runFor(140);
+    await page.keyboard.down('KeyL');
+    await page.clock.runFor(40);
+  }
+  await page.keyboard.up('KeyL');
+  await page.clock.runFor(3000);
 }

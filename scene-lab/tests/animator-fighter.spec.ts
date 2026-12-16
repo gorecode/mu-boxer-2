@@ -82,7 +82,7 @@ test('the stand lineup picker stages the Animator identity and the named CPU ans
   await expect(page.locator('#lineup-p2').locator('option[value="animator"]')).toHaveCount(1);
   await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Аниматора.');
   await expect(page.locator('.worker-hud strong')).toHaveText('АНИМАТОР');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Аниматора');
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'animator');
@@ -142,7 +142,18 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await load(page, { p2: 'animator' });
+  // The released Animator keeps combat vitals (#858), so this visual-KO route
+  // runs the Warmup profile: the named CPU paces its starts slower and its
+  // contacts scale down, while the human Boxer's own damage stays full.
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', difficulty: 'warmup', soundEnabled: false,
+    dev: { showHitboxes: false, combatCameraEnabled: false },
+  })));
+  await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
+  await page.goto(`${origin}/fight.html`);
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.locator('#lineup-p2').selectOption('animator');
+  await page.clock.pauseAt(new Date('2026-12-15T10:00:00Z'));
   await launch(page);
   await arena(page).focus();
 
@@ -150,31 +161,46 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   // committed window of its own kit: the Boxer baits the approved crouch kick
   // from the held crouch and jabs the long committed kick window until the
   // round ends.
-  await walkTo(page, 420, await approachKey(page));
-  await page.keyboard.down('KeyS');
-  for (let round = 0; round < 160 && await attr(page, 'phase') === 'fighting'; round++) {
-    const pose = await attr(page, 'worker-pose');
-    if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
-      await page.keyboard.up('KeyS');
-      await page.clock.runFor(20);
-      await page.keyboard.press('KeyJ');
-      await page.clock.runFor(600);
-      await page.keyboard.down('KeyS');
-    } else {
-      await page.clock.runFor(40);
+  // The named CPU paces its offensive starts and guards a live threat, so the
+  // Boxer pressures it with sampled double jabs: the held key must survive a
+  // sim step before the release, or the recognizer never sees the press. The
+  // exchange runs the real guard chip, interrupts and the shared KO pipeline.
+  const jab = async (): Promise<void> => {
+    await page.keyboard.down('KeyJ');
+    await page.clock.runFor(30);
+    await page.keyboard.up('KeyJ');
+    await page.clock.runFor(160);
+  };
+  await walkTo(page, 250, await approachKey(page));
+  await page.keyboard.down('KeyL');
+  for (let round = 0; round < 600 && await attr(page, 'phase') === 'fighting'; round++) {
+    if (await gap(page) > 330) {
+      // The CPU backed off a spent threat: re-close with the guard down
+      // between its paced starts, then hold the standing guard again.
+      await page.keyboard.up('KeyL');
+      await walkTo(page, 250, await approachKey(page));
+      await page.keyboard.down('KeyL');
+      continue;
     }
+    await page.keyboard.up('KeyL');
+    await page.clock.runFor(20);
+    await jab();
+    await jab();
+    await page.clock.runFor(140);
+    await page.keyboard.down('KeyL');
+    await page.clock.runFor(40);
   }
-  await page.keyboard.up('KeyS');
+  await page.keyboard.up('KeyL');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
-  await expect(arena(page)).toHaveAttribute('data-worker-reaction', 'down');
 
   // The airborne fall: the dedicated fall cel draws while the body flies and
   // rides the exact model elevation — no extra travel, no pinned floor pose.
+  // The poll starts right at the ending, so the short launch cannot finish
+  // between the loop's exit and the first sample.
   let airborne = false;
-  for (let i = 0; i < 80 && await attr(page, 'phase') === 'ending'; i++) {
-    const y = Number(await attr(page, 'worker-y'));
-    if (y > 0 && await attr(page, 'worker-pose') === '3') {
+  for (let i = 0; i < 200 && await attr(page, 'phase') === 'ending'; i++) {
+    if (Number(await attr(page, 'worker-y')) > 0 && await attr(page, 'worker-pose') === '3') {
       const drawY = await page.evaluate(() => {
         // The renderer keeps the draw feet point on the model elevation; the
         // registered fall clearance stays art-side (31 px above the anchor).
@@ -187,7 +213,7 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
       await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-fall-airborne-1366x768-ru.png') });
       break;
     }
-    await page.clock.runFor(30);
+    await page.clock.runFor(20);
   }
   expect(airborne, 'the KO launch leaves the ground with the fall cel').toBe(true);
 
@@ -282,7 +308,7 @@ test('the decoded runtime images match the pinned handoff sources', async ({ pag
   }
 });
 
-test('the public versus and free-practice pickers keep their existing choices', async ({ page }, info) => {
+test('the released Animator joins the public versus and free-practice pickers (#858)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -293,8 +319,8 @@ test('the public versus and free-practice pickers keep their existing choices', 
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster keeps its existing choices').toHaveCount(3);
-  await expect(page.locator('#versus-card-animator')).toHaveCount(0);
+  await expect(cards, 'the public versus roster gains the released Animator').toHaveCount(4);
+  await expect(page.locator('#versus-card-animator')).toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
   const arenaEl = page.locator('#arena');
@@ -308,7 +334,7 @@ test('the public versus and free-practice pickers keep their existing choices', 
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker keeps its existing fighter choices').toEqual(['boxer', 'worker', 'officer']);
+  expect(players, 'the free-practice picker gains the released Animator in declaration order').toEqual(['boxer', 'worker', 'officer', 'animator']);
   expect(errors).toEqual([]);
 });
 

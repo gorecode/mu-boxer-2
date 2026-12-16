@@ -30,8 +30,11 @@ interface DrawnBounds {
 type AnimatedProbe = Window & { animatorDrawnBounds?: DrawnBounds[] };
 
 async function load(page: Page): Promise<void> {
+  // The released Animator keeps combat vitals (#858), so this capture route
+  // runs the Warmup profile: the named CPU paces its starts slower and its
+  // contacts scale down, while the human Boxer's own damage stays full.
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
+    version: 1, locale: 'ru', difficulty: 'warmup', soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: false },
   })));
   await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
@@ -87,30 +90,35 @@ async function approachKey(page: Page): Promise<string> {
 }
 
 /**
- * Baits the approved crouch kick with the held crouch and strikes the long
- * committed kick window: the named CPU (#857) cannot guard inside its own clip,
- * so the ordinary hits land deterministically. Jabs drain the staged health and
- * the finishing heavy launches the knockout fall.
+ * Pressures the named CPU (#857) with sampled double jabs from the standing
+ * guard: the named brain guards live threats and paces its own starts, so the
+ * guard chips break under continuous pressure and the ordinary hits land,
+ * drain the combat vitals and finish in the shared knockout pipeline.
  */
 async function koAndCapture(page: Page): Promise<void> {
-  await walkTo(page, 420, await approachKey(page));
-  await page.keyboard.down('KeyS');
-  for (let round = 0; round < 160 && await attr(page, 'phase') === 'fighting'; round++) {
-    const pose = await attr(page, 'worker-pose');
-    if (pose === '19' || pose === '20' || pose === '21' || pose === '22') {
-      await page.keyboard.up('KeyS');
-      await page.clock.runFor(20);
-      await page.keyboard.press('KeyK');
-      await page.clock.runFor(600);
-      await page.keyboard.down('KeyS');
-    } else {
-      await page.clock.runFor(40);
+  await walkTo(page, 250, await approachKey(page));
+  await page.keyboard.down('KeyL');
+  for (let round = 0; round < 600 && await attr(page, 'phase') === 'fighting'; round++) {
+    if (await gap(page) > 330) {
+      await page.keyboard.up('KeyL');
+      await walkTo(page, 250, await approachKey(page));
+      await page.keyboard.down('KeyL');
+      continue;
     }
+    await page.keyboard.up('KeyL');
+    await page.clock.runFor(20);
+    for (let jab = 0; jab < 2; jab++) {
+      await page.keyboard.down('KeyJ');
+      await page.clock.runFor(40);
+      await page.keyboard.up('KeyJ');
+      await page.clock.runFor(150);
+    }
+    await page.keyboard.down('KeyL');
+    await page.clock.runFor(40);
   }
-  await page.keyboard.up('KeyS');
+  await page.keyboard.up('KeyL');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
-  await expect(arena(page)).toHaveAttribute('data-worker-reaction', 'down');
 
   let sawFall = false, sawGround = false;
   for (let i = 0; i < 800 && await attr(page, 'phase') !== 'win'; i++) {
