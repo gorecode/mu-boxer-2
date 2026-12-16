@@ -338,28 +338,14 @@ test('the campaign Officer walks in, holds, spends the magazine and answers at c
   melee = await workerAction(page);
   expect(STANDING, 'the captured frame is still the started standing action').toContain(melee);
   await capture(page, info, 'officer-melee-answer');
-  // The exchange settles under the held guard; the round stays live for the chase.
+  // The exchange settles under the held guard while the depleted magazine stays empty.
   for (let i = 0; i < 120 && (await workerAction(page)) !== ''; i++) await page.clock.runFor(20);
   await page.keyboard.up('KeyL');
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-
-  // The standard victory path, its result copy and the Animator chapter stay intact.
-  await winFightWithKeys(page);
-  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-  await expect(body(page)).toHaveAttribute('data-result', 'win');
-  await expect(page.locator('#result-copy')).toHaveText('Участковый больше не возражал.');
-  const boxerHp = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
-  // The spent magazine keeps his shots out of the chase; the close answer and the
-  // repeatable shepherd (#644) are the remaining legal damage sources.
-  expect(hpAfterMagazine - boxerHp, 'the Boxer never heals during the chase').toBeGreaterThanOrEqual(0);
-  expect(boxerHp).toBeGreaterThan(0);
-  await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
-  await page.screenshot({ path: info.outputPath('officer-result-full.png') });
-  await page.locator('#fight-continue').click();
-  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
-  await expect(body(page)).toHaveAttribute('data-stage', 'animator');
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'animator');
-  await page.screenshot({ path: info.outputPath('animator-chapter-full.png') });
+  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
+  const hpAfterExchange = Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
+  expect(hpAfterExchange, 'the Boxer survives the close answer').toBeGreaterThan(0);
+  expect(hpAfterExchange, 'the Boxer does not heal after the magazine runs out').toBeLessThanOrEqual(hpAfterMagazine);
   expect(errors).toEqual([]);
 });
 

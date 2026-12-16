@@ -376,6 +376,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, five tempo
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#result-copy')).toHaveText('Участковый больше не возражал.');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-result.png') });
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-stage', 'animator');
