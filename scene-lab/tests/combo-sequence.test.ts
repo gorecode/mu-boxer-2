@@ -80,23 +80,20 @@ function accept(seq: { total: number; airborne: number }, lift: number): void {
   if (lift > 0) seq.airborne++;
 }
 
-test('the corner uppercut spam shows diminishing lift, finite per-sequence counts and real free windows', () => {
+test('the corner uppercut spam stays finite with the recovery tails: authored launches and real free windows', () => {
   const { session, s } = corner();
   const seen = drive(session, s, 120 * 12, () => upperPress(), () => idle, () => s.worker.hp <= 0);
   session.dispose();
   const hits = seen.filter(w => w.type === 'hit');
   assert.ok(hits.length >= 4, `the loop produced repeated launches (${hits.length})`);
-  // Every uninterrupted sequence stays small: the diminishing lift opens real free windows
-  // that close the sequence, so no cycle approaches the overall cap.
-  assert.ok(hits.every(w => w.total <= 3), `per-sequence counts stay finite (${hits.map(w => w.total)})`);
-  // The lift stages descend inside each sequence and reset after the free window.
-  const vy = hits.map(w => Math.round(w.vy));
-  assert.ok(vy.includes(620) && vy.includes(465), `the authored and 75% stages both appear (${vy})`);
-  assert.ok(vy.every(v => v === 620 || v === 465 || v === 310), `only authored and staged lifts appear (${vy})`);
-  for (let k = 1; k < hits.length; k++) {
-    if (hits[k].total === 1) assert.equal(hits[k].vy, 620, 'a fresh sequence always starts with the authored launcher');
-    if (hits[k].total === 2 && hits[k].airborne === 2) assert.equal(hits[k].vy, 465, 'the second airborne contact lifts 75%');
-  }
+  // With the clean-hit recovery tails (#817) the attacker's cadence opens grounded free
+  // windows: the budget closes the sequence there, so no cycle approaches the overall cap
+  // and the first launcher of every fresh sequence stays authored.
+  assert.ok(hits.every(w => w.total <= 2), `per-sequence counts stay finite (${hits.map(w => w.total)})`);
+  assert.ok(hits.every(w => Math.round(w.vy) === 620), `every fresh sequence opens with the authored launcher (${hits.map(w => Math.round(w.vy))})`);
+  let restarts = 0;
+  for (let k = 1; k < hits.length; k++) if (hits[k]!.total === 1 && hits[k - 1]!.total >= 1) restarts++;
+  assert.ok(restarts >= 2, `the sequence restarts through free windows (${restarts})`);
 });
 
 test('the held-block defender blocks the next repeat of the corner loop', () => {
@@ -113,13 +110,15 @@ test('the held-block defender blocks the next repeat of the corner loop', () => 
   assert.equal(seen[0]!.type, 'hit');
 });
 
-test('the tight Officer launcher loop ends in the terminal knockdown with a protected hand-back', () => {
+test('the tight standing-launcher loop ends in the terminal knockdown with a protected hand-back', () => {
   const { session, s } = corner({ p1: 'officer', p2: 'worker', controllers: { p1: 'human', p2: 'human' } }, 200);
-  const seen = drive(session, s, 120 * 14, () => upperPress(), () => idle, () => false);
+  const standUpper = () => frame({ up: true }, [{ type: 'press', button: 'light' }]);
+  const seen = drive(session, s, 120 * 14, standUpper, () => idle, () => false);
   const hits = seen.filter(w => w.type === 'hit');
   session.dispose();
-  // The pure air juggle never gives the defender a free step, so the airborne budget
-  // exhausts: stages 620 → 465 → 310 and then the terminal contact without a new launch.
+  // The standing launcher carries no clean-hit recovery tail (#817), so the pure air
+  // juggle never gives the defender a free step: the airborne budget exhausts — stages
+  // 620 → 465 → 310 and then the terminal contact without a new launch.
   const first = hits.slice(0, 4);
   assert.equal(Math.round(first[0]!.vy), 620, 'the first launcher stays authored');
   assert.equal(Math.round(first[1]!.vy), 465, 'the second airborne contact lifts 75%');
@@ -312,7 +311,8 @@ test('practice resets and round transitions clear both budgets', () => {
 
 test('the mirrored setup runs the same budget from the other seat order and facing', () => {
   // The Boxer attacks as seat p2 from the right edge; the Worker defends at the left wall.
-  // The budget is tracked on the defender's own seat runtime either way.
+  // The budget is tracked on the defender's own seat runtime either way, and the clean-hit
+  // recovery tail opens the same free windows that close each sequence.
   const s = createFightState('street', false, { p1: 'worker', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }, FIGHTERS);
   const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
   s.phase = 'fighting'; s.countdown = 0;
@@ -333,9 +333,8 @@ test('the mirrored setup runs the same budget from the other seat order and faci
   session.dispose();
   const hits = seen.filter(w => w.type === 'hit');
   assert.ok(hits.length >= 4, `the mirrored loop produced repeated launches (${seen.map(w => w.type)})`);
-  assert.ok(hits.some(w => Math.round(w.vy) === 620) && hits.some(w => Math.round(w.vy) === 465),
-    `the mirrored stages appear (${hits.map(w => Math.round(w.vy))})`);
-  assert.ok(hits.every(w => w.total <= 3), `the mirrored per-sequence counts stay finite (${hits.map(w => w.total)})`);
+  assert.ok(hits.every(w => Math.round(w.vy) === 620), `every mirrored sequence opens with the authored launcher (${hits.map(w => Math.round(w.vy))})`);
+  assert.ok(hits.every(w => w.total <= 2), `the mirrored per-sequence counts stay finite (${hits.map(w => w.total)})`);
 });
 
 test('pause keeps the budget and its release point intact', () => {
@@ -454,8 +453,10 @@ test('the named Officer and Worker CPU policies run through recovery and keep th
   void handbacks; void workerKinds;
 });
 
-test('the idle training dummy and the story dummy take the same finite budget without any CPU grants', () => {
-  // The dummy seat runs its quiet recipe, never a policy: no new grants anywhere.
+test('the idle training dummy takes the same finite budget without any CPU grants', () => {
+  // The dummy seat runs its quiet recipe, never a policy: no new grants anywhere. The
+  // clean-hit recovery tails open grounded free windows, so the dummy's sequences close
+  // between launches and the dummy is hittable again after every turn.
   const s = createFightState('street', true, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   const session = new FightSession('street', true, s, undefined, undefined, FIGHTERS);
   s.phase = 'fighting'; s.countdown = 0;
@@ -475,9 +476,8 @@ test('the idle training dummy and the story dummy take the same finite budget wi
   const hits = seen.filter(w => w.type === 'hit');
   session.dispose();
   assert.ok(hits.length >= 4, `the dummy loop produced repeated launches (${hits.length})`);
-  assert.ok(hits.every(w => w.total <= 3), `the dummy's per-sequence counts stay finite (${hits.map(w => w.total)})`);
-  assert.ok(hits.some(w => Math.round(w.vy) === 620) && hits.some(w => Math.round(w.vy) === 465),
-    `the dummy sees the same diminishing lift (${hits.map(w => Math.round(w.vy))})`);
+  assert.ok(hits.every(w => w.total <= 2), `the dummy's per-sequence counts stay finite (${hits.map(w => w.total)})`);
+  assert.ok(hits.every(w => Math.round(w.vy) === 620), `every dummy sequence opens with the authored launcher (${hits.map(w => Math.round(w.vy))})`);
 });
 
 test('a recorded fight through launch, exhaustion and hand-back replays exactly', () => {

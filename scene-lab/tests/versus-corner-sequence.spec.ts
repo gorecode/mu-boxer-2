@@ -3,13 +3,15 @@ import { harness } from '../browser-harness.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
 
 // The corner witness (#818): the production Versus route in Chrome drives the
-// Officer's crouching baton uppercut against a Worker pinned at the wall, with
+// Officer's standing baton uppercut against a Worker pinned at the wall, with
 // the Worker seat on its own keyboard holding the standing block after the
 // first clean hit — the approved reproduction. Ordinary input shows the whole
 // defender-side sequence contract: the launch arcs decline inside one sequence,
 // the exhausted sequence ends in the shared terminal knockdown instead of
 // another launch, the recovery hands the defender a real turn and the held
-// standing block then stops the next repeat.
+// standing block then stops the next repeat. The standing launcher carries no
+// clean-hit recovery tail (#817), so the corner juggle stays tight and the
+// defender-side budget is the bound that ends it.
 const origin = harness.previewBase;
 
 interface Sample { y: number; reaction: string; blocking: boolean; hp: number; x: number; action: string }
@@ -54,9 +56,10 @@ test('the versus corner loop shows diminishing lift, the terminal knockdown and 
   }
   await page.keyboard.up('d');
   expect(Number(await arena.getAttribute('data-worker-x')), 'the Worker is pinned at the wall').toBeGreaterThan(maxX - 140);
-  // The launcher spam: Down + Heavy on the Officer seat through real keyboard input,
-  // presses chained tight enough to fill the command buffer like the reproduction.
-  // Sampling stops once the witness is complete.
+  // The launcher spam: Up + Light on the Officer seat through real keyboard input — the
+  // standing launcher with no clean-hit recovery tail — presses chained tight enough to
+  // fill the command buffer like the reproduction. Sampling stops once the witness is
+  // complete.
   const samples: Sample[] = [];
   let blockHeld = false;
   let terminalIndex = -1;
@@ -66,11 +69,11 @@ test('the versus corner loop shows diminishing lift, the terminal knockdown and 
   const gains: number[] = [];
   let segmentStart = 0;
   let lastHp = 240;
-  await page.keyboard.down('s');
+  await page.keyboard.down('w');
   for (let i = 0; i < 1600; i++) {
-    await page.keyboard.down('k');
+    await page.keyboard.down('j');
     await page.clock.runFor(8);
-    await page.keyboard.up('k');
+    await page.keyboard.up('j');
     await page.clock.runFor(8);
     // After the first clean hit the Worker seat keeps its standing block held.
     const hpNow = Number((await page.locator('#worker-health').getAttribute('aria-valuenow'))!);
@@ -96,7 +99,7 @@ test('the versus corner loop shows diminishing lift, the terminal knockdown and 
     if (sample.hp <= 0) break;
     if (terminalIndex >= 0 && sawGuardBlock && gains.length >= 3) break;
   }
-  await page.keyboard.up('s');
+  await page.keyboard.up('w');
   await page.keyboard.up('5');
   gains.push(Math.max(...samples.slice(segmentStart).map(s => s.y)) - samples[segmentStart]!.y);
   const launches = samples.filter(s => s.reaction === 'launch' && s.y > 0);
