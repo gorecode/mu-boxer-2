@@ -104,16 +104,16 @@ export class PlayerCommandSource {
     }
     const a = this.me(s).action;
     const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
-    // One light-hand alternation serves all three profiles (#651, #843): a
-    // standalone press takes the next hand, and a planned light the opposite.
+    // One hand alternation serves every profile (#651, #843, #894): a
+    // standalone press takes the next hand, and a planned one the opposite.
     // Each fighter resolves that slot to its own approved pair and recipes.
     const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
-    const animatorLights = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
+    const animatorSwipes = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
     const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? animatorLights ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight') : lightKindOf(nextHand, officerLights)
-      : animatorLights && (requested === 'jab' || requested === 'cross') ? (requested === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
+      ? lightKindOf(nextHand, officerLights)
+      : animatorSwipes && requested === 'heavy' ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : requested;
     // The Officer's second plain Heavy continues the landed single with the
@@ -205,9 +205,15 @@ export class PlayerCommandSource {
       if (button === 'light' && held.up && grounded && !held.down && !p.crouch && !held.block && this.declares(s, 'animatorClawPounce')) {
         return 'animatorClawPounce';
       }
-      // The Animator's declared Light routes (#843): the plain Light press goes
-      // through the shared hand alternation, which maps it to the granted claw.
-      if (button === 'light' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) return 'light';
+      // The Animator's declared Heavy routes (#894): the plain neutral standing
+      // press goes through the shared hand alternation, which maps it to the
+      // granted claw. A press under a held direction answers nothing, so the
+      // reserved chords keep their own commands, and a refused press never
+      // reaches the buffer.
+      if (button === 'heavy' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) {
+        const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+        return grounded && !p.crouch && plain ? 'heavy' : null;
+      }
       if (button === 'rearKick' && this.declares(s, 'animatorHighKick')) {
         return grounded && !held.down && !p.crouch && !held.block ? 'animatorHighKick' : null;
       }

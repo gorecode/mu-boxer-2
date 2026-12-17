@@ -20,6 +20,7 @@ const frame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []): F
 const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 const pounce = (): FightInput => frame({ up: true }, [press('light')]);
 const light = (): FightInput => frame({}, [press('light')]);
+const heavy = (): FightInput => frame({}, [press('heavy')]);
 const block = (): FightInput => frame({ block: true });
 
 interface Branch {
@@ -104,7 +105,11 @@ test('Up + Light starts the grounded standing pounce in both seats and preserves
   for (const seat of ['p1', 'p2'] as const) {
     const legacy = branch(seat, 300);
     step(legacy, light());
-    assert.equal(legacy.me.action?.kind, 'animatorLightLeft', `${seat}: plain Light keeps the claw swipe alternation`);
+    for (let i = 0; i < 30; i++) step(legacy);
+    const afterLight = legacy.me.action;
+    assert.equal(afterLight, null, `${seat}: plain Light starts no claw swipe`);
+    step(legacy, heavy());
+    assert.equal(legacy.me.action?.kind, 'animatorLightLeft', `${seat}: plain Heavy keeps the claw swipe alternation`);
     legacy.round.dispose();
 
     const b = branch(seat, 520);
@@ -145,14 +150,14 @@ test('Up + Light starts the grounded standing pounce in both seats and preserves
     assert.equal(air.me.action, null, `${seat}: the airborne press is not buffered into a landing pounce`);
     air.round.dispose();
 
-    // After a pounce the plain Light hand still starts on the untouched left swipe.
+    // After a pounce the plain Heavy hand still starts on the untouched left swipe.
     const after = branch(seat, 300);
     step(after, pounce());
     const events = finish(after);
     assert.equal(events.filter(event => event.type === 'hit').length, 1, `${seat}: the pounce contact resolves once`);
     for (let i = 0; i < 20; i++) step(after);
-    step(after, light());
-    assert.equal(after.me.action?.kind, 'animatorLightLeft', `${seat}: the next plain Light uses the untouched hand`);
+    step(after, heavy());
+    assert.equal(after.me.action?.kind, 'animatorLightLeft', `${seat}: the next plain Heavy uses the untouched hand`);
     after.round.dispose();
   }
   const guide = versusGuideEntries('animator', FIGHTERS);

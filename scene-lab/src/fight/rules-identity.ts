@@ -357,6 +357,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * four-point landing and a punishable recovery, while the named CPU gains its
  * routed advancing opportunity with bounded reuse, so a moment recorded before
  * the change replays with another command, motion, contact and policy decision.
+ * Version 85 moves the Animator's standing claw swipes to the Heavy hand
+ * attacks (#894): the plain neutral standing Heavy press starts one swipe
+ * through the shared hand alternation, the plain and crouching Light presses
+ * start nothing, and both swipes answer with the heavy hit reaction, so a
+ * moment recorded before the change replays with another command and contact
+ * response.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -364,7 +370,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 84;
+export const RULES_IDENTITY_VERSION = 85;
 
 export interface RulesIdentity { version: number; digest: string }
 

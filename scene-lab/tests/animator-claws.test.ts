@@ -10,16 +10,20 @@ import { fighterGeometry } from '../src/fight/geometry.ts';
 import { moves } from '../src/fight/moves.ts';
 import { ANIMATOR_POSE_REGISTRATION, registeredClipPose } from '../src/fight/pose-registration.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
+import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { fighterTouchInputs } from '../src/fight/shell.ts';
 import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
-import { directionFrame, idleInput } from '../src/fight/state.ts';
-import type { DirectionFrame, Fight, FightEvent, InputEvent } from '../src/fight/types.ts';
+import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
+import type { DirectionFrame, Fight, FightEvent, InputEvent, MatchConfig, PressButton } from '../src/fight/types.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 const neutral = (): DirectionFrame => directionFrame(idleInput());
 const frame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []): FightInput =>
   ({ held: { ...neutral(), ...held }, events, jump: false, dodge: false });
-const light = (): FightInput => frame({}, [{ type: 'press', button: 'light' }]);
+const press = (button: PressButton): FightInput => frame({}, [{ type: 'press', button }]);
+const light = (): FightInput => press('light');
+const heavy = (): FightInput => press('heavy');
 const manifest = validateSpriteManifest(manifestJson);
 
 interface Branch {
@@ -87,7 +91,8 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   assert.equal(left.damage, 9); assert.equal(right.damage, 10);
   assert.equal(left.push, 18); assert.equal(right.push, 22);
   for (const move of [left, right]) {
-    assert.equal(move.level, 'mid'); assert.equal(move.reaction, 'light'); assert.equal(move.hitstun, 0.32);
+    assert.equal(move.level, 'mid'); assert.equal(move.reaction, 'heavy'); assert.equal(move.lift, 0);
+    assert.equal(move.hitstun, 0.32);
     assert.deepEqual(move.stop, [0.04, 0.065]);
     assert.equal('advance' in move, false); assert.equal('slide' in move, false);
     assert.equal(move.cels.filter(cel => cel.phase === 'active').length, 1);
@@ -109,14 +114,14 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   assert.deepEqual(left.cels[3]!.hurt, combatData.geometry.animator, 'the left finishes on the registered idle');
   assert.deepEqual(right.cels[2]!.hurt, combatData.geometry.animatorStates[17]);
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.some(kind => ANIMATOR_ATTACK_IDS.includes(kind))), false);
-  assert.ok(FIGHTERS.descriptor('animator').commands.includes('light'), 'the shared Light button stays answered');
-  assert.ok(FIGHTERS.descriptor('animator').commands.includes('leadKick'), 'the declared Lead Kick button stays answered');
-  assert.ok(FIGHTERS.descriptor('animator').commands.includes('rearKick'), 'the declared Rear Kick button stays answered');
+  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick'],
+    'the Heavy button joins the answered buttons beside the Light, Lead Kick and Rear Kick ones');
   assert.deepEqual(fighterAttackGrants('animator'), [
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce',
   ]);
   assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
   assert.ok(fighterTouchInputs('animator').includes('light'));
+  assert.ok(fighterTouchInputs('animator').includes('heavy'), 'the shared touch panel exposes the semantic Heavy button');
 });
 
 test('the four runtime cels match the pinned sources, registrations and lossless ledger', () => {
@@ -148,11 +153,11 @@ test('the four runtime cels match the pinned sources, registrations and lossless
   }
 });
 
-test('isolated Light presses alternate left then right in either facing, stay planted, and a fresh round resets to left', () => {
+test('isolated Heavy presses alternate left then right in either facing, stay planted, and a fresh round resets to left', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     const startX = b.me.x;
-    step(b, light());
+    step(b, heavy());
     assert.equal(actionKind(b), 'animatorLightLeft', `${seat}: fresh round starts left`);
     assert.equal(b.s.actionSeq, 1);
     const firstEvents = until(b, () => (b.me.action?.time ?? 0) >= 0.08);
@@ -163,7 +168,7 @@ test('isolated Light presses alternate left then right in either facing, stay pl
     assert.equal(b.other.hp, 191);
     assert.equal(b.me.x, startX, `${seat}: no preview travel becomes root motion`);
     for (let i = 0; i < 15; i++) step(b);
-    step(b, light());
+    step(b, heavy());
     assert.equal(actionKind(b), 'animatorLightRight', `${seat}: the next legal press uses the other hand`);
     const secondEvents = until(b, () => (b.me.action?.time ?? 0) >= 0.1);
     assert.equal(drawn(b).index, 18, `${seat}: back-facing right contact draws`);
@@ -172,35 +177,42 @@ test('isolated Light presses alternate left then right in either facing, stay pl
     assert.equal(secondEvents.find(event => event.type === 'hit')?.attack, 'animatorLightRight');
     assert.equal(b.other.hp, 181);
     assert.equal(b.me.x, startX);
-    step(b, light());
+    step(b, heavy());
     assert.equal(actionKind(b), 'animatorLightLeft', `${seat}: the pair wraps to left`);
     b.round.dispose();
 
     const fresh = branch(seat);
-    step(fresh, light());
+    step(fresh, heavy());
     assert.equal(fresh.me.action?.kind, 'animatorLightLeft', `${seat}: a new round resets the hand`);
     fresh.round.dispose();
   }
 });
 
-test('blocked, crouched and airborne starts do not consume the next hand; an early legal buffer stays combo-free', () => {
+test('blocked, crouched, airborne and direction-held Heavy presses do not consume the next hand; an early legal buffer stays combo-free', () => {
   const b = branch('p1');
   until(b, () => b.me.crouch, 20, frame({ down: true }));
-  step(b, frame({ down: true }, [{ type: 'press', button: 'light' }]));
+  step(b, frame({ down: true }, [{ type: 'press', button: 'heavy' }]));
   for (let i = 0; i < 30; i++) step(b, frame({ down: true }));
   assert.equal(b.me.action, null, 'a crouched press cannot start a standing swipe');
-  step(b, frame({ block: true }, [{ type: 'press', button: 'light' }]));
+  step(b, frame({ block: true }, [{ type: 'press', button: 'heavy' }]));
   for (let i = 0; i < 10; i++) step(b, frame({ block: true }));
   assert.equal(b.me.action, null, 'a guard-held press is consumed without starting later');
   b.me.y = 50;
-  step(b, light());
+  step(b, heavy());
   for (let i = 0; i < 30; i++) step(b);
   assert.equal(b.me.action, null, 'an airborne press cannot start a grounded swipe');
   b.me.y = 0;
-  step(b, light());
+  // The reserved chords keep their own commands: a Heavy press under a held
+  // direction answers nothing and never rotates the hand.
+  for (const held of [{ left: true }, { right: true }, { up: true }] as const) {
+    step(b, frame(held, [{ type: 'press', button: 'heavy' }]));
+    for (let i = 0; i < 30; i++) step(b, frame(held));
+    assert.equal(b.me.action, null, `Heavy under ${JSON.stringify(held)} starts no swipe`);
+  }
+  step(b, heavy());
   assert.equal(actionKind(b), 'animatorLightLeft', 'all refused starts preserved the initial left hand');
   until(b, () => (b.me.action?.time ?? 0) >= 0.25);
-  step(b, light());
+  step(b, heavy());
   assert.equal(actionKind(b), 'animatorLightLeft', 'the early second press waits for recovery');
   assert.equal(b.s.comboQueue.length, 0, 'the Animator owns no combo queue link');
   until(b, () => actionKind(b) === 'animatorLightRight', 100);
@@ -209,23 +221,75 @@ test('blocked, crouched and airborne starts do not consume the next hand; an ear
   b.round.dispose();
 });
 
+test('standing and crouching Light never route to a claw, and the declared kick buttons keep their own moves', () => {
+  const b = branch('p1');
+  step(b, light());
+  for (let i = 0; i < 40; i++) step(b);
+  assert.equal(b.me.action, null, 'plain standing Light starts no claw swipe');
+  step(b, frame({ down: true }));
+  step(b, frame({ down: true }, [{ type: 'press', button: 'light' }]));
+  for (let i = 0; i < 40; i++) step(b, frame({ down: true }));
+  assert.equal(b.me.action, null, 'crouching Light starts no claw swipe');
+  assert.equal(b.other.hp, 200, 'no Light press reached the opponent');
+  for (let i = 0; i < 30; i++) step(b);
+  step(b, heavy());
+  assert.equal(actionKind(b), 'animatorLightLeft', 'the refused Light presses left the first hand untouched');
+  finish(b);
+  step(b, press('rearKick'));
+  assert.equal(actionKind(b), 'animatorHighKick', 'the standing Rear Kick route is untouched');
+  finish(b);
+  step(b, frame({ down: true }));
+  step(b, frame({ down: true }, [{ type: 'press', button: 'leadKick' }]));
+  assert.equal(actionKind(b), 'animatorCrouchKick', 'the crouching Lead Kick route is untouched');
+  until(b, () => b.me.action === null, 200, frame({ down: true }));
+  b.round.dispose();
+});
+
+test('a saved Practice moment keeps the swipe action ids and resolves the same single contact', () => {
+  const match: MatchConfig = { p1: 'animator', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } };
+  const state = createFightState('street', true, match, FIGHTERS);
+  state.phase = 'fighting'; state.countdown = 0;
+  state.player.x = 430; state.player.facing = 1; state.worker.x = 730; state.worker.facing = -1;
+  const session = new FightSession('street', true, state, undefined, undefined, FIGHTERS);
+  session.stepFrame(heavy());
+  for (let i = 0; i < 6; i++) session.stepFrame(idleFightInput());
+  assert.equal(state.player.action?.kind, 'animatorLightLeft', 'the moment is saved inside the live swipe');
+  const savedText = serializeTrainingSnapshot(state, { speed: 1, hitboxes: false });
+  const snapshot = parseTrainingSnapshot(savedText, { fighters: FIGHTERS });
+  assert.equal(snapshot.state.player.action?.kind, 'animatorLightLeft', 'the persisted action id still resolves');
+  const restored = restoreTrainingSnapshot(snapshot);
+  assert.equal(restored.player.action?.kind, 'animatorLightLeft');
+  const reference = sessionOf(restored);
+  let hits = 0;
+  for (let i = 0; i < 120 && (state.player.action !== null || restored.player.action !== null); i++) {
+    if (state.player.action !== null) session.stepFrame(idleFightInput());
+    if (restored.player.action !== null) reference.stepFrame(idleFightInput());
+    if ((restored.events as FightEvent[]).some(event => event.type === 'hit' && event.attack === 'animatorLightLeft')) hits++;
+  }
+  assert.equal(hits, 1, 'the restored moment resolves the same single contact');
+  assert.equal(restored.worker.hp, state.worker.hp, 'the restored moment lands the same heavy-normal damage');
+  session.dispose();
+  reference.dispose();
+});
+
 test('hit, guard and whiff resolve once with ordinary hitstop and no active zone outside the contact cel', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const hit = branch(seat);
-    step(hit, light());
+    step(hit, heavy());
     let contactTime = -1;
     const events = until(hit, () => hit.s.events.some(event => event.type === 'hit'), 60);
     contactTime = hit.me.action!.time;
     assert.equal(events.filter(event => event.type === 'hit').length, 1);
     assert.ok(hit.me.stop > 0, 'the clean contact applies hitstop');
     assert.equal(drawn(hit).index, 16);
+    assert.equal(hit.other.reaction, 'heavy', 'the swipe lands as a heavy normal');
     step(hit);
     assert.equal(hit.me.action!.time, contactTime, 'hitstop holds the authored contact pose and clock');
     assert.equal(finish(hit).filter(event => event.type === 'hit').length, 0, 'the same swipe never scores twice');
     hit.round.dispose();
 
     const guarded = branch(seat);
-    step(guarded, light(), frame({ block: true }));
+    step(guarded, heavy(), frame({ block: true }));
     const guardEvents = finish(guarded, frame({ block: true }));
     assert.equal(guardEvents.filter(event => event.type === 'block').length, 1);
     assert.equal(guardEvents.filter(event => event.type === 'hit').length, 0);
@@ -233,7 +297,7 @@ test('hit, guard and whiff resolve once with ordinary hitstop and no active zone
     guarded.round.dispose();
 
     const whiff = branch(seat, 700);
-    step(whiff, light());
+    step(whiff, heavy());
     const missEvents = finish(whiff);
     assert.equal(missEvents.filter(event => event.type === 'miss').length, 1);
     assert.equal(missEvents.filter(event => event.type === 'hit' || event.type === 'block').length, 0);
@@ -242,7 +306,7 @@ test('hit, guard and whiff resolve once with ordinary hitstop and no active zone
   }
 
   const timing = branch('p1');
-  step(timing, light());
+  step(timing, heavy());
   assert.deepEqual(fighterGeometry(timing.me, false, undefined, 'animator').hit, [], 'preparation has no strike');
   until(timing, () => (timing.me.action?.time ?? 0) >= 0.08);
   assert.equal(fighterGeometry(timing.me, false, undefined, 'animator').hit.length, 1, 'the contact has one live strike');

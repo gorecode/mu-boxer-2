@@ -928,7 +928,7 @@
       "push": 18,
       "hitstun": 0.32,
       "stop": [0.04,0.065],
-      "reaction": "light",
+      "reaction": "heavy",
       "lift": 0,
       "cels": [
         {"phase":"windup","duration":0.08,"pose":15,"hit":[],"hurt":[{"left":-221.0,"bottom":0,"right":231.4,"top":130},{"left":-182.7,"bottom":130,"right":162.7,"top":300},{"left":-183.6,"bottom":300,"right":110.5,"top":450},{"left":-108.8,"bottom":450,"right":57.4,"top":596.8}]},
@@ -943,7 +943,7 @@
       "push": 22,
       "hitstun": 0.32,
       "stop": [0.04,0.065],
-      "reaction": "light",
+      "reaction": "heavy",
       "lift": 0,
       "cels": [
         {"phase":"windup","duration":0.1,"pose":17,"hit":[],"hurt":[{"left":-223.9,"bottom":0,"right":212.2,"top":130},{"left":-221.9,"bottom":130,"right":146.1,"top":300},{"left":-219.8,"bottom":300,"right":148.8,"top":450},{"left":-155.0,"bottom":450,"right":62.0,"top":598.7}]},
