@@ -79,7 +79,7 @@ function previewCatalog(pose: number, hit: Box[]): MoveCatalog {
   return { ...moves, animatorClawPounce: preview } as unknown as MoveCatalog;
 }
 
-test('the approved pounce owns one four-pose set alongside the unchanged idle and crouch, with no runtime action yet', () => {
+test('the approved pounce owns one four-pose set alongside the unchanged idle and crouch and the catalog action', () => {
   assert.equal(spriteSets.animatorClawPounce.count, 4);
   assert.equal(animatorClipPoseLimit('animatorClawPounce'), 3);
   assert.deepEqual(POSES.map(pose => manifest.animatorClawPounce[POSES.indexOf(pose)]), POSES.map(pose => frameOf(v3.poses[pose])));
@@ -98,13 +98,22 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
   assert.equal(registeredClip(ANIMATOR_POSE_REGISTRATION, 'animatorClawPounce').set, 'animatorClawPounce');
   assert.deepEqual(combatData.geometry.animatorClawPounce[0], combatData.geometry.animator, 'the existing idle envelope is preserved');
   assert.deepEqual(combatData.geometry.animatorClawPounce[1], combatData.geometry.animatorStates[2], 'the existing crouch envelope is preserved');
-  // The companion release #887 owns action timing, input and policy use.
-  assert.equal(ATTACK_IDS.includes('animatorClawPounce' as Attack), false);
-  assert.equal(ANIMATOR_ATTACK_IDS.includes('animatorClawPounce' as Attack), false);
-  assert.equal('animatorClawPounce' in moves, false);
+  // The release #887 owns action timing, input and policy use.
+  assert.equal(ATTACK_IDS.includes('animatorClawPounce'), true);
+  assert.equal(ANIMATOR_ATTACK_IDS.includes('animatorClawPounce'), true);
+  const pounce = moves.animatorClawPounce;
+  assert.deepEqual(pounce.cels.map(cel => [cel.phase, cel.pose]), [
+    ['windup', 1], ['active', 2], ['active', 3], ['recovery', 3], ['recovery', 1],
+  ], 'the low crouch, held windup flight, touchdown slash and staged recovery');
+  assert.deepEqual(pounce.pounce, { distance: 560, height: 420 });
+  assert.deepEqual(pounce.cels[1]!.hit, [{ left: 160, bottom: 117.9, right: 274.8, top: 241.1 }]);
+  assert.equal(pounce.cels.filter(cel => cel.phase === 'active').length, 2, 'the flight and landing windows share one claw zone');
+  for (const cel of pounce.cels) assert.deepEqual(cel.hurt, combatData.geometry.animatorClawPounce[cel.pose]);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick', 'rearKick']);
-  assert.deepEqual(fighterAttackGrants('animator'), ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick']);
-  assert.equal(RULES_IDENTITY_VERSION, 81, 'the pose-set geometry changes the rules identity');
+  assert.deepEqual(fighterAttackGrants('animator'), [
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce',
+  ]);
+  assert.equal(RULES_IDENTITY_VERSION, 82, 'the pounce action, input and CPU route move the rules identity');
 });
 
 test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {

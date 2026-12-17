@@ -143,7 +143,11 @@ export function registeredDraw(character: CharacterId, f: Fighter, time: number,
   if (action) {
     const { cel } = celAt(action.kind, action.time, catalog);
     const live = strikeAt(action.kind, action.time, catalog) >= 0;
-    return bind(registeredClipPose(registration, action.kind, cel.pose), live ? cel.hit : []);
+    // The pounce holds the exact windup cel through flight until the one committed
+    // contact; from that same simulation step the committed slash drawing holds
+    // through hitstop and until landing (#887).
+    const pose = action.kind === 'animatorClawPounce' && action.connected && cel.pose === 2 ? 3 : cel.pose;
+    return bind(registeredClipPose(registration, action.kind, pose), live ? cel.hit : []);
   }
   const state = idleFallbackStatePose(character, f, fighters);
   if (state !== null) return bind(registeredPose(registration, state));
@@ -184,6 +188,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     : f.action?.kind === 'animatorLightLeft' ? 'animatorLightLeft' as const
     : f.action?.kind === 'animatorLightRight' ? 'animatorLightRight' as const
     : f.action?.kind === 'animatorHighKick' ? 'animatorHighKick' as const
+    : f.action?.kind === 'animatorClawPounce' ? 'animatorClawPounce' as const
     : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
     : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
     : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const
@@ -202,7 +207,8 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
       : attack === 'officerLeadKick' ? 'officerLeadKick'
       : attack === 'officerRearKick' ? 'officerRearKick'
       : attack === 'officerCrouchPunch' ? 'officerCrouchPunch'
-      : attack === 'animatorHighKick' ? 'animatorHighKick' : art.spriteSet;
+      : attack === 'animatorHighKick' ? 'animatorHighKick'
+      : attack === 'animatorClawPounce' ? 'animatorClawPounce' : art.spriteSet;
 
     return { category, index: celAt(attack, f.action!.time, catalog).cel.pose };
   }

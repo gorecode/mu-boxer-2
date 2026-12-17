@@ -338,6 +338,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * its two extended-leg strike zones as art/pose data, while grants, input and
  * the CPU decision stay untouched until the companion release task wires them,
  * so a moment recorded before the change digests a different catalog.
+ * Version 82 releases the Animator's higher two-paw claw pounce (#887): the
+ * held Up + Light route starts one grounded special with the existing low
+ * crouch, a diagonal parabolic flight, one committed claw contact on ascent,
+ * descent or touchdown, the slash pose on the contact step and through landing,
+ * and punishable recovery; the named CPU gains its pounce route, so a moment
+ * recorded before the change replays with another command, motion, contact and
+ * policy decision.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -345,7 +352,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 81;
+export const RULES_IDENTITY_VERSION = 82;
 
 export interface RulesIdentity { version: number; digest: string }
 

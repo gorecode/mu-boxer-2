@@ -263,7 +263,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(hand === undefined ? {} : { hand }),
     ...(contacts ? { contacts: [...contacts] } : {}), ...(result ? { result } : {}), ...(opening ? { opening } : {}),
     ...(v.exec === undefined ? {} : { exec: s.int(v.exec, 1, 1e9, 'exec') }),
-    ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 400, 'slide') }),
+    ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 600, 'slide') }),
     ...(launched === undefined ? {} : { launched }),
     ...(aimHold === undefined ? {} : { aimHold }),
   };

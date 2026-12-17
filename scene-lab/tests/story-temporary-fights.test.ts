@@ -69,7 +69,7 @@ test('the released Animator chapter stages the real Animator fight without the t
   assert.equal(ARENAS.resolveFor('story', stage.encounter!.arena).id, 'shopfront');
   assert.equal(temporaryEncounter(stage), false);
   assert.equal(stage.next, 'slider', 'a real victory still advances to the Slider');
-  // The named policy sits in seat p2 of the real fight: the CPU Animator walks
+  // The named policy sits in seat p2 of the real fight: the CPU Animator opens
   // its registered approach instead of the passive dummy wait.
   const s = createFightState('street', false, {
     p1: 'boxer', p2: stage.encounter!.character, controllers: { p1: 'human', p2: 'ai' },
@@ -80,14 +80,18 @@ test('the released Animator chapter stages the real Animator fight without the t
   assert.equal(s.worker.maxHp, combatData.fighters.worker.hp, 'the Story Animator keeps combat vitals');
   for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
   assert.equal(s.phase, 'fighting');
-  let walked = false, started: string | null = null;
-  for (let i = 0; i < 6000 && started === null; i++) {
+  const startX = s.worker.x;
+  let started: string | null = null, maxY = 0, hit = false;
+  for (let i = 0; i < 6000 && !hit; i++) {
     session.stepFrame(idleFightInput());
     if (started === null && s.worker.action) started = s.worker.action.kind;
-    if (s.worker.walk !== null) walked = true;
+    maxY = Math.max(maxY, s.worker.y);
+    hit = s.events.some(event => event.type === 'hit' && event.target === 'player');
   }
-  assert.ok(walked, 'the CPU Animator closes on foot from its spawn');
-  assert.equal(started, 'animatorHighKick', 'the approach opens the standing band beyond the swipes');
+  assert.equal(started, 'animatorClawPounce', 'the Story approach opens with the two-paw claw pounce');
+  assert.ok(s.worker.x < startX, 'the pounce closes the spawn gap');
+  assert.ok(maxY > 376, 'the pounce rises above the old v2 jump envelope');
+  assert.equal(hit, true, 'the Story pounce reaches the idle Boxer');
   session.dispose();
 });
 
