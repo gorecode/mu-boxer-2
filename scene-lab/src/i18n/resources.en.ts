@@ -480,6 +480,7 @@ export const hud = {
     animatorHighKick: 'HIGH TWO-FOOT KICK',
     animatorAirWheel: 'AIR WHEEL',
     animatorClawPounce: 'TWO-PAW CLAW POUNCE',
+    animatorBrickPocket: 'BRICK TOSS',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

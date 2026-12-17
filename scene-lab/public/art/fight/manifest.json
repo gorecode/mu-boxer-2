@@ -1278,5 +1278,58 @@
       "anchorY": 462,
       "scale": 0.765
     }
+  ],
+  "animatorBrickPocket": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 403.5,
+      "anchorY": 494,
+      "scale": 1.22
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 367.5,
+      "anchorY": 494,
+      "scale": 1.22
+    },
+    {
+      "width": 1145,
+      "height": 1374,
+      "anchorX": 539,
+      "anchorY": 1283,
+      "scale": 0.48
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 387.5,
+      "anchorY": 493,
+      "scale": 1.22
+    },
+    {
+      "width": 609,
+      "height": 646,
+      "anchorX": 331,
+      "anchorY": 621,
+      "scale": 0.91
+    }
+  ],
+  "animatorBrick": [
+    {
+      "width": 432,
+      "height": 360,
+      "anchorX": 216,
+      "anchorY": 180,
+      "scale": 0.173
+    }
   ]
 }

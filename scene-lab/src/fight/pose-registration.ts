@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -259,6 +259,13 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * two-paw claw pounce (#886) owns the separate four-cel `animatorClawPounce`
  * set: the approved idle and crouch drawings keep their existing envelopes and
  * the airborne windup and committed slash bind their own measured envelopes.
+ * The brick toss (#890) owns the separate six-cel `animatorBrickPocket` set:
+ * the approved idle keeps its base envelope and the covered-pocket search, the
+ * one-brick reveal, the overhead windup, the empty release and the bent
+ * follow-through settle register at their pinned support-line anchors and
+ * scales, each bound to its measured silhouette bands; the brick itself is the
+ * independent `animatorBrick` prop sprite with no pose geometry. Grants, input
+ * and the release launcher stay for the companion release task #891.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -288,6 +295,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorHighKick: clipSet('animatorHighKick'),
     animatorAirWheel: clipSet('animatorAirWheel'),
     animatorClawPounce: clipSet('animatorClawPounce'),
+    animatorBrickPocket: clipSet('animatorBrickPocket'),
   },
 };
 

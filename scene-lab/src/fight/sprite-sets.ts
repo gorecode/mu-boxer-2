@@ -70,6 +70,10 @@ export const animatorHighKickCount = 5;
 export const animatorAirWheelCount = 6;
 /** The approved two-paw claw pounce (#886): the existing idle and crouch drawings alongside windup and slash in their own clip set. */
 export const animatorClawPounceCount = 4;
+/** The approved brick toss (#890): the reused idle, the covered-pocket search, the one-brick reveal, the overhead windup, the empty release and the follow-through settle in their own clip set. */
+export const animatorBrickPocketCount = 6;
+/** The approved chipped masonry brick projectile of the brick toss (#890): an independent prop sprite, not a fighter pose. */
+export const animatorBrickCount = 1;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -100,7 +104,10 @@ export const dogTugCount = 5;
  * (#833), the four standing claw-swipe cels (#843), the four approved
  * crouching-kick cels (#842) and the `animatorHighKick` set's five approved
  * high two-foot kick cels (#849), the `animatorAirWheel` set's six approved
- * airborne Air Wheel cels (#884), and the
+ * airborne Air Wheel cels (#884), the `animatorClawPounce` set's four approved
+ * claw-pounce cels (#886), the `animatorBrickPocket` set's six approved brick
+ * toss cels (#890) and the `animatorBrick` set's one approved brick prop
+ * (#890), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -137,6 +144,10 @@ export const spriteSets = {
   animatorAirWheel: { count: animatorAirWheelCount },
   /** The approved Animator two-paw claw pounce (#886): idle, crouch, windup and slash on the shared foot line. */
   animatorClawPounce: { count: animatorClawPounceCount },
+  /** The approved Animator brick toss (#890): the reused idle plus search, reveal, windup, release and settle on the shared foot line. */
+  animatorBrickPocket: { count: animatorBrickPocketCount },
+  /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
+  animatorBrick: { count: animatorBrickCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },
@@ -172,6 +183,7 @@ export const animatorClipSets = {
   animatorHighKick: 'animatorHighKick',
   animatorAirWheel: 'animatorAirWheel',
   animatorClawPounce: 'animatorClawPounce',
+  animatorBrickPocket: 'animatorBrickPocket',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Animator clip draws: its own frame set, else the base `animator` set. */
 export function animatorClipPoseLimit(kind: string): number {
