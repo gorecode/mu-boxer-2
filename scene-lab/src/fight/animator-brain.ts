@@ -1,7 +1,7 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
-import { RANGED_ATTACK_IDS } from './combat-data.ts';
+import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
 import { meleeRoute, type LightHand } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
@@ -67,6 +67,8 @@ export interface AnimatorView {
   readonly kickReach: number;
   readonly highKickReach: number;
   readonly kickMin: number;
+  /** Legal distance behind this seat before the arena wall in its current facing. */
+  readonly retreatRoom: number;
   readonly walkDirection: number;
 }
 
@@ -109,11 +111,15 @@ function recoveringThreat(context: CombatContext, seat: Seat): boolean {
 
 /** The Animator's walking direction: reopen the kick band, back off a spent threat or close on foot. */
 function walkDirection(view: AnimatorView): number {
-  if (view.threatRecovering) return -view.toward;
+  if (view.threatRecovering && view.retreatRoom > 0) return -view.toward;
   if (view.targetCrouching) {
-    if (view.gap < view.kickMin) return -view.toward;
+    if (view.gap < view.kickMin) {
+      const missingRoom = view.kickMin - view.gap;
+      return view.retreatRoom + 1e-9 < missingRoom ? view.toward : -view.toward;
+    }
     return view.gap <= view.kickReach - BODY_HALF ? 0 : view.toward;
   }
+  if (view.threatRecovering) return 0;
   const reach = Math.max(view.hand === 'jab' ? view.leftReach : view.rightReach, view.highKickReach - BODY_HALF);
   return view.gap > reach ? view.toward : 0;
 }
@@ -123,9 +129,10 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
   const s = context.state, slot = seatSlot[seat], rt = seatRuntime(s, seat);
   const me = s[slot], p = s[seatSlot[opponentSeat(seat)]];
   const threat = incomingThreat(context, seat);
+  const toward = Math.sign(p.x - me.x);
   const view: AnimatorView = {
     gap: Math.abs(p.x - me.x),
-    toward: Math.sign(p.x - me.x),
+    toward,
     hand: rt.lightHand,
     targetStanding: p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0,
     targetCrouching: p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0,
@@ -139,6 +146,7 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     kickReach: animatorReach(context, 'animatorCrouchKick'),
     highKickReach: animatorReach(context, 'animatorHighKick'),
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
+    retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
   };
   return { ...view, walkDirection: walkDirection(view) };
