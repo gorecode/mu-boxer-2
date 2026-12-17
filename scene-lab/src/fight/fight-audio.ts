@@ -100,6 +100,9 @@ export class FightAudio {
     // A shot sounds once, at its release: the contact and expiry lifecycle events
     // ride the ordinary hit/block/break/miss feedback instead (#732).
     if (event.type === 'shot' && event.shot?.phase !== 'release') return;
+    // A clod consumed by recovery protection emits the suppressed lifecycle contact
+    // for flight bookkeeping only: it carries no hit or guard cue (#871).
+    if (event.type === 'projectile' && event.projectile?.phase === 'contact' && event.projectile.outcome === 'suppressed') return;
     // The summon's one whistle sounds at the fingers-to-lips boundary (#569). The
     // model emits `whistle` once per call; a pause, a resume, an interrupted call
     // or a restored moment emits no second one, so the sound never replays. The
