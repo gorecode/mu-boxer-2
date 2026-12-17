@@ -1,0 +1,329 @@
+{
+  "description": "Storyboard timing only. Positions are staged in world coordinates for the Shopfront preview.",
+  "canonicalSourceFacing": "left",
+  "groundY": 820,
+  "sprites": {
+    "idle": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "width": 1024,
+      "height": 1536,
+      "transparent": 935175,
+      "bounds": [
+        70,
+        15,
+        948,
+        1516
+      ],
+      "file": "idle-0.png",
+      "sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11"
+    },
+    "crouch": {
+      "anchor": [
+        785,
+        1005
+      ],
+      "scale": 0.422,
+      "width": 1536,
+      "height": 1024,
+      "transparent": 1059251,
+      "bounds": [
+        119,
+        364,
+        1305,
+        1005
+      ],
+      "file": "crouch.png",
+      "sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7"
+    },
+    "spring": {
+      "crop": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "anchor": [
+        443,
+        324
+      ],
+      "scale": 0.765,
+      "width": 768,
+      "height": 512,
+      "transparent": 268281,
+      "bounds": [
+        179,
+        10,
+        584,
+        465
+      ],
+      "file": "spring.png",
+      "sha256": "33f02d2d2d2ddf4ac79bf9fca65c7df51e19aec1d718787c4a0e60c67afb0499"
+    },
+    "near-kick": {
+      "crop": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "anchor": [
+        391,
+        322
+      ],
+      "scale": 0.765,
+      "width": 768,
+      "height": 512,
+      "transparent": 260668,
+      "bounds": [
+        74,
+        10,
+        685,
+        473
+      ],
+      "file": "near-kick.png",
+      "sha256": "62750e25140d1a0b3db08a980d6bbe4f317ab5631053993bdb65ba0b47ab3123",
+      "projectedHipToBootMidpointWorldPixelsApprox": 203
+    },
+    "rising-far": {
+      "crop": [
+        768,
+        0,
+        768,
+        512
+      ],
+      "anchor": [
+        384,
+        321
+      ],
+      "scale": 0.765,
+      "width": 768,
+      "height": 512,
+      "transparent": 259092,
+      "bounds": [
+        121,
+        10,
+        685,
+        498
+      ],
+      "file": "rising-far.png",
+      "sha256": "eccd63e425b1256cd4ce131076f9275ddead3e1f0c512dd3d088247491e9dea2"
+    },
+    "far-kick": {
+      "crop": [
+        0,
+        512,
+        768,
+        512
+      ],
+      "anchor": [
+        402,
+        306
+      ],
+      "scale": 0.765,
+      "width": 768,
+      "height": 512,
+      "transparent": 259046,
+      "bounds": [
+        96,
+        9,
+        688,
+        501
+      ],
+      "file": "far-kick.png",
+      "sha256": "b19d01fdc8400e5ddf47b70884ee580902898b31ce469ca1920bd0162f75305a",
+      "projectedHipToBootMidpointWorldPixelsApprox": 217
+    },
+    "return-near": {
+      "crop": [
+        768,
+        512,
+        768,
+        512
+      ],
+      "anchor": [
+        379,
+        295
+      ],
+      "scale": 0.765,
+      "width": 768,
+      "height": 512,
+      "transparent": 262054,
+      "bounds": [
+        94,
+        9,
+        690,
+        462
+      ],
+      "file": "return-near.png",
+      "sha256": "84ad8a3e5dac7bf7f574c369c046078d870752f1f373982ead0670a11a7de916"
+    },
+    "landing": {
+      "crop": [
+        768,
+        512,
+        768,
+        512
+      ],
+      "anchor": [
+        376,
+        462
+      ],
+      "scale": 0.765,
+      "width": 768,
+      "height": 512,
+      "transparent": 239105,
+      "bounds": [
+        71,
+        82,
+        634,
+        463
+      ],
+      "file": "landing.png",
+      "sha256": "800ef3d21ee25cfd0444c1a704b8d4d00424cdddffca4bc7ed8f095d5a3b3cf6"
+    }
+  },
+  "preview": {
+    "stage": "shopfront",
+    "target": "Boxer, idle and hurt poses",
+    "frameSchedule": [
+      {
+        "pose": "idle",
+        "x": 1260,
+        "y": 820,
+        "ms": 360,
+        "air": false,
+        "opponentX": 647,
+        "recoil": false
+      },
+      {
+        "pose": "crouch",
+        "x": 1250,
+        "y": 820,
+        "ms": 170,
+        "air": false,
+        "opponentX": 647,
+        "recoil": false
+      },
+      {
+        "pose": "spring",
+        "x": 1202,
+        "y": 632,
+        "ms": 70,
+        "air": true,
+        "opponentX": 647,
+        "recoil": false
+      },
+      {
+        "pose": "spring",
+        "x": 1080,
+        "y": 521,
+        "ms": 80,
+        "air": true,
+        "opponentX": 647,
+        "recoil": false
+      },
+      {
+        "pose": "near-kick",
+        "x": 940,
+        "y": 464,
+        "ms": 90,
+        "air": true,
+        "opponentX": 647,
+        "recoil": false
+      },
+      {
+        "pose": "near-kick",
+        "x": 924,
+        "y": 459,
+        "ms": 60,
+        "air": true,
+        "opponentX": 634,
+        "recoil": true
+      },
+      {
+        "pose": "rising-far",
+        "x": 897,
+        "y": 470,
+        "ms": 80,
+        "air": true,
+        "opponentX": 614,
+        "recoil": true
+      },
+      {
+        "pose": "far-kick",
+        "x": 851,
+        "y": 511,
+        "ms": 120,
+        "air": true,
+        "opponentX": 608,
+        "recoil": true
+      },
+      {
+        "pose": "return-near",
+        "x": 835,
+        "y": 561,
+        "ms": 80,
+        "air": true,
+        "opponentX": 573,
+        "recoil": true
+      },
+      {
+        "pose": "spring",
+        "x": 817,
+        "y": 640,
+        "ms": 70,
+        "air": true,
+        "opponentX": 556,
+        "recoil": false
+      },
+      {
+        "pose": "landing",
+        "x": 813,
+        "y": 820,
+        "ms": 180,
+        "air": false,
+        "opponentX": 550,
+        "recoil": false
+      },
+      {
+        "pose": "crouch",
+        "x": 813,
+        "y": 820,
+        "ms": 270,
+        "air": false,
+        "opponentX": 550,
+        "recoil": false
+      }
+    ],
+    "reviewPanels": [
+      [
+        "Подсед",
+        1
+      ],
+      [
+        "Отрыв",
+        3
+      ],
+      [
+        "Ближняя нога",
+        4
+      ],
+      [
+        "Смена ног",
+        6
+      ],
+      [
+        "Дальняя нога",
+        7
+      ],
+      [
+        "На четыре лапы",
+        10
+      ]
+    ]
+  }
+}
