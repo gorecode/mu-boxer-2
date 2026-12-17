@@ -180,9 +180,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   animatorCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   animatorHighKick: [relPress('rearKick')],
   animatorAirWheel: [...DOUBLE_FORWARD, relPress('leadKick')],
-  // The brick toss (#890) is an art-slice case: the empty encoding keeps it
-  // unresolvable until #891 wires the throw's own input.
-  animatorBrickPocket: [],
+  // The brick toss (#891) rides the same held relative direction as its
+  // recognizer: grounded held Back + Heavy, exactly like the Boxer backfist's
+  // held-Back heavy press.
+  animatorBrickPocket: [relDir(REL_BACK), relPress('heavy')],
   animatorClawPounce: [relDir(REL_UP), relPress('light')],
 };
 

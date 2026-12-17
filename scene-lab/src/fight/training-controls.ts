@@ -7,6 +7,7 @@ import { idleInput } from './state.ts';
 import { freshSequence } from './sequence.ts';
 import { resetShotState } from './shot.ts';
 import { resetFolderState } from './folder.ts';
+import { resetBrickState } from './bricks.ts';
 import { resetDogSummonState } from './dog.ts';
 import { resetCooldownState } from './cooldowns.ts';
 import { STEP_SECONDS } from './time.ts';
@@ -158,6 +159,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
   resetShotState(s);
   resetFolderState(s);
+  resetBrickState(s);
   resetDogSummonState(s);
   resetCooldownState(s);
   s.training.firstHit = false; s.training.gap = false;

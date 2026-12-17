@@ -8,6 +8,7 @@ import type { CpuPolicy } from './cpu-policy.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { hopPlan, type Attack } from './moves.ts';
+import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { AnimatorPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -18,10 +19,12 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * alternate the approved claw swipes — the Heavy hand attacks (#894) — at legal
  * range, extend the standing band with the approved high kick beyond the swipes'
  * reach, hop forward with the Air Wheel from just beyond the high-kick band on
- * a bounded reuse interval, answer a grounded crouching target with the
- * crouching two-foot kick from the band its zone reaches, guard a live
- * contact-capable threat (low against a low strike) or back off a spent one,
- * and pace every offensive start with the existing difficulty profiles.
+ * a bounded reuse interval, open the mid and long range beyond the melee bands
+ * with the approved brick throw and hand the engagement to the pounce once the
+ * ranged opener is spent, answer a grounded crouching target with the crouching
+ * two-foot kick from the band its zone reaches, guard a live contact-capable
+ * threat (low against a low strike) or back off a spent one, and pace every
+ * offensive start with the existing difficulty profiles.
  * Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
@@ -103,6 +106,8 @@ export interface AnimatorView {
   readonly kickMin: number;
   readonly pounceMin: number;
   readonly pounceReach: number;
+  /** The far band the brick throw commits to: beyond it the walk owns the step. */
+  readonly brickReach: number;
   /** Legal distance behind this seat before the arena wall in its current facing. */
   readonly retreatRoom: number;
   readonly walkDirection: number;
@@ -204,6 +209,7 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
     pounceMin: POUNCE_MIN_GAP,
     pounceReach,
+    brickReach,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
   };
@@ -231,20 +237,33 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
 
 /**
  * The installed Animator route set, ordered for selection: the low guard, the
- * standing guard, the pounce against a standing target in its approach band or
- * recovery punish reach, the crouching kick against a grounded crouching target
- * inside its zone band, the alternating swipes against a standing target inside
- * the current hand's reach, the high kick, the forward-hop Air Wheel against a
- * standing target just beyond the high-kick band inside its measured hop
- * contact reach, and the shared walk. The Air Wheel is a bounded advancing
- * alternative: it never opens inside the high-kick band, never starts
- * consecutively and respects its reuse interval. Every melee candidate is
- * filtered by its owned static path and live eligibility before the first one
- * is taken.
+ * standing guard, the brick throw against a standing target beyond the melee
+ * bands and inside the arc's own reach — the long-range opener — the pounce
+ * against a standing target in its approach band or recovery punish reach once
+ * the ranged opener is spent, the crouching kick against a grounded crouching
+ * target inside its zone band, the alternating swipes against a standing
+ * target inside the current hand's reach, the high kick, the forward-hop Air
+ * Wheel against a standing target just beyond the high-kick band inside its
+ * measured hop contact reach, and the shared walk. The Air Wheel is a bounded
+ * advancing alternative: it never opens inside the high-kick band, never
+ * starts consecutively and respects its reuse interval. Every melee candidate
+ * is filtered by its owned static path and live eligibility before the first
+ * one is taken — the brick's one-live limit and release cooldown refuse through
+ * that same filter.
  */
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
   guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
+  {
+    id: 'brickToss', start: 'melee', priority: 8, abilities: ['animatorBrickPocket'],
+    candidates: view => {
+      if (!view.targetStanding) return [];
+      // The advancing Air Wheel keeps its own measured hop band: the brick
+      // opens beyond it, so the two ranged routes never compete at one gap.
+      const edge = Math.max(view.leftReach, view.rightReach, view.highKickReach - BODY_HALF, view.airWheelReach);
+      return view.gap > edge && view.gap <= view.brickReach ? ['animatorBrickPocket'] : [];
+    },
+  },
   {
     id: 'clawPounce', start: 'melee', priority: 9, abilities: ['animatorClawPounce'],
     candidates: view => {
@@ -351,6 +370,7 @@ export class AnimatorBrain implements CpuPolicy {
     if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
     memory.lastWasPounce = kind === 'animatorClawPounce';
+    memory.lastWasBrick = kind === 'animatorBrickPocket';
     this.lastWasAirWheel = kind === 'animatorAirWheel';
     if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
@@ -391,6 +411,7 @@ export class AnimatorBrain implements CpuPolicy {
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
       if (route.id === 'clawPounce' && this.memory.lastWasPounce) continue;
+      if (route.id === 'brickToss' && this.memory.lastWasBrick) continue;
       if (route.id === 'airWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))

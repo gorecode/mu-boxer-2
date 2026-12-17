@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { copyTraining, idleInput, stepFight, type Fight, type Input } from '../src/fight/model.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot, SnapshotError } from '../src/fight/snapshot.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { createFightState } from '../src/fight/state.ts';
 import type { MatchConfig } from '../src/fight/types.ts';
 
@@ -83,6 +84,16 @@ function restageBand(s: Fight): void {
   s.worker.x = ANIMATOR_X; s.player.x = BOXER_X; s.worker.facing = -1; s.player.facing = 1;
 }
 
+/**
+ * The brick opener's reuse wait is spent: a legal runtime precondition a
+ * resolved first throw leaves behind. The brick-era policy opens the staged
+ * band with the brick (#891); the pounce repeat-guard scenarios below stage
+ * the opener spent so the observed first start is the pounce itself.
+ */
+function spendBrick(s: Fight): void {
+  s.cooldowns.brickToss.worker = s.time + combatData.cooldowns.brickToss;
+}
+
 /** Both seats are free and standing, so a restage stages nothing but their marks. */
 function bothFree(s: Fight): boolean {
   return [s.player, s.worker].every(f => f.action === null && f.reaction === null && f.stun <= 0 && f.y === 0 && f.invulnerable <= 0);
@@ -108,8 +119,11 @@ test('a moment saved mid-pounce restores the guard: the same next action choices
 
 test('a moment saved just after the pounce recovery keeps the guard while the target stays in the approach band', () => {
   const s = staged();
+  spendBrick(s);
   assert.equal(until(s, () => s.worker.action?.kind === 'animatorClawPounce'), true, 'the CPU opens with the pounce');
-  assert.equal(until(s, () => s.worker.action === null), true, 'the pounce plays out');
+  // The next start may chain in the same tick the clip ends, so the wait reads
+  // the kind instead of an actionless step.
+  assert.equal(until(s, () => s.worker.action?.kind !== 'animatorClawPounce'), true, 'the pounce plays out');
   const gap = Math.abs(s.worker.x - s.player.x);
   assert.ok(gap > 550, `the standing target is still inside the approach band (${gap.toFixed(0)})`);
   assert.equal(s.animator.p2.lastWasPounce, true, 'the guard is still armed after the recovery');
@@ -124,15 +138,16 @@ test('a moment saved just after the pounce recovery keeps the guard while the ta
 
 test('the moment file carries the guard, an older file without it loads with the guard off, and a malformed one is refused', () => {
   const s = staged();
+  spendBrick(s);
   assert.equal(until(s, () => s.worker.action?.kind === 'animatorClawPounce' && s.worker.action.time > 0.4), true);
   const text = serializeTrainingSnapshot(s, options);
   const data = JSON.parse(text) as { state: Record<string, unknown> };
-  assert.deepEqual(data.state.animator, { p1: { lastWasPounce: false }, p2: { lastWasPounce: true } }, 'the file stores one flag per seat');
+  assert.deepEqual(data.state.animator, { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: true, lastWasBrick: false } }, 'the file stores one repeat-guard flag per route per seat');
 
   const legacy = JSON.parse(text) as { state: Record<string, unknown> };
   delete legacy.state.animator;
   const older = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(legacy)));
-  assert.deepEqual(older.animator, { p1: { lastWasPounce: false }, p2: { lastWasPounce: false } },
+  assert.deepEqual(older.animator, { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } },
     'a file written before the field loads with the explicit compatible default');
 
   for (const broken of [
@@ -152,8 +167,9 @@ test('a different successful attack re-enables the pounce and a fresh round stil
   // Warmup leaves actionless steps between the CPU's attacks, so the restage below never
   // interrupts a live clip; the guard itself does not depend on the difficulty.
   const s = staged('warmup');
+  spendBrick(s);
   assert.equal(until(s, () => s.worker.action?.kind === 'animatorClawPounce'), true);
-  assert.equal(until(s, () => s.worker.action === null), true);
+  assert.equal(until(s, () => s.worker.action?.kind !== 'animatorClawPounce'), true);
   const { file } = restored(s);
   assert.equal(file.animator.p2.lastWasPounce, true);
 
@@ -165,12 +181,16 @@ test('a different successful attack re-enables the pounce and a fresh round stil
 
   restageBand(file);
   assert.equal(file.animator.p2.lastWasPounce, false, 'no pounce re-armed the guard before the restage');
-  assert.equal(until(file, () => file.worker.action !== null, 600, idleInput()), true, 'the reopened band draws a new start');
+  // The brick's own repeat guard is armed (a legal runtime state a resolved
+  // throw leaves), so the reopened band draws the pounce as its next start.
+  file.animator.p2.lastWasBrick = true;
+  assert.equal(until(file, () => file.worker.action !== null, 900, idleInput()), true, 'the reopened band draws a new start');
   assert.equal(file.worker.action?.kind, 'animatorClawPounce', 'the re-enabled guard lets the policy open with the pounce again');
   assert.equal(file.animator.p2.lastWasPounce, true, 'the new pounce arms the guard again');
 
   // A fresh round never inherits a restored guard.
   const fresh = staged();
-  assert.deepEqual(fresh.animator, { p1: { lastWasPounce: false }, p2: { lastWasPounce: false } }, 'a fresh round starts without a guard');
-  assert.equal(startedKinds(fresh, 300)[0], 'animatorClawPounce', 'a fresh round can still open with the pounce');
+  assert.deepEqual(fresh.animator, { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } }, 'a fresh round starts without a guard');
+  assert.equal(startedKinds(fresh, 300)[0], 'animatorBrickPocket', 'a fresh round still opens with its ranged opener');
+  assert.equal(startedKinds(fresh, 600).includes('animatorClawPounce'), true, 'the fresh round still reaches the pounce behind the opener');
 });

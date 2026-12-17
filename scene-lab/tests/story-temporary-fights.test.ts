@@ -81,17 +81,19 @@ test('the released Animator chapter stages the real Animator fight without the t
   for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
   assert.equal(s.phase, 'fighting');
   const startX = s.worker.x;
-  let started: string | null = null, maxY = 0, hit = false;
-  for (let i = 0; i < 6000 && !hit; i++) {
+  let started: string | null = null, maxY = 0, brickHit = false, pounceHit = false;
+  for (let i = 0; i < 6000 && !pounceHit; i++) {
     session.stepFrame(idleFightInput());
     if (started === null && s.worker.action) started = s.worker.action.kind;
     maxY = Math.max(maxY, s.worker.y);
-    hit = s.events.some(event => event.type === 'hit' && event.target === 'player');
+    brickHit ||= s.events.some(event => event.type === 'hit' && event.attack === 'animatorBrickPocket');
+    pounceHit ||= s.events.some(event => event.type === 'hit' && event.attack === 'animatorClawPounce');
   }
-  assert.equal(started, 'animatorClawPounce', 'the Story approach opens with the two-paw claw pounce');
-  assert.ok(s.worker.x < startX, 'the pounce closes the spawn gap');
+  assert.equal(started, 'animatorBrickPocket', 'the Story approach opens with the brick throw');
+  assert.ok(brickHit, 'the Story opener reaches the idle Boxer');
+  assert.ok(s.worker.x < startX, 'the engagement closes the spawn gap');
   assert.ok(maxY > 376, 'the pounce rises above the old v2 jump envelope');
-  assert.equal(hit, true, 'the Story pounce reaches the idle Boxer');
+  assert.equal(pounceHit, true, 'the Story pounce reaches the idle Boxer');
   session.dispose();
 });
 

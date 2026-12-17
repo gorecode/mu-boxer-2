@@ -309,14 +309,14 @@ test('the practice reset readies both specials of both seats', () => {
   for (let i = 0; i < 60 && s.player.action !== null; i++) session.stepFrame(idle());
   assert.ok(s.cooldowns.shot.player > s.time, 'the release armed the wait');
   resetCooldownState(s);
-  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } }, 'the reset readies every timer');
+  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } }, 'the reset readies every timer');
   assert.equal(session.shotOf('p1').available, true, 'the readied seat may ask again');
   // The reset readies the dog timer too, even while it is running.
   assert.equal(session.requestDogSummon('p1'), true, 'the fixture calls the dog');
   stepUntilDog(session, s, 'whistle');
   assert.ok(s.cooldowns.dogSummon.player > s.time, 'the dog timer runs before the reset');
   resetCooldownState(s);
-  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 } }, 'the reset readies every timer');
+  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } }, 'the reset readies every timer');
   session.dispose();
 });
 

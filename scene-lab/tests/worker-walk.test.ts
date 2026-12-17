@@ -550,12 +550,14 @@ test('every game roster character declares a complete human profile and walks by
       assert.equal(me.x, free, `${character} at ${seat}: the block pins the walk`);
       // Every declared button starts an action. A button that answers only
       // through its declared route (the grounded crouch + button convention,
-      // the held-Up pounce of the Animator's Light) starts through that hold
-      // instead of a plain standing press.
+      // the held-Up pounce and the held-Back brick chord of the Animator)
+      // starts through that hold instead of a plain standing press.
       for (const button of profile.buttons) {
+        const heldFor = character === 'animator' && button === 'heavy'
+          ? (seat === 'p1' ? { left: true as const } : { right: true as const }) : {};
         r.stepFrame({
-          p1: seat === 'p1' ? seatFrame({}, [press(button)]) : seatFrame(),
-          p2: seat === 'p2' ? seatFrame({}, [press(button)]) : seatFrame(),
+          p1: seat === 'p1' ? seatFrame(heldFor, [press(button)]) : seatFrame(),
+          p2: seat === 'p2' ? seatFrame(heldFor, [press(button)]) : seatFrame(),
         });
         if (me.action === null) {
           r.stepFrame({

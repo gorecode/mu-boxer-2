@@ -84,4 +84,4 @@ canvas at normal scale on one unchanged camera, from this branch:
 
 No catalog attack, grant, command route or combo recipe names either chain. The
 playable Animator kit, the production policy and every shipped move witness are
-untouched; `RULES_IDENTITY_VERSION` 87 covers the added catalog geometry.
+untouched; `RULES_IDENTITY_VERSION` 88 covers the added catalog geometry.

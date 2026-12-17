@@ -369,7 +369,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * grounded recovery no longer replays distance the wall or the body gap
  * refused in the air, and a moment recorded before the change replays with
  * another body position.
- * Version 87 is that bump for registering the Animator's standing and crouching
+ * Version 87 releases the Animator's brick toss (#891): the grounded held-Back
+ * + Heavy chord starts the throw before the plain Heavy swipe mapping on every
+ * device, the release spawns one independent brick from the registered launch
+ * origin on its fixed shallow arc with its swept contact, guard and lifecycle,
+ * the seat's own reuse cooldown commits at the release, and the named CPU
+ * gains its long-range brick route, so a moment recorded before the change
+ * replays with another command, flight, contact and policy decision.
+ * Version 88 is that bump for registering the Animator's standing and crouching
  * Light bite cels (#907): the catalog geometry gains the two three-cel bite sets
  * and their measured envelopes, so the rules digest of every recorded moment
  * changes with this art slice.
@@ -380,7 +387,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 87;
+export const RULES_IDENTITY_VERSION = 88;
 
 export interface RulesIdentity { version: number; digest: string }
 

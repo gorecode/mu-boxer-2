@@ -62,8 +62,8 @@ test('the two bite chains own one three-cel art slice each and grant nothing to 
   assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorStandingBite'), false);
   assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorCrouchingBite'), false);
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce',
-  ], 'the playable Animator kit is unchanged');
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+  ], 'the playable Animator kit keeps exactly its released moves');
   assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorStandingBite'), false);
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorStandingBite')), false);
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorCrouchingBite')), false);

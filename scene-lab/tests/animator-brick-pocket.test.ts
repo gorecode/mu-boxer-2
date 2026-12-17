@@ -26,13 +26,13 @@ test('the approved brick toss owns one six-cel art slice with the independent br
   assert.ok(Math.abs(m.windup - 0.55) < 1e-9);
   assert.ok(Math.abs(m.active - 0.17) < 1e-9);
   assert.ok(Math.abs(m.recovery - 0.46) < 1e-9, 'settle and the stance return share the recovery window');
-  // Provisional art-slice tuning: the projectile owns the contact outcome, so
-  // the move itself carries none of it (#891 owns the launcher and the values).
-  assert.equal(m.damage, 0);
+  // Released tuning (#891): the projectile owns the contact outcome, and the
+  // move carries the impact's own damage-adjacent values the brick apply reads.
+  assert.equal(m.damage, 12);
   assert.equal(m.level, 'high');
-  assert.equal(m.push, 0);
-  assert.equal(m.hitstun, 0);
-  assert.deepEqual(m.stop, [0, 0]);
+  assert.equal(m.push, 45);
+  assert.equal(m.hitstun, 0.3);
+  assert.deepEqual(m.stop, [0.04, 0.085]);
   assert.equal(m.reaction, 'light');
   assert.equal(m.lift, 0);
   assert.equal(m.strikes, undefined, 'a ranged throw resolves no melee strike');
@@ -41,15 +41,18 @@ test('the approved brick toss owns one six-cel art slice with the independent br
     assert.deepEqual(cel.hurt, combatData.geometry.animatorBrickPocket[cel.pose], 'every cel hurt envelope follows its own pose');
     assert.deepEqual(cel.hit, [], 'the release resolves through the projectile, so no cel carries a strike zone');
   }
-  // Art slice: the production wiring stays untouched for #891.
-  assert.ok(!FIGHTERS.descriptor('animator').grants.includes('animatorBrickPocket'), 'no production grant ships with the art slice');
+  // Released: the production grant, route and chord ship with #891.
+  assert.ok(FIGHTERS.descriptor('animator').grants.includes('animatorBrickPocket'), 'the production grant ships with the release');
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
   ]);
-  assert.equal(meleeRoute('animatorBrickPocket'), null, 'no command route resolves the brick toss yet');
+  assert.deepEqual(meleeRoute('animatorBrickPocket'), { stance: 'standing', entry: 'standalone', transition: 'hold' }, 'the standing brick route resolves the chord and the CPU path');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorBrickPocket')), false, 'no combo recipe names the brick toss');
-  // The registered launch origin (#890) is the catalog data #891 consumes.
+  // The registered launch origin (#890) and the released flight tuning (#891).
   assert.deepEqual(combatData.brickToss.launch, { ahead: 315.4, height: 411.1 });
+  assert.equal(combatData.brickToss.forwardSpeed > 0, true);
+  assert.equal(combatData.brickToss.gravity > 0, true);
+  assert.ok(Math.abs(combatData.brickToss.release - 0.55) < 1e-9, 'the release boundary names the clip windup');
   // The brick prop is not a fighter pose: no geometry table reaches it.
   assert.ok(!('animatorBrick' in combatData.geometry));
   assert.ok(!(animatorClipSets as Readonly<Record<string, unknown>>).animatorBrick);

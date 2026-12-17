@@ -242,6 +242,11 @@ export class FightRenderer {
       if (event.type === 'folder' && event.folder?.phase === 'contact') {
         this.paperBurst(event.x, combatData.arena.ground - event.y, event.folder.outcome === 'blocked');
       }
+      // The brick toss (#891): a short masonry chip burst at the physical contact,
+      // lighter for a guard; the ordinary hit/block tags ride the same batch.
+      if (event.type === 'brick' && event.brick?.phase === 'contact') {
+        this.brickChips(event.x, combatData.arena.ground - event.y, event.brick.outcome === 'blocked');
+      }
       const cue = cueFromEvent(event, s, step);
       if (cue) this.cues.dispatch(cue);
     }
@@ -288,6 +293,23 @@ export class FightRenderer {
       const life = FOLDER_PAPER_BURST.seconds;
       this.papers.push({ x, y, vx: vx * 1000, vy: vy * 1000, rotation: (22 + index * 68) * Math.PI / 180, spin: .56 * 1000 * Math.PI / 180, life, max: life, fill });
     });
+  }
+  /**
+   * The brick toss's short visual response (#891): a small masonry chip burst
+   * at the contact, in the guard tone for a blocked throw. Never a fireball or
+   * glow; reduced motion keeps the outcome readable without the extra
+   * particles, and the flying brick itself is drawn from state, not from
+   * these events.
+   */
+  private brickChips(x: number, y: number, blocked: boolean): void {
+    if (this.reducedMotion) return;
+    const color = blocked ? '#c2c4e0' : '#a85832';
+    for (let i = 0; i < 8; i++) {
+      const seed = ++this.serial;
+      const angle = seed * 2.399963;
+      const speed = 90 + seed % 120;
+      this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 45, life: .28 + (seed % 4) * .03, max: .4, color, size: 2 });
+    }
   }
   /** One approved folder drawing at a world point: the same polygons, palette and tumble as the handoff preview. */
   private folderProp(x: number, y: number, facing: 1 | -1, angle: number, foreshorten: number): void {
@@ -455,6 +477,23 @@ export class FightRenderer {
     c.restore();
   }
   /**
+   * The flying brick (#891): the approved chipped masonry prop at its world
+   * position, mirrored by the launch facing and spinning around its pinned
+   * center anchor at one constant rate. Drawn from the readonly state, so
+   * pause, hitstop and mid-flight moments show it exactly where the model
+   * keeps it.
+   */
+  private brick(d: DeepReadonly<Fight['brickToss']['active'][number]>): void {
+    const c = this.ctx, frame = this.assets.manifest.animatorBrick[0];
+    c.save();
+    c.translate(d.x, combatData.arena.ground - d.y);
+    c.scale(d.facing, 1);
+    c.rotate(d.age * 9.5);
+    c.scale(frame.scale, frame.scale);
+    c.drawImage(this.assets.animatorBrick[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+    c.restore();
+  }
+  /**
    * The Officer's muzzle flash (#643): the approved warm star with a bright core,
    * anchored at the registered muzzle and rotated to the fired line, so the
    * descending aim angles down with its slope and the facing mirrors it. The
@@ -583,6 +622,13 @@ export class FightRenderer {
       c.arc(folder.x, combatData.arena.ground - folder.y, combatData.folder.radius, 0, Math.PI * 2);
       c.fill(); c.stroke();
     }
+    // The brick's real contact disc (#891), the same radius its sweep reads.
+    c.strokeStyle = '#a85832'; c.fillStyle = '#a8583222';
+    for (const brick of s.brickToss.active) {
+      c.beginPath();
+      c.arc(brick.x, combatData.arena.ground - brick.y, combatData.brickToss.radius, 0, Math.PI * 2);
+      c.fill(); c.stroke();
+    }
     c.font = 'bold 18px Arial'; c.textAlign = 'left';
     c.fillStyle = '#42e8ef'; c.fillText('ГОЛУБОЙ — УЯЗВИМОСТЬ', 48, 150);
     c.fillStyle = '#ff4264'; c.fillText('КРАСНЫЙ — УДАР', 48, 176);
@@ -665,6 +711,7 @@ export class FightRenderer {
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
+    for (const brick of s.brickToss.active) this.brick(brick);
     this.folders(s);
     this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
