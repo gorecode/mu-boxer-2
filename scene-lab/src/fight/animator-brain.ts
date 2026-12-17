@@ -208,8 +208,9 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
     id: 'clawPounce', start: 'melee', priority: 9, abilities: ['animatorClawPounce'],
     candidates: view => {
       if (!view.targetStanding) return [];
-      const approach = view.gap > view.pounceMin && view.gap <= view.pounceReach;
-      const punish = view.targetRecovering && view.gap <= view.pounceReach;
+      const band = view.gap > view.pounceMin && view.gap <= view.pounceReach;
+      const approach = band && !view.targetRecovering;
+      const punish = band && view.targetRecovering;
       return approach || punish ? ['animatorClawPounce'] : [];
     },
   },
@@ -316,7 +317,6 @@ export class AnimatorBrain implements CpuPolicy {
 
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
-    this.pause = Math.max(0, this.pause - dt);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
@@ -324,6 +324,8 @@ export class AnimatorBrain implements CpuPolicy {
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
+    // The difficulty-paced wait runs after the action ends, leaving a real gap before the next start.
+    this.pause = Math.max(0, this.pause - dt);
     const view = animatorView(this.context, this.seat);
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken;

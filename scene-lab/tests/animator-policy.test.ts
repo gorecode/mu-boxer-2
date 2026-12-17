@@ -413,13 +413,21 @@ test('changing the named policy or removing its route fails the reachable-action
 });
 
 test('the pounce is chosen for a legal approach or punish opportunity, and refused for negative setups', () => {
-  // A recovering opponent inside the pounce reach is a punish opportunity in either seat.
+  // A recovering opponent inside the pounce band is a punish opportunity in either seat.
   for (const seat of ['p1', 'p2'] as const) {
-    const punish = animatorFight(seat, 300);
+    const punish = animatorFight(seat, 520);
     punish.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
     const kind = seat === 'p2' ? (stepFight(punish), punish.animator.action?.kind) : (stepRoundIdle(punish), punish.animator.action?.kind);
-    assert.equal(kind, 'animatorClawPounce', `${seat}: a recovering target inside reach is punished with the pounce`);
+    assert.equal(kind, 'animatorClawPounce', `${seat}: a recovering target in the pounce band is punished with the pounce`);
     punish.session.dispose();
+
+    // Close range stays with the ordinary normals: the pounce is not a close-range lock.
+    const close = animatorFight(seat, 300);
+    close.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
+    const closeKind = seat === 'p2' ? (stepFight(close), close.animator.action?.kind) : (stepRoundIdle(close), close.animator.action?.kind);
+    assert.notEqual(closeKind, 'animatorClawPounce', `${seat}: a close recovery is not answered with the pounce`);
+    assert.equal(closeKind, 'animatorLightLeft', `${seat}: the close recovery keeps the normal swipe answer`);
+    close.session.dispose();
   }
 
   // A crouching target is not a standing pounce target: the existing crouch-kick answer keeps its route.
