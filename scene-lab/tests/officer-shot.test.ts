@@ -40,6 +40,7 @@ const ARMED_OFFICER: FighterDescriptor = {
   grants: ['shot'],
   policy: 'officer',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: false,
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',

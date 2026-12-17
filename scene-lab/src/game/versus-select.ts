@@ -1,17 +1,17 @@
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import { ARENAS, DEFAULT_ARENA_ID, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
-import { FIGHTERS } from '../fight/fighters.ts';
+import { FIGHTERS, fighterPubliclyPickable } from '../fight/fighters.ts';
 
 /**
  * Playable roster of the local versus: every registered fighter the public
  * picker offers, declaration order, same list on both seats and the CPU pick
- * (#512). The roster flag stays a campaign picker concern; versus is the mode
- * where the whole registry is playable, including the campaign-only idle-only
- * fighters — except the identities a dedicated host supplies explicitly
- * (#791), which keep their staging out of the public picker while every DEV
- * surface that enumerates the registry still offers them.
+ * (#512). Eligibility derives from the declaration's publication state (#876):
+ * only released fighters are offered, so a staged identity never reaches the
+ * picker by an omitted or forgotten flag — while the campaign-only Officer
+ * keeps his released public availability and every DEV surface that
+ * enumerates the registry still offers all of it.
  */
-export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.ids.filter(id => FIGHTERS.descriptor(id).picker !== false);
+export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.ids.filter(id => fighterPubliclyPickable(id));
 
 export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
 

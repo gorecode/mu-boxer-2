@@ -115,6 +115,7 @@ function fixtureFighter(id: string, over: Partial<FighterDescriptor> = {}): Figh
     commands: [],
     grants: [],
     getup: 'natural',
+    publication: { state: 'released' },
     roster: true,
     name: { key: id },
     portrait: 'art/fight/officer-0.webp',

@@ -358,6 +358,7 @@ test('swapping aims cannot repeat faster than the shared Warmup wait, and a dela
     grants: ['shot', 'shotDown', 'walk', 'lightLeft', 'crouch'],
     policy: 'officer',
     getup: 'natural',
+    publication: { state: 'released' },
     roster: false,
     name: { key: 'officer' },
     portrait: 'art/fight/officer-0.webp',

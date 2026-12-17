@@ -1,5 +1,5 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
-import { CPU_POLICY_KEYS, isCpuPolicyKey } from './cpu-policy-keys.ts';
+import { CPU_POLICY_KEYS, isCpuPolicyKey, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import {
   ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
   validatePoseRegistration, type PoseRegistration,
@@ -63,6 +63,25 @@ export interface StatePoses {
 }
 
 /**
+ * The publication state of an authored production fighter declaration (#876).
+ * `released` — promoted into ordinary public play, so the public versus select,
+ * free-practice and campaign pickers may offer it under its own `picker` and
+ * `roster` settings. `staged` — authored ahead of an intended release: it names
+ * the promotion issue that tracks the release work, stays out of every public
+ * picker regardless of the flags, and can carry a named CPU policy for DEV
+ * staging before that release. `placeholder` — an intentional passive stand-in
+ * identity (the story dummy): never publicly pickable, and a live Story chapter
+ * stages it only through the explicit `temporary` encounter flag.
+ */
+export type FighterPublication =
+  | { readonly state: 'released' }
+  | { readonly state: 'staged'; readonly issue: number }
+  | { readonly state: 'placeholder' };
+
+/** The promotion issue numbers the offline reference check accepts: one-based, integral, of a sane magnitude (#876). */
+export const MAX_PROMOTION_ISSUE = 1_000_000;
+
+/**
  * One fighter of the roster. Every field is either a reference into existing
  * combat data (vitals slot, geometry family, art sets) or the capability
  * declaration itself (commands, grants, policy). Character-specific assets,
@@ -102,18 +121,29 @@ export interface FighterDescriptor {
   /** Voluntary abilities the character owns; an empty list keeps every request safely idle. */
   readonly grants: readonly VoluntaryAbility[];
   /** Named CPU policy, validated against the shared policy key list; absent means the generic neutral policy, a safe always-idle default. */
-  readonly policy?: string;
+  readonly policy?: CpuPolicyKey;
   /** Knockdown wake-up: `delay` reads the catalog hold-to-get-up policy, `natural` rises at once. */
   readonly getup: 'delay' | 'natural';
   /**
-   * Whether the public versus select and free-practice pickers offer the fighter;
-   * absent keeps it offered. A fighter a dedicated host supplies explicitly (the
-   * campaign story dummy, #791) stays out of those public pickers, while every
-   * surface that stages the whole registry — the stand's lineup selector, the
-   * lighting lab, the viewer — keeps discovering it through its id.
+   * The explicit publication state of the authored declaration (#876): where the
+   * fighter stands between staging and ordinary public play. The public versus
+   * select, free-practice and campaign pickers derive their eligibility from it
+   * through `fighterPubliclyPickable` and the registry's roster, so an omitted
+   * flag can never expose a staged fighter; DEV surfaces that enumerate the
+   * registry keep discovering every declared identity.
+   */
+  readonly publication: FighterPublication;
+  /**
+   * Whether the released fighter stays in the public versus select and
+   * free-practice pickers; absent keeps it offered. A fighter a dedicated host
+   * supplies explicitly (the campaign story dummy, #791) stays out of those
+   * public pickers, while every surface that stages the whole registry — the
+   * stand's lineup selector, the lighting lab, the viewer — keeps discovering
+   * it through its id. A declaration that is not released cannot opt itself in:
+   * the pickers derive eligibility from the publication state (#876).
    */
   readonly picker?: boolean;
-  /** Selectable in the player-facing rosters; campaign-only fighters stay out of the pickers. */
+  /** Selectable in the player-facing campaign rosters; campaign-only fighters stay out of the pickers. */
   readonly roster: boolean;
   /** Presentation-only name reference: the suffix of the `hud:names.` i18n key. */
   readonly name: { readonly key: string };
@@ -264,6 +294,27 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
   strings(id, 'getup', d.getup, ['delay', 'natural']);
   if (d.picker !== undefined && typeof d.picker !== 'boolean') return fail(id, 'picker', 'must state public picker inclusion explicitly as a boolean');
   if (typeof d.roster !== 'boolean') return fail(id, 'roster', 'must state the roster selection explicitly');
+  // The publication state is explicit authoring data (#876): a staged fighter
+  // carries the offline-checked issue number that tracks its promotion, and a
+  // declaration that is not released can never opt itself into the public
+  // pickers or the rosters — the pickers derive eligibility from this state.
+  const publication = d.publication as unknown as Record<string, unknown>;
+  if (!publication || typeof publication !== 'object' || Array.isArray(publication)) {
+    return fail(id, 'publication', 'must declare the publication state explicitly: released, staged with its promotion issue, or placeholder');
+  }
+  if (publication.state === 'released') {
+    if (publication.issue !== undefined) return fail(id, 'publication', 'a released declaration names no promotion issue');
+  } else if (publication.state === 'staged') {
+    const issue = publication.issue;
+    if (!Number.isInteger(issue) || (issue as number) < 1 || (issue as number) > MAX_PROMOTION_ISSUE) {
+      return fail(id, 'publication.issue', `must be the integer promotion issue number 1..${MAX_PROMOTION_ISSUE} (the numeric reference check stays offline)`);
+    }
+  } else if (publication.state !== 'placeholder') {
+    return fail(id, 'publication.state', 'must be released, staged or placeholder');
+  }
+  if (publication.state !== 'released' && (d.picker === true || d.roster === true)) {
+    return fail(id, 'publication', `a ${JSON.stringify(publication.state)} declaration stays out of the public pickers and rosters: it cannot declare picker: true or roster: true`);
+  }
   const name = d.name as unknown as Record<string, unknown>;
   if (!name || typeof name !== 'object' || typeof name.key !== 'string' || !name.key.length) return fail(id, 'name.key', 'must name the i18n key suffix');
   if (typeof d.portrait !== 'string' || !d.portrait.length || !d.portrait.startsWith('art/')) return fail(id, 'portrait', 'must be the public art path');
@@ -297,7 +348,9 @@ export function defineFighterRegistry(descriptors: readonly FighterDescriptor[])
   }
   return freeze({
     ids: [...byId.keys()],
-    roster: [...byId.values()].filter(entry => entry.roster).map(entry => entry.id),
+    // Player-facing rosters offer released declarations only (#876): a staged or
+    // placeholder identity never reaches the campaign pickers, flag or not.
+    roster: [...byId.values()].filter(entry => entry.roster && entry.publication.state === 'released').map(entry => entry.id),
     has: (id: string): boolean => byId.has(id),
     descriptor(id: string): RegisteredFighter {
       const fighter = byId.get(id);
@@ -308,7 +361,7 @@ export function defineFighterRegistry(descriptors: readonly FighterDescriptor[])
 }
 
 /** The one descriptor registry of the game; tests may define their own with `defineFighterRegistry`. */
-const BOXER: FighterDescriptor = {
+const BOXER = {
   id: 'boxer',
   vitals: 'player',
   control: 'boxer',
@@ -325,11 +378,12 @@ const BOXER: FighterDescriptor = {
     'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter'],
   policy: undefined,
   getup: 'delay',
+  publication: { state: 'released' },
   roster: true,
   name: { key: 'boxer' },
   portrait: 'art/fight/boxer-0.webp',
-};
-const WORKER: FighterDescriptor = {
+} as const satisfies FighterDescriptor;
+const WORKER = {
   id: 'worker',
   vitals: 'worker',
   control: 'worker',
@@ -345,10 +399,11 @@ const WORKER: FighterDescriptor = {
     'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick'],
   policy: 'worker',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: true,
   name: { key: 'worker' },
   portrait: 'art/fight/worker-0.webp',
-};
+} as const satisfies FighterDescriptor;
 /**
  * The campaign Officer: walking with the approved shot (#504, #521), crouching
  * and guarding with the approved base state poses (#599), reacting with the
@@ -382,7 +437,7 @@ const WORKER: FighterDescriptor = {
  * (#734) while the plain heavy press keeps the baton single and its landed return
  * link; the chord is answered only by a seat that owns the lunge.
  */
-const OFFICER: FighterDescriptor = {
+const OFFICER = {
   id: 'officer',
   vitals: 'worker',
   control: 'worker',
@@ -399,10 +454,11 @@ const OFFICER: FighterDescriptor = {
   grants: ['walk', 'crouch', 'block', 'shot', 'shotDown', 'folder', 'dogSummon', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'],
   policy: 'officer',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: false,
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',
-};
+} as const satisfies FighterDescriptor;
 
 /**
  * The passive story dummy (#791): the owner-selected burlap mannequin (variant A
@@ -423,7 +479,7 @@ const OFFICER: FighterDescriptor = {
  * versus and free-practice pickers keep their existing choices, and the
  * campaign routing belongs to the separate integration issue.
  */
-const STORY_DUMMY: FighterDescriptor = {
+const STORY_DUMMY = {
   id: 'story-dummy',
   vitals: 'dummy',
   control: 'worker',
@@ -440,11 +496,12 @@ const STORY_DUMMY: FighterDescriptor = {
   grants: [],
   policy: undefined,
   getup: 'natural',
+  publication: { state: 'placeholder' },
   picker: false,
   roster: false,
   name: { key: 'storyDummy' },
   portrait: 'art/fight/story-dummy-0.webp',
-};
+} as const satisfies FighterDescriptor;
 
 /**
  * The Animator (#830, #832): the owner-approved feral mockup staged as a
@@ -490,7 +547,7 @@ const STORY_DUMMY: FighterDescriptor = {
  * approved drawing joins this set, its declared state or clip and its measured
  * envelope, with no renderer branch.
  */
-const ANIMATOR: FighterDescriptor = {
+const ANIMATOR = {
   id: 'animator',
   vitals: 'worker',
   control: 'worker',
@@ -507,16 +564,73 @@ const ANIMATOR: FighterDescriptor = {
   grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'],
   policy: 'animator',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: true,
   name: { key: 'animator' },
   portrait: 'art/fight/animator-0.webp',
-};
+} as const satisfies FighterDescriptor;
+
+/**
+ * The authored production declarations, kept as literal types so the static
+ * Story authoring contract derives from exactly this list (#876): the registry
+ * is built from these entries and nothing else.
+ */
+const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR] as const;
+
+/** The union of the authored production declarations. */
+export type AuthoredFighter = (typeof FIGHTER_DECLARATIONS)[number];
+/** Every authored production fighter id. */
+export type AuthoredFighterId = AuthoredFighter['id'];
+/** Authored declarations in one publication state. */
+export type AuthoredFightersInState<State extends FighterPublication['state']> =
+  Extract<AuthoredFighter, { publication: { state: State } }>;
+/** Authored declarations published for ordinary play. */
+export type ReleasedFighters = AuthoredFightersInState<'released'>;
+/** Authored declarations still staged ahead of their promotion issue. */
+export type StagedFighters = AuthoredFightersInState<'staged'>;
+/** Authored intentional passive stand-in declarations. */
+export type PlaceholderFighters = AuthoredFightersInState<'placeholder'>;
+
+/**
+ * The ids of a declaration union whose fighters are released and name a real
+ * CPU policy — the identities a live (non-temporary) Story encounter may stage
+ * as the CPU opponent (#876). A declaration without its own policy answers the
+ * neutral default and starts nothing, so a route pointing at it can never play
+ * the authored fight.
+ */
+export type LiveStoryOpponentIdsOf<Declarations> = Declarations extends
+  { readonly id: infer Id; readonly publication: { readonly state: 'released' }; readonly policy: CpuPolicyKey } ? Id : never;
+/** The ids of a declaration union's intentional passive stand-ins (#876). */
+export type TemporaryStandInIdsOf<Declarations> = Declarations extends
+  { readonly id: infer Id; readonly publication: { readonly state: 'placeholder' } } ? Id : never;
+/** The ids of a declaration union's staged (work-in-progress) declarations (#876). */
+export type StagedFighterIdsOf<Declarations> = Declarations extends
+  { readonly id: infer Id; readonly publication: { readonly state: 'staged' } } ? Id : never;
+
+/** Ids a live authored Story encounter may stage: released, policy-bearing fighters (#876). */
+export type LiveStoryOpponentId = LiveStoryOpponentIdsOf<AuthoredFighter>;
+/** Ids reserved for explicit temporary Story stand-ins: the passive placeholders (#876). */
+export type TemporaryStandInId = TemporaryStandInIdsOf<AuthoredFighter>;
+/** Ids authored ahead of their release; they reach DEV surfaces only (#876). */
+export type StagedFighterId = StagedFighterIdsOf<AuthoredFighter>;
 
 /** The one descriptor registry of the game; tests may define their own with `defineFighterRegistry`. */
-export const FIGHTERS: FighterRegistry = defineFighterRegistry([BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR]);
+export const FIGHTERS: FighterRegistry = defineFighterRegistry(FIGHTER_DECLARATIONS);
 
 /** Roster characters in declaration order; the pickers derive their options from this. */
 export function fighterRoster(source: FighterRegistry = FIGHTERS): readonly string[] { return source.roster; }
+
+/**
+ * Whether the public versus select and free-practice pickers offer the fighter
+ * (#876): only a released declaration can be public, and its own `picker` flag
+ * still opts it out. Omitting the flag cannot expose a staged or placeholder
+ * identity — eligibility derives from the publication state, not from the flag
+ * alone.
+ */
+export function fighterPubliclyPickable(id: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
+  const descriptor = source.descriptor(id);
+  return descriptor.publication.state === 'released' && descriptor.picker !== false;
+}
 
 /** Every registered character in declaration order; the practice seats stage each of them (#513). */
 export function fighterIds(source: FighterRegistry = FIGHTERS): readonly string[] { return source.ids; }

@@ -5,6 +5,7 @@ import { officerIdleIndex, officerWalkStride, workerWalkStride } from '../src/fi
 import { CHARACTER_IDS, characterGetupPolicy, characterHp, characterWalkSpeed, hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { UnknownCpuPolicyError, UnsupportedCpuSeatError, createCpuPolicy, policyAbilities, seatCanScore } from '../src/fight/cpu-policy.ts';
+import type { CpuPolicyKey } from '../src/fight/cpu-policy-keys.ts';
 import {
   FIGHTERS, FighterDescriptorError, UnknownFighterError, defineFighterRegistry, fighterGetupPolicy,
   fighterIdlePose, fighterRoster, fighterWalkClip, ruleBearingFighterData,
@@ -30,6 +31,7 @@ const idleFighter = (id: string, over: Partial<FighterDescriptor> = {}): Fighter
   commands: [],
   grants: [],
   getup: 'natural',
+  publication: { state: 'released' },
   roster: false,
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',
@@ -176,10 +178,10 @@ test('a policy declares the abilities it can request and the tied-round rule int
 
 test('registration rejects every policy key the policy table does not declare', () => {
   for (const key of ['no-such-policy', 'constructor', 'toString', '__proto__', '']) {
-    assert.throws(() => defineFighterRegistry([idleFighter('dreamer', { policy: key })]), FighterDescriptorError,
+    assert.throws(() => defineFighterRegistry([idleFighter('dreamer', { policy: key as CpuPolicyKey })]), FighterDescriptorError,
       `${JSON.stringify(key)} is an authoring error at registration`);
   }
-  assert.throws(() => defineFighterRegistry([idleFighter('numeric', { policy: 7 as unknown as string })]), FighterDescriptorError);
+  assert.throws(() => defineFighterRegistry([idleFighter('numeric', { policy: 7 as unknown as CpuPolicyKey })]), FighterDescriptorError);
   const declared = defineFighterRegistry([
     idleFighter('worker', { policy: 'worker' }),
     idleFighter('officer', { policy: 'officer' }),
@@ -316,7 +318,7 @@ test('a CPU session still refuses a registry that names an unregistered policy o
     roster: FIGHTERS.roster,
     has: id => id === 'dreamer' || FIGHTERS.has(id),
     descriptor: id => (id === 'dreamer'
-      ? { ...idleFighter('dreamer', { policy: 'nonexistent' }), poseLimit: 1 }
+      ? { ...idleFighter('dreamer', { policy: 'nonexistent' as CpuPolicyKey }), poseLimit: 1 }
       : FIGHTERS.descriptor(id)),
   };
   const state = createFightState('street', false, { p1: 'boxer', p2: 'dreamer', controllers: { p1: 'human', p2: 'ai' } }, broken);

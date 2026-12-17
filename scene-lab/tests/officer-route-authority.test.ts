@@ -31,7 +31,7 @@ const actionOf = (fighter: Fighter): Fighter['action'] => fighter.action;
 function officerVariant(id: string, grants: readonly VoluntaryAbility[]): FighterDescriptor {
   return {
     id, vitals: 'worker', control: 'worker', geometry: 'officer', art: OFFICER.art,
-    commands: [...COMMANDS], grants, policy: 'officer', getup: 'natural', roster: false,
+    commands: [...COMMANDS], grants, policy: 'officer', getup: 'natural', publication: { state: 'released' }, roster: false,
     name: { key: 'officer' }, portrait: 'art/fight/officer-0.webp',
   };
 }
@@ -50,6 +50,7 @@ const JAB_WITHOUT_ROUTE: FighterDescriptor = {
   grants: ['walk', 'jab'],
   policy: 'officer',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: false,
   name: { key: 'boxer' },
   portrait: 'art/fight/boxer-0.webp',
@@ -58,7 +59,7 @@ const JAB_WITHOUT_ROUTE: FighterDescriptor = {
 const SCORELESS: FighterDescriptor = {
   id: 'route-scoreless', vitals: 'worker', control: 'worker', geometry: 'officer',
   art: { spriteSet: 'officer', idle: { poses: [0, 1], durationsMs: [400, 600] }, walk: null, reactions: 'idle' },
-  commands: [], grants: ['crouch'], getup: 'natural', roster: false,
+  commands: [], grants: ['crouch'], getup: 'natural', publication: { state: 'released' }, roster: false,
   name: { key: 'officer' }, portrait: 'art/fight/officer-0.webp',
 };
 

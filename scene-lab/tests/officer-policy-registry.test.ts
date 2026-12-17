@@ -37,6 +37,7 @@ const officerPolicyFighter = (id: string, over: Partial<FighterDescriptor> = {})
   grants: ['walk'],
   policy: 'officer',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: false,
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',
