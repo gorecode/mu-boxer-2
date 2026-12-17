@@ -44,7 +44,7 @@ test('the approved brick toss owns one six-cel art slice with the independent br
   // Released: the production grant, route and chord ship with #891.
   assert.ok(FIGHTERS.descriptor('animator').grants.includes('animatorBrickPocket'), 'the production grant ships with the release');
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite',
   ]);
   assert.deepEqual(meleeRoute('animatorBrickPocket'), { stance: 'standing', entry: 'standalone', transition: 'hold' }, 'the standing brick route resolves the chord and the CPU path');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorBrickPocket')), false, 'no combo recipe names the brick toss');

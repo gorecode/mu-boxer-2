@@ -185,6 +185,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // held-Back heavy press.
   animatorBrickPocket: [relDir(REL_BACK), relPress('heavy')],
   animatorClawPounce: [relDir(REL_UP), relPress('light')],
+  // The Light bites (#908) ride the same Light button as their recognizer:
+  // the plain press is the standing bite, held Down + Light the crouching one.
+  animatorStandingBite: [relPress('light')],
+  animatorCrouchingBite: [relDir(REL_DOWN), relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

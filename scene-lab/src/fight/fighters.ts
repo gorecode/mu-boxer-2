@@ -26,7 +26,7 @@ export type VoluntaryAbility =
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
-  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket';
+  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorStandingBite' | 'animatorCrouchingBite';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -153,7 +153,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -537,6 +537,16 @@ const STORY_DUMMY = {
  * release-keyed reuse cooldown, and the named `animator` CPU policy opens the
  * range beyond the advancing Air Wheel band with it through the same gate,
  * handing the engagement to the pounce once the ranged opener is spent.
+ * The declared Light button (#908) answers the plain neutral standing press
+ * with the approved standing bite and the held-Down press with the approved
+ * crouching bite, both on the #907 three-cel registrations: the open jaw is
+ * the visible preparation, the snapped jaw is the one contact, and the
+ * crouching clip holds its stance through the snap and the recovery. Held Up
+ * keeps the claw pounce, and a Light press under a held side direction answers
+ * nothing, so the reserved chords keep their own commands. The named
+ * `animator` CPU policy answers a standing or crouching target inside each
+ * bite's own close band with that bite and chooses a different legal action
+ * rather than chaining identical bites under an unchanged setup.
  * The named `animator` CPU policy (#857) drives both CPU
  * seats through the shared gate with this registered kit alone — it closes on
  * foot, alternates the swipes at legal range, extends the standing band with
@@ -571,7 +581,7 @@ const ANIMATOR = {
     poses: ANIMATOR_POSE_REGISTRATION,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'],
+  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite'],
   policy: 'animator',
   getup: 'natural',
   publication: { state: 'released' },

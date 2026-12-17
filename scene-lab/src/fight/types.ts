@@ -287,9 +287,14 @@ export interface BrainDirt {
  * Repeat-guard memory of the named Animator CPU policy (#906): the pounce does not
  * immediately restart itself while the player setup is unchanged. The flag rides in the
  * DTO, so a saved or restored training moment keeps the guard the uninterrupted session
- * had and a fresh round always starts without one.
+ * had and a fresh round always starts without one. The Light bites keep the same kind
+ * of guard (#908): the kind of the last started bite and the setup it started under.
  */
-export interface AnimatorPolicyMemory { lastWasPounce: boolean; lastWasBrick: boolean }
+export interface AnimatorPolicyMemory {
+  lastWasPounce: boolean; lastWasBrick: boolean;
+  lastBite: 'animatorStandingBite' | 'animatorCrouchingBite' | null;
+  lastBiteSetup: string | null;
+}
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;

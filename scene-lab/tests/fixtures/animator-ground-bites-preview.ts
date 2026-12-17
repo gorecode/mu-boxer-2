@@ -10,11 +10,10 @@ import type { MatchConfig } from '../../src/fight/types.ts';
 
 /**
  * Scoped #907 preview of the approved standing and crouching Light bite poses
- * through the real FightRenderer on the Shopfront arena. The production catalog
- * has no bite action until the companion release #908; this fixture adds
- * preview-only cel tables so the two registered bite clips draw their exact
+ * through the real FightRenderer on the Shopfront arena. The fixture stages its
+ * own preview-only cel tables so the two registered bite clips draw their exact
  * open and snapped poses, plus the reused idle and crouch, on one unchanged
- * camera. `measure` redraws the same resolved sprite alone and reads the visible
+ * camera, independently of the production catalog the release #908 ships. `measure` redraws the same resolved sprite alone and reads the visible
  * fangs back from real Canvas pixels, so the jaw contact bounds are established
  * in both facings from the shipped assets.
  */

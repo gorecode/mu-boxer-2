@@ -142,18 +142,25 @@ test('the moment file carries the guard, an older file without it loads with the
   assert.equal(until(s, () => s.worker.action?.kind === 'animatorClawPounce' && s.worker.action.time > 0.4), true);
   const text = serializeTrainingSnapshot(s, options);
   const data = JSON.parse(text) as { state: Record<string, unknown> };
-  assert.deepEqual(data.state.animator, { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: true, lastWasBrick: false } }, 'the file stores one repeat-guard flag per route per seat');
+  assert.deepEqual(data.state.animator, {
+    p1: { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null },
+    p2: { lastWasPounce: true, lastWasBrick: false, lastBite: null, lastBiteSetup: null },
+  }, 'the file stores one repeat-guard flag per route per seat and the bite guard (#908) without a bite');
 
   const legacy = JSON.parse(text) as { state: Record<string, unknown> };
   delete legacy.state.animator;
   const older = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(legacy)));
-  assert.deepEqual(older.animator, { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } },
-    'a file written before the field loads with the explicit compatible default');
+  assert.deepEqual(older.animator, {
+    p1: { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null },
+    p2: { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null },
+  }, 'a file written before the field loads with the explicit compatible default');
 
   for (const broken of [
     { p1: { lastWasPounce: true }, p2: {} },
     { p1: { lastWasPounce: 'yes' }, p2: { lastWasPounce: false } },
     { p1: { lastWasPounce: true, extra: 1 }, p2: { lastWasPounce: false } },
+    { p1: { lastWasPounce: true, lastBite: 'jab' }, p2: { lastWasPounce: false } },
+    { p1: { lastWasPounce: true, lastBiteSetup: 7 }, p2: { lastWasPounce: false } },
     { p1: { lastWasPounce: true } },
     [],
   ]) {
@@ -190,7 +197,10 @@ test('a different successful attack re-enables the pounce and a fresh round stil
 
   // A fresh round never inherits a restored guard.
   const fresh = staged();
-  assert.deepEqual(fresh.animator, { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } }, 'a fresh round starts without a guard');
+  assert.deepEqual(fresh.animator, {
+    p1: { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null },
+    p2: { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null },
+  }, 'a fresh round starts without a guard');
   assert.equal(startedKinds(fresh, 300)[0], 'animatorBrickPocket', 'a fresh round still opens with its ranged opener');
   assert.equal(startedKinds(fresh, 600).includes('animatorClawPounce'), true, 'the fresh round still reaches the pounce behind the opener');
 });
