@@ -1,0 +1,525 @@
+[
+ {
+  "key": "animatorStandingBite",
+  "index": 0,
+  "id": "animator-standing-bite-idle",
+  "pose": "idle",
+  "source": "handoff/animator/feral-base-v1/frames/idle-0.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+  "runtime": "scene-lab/public/art/fight/animator-standing-bite-0.webp",
+  "runtime_sha256": "cc7f15b193dafa6f7db004d40c7cf68bb54a1ebb5302c6b9adfe1acf8421ea2f",
+  "decoded_rgba_sha256": "c322c29b28726096bdb7cbe9f8fa0cb7ba4571f794e72d5c2241a1ce1e7b54af",
+  "decoded_alpha_sha256": "2cb7d41de68dedf0fa15fd936986eb8fdeb5ba66f00db1f8ace0280e0b438de4",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1024,
+   "height": 1536,
+   "anchorX": 504.5,
+   "anchorY": 1516,
+   "scale": 0.414
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   15,
+   948,
+   1516
+  ],
+  "transparent": 935175,
+  "sole_above_anchor": 0.0,
+  "crown": 621.4,
+  "hurt": [
+   {
+    "left": -186.2,
+    "bottom": 0,
+    "right": 181.9,
+    "top": 130
+   },
+   {
+    "left": -159.7,
+    "bottom": 130,
+    "right": 128.9,
+    "top": 300
+   },
+   {
+    "left": -134.9,
+    "bottom": 300,
+    "right": 133.9,
+    "top": 450
+   },
+   {
+    "left": -74.5,
+    "bottom": 450,
+    "right": 128.5,
+    "top": 622
+   }
+  ],
+  "landmarks": {
+   "nose": {
+    "forward": 87.147,
+    "height": 441.738
+   },
+   "nearEye": {
+    "forward": 52.785,
+    "height": 457.056
+   },
+   "shoulder": {
+    "forward": -75.555,
+    "height": 396.198
+   },
+   "supports": [
+    137.655,
+    -135.378
+   ],
+   "headWidth": 144.9
+  }
+ },
+ {
+  "key": "animatorStandingBite",
+  "index": 1,
+  "id": "animator-standing-bite-standingOpen",
+  "pose": "standingOpen",
+  "source": "handoff/animator/ground-bites-v3/frames/standingOpen.png",
+  "source_revision": "c098995783bb54118030cfba7519849109c6e13b",
+  "source_sha256": "9680710dc5808a8b43da013a9553c681e437bae05fc79d86405d90228b12dfbb",
+  "runtime": "scene-lab/public/art/fight/animator-standing-bite-1.webp",
+  "runtime_sha256": "537e1a2e85e1285428f47f2afc8c8b4120c44a7b994b7e6fe195b4de97f5217d",
+  "decoded_rgba_sha256": "540bf605e23b55af47774380cbca296d60df034dd5ba7df10dd4794995e91fc7",
+  "decoded_alpha_sha256": "f99e98f8d1eabd464996f2674e5e7500acfc04b7990f3278f6077bdaad78f075",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1024,
+   "height": 1536,
+   "anchorX": 504.5,
+   "anchorY": 1516,
+   "scale": 0.414
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   14,
+   950,
+   1516
+  ],
+  "transparent": 944327,
+  "sole_above_anchor": 0.0,
+  "crown": 621.8,
+  "hurt": [
+   {
+    "left": -184.0,
+    "bottom": 0,
+    "right": 179.9,
+    "top": 130
+   },
+   {
+    "left": -157.1,
+    "bottom": 130,
+    "right": 127.7,
+    "top": 300
+   },
+   {
+    "left": -132.3,
+    "bottom": 300,
+    "right": 133.1,
+    "top": 450
+   },
+   {
+    "left": -64.4,
+    "bottom": 450,
+    "right": 128.1,
+    "top": 621.8
+   }
+  ],
+  "landmarks": {
+   "nose": {
+    "forward": 87.147,
+    "height": 441.738
+   },
+   "nearEye": {
+    "forward": 52.785,
+    "height": 457.056
+   },
+   "shoulder": {
+    "forward": -75.555,
+    "height": 396.198
+   },
+   "supports": [
+    137.655,
+    -135.378
+   ],
+   "headWidth": 144.9
+  },
+  "teeth": {
+   "window": [
+    0,
+    409,
+    582,
+    649
+   ],
+   "components": 8,
+   "pixels": 2774,
+   "source_x": [
+    256,
+    392
+   ],
+   "source_y": [
+    497,
+    622
+   ],
+   "forwardMin": 46.575,
+   "forwardMax": 102.879,
+   "bottom": 370.116,
+   "top": 421.866
+  }
+ },
+ {
+  "key": "animatorStandingBite",
+  "index": 2,
+  "id": "animator-standing-bite-standingBite",
+  "pose": "standingBite",
+  "source": "handoff/animator/ground-bites-v3/frames/standingBite.png",
+  "source_revision": "c098995783bb54118030cfba7519849109c6e13b",
+  "source_sha256": "8060a8e22cb582e91abec814ed46817b59dfc14675661e7284bf77706bc43ca5",
+  "runtime": "scene-lab/public/art/fight/animator-standing-bite-2.webp",
+  "runtime_sha256": "e0ef5a281974c761762b5de49a81526017622fc359eb0f16c115764daec0bc0e",
+  "decoded_rgba_sha256": "c3d7b7a02575a78b24a3267f0df6db569fcd9ffd5fab91d08db9987522b53008",
+  "decoded_alpha_sha256": "2e959f06f89f2afb6626a3af21756d288d4f656585f65389c6fcb01959361812",
+  "decoded_opaque_rgba_sha256": "154fde179d2adee82b9dacb9677b919a7758bc99a5c7a71bd12f9a2c8c59999b",
+  "registration": {
+   "width": 1142,
+   "height": 1378,
+   "anchorX": 588,
+   "anchorY": 1288,
+   "scale": 0.48
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   80,
+   76,
+   1005,
+   1288
+  ],
+  "transparent": 1092444,
+  "sole_above_anchor": 0.0,
+  "crown": 581.8,
+  "hurt": [
+   {
+    "left": -199.7,
+    "bottom": 0,
+    "right": 185.8,
+    "top": 130
+   },
+   {
+    "left": -150.2,
+    "bottom": 130,
+    "right": 164.6,
+    "top": 300
+   },
+   {
+    "left": -75.8,
+    "bottom": 300,
+    "right": 243.8,
+    "top": 450
+   },
+   {
+    "left": 15.8,
+    "bottom": 450,
+    "right": 184.3,
+    "top": 581.8
+   }
+  ],
+  "landmarks": {
+   "nose": {
+    "forward": 202.56,
+    "height": 396.48
+   },
+   "nearEye": {
+    "forward": 164.16,
+    "height": 410.88
+   },
+   "shoulder": {
+    "forward": 28.32,
+    "height": 362.88
+   },
+   "supports": [
+    137.28,
+    -145.92
+   ],
+   "headWidth": 146.88
+  },
+  "teeth": {
+   "window": [
+    0,
+    422,
+    419,
+    662
+   ],
+   "components": 7,
+   "pixels": 1682,
+   "source_x": [
+    138,
+    258
+   ],
+   "source_y": [
+    504,
+    568
+   ],
+   "forwardMin": 158.4,
+   "forwardMax": 216.0,
+   "bottom": 345.6,
+   "top": 376.32
+  },
+  "jaw": {
+   "left": 158.4,
+   "bottom": 345.6,
+   "right": 224.0,
+   "top": 376.3
+  }
+ },
+ {
+  "key": "animatorCrouchingBite",
+  "index": 0,
+  "id": "animator-crouching-bite-crouch",
+  "pose": "crouch",
+  "source": "handoff/animator/feral-base-v1/frames/crouch.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7",
+  "runtime": "scene-lab/public/art/fight/animator-crouching-bite-0.webp",
+  "runtime_sha256": "3ad75160ab0838abe969d00bb5b233ffc73b7d1020e12d5fb87fefc7037dcde2",
+  "decoded_rgba_sha256": "25802258af380ae17f3938369a8c1fb2a4e992d2a940b045a492d78e0b593715",
+  "decoded_alpha_sha256": "a486a7441a10e5f24996d537a5830794d37a7dad85cbb760b104a79835568e67",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 1005,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   119,
+   364,
+   1305,
+   1005
+  ],
+  "transparent": 1059251,
+  "sole_above_anchor": 0.0,
+  "crown": 270.5,
+  "hurt": [
+   {
+    "left": -221.0,
+    "bottom": 0,
+    "right": 283.1,
+    "top": 135
+   },
+   {
+    "left": -218.8,
+    "bottom": 135,
+    "right": 222.7,
+    "top": 271
+   }
+  ],
+  "landmarks": {
+   "nose": {
+    "forward": 175.974,
+    "height": 181.46
+   },
+   "nearEye": {
+    "forward": 142.636,
+    "height": 198.762
+   },
+   "shoulder": {
+    "forward": 37.136,
+    "height": 151.92
+   },
+   "supports": [
+    252.989,
+    120.903,
+    -151.076
+   ],
+   "headWidth": 146.434
+  }
+ },
+ {
+  "key": "animatorCrouchingBite",
+  "index": 1,
+  "id": "animator-crouching-bite-crouchingOpen",
+  "pose": "crouchingOpen",
+  "source": "handoff/animator/ground-bites-v3/frames/crouchingOpen.png",
+  "source_revision": "c098995783bb54118030cfba7519849109c6e13b",
+  "source_sha256": "d4925b73cdb028ce821916cc90da651c5fc8c19a72391bb84a61091979f1a0fa",
+  "runtime": "scene-lab/public/art/fight/animator-crouching-bite-1.webp",
+  "runtime_sha256": "f91a8bed7edfdacec1daaf30a36a6515b4307952d5631cc1e361a0ddc2bc852a",
+  "decoded_rgba_sha256": "cfda308d9f3e7292f48847755a4f6cc0621da02acf7d9fbbfdd4271969daae8b",
+  "decoded_alpha_sha256": "70ab4a08c981995029872399fb5cd84a2103762b3a233c039627b6ee08dd84cf",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 1005,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   119,
+   363,
+   1306,
+   1006
+  ],
+  "transparent": 1062616,
+  "sole_above_anchor": -0.422,
+  "crown": 270.9,
+  "hurt": [
+   {
+    "left": -219.4,
+    "bottom": 0,
+    "right": 281.1,
+    "top": 130
+   },
+   {
+    "left": -216.5,
+    "bottom": 130,
+    "right": 223.7,
+    "top": 270.9
+   }
+  ],
+  "landmarks": {
+   "nose": {
+    "forward": 175.974,
+    "height": 181.46
+   },
+   "nearEye": {
+    "forward": 142.636,
+    "height": 198.762
+   },
+   "shoulder": {
+    "forward": 37.136,
+    "height": 151.92
+   },
+   "supports": [
+    252.989,
+    120.903,
+    -151.076
+   ],
+   "headWidth": 146.434
+  },
+  "teeth": {
+   "window": [
+    0,
+    535,
+    647,
+    775
+   ],
+   "components": 8,
+   "pixels": 2691,
+   "source_x": [
+    334,
+    490
+   ],
+   "source_y": [
+    623,
+    754
+   ],
+   "forwardMin": 124.49,
+   "forwardMax": 190.322,
+   "bottom": 105.922,
+   "top": 161.204
+  }
+ },
+ {
+  "key": "animatorCrouchingBite",
+  "index": 2,
+  "id": "animator-crouching-bite-crouchingBite",
+  "pose": "crouchingBite",
+  "source": "handoff/animator/ground-bites-v3/frames/crouchingBite.png",
+  "source_revision": "c098995783bb54118030cfba7519849109c6e13b",
+  "source_sha256": "6d2ae04d9b0685e75960f962d9679d01df804e33b1d7e8370be1455eff1499a0",
+  "runtime": "scene-lab/public/art/fight/animator-crouching-bite-2.webp",
+  "runtime_sha256": "e8d8ff7a6733fb87884f4c59e5112dd8ae5a2232cce86411034ac20392944e5d",
+  "decoded_rgba_sha256": "3cea46f5eba815193202fd6f09e3cf2f03515afc9e9066887e63446ad03ae4fb",
+  "decoded_alpha_sha256": "4a004ca89b5f5ee332a00bbd962fb3890bb58b8330342da4f8ed8450d258ff82",
+  "decoded_opaque_rgba_sha256": "ce66ee2a8e2acb6ba65bc4ce4ab1b422e6946fa84b1d9ba7bd65c94d350f8718",
+  "registration": {
+   "width": 1559,
+   "height": 1009,
+   "anchorX": 843,
+   "anchorY": 873,
+   "scale": 0.425
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   132,
+   293,
+   1424,
+   873
+  ],
+  "transparent": 1036516,
+  "sole_above_anchor": 0.0,
+  "crown": 246.5,
+  "hurt": [
+   {
+    "left": -246.5,
+    "bottom": 0,
+    "right": 302.2,
+    "top": 130
+   },
+   {
+    "left": -199.8,
+    "bottom": 130,
+    "right": 297.5,
+    "top": 246.5
+   }
+  ],
+  "landmarks": {
+   "nose": {
+    "forward": 245.65,
+    "height": 135.575
+   },
+   "nearEye": {
+    "forward": 208.675,
+    "height": 156.4
+   },
+   "shoulder": {
+    "forward": 92.225,
+    "height": 120.275
+   },
+   "supports": [
+    266.05,
+    126.225,
+    -158.525
+   ],
+   "headWidth": 146.625
+  },
+  "teeth": {
+   "window": [
+    0,
+    514,
+    552,
+    754
+   ],
+   "components": 7,
+   "pixels": 2303,
+   "source_x": [
+    237,
+    387
+   ],
+   "source_y": [
+    602,
+    669
+   ],
+   "forwardMin": 193.8,
+   "forwardMax": 257.55,
+   "bottom": 86.7,
+   "top": 115.175
+  },
+  "jaw": {
+   "left": 193.8,
+   "bottom": 86.7,
+   "right": 265.6,
+   "top": 115.2
+  }
+ }
+]
