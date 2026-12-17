@@ -31,6 +31,7 @@ const THREAT_MARGIN = 60;
 
 /** Half of the shared standing body width, the reach bookkeeping the catalog's own `range` uses. */
 const BODY_HALF = 65;
+const CLOSE_RECOVERY_PAUSE = 0.2;
 
 /** The authored reach of one kind, including a declared slide (none today). */
 export function animatorReach(context: CombatContext, kind: Attack): number {
@@ -109,8 +110,7 @@ function recoveringThreat(context: CombatContext, seat: Seat): boolean {
   return Math.abs(p.x - me.x) <= move.range + THREAT_MARGIN;
 }
 
-/** The Animator's walking direction: reopen the kick band, back off a spent threat or close on foot. */
-function walkDirection(view: AnimatorView): number {
+function walkDirection(view: AnimatorView, closeReach: number | null): number {
   if (view.threatRecovering && view.retreatRoom > 0) return -view.toward;
   if (view.targetCrouching) {
     if (view.gap < view.kickMin) {
@@ -120,20 +120,26 @@ function walkDirection(view: AnimatorView): number {
     return view.gap <= view.kickReach - BODY_HALF ? 0 : view.toward;
   }
   if (view.threatRecovering) return 0;
-  const reach = Math.max(view.hand === 'jab' ? view.leftReach : view.rightReach, view.highKickReach - BODY_HALF);
+  const handReach = view.hand === 'jab' ? view.leftReach : view.rightReach;
+  const inSwipeBand = view.targetStanding && view.gap <= Math.max(view.leftReach, view.rightReach);
+  const reach = closeReach ?? (inSwipeBand ? handReach : Math.max(handReach, view.highKickReach - BODY_HALF));
   return view.gap > reach ? view.toward : 0;
 }
 
 /** The live view of one seat; the route windows read only this. */
-export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
+export function animatorView(context: CombatContext, seat: Seat, closeReach: number | null = null): AnimatorView {
   const s = context.state, slot = seatSlot[seat], rt = seatRuntime(s, seat);
   const me = s[slot], p = s[seatSlot[opponentSeat(seat)]];
   const threat = incomingThreat(context, seat);
   const toward = Math.sign(p.x - me.x);
+  const granted = context.abilities.granted(s.match[seat]);
+  const hand = granted.includes(rt.lightHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
+    ? rt.lightHand
+    : rt.lightHand === 'jab' ? 'cross' : 'jab';
   const view: AnimatorView = {
     gap: Math.abs(p.x - me.x),
     toward,
-    hand: rt.lightHand,
+    hand,
     targetStanding: p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0,
     targetCrouching: p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0,
     canBlock: context.abilities.declares(s.match[seat], 'block') && context.abilities.eligible(s, seat, 'block'),
@@ -149,22 +155,23 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
   };
-  return { ...view, walkDirection: walkDirection(view) };
+  return { ...view, walkDirection: walkDirection(view, view.targetStanding ? closeReach : null) };
 }
 
-/** How one executable route starts; the brain owns the dispatch of the shared start. */
-export type AnimatorRouteStart = 'melee' | 'block' | 'walk';
+type MeleeRole = 'opening' | 'close' | 'stance-answer';
 
-export interface AnimatorRoute {
+export type AnimatorRoute = {
   readonly id: string;
-  readonly start: AnimatorRouteStart;
   /** Lower runs first; an incomplete higher route never blocks a lower one. */
   readonly priority: number;
   /** Every request this route can start; the static path set is compiled from it. */
   readonly abilities: readonly VoluntaryAbility[];
   /** The tactical candidates in preference order, empty while the window is closed. */
   readonly candidates: (view: AnimatorView) => readonly VoluntaryAbility[];
-}
+} & (
+  | { readonly start: 'melee'; readonly role: MeleeRole }
+  | { readonly start: 'block' | 'walk' }
+);
 
 const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => boolean): AnimatorRoute => ({
   id, start: 'block', priority, abilities: ['block'],
@@ -182,23 +189,20 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
   guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
   {
-    id: 'crouchKick', start: 'melee', priority: 10, abilities: ['animatorCrouchKick'],
+    id: 'crouchKick', start: 'melee', role: 'stance-answer', priority: 10, abilities: ['animatorCrouchKick'],
     candidates: view => view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
       ? ['animatorCrouchKick'] : [],
   },
   {
-    id: 'swipes', start: 'melee', priority: 11, abilities: ['animatorLightLeft', 'animatorLightRight'],
+    id: 'swipes', start: 'melee', role: 'close', priority: 11, abilities: ['animatorLightLeft', 'animatorLightRight'],
     candidates: view => {
       if (!view.targetStanding) return [];
-      const preferred = view.hand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight';
-      const other = view.hand === 'jab' ? 'animatorLightRight' : 'animatorLightLeft';
-      const reachOf = (kind: Attack): number => kind === 'animatorLightLeft' ? view.leftReach : view.rightReach;
-      if (view.gap <= reachOf(preferred)) return [preferred];
-      return view.gap <= reachOf(other) ? [other] : [];
+      const left = view.hand === 'jab';
+      return view.gap <= (left ? view.leftReach : view.rightReach) ? [left ? 'animatorLightLeft' : 'animatorLightRight'] : [];
     },
   },
   {
-    id: 'highKick', start: 'melee', priority: 12, abilities: ['animatorHighKick'],
+    id: 'highKick', start: 'melee', role: 'opening', priority: 12, abilities: ['animatorHighKick'],
     candidates: view => view.targetStanding && view.gap > Math.max(view.leftReach, view.rightReach)
       && view.gap <= view.highKickReach - BODY_HALF ? ['animatorHighKick'] : [],
   },
@@ -207,6 +211,9 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
 
 const isAttackAbility = (ability: VoluntaryAbility): ability is Attack =>
   ability !== 'walk' && ability !== 'crouch' && ability !== 'block';
+
+const CLOSE_ATTACKS = ANIMATOR_ROUTES.flatMap(route =>
+  route.start === 'melee' && route.role === 'close' ? route.abilities.filter(isAttackAbility) : []);
 
 /**
  * The static prerequisites of one request, compiled from the existing melee
@@ -233,12 +240,21 @@ export class AnimatorBrain implements CpuPolicy {
   readonly seat: Seat;
   /** Seconds before the next offensive start; the existing difficulty profiles pace it. */
   private pause = 0;
+  private closingAfterOpening = false;
+  private recoverAfterClose = false;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
   private complete(ability: VoluntaryAbility): boolean {
     const granted = this.context.abilities.granted(this.context.state.match[this.seat]);
     return animatorPath(ability).every(prerequisite => granted.includes(prerequisite));
+  }
+
+  private closeReach(): number | null {
+    if (!this.closingAfterOpening || !this.complete('walk')) return null;
+    const reaches = CLOSE_ATTACKS.filter(kind => this.complete(kind)).map(kind => animatorReach(this.context, kind));
+    // Close inside the shorter swipe's reach so either hand can start on arrival.
+    return reaches.length ? Math.min(...reaches) - BODY_HALF : null;
   }
 
   /** Whether the live state lets this exact request start now. */
@@ -258,9 +274,11 @@ export class AnimatorBrain implements CpuPolicy {
    * and the series — performs exactly this kind. A started action opens the
    * difficulty-paced wait before the next offensive start.
    */
-  private start(kind: Attack): boolean {
+  private start(kind: Attack, role: MeleeRole): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]];
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
+    this.closingAfterOpening = role === 'opening';
+    this.recoverAfterClose = role === 'close';
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
     this.pause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
     return true;
@@ -288,11 +306,18 @@ export class AnimatorBrain implements CpuPolicy {
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
-    const view = animatorView(this.context, this.seat);
+    if (this.recoverAfterClose) {
+      this.pause = Math.max(this.pause, CLOSE_RECOVERY_PAUSE);
+      this.recoverAfterClose = false;
+    }
+    const reach = this.closeReach();
+    const view = animatorView(this.context, this.seat, reach);
+    const closing = reach !== null && view.targetStanding;
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken;
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
+      if (closing && route.start === 'melee' && (route.role === 'opening' || view.gap > reach)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))
         .filter(ability => route.start !== 'melee' || (this.pause <= 0 && this.live(ability, view)));
@@ -311,7 +336,7 @@ export class AnimatorBrain implements CpuPolicy {
           this.plant(dt);
           return;
         }
-        if (this.start(ability)) return;
+        if (this.start(ability, route.role)) return;
         this.plant(dt);
         return;
       }

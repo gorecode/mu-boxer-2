@@ -99,6 +99,16 @@ distinct; do not require the CPU to use every grant and do not add a parallel
 move catalog. Checklist and worked cases:
 [docs/FIGHTER_REGISTRY.md](../../../docs/FIGHTER_REGISTRY.md#move-controller-evidence).
 
+When CPU work changes approach, spacing, or offensive pressure, include a
+sustained fixed-step acceptance case in addition to the individual move
+witness. Use the named production policy and let the positions and reactions
+carry across several exchanges. Measure actual move starts, outcomes, and
+the player's usable response interval. Include an unchanged standing or
+guarding player, a successful response to a visible cue, and a repeated
+mistake the CPU should still punish. Verify that the fallback closes or
+attacks when appropriate. For Animator opening routes, extend the shared
+`animator-counterplay.test.ts` contract.
+
 ## Approved art for a new fighter
 
 When the owner approves the first combat art for a fighter intended for play,
