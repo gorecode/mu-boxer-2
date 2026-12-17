@@ -117,7 +117,7 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick'],
     'the Heavy button joins the answered buttons beside the Light, Lead Kick and Rear Kick ones');
   assert.deepEqual(fighterAttackGrants('animator'), [
-      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn',
   ]);
   assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
   assert.ok(fighterTouchInputs('animator').includes('light'));
@@ -231,19 +231,19 @@ test('blocked, crouched, airborne and direction-held Heavy presses do not consum
   b.round.dispose();
 });
 
-test('standing and crouching Light never route to a claw, and the declared kick buttons keep their own moves', () => {
+test('standing and crouching Light route to the bites and never to a claw, and the declared kick buttons keep their own moves', () => {
   const b = branch('p1');
   step(b, light());
-  for (let i = 0; i < 40; i++) step(b);
-  assert.equal(b.me.action, null, 'plain standing Light starts no claw swipe');
+  assert.equal(actionKind(b), 'animatorStandingBite', 'plain standing Light starts the standing bite (#908), not a claw swipe');
+  finish(b);
   step(b, frame({ down: true }));
   step(b, frame({ down: true }, [{ type: 'press', button: 'light' }]));
-  for (let i = 0; i < 40; i++) step(b, frame({ down: true }));
-  assert.equal(b.me.action, null, 'crouching Light starts no claw swipe');
-  assert.equal(b.other.hp, 200, 'no Light press reached the opponent');
+  assert.equal(actionKind(b), 'animatorCrouchingBite', 'crouching Light starts the crouching bite, not a claw swipe');
+  assert.equal(b.me.crouch, true, 'the crouching bite keeps the held crouch');
+  until(b, () => b.me.action === null, 200, frame({ down: true }));
   for (let i = 0; i < 30; i++) step(b);
   step(b, heavy());
-  assert.equal(actionKind(b), 'animatorLightLeft', 'the refused Light presses left the first hand untouched');
+  assert.equal(actionKind(b), 'animatorLightLeft', 'the bite presses left the first claw hand untouched');
   finish(b);
   step(b, press('rearKick'));
   assert.equal(actionKind(b), 'animatorHighKick', 'the standing Rear Kick route is untouched');

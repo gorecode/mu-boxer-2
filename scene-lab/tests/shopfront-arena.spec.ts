@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { scenes } from '../src/scenes.ts';
 import { winAnimatorFight } from './gamepad-helpers.ts';
 
@@ -190,9 +191,11 @@ test('the Animator chapter runs the real Animator fight on the shopfront through
 
   // An idle Boxer loses the real fight, and the loss's Retry relaunches the
   // same Animator stage with full health — Retry retains the real opponent.
-  for (let i = 0; i < 16 && await arena(page).getAttribute('data-phase') === 'fighting'; i++) await page.clock.runFor(2000);
+  for (let seconds = 0; seconds < combatData.round.seconds
+    && await arena(page).getAttribute('data-phase') === 'fighting'; seconds += 2) await page.clock.runFor(2000);
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
+  await expect(page.locator('#player-hp')).toHaveText('0 / 200');
   await expect(body(page)).toHaveAttribute('data-result', 'loss');
   const lossToken = Number(await body(page).getAttribute('data-token'));
   await page.locator('#restart').click();

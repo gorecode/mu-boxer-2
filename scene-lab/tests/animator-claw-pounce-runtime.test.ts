@@ -105,9 +105,8 @@ test('Up + Light starts the grounded standing pounce in both seats and preserves
   for (const seat of ['p1', 'p2'] as const) {
     const legacy = branch(seat, 300);
     step(legacy, light());
-    for (let i = 0; i < 30; i++) step(legacy);
-    const afterLight = legacy.me.action;
-    assert.equal(afterLight, null, `${seat}: plain Light starts no claw swipe`);
+    assert.equal(legacy.me.action?.kind, 'animatorStandingBite', `${seat}: plain Light starts the standing bite (#908), never a claw swipe`);
+    finish(legacy);
     step(legacy, heavy());
     assert.equal(legacy.me.action?.kind, 'animatorLightLeft', `${seat}: plain Heavy keeps the claw swipe alternation`);
     legacy.round.dispose();

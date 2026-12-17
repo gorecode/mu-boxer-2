@@ -153,14 +153,15 @@ test('Back + Heavy starts the grounded standing brick toss in both seats and pre
     air.round.dispose();
 
     // The claw swipe alternation keeps its own plain Heavy route after a throw
-    // (#894), and the plain Light answers nothing for the Heavy-hand swipes.
+    // (#894), and the plain Light starts the standing bite (#908), never a claw.
     const after = branch(seat, 300);
     step(after, brick(seat));
     finish(after);
     for (let i = 0; i < 20; i++) step(after);
     step(after, frame({}, [press('light')]));
-    for (let i = 0; i < 10; i++) step(after);
-    assert.ok(after.me.action === null, `${seat}: the plain Light answers nothing for the Heavy-hand swipes`);
+    assert.equal(after.me.action?.kind, 'animatorStandingBite', `${seat}: the plain Light starts the standing bite, not a claw swipe`);
+    finish(after);
+    for (let i = 0; i < 20; i++) step(after);
     step(after, frame({}, [press('heavy')]));
     const resumed = after.me.action as Fight['player']['action'];
     assert.equal(resumed?.kind, 'animatorLightLeft', `${seat}: the next plain Heavy still uses the untouched hand`);

@@ -485,6 +485,8 @@ export const hud = {
     animatorAirWheel: 'AIR WHEEL',
     animatorClawPounce: 'TWO-PAW CLAW POUNCE',
     animatorBrickPocket: 'BRICK TOSS',
+    animatorStandingBite: 'STANDING BITE',
+    animatorCrouchingBite: 'CROUCHING BITE',
     animatorEdgeReturn: 'EDGE RETURN CLAW JUMP',
   },
   hints: {

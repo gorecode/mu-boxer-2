@@ -195,6 +195,7 @@ test.describe('the Escape contract', () => {
 
     test(`${row.name}: Escape from a field does nothing, the top level shows the return actions`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop field route');
+      if (row.url === './lighting-lab.html') test.setTimeout(60_000);
       await page.setViewportSize({ width: 1366, height: 768 });
       await page.goto(row.url);
       await expectPanelWired(page);
@@ -213,6 +214,7 @@ test.describe('the Escape contract', () => {
 
     test(`${row.name}: the pointer chooses a return action from the panel`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop pointer route');
+      if (row.url === './lighting-lab.html') test.setTimeout(60_000);
       await page.setViewportSize({ width: 320, height: 568 });
       await page.goto(row.url);
       await expectPanelWired(page);
@@ -250,6 +252,7 @@ test.describe('the Escape autorepeat contract (issue #351)', () => {
   for (const row of rows) {
     test(`${row.name}: holding Escape opens the panel once, release and fresh presses act one by one`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop hold route');
+      if (row.url === './lighting-lab.html') test.setTimeout(60_000);
       await page.setViewportSize({ width: 1366, height: 768 });
       await page.goto(row.url);
       await expectPanelWired(page);

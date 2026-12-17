@@ -9,7 +9,7 @@ import { initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
 import { initialCooldownState } from './cooldowns.ts';
 import { freshSequence } from './sequence.ts';
-import type { Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
+import type { AnimatorPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
 export const endingTiming = combatData.round.ending;
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
 export function directionFrame(input: Input): DirectionFrame {
@@ -86,9 +86,10 @@ function brainDirt(): Fight['brain']['dirt'] {
   const sign = Math.sign(combatData.fighters.player.x - combatData.fighters.worker.x) || 1;
   return { memory: initialDirtFlickMemory(sign as 1 | -1, 1), intent: 'defer', approachSpeed: 0, pendingAction: null };
 }
-/** Fresh repeat-guard memory of the named Animator CPU policy (#906); a new round never inherits a restored guard. */
+/** A new round starts without the previous Animator's repeat guards or exchange. */
 export function initialAnimatorMemory(): Fight['animator'] {
-  return { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } };
+  const ready: AnimatorPolicyMemory = { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null, exchange: 'neutral', attackPause: 0 };
+  return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {

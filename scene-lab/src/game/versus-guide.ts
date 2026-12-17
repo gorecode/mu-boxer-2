@@ -67,6 +67,20 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'animatorLightLeft', group: 'punches', move: 'animatorLightLeft', steps: [{ button: 'heavy' }], copy: blank('animatorLightLeft') },
   { id: 'animatorLightRight', group: 'punches', move: 'animatorLightRight', steps: [{ button: 'heavy' }, { button: 'heavy' }], copy: blank('animatorLightRight') },
   {
+    id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Укус стоя', use: 'Аниматор раскрывает пасть и смыкает её на корпусе стоящей цели: короткий укус в верхнюю часть тела без шага.', limit: 'Только с земли из стойки по нейтральному Light; один контакт на смыкание, присевший уходит из-под укуса, стоячий блок держит его. Подготовка и возврат не наносят урон.' },
+      en: { label: 'Standing Bite', use: 'The Animator opens his jaw and snaps it shut on a standing target\'s body: a short bite into the upper body with no step.', limit: 'Grounded and standing only, on the neutral Light press; one contact per snap, a crouching target slips under it and a standing guard holds it. The preparation and the recovery deal no damage.' },
+    },
+  },
+  {
+    id: 'animatorCrouchingBite', group: 'punches', move: 'animatorCrouchingBite', steps: [{ hold: ['down'], button: 'light' }],
+    copy: {
+      ru: { label: 'Укус из приседа', use: 'Из приседа Аниматор раскрывает пасть и смыкает её низко, на высоте голени: укус достаёт и стоящего, и присевшего.', limit: 'Только с земли из приседа: вниз + Light. Низкий укус держит только присевший блок, стоячий блок его не останавливает; присед не отпускается до конца возврата.' },
+      en: { label: 'Crouching Bite', use: 'From the crouch the Animator opens his jaw and snaps it shut low, at shin height: the bite reaches a standing and a crouching target alike.', limit: 'Grounded and crouched only: Down + Light. Only a crouching guard holds the low bite and a standing guard does not stop it; the crouch stays held through the whole recovery.' },
+    },
+  },
+  {
     id: 'animatorBrickPocket', group: 'punches', move: 'animatorBrickPocket', steps: [{ hold: ['back'], button: 'heavy' }],
     copy: {
       ru: { label: 'Бросок кирпича', use: 'Аниматор достаёт кирпич из кармана и бросает его по долгой пологой дуге в голову стоящей цели; в полёте кирпич не следит за противником.', limit: 'Один живой кирпич на место и перезарядка после выпуска: присевший уходит из-под дуги, встречный блок принимает бросок без урона. Свинцованная подготовка прерывается уроном или станом.' },

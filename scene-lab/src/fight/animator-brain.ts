@@ -22,12 +22,15 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * a bounded reuse interval, open the mid and long range beyond the melee bands
  * with the approved brick throw and hand the engagement to the pounce once the
  * ranged opener is spent, answer a grounded crouching target with the crouching
- * two-foot kick from the band its zone reaches, guard a live contact-capable
+ * Light bite inside its own close band or the crouching two-foot kick from the
+ * band its zone reaches, answer a standing target inside the standing Light
+ * bite's close band with that bite, guard a live contact-capable
  * threat (low against a low strike) or back off a spent one, and pace every
- * offensive start with the existing difficulty profiles. The off-screen edge
- * return (#896) covers the same standing band as the brick when that opener is
- * on its own reuse: the corridor check gates it, and the bounded reuse interval
- * paces the side switches so an unchanged setup never repeats it every turn.
+ * offensive start with the existing difficulty profiles. After an advancing
+ * opening, walk into swipe range and give the player time to answer. The
+ * off-screen edge return (#896) is the cornered escape: the corridor check
+ * gates it, and the bounded reuse interval paces the side switches so an
+ * unchanged setup never repeats it every turn.
  * Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
@@ -40,6 +43,12 @@ const THREAT_MARGIN = 60;
 /** Half of the shared standing body width, the reach bookkeeping the catalog's own `range` uses. */
 const BODY_HALF = 65;
 
+/** Minimum combat time between the end of a close swipe and another offensive start. */
+const CLOSE_RECOVERY_PAUSE = 0.2;
+
+/** A travelling opener may already be at swipe range when its clip ends. */
+const OPENING_RECOVERY_PAUSE = 0.25;
+
 /** Closest gap at which the ranged pounce opens, leaving a walking gap beyond the high-kick pushback. */
 const POUNCE_MIN_GAP = 550;
 
@@ -48,6 +57,25 @@ export const AIR_WHEEL_REUSE_SECONDS = 2.5;
 
 /** Fight-clock seconds the installed route skips another edge return, pacing the side switches (#896). */
 export const EDGE_RETURN_REUSE_SECONDS = 3.5;
+
+/** The two Light bites (#908): the standing bite answers a standing target, the crouching bite a crouching one. */
+export const ANIMATOR_BITE_KINDS = ['animatorStandingBite', 'animatorCrouchingBite'] as const;
+export type AnimatorBiteKind = (typeof ANIMATOR_BITE_KINDS)[number];
+
+/** Whether a kind is one of the two Light bites. */
+export const isAnimatorBite = (kind: string): kind is AnimatorBiteKind => (ANIMATOR_BITE_KINDS as readonly string[]).includes(kind);
+
+/**
+ * The setup one bite started under: the target stance and which half of the
+ * bite's own reach band the target stood in. A bite whose setup is unchanged
+ * is not started again, so the policy chooses a different legal action instead
+ * of chaining identical bites; a changed stance or a changed spacing lets the
+ * bite return.
+ */
+export function animatorBiteSetup(view: Pick<AnimatorView, 'gap' | 'targetCrouching' | 'standingBiteReach' | 'crouchingBiteReach'>, kind: AnimatorBiteKind): string {
+  const reach = kind === 'animatorStandingBite' ? view.standingBiteReach : view.crouchingBiteReach;
+  return `${view.targetCrouching ? 'crouch' : 'stand'}:${view.gap <= reach / 2 ? 'inner' : 'outer'}`;
+}
 
 /** The authored reach of one kind, including a declared slide, pounce or hop displacement. */
 export function animatorReach(context: CombatContext, kind: Attack): number {
@@ -87,7 +115,7 @@ export interface AnimatorView {
   readonly gap: number;
   /** Sign of the opponent's displacement: +1 when the opponent is to the right. */
   readonly toward: number;
-  /** The current hand of the shared light alternation. */
+  /** The next swipe hand in the shared alternation. */
   readonly hand: LightHand;
   readonly targetStanding: boolean;
   readonly targetCrouching: boolean;
@@ -106,6 +134,10 @@ export interface AnimatorView {
   readonly targetRecovering: boolean;
   readonly leftReach: number;
   readonly rightReach: number;
+  /** The close band of the standing Light bite (#908): a standing target inside it. */
+  readonly standingBiteReach: number;
+  /** The close band of the crouching Light bite (#908): a crouching target inside it. */
+  readonly crouchingBiteReach: number;
   readonly kickReach: number;
   readonly highKickReach: number;
   readonly airWheelReach: number;
@@ -168,8 +200,8 @@ function recoveringTarget(context: CombatContext, seat: Seat, reach: number): bo
   return Math.abs(p.x - me.x) <= reach;
 }
 
-/** The Animator's walking direction: reopen the kick band, back off a spent threat or close on foot. */
-function walkDirection(view: AnimatorView): number {
+/** In a close exchange, approach until the shorter swipe can reach. */
+function walkDirection(view: AnimatorView, closeReach: number | null): number {
   if (view.threatRecovering && view.retreatRoom > 0) return -view.toward;
   if (view.targetCrouching) {
     if (view.gap < view.kickMin) {
@@ -179,12 +211,14 @@ function walkDirection(view: AnimatorView): number {
     return view.gap <= view.kickReach - BODY_HALF ? 0 : view.toward;
   }
   if (view.threatRecovering) return 0;
-  const reach = Math.max(view.hand === 'jab' ? view.leftReach : view.rightReach, view.highKickReach - BODY_HALF);
+  const handReach = view.hand === 'jab' ? view.leftReach : view.rightReach;
+  const inSwipeBand = view.targetStanding && view.gap <= Math.max(view.leftReach, view.rightReach);
+  const reach = closeReach ?? (inSwipeBand ? handReach : Math.max(handReach, view.highKickReach - BODY_HALF));
   return view.gap > reach ? view.toward : 0;
 }
 
 /** The live view of one seat; the route windows read only this. */
-export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
+export function animatorView(context: CombatContext, seat: Seat, closeReach: number | null = null): AnimatorView {
   const s = context.state, slot = seatSlot[seat], rt = seatRuntime(s, seat);
   const me = s[slot], p = s[seatSlot[opponentSeat(seat)]];
   const threat = incomingThreat(context, seat);
@@ -195,10 +229,14 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     && p.stun <= 0 && p.stop <= 0 && p.invulnerable <= 0;
   const highKickReach = animatorReach(context, 'animatorHighKick');
   const pounceReach = animatorReach(context, 'animatorClawPounce');
+  const granted = context.abilities.granted(s.match[seat]);
+  const hand = granted.includes(rt.lightHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
+    ? rt.lightHand
+    : rt.lightHand === 'jab' ? 'cross' : 'jab';
   const view: AnimatorView = {
     gap: Math.abs(p.x - me.x),
     toward,
-    hand: rt.lightHand,
+    hand,
     targetStanding,
     targetCrouching,
     targetFree,
@@ -211,6 +249,8 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     targetRecovering: targetStanding && recoveringTarget(context, seat, pounceReach),
     leftReach: animatorReach(context, 'animatorLightLeft'),
     rightReach: animatorReach(context, 'animatorLightRight'),
+    standingBiteReach: animatorReach(context, 'animatorStandingBite'),
+    crouchingBiteReach: animatorReach(context, 'animatorCrouchingBite'),
     kickReach: animatorReach(context, 'animatorCrouchKick'),
     highKickReach,
     airWheelReach: animatorAirWheelReach(context),
@@ -222,22 +262,23 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
   };
-  return { ...view, walkDirection: walkDirection(view) };
+  return { ...view, walkDirection: walkDirection(view, view.targetStanding ? closeReach : null) };
 }
 
-/** How one executable route starts; the brain owns the dispatch of the shared start. */
-export type AnimatorRouteStart = 'melee' | 'block' | 'walk';
+type MeleeRole = 'ranged-setup' | 'opening' | 'close' | 'stance-answer';
 
-export interface AnimatorRoute {
+export type AnimatorRoute = {
   readonly id: string;
-  readonly start: AnimatorRouteStart;
   /** Lower runs first; an incomplete higher route never blocks a lower one. */
   readonly priority: number;
   /** Every request this route can start; the static path set is compiled from it. */
   readonly abilities: readonly VoluntaryAbility[];
   /** The tactical candidates in preference order, empty while the window is closed. */
   readonly candidates: (view: AnimatorView) => readonly VoluntaryAbility[];
-}
+} & (
+  | { readonly start: 'melee'; readonly role: MeleeRole }
+  | { readonly start: 'block' | 'walk' }
+);
 
 const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => boolean): AnimatorRoute => ({
   id, start: 'block', priority, abilities: ['block'],
@@ -249,27 +290,31 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
  * standing guard, the brick throw against a standing target beyond the melee
  * bands and inside the arc's own reach — the long-range opener — the pounce
  * against a standing target in its approach band or recovery punish reach once
- * the ranged opener is spent, the crouching kick against a grounded crouching
- * target inside its zone band, the alternating swipes against a standing
+ * the ranged opener is spent, the crouching Light bite against a grounded
+ * crouching target inside its own close band, the crouching kick against a
+ * grounded crouching target inside its zone band, the off-screen edge return
+ * against a standing target whenever its departure/landing corridor checks
+ * out — the cornered escape that jumps past the target and strikes from behind
+ * its starting side (#896) — the standing Light bite against a standing
+ * target inside its own close band, the alternating swipes against a standing
  * target inside the current hand's reach, the high kick, the forward-hop Air
  * Wheel against a standing target just beyond the high-kick band inside its
- * measured hop contact reach, the off-screen edge return against a standing
- * target in that same band when the brick opener is on its own reuse and the
- * departure/landing corridor checks out — the cornered escape that jumps past
- * the target and strikes from behind its starting side (#896) — and the shared
- * walk. The Air
- * Wheel is a bounded advancing alternative: it never opens inside the high-kick
- * band, never starts consecutively and respects its reuse interval. The edge
- * return is a bounded side-switching alternative with the same kind of reuse
- * pacing. Every melee candidate is filtered by its owned static path and live
+ * measured hop contact reach, and the shared walk. The Air Wheel is a bounded
+ * advancing alternative: it never opens inside the high-kick band, never
+ * starts consecutively and respects its reuse interval. The edge return is a
+ * bounded side-switching alternative with the same kind of reuse pacing.
+ * Every melee candidate is filtered by its owned static path and live
  * eligibility before the first one is taken — the brick's one-live limit and
- * release cooldown refuse through that same filter.
+ * release cooldown refuse through that same filter. A bite whose setup is
+ * unchanged since the last one of its kind is skipped before the next route,
+ * so the policy answers with a different legal action instead of chaining
+ * identical bites.
  */
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
   guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
   {
-    id: 'brickToss', start: 'melee', priority: 8, abilities: ['animatorBrickPocket'],
+    id: 'brickToss', start: 'melee', role: 'ranged-setup', priority: 8, abilities: ['animatorBrickPocket'],
     candidates: view => {
       if (!view.targetStanding) return [];
       // The advancing Air Wheel keeps its own measured hop band: the brick
@@ -279,7 +324,7 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
     },
   },
   {
-    id: 'clawPounce', start: 'melee', priority: 9, abilities: ['animatorClawPounce'],
+    id: 'clawPounce', start: 'melee', role: 'opening', priority: 9, abilities: ['animatorClawPounce'],
     candidates: view => {
       if (!view.targetStanding) return [];
       const band = view.gap > view.pounceMin && view.gap <= view.pounceReach;
@@ -289,33 +334,38 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
     },
   },
   {
-    id: 'crouchKick', start: 'melee', priority: 10, abilities: ['animatorCrouchKick'],
+    id: 'crouchingBite', start: 'melee', role: 'stance-answer', priority: 10, abilities: ['animatorCrouchingBite'],
+    candidates: view => view.targetCrouching && view.gap <= view.crouchingBiteReach ? ['animatorCrouchingBite'] : [],
+  },
+  {
+    id: 'crouchKick', start: 'melee', role: 'stance-answer', priority: 11, abilities: ['animatorCrouchKick'],
     candidates: view => view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
       ? ['animatorCrouchKick'] : [],
   },
   {
-    id: 'edgeReturn', start: 'melee', priority: 10.5, abilities: ['animatorEdgeReturn'],
+    id: 'edgeReturn', start: 'melee', role: 'close', priority: 11.5, abilities: ['animatorEdgeReturn'],
     candidates: view => view.targetStanding && view.edgeCorridor && view.gap <= view.brickReach
       ? ['animatorEdgeReturn'] : [],
   },
   {
-    id: 'swipes', start: 'melee', priority: 11, abilities: ['animatorLightLeft', 'animatorLightRight'],
+    id: 'standingBite', start: 'melee', role: 'close', priority: 12, abilities: ['animatorStandingBite'],
+    candidates: view => view.targetStanding && view.gap <= view.standingBiteReach ? ['animatorStandingBite'] : [],
+  },
+  {
+    id: 'swipes', start: 'melee', role: 'close', priority: 13, abilities: ['animatorLightLeft', 'animatorLightRight'],
     candidates: view => {
       if (!view.targetStanding) return [];
-      const preferred = view.hand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight';
-      const other = view.hand === 'jab' ? 'animatorLightRight' : 'animatorLightLeft';
-      const reachOf = (kind: Attack): number => kind === 'animatorLightLeft' ? view.leftReach : view.rightReach;
-      if (view.gap <= reachOf(preferred)) return [preferred];
-      return view.gap <= reachOf(other) ? [other] : [];
+      const left = view.hand === 'jab';
+      return view.gap <= (left ? view.leftReach : view.rightReach) ? [left ? 'animatorLightLeft' : 'animatorLightRight'] : [];
     },
   },
   {
-    id: 'highKick', start: 'melee', priority: 12, abilities: ['animatorHighKick'],
+    id: 'highKick', start: 'melee', role: 'opening', priority: 14, abilities: ['animatorHighKick'],
     candidates: view => view.targetStanding && view.gap > Math.max(view.leftReach, view.rightReach)
       && view.gap <= view.highKickReach - BODY_HALF ? ['animatorHighKick'] : [],
   },
   {
-    id: 'airWheel', start: 'melee', priority: 13, abilities: ['animatorAirWheel'],
+    id: 'airWheel', start: 'melee', role: 'opening', priority: 15, abilities: ['animatorAirWheel'],
     candidates: view => view.targetFree && view.targetFreeSteps >= 2
       && view.gap > view.highKickReach - BODY_HALF && view.gap <= view.airWheelReach ? ['animatorAirWheel'] : [],
   },
@@ -325,10 +375,14 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
 const isAttackAbility = (ability: VoluntaryAbility): ability is Attack =>
   ability !== 'walk' && ability !== 'crouch' && ability !== 'block';
 
+const CLOSE_ATTACKS = ANIMATOR_ROUTES.flatMap(route =>
+  route.start === 'melee' && route.role === 'close' ? route.abilities.filter(isAttackAbility) : []);
+
 /**
  * The static prerequisites of one request, compiled from the existing melee
- * route table: the crouching kick needs the held crouch, every other route
- * starts from neutral. Nothing here is a second hand-written path list.
+ * route table: the crouching kick and the crouching bite need the held crouch,
+ * every other route starts from neutral. Nothing here is a second hand-written
+ * path list.
  */
 export function animatorPath(ability: VoluntaryAbility): readonly VoluntaryAbility[] {
   const route = meleeRoute(ability as Attack);
@@ -348,8 +402,6 @@ export const ANIMATOR_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Se
 export class AnimatorBrain implements CpuPolicy {
   private readonly context: CombatContext;
   readonly seat: Seat;
-  /** Seconds before the next offensive start; the existing difficulty profiles pace it. */
-  private pause = 0;
   /** The Air Wheel never starts consecutively and respects its bounded reuse interval. */
   private lastWasAirWheel = false;
   private airWheelPause = 0;
@@ -360,13 +412,19 @@ export class AnimatorBrain implements CpuPolicy {
   private targetFreeSteps = 0;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
-  /** This seat's own repeat-guard memory in the shared DTO (#906); a restored moment carries it. */
+  /** Restore the approach and timing alongside the seat's repeat guards. */
   private get memory(): AnimatorPolicyMemory { return this.context.state.animator[this.seat]; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
   private complete(ability: VoluntaryAbility): boolean {
     const granted = this.context.abilities.granted(this.context.state.match[this.seat]);
     return animatorPath(ability).every(prerequisite => granted.includes(prerequisite));
+  }
+
+  private closeReach(): number | null {
+    if (this.memory.exchange !== 'closing' || !this.complete('walk')) return null;
+    const reaches = CLOSE_ATTACKS.filter(kind => this.complete(kind)).map(kind => animatorReach(this.context, kind));
+    return reaches.length ? Math.min(...reaches) - BODY_HALF : null;
   }
 
   /** Whether the live state lets this exact request start now. */
@@ -384,9 +442,11 @@ export class AnimatorBrain implements CpuPolicy {
    * the shared gate revalidates the grant, the route's stance and the live state
    * at the request itself, and the shared bookkeeping — the light alternation
    * and the series — performs exactly this kind. A started action opens the
-   * difficulty-paced wait before the next offensive start.
+   * difficulty-paced wait before the next offensive start and records what the
+   * policy chose: a started bite remembers its kind and the setup it started
+   * under (#908), any other start clears that memory.
    */
-  private start(kind: Attack): boolean {
+  private start(kind: Attack, role: MeleeRole, view: AnimatorView): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory;
     if (kind === 'animatorClawPounce' && memory.lastWasPounce) return false;
     if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
@@ -395,13 +455,22 @@ export class AnimatorBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, edge ? { edge } : {})) return false;
     memory.lastWasPounce = kind === 'animatorClawPounce';
     memory.lastWasBrick = kind === 'animatorBrickPocket';
+    memory.lastBite = isAnimatorBite(kind) ? kind : null;
+    memory.lastBiteSetup = isAnimatorBite(kind) ? animatorBiteSetup(view, kind) : null;
     this.lastWasAirWheel = kind === 'animatorAirWheel';
     if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     this.lastWasEdgeReturn = kind === 'animatorEdgeReturn';
     if (this.lastWasEdgeReturn) this.edgeReturnPause = EDGE_RETURN_REUSE_SECONDS;
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
-    this.pause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
+    memory.exchange = role === 'opening' ? 'after-opening' : role === 'close' ? 'after-close' : 'neutral';
+    memory.attackPause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
     return true;
+  }
+
+  /** Whether this bite would chain the same kind under the setup it last started in (#908). */
+  private repeatsBite(kind: AnimatorBiteKind, view: AnimatorView): boolean {
+    const memory = this.memory;
+    return memory.lastBite === kind && memory.lastBiteSetup === animatorBiteSetup(view, kind);
   }
 
   /** Enters the held crouch through the shared gate: one visible stance step before the kick clip. */
@@ -418,7 +487,8 @@ export class AnimatorBrain implements CpuPolicy {
 
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
-    this.pause = Math.max(0, this.pause - dt);
+    const memory = this.memory;
+    memory.attackPause = Math.max(0, memory.attackPause - dt);
     this.airWheelPause = Math.max(0, this.airWheelPause - dt);
     this.edgeReturnPause = Math.max(0, this.edgeReturnPause - dt);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
@@ -429,7 +499,16 @@ export class AnimatorBrain implements CpuPolicy {
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
-    const baseView = animatorView(this.context, this.seat);
+    if (memory.exchange === 'after-opening') {
+      memory.attackPause = Math.max(memory.attackPause, OPENING_RECOVERY_PAUSE);
+      memory.exchange = 'closing';
+    } else if (memory.exchange === 'after-close') {
+      memory.attackPause = Math.max(memory.attackPause, CLOSE_RECOVERY_PAUSE);
+      memory.exchange = 'neutral';
+    }
+    const reach = this.closeReach();
+    const baseView = animatorView(this.context, this.seat, reach);
+    const closing = reach !== null && baseView.targetStanding;
     const ownFree = me.y === 0 && me.reaction === null && me.stun <= 0 && me.stop <= 0 && me.dodge <= 0 && !me.dash;
     this.targetFreeSteps = ownFree && baseView.targetFree ? this.targetFreeSteps + 1 : 0;
     const view: AnimatorView = { ...baseView, targetFreeSteps: this.targetFreeSteps };
@@ -437,13 +516,16 @@ export class AnimatorBrain implements CpuPolicy {
     // the whole static path and live eligibility before the first one is taken;
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
-      if (route.id === 'clawPounce' && this.memory.lastWasPounce) continue;
-      if (route.id === 'brickToss' && this.memory.lastWasBrick) continue;
+      if (closing && route.start === 'melee' && (route.role !== 'close' || view.gap > reach)) continue;
+      if (route.id === 'clawPounce' && memory.lastWasPounce) continue;
+      if (route.id === 'brickToss' && memory.lastWasBrick) continue;
       if (route.id === 'airWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) continue;
+      if (route.id === 'standingBite' && this.repeatsBite('animatorStandingBite', view)) continue;
+      if (route.id === 'crouchingBite' && this.repeatsBite('animatorCrouchingBite', view)) continue;
       if (route.id === 'edgeReturn' && (this.lastWasEdgeReturn || this.edgeReturnPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))
-        .filter(ability => route.start !== 'melee' || (this.pause <= 0 && this.live(ability, view)));
+        .filter(ability => route.start !== 'melee' || (memory.attackPause <= 0 && this.live(ability, view)));
       const ability = candidates[0];
       if (ability === undefined) continue;
       if (route.start === 'block') {
@@ -459,7 +541,7 @@ export class AnimatorBrain implements CpuPolicy {
           this.plant(dt);
           return;
         }
-        if (this.start(ability)) return;
+        if (this.start(ability, route.role, view)) return;
         this.plant(dt);
         return;
       }

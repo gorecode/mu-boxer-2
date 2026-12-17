@@ -14,7 +14,8 @@ import { moves } from '../src/fight/moves.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn'] as const;
+const CROUCHED_ROUTES = ['animatorCrouchKick', 'animatorCrouchingBite'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
@@ -32,6 +33,10 @@ const WITNESS = {
   // stages that legal situation against the wall, inside the corridor both
   // starts check out.
   animatorEdgeReturn: { gap: 650, stance: 'stand', loss: 20, walls: true, skipBrick: true, skipPounce: true },
+  // Both Light bites own the close band inside the swipes' reach: a standing
+  // target answers the standing bite, a crouching target the crouching bite.
+  animatorStandingBite: { gap: 250, stance: 'stand', loss: 9 },
+  animatorCrouchingBite: { gap: 250, stance: 'crouch', loss: 10 },
 } as const;
 
 interface Fixture {
@@ -82,6 +87,20 @@ function stepStance(f: Fixture, stance: 'stand' | 'crouch'): readonly FightEvent
     p2: { held: { left: false, right: false, down: stance === 'crouch', up: false, block: false }, events: [], jump: false, dodge: false },
   });
   return [...(f.state.events as FightEvent[])];
+}
+
+/** One fixed step with the target's own held directions, through its declared control. */
+function stepHeld(f: Fixture, held: { down?: boolean; block?: boolean }): readonly FightEvent[] {
+  const frame = { left: false, right: false, down: held.down === true, up: false, block: held.block === true };
+  if (f.seat === 'p2') return stepFight(f, { ...idleInput(), ...frame });
+  f.session.stepRound({ p1: idleFightInput(), p2: { held: frame, events: [], jump: false, dodge: false } });
+  return [...(f.state.events as FightEvent[])];
+}
+
+/** Keeps the target at one fixed gap in front of the Animator, so a staged setup stays unchanged. */
+function pinGap(f: Fixture, gap: number): void {
+  f.target.x = f.animator.x + (f.animator.facing === 1 ? gap : -gap);
+  f.target.facing = f.animator.facing === 1 ? -1 : 1;
 }
 
 /** The first action the production policy starts, or null within the limit. */
@@ -142,7 +161,7 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
     if (f.animator.crouch && f.animator.action === null) crouchEntered = true;
     if (started === null && actionOf(f)?.kind === ability) {
       started = ability;
-      if (ability === 'animatorCrouchKick') assert.equal(crouchedBefore, true, 'the crouching route traversed the held crouch first');
+      if ((CROUCHED_ROUTES as readonly string[]).includes(ability)) assert.equal(crouchedBefore, true, 'the crouching route traversed the held crouch first');
     }
     // The ranged throw resolves through its flight: the shared hit event of the
     // brick's swept contact carries the outcome the melee actions carry as
@@ -174,7 +193,7 @@ test('every registered Animator scoring grant has a fixed-step production-policy
         const result = witness(ability, seat, onLeft);
         assert.equal(result.started, ability);
         assert.equal(result.outcome, 'hit');
-        if (ability === 'animatorCrouchKick') assert.equal(result.crouchEntered, true, 'the kick starts through the visible crouch entry');
+        if ((CROUCHED_ROUTES as readonly string[]).includes(ability)) assert.equal(result.crouchEntered, true, 'the crouching route starts through the visible crouch entry');
       }
     }
   }
@@ -239,13 +258,53 @@ test('a close crouching opponent cannot pin the production policy into a wall re
         moved ||= Math.abs(f.animator.x - startX) > 1;
         started ||= f.animator.action?.kind === 'animatorCrouchKick';
         landed ||= events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchKick');
-        assert.ok(f.animator.x >= combatData.arena.minX && f.animator.x <= combatData.arena.maxX,
+        const edgeFlight = f.animator.action?.kind === 'animatorEdgeReturn';
+        assert.ok(f.animator.x >= (edgeFlight ? -300 : combatData.arena.minX) && f.animator.x <= (edgeFlight ? 1900 : combatData.arena.maxX),
           `${seat} ${wall}: the fallback stays inside the arena`);
       }
       assert.ok(moved || started, `${seat} ${wall}: five seconds produce a legal displacement or a contact route`);
       assert.equal(started, true, `${seat} ${wall}: the escape reopens the installed crouch-kick route`);
       assert.equal(landed, true, `${seat} ${wall}: the crouch kick reaches the held-down target`);
       f.session.dispose();
+
+      // The close band belongs to the crouching Light bite (#908): it answers
+      // and lands inside the arena, where the kick's own band is out of reach.
+      const close = animatorFight(seat, 220, onLeft);
+      close.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
+      close.target.x = close.animator.x + (onLeft ? 220 : -220);
+      close.animator.facing = onLeft ? 1 : -1;
+      close.target.facing = onLeft ? -1 : 1;
+      // Seat p1 decides before the human seat applies its held stance.
+      if (seat === 'p1') close.target.crouch = true;
+      let bitten = false, biteLanded = false;
+      for (let i = 0; i < 600 && !biteLanded; i++) {
+        const events = stepStance(close, 'crouch');
+        bitten ||= close.animator.action?.kind === 'animatorCrouchingBite';
+        biteLanded ||= events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchingBite');
+        const closeEdge = close.animator.action?.kind === 'animatorEdgeReturn';
+        assert.ok(close.animator.x >= (closeEdge ? -300 : combatData.arena.minX) && close.animator.x <= (closeEdge ? 1900 : combatData.arena.maxX),
+          `${seat} ${wall}: the close answer stays inside the arena`);
+      }
+      assert.equal(bitten, true, `${seat} ${wall}: the close band answers with the crouching bite`);
+      assert.equal(biteLanded, true, `${seat} ${wall}: the crouching bite reaches the held-down target`);
+      close.session.dispose();
+
+      // The kick band keeps its own installed route at the same wall.
+      const far = animatorFight(seat, 550, onLeft);
+      far.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
+      far.target.x = far.animator.x + (onLeft ? 550 : -550);
+      far.animator.facing = onLeft ? 1 : -1;
+      far.target.facing = onLeft ? -1 : 1;
+      if (seat === 'p1') far.target.crouch = true;
+      let kicked = false, kickLanded = false;
+      for (let i = 0; i < 600 && !kickLanded; i++) {
+        const events = stepStance(far, 'crouch');
+        kicked ||= far.animator.action?.kind === 'animatorCrouchKick';
+        kickLanded ||= events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchKick');
+      }
+      assert.equal(kicked, true, `${seat} ${wall}: the installed crouch-kick route still answers its own band`);
+      assert.equal(kickLanded, true, `${seat} ${wall}: the crouch kick reaches the held-down target`);
+      far.session.dispose();
     }
   }
 });
@@ -815,4 +874,211 @@ test('the Animator CPU keeps a free-practice safe boundary after its exchange', 
   }
   assert.equal(boundary, true, 'waiting one free step leaves a real boundary for free-practice swap');
   session.dispose();
+});
+
+/** One started action of the production policy with the bite setup its start recorded. */
+interface PolicyStart { kind: string; setup: string | null }
+
+/** Every action the production policy starts while the target holds its own directions and optional pinned gap. */
+function collectStarts(f: Fixture, held: { down?: boolean; block?: boolean }, pin: number | null, ticks: number): PolicyStart[] {
+  const starts: PolicyStart[] = [];
+  // An action already live when the window opens belongs to the previous window.
+  let lastExec = f.animator.action?.exec;
+  for (let i = 0; i < ticks && f.state.phase === 'fighting'; i++) {
+    if (pin !== null) pinGap(f, pin);
+    stepHeld(f, held);
+    const action = f.animator.action;
+    if (action && action.exec !== lastExec) {
+      lastExec = action.exec;
+      starts.push({ kind: action.kind, setup: f.state.animator[f.seat].lastBiteSetup });
+    }
+  }
+  return starts;
+}
+
+/** No two consecutive starts are the same bite kind; identical bites may only follow a changed setup. */
+function assertNoIdenticalChain(starts: readonly PolicyStart[], label: string): void {
+  for (let i = 1; i < starts.length; i++) {
+    const same = starts[i]!.kind === starts[i - 1]!.kind && (starts[i]!.kind === 'animatorStandingBite' || starts[i]!.kind === 'animatorCrouchingBite');
+    if (same) assert.notEqual(starts[i]!.setup, starts[i - 1]!.setup, `${label}: an identical bite chains only under a changed setup`);
+  }
+}
+
+test('the named policy answers each close band with its own Light bite and never chains identical bites under an unchanged setup', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    // A standing target pinned inside the bite's band: the bite opens the
+    // exchange, and under the unchanged setup the next start is a different
+    // legal action, so the bite returns only after the swipes answered.
+    const standing = animatorFight(seat, 250);
+    const starts = collectStarts(standing, {}, 250, 120 * 10);
+    standing.session.dispose();
+    assert.equal(starts[0]?.kind, 'animatorStandingBite', `${seat}: the close standing band opens with the standing bite`);
+    assert.ok(starts.filter(start => start.kind === 'animatorStandingBite').length >= 2,
+      `${seat}: the bite returns after a different legal action (${starts.map(start => start.kind).join(', ')})`);
+    assert.ok(starts.some(start => start.kind === 'animatorLightLeft' || start.kind === 'animatorLightRight'),
+      `${seat}: the swipes answer between the bites`);
+    assertNoIdenticalChain(starts, `${seat} standing`);
+
+    // A changed spacing inside the same band lets the same bite return at once:
+    // the bite opens at 250, the target then stands at 142, and the next start
+    // is the same bite again with no other action in between.
+    const changed = animatorFight(seat, 250);
+    assert.equal(firstAction(changed), 'animatorStandingBite', `${seat}: the close standing band opens with the standing bite`);
+    assert.equal(changed.state.animator[seat].lastBiteSetup, 'stand:outer', `${seat}: the first bite records its own setup`);
+    const after = collectStarts(changed, {}, 142, 600);
+    changed.session.dispose();
+    assert.equal(after[0]?.kind, 'animatorStandingBite', `${seat}: a changed spacing lets the same bite return`);
+    assert.equal(after[0]?.setup, 'stand:inner', `${seat}: the returned bite records its own setup`);
+
+    // A crouching target that keeps its low guard: the crouching bite opens,
+    // and the unchanged setup hands the next start to another legal action.
+    const crouching = animatorFight(seat, 250);
+    if (seat === 'p1') crouching.target.crouch = true;
+    const lowStarts = collectStarts(crouching, { down: true, block: true }, null, 120 * 10);
+    crouching.session.dispose();
+    assert.equal(lowStarts[0]?.kind, 'animatorCrouchingBite', `${seat}: the close crouching band opens with the crouching bite`);
+    assert.ok(lowStarts.some(start => start.kind === 'animatorCrouchKick'),
+      `${seat}: a different legal action answers after the crouching bite (${lowStarts.map(start => start.kind).join(', ')})`);
+    assertNoIdenticalChain(lowStarts, `${seat} crouching`);
+
+    // Without the grant the route is absent rather than invented.
+    const base = FIGHTERS.descriptor('animator');
+    const without = { ...base, id: 'animator-no-bites', grants: base.grants.filter(grant => grant !== 'animatorStandingBite' && grant !== 'animatorCrouchingBite') };
+    const registry = defineFighterRegistry([FIGHTERS.descriptor('boxer'), without]);
+    const noGrant = animatorFight(seat, 250, true, { registry, id: without.id });
+    const kinds = collectStarts(noGrant, {}, 250, 600).map(start => start.kind);
+    noGrant.session.dispose();
+    assert.equal(kinds.includes('animatorStandingBite') || kinds.includes('animatorCrouchingBite'), false, `${seat}: a missing bite grant never produces a bite`);
+    assert.ok(kinds.length > 0, `${seat}: the remaining routes still answer`);
+  }
+});
+
+test('the named Animator policy starts both Light bites on Story P2, the Versus CPU seat and Practice CPU', () => {
+  const held = idleFightInput();
+  // Story P2: the authored chapter's p2 opponent is the named Animator policy.
+  const story = animatorFight('p2', 250);
+  assert.equal(story.session.matchup.controllers.p2, 'ai');
+  assert.equal(story.session.matchup.p2, 'animator');
+  stepFight(story);
+  assert.equal(story.animator.action?.kind, 'animatorStandingBite', 'Story P2 CPU chooses the standing bite in its close band');
+  story.session.dispose();
+  const storyLow = animatorFight('p2', 250);
+  stepStance(storyLow, 'crouch');
+  stepStance(storyLow, 'crouch');
+  assert.equal(storyLow.animator.action?.kind, 'animatorCrouchingBite', 'Story P2 CPU chooses the crouching bite against a crouching target');
+  assert.equal(storyLow.animator.crouch, true, 'the crouching bite keeps the held crouch');
+  storyLow.session.dispose();
+
+  // The supported Versus CPU seat: p2 behind the shared round contract.
+  for (const [stance, expected] of [['stand', 'animatorStandingBite'], ['crouch', 'animatorCrouchingBite']] as const) {
+    const round = createPvPRound({ p1: 'boxer', p2: 'animator', p2Controller: 'ai' });
+    round.start();
+    const s = round.state as unknown as Fight;
+    for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) round.stepCpuRound(held);
+    assert.equal(s.phase, 'fighting');
+    s.player.x = 600; s.player.facing = 1; s.worker.x = 850; s.worker.facing = -1;
+    const input: FightInput = stance === 'crouch' ? { ...held, held: { ...held.held, down: true } } : held;
+    round.stepCpuRound(input);
+    round.stepCpuRound(input);
+    assert.equal(s.worker.action?.kind, expected, `Versus CPU seat starts ${expected} through the shared round`);
+    round.dispose();
+  }
+
+  // The Practice CPU dummy seat p2 stages the same named audience policy.
+  for (const [stance, expected] of [['stand', 'animatorStandingBite'], ['crouch', 'animatorCrouchingBite']] as const) {
+    const practice = prepareFreePractice({ player: 'boxer', dummy: 'animator' }, 'cpu');
+    practice.player.x = 430; practice.player.facing = 1;
+    practice.worker.x = 680; practice.worker.facing = -1;
+    const practiceSession = sessionOf(practice);
+    const input: FightInput = stance === 'crouch' ? { ...held, held: { ...held.held, down: true } } : held;
+    practiceSession.stepFrame(input);
+    practiceSession.stepFrame(input);
+    assert.equal(practice.worker.action?.kind, expected, `Practice CPU starts ${expected} in its close band`);
+    practiceSession.dispose();
+  }
+
+  // The policy declaration itself exposes both bite routes for both CPU seats.
+  for (const seat of ['p1', 'p2'] as const) {
+    assert.ok(policyPaths('animator', seat).some(path => path.length === 1 && path[0] === 'animatorStandingBite'),
+      `${seat}: the installed route set declares the standing bite path`);
+    assert.ok(policyPaths('animator', seat).some(path => path.join('>') === 'crouch>animatorCrouchingBite'),
+      `${seat}: the installed route set declares the crouching bite path through the held crouch`);
+    for (const ability of ['animatorStandingBite', 'animatorCrouchingBite'] as const) {
+      assert.ok(policyAbilities('animator', seat).includes(ability), `${seat}: the policy ability list includes ${ability}`);
+    }
+  }
+});
+
+test('sustained pressure keeps both Light bites bounded and a real guard answers them', () => {
+  for (const difficulty of ['warmup', 'street'] as const) {
+    for (const seat of ['p1', 'p2'] as const) {
+      for (const response of ['idle', 'block'] as const) {
+        const label = `${difficulty} ${seat} ${response}`;
+        const f = animatorFight(seat, 250, true, { difficulty });
+        const starts: PolicyStart[] = [];
+        let lastExec: number | undefined;
+        let firstContact: { type: string; hp: number } | null = null;
+        let hits = 0, blocks = 0;
+        for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
+          const stepEvents = stepHeld(f, { block: response === 'block' });
+          for (const event of stepEvents) {
+            if (event.attack !== 'animatorStandingBite') continue;
+            if (event.type === 'hit') hits++;
+            if (event.type === 'block') blocks++;
+            if (firstContact === null && (event.type === 'hit' || event.type === 'block' || event.type === 'break')) {
+              firstContact = { type: event.type, hp: f.target.hp };
+            }
+          }
+          const action = f.animator.action;
+          if (action && action.exec !== lastExec) {
+            lastExec = action.exec;
+            starts.push({ kind: action.kind, setup: f.state.animator[seat].lastBiteSetup });
+          }
+        }
+        f.session.dispose();
+        const bites = starts.filter(start => start.kind === 'animatorStandingBite').length;
+        assert.ok(bites >= 1, `${label}: the production CPU uses the standing bite (${starts.map(start => start.kind).join(', ')})`);
+        assert.ok(bites <= 8, `${label}: the sustained pressure keeps the bite bounded (${bites})`);
+        assertNoIdenticalChain(starts, label);
+        assert.ok(firstContact, `${label}: the bite resolves a contact`);
+        if (response === 'block') {
+          assert.equal(firstContact!.type, 'block', `${label}: the held guard blocks the standing bite`);
+          assert.equal(firstContact!.hp, f.target.maxHp, `${label}: the blocked bite deals no HP damage`);
+          assert.ok(blocks >= 1, `${label}: a real block answers the bite`);
+        } else {
+          assert.equal(firstContact!.type, 'hit', `${label}: the idle player is bitten`);
+          assert.ok(hits >= 1, `${label}: the bite lands`);
+        }
+      }
+    }
+  }
+  // A crouching target under sustained pressure: the crouching bite is used and stays bounded.
+  for (const difficulty of ['warmup', 'street'] as const) {
+    for (const seat of ['p1', 'p2'] as const) {
+      const label = `${difficulty} ${seat} crouch`;
+      const f = animatorFight(seat, 250, true, { difficulty });
+      // Seat p1 decides before the human seat applies its held stance in the
+      // same round step: the crouching target is already staged as the legal
+      // precondition.
+      if (seat === 'p1') f.target.crouch = true;
+      const starts: PolicyStart[] = [];
+      const events: FightEvent[] = [];
+      let lastExec: number | undefined;
+      for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
+        const stepEvents = stepHeld(f, { down: true });
+        events.push(...stepEvents);
+        const action = f.animator.action;
+        if (action && action.exec !== lastExec) {
+          lastExec = action.exec;
+          starts.push({ kind: action.kind, setup: f.state.animator[seat].lastBiteSetup });
+        }
+      }
+      f.session.dispose();
+      const bites = starts.filter(start => start.kind === 'animatorCrouchingBite').length;
+      assert.ok(bites >= 1, `${label}: the production CPU uses the crouching bite (${starts.map(start => start.kind).join(', ')})`);
+      assert.ok(bites <= 8, `${label}: the sustained pressure keeps the crouching bite bounded (${bites})`);
+      assertNoIdenticalChain(starts, label);
+      assert.ok(events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchingBite'), `${label}: the low bite lands`);
+    }
+  }
 });
