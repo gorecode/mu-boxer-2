@@ -1323,6 +1323,52 @@
       "scale": 0.91
     }
   ],
+  "animatorStandingBite": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1142,
+      "height": 1378,
+      "anchorX": 588,
+      "anchorY": 1288,
+      "scale": 0.48
+    }
+  ],
+  "animatorCrouchingBite": [
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422
+    },
+    {
+      "width": 1559,
+      "height": 1009,
+      "anchorX": 843,
+      "anchorY": 873,
+      "scale": 0.425
+    }
+  ],
   "animatorBrick": [
     {
       "width": 432,

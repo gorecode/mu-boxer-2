@@ -369,6 +369,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * grounded recovery no longer replays distance the wall or the body gap
  * refused in the air, and a moment recorded before the change replays with
  * another body position.
+ * Version 87 is that bump for registering the Animator's standing and crouching
+ * Light bite cels (#907): the catalog geometry gains the two three-cel bite sets
+ * and their measured envelopes, so the rules digest of every recorded moment
+ * changes with this art slice.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -376,7 +380,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 86;
+export const RULES_IDENTITY_VERSION = 87;
 
 export interface RulesIdentity { version: number; digest: string }
 
