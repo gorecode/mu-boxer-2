@@ -227,7 +227,7 @@ export function fighterTouchInputs(character: CharacterId, source: FighterRegist
   if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'folder' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'batonUpper' || grant === 'batonUpperStand' || grant === 'batonLunge' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerCrouchKick' || grant === 'officerSweep' || grant === 'officerRearKick' || grant === 'officerLeadKick' || grant === 'officerCrouchPunch')) {
     return OFFICER_TOUCH_INPUTS;
   }
-  if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'animatorLightLeft' || grant === 'animatorLightRight' || grant === 'animatorCrouchKick' || grant === 'animatorHighKick' || grant === 'animatorAirWheel' || grant === 'animatorClawPounce' || grant === 'animatorBrickPocket')) return [...SHARED_TOUCH_INPUTS, 'up'];
+  if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'animatorLightLeft' || grant === 'animatorLightRight' || grant === 'animatorCrouchKick' || grant === 'animatorHighKick' || grant === 'animatorAirWheel' || grant === 'animatorClawPounce' || grant === 'animatorBrickPocket' || grant === 'animatorEdgeReturn')) return [...SHARED_TOUCH_INPUTS, 'up'];
   return fighter.control === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
 }
 

@@ -1,6 +1,6 @@
 import { FightSession, sessionOf } from './session.ts';
 import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from './action-facts.ts';
-import { baselineCelsSnapshot, createMoveCatalog } from './moves.ts';
+import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_TOUCHDOWN } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
@@ -161,7 +161,7 @@ const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'action', 'dash', 'dashCooldown'] as const;
-const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'observedOutcome', 'observedExec', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
@@ -267,6 +267,23 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   const hand = v.hand === undefined ? undefined : s.oneOf(v.hand, HANDS.hand, 'hand');
   const fault = checkSharedActionFacts({ kind, time, connected, contacts, result, opening, hand, clip: 'inclusive' }, cels, moves[kind].recoveryExtensions);
   if (fault) rejectActionFact(s, fault);
+  // The off-screen edge return (#896) carries its committed flight plan: the
+  // departure direction, the launch root and the landing behind the target's
+  // starting side. Only that kind stores one, and only inside the wall bounds
+  // the gate validated at the request itself; any other kind with the field is
+  // refused before a live session changes.
+  let edge: SnapshotAction['edge'] | undefined;
+  if (kind === 'animatorEdgeReturn') {
+    if (v.edge === undefined) s.bad('edge');
+    const raw = s.object(v.edge, 'edge');
+    edge = {
+      d: s.oneOf(raw.d, [1, -1] as const, 'd'),
+      x0: s.num(raw.x0, combatData.arena.minX, combatData.arena.maxX, 'x0'),
+      landing: s.num(raw.landing, combatData.arena.minX, combatData.arena.maxX, 'landing'),
+    };
+  } else if (v.edge !== undefined) {
+    s.bad('edge');
+  }
   return {
     kind, time, connected,
     ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, combatData.commands.maxChain, 'chain') }),
@@ -277,6 +294,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(v.slide === undefined ? {} : { slide: s.num(v.slide, 0, 600, 'slide') }),
     ...(launched === undefined ? {} : { launched }),
     ...(aimHold === undefined ? {} : { aimHold }),
+    ...(edge === undefined ? {} : { edge }),
   };
 }
 /**
@@ -300,8 +318,16 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
   const s = scope(where);
   s.keys(v, FIGHTER_FIELDS);
   if (v.maxHp !== seat.maxHp) s.bad('maxHp');
+  // The action parses before the root: a live off-screen edge return (#896)
+  // widens the stored x range to the flight's own corridor, since the authored
+  // path legitimately carries the body past the world edges. Any other moment
+  // keeps the ordinary wall bounds.
+  const action = v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), seat.attacks, profile, aimHoldMax);
+  const edgeFlight = action !== null && action.kind === 'animatorEdgeReturn' && action.time < EDGE_RETURN_TOUCHDOWN;
+  const xMin = edgeFlight ? combatData.arena.minX - 400 : combatData.arena.minX;
+  const xMax = edgeFlight ? combatData.arena.maxX + 600 : combatData.arena.maxX;
   const f: SnapshotFighter = {
-    x: s.num(v.x, 215, 1385, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -20000, 20000, 'velocity'),
+    x: s.num(v.x, xMin, xMax, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -20000, 20000, 'velocity'),
     facing: s.oneOf(v.facing, [1, -1] as const, 'facing'), hp: s.int(v.hp, 1, seat.maxHp, 'hp'), maxHp: seat.maxHp, guard: s.num(v.guard, 0, 100, 'guard'),
     crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'), guardDelay: s.num(v.guardDelay, 0, 1, 'guardDelay'),
     dodge: s.num(v.dodge, 0, 1, 'dodge'), dodgeCooldown: s.num(v.dodgeCooldown, 0, 1, 'dodgeCooldown'),
@@ -310,12 +336,12 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     // The dash in flight (#441); a file written before it carries no field and loads without one.
     dash: v.dash === undefined || v.dash === null ? null : parseDash(v.dash, s),
     dashCooldown: v.dashCooldown === undefined ? 0 : s.num(v.dashCooldown, 0, combatData.dash.cooldown, 'dashCooldown'),
-    action: v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), seat.attacks, profile, aimHoldMax),
     travel: s.num(v.travel, 0, 1e9, 'travel'), walk: s.nullable(v.walk, walk => s.num(walk, 0, seat.walkBound, 'walk')), hurt: s.num(v.hurt, 0, 5, 'hurt'),
     stop: s.num(v.stop, 0, 5, 'stop'), knockback: s.num(v.knockback, -20000, 20000, 'knockback'),
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
     // The crouched-hit pose context (#833): a file written before it carries no field and loads without one.
     lowHurt: v.lowHurt === undefined ? false : s.bool(v.lowHurt, 'lowHurt'),
+    action,
   };
   checkVoluntaryState(where, f, seat);
   return f;

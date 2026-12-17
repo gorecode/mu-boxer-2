@@ -1,5 +1,5 @@
 import type { Fighter, FightEvent } from '../types.ts';
-import { actionDeadline, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { actionDeadline, edgeReturnHeight, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -77,6 +77,15 @@ export class ActionComponent {
     if (f.action.kind === 'animatorAirWheel') {
       const before = f.y;
       f.y = hopHeight(f.action.time, this.moves); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    // The edge return (#896) rides its authored flight path: the pinned beats
+    // lift the body through the departure, hold it past the edge and bring it
+    // down through the visible reentry to the pinned recoil-bounce touchdown.
+    if (f.action.kind === 'animatorEdgeReturn') {
+      const before = f.y;
+      f.y = edgeReturnHeight(f.action.time); f.vy = 0;
       if (before === 0 && f.y > 0) emit('jump');
       if (before > 0 && f.y === 0) emit('land');
     }

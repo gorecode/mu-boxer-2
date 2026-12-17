@@ -10,7 +10,7 @@ import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSea
 import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
-import { playMelee, requestMelee } from './abilities.ts';
+import { playMelee, requestMelee, edgeReturnPlan } from './abilities.ts';
 import { startDash } from './dash.ts';
 import { dogSummonCalling, startDogSummon } from './dog.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -213,6 +213,16 @@ export class PlayerCommandSource {
       // specific, and a seat without the grant keeps the plain Light mapping.
       if (button === 'light' && held.up && grounded && !held.down && !p.crouch && !held.block && this.declares(s, 'animatorClawPounce')) {
         return 'animatorClawPounce';
+      }
+      // The Animator's off-screen claw jump (#896) rides the held Forward +
+      // Heavy chord, from the standing stance or the maintained Down crouch
+      // alike. The chord is answered before the plain standing Heavy (#894):
+      // Back + Heavy keeps the brick toss, and a press outside the chord falls
+      // through to the plain claw swipe mapping, so every reserved route keeps
+      // its own binding.
+      if (button === 'heavy' && this.declares(s, 'animatorEdgeReturn')) {
+        const forward = p.facing === 1 ? held.right && !held.left : held.left && !held.right;
+        if (grounded && forward && !held.up && !held.block) return 'animatorEdgeReturn';
       }
       // The Animator's declared Heavy routes (#894): the plain neutral standing
       // press goes through the shared hand alternation, which maps it to the
@@ -489,7 +499,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -548,7 +558,16 @@ export class PlayerCommandSource {
               }
               if (chain === 0) rt.series = startsRecipe([requested]) ? [requested] : [];
               else rt.series = [...rt.series, requested];
-              this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}) });
+              // The edge return (#896) commits the flight plan at the human
+              // start too: the gate revalidated the corridor above, the held
+              // crouch releases and the fighter turns to face the departure
+              // edge, so the plan rides the action from its first step.
+              const edge = requested === 'animatorEdgeReturn' ? edgeReturnPlan(s, this.seat) : undefined;
+              if (edge) {
+                p.crouch = false;
+                p.facing = edge.d;
+              }
+              this.entity().action.play(requested, { chain, lunge, time, ...(hand ? { hand } : {}), ...(edge ? { edge } : {}) });
               consume();
             };
             this.context.abilities.request(s, this.seat, requested, activate);
@@ -556,7 +575,7 @@ export class PlayerCommandSource {
         }
       }
     }
-    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket') p.crouch = false;
+    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn') p.crouch = false;
     if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick') p.crouch = true;
 
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }

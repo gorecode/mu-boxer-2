@@ -14,7 +14,7 @@ import { moves } from '../src/fight/moves.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
@@ -27,6 +27,11 @@ const WITNESS = {
   // Its long band is staged against the walls: the plain centre staging would
   // push the target outside the arena.
   animatorBrickPocket: { gap: 1100, stance: 'stand', loss: 12, ranged: true, walls: true },
+  // The edge return shares the brick's standing band and is the alternative
+  // answer once both ranged openers are on their own reuse (#896): the witness
+  // stages that legal situation against the wall, inside the corridor both
+  // starts check out.
+  animatorEdgeReturn: { gap: 650, stance: 'stand', loss: 20, walls: true, skipBrick: true, skipPounce: true },
 } as const;
 
 interface Fixture {
@@ -121,6 +126,10 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   }
   assert.equal(actionOf(f), null, 'a hand-staged start cannot satisfy the witness');
   assert.equal(f.state.actionSeq, 0, 'the witness stages no action');
+  // The edge return is the alternative answer once the ranged openers are on
+  // their own reuse (#896): the staged memory records exactly that situation.
+  if ('skipBrick' in scenario && scenario.skipBrick) f.state.animator[seat].lastWasBrick = true;
+  if ('skipPounce' in scenario && scenario.skipPounce) f.state.animator[seat].lastWasPounce = true;
   // Seat p1 decides before the human seat applies its held stance in the same
   // round step: a crouching target is already staged as the legal precondition.
   if (scenario.stance === 'crouch' && seat === 'p1') f.target.crouch = true;
@@ -218,6 +227,9 @@ test('a close crouching opponent cannot pin the production policy into a wall re
       f.target.x = f.animator.x + (onLeft ? 220 : -220);
       f.animator.facing = onLeft ? 1 : -1;
       f.target.facing = onLeft ? -1 : 1;
+      // The held crouch is the staged precondition, applied before the first
+      // policy decision reads the target (the same staging the witness uses).
+      f.target.crouch = true;
       const startX = f.animator.x;
       let moved = false;
       let started = false;

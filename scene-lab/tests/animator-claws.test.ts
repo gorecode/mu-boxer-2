@@ -117,7 +117,7 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick'],
     'the Heavy button joins the answered buttons beside the Light, Lead Kick and Rear Kick ones');
   assert.deepEqual(fighterAttackGrants('animator'), [
-      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn',
   ]);
   assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
   assert.ok(fighterTouchInputs('animator').includes('light'));

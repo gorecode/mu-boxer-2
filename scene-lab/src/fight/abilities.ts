@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, type EdgeReturnPlan } from './moves.ts';
 import { continuesRecipe, lightHandOf, maxChain, meleeRoute, startsRecipe } from './commands.ts';
 import { dashAvailable } from './dash.ts';
 import { specialReady } from './cooldowns.ts';
@@ -6,7 +7,7 @@ import { dogSummonCalling } from './dog.ts';
 import { folderReady } from './folder.ts';
 import { brickReady } from './bricks.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
-import { seatRuntime, seatSlot } from './state.ts';
+import { seatRuntime, seatSlot, opponentSeat } from './state.ts';
 import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId, Fight, Fighter, Seat } from './types.ts';
 import type { CombatContext } from './context.ts';
@@ -16,10 +17,32 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn',
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
+
+/**
+ * The committed flight plan of the Animator's off-screen edge return (#896), or
+ * `null` when the corridor does not exist. The departure side is the opponent's
+ * facing at the request itself: the direction they are looking is the edge
+ * behind the requester's own back. The departure must clear that edge with the
+ * authored overshoot inside the pinned exit travel, and the landing root — one
+ * authored offset behind the target's starting side — must sit inside the
+ * arena walls. A refused corridor moves nothing: the same check runs at the
+ * gate and again at the shared start, so a request that lost its corridor in
+ * the same step never moves the fighter.
+ */
+export function edgeReturnPlan(state: Fight, seat: Seat): { d: 1 | -1; x0: number; landing: number } | null {
+  const s = state, me = s[seatSlot[seat]], other = s[seatSlot[opponentSeat(seat)]];
+  if (me.hp <= 0 || other.hp <= 0) return null;
+  const d: 1 | -1 = other.facing === 1 ? 1 : -1;
+  const x0 = me.x, exitEnd = x0 + d * EDGE_RETURN_EXIT_TRAVEL;
+  if (d === 1 ? exitEnd < combatData.arena.width + EDGE_RETURN_OVERSHOOT : exitEnd > -EDGE_RETURN_OVERSHOOT) return null;
+  const landing = other.x - d * EDGE_RETURN_LANDING_OFFSET;
+  if (landing < combatData.arena.minX || landing > combatData.arena.maxX) return null;
+  return { d, x0, landing };
+}
 
 /**
  * A declaration is complete only while the character owns the real art for it.
@@ -61,6 +84,11 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // and the spent timer does the same until it runs out — the same readiness
   // for the human and the CPU.
   if (ability === 'animatorBrickPocket' && (p.crouch || !brickReady(state, seat) || !specialReady(state, seat, 'brickToss'))) return false;
+  // The off-screen edge return (#896) starts from the standing stance or the
+  // held crouch, but only when its own corridor exists: the departure edge must
+  // be inside the authored exit travel and the landing behind the target's
+  // starting side must sit inside the walls. A refused corridor moves nothing.
+  if (ability === 'animatorEdgeReturn' && !edgeReturnPlan(state, seat)) return false;
   const a = p.action;
   // A link-only route (#716) continues a landed recipe prefix: without a live
   // action there is no prefix, so the link is refused like any unowned start.
@@ -145,7 +173,7 @@ export class AbilityGate {
 }
 
 /** Start parameters of one authorized melee activation: the shared bookkeeping input. */
-export interface MeleeStart { chain?: number; lunge?: number; time?: number; hand?: 'left' | 'right' }
+export interface MeleeStart { chain?: number; lunge?: number; time?: number; hand?: 'left' | 'right'; edge?: EdgeReturnPlan }
 
 /**
  * The shared start bookkeeping of every authorized melee activation (#716): the
@@ -159,11 +187,21 @@ export function playMelee(context: CombatContext, seat: Seat, kind: Attack, star
   if (hand) rt.lightHand = hand === 'jab' ? 'cross' : 'jab';
   if (meleeRoute(kind)?.transition === 'rise') s[slot].crouch = false;
   rt.series = (start.chain ?? 0) > 0 ? [...rt.series, kind] : startsRecipe([kind]) ? [kind] : [];
+  // The edge return (#896) commits its flight plan at the shared start: the
+  // gate already validated the corridor, so the plan rides the action from its
+  // first step, the fighter turns to face the departure edge it jumps for, and
+  // the crouched start releases the held Down like any launch.
+  const edge = kind === 'animatorEdgeReturn' ? edgeReturnPlan(s, seat) : undefined;
+  if (kind === 'animatorEdgeReturn' && edge) {
+    s[slot].crouch = false;
+    s[slot].facing = edge.d;
+  }
   context.fighter(slot).action.play(kind, {
     chain: start.chain ?? 0,
     ...(start.lunge !== undefined ? { lunge: start.lunge } : {}),
     ...(start.time !== undefined ? { time: start.time } : {}),
     ...(start.hand ? { hand: start.hand } : {}),
+    ...(edge ? { edge } : {}),
   });
 }
 

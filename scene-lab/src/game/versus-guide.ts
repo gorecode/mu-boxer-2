@@ -57,6 +57,13 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'animatorCrouchKick', group: 'kicks', move: 'animatorCrouchKick', steps: [{ hold: ['down'], button: 'leadKick' }], copy: blank('animatorCrouchKick') },
   { id: 'animatorAirWheel', group: 'kicks', move: 'animatorAirWheel', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }], copy: blank('animatorAirWheel') },
   { id: 'animatorClawPounce', group: 'punches', move: 'animatorClawPounce', steps: [{ hold: ['up'], button: 'light' }], copy: blank('animatorClawPounce') },
+  {
+    id: 'animatorEdgeReturn', group: 'punches', move: 'animatorEdgeReturn', steps: [{ hold: ['forward'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Прыжок за спину', use: 'Аниматор прыгает за экран в сторону, куда смотрит противник, и возвращается с противоположного края за его спину с занесёнными лапами; ближний контакт бьёт один раз, без контакта удар ставится на приземлении.', limit: 'Стартует только с разгона у края и с посадкой в стенах: поворот противника посреди прыжка превращает удар в промах. Обычные блок, прерывание и наказание после посадки работают как у всех приёмов.' },
+      en: { label: 'Edge Return Claw Jump', use: 'The Animator jumps off-screen toward the edge the opponent is looking at and returns from the opposite edge behind their back with both paws raised; one close contact commits the strike, and with no contact it swings once on the landing.', limit: 'Starts only from the launch band near an edge with the landing inside the walls: an opponent turning mid-jump turns the strike into a whiff. Ordinary guard, interruption and the punishable landing all apply.' },
+    },
+  },
   { id: 'animatorLightLeft', group: 'punches', move: 'animatorLightLeft', steps: [{ button: 'heavy' }], copy: blank('animatorLightLeft') },
   { id: 'animatorLightRight', group: 'punches', move: 'animatorLightRight', steps: [{ button: 'heavy' }, { button: 'heavy' }], copy: blank('animatorLightRight') },
   {

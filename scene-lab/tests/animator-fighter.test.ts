@@ -94,7 +94,7 @@ test('the released Animator registers as a selectable identity with combat vital
   assert.ok(VERSUS_ROSTER.includes('animator' as never), 'the release joins the public versus roster');
   const d = FIGHTERS.descriptor('animator');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Heavy, Lead Kick and Rear Kick buttons');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick, the high two-foot kick, the Air Wheel, the claw pounce and the brick toss');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick, the high two-foot kick, the Air Wheel, the claw pounce and the brick toss');
   assert.equal(d.policy, 'animator', 'the named seat-aware CPU policy answers with the registered kit (#857)');
   assert.equal(hasNamedPolicy('animator'), true);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');

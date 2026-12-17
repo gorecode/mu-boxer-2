@@ -13,9 +13,20 @@ export class MotionComponent {
     f.velocity = velocity;
     const before = f.x; f.x = clamp(f.x + velocity * dt, combatData.arena.minX, combatData.arena.maxX); f.travel += Math.abs(f.x - before);
   }
+  /**
+   * The off-screen edge return (#896) flies past the arena walls by design: its
+   * authored path sets the root directly from the committed plan, so the wall
+   * clamp that binds every ordinary ground travel stays out of the way. The
+   * clamp resumes the moment the action ends or a contact interrupts it.
+   */
+  flightMove(velocity: number, dt: number): void {
+    const f = this.state;
+    f.velocity = velocity;
+    const before = f.x; f.x += velocity * dt; f.travel += Math.abs(f.x - before);
+  }
   flight(dt: number): boolean {
     const f = this.state;
-    if (f.action?.kind === 'rising' || f.action?.kind === 'animatorClawPounce' || f.action?.kind === 'animatorAirWheel' || !(f.y > 0 || f.vy > 0)) return false;
+    if (f.action?.kind === 'rising' || f.action?.kind === 'animatorClawPounce' || f.action?.kind === 'animatorAirWheel' || f.action?.kind === 'animatorEdgeReturn' || !(f.y > 0 || f.vy > 0)) return false;
     f.vy -= 1750 * dt; f.y = Math.max(0, f.y + f.vy * dt);
     if (f.y !== 0) return false;
     f.vy = 0; return true;
