@@ -313,15 +313,22 @@ test('hidden tab pauses the viewer', async ({ page }) => {
 });
 
 test('scene switched before assets finish loading is the one shown after load', async ({ page }) => {
-  await page.route('**/manifest.json', async route => {
-    await new Promise(resolve => setTimeout(resolve, 2500));
+  let releaseManifest!: () => void;
+  const heldManifest = new Promise<void>(resolve => { releaseManifest = resolve; });
+  const manifestUrl = '**/art/fight/manifest.json';
+  await page.route(manifestUrl, async route => {
+    await heldManifest;
     await route.fulfill({ path: 'public/art/fight/manifest.json' });
   });
-  await page.goto('./animations.html');
-  await page.locator('#viewer-char').selectOption('worker');
-  await page.locator('#viewer-scene').selectOption('thrust');
-  await page.waitForTimeout(200);
-  await page.unroute('**/manifest.json');
+  const requested = page.waitForRequest(manifestUrl);
+  try {
+    await page.goto('./animations.html');
+    await requested;
+    await page.locator('#viewer-char').selectOption('worker');
+    await page.locator('#viewer-scene').selectOption('thrust');
+  } finally {
+    releaseManifest();
+  }
   await waitLoaded(page);
   await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-scene', 'worker:thrust:hit');
 });
