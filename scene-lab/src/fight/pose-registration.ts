@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorClawPounce';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -249,7 +249,10 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * cel carries the one two-boot contact zone. The high two-foot kick (#849)
  * owns the separately registered five-cel `animatorHighKick` set, so its
  * lean, load, press, rise and extend drawings carry their own measured
- * envelopes without colliding with other milestone asset indices.
+ * envelopes without colliding with other milestone asset indices. The two-paw
+ * claw pounce (#886) owns the separate four-cel `animatorClawPounce` set:
+ * the approved idle and crouch drawings keep their existing envelopes and
+ * the airborne windup and committed slash bind their own measured envelopes.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -277,6 +280,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP },
     animatorCrouchKick: { alias: BASE_CLIP },
     animatorHighKick: clipSet('animatorHighKick'),
+    animatorClawPounce: clipSet('animatorClawPounce'),
   },
 };
 
