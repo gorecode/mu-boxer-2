@@ -8,8 +8,8 @@ import { harness } from '../browser-harness.ts';
  * poses (#884): the scoped staging fixture draws the approved cels at the
  * converted preview staging through the shipped manifest, the shared pose
  * registration resolver and the real Shopfront renderer at normal scale, in
- * both facings. Production grants, input and CPU selection are the companion
- * release task #885 and are deliberately absent here.
+ * both facings. The production input, hop and CPU release evidence lives in
+ * `animator-air-wheel-release.spec.ts` (#885).
  */
 const shots = path.resolve(process.cwd(), '../docs/design/issue-884');
 const fixture = `${harness.devBase}/tests/fixtures/animator-air-wheel-stage.html`;

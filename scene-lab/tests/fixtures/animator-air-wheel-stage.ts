@@ -10,10 +10,10 @@ import { registeredDraw } from '../../src/fight/boxer-animation.ts';
  * The #884 Air Wheel staging host: a scoped fixture that draws the approved
  * six-cel set through the real render path — the shipped manifest and lossless
  * WebP assets, the shared pose registration resolver and the real
- * `FightRenderer` over the real Shopfront arena at normal scale. The production
- * flight is the companion release task #885, so the root positions here are the
- * pinned preview's frameSchedule converted through the runtime anchors: the
- * same conversion the exporter certifies. Nothing here stages production input.
+ * `FightRenderer` over the real Shopfront arena at normal scale. This fixture
+ * keeps the pinned preview's frameSchedule positions converted through the
+ * runtime anchors, the same conversion the exporter certifies; production
+ * input and the simulated hop are covered by the #885 release evidence.
  */
 
 const ground = combatData.arena.ground;

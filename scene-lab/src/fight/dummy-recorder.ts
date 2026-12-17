@@ -179,12 +179,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   animatorLightRight: [relPress('heavy')],
   animatorCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   animatorHighKick: [relPress('rearKick')],
-  // The Air Wheel (#884) is art/pose-only: no press resolves it until the
-  // companion release task #885 wires its activation, so its encoding stays
-  // empty like the Officer shots' unmounted activation boundary.
-  animatorAirWheel: [],
-  // The brick toss (#890) is the same art-slice case: the empty encoding
-  // keeps it unresolvable until #891 wires the throw's own input.
+  animatorAirWheel: [...DOUBLE_FORWARD, relPress('leadKick')],
+  // The brick toss (#890) is an art-slice case: the empty encoding keeps it
+  // unresolvable until #891 wires the throw's own input.
   animatorBrickPocket: [],
   animatorClawPounce: [relDir(REL_UP), relPress('light')],
 };
