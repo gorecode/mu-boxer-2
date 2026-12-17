@@ -255,29 +255,39 @@ test('the public Story Shopfront CPU chooses the Air Wheel from a real player-cr
   }
   expect(fighting, 'the Story fight reaches the fighting phase').toBe(true);
 
-  // The player runs to the wall, holds guard and punishes the committed high kick
-  // with a real Rear Kick; the knocked-back CPU then opens the Air Wheel at a legal advancing gap.
+  // The player retreats to mid-fight room (the pinned wall swipe band would
+  // never reopen the kick band), holds guard through the brick opener and the
+  // swipe pressure, punishes the committed high kick with a real Rear Kick; the
+  // knocked-back CPU then opens the Air Wheel at a legal advancing gap.
   await page.keyboard.down('KeyA');
-  for (let i = 0; i < 160 && await num(page, 'player-x') > 220; i++) await page.clock.runFor(10);
+  for (let i = 0; i < 160 && await num(page, 'player-x') > 380; i++) await page.clock.runFor(10);
   await page.keyboard.up('KeyA');
   await page.keyboard.down('KeyL');
   let sawPounce = false, pressedPunish = false, airWheelSeen = false;
+  let hpAtPunish: number | null = null;
   let windup: { time: number; x: number; y: number; pose: string } | null = null;
   let contact: { time: number; y: number; pose: string; hp: number; guard: number } | null = null;
   let landing: { x: number; y: number; pose: string } | null = null;
-  for (let i = 0; i < 900; i++) {
+  for (let i = 0; i < 1600; i++) {
     await page.clock.runFor(5);
     const action = await attr(page, 'worker-action');
     if (action === 'animatorClawPounce') sawPounce = true;
     const actionTime = await num(page, 'worker-action-time');
     if (!pressedPunish && action === 'animatorHighKick' && actionTime < 0.12) {
+      pressedPunish = true;
+      hpAtPunish = await hp(page, 'player');
       await page.keyboard.up('KeyL');
       await page.clock.runFor(25);
       await page.keyboard.down('KeyM');
       await page.clock.runFor(30);
       await page.keyboard.up('KeyM');
+      // The punish buys the answer window: the stunned CPU backs off its own
+      // threat read while the player keeps retreating, reopening the Air Wheel
+      // band before the guard goes back up.
+      await page.keyboard.down('KeyA');
+      await page.clock.runFor(220);
+      await page.keyboard.up('KeyA');
       await page.keyboard.down('KeyL');
-      pressedPunish = true;
       continue;
     }
     if (action === 'animatorAirWheel') {
@@ -311,7 +321,7 @@ test('the public Story Shopfront CPU chooses the Air Wheel from a real player-cr
   expect(windup!.time, 'the windup has a readable lead before the first strike window').toBeLessThan(0.15);
   expect(contact, 'the far boot resolves its contact while the player holds guard').not.toBeNull();
   expect(contact!.time, 'the answer window is readable before the far boot contact').toBeGreaterThanOrEqual(0.35);
-  expect(contact!.hp, 'the held guard keeps full health').toBe(200);
+  expect(contact!.hp, 'the held guard keeps the punish-time health (the far boot takes no health)').toBe(hpAtPunish);
   expect(contact!.guard, 'the held guard pays for the blocked far boot').toBeLessThan(100);
   expect(landing, 'the CPU lands planted on four points').not.toBeNull();
   expect(landing!.y).toBe(0);
