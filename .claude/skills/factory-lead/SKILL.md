@@ -99,6 +99,45 @@ distinct; do not require the CPU to use every grant and do not add a parallel
 move catalog. Checklist and worked cases:
 [docs/FIGHTER_REGISTRY.md](../../../docs/FIGHTER_REGISTRY.md#move-controller-evidence).
 
+## Approved art for a new fighter
+
+When the owner approves the first combat art for a fighter intended for play,
+take the handoff even if the remaining poses, AI, or Story placement are still
+pending. Before delivering the approved art or making stand work claimable,
+find or file one promotion issue under `enikey87` and record it in the
+[fighter handoff manifest](../../../docs/FIGHTER_CREATION.md#approved-fighter-handoff).
+The approval for use in the game triggers this handoff. If the owner explicitly
+chooses permanent preview, record the decision in the preview manifest.
+
+Use the stable marker `<!-- fighter-promotion:<id> -->` to find an existing
+promotion issue before filing one. Verify the link with `gh issue view`.
+The issue must cover the same fighter's release across all intended game and
+DEV routes and stay open until that integration merges. Keep the issue
+`swarm-lead` while the lead owns an unresolved decision. Record the lead as
+owner, the approved art, the next decision or actual blocker, and the planned
+public acceptance.
+When the implementation is ready to delegate, use `task` in place of
+`swarm-lead`. Link each stand slice and required kit issue to the promotion
+issue, and link them back from it. Use `Depends on #N:` only for prerequisites
+needed for promotion. Stand work can start as soon as its own prerequisites exist.
+
+In the promotion brief, include the minimum [combat kit](../../../docs/FIGHTER_CREATION.md),
+record owner-approved exceptions, and include the whole user journey:
+
+- Story enters the actual chapter fight with the named CPU and keeps normal
+  Retry and progression. Record the owner's decision if Story is out of scope.
+- Versus offers the fighter in both human seats and as CPU. Free Practice can
+  use the fighter as trainee or partner with compatible lessons and recipes.
+- The stand, animation viewer including direct links, Camera, Lighting and
+  Get-up labs resolve the same identity. Replay and saved training moments
+  round-trip it. Use the existing registry proof for shared discovery and add
+  individual work only for a missing route or behavior.
+
+Reuse the move-controller acceptance for applicable attacks. Record the
+accepted player routes and the published revision separately from an art or
+stand result. A partially ready fighter keeps its open promotion issue when a
+stand slice closes.
+
 ## Назначение вёрстки и проверка макета
 
 Для задач вёрстки прочитай [памятку визуальной приёмки](references/visual-layout-acceptance.md).
@@ -186,7 +225,8 @@ Human-only move: human input/preview evidence plus the recorded no-CPU decision 
 в указанном месте; при отсутствии места — `docs/design/<тема>.md` со статусом
 «черновик»/«согласовано» по факту. Не публикуй черновик как утверждённое решение.
 
-Только по поручению создать задачи публикуй issues в `gorecode/mu-boxer-2`.
+Публикуй issues в `gorecode/mu-boxer-2` по поручению создать задачи или при
+утверждённой передаче графики нового бойца по правилам выше.
 Проверь `gh api user --jq .login` → `enikey87`, иначе не публикуй. Публикация
 задач и операторские решения остаются за владельцем: worker-режим `agent-task`
 этого права не даёт. Сначала

@@ -25,3 +25,38 @@ Check all six states in a fight before handing off the base set. Register the
 fighter through the [shared fighter registry](FIGHTER_REGISTRY.md#adding-a-fighter-the-one-entry-onboarding-flow-517)
 and verify that the fighter appears in the game modes and DEV tools. An idle-only
 fighter can be registered earlier as a work in progress.
+
+## Approved fighter handoff
+
+At the first owner approval of combat art for a new fighter, the lead files or
+links one promotion issue and commits `handoff/fighters/<id>/manifest.json`.
+Use the same ID as the fighter registry. The
+[Animator manifest](../handoff/fighters/animator/manifest.json) is a real example.
+The metadata points to the pinned source art, so existing art paths and assets
+can stay in place.
+
+- Set `intent` to `playable`, put the full commit permalink to the approved
+  files in `approvedArt`, and put the GitHub issue number in `promotionIssue`.
+  Set `storyChapter` to the intended chapter ID, or `null` while undecided.
+  A public release without a Story chapter requires `storyChapter: null`
+  and `storyOmissionDecision` linking to the owner's accepted exception.
+- Set `intent` to `preview-only` for permanently preview-only art with an
+  explicit owner decision. Include the same pinned `approvedArt` reference
+  and a GitHub issue or comment permalink in `previewDecision`.
+- Record the owner, required kit, actual blockers and public acceptance in the
+  promotion issue. A tracked handoff can land before a runtime registration.
+  A staged descriptor must use the same issue number as the manifest.
+
+`cd scene-lab && npm run typecheck` checks the handoff directory and the
+production registry offline. Release requires public picker availability and
+the actual named-CPU Story encounter for the declared chapter. The
+[fighter registry proof](FIGHTER_REGISTRY.md#where-the-mode-contract-is-tested-517)
+covers how a single registration reaches the game and DEV tools. The lead
+checks the real GitHub issue and records acceptance. The audit checks the
+published revision for the affected routes.
+
+Use the handoff directory for approved packages. Drafts and variants stay
+with the art previews. A package outside the handoff directory starts this
+contract when it is approved for the game. Boxer, Worker, and Officer shipped
+before the manifest workflow, and the passive Story placeholder has its own
+publication state.
