@@ -56,6 +56,10 @@ limits of the pass and stop when the selected scenarios have outcomes.
 
 Report defects with reproducible steps, tested SHA, expected and actual
 behavior, and a regression check. Search open and closed issues for the same
-underlying defect and link existing tasks. Give each new confirmed defect a
-scoped English task. Keep hypotheses and environment blockers in the report.
-The launcher handles GitHub delivery.
+underlying defect and link existing tasks. For each new confirmed finding use
+`queue: task` for a scoped worker fix. Use `queue: swarm-lead` for a demonstrated
+gap in swarm coordination or a shared safeguard. Link examples, identify the
+common cause and name an objective prevention check. Look up existing
+`swarm-lead` issues across revisions before reporting a new systemic issue.
+Keep hypotheses and environment blockers in the report. The launcher handles
+GitHub delivery.

@@ -403,6 +403,28 @@ class DeliveryTest(unittest.TestCase):
                          ['## Observed behavior', '## Fix', '## Acceptance'])
         self.assertIn(f'<!-- swarm-audit:{HEAD}:one -->', body)
 
+    def test_delivery_routes_systemic_findings_to_the_lead_and_old_reports_to_workers(self):
+        urls = [f'https://github.com/{audit.REPO}/issues/{number}' for number in (1, 2)]
+        batch = {'head': HEAD, 'started': '2026-12-08T00:00:00+00:00'}
+        self.report['findings'].append(dict(FINDING, key='systemic', queue='swarm-lead'))
+        with patch.object(audit, 'command', side_effect=[audit.OWNER, *urls]) as cli, \
+             patch.object(audit, 'gh_json', return_value=[[]]):
+            self.assertEqual(REAL_DELIVER(self.report, batch, self.state), urls)
+
+        worker_args, lead_args = [call.args[0] for call in cli.call_args_list[1:]]
+        for args, queue in [(worker_args, 'task'), (lead_args, 'swarm-lead')]:
+            labels = [args[i + 1] for i, arg in enumerate(args) if arg == '--label']
+            self.assertEqual(labels, [queue, 'bug'])
+        self.assertIn('Owner: swarm lead.', (self.state / 'issue-systemic.md').read_text())
+
+    def test_delivery_rejects_an_unknown_queue_before_creating_any_issues(self):
+        self.report['findings'].append(dict(FINDING, key='invalid', queue='reviewer'))
+        batch = {'head': HEAD, 'started': '2026-12-08T00:00:00+00:00'}
+        with patch.object(audit, 'command') as cli:
+            with self.assertRaisesRegex(ValueError, 'Invalid finding queue: invalid'):
+                REAL_DELIVER(self.report, batch, self.state)
+            cli.assert_not_called()
+
     def test_unlinked_published_pr_finding_has_no_task_reference(self):
         url = f'https://github.com/{audit.REPO}/issues/1'
         batch = {'pr': 100, 'issue': None, 'head': HEAD,

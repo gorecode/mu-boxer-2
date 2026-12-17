@@ -137,7 +137,8 @@ It routes to the pinned section of `docs/research/MK3_COMBAT_PLAYBOOK.md`.
 It does not authorize porting MK3 code, implementing the whole playbook or
 changing balance; those remain the author's decisions.
 
-For swarm task specifications or the periodic audit of published work, use
+For swarm task specifications, the periodic audit of published work, or
+questions and issue creation about systemic `swarm-lead` defects, use
 [factory-lead](.claude/skills/factory-lead/SKILL.md). For an explicitly
 requested worker iteration or loop, use
 [agent-task](.claude/skills/agent-task/SKILL.md) or

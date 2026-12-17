@@ -53,7 +53,8 @@ Worker-режим меняет только актора записей: он н
 
 ```sh
 gh issue list --repo gorecode/mu-boxer-2 --state open --label task \
-  --author enikey87 --limit 1000 --json number,title,author,labels,body
+  --author enikey87 --limit 1000 --json number,title,author,labels,body \
+  --jq 'map(select(all(.labels[]; .name != "swarm-lead")))'
 git ls-remote --heads origin 'refs/heads/feature/agent-issue-*'
 gh pr list --repo gorecode/mu-boxer-2 --state open --limit 1000 \
   --json number,headRefName,labels,updatedAt
@@ -74,6 +75,28 @@ gh pr list --repo gorecode/mu-boxer-2 --state open --limit 1000 \
   менять обязательные проверки или настройки репозитория, а комментарий worker
   не заменяет решение владельца. Не создавай дополнительные issues без поручения.
 - Ошибка API/сети — ошибка проверки, а не пустая очередь.
+
+The `swarm-lead` label excludes an issue from worker execution even if it
+also has `task`, a lease or a PR. This rule also applies to an issue specified
+by number. Refresh GitHub eligibility before claiming, adopting, resuming,
+pushing, opening the PR and merging:
+
+```sh
+worker_issue_eligible() {
+  result=$(gh issue view "$1" --repo gorecode/mu-boxer-2 --json state,author,labels \
+    --jq '.state == "OPEN" and .author.login == "enikey87" and
+          any(.labels[]; .name == "task") and
+          all(.labels[]; .name != "swarm-lead" and .name != "blocked" and
+                         .name != "idea" and .name != "design")') || return 2
+  test "$result" = true
+}
+```
+
+Recreate this function in the same shell call as the protected action.
+Continue only on exit 0, with dependencies and ownership also verified.
+Exit 1 is ineligible and exit 2 is a lookup error. If an issue gains
+`swarm-lead` mid-iteration, return `lead-owned #N` and preserve the branch
+and PR for the lead.
 
 ## Владение: одна удалённая ветка на issue
 
@@ -225,9 +248,14 @@ checkout `python3 scripts/factory/lfs_gate.py preflight`. Он запрашив�
 
 Отставание/конфликт — `git merge origin/main`, проверь, что сохранены обе работы,
 повтори относящиеся к конфликту проверки, push в ту же ветку. Не rebase и не force.
-Для обычного мержа: `gh pr merge <PR> --repo gorecode/mu-boxer-2 --squash`.
-Перед командой повторно проверь head SHA и зелёные проверки именно этого SHA;
-используй `--match-head-commit <SHA>`, чтобы не смержить незаметно изменённый head.
+Перед мержем проверь head SHA и зелёные проверки именно этого SHA. Укажи номер
+issue, PR и проверенный SHA в переменных `issue`, `pr` и `sha`. После определения
+`worker_issue_eligible` запусти в той же команде:
+
+```sh
+worker_issue_eligible "$issue" &&
+  gh pr merge "$pr" --repo gorecode/mu-boxer-2 --squash --match-head-commit "$sha"
+```
 Подтверди `state=MERGED`; проверь закрытие issue, убери свою метку.
 После мержа проверь удаление **своей** удалённой head-ветки. GitHub настроен
 удалять её автоматически; отсутствующий ref — успешный результат. Если ref

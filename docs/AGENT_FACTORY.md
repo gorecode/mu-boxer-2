@@ -107,11 +107,15 @@ new GitHub issue titles and bodies. All swarm agents use English in messages,
 GitHub comments, handoffs, and reports.
 
 Задачи создаются от имени владельца `enikey87`. Исполнители берут только его
-открытые issues с `task`; `blocked`, `idea`, `design` и незакрытая зависимость
+открытые issues с `task`; `swarm-lead`, `blocked`, `idea`, `design` и незакрытая зависимость
 исключают задачу из работы. Метка `for:<имя>` — рекомендация роли,
 `agent:<имя>` — аннотация текущего исполнителя.
 Метки `task`, `blocked`, `idea`, `design` уже созданы в репозитории;
 свою `agent:<имя>` исполнитель создаёт при первом захвате.
+
+`swarm-lead` отмечает системный дефект с ответственностью лидера. Метка
+исключает исполнение и автоматический мерж даже при `task` или существующей
+аренде. Лидер ведёт эти issues через [factory-lead](../.claude/skills/factory-lead/SKILL.md#systemic-defects-owned-by-the-swarm-lead).
 
 Worker mode changes only the writing actor: task authorship, operator direction
 and audit receipts stay with the owner. See
