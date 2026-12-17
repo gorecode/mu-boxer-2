@@ -43,8 +43,9 @@ Add saves, Replay, or DEV routes when changes touch them.
 When a fighter's approved handoff or promotion changes in scope, verify the
 handoff once for that fighter on the current snapshot or at the end of the
 published range. Use the [fighter handoff contract](../../../docs/FIGHTER_CREATION.md#approved-fighter-handoff)
-and the linked issue. Confirm it names the same fighter, has an accountable
-owner and next step, and stays open while release is pending. A blocked issue
+and the linked issue. Confirm it covers the same fighter's release across the
+intended game and DEV routes, names an accountable owner and next step, and
+stays open until that integration merges. A blocked issue
 with known prerequisites can satisfy a stand milestone. An explicit
 preview-only handoff has an owner decision link. Check a newer merge if the
 issue closed after the tested revision. Record a missing, unrelated or

@@ -111,10 +111,11 @@ chooses permanent preview, record the decision in the preview manifest.
 
 Use the stable marker `<!-- fighter-promotion:<id> -->` to find an existing
 promotion issue before filing one. Verify the link with `gh issue view`.
-The issue must cover the same fighter and be open while release is pending.
-Keep the issue `swarm-lead` while the lead
-owns an unresolved decision. Record the lead as owner, the approved art,
-the next decision or actual blocker, and the planned public acceptance.
+The issue must cover the same fighter's release across all intended game and
+DEV routes and stay open until that integration merges. Keep the issue
+`swarm-lead` while the lead owns an unresolved decision. Record the lead as
+owner, the approved art, the next decision or actual blocker, and the planned
+public acceptance.
 When the implementation is ready to delegate, use `task` in place of
 `swarm-lead`. Link each stand slice and required kit issue to the promotion
 issue, and link them back from it. Use `Depends on #N:` only for prerequisites
