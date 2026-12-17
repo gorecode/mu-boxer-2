@@ -487,6 +487,7 @@ export const hud = {
     animatorBrickPocket: 'BRICK TOSS',
     animatorStandingBite: 'STANDING BITE',
     animatorCrouchingBite: 'CROUCHING BITE',
+    animatorEdgeReturn: 'EDGE RETURN CLAW JUMP',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

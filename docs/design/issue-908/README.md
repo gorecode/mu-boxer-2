@@ -35,7 +35,7 @@ the catalog moves, grants, input routes, strike zones and policy routes are new.
   records the kind of the last started bite and the setup it started under, so
   an identical bite is skipped under an unchanged setup and another legal
   action is chosen; any other start clears it.
-- **State:** `RULES_IDENTITY_VERSION` is 89. A moment saved inside a bite
+- **State:** `RULES_IDENTITY_VERSION` is 90 (89 registers the edge-return art slice). A moment saved inside a bite
   round-trips and lands once; a file without the bite memory loads without the
   guard.
 

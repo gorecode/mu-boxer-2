@@ -490,6 +490,7 @@ export const hud = {
     animatorBrickPocket: 'БРОСОК КИРПИЧА',
     animatorStandingBite: 'УКУС СТОЯ',
     animatorCrouchingBite: 'УКУС ИЗ ПРИСЕДА',
+    animatorEdgeReturn: 'ПРЫЖОК ЗА СПИНУ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

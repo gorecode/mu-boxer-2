@@ -189,6 +189,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // the plain press is the standing bite, held Down + Light the crouching one.
   animatorStandingBite: [relPress('light')],
   animatorCrouchingBite: [relDir(REL_DOWN), relPress('light')],
+  // The off-screen claw jump (#895) is an art-slice registration: the empty
+  // encoding keeps it unresolvable until #896 wires the jump's own command.
+  animatorEdgeReturn: [],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

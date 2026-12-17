@@ -1,0 +1,499 @@
+{
+  "frames": {
+    "idle": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "size": [
+        1024,
+        1536
+      ],
+      "bounds": [
+        70,
+        15,
+        948,
+        1516
+      ]
+    },
+    "crouch": {
+      "anchor": [
+        785,
+        1005
+      ],
+      "scale": 0.422,
+      "size": [
+        1536,
+        1024
+      ],
+      "bounds": [
+        119,
+        364,
+        1305,
+        1005
+      ]
+    },
+    "boxer": {
+      "anchor": [
+        164,
+        495
+      ],
+      "scale": 1.19,
+      "size": [
+        281,
+        493
+      ],
+      "bounds": [
+        0,
+        1,
+        280,
+        493
+      ]
+    },
+    "stumble": {
+      "anchor": [
+        171,
+        484
+      ],
+      "scale": 1.19,
+      "size": [
+        345,
+        480
+      ],
+      "bounds": [
+        0,
+        1,
+        344,
+        480
+      ]
+    },
+    "exit": {
+      "anchor": [
+        234,
+        796
+      ],
+      "scale": 0.49,
+      "size": [
+        660,
+        815
+      ],
+      "bounds": [
+        30,
+        23,
+        651,
+        796
+      ]
+    },
+    "windup": {
+      "anchor": [
+        475,
+        798
+      ],
+      "scale": 0.515,
+      "size": [
+        820,
+        887
+      ],
+      "bounds": [
+        140,
+        81,
+        764,
+        798
+      ]
+    },
+    "strike": {
+      "anchor": [
+        580,
+        814
+      ],
+      "scale": 0.515,
+      "size": [
+        954,
+        887
+      ],
+      "bounds": [
+        62,
+        84,
+        870,
+        814
+      ]
+    }
+  },
+  "preview": {
+    "ground": 820,
+    "boxerX": 834,
+    "hit": [
+      {
+        "pose": "idle",
+        "x": 1265,
+        "y": 820,
+        "ms": 560
+      },
+      {
+        "pose": "exit",
+        "x": 1322,
+        "y": 667,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1460,
+        "y": 561,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1624,
+        "y": 464,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1766,
+        "y": 399,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "ms": 100
+      },
+      {
+        "pose": "windup",
+        "x": -160,
+        "y": 447,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": -65,
+        "y": 458,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 68,
+        "y": 475,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 216,
+        "y": 502,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 333,
+        "y": 541,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 408,
+        "y": 585,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "strike",
+        "x": 457,
+        "y": 633,
+        "ms": 80,
+        "contact": true,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 465,
+        "y": 701,
+        "ms": 70,
+        "recoil": 46,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 454,
+        "y": 774,
+        "ms": 70,
+        "mirror": true,
+        "recoil": 94
+      },
+      {
+        "pose": "crouch",
+        "x": 434,
+        "y": 820,
+        "ms": 120,
+        "mirror": true,
+        "recoil": 122
+      },
+      {
+        "pose": "idle",
+        "x": 434,
+        "y": 820,
+        "ms": 370,
+        "mirror": true,
+        "recoil": 126
+      }
+    ],
+    "crouch": [
+      {
+        "pose": "crouch",
+        "x": 1265,
+        "y": 820,
+        "ms": 560
+      },
+      {
+        "pose": "exit",
+        "x": 1322,
+        "y": 793,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1460,
+        "y": 654,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1624,
+        "y": 482,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1766,
+        "y": 399,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "ms": 100
+      },
+      {
+        "pose": "windup",
+        "x": -160,
+        "y": 447,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": -65,
+        "y": 458,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 68,
+        "y": 475,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 216,
+        "y": 502,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 333,
+        "y": 541,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 408,
+        "y": 585,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "strike",
+        "x": 457,
+        "y": 633,
+        "ms": 80,
+        "contact": true,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 465,
+        "y": 701,
+        "ms": 70,
+        "recoil": 46,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 454,
+        "y": 774,
+        "ms": 70,
+        "mirror": true,
+        "recoil": 94
+      },
+      {
+        "pose": "crouch",
+        "x": 434,
+        "y": 820,
+        "ms": 120,
+        "mirror": true,
+        "recoil": 122
+      },
+      {
+        "pose": "idle",
+        "x": 434,
+        "y": 820,
+        "ms": 370,
+        "mirror": true,
+        "recoil": 126
+      }
+    ],
+    "miss": [
+      {
+        "pose": "idle",
+        "x": 1265,
+        "y": 820,
+        "ms": 560
+      },
+      {
+        "pose": "exit",
+        "x": 1322,
+        "y": 667,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1460,
+        "y": 561,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1624,
+        "y": 464,
+        "ms": 60,
+        "mirror": true
+      },
+      {
+        "pose": "exit",
+        "x": 1766,
+        "y": 399,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "ms": 100
+      },
+      {
+        "pose": "windup",
+        "x": -160,
+        "y": 447,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": -65,
+        "y": 458,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 68,
+        "y": 475,
+        "ms": 50,
+        "mirror": true
+      },
+      {
+        "pose": "windup",
+        "x": 216,
+        "y": 502,
+        "ms": 50,
+        "mirror": true,
+        "dodge": 12
+      },
+      {
+        "pose": "windup",
+        "x": 333,
+        "y": 541,
+        "ms": 50,
+        "mirror": true,
+        "dodge": 35
+      },
+      {
+        "pose": "windup",
+        "x": 408,
+        "y": 585,
+        "ms": 50,
+        "mirror": true,
+        "dodge": 65
+      },
+      {
+        "pose": "windup",
+        "mirror": true,
+        "x": 455,
+        "y": 635,
+        "dodge": 94,
+        "ms": 80
+      },
+      {
+        "pose": "windup",
+        "mirror": true,
+        "x": 477,
+        "y": 705,
+        "dodge": 118,
+        "ms": 70
+      },
+      {
+        "pose": "windup",
+        "mirror": true,
+        "x": 490,
+        "y": 774,
+        "dodge": 142,
+        "ms": 70
+      },
+      {
+        "pose": "strike",
+        "mirror": true,
+        "x": 498,
+        "y": 820,
+        "dodge": 162,
+        "ms": 120
+      },
+      {
+        "pose": "idle",
+        "mirror": true,
+        "x": 498,
+        "y": 820,
+        "dodge": 166,
+        "ms": 370
+      }
+    ],
+    "camera": {
+      "width": 1600,
+      "height": 900,
+      "mode": "fixed",
+      "xProjection": "1600 - x"
+    }
+  }
+}
