@@ -167,7 +167,12 @@ test('plain Light and Down + Light start the standing and crouching bites in bot
       const contact: Tick = ticks.find(tick => contactsOf(tick.events, STANDING_BITE).length > 0)!;
       assert.equal(contact.after, 'active', `${label}: the contact resolves inside the active cel`);
       assert.equal(contact.afterPose, 2, `${label}: the contact cel draws the snapped jaw`);
-      assert.equal(strikeAt(STANDING_BITE, moves[STANDING_BITE].windup).valueOf() >= 0, true, 'the strike opens at the windup boundary');
+      for (const kind of BITES) {
+        const move = moves[kind];
+        assert.equal(strikeAt(kind, move.windup - 0.01), -1, `${label}: ${kind} has no strike before the windup boundary`);
+        assert.equal(strikeAt(kind, move.windup), 0, `${label}: ${kind} opens its single strike at the windup boundary`);
+        assert.equal(strikeAt(kind, move.windup + move.active), -1, `${label}: ${kind} closes its strike with the active cel`);
+      }
       const recovery = ticks.filter(tick => tick.before === 'recovery');
       assert.deepEqual([...new Set(recovery.map(tick => tick.beforePose))], [1, 0], `${label}: the recovery returns through the open jaw to the idle`);
       assert.equal(contactsOf(recovery.flatMap(tick => tick.events), STANDING_BITE).length, 0, `${label}: the recovery deals nothing`);
