@@ -179,10 +179,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   animatorLightRight: [relPress('light')],
   animatorCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   animatorHighKick: [relPress('rearKick')],
-  // The Air Wheel (#884) is art/pose-only: no press resolves it until the
-  // companion release task #885 wires its activation, so its encoding stays
-  // empty like the Officer shots' unmounted activation boundary.
-  animatorAirWheel: [],
+  animatorAirWheel: [...DOUBLE_FORWARD, relPress('leadKick')],
   animatorClawPounce: [relDir(REL_UP), relPress('light')],
 };
 

@@ -1,5 +1,5 @@
 import type { Fighter, FightEvent } from '../types.ts';
-import { actionDeadline, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { actionDeadline, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -68,6 +68,12 @@ export class ActionComponent {
     if (f.action.kind === 'animatorClawPounce') {
       const before = f.y;
       f.y = pounceHeight(f.action.time, this.moves); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    if (f.action.kind === 'animatorAirWheel') {
+      const before = f.y;
+      f.y = hopHeight(f.action.time, this.moves); f.vy = 0;
       if (before === 0 && f.y > 0) emit('jump');
       if (before > 0 && f.y === 0) emit('land');
     }

@@ -345,6 +345,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * and punishable recovery; the named CPU gains its pounce route, so a moment
  * recorded before the change replays with another command, motion, contact and
  * policy decision.
+ * Version 83 releases the Animator's forward-hop Air Wheel (#885): the shared
+ * double-forward + Lead Kick chord starts one grounded special with one
+ * bounded parabolic hop, two independent boot strike windows that end before the
+ * four-point landing and a punishable recovery, while the named CPU gains its
+ * routed advancing opportunity with bounded reuse, so a moment recorded before
+ * the change replays with another command, motion, contact and policy decision.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -352,7 +358,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 82;
+export const RULES_IDENTITY_VERSION = 83;
 
 export interface RulesIdentity { version: number; digest: string }
 

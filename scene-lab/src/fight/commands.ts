@@ -208,12 +208,26 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   animatorLightRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   animatorCrouchKick: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   animatorHighKick: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  animatorAirWheel: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   animatorClawPounce: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {
   return Object.hasOwn(MELEE_ROUTES, kind) ? MELEE_ROUTES[kind]! : null;
+}
+
+/**
+ * The Animator's double-forward forward hop window (#885): the shared
+ * double-forward taps asked with the Lead Kick button from a grounded standing
+ * stance. A resolved chord consumes the taps so one sequence starts one move;
+ * Down stays the crouching kick route and the rear kick keeps its own button.
+ */
+export function animatorAirWheelChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.block || now - state.forwardDouble > combatData.commands.specialWindow) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
 }
 
 /** The two hand slots of the light alternation; the catalog kind that draws each one is per fighter. */

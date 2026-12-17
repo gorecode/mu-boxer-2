@@ -7,7 +7,7 @@ import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
-import type { Attack } from './moves.ts';
+import { hopPlan, type Attack } from './moves.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -16,11 +16,12 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * The named CPU policy of the Animator (#857). It drives either CPU seat through
  * the shared gate with the registered kit alone: close the distance on foot,
  * alternate the approved claw swipes at legal range, extend the standing band
- * with the approved high kick beyond the swipes' reach, answer a grounded
- * crouching target with the crouching two-foot kick from the band its zone
- * reaches, guard a live contact-capable threat (low against a low strike) or
- * back off a spent one, and pace every offensive start with the existing
- * difficulty profiles. Selection and the tied-round reachability read one
+ * with the approved high kick beyond the swipes' reach, hop forward with the
+ * Air Wheel from just beyond the high-kick band on a bounded reuse interval,
+ * answer a grounded crouching target with the crouching two-foot kick from the
+ * band its zone reaches, guard a live contact-capable threat (low against a low
+ * strike) or back off a spent one, and pace every offensive start with the
+ * existing difficulty profiles. Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
  * human button.
@@ -35,10 +36,32 @@ const BODY_HALF = 65;
 /** Closest gap at which the ranged pounce opens, leaving a walking gap beyond the high-kick pushback. */
 const POUNCE_MIN_GAP = 550;
 
-/** The authored reach of one kind, including a declared slide or pounce displacement. */
+/** Fight-clock seconds the installed route skips another Air Wheel after one starts (#885). */
+export const AIR_WHEEL_REUSE_SECONDS = 2.5;
+
+/** The authored reach of one kind, including a declared slide, pounce or hop displacement. */
 export function animatorReach(context: CombatContext, kind: Attack): number {
   const move = context.moves[kind];
-  return move.range + (move.slide?.distance ?? 0) + (move.pounce?.distance ?? 0);
+  return move.range + (move.slide?.distance ?? 0) + (move.pounce?.distance ?? 0) + (move.hop?.distance ?? 0);
+}
+
+/**
+ * Furthest center gap the hopping far-boot window can reach (#885): the shared
+ * hop plan's travel at the end of each active cel plus that cel's measured
+ * strike reach and the defender's half-body width. The route uses this exact
+ * contact budget instead of the full landing displacement.
+ */
+export function animatorAirWheelReach(context: CombatContext): number {
+  const move = context.moves.animatorAirWheel, plan = hopPlan(move);
+  if (!plan) return 0;
+  let elapsed = 0, furthest = 0;
+  for (const cel of move.cels) {
+    elapsed += cel.duration;
+    if (cel.phase !== 'active' || !cel.hit.length) continue;
+    const progress = Math.max(0, Math.min(1, (elapsed - plan.start) / plan.duration));
+    furthest = Math.max(furthest, plan.distance * progress + Math.max(...cel.hit.map(box => box.right)) + BODY_HALF);
+  }
+  return furthest;
 }
 
 /** The closest gap at which a kick's active zone can still touch the opposing body. */
@@ -71,6 +94,7 @@ export interface AnimatorView {
   readonly rightReach: number;
   readonly kickReach: number;
   readonly highKickReach: number;
+  readonly airWheelReach: number;
   readonly kickMin: number;
   readonly pounceMin: number;
   readonly pounceReach: number;
@@ -167,6 +191,7 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     rightReach: animatorReach(context, 'animatorLightRight'),
     kickReach: animatorReach(context, 'animatorCrouchKick'),
     highKickReach,
+    airWheelReach: animatorAirWheelReach(context),
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
     pounceMin: POUNCE_MIN_GAP,
     pounceReach,
@@ -200,9 +225,13 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
  * standing guard, the pounce against a standing target in its approach band or
  * recovery punish reach, the crouching kick against a grounded crouching target
  * inside its zone band, the alternating swipes against a standing target inside
- * the current hand's reach, the high kick and the shared walk. Every melee
- * candidate is filtered by its owned static path and live eligibility before
- * the first one is taken.
+ * the current hand's reach, the high kick, the forward-hop Air Wheel against a
+ * standing target just beyond the high-kick band inside its measured hop
+ * contact reach, and the shared walk. The Air Wheel is a bounded advancing
+ * alternative: it never opens inside the high-kick band, never starts
+ * consecutively and respects its reuse interval. Every melee candidate is
+ * filtered by its owned static path and live eligibility before the first one
+ * is taken.
  */
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
@@ -238,6 +267,11 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
     candidates: view => view.targetStanding && view.gap > Math.max(view.leftReach, view.rightReach)
       && view.gap <= view.highKickReach - BODY_HALF ? ['animatorHighKick'] : [],
   },
+  {
+    id: 'airWheel', start: 'melee', priority: 13, abilities: ['animatorAirWheel'],
+    candidates: view => view.targetStanding && view.gap > view.highKickReach - BODY_HALF
+      && view.gap <= view.airWheelReach ? ['animatorAirWheel'] : [],
+  },
   { id: 'walk', start: 'walk', priority: 900, abilities: ['walk'], candidates: view => view.walkDirection !== 0 ? ['walk'] : [] },
 ];
 
@@ -271,6 +305,9 @@ export class AnimatorBrain implements CpuPolicy {
   private pause = 0;
   /** The pounce does not immediately restart itself while the player setup is unchanged. */
   private lastWasPounce = false;
+  /** The Air Wheel never starts consecutively and respects its bounded reuse interval. */
+  private lastWasAirWheel = false;
+  private airWheelPause = 0;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
@@ -299,8 +336,11 @@ export class AnimatorBrain implements CpuPolicy {
   private start(kind: Attack): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]];
     if (kind === 'animatorClawPounce' && this.lastWasPounce) return false;
+    if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
     this.lastWasPounce = kind === 'animatorClawPounce';
+    this.lastWasAirWheel = kind === 'animatorAirWheel';
+    if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
     this.pause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
     return true;
@@ -321,6 +361,7 @@ export class AnimatorBrain implements CpuPolicy {
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
     this.pause = Math.max(0, this.pause - dt);
+    this.airWheelPause = Math.max(0, this.airWheelPause - dt);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
@@ -334,6 +375,7 @@ export class AnimatorBrain implements CpuPolicy {
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
       if (route.id === 'clawPounce' && this.lastWasPounce) continue;
+      if (route.id === 'airWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))
         .filter(ability => route.start !== 'melee' || (this.pause <= 0 && this.live(ability, view)));

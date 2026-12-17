@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, hopTravel, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -55,6 +55,26 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const action = w.action;
     if (moves.animatorClawPounce.pounce && dt > 0 && s.phase === 'fighting') {
       const target = pounceTravel(action.time, moves);
+      const used = action.slide ?? 0;
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const gap = (other.x - w.x) * w.facing;
+      const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+      if (Number.isFinite(delta) && delta > 0) {
+        const before = w.x;
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+        const applied = (w.x - before) * w.facing;
+        if (applied > 0) action.slide = used + applied;
+      }
+    }
+  }
+  // The Animator's forward hop (#885) commits one direction and spends its
+  // bounded displacement across the airborne window: walls and the 140 px body
+  // gap cap every step, and the spent budget rides `action.slide` so a restored
+  // moment continues the same hop instead of replaying distance.
+  if (w.action?.kind === 'animatorAirWheel') {
+    const action = w.action;
+    if (moves.animatorAirWheel.hop && dt > 0 && s.phase === 'fighting') {
+      const target = hopTravel(action.time, moves);
       const used = action.slide ?? 0;
       const other = s[id === 'player' ? 'worker' : 'player'];
       const gap = (other.x - w.x) * w.facing;
