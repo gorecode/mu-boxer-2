@@ -9,7 +9,7 @@ import { policyRouteAudit } from '../src/fight/officer-routes.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
 import { createFightState, idleInput, opponentSeat, seatSlot } from '../src/fight/state.ts';
 import { FightSession, sessionOf } from '../src/fight/session.ts';
-import { prepareFreePractice } from '../src/fight/free-practice.ts';
+import { freePracticeBoundary, prepareFreePractice } from '../src/fight/free-practice.ts';
 import { moves } from '../src/fight/moves.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
 
@@ -728,4 +728,19 @@ test('the named Animator policy starts the Air Wheel on Story P2, the Versus CPU
       `${seat}: the installed route set declares the Air Wheel path`);
     assert.ok(policyAbilities('animator', seat).includes('animatorAirWheel'), `${seat}: the policy ability list includes the Air Wheel`);
   }
+});
+
+test('the Animator CPU keeps a free-practice safe boundary after its exchange', () => {
+  const fight = prepareFreePractice({ player: 'animator', dummy: 'animator' }, 'cpu');
+  const session = sessionOf(fight);
+  let boundary = false;
+  for (let tick = 0; tick < 120 * 3 && !boundary; tick++) {
+    const input = tick === 0
+      ? { ...idleFightInput(), events: [{ type: 'press' as const, button: 'light' as const }] }
+      : idleFightInput();
+    session.stepFrame(input);
+    boundary = freePracticeBoundary(fight);
+  }
+  assert.equal(boundary, true, 'the post-action difficulty delay leaves a real boundary for free-practice swap');
+  session.dispose();
 });

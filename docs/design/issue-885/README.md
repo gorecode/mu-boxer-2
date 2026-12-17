@@ -44,9 +44,11 @@ Versus/Practice CPU seats.
   `ANIMATOR_POLICY_PATHS`/`ANIMATOR_POLICY_ABILITIES` and `policyRouteAudit`;
   it refuses crouching/airborne/out-of-range targets and a missing grant. After
   a start it cannot repeat consecutively and observes a 2.5 s reuse interval;
-  Warmup and Street sustained pressure keep ordinary routes, one real held
-  block, and a real Rear Kick punish while the Air Wheel stays bounded. The
-  existing high-kick witness at its own band is preserved.
+  the difficulty act delay runs after each action ends so the free-practice
+  safe boundary stays available for re-staging/swapping seats. Warmup and
+  Street sustained pressure keep ordinary routes, one real held block, and a
+  real Rear Kick punish while the Air Wheel stays bounded. The existing
+  high-kick witness at its own band is preserved.
 - **State and rules:** pause, hitstop, retry, training snapshot continuation
   and replay carry the hop/slide/contact state; `RULES_IDENTITY_VERSION` is 83.
 

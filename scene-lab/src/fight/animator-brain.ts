@@ -360,7 +360,6 @@ export class AnimatorBrain implements CpuPolicy {
 
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
-    this.pause = Math.max(0, this.pause - dt);
     this.airWheelPause = Math.max(0, this.airWheelPause - dt);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
@@ -369,6 +368,8 @@ export class AnimatorBrain implements CpuPolicy {
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
+    // The difficulty-paced wait runs after the action ends, leaving a real gap for the safe practice boundary.
+    this.pause = Math.max(0, this.pause - dt);
     const view = animatorView(this.context, this.seat);
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken;
