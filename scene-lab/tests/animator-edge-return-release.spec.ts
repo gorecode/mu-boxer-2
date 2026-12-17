@@ -310,7 +310,12 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       guardDown = guard;
     }
   };
-  for (let i = 0; i < 2600 && !cornered; i++) {
+  // The paced CPU (#899) cannot guard the fast jab, so the herding jabs are
+  // rate-limited to their spacing job and the guard carries the staging.
+  let jabCooldown = 0;
+  // The cornered CPU may take the authored escape mid-herding (#896, #899) and
+  // re-approach; the budget covers several such cycles before the pin lands.
+  for (let i = 0; i < 6000 && !cornered; i++) {
     const action = await attr(page, 'worker-action');
     const actionTime = await num(page, 'worker-action-time');
     const cpuLive = action !== '' && actionTime <= 0.5;
@@ -319,15 +324,17 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       await setKeys(false, false);
       throw new Error(`the staging round ended before the corner: phase ${await attr(page, 'phase')}`);
     }
+    jabCooldown = Math.max(0, jabCooldown - 1);
     if (cpuLive) {
       await setKeys(false, true);
     } else {
       const gap = Math.abs(await num(page, 'worker-x') - await num(page, 'player-x'));
       if (gap > 250 && myAction === '') {
         await setKeys(true, false);
-      } else if (gap <= 250 && myAction === '') {
+      } else if (gap <= 250 && myAction === '' && jabCooldown === 0) {
         await setKeys(false, false);
         await page.keyboard.press('KeyJ');
+        jabCooldown = 160;
         await page.clock.runFor(30);
         await setKeys(false, true);
       } else {
