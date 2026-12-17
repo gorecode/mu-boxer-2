@@ -109,11 +109,11 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
   assert.deepEqual(pounce.cels[1]!.hit, [{ left: 160, bottom: 117.9, right: 274.8, top: 241.1 }]);
   assert.equal(pounce.cels.filter(cel => cel.phase === 'active').length, 2, 'the flight and landing windows share one claw zone');
   for (const cel of pounce.cels) assert.deepEqual(cel.hurt, combatData.geometry.animatorClawPounce[cel.pose]);
-  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick', 'rearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce', 'animatorBrickPocket',
   ]);
-  assert.equal(RULES_IDENTITY_VERSION, 83, 'the pounce action, input and CPU route move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 84, 'the pounce action, input and CPU route move the rules identity');
 });
 
 test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {

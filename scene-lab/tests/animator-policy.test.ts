@@ -13,13 +13,18 @@ import { moves } from '../src/fight/moves.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce', 'animatorBrickPocket'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
   animatorCrouchKick: { gap: 550, stance: 'crouch', loss: 13 },
   animatorHighKick: { gap: 450, stance: 'stand', loss: 18 },
   animatorClawPounce: { gap: 570, stance: 'stand', loss: 20 },
+  // The brick resolves through its own flight after the throw clip ends, so the
+  // witness reads the contact from the shared hit/block events, not the action.
+  // Its long band is staged against the walls: the plain centre staging would
+  // push the target outside the arena.
+  animatorBrickPocket: { gap: 1100, stance: 'stand', loss: 12, ranged: true, walls: true },
 } as const;
 
 interface Fixture {
@@ -106,6 +111,18 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   const scenario = WITNESS[ability];
   const actionOf = (f: Fixture): Fighter['action'] => f.animator.action;
   const f = animatorFight(seat, scenario.gap, onLeft);
+  if ('walls' in scenario && scenario.walls) {
+    f.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
+    f.target.x = onLeft ? combatData.arena.minX + scenario.gap : combatData.arena.maxX - scenario.gap;
+    f.animator.facing = onLeft ? 1 : -1;
+    f.target.facing = onLeft ? -1 : 1;
+  }
+  // The brick is the ranged opener beyond the melee bands: the pounce witness
+  // stages the ranged slot spent — the same legal precondition a resolved
+  // first throw leaves behind.
+  if (ability === 'animatorClawPounce') {
+    f.state.cooldowns.brickToss[seat === 'p1' ? 'player' : 'worker'] = f.state.time + combatData.cooldowns.brickToss;
+  }
   assert.equal(actionOf(f), null, 'a hand-staged start cannot satisfy the witness');
   assert.equal(f.state.actionSeq, 0, 'the witness stages no action');
   // Seat p1 decides before the human seat applies its held stance in the same
@@ -116,13 +133,19 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   let crouchEntered = false;
   for (let i = 0; i < 1200 && outcome === null; i++) {
     const crouchedBefore = f.animator.crouch;
-    stepStance(f, scenario.stance);
+    const stepEvents = stepStance(f, scenario.stance);
     if (f.animator.crouch && f.animator.action === null) crouchEntered = true;
     if (started === null && actionOf(f)?.kind === ability) {
       started = ability;
       if (ability === 'animatorCrouchKick') assert.equal(crouchedBefore, true, 'the crouching route traversed the held crouch first');
     }
-    if (started !== null && actionOf(f)?.result) {
+    // The ranged throw resolves through its flight: the shared hit event of the
+    // brick's swept contact carries the outcome the melee actions carry as
+    // their action result.
+    if (started !== null && 'ranged' in scenario && scenario.ranged) {
+      const contact = stepEvents.find(event => (event.type === 'hit' || event.type === 'block') && event.attack === ability);
+      if (contact) outcome = contact.type;
+    } else if (started !== null && actionOf(f)?.result) {
       outcome = actionOf(f)!.result!;
       assert.equal(f.target.maxHp - f.target.hp, scenario.loss,
         `${ability} resolves exactly its shipped damage in ${seat} ${onLeft ? 'left' : 'right'}`);
@@ -130,6 +153,10 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   }
   assert.equal(started, ability, `${ability} is chosen and started by the production policy in ${seat} ${onLeft ? 'left' : 'right'}`);
   assert.equal(outcome, 'hit', `${ability} lands its contact in ${seat} ${onLeft ? 'left' : 'right'}`);
+  if (started !== null && 'ranged' in scenario && scenario.ranged) {
+    assert.equal(f.target.maxHp - f.target.hp, scenario.loss,
+      `${ability} resolves exactly its shipped damage in ${seat} ${onLeft ? 'left' : 'right'}`);
+  }
   f.session.dispose();
   return { started, outcome, crouchEntered };
 }
@@ -148,7 +175,7 @@ test('every registered Animator scoring grant has a fixed-step production-policy
   }
 });
 
-test('the policy walks from beyond the pounce band and opens its approach with the claw pounce', () => {
+test('the brick opens the long range and the walk closes to the pounce', () => {
   for (const seat of ['p1', 'p2'] as const) {
     for (const onLeft of [true, false]) {
       const f = animatorFight(seat, 1000, onLeft);
@@ -157,13 +184,30 @@ test('the policy walks from beyond the pounce band and opens its approach with t
       f.target.x = onLeft ? 1215 : 215;
       f.animator.facing = onLeft ? 1 : -1;
       f.target.facing = onLeft ? -1 : 1;
-      const startX = f.animator.x;
-      for (let i = 0; i < 20; i++) {
+      // Beyond the pounce reach the long-range opener is the brick throw.
+      const staged = f.animator.action;
+      assert.ok(staged === null, 'no hand-staged start');
+      let opened: string | null = null;
+      for (let i = 0; i < 300 && opened === null; i++) {
         stepStance(f, 'stand');
-        assert.equal(f.animator.action, null, 'beyond the pounce band the CPU starts no action');
+        opened = f.animator.action?.kind ?? null;
       }
-      assert.ok(Math.abs(f.animator.x - startX) > 30, 'the CPU Animator closes the distance on the walk');
-      assert.equal(firstAction(f), 'animatorClawPounce', 'the approach opens with the two-paw claw pounce');
+      assert.equal(opened, 'animatorBrickPocket', 'beyond the pounce band the CPU opens with the brick throw');
+      // The throw resolves, then the spent route hands the step to the walk.
+      for (let i = 0; i < 300 && f.animator.action !== null; i++) stepStance(f, 'stand');
+      const settled = f.animator.action;
+      assert.ok(settled === null, 'the throw clip completes');
+      const startX = f.animator.x;
+      let moved = false;
+      let walkedIntoPounce: string | null = null;
+      for (let i = 0; i < 900 && walkedIntoPounce === null; i++) {
+        stepStance(f, 'stand');
+        moved ||= Math.abs(f.animator.x - startX) > 30;
+        const started = f.animator.action;
+        if (moved && started) walkedIntoPounce = started.kind;
+      }
+      assert.ok(moved, 'while the throw is spent the CPU closes the distance on the walk');
+      assert.equal(walkedIntoPounce, 'animatorClawPounce', 'the approach inside the pounce band opens with the two-paw claw pounce');
       f.session.dispose();
     }
   }
@@ -416,6 +460,9 @@ test('the pounce is chosen for a legal approach or punish opportunity, and refus
   // A recovering opponent inside the pounce band is a punish opportunity in either seat.
   for (const seat of ['p1', 'p2'] as const) {
     const punish = animatorFight(seat, 570);
+    // The ranged opener is spent: the same legal precondition a resolved first
+    // throw leaves, so the engagement routes answer the recovery.
+    punish.state.cooldowns.brickToss[seat === 'p1' ? 'player' : 'worker'] = punish.state.time + combatData.cooldowns.brickToss;
     punish.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
     const kind = seat === 'p2' ? (stepFight(punish), punish.animator.action?.kind) : (stepRoundIdle(punish), punish.animator.action?.kind);
     assert.equal(kind, 'animatorClawPounce', `${seat}: a recovering target in the pounce band is punished with the pounce`);
@@ -553,14 +600,17 @@ test('the supported CPU Versus seat plays the named policy through the shared ro
   const animator = s.worker;
   const startX = animator.x;
   let started: string | null = null;
+  let brickResolved = false;
   let landed = false;
   for (let i = 0; i < 2400 && !landed; i++) {
     round.stepCpuRound(idleFightInput());
     if (started === null && animator.action) started = animator.action.kind;
+    if ((s.events as FightEvent[]).some(event => event.attack === 'animatorBrickPocket' && (event.type === 'hit' || event.type === 'block'))) brickResolved = true;
     landed = (s.events as FightEvent[]).some(event => event.type === 'hit' && event.target === 'player');
   }
-  assert.ok(animator.x < startX, 'the Versus CPU Animator advances from its spawn');
-  assert.equal(started, 'animatorClawPounce', 'the Versus CPU seat opens with the two-paw claw pounce');
-  assert.equal(landed, true, 'the pounce reaches the human seat');
+  assert.ok(animator.x <= startX, 'the Versus CPU Animator opens from its spawn');
+  assert.equal(started, 'animatorBrickPocket', 'the Versus CPU seat opens with the brick throw');
+  assert.equal(brickResolved, true, 'the opening brick resolves against the human seat');
+  assert.equal(landed, true, 'the opening throw reaches the human seat');
   round.dispose();
 });

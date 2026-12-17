@@ -199,6 +199,16 @@ export class PlayerCommandSource {
         const standing = this.declares(s, 'officerLeadKick') ? 'officerLeadKick' : 'leadKick';
         return officerKickCommand(held, p.facing, grounded, standing);
       }
+      // The Animator's brick toss (#891): the grounded held-Back + Heavy chord,
+      // with Back relative to facing. The chord is answered before the plain
+      // heavy mapping on every device, and Down/Up/guard keep their own
+      // routes: a press outside the chord answers nothing here, so the plain
+      // standing Heavy stays reserved for the claw swipes (#894) and both
+      // routes keep working when that lands.
+      if (button === 'heavy' && this.declares(s, 'animatorBrickPocket')) {
+        const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
+        return grounded && back && !held.down && !held.up && !held.block && !p.crouch ? 'animatorBrickPocket' : null;
+      }
       // The Animator's two-paw claw pounce (#887) rides the existing stance-modifier
       // grammar: held Up + Light from the standing grounded stance. Down stays more
       // specific, and a seat without the grant keeps the plain Light mapping.
@@ -469,7 +479,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce', 'animatorBrickPocket'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -536,7 +546,7 @@ export class PlayerCommandSource {
         }
       }
     }
-    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorClawPounce') p.crouch = false;
+    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket') p.crouch = false;
     if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick') p.crouch = true;
 
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }

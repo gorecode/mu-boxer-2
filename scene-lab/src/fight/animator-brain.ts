@@ -8,6 +8,7 @@ import type { CpuPolicy } from './cpu-policy.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import type { Attack } from './moves.ts';
+import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -18,7 +19,10 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * alternate the approved claw swipes at legal range, extend the standing band
  * with the approved high kick beyond the swipes' reach, answer a grounded
  * crouching target with the crouching two-foot kick from the band its zone
- * reaches, guard a live contact-capable threat (low against a low strike) or
+ * reaches, open the mid and long range beyond the melee bands with the
+ * approved brick throw and hand the engagement to the pounce once the ranged
+ * opener is spent, guard a live contact-capable threat (low against a low
+ * strike) or
  * back off a spent one, and pace every offensive start with the existing
  * difficulty profiles. Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
@@ -34,7 +38,6 @@ const BODY_HALF = 65;
 
 /** Closest gap at which the ranged pounce opens, leaving a walking gap beyond the high-kick pushback. */
 const POUNCE_MIN_GAP = 550;
-
 /** The authored reach of one kind, including a declared slide or pounce displacement. */
 export function animatorReach(context: CombatContext, kind: Attack): number {
   const move = context.moves[kind];
@@ -74,6 +77,8 @@ export interface AnimatorView {
   readonly kickMin: number;
   readonly pounceMin: number;
   readonly pounceReach: number;
+  /** The far band the brick throw commits to: beyond it the walk owns the step. */
+  readonly brickReach: number;
   /** Legal distance behind this seat before the arena wall in its current facing. */
   readonly retreatRoom: number;
   readonly walkDirection: number;
@@ -170,6 +175,7 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
     pounceMin: POUNCE_MIN_GAP,
     pounceReach,
+    brickReach,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
   };
@@ -197,16 +203,27 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
 
 /**
  * The installed Animator route set, ordered for selection: the low guard, the
- * standing guard, the pounce against a standing target in its approach band or
- * recovery punish reach, the crouching kick against a grounded crouching target
- * inside its zone band, the alternating swipes against a standing target inside
- * the current hand's reach, the high kick and the shared walk. Every melee
- * candidate is filtered by its owned static path and live eligibility before
- * the first one is taken.
+ * standing guard, the brick throw against a standing target beyond the melee
+ * bands and inside the arc's own reach — the long-range opener — the pounce
+ * against a standing target in its approach band or recovery punish reach once
+ * the ranged opener is spent, the crouching kick against a grounded crouching
+ * target inside its zone band, the alternating swipes against a standing
+ * target inside the current hand's reach, the high kick and the shared walk.
+ * Every melee candidate is filtered by its owned static path and live
+ * eligibility before the first one is taken — the brick's one-live limit and
+ * release cooldown refuse through that same filter.
  */
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
   guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
+  {
+    id: 'brickToss', start: 'melee', priority: 8, abilities: ['animatorBrickPocket'],
+    candidates: view => {
+      if (!view.targetStanding) return [];
+      const edge = Math.max(view.leftReach, view.rightReach, view.highKickReach - BODY_HALF);
+      return view.gap > edge && view.gap <= view.brickReach ? ['animatorBrickPocket'] : [];
+    },
+  },
   {
     id: 'clawPounce', start: 'melee', priority: 9, abilities: ['animatorClawPounce'],
     candidates: view => {
@@ -271,6 +288,8 @@ export class AnimatorBrain implements CpuPolicy {
   private pause = 0;
   /** The pounce does not immediately restart itself while the player setup is unchanged. */
   private lastWasPounce = false;
+  /** Neither does the ranged opener: unchanged conditions turn to the engagement routes. */
+  private lastWasBrick = false;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
@@ -301,6 +320,7 @@ export class AnimatorBrain implements CpuPolicy {
     if (kind === 'animatorClawPounce' && this.lastWasPounce) return false;
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
     this.lastWasPounce = kind === 'animatorClawPounce';
+    this.lastWasBrick = kind === 'animatorBrickPocket';
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
     this.pause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
     return true;
@@ -334,6 +354,7 @@ export class AnimatorBrain implements CpuPolicy {
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
       if (route.id === 'clawPounce' && this.lastWasPounce) continue;
+      if (route.id === 'brickToss' && this.lastWasBrick) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))
         .filter(ability => route.start !== 'melee' || (this.pause <= 0 && this.live(ability, view)));

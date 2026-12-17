@@ -70,8 +70,8 @@ export interface CombatData {
   dogSummon: DogSummonTuning;
   /** Flight tuning of the Officer's spinning file folder (#733); the `folder` action in `moves` launches it. */
   folder: FolderTuning;
-  /** The brick toss's registered launch origin (#890); flight, damage and input tuning ship with #891. */
-  brickToss: BrickTossLaunch;
+  /** Flight, damage-adjacent and reuse tuning of the Animator's brick toss (#891) around the registered launch origin. */
+  brickToss: BrickTossTuning;
   /** One measured envelope for the idle cels, one per approved walk C cel, one per approved shot B cel, one per approved down-aim cel, one per approved baton single cel, one per approved baton return cel, one per approved crouching-uppercut cel, one per approved standing-uppercut cel, one per approved light-punch cel and one per approved crouch-kick, grounded-sweep and standing front- and rear-kick and crouch-punch cel, plus the pose-indexed crouch and low-guard envelopes of the Officer's declared state poses, the pose-indexed taking-hit envelope of the story dummy and the pose-indexed crouch, fall and grounded envelopes plus per-cel upright-walk envelopes, keyed crouching-kick poses, the five per-cel high-kick frames, the six-cel air-wheel frames, the four-cel claw-pounce set and the six-cel brick-pocket set of the Animator, at the shared registered anchor and scale. */
   geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerStates: Partial<Record<number, Box[]>>; storyDummy: Box[]; storyDummyStates: Partial<Record<number, Box[]>>; animator: Box[]; animatorStates: Partial<Record<number, Box[]>>; animatorWalk: Box[][]; animatorCrouchKick: Partial<Record<number, Box[]>>; animatorHighKick: Box[][]; animatorClawPounce: Box[][]; animatorBrickPocket: Box[][]; animatorAirWheel: Box[][]; officerWalk: Box[][]; officerShot: Box[][]; officerShotDown: Box[][]; officerBaton: Box[][]; officerBatonReturn: Box[][]; officerBatonUpper: Box[][]; officerBatonUpperStand: Box[][]; officerLight: Box[][]; officerCrouchKick: Box[][]; officerSweep: Box[][]; officerRearKick: Box[][]; officerLeadKick: Box[][]; officerCrouchPunch: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
@@ -89,11 +89,24 @@ export interface PounceTuning {
 /**
  * The registered launch origin of the brick toss (#890), in arena pixels from
  * the thrower's root: the pinned preview release point on the shared root
- * convention, certified against the release cel's visible glove. The companion
- * release task #891 owns the flight tuning around it.
+ * convention, certified against the release cel's visible glove, with the
+ * release's own flight, damage-adjacent and reuse tuning (#891).
  */
-export interface BrickTossLaunch {
+export interface BrickTossTuning {
   launch: { ahead: number; height: number };
+  /** Contact radius of the swept flight; the drawn brick reads at the same size. */
+  radius: number;
+  /** Constant horizontal flight speed; the launch facing fixes the sign. */
+  forwardSpeed: number;
+  /** Initial vertical speed of the shallow arc. */
+  upSpeed: number;
+  /** Downward acceleration of the arc; the fight clock drives it. */
+  gravity: number;
+  /** The one release boundary of the unfrozen fight clock: the windup of the `animatorBrickPocket` clip. */
+  release: number;
+  /** Safety lifetime of one flight; the resolved contact, the floor and the arena end it first. */
+  ttl: number;
+  maxActivePerOwner: number;
 }
 /**
  * Tuning of the limited-ammo Officer shot (#520, #732). `release` is the one release boundary
@@ -154,6 +167,8 @@ export interface CooldownTuning {
   shot: number;
   /** The dog call's own timer, independent of the shot; it starts at the whistle. */
   dogSummon: number;
+  /** The brick toss's own timer (#891); it starts at the brick's release. */
+  brickToss: number;
 }
 /** Small semantic face zones keyed exactly like the hurt geometry they refine; an unlisted pose has no face. */
 export interface FaceGeometry {
@@ -503,17 +518,29 @@ export function validateCombatData(value: unknown): CombatData {
   // The folder clip and its release boundary name the same clock, like the shots.
   const folderWindup = moves.folder.cels.slice(0, moves.folder.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
   if (Math.abs(folderWindup - folder.release) > 1e-9) return fail('folder.release');
-  // The brick toss's registered launch origin (#890): the art-slice registration
-  // that the companion release task #891 consumes and extends with its flight tuning.
-  const brickRaw = object(v.brickToss, ['launch'], 'brickToss');
+  // The brick toss tuning (#891): the registered launch origin (#890) with the
+  // release's own flight and reuse values. The release boundary names the same
+  // clock as the clip: the armed window fires exactly at the windup->active
+  // boundary of the `animatorBrickPocket` move, like the folder's release.
+  const brickRaw = object(v.brickToss, ['launch', 'radius', 'forwardSpeed', 'upSpeed', 'gravity', 'release', 'ttl', 'maxActivePerOwner'], 'brickToss');
   const brickLaunchRaw = object(brickRaw.launch, ['ahead', 'height'], 'brickToss.launch');
-  const brickToss: BrickTossLaunch = {
+  const brickToss: BrickTossTuning = {
     launch: { ahead: num(brickLaunchRaw.ahead, 'brickToss.launch.ahead', 0, 2000), height: num(brickLaunchRaw.height, 'brickToss.launch.height', 0, 2000) },
+    radius: num(brickRaw.radius, 'brickToss.radius', 1, 200),
+    forwardSpeed: num(brickRaw.forwardSpeed, 'brickToss.forwardSpeed', 1, 5000),
+    upSpeed: num(brickRaw.upSpeed, 'brickToss.upSpeed', 0, 5000),
+    gravity: num(brickRaw.gravity, 'brickToss.gravity', 0, 10000),
+    release: num(brickRaw.release, 'brickToss.release', 0, 10),
+    ttl: num(brickRaw.ttl, 'brickToss.ttl', 1 / simulationHz, 30),
+    maxActivePerOwner: integer(brickRaw.maxActivePerOwner, 'brickToss.maxActivePerOwner', 1, 2),
   };
-  const cooldownRaw = object(v.cooldowns, ['shot', 'dogSummon'], 'cooldowns');
+  const brickWindup = moves.animatorBrickPocket.cels.slice(0, moves.animatorBrickPocket.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
+  if (Math.abs(brickWindup - brickToss.release) > 1e-9) return fail('brickToss.release');
+  const cooldownRaw = object(v.cooldowns, ['shot', 'dogSummon', 'brickToss'], 'cooldowns');
   const cooldowns: CooldownTuning = {
     shot: num(cooldownRaw.shot, 'cooldowns.shot', 1 / simulationHz, 30),
     dogSummon: num(cooldownRaw.dogSummon, 'cooldowns.dogSummon', 1 / simulationHz, 30),
+    brickToss: num(cooldownRaw.brickToss, 'cooldowns.brickToss', 1 / simulationHz, 30),
   };
   // The story CPU's Warmup gun must actually open a larger window than Street (#712).
   const warmupShot = difficulties.warmup.shot;

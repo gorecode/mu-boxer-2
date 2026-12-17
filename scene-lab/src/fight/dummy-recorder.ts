@@ -183,9 +183,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // companion release task #885 wires its activation, so its encoding stays
   // empty like the Officer shots' unmounted activation boundary.
   animatorAirWheel: [],
-  // The brick toss (#890) is the same art-slice case: the empty encoding
-  // keeps it unresolvable until #891 wires the throw's own input.
-  animatorBrickPocket: [],
+  // The brick toss (#891) rides the same held relative direction as its
+  // recognizer: grounded held Back + Heavy, exactly like the Boxer backfist's
+  // held-Back heavy press.
+  animatorBrickPocket: [relDir(REL_BACK), relPress('heavy')],
   animatorClawPounce: [relDir(REL_UP), relPress('light')],
 };
 

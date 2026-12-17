@@ -7,10 +7,11 @@ export class ActionComponent {
   private readonly armDirt: (startedAt: number) => void;
   private readonly armShot: (startedAt: number, exec: number) => void;
   private readonly armFolder: (startedAt: number, exec: number) => void;
+  private readonly armBrick: (startedAt: number, exec: number) => void;
   private readonly issueExec: () => number;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, issueExec: () => number) {
-    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.issueExec = issueExec;
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, issueExec: () => number) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.issueExec = issueExec;
   }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
@@ -28,6 +29,8 @@ export class ActionComponent {
     if (kind === 'shot' || kind === 'shotDown') this.armShot(options.time ?? 0, exec);
     // Case Closed (#733): the folder release window belongs to this execution too.
     if (kind === 'folder') this.armFolder(options.time ?? 0, exec);
+    // The brick toss (#891): the release window belongs to this execution too.
+    if (kind === 'animatorBrickPocket') this.armBrick(options.time ?? 0, exec);
   }
   advance(dt: number, emit: (type: FightEvent['type']) => void): void {
     const f = this.state;

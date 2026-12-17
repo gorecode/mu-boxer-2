@@ -351,6 +351,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * origin as art/registration data, while grants, input, the launcher and the
  * CPU use stay untouched until the companion release task #891 wires them, so
  * a moment recorded before the change digests a different catalog.
+ * Version 84 releases the Animator's brick toss (#891): the grounded held-Back
+ * + Heavy route starts the throw, the release spawns one independent brick
+ * from the registered launch origin on its fixed shallow arc with its swept
+ * contact, guard and lifecycle, the seat's own reuse cooldown commits at the
+ * release, and the named CPU gains its long-range brick route, so a moment
+ * recorded before the change replays with another command, flight, contact and
+ * policy decision.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -358,7 +365,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 83;
+export const RULES_IDENTITY_VERSION = 84;
 
 export interface RulesIdentity { version: number; digest: string }
 

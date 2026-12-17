@@ -49,7 +49,7 @@ test('the approved Air Wheel owns one six-cel art/pose slice with two measured s
   // Art/pose slice: the production wiring stays untouched for #885.
   assert.ok(!FIGHTERS.descriptor('animator').grants.includes('animatorAirWheel'), 'no production grant ships with the art slice');
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce', 'animatorBrickPocket',
   ]);
   assert.equal(meleeRoute('animatorAirWheel'), null, 'no command route resolves the air wheel yet');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorAirWheel')), false, 'no combo recipe names the air wheel');

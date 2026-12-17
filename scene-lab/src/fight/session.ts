@@ -24,6 +24,7 @@ import { ContactResolver } from './contacts.ts';
 import { Projectiles } from './projectiles.ts';
 import { Shots, shotAmmo, startShot } from './shot.ts';
 import { Folders, folderReady, startFolder } from './folder.ts';
+import { Bricks } from './bricks.ts';
 import { DogSummons, startDogSummon } from './dog.ts';
 import { RoundLifecycle } from './round.ts';
 
@@ -62,6 +63,7 @@ export class FightSession {
   private readonly projectiles: Projectiles;
   private readonly shots: Shots;
   private readonly folders: Folders;
+  private readonly bricks: Bricks;
   private readonly dogs: DogSummons;
   private readonly round: RoundLifecycle;
   private disposed = false;
@@ -76,13 +78,14 @@ export class FightSession {
     this.matchup = resolveMatchup({ p1: this.mutable.match.p1, p2: this.mutable.match.p2, controllers: this.mutable.match.controllers }, fighters);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs, bricksOf = () => this.bricks;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       abilities: this.abilities, fighters,
       fighter: id => this.fighter(id), get contacts() { return contactsOf(); },
       get projectiles() { return projectilesOf(); }, get shots() { return shotsOf(); },
       get folders() { return foldersOf(); },
+      get bricks() { return bricksOf(); },
       get dogs() { return dogsOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
@@ -107,6 +110,7 @@ export class FightSession {
     this.projectiles = new Projectiles(context);
     this.shots = new Shots(context);
     this.folders = new Folders(context);
+    this.bricks = new Bricks(context);
     this.dogs = new DogSummons(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
@@ -340,6 +344,8 @@ export class FightSession {
     this.shots.step(frozen ? 0 : dt);
     // The folder window and its passes ride the same unfrozen clock (#733).
     this.folders.step(frozen ? 0 : dt);
+    // The brick window and its flight ride the same unfrozen clock (#891).
+    this.bricks.step(frozen ? 0 : dt);
     // Each seat's own command is bracketed, so the walk cycle can tell the ground that
     // command resolved from the passive displacement around it (#523).
     const acted = new Map<FighterId, { from: number; to: number }>();

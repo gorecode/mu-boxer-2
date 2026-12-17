@@ -263,7 +263,7 @@ test('the public Story chapter CPU opens with a real two-paw pounce on Shopfront
   expect(contact, 'the CPU pounce resolves its committed slash contact').not.toBeNull();
   expect(contact!.y, 'the Story contact lands on the descent').toBeGreaterThan(100);
   expect(contact!.time, 'the Story contact happens after the apex').toBeGreaterThanOrEqual(0.5);
-  expect(contact!.hp, 'the Story pounce takes 20 HP on Street').toBe(180);
+  expect(contact!.hp, 'the pounce contact lands after the brick opener: 200 - 12 - 20 on Street').toBe(168);
   expect(landed, 'the CPU pounce returns to the floor').toBe(true);
   expect(errors).toEqual([]);
 });
