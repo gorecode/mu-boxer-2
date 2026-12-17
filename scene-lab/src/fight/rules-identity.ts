@@ -380,6 +380,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * Light bite cels (#907): the catalog geometry gains the two three-cel bite sets
  * and their measured envelopes, so the rules digest of every recorded moment
  * changes with this art slice.
+ * Version 89 registers the Animator's approved off-screen claw jump artwork
+ * (#895): the catalog gains the five-cel edge-return clip with its calibrated
+ * takeoff, measured envelopes and the preserved claw contact envelope as
+ * art/registration data, while grants, input, the trajectory and the CPU use
+ * stay untouched until the companion task #896 wires them, so a moment
+ * recorded before the change digests a different catalog.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -387,7 +393,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 88;
+export const RULES_IDENTITY_VERSION = 89;
 
 export interface RulesIdentity { version: number; digest: string }
 

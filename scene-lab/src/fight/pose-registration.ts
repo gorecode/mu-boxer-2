@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorBrickPocket';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -271,6 +271,14 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * scales, each bound to its measured silhouette bands; the brick itself is the
  * independent `animatorBrick` prop sprite with no pose geometry. Grants, input
  * and the release launcher stay for the companion release task #891.
+ * The off-screen claw jump (#895) owns the separate five-cel
+ * `animatorEdgeReturn` set: the approved idle and crouch keep their existing
+ * envelopes, the calibrated edge takeoff binds its own measured bands at the
+ * pinned 0.49 support-line anchor, and the returning windup and strike reuse
+ * the claw-pounce drawings and envelopes #886 registered for the identical
+ * pixels and anchors. Each move's timing and geometry stay separately
+ * authored; grants, input and the runtime trajectory stay for the companion
+ * task #896.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -303,6 +311,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorStandingBite: clipSet('animatorStandingBite'),
     animatorCrouchingBite: clipSet('animatorCrouchingBite'),
     animatorBrickPocket: clipSet('animatorBrickPocket'),
+    animatorEdgeReturn: clipSet('animatorEdgeReturn'),
   },
 };
 

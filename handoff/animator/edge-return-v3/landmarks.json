@@ -1,0 +1,12 @@
+{
+  "method": "Approximate manual landmarks in the unmirrored source. The nose and near eye remain comparable when ears, knees and mittens move.",
+  "distanceTolerance": 0.06,
+  "reference": "idle",
+  "points": {
+    "idle": {"nose":[294,449],"nearEye":[377,412]},
+    "crouch": {"nose":[368,575],"nearEye":[447,534]},
+    "exit": {"nose":[127,253],"nearEye":[194,216]},
+    "windup": {"nose":[216,278],"nearEye":[284,244]},
+    "strike": {"nose":[302,297],"nearEye":[370,263]}
+  }
+}
