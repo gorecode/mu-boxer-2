@@ -10,7 +10,7 @@ export type Attack = typeof ATTACK_IDS[number];
 export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
 /** The Officer's melee and firearm clips, drawn from his own measured art rather than the Worker pose set. */
 export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
-/** The Animator's approved clips, drawn from his registered base set or his own high-kick, air-wheel, claw-pounce and brick-pocket sets rather than the Worker pose set. The air wheel and brick toss stay art/pose-only (#884, #890): no grant, command or policy names them until their companion release tasks; the claw pounce is released (#887). */
+/** The Animator's approved clips, drawn from his registered base set or his own high-kick, air-wheel, claw-pounce and brick-pocket sets rather than the Worker pose set. The air wheel (#885) and the claw pounce (#887) are released catalog moves; the brick toss stays art/pose-only (#890) until #891 wires its launcher. */
 export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'];
 /** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. The brick toss registers as ranged art (#890): its release cel spawns nothing until #891 wires the launcher. */
 export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown', 'folder', 'animatorBrickPocket'];
@@ -84,6 +84,10 @@ export interface ProjectileTuning {
 }
 /** Open-space envelope of the Animator's diagonal pounce (#887): peak elevation and forward displacement in arena pixels. */
 export interface PounceTuning {
+  distance: number; height: number;
+}
+/** Open-space envelope of the Animator's forward hop (#885): peak elevation and forward displacement in arena pixels. */
+export interface HopTuning {
   distance: number; height: number;
 }
 /**
@@ -406,13 +410,19 @@ export function validateCombatData(value: unknown): CombatData {
   } };
   const kinds = ATTACK_IDS;
   const rawMoves = object(v.moves, kinds, 'moves');
-  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', 'slide', 'recoveryExtensions', ...(id === 'thrust' ? ['travel'] as const : []), ...(id === 'animatorClawPounce' ? ['pounce'] as const : [])], id), data = stats(m);
+  const moves = Object.fromEntries(kinds.map(id => {    const m = object(rawMoves[id], [...STATS, 'cels', 'strikes', 'advance', 'slide', 'recoveryExtensions', ...(id === 'thrust' ? ['travel'] as const : []), ...(id === 'animatorClawPounce' ? ['pounce'] as const : []), ...(id === 'animatorAirWheel' ? ['hop'] as const : [])], id), data = stats(m);
     if (!Array.isArray(m.cels) || !m.cels.length || m.cels.length > 32) return fail('cels');
     let pounce: Move['pounce'];
     if (id === 'animatorClawPounce' && m.pounce === undefined) return fail('pounce');
     if (m.pounce !== undefined) {
       const raw = object(m.pounce, ['distance', 'height'], 'pounce');
       pounce = { distance: num(raw.distance, 'pounce.distance', 1, 2000), height: num(raw.height, 'pounce.height', 0, 1000) };
+    }
+    let hop: Move['hop'];
+    if (id === 'animatorAirWheel' && m.hop === undefined) return fail('hop');
+    if (m.hop !== undefined) {
+      const raw = object(m.hop, ['distance', 'height'], 'hop');
+      hop = { distance: num(raw.distance, 'hop.distance', 1, 2000), height: num(raw.height, 'hop.height', 0, 1000) };
     }
     let recoveryExtensions: RecoveryExtensions | undefined;
     if (m.recoveryExtensions !== undefined) {
@@ -468,7 +478,7 @@ export function validateCombatData(value: unknown): CombatData {
         return Object.fromEntries(Object.keys(patch).map(key => [key, validated[key as keyof typeof validated]]));
       });
     }
-    return [id, { ...data, cels, ...(recoveryExtensions ? { recoveryExtensions } : {}), ...(strikes ? { strikes } : {}), ...(pounce ? { pounce } : {}), ...(travel ? { travel } : {}), ...(advance ? { advance } : {}), ...(slide ? { slide } : {}) }];
+    return [id, { ...data, cels, ...(recoveryExtensions ? { recoveryExtensions } : {}), ...(strikes ? { strikes } : {}), ...(pounce ? { pounce } : {}), ...(hop ? { hop } : {}), ...(travel ? { travel } : {}), ...(advance ? { advance } : {}), ...(slide ? { slide } : {}) }];
   })) as CombatData['moves'];
   const reach = (id: Attack) => Math.max(0, ...moves[id].cels.flatMap(cel => cel.hit.map(box => box.right))) + 65;
   const thrustLimit = reach('thrust') + (moves.thrust.travel?.slide ?? 0);

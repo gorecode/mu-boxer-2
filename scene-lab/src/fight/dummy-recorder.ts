@@ -179,10 +179,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   animatorLightRight: [relPress('light')],
   animatorCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   animatorHighKick: [relPress('rearKick')],
-  // The Air Wheel (#884) is art/pose-only: no press resolves it until the
-  // companion release task #885 wires its activation, so its encoding stays
-  // empty like the Officer shots' unmounted activation boundary.
-  animatorAirWheel: [],
+  animatorAirWheel: [...DOUBLE_FORWARD, relPress('leadKick')],
   // The brick toss (#891) rides the same held relative direction as its
   // recognizer: grounded held Back + Heavy, exactly like the Boxer backfist's
   // held-Back heavy press.
