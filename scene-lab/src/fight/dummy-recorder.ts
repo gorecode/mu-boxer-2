@@ -185,6 +185,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // held-Back heavy press.
   animatorBrickPocket: [relDir(REL_BACK), relPress('heavy')],
   animatorClawPounce: [relDir(REL_UP), relPress('light')],
+  // The off-screen claw jump (#895) is an art-slice registration: the empty
+  // encoding keeps it unresolvable until #896 wires the jump's own command.
+  animatorEdgeReturn: [],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

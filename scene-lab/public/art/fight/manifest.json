@@ -1323,6 +1323,43 @@
       "scale": 0.91
     }
   ],
+  "animatorEdgeReturn": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422
+    },
+    {
+      "width": 660,
+      "height": 815,
+      "anchorX": 234,
+      "anchorY": 796,
+      "scale": 0.49
+    },
+    {
+      "width": 820,
+      "height": 887,
+      "anchorX": 475,
+      "anchorY": 798,
+      "scale": 0.515
+    },
+    {
+      "width": 954,
+      "height": 887,
+      "anchorX": 580,
+      "anchorY": 814,
+      "scale": 0.515
+    }
+  ],
   "animatorBrick": [
     {
       "width": 432,

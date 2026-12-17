@@ -488,6 +488,7 @@ export const hud = {
     animatorAirWheel: 'ВОЗДУШНАЯ ВЕРТУШКА',
     animatorClawPounce: 'ПРЫЖОК ДВУМЯ ЛАПАМИ',
     animatorBrickPocket: 'БРОСОК КИРПИЧА',
+    animatorEdgeReturn: 'ПРЫЖОК ЗА СПИНУ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

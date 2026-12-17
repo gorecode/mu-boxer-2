@@ -92,6 +92,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   animatorAirWheel: index => `animator-air-wheel-${index}.webp`,
   animatorClawPounce: index => `animator-claw-pounce-${index}.webp`,
   animatorBrickPocket: index => `animator-brick-pocket-${index}.webp`,
+  animatorEdgeReturn: index => `animator-edge-return-${index}.webp`,
   animatorBrick: () => 'animator-brick.webp',
   dog: index => `dog-${index}.webp`,
   jab: index => `jab-hybrid/jab-${index}.webp`,
