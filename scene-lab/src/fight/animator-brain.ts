@@ -9,7 +9,7 @@ import { difficultyProfiles } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { hopPlan, type Attack } from './moves.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { Seat } from './types.ts';
+import type { AnimatorPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
@@ -312,14 +312,15 @@ export class AnimatorBrain implements CpuPolicy {
   readonly seat: Seat;
   /** Seconds before the next offensive start; the existing difficulty profiles pace it. */
   private pause = 0;
-  /** The pounce does not immediately restart itself while the player setup is unchanged. */
-  private lastWasPounce = false;
   /** The Air Wheel never starts consecutively and respects its bounded reuse interval. */
   private lastWasAirWheel = false;
   private airWheelPause = 0;
   /** Consecutive free-control fixed steps; the Air Wheel leaves one actionless step first. */
   private targetFreeSteps = 0;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
+
+  /** This seat's own repeat-guard memory in the shared DTO (#906); a restored moment carries it. */
+  private get memory(): AnimatorPolicyMemory { return this.context.state.animator[this.seat]; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
   private complete(ability: VoluntaryAbility): boolean {
@@ -345,11 +346,11 @@ export class AnimatorBrain implements CpuPolicy {
    * difficulty-paced wait before the next offensive start.
    */
   private start(kind: Attack): boolean {
-    const s = this.context.state, me = s[seatSlot[this.seat]];
-    if (kind === 'animatorClawPounce' && this.lastWasPounce) return false;
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory;
+    if (kind === 'animatorClawPounce' && memory.lastWasPounce) return false;
     if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
-    this.lastWasPounce = kind === 'animatorClawPounce';
+    memory.lastWasPounce = kind === 'animatorClawPounce';
     this.lastWasAirWheel = kind === 'animatorAirWheel';
     if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
@@ -389,7 +390,7 @@ export class AnimatorBrain implements CpuPolicy {
     // the whole static path and live eligibility before the first one is taken;
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
-      if (route.id === 'clawPounce' && this.lastWasPounce) continue;
+      if (route.id === 'clawPounce' && this.memory.lastWasPounce) continue;
       if (route.id === 'airWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))
