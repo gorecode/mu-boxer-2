@@ -283,6 +283,13 @@ export interface BrainDirt {
   approachSpeed: number;
   pendingAction: 'dirtFlick' | 'strike' | null;
 }
+/**
+ * Repeat-guard memory of the named Animator CPU policy (#906): the pounce does not
+ * immediately restart itself while the player setup is unchanged. The flag rides in the
+ * DTO, so a saved or restored training moment keeps the guard the uninterrupted session
+ * had and a fresh round always starts without one.
+ */
+export interface AnimatorPolicyMemory { lastWasPounce: boolean; lastWasBrick: boolean }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;
@@ -324,6 +331,8 @@ export interface Fight {
   dogSummon: DogSummonState;
   /** Per-seat readiness of the opt-in shared special cooldowns (#641); every seat starts ready. */
   cooldowns: CooldownState;
+  /** Per-seat repeat-guard memory of the named Animator CPU policy (#906); every seat starts a round without a guard. */
+  animator: { p1: AnimatorPolicyMemory; p2: AnimatorPolicyMemory };
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

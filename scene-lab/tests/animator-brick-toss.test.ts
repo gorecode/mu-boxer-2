@@ -21,7 +21,6 @@ const frame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []): F
 const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 /** The brick chord: held relative Back + Heavy, read in the seat's screen directions. */
 const brick = (seat: 'p1' | 'p2'): FightInput => frame(seat === 'p1' ? { left: true } : { right: true }, [press('heavy')]);
-const light = (): FightInput => frame({}, [press('light')]);
 const block = (): FightInput => frame({ block: true });
 
 interface Branch {
@@ -112,7 +111,7 @@ test('Back + Heavy starts the grounded standing brick toss in both seats and pre
   for (const seat of ['p1', 'p2'] as const) {
     const plain = branch(seat, 400);
     step(plain, frame({}, [press('heavy')]));
-    assert.equal(plain.me.action?.kind, undefined, `${seat}: plain standing Heavy answers nothing (reserved for #894)`);
+    assert.equal(plain.me.action?.kind, 'animatorLightLeft', `${seat}: plain standing Heavy keeps the claw swipes (#894)`);
     plain.round.dispose();
 
     const b = branch(seat, 700);
@@ -153,13 +152,18 @@ test('Back + Heavy starts the grounded standing brick toss in both seats and pre
     assert.equal(air.me.action, null, `${seat}: the airborne press is not buffered into a landing throw`);
     air.round.dispose();
 
-    // The claw swipe alternation keeps its own plain Light route after a throw.
+    // The claw swipe alternation keeps its own plain Heavy route after a throw
+    // (#894), and the plain Light answers nothing for the Heavy-hand swipes.
     const after = branch(seat, 300);
     step(after, brick(seat));
     finish(after);
     for (let i = 0; i < 20; i++) step(after);
-    step(after, light());
-    assert.equal(after.me.action?.kind, 'animatorLightLeft', `${seat}: the next plain Light still uses the untouched hand`);
+    step(after, frame({}, [press('light')]));
+    for (let i = 0; i < 10; i++) step(after);
+    assert.ok(after.me.action === null, `${seat}: the plain Light answers nothing for the Heavy-hand swipes`);
+    step(after, frame({}, [press('heavy')]));
+    const resumed = after.me.action as Fight['player']['action'];
+    assert.equal(resumed?.kind, 'animatorLightLeft', `${seat}: the next plain Heavy still uses the untouched hand`);
     after.round.dispose();
   }
   const guide = versusGuideEntries('animator', FIGHTERS);

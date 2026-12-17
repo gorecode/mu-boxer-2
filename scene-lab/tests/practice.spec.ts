@@ -1346,8 +1346,8 @@ test('free practice: the released Animator stages as trainee and partner with it
   await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  // The trainee Animator answers the Light button with its own registered swipe.
-  await page.keyboard.press('j');
+  // The trainee Animator answers the Heavy button with its own registered swipe.
+  await page.keyboard.press('k');
   let swiped = false;
   for (let i = 0; i < 40 && !swiped; i++) {
     await page.clock.runFor(30);

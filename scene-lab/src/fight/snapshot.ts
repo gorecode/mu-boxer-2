@@ -4,14 +4,14 @@ import { baselineCelsSnapshot, createMoveCatalog } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
+import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
-import { createFightState, initialDogSummonState, legacyMatch } from './state.ts';
+import { createFightState, initialAnimatorMemory, initialDogSummonState, legacyMatch } from './state.ts';
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
@@ -125,6 +125,11 @@ export interface SnapshotState {
    * budget loads the seat fresh. The p2 budget rides in its own runtime.
    */
   sequence?: SnapshotSequence;
+  /**
+   * Per-seat repeat-guard memory of the named Animator CPU policy (#906); a file written
+   * before the field loads with the guard off, the state a moment recorded without it had.
+   */
+  animator: Fight['animator'];
 }
 /** The stored defender-side sequence budget (#818): accepted contacts, their airborne portion and the hand-back flag. */
 export interface SnapshotSequence { total: number; airborne: number; handback: boolean }
@@ -163,7 +168,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -489,8 +494,29 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     cooldowns: parseCooldowns(v.cooldowns),
     // Files written before the defender-side budget (#818) carry no sequence: the p1 seat loads fresh.
     sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'sequence'), 'sequence'),
+    // Files written before #906 carry no Animator repeat-guard memory: both seats load without a guard.
+    animator: parseAnimatorMemory(v.animator),
     actionSeq, dashResidual,
   };
+}
+/**
+ * The stored repeat-guard memory of the named Animator CPU policy (#906): one flag per seat.
+ * A file written before the field carries none and loads with the guard off — the explicit
+ * compatible default of a moment recorded without it. A wrong shape rejects the whole file.
+ */
+function parseAnimatorMemory(raw: unknown): Fight['animator'] {
+  if (raw === undefined) return initialAnimatorMemory();
+  const s = scope('Снимок: память Аниматора'), a = s.object(raw, 'animator');
+  s.keys(a, ['p1', 'p2']);
+  const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
+    const m = s.object(value, name);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick']);
+    return {
+      lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
+      lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
+    };
+  };
+  return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
 }
 function parseOptions(raw: unknown): SnapshotOptions {
   const s = scope('Снимок'), v = s.object(raw, 'options'), inner = scope('Снимок: настройки');
@@ -997,6 +1023,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
     getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
+    animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
     sequence: { total: copy.sequence.total, airborne: copy.sequence.airborne, handback: copy.sequence.handback },
   };
   const session = sessionOf(s);
@@ -1057,6 +1084,9 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     brickToss: copyBrick(state.brickToss ?? initialBrickState()),
     dogSummon: copyDogSummon(state.dogSummon),
     cooldowns: copyCooldowns(state.cooldowns),
+    // The Animator's repeat guard (#906) rides in the file: the restored seat keeps the choice
+    // the uninterrupted session had and never opens a second pounce the original would not start.
+    animator: { p1: { ...state.animator.p1 }, p2: { ...state.animator.p2 } },
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };

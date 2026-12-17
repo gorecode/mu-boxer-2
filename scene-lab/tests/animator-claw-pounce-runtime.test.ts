@@ -20,6 +20,7 @@ const frame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []): F
 const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 const pounce = (): FightInput => frame({ up: true }, [press('light')]);
 const light = (): FightInput => frame({}, [press('light')]);
+const heavy = (): FightInput => frame({}, [press('heavy')]);
 const block = (): FightInput => frame({ block: true });
 
 interface Branch {
@@ -104,7 +105,11 @@ test('Up + Light starts the grounded standing pounce in both seats and preserves
   for (const seat of ['p1', 'p2'] as const) {
     const legacy = branch(seat, 300);
     step(legacy, light());
-    assert.equal(legacy.me.action?.kind, 'animatorLightLeft', `${seat}: plain Light keeps the claw swipe alternation`);
+    for (let i = 0; i < 30; i++) step(legacy);
+    const afterLight = legacy.me.action;
+    assert.equal(afterLight, null, `${seat}: plain Light starts no claw swipe`);
+    step(legacy, heavy());
+    assert.equal(legacy.me.action?.kind, 'animatorLightLeft', `${seat}: plain Heavy keeps the claw swipe alternation`);
     legacy.round.dispose();
 
     const b = branch(seat, 520);
@@ -145,14 +150,14 @@ test('Up + Light starts the grounded standing pounce in both seats and preserves
     assert.equal(air.me.action, null, `${seat}: the airborne press is not buffered into a landing pounce`);
     air.round.dispose();
 
-    // After a pounce the plain Light hand still starts on the untouched left swipe.
+    // After a pounce the plain Heavy hand still starts on the untouched left swipe.
     const after = branch(seat, 300);
     step(after, pounce());
     const events = finish(after);
     assert.equal(events.filter(event => event.type === 'hit').length, 1, `${seat}: the pounce contact resolves once`);
     for (let i = 0; i < 20; i++) step(after);
-    step(after, light());
-    assert.equal(after.me.action?.kind, 'animatorLightLeft', `${seat}: the next plain Light uses the untouched hand`);
+    step(after, heavy());
+    assert.equal(after.me.action?.kind, 'animatorLightLeft', `${seat}: the next plain Heavy uses the untouched hand`);
     after.round.dispose();
   }
   const guide = versusGuideEntries('animator', FIGHTERS);
@@ -219,6 +224,42 @@ test('walls and body separation cap the pounce travel and never cross bodies or 
     const advanced = (b.me.x - startX) * b.facing;
     assert.ok(advanced > 0 && advanced < 300, `${seat}: the body gap caps the forward displacement (${advanced.toFixed(1)})`);
     assert.ok(Math.abs(Math.abs(b.other.x - b.me.x) - 140) < 1.5, `${seat}: rests at the ordinary body gap`);
+    b.round.dispose();
+  }
+});
+
+test('a body-clamped pounce stops its travel at touchdown and holds the landing point through grounded recovery', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat, 160);
+    const animatorSlot = seat === 'p1' ? 'player' : 'worker';
+    const lowGuard = () => frame({ block: true, down: true });
+    step(b, pounce(), lowGuard());
+    assert.equal(b.me.action?.kind, 'animatorClawPounce', `${seat}: the close pounce starts`);
+    const flight: FightEvent[] = [];
+    let landed = false;
+    for (let i = 0; i < 200 && b.me.action !== null && !landed; i++) {
+      const events = step(b, idleFightInput(), lowGuard());
+      flight.push(...events);
+      landed = events.some(event => event.type === 'land' && event.target === animatorSlot);
+    }
+    assert.equal(landed, true, `${seat}: the clamped pounce touches down`);
+    assert.equal(b.me.y, 0, `${seat}: touchdown is on the floor`);
+    assert.equal(b.me.action?.kind, 'animatorClawPounce', `${seat}: the grounded recovery is still running`);
+    assert.equal(flight.filter(event => event.type === 'block').length, 1, `${seat}: the guarded contact resolves once and pushes only the defender`);
+    const touchdownX = b.me.x, spent = b.me.action?.slide ?? 0;
+    assert.ok(spent < 160, `${seat}: the body gap capped the arc, so most of its travel is unspent at touchdown (${spent.toFixed(1)})`);
+    assert.ok(Math.abs(Math.abs(b.other.x - b.me.x) - 140) < 1.5, `${seat}: the flight ended at the ordinary body gap`);
+    // The defender releases the guard and walks away while the Animator is still recovering.
+    const retreat = () => frame(b.facing === 1 ? { right: true } : { left: true });
+    let recoverySteps = 0;
+    for (let i = 0; i < 200 && b.me.action !== null; i++) {
+      step(b, idleFightInput(), retreat());
+      assert.equal(b.me.x, touchdownX, `${seat}: grounded recovery step ${i} keeps the landing point`);
+      recoverySteps++;
+    }
+    assert.ok(recoverySteps > 20, `${seat}: the whole grounded recovery was observed (${recoverySteps} steps)`);
+    assert.equal(b.me.action, null, `${seat}: the pounce completes`);
+    assert.ok(Math.abs(b.other.x - b.me.x) > 200, `${seat}: the defender really retreated`);
     b.round.dispose();
   }
 });

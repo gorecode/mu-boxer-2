@@ -10,21 +10,22 @@ import { fighterGeometry, overlaps } from './geometry.ts';
 import { hopPlan, type Attack } from './moves.ts';
 import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { Seat } from './types.ts';
+import type { AnimatorPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
  * The named CPU policy of the Animator (#857). It drives either CPU seat through
  * the shared gate with the registered kit alone: close the distance on foot,
- * alternate the approved claw swipes at legal range, extend the standing band
- * with the approved high kick beyond the swipes' reach, hop forward with the
- * Air Wheel from just beyond the high-kick band on a bounded reuse interval,
- * open the mid and long range beyond the melee bands with the approved brick
- * throw and hand the engagement to the pounce once the ranged opener is spent,
- * answer a grounded crouching target with the crouching two-foot kick from the
- * band its zone reaches, guard a live contact-capable threat (low against a low
- * strike) or back off a spent one, and pace every offensive start with the
- * existing difficulty profiles. Selection and the tied-round reachability read one
+ * alternate the approved claw swipes — the Heavy hand attacks (#894) — at legal
+ * range, extend the standing band with the approved high kick beyond the swipes'
+ * reach, hop forward with the Air Wheel from just beyond the high-kick band on
+ * a bounded reuse interval, open the mid and long range beyond the melee bands
+ * with the approved brick throw and hand the engagement to the pounce once the
+ * ranged opener is spent, answer a grounded crouching target with the crouching
+ * two-foot kick from the band its zone reaches, guard a live contact-capable
+ * threat (low against a low strike) or back off a spent one, and pace every
+ * offensive start with the existing difficulty profiles.
+ * Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
  * human button.
@@ -330,16 +331,15 @@ export class AnimatorBrain implements CpuPolicy {
   readonly seat: Seat;
   /** Seconds before the next offensive start; the existing difficulty profiles pace it. */
   private pause = 0;
-  /** The pounce does not immediately restart itself while the player setup is unchanged. */
-  private lastWasPounce = false;
-  /** Neither does the ranged opener: unchanged conditions turn to the engagement routes. */
-  private lastWasBrick = false;
   /** The Air Wheel never starts consecutively and respects its bounded reuse interval. */
   private lastWasAirWheel = false;
   private airWheelPause = 0;
   /** Consecutive free-control fixed steps; the Air Wheel leaves one actionless step first. */
   private targetFreeSteps = 0;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
+
+  /** This seat's own repeat-guard memory in the shared DTO (#906); a restored moment carries it. */
+  private get memory(): AnimatorPolicyMemory { return this.context.state.animator[this.seat]; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
   private complete(ability: VoluntaryAbility): boolean {
@@ -365,12 +365,12 @@ export class AnimatorBrain implements CpuPolicy {
    * difficulty-paced wait before the next offensive start.
    */
   private start(kind: Attack): boolean {
-    const s = this.context.state, me = s[seatSlot[this.seat]];
-    if (kind === 'animatorClawPounce' && this.lastWasPounce) return false;
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory;
+    if (kind === 'animatorClawPounce' && memory.lastWasPounce) return false;
     if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
-    this.lastWasPounce = kind === 'animatorClawPounce';
-    this.lastWasBrick = kind === 'animatorBrickPocket';
+    memory.lastWasPounce = kind === 'animatorClawPounce';
+    memory.lastWasBrick = kind === 'animatorBrickPocket';
     this.lastWasAirWheel = kind === 'animatorAirWheel';
     if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
@@ -410,8 +410,8 @@ export class AnimatorBrain implements CpuPolicy {
     // the whole static path and live eligibility before the first one is taken;
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
-      if (route.id === 'clawPounce' && this.lastWasPounce) continue;
-      if (route.id === 'brickToss' && this.lastWasBrick) continue;
+      if (route.id === 'clawPounce' && this.memory.lastWasPounce) continue;
+      if (route.id === 'brickToss' && this.memory.lastWasBrick) continue;
       if (route.id === 'airWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))

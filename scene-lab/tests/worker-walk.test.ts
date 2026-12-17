@@ -549,20 +549,29 @@ test('every game roster character declares a complete human profile and walks by
       assert.equal(me.blocking, true, `${character} at ${seat}: block holds`);
       assert.equal(me.x, free, `${character} at ${seat}: the block pins the walk`);
       // Every declared button starts an action. A button that answers only
-      // through its declared route (the grounded crouch + button convention)
-      // starts through the held crouch instead of a plain standing press, and
-      // the Animator's Heavy answers only the grounded held-Back chord (#891).
+      // through its declared route (the grounded crouch + button convention,
+      // the held-Up pounce and the held-Back brick chord of the Animator)
+      // starts through that hold instead of a plain standing press.
       for (const button of profile.buttons) {
-        const backHeld = character === 'animator' && button === 'heavy'
+        const heldFor = character === 'animator' && button === 'heavy'
           ? (seat === 'p1' ? { left: true as const } : { right: true as const }) : {};
         r.stepFrame({
-          p1: seat === 'p1' ? seatFrame(backHeld, [press(button)]) : seatFrame(),
-          p2: seat === 'p2' ? seatFrame(backHeld, [press(button)]) : seatFrame(),
+          p1: seat === 'p1' ? seatFrame(heldFor, [press(button)]) : seatFrame(),
+          p2: seat === 'p2' ? seatFrame(heldFor, [press(button)]) : seatFrame(),
         });
         if (me.action === null) {
           r.stepFrame({
             p1: seat === 'p1' ? seatFrame({ down: true }, [press(button)]) : seatFrame({ down: true }),
             p2: seat === 'p2' ? seatFrame({ down: true }, [press(button)]) : seatFrame({ down: true }),
+          });
+        }
+        if (me.action === null) {
+          // The refused crouching press leaves the held stance for one step
+          // before the standing hold is read.
+          r.stepFrame({ p1: seatFrame(), p2: seatFrame() });
+          r.stepFrame({
+            p1: seat === 'p1' ? seatFrame({ up: true }, [press(button)]) : seatFrame({ up: true }),
+            p2: seat === 'p2' ? seatFrame({ up: true }, [press(button)]) : seatFrame({ up: true }),
           });
         }
         assert.ok(me.action !== null, `${character} at ${seat}: ${button} starts an action`);
