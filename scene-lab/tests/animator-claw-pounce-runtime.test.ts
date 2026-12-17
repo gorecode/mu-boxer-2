@@ -228,6 +228,42 @@ test('walls and body separation cap the pounce travel and never cross bodies or 
   }
 });
 
+test('a body-clamped pounce stops its travel at touchdown and holds the landing point through grounded recovery', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat, 160);
+    const animatorSlot = seat === 'p1' ? 'player' : 'worker';
+    const lowGuard = () => frame({ block: true, down: true });
+    step(b, pounce(), lowGuard());
+    assert.equal(b.me.action?.kind, 'animatorClawPounce', `${seat}: the close pounce starts`);
+    const flight: FightEvent[] = [];
+    let landed = false;
+    for (let i = 0; i < 200 && b.me.action !== null && !landed; i++) {
+      const events = step(b, idleFightInput(), lowGuard());
+      flight.push(...events);
+      landed = events.some(event => event.type === 'land' && event.target === animatorSlot);
+    }
+    assert.equal(landed, true, `${seat}: the clamped pounce touches down`);
+    assert.equal(b.me.y, 0, `${seat}: touchdown is on the floor`);
+    assert.equal(b.me.action?.kind, 'animatorClawPounce', `${seat}: the grounded recovery is still running`);
+    assert.equal(flight.filter(event => event.type === 'block').length, 1, `${seat}: the guarded contact resolves once and pushes only the defender`);
+    const touchdownX = b.me.x, spent = b.me.action?.slide ?? 0;
+    assert.ok(spent < 160, `${seat}: the body gap capped the arc, so most of its travel is unspent at touchdown (${spent.toFixed(1)})`);
+    assert.ok(Math.abs(Math.abs(b.other.x - b.me.x) - 140) < 1.5, `${seat}: the flight ended at the ordinary body gap`);
+    // The defender releases the guard and walks away while the Animator is still recovering.
+    const retreat = () => frame(b.facing === 1 ? { right: true } : { left: true });
+    let recoverySteps = 0;
+    for (let i = 0; i < 200 && b.me.action !== null; i++) {
+      step(b, idleFightInput(), retreat());
+      assert.equal(b.me.x, touchdownX, `${seat}: grounded recovery step ${i} keeps the landing point`);
+      recoverySteps++;
+    }
+    assert.ok(recoverySteps > 20, `${seat}: the whole grounded recovery was observed (${recoverySteps} steps)`);
+    assert.equal(b.me.action, null, `${seat}: the pounce completes`);
+    assert.ok(Math.abs(b.other.x - b.me.x) > 200, `${seat}: the defender really retreated`);
+    b.round.dispose();
+  }
+});
+
 test('ascent and descent hits switch to slash on the contact step, hold through hitstop and never land a second hit', () => {
   for (const seat of ['p1', 'p2'] as const) {
     for (const [label, gap, expectEarly] of [['ascent', 520, true], ['descent', 740, false]] as const) {

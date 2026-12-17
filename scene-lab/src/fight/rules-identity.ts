@@ -363,6 +363,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * start nothing, and both swipes answer with the heavy hit reaction, so a
  * moment recorded before the change replays with another command and contact
  * response.
+ * Version 86 is that bump for ending the Animator's pounce travel at touchdown
+ * (#905): the arc is spent only while the authored flight is open, so the step
+ * that begins before touchdown keeps its final in-flight displacement and
+ * grounded recovery no longer replays distance the wall or the body gap
+ * refused in the air, and a moment recorded before the change replays with
+ * another body position.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -370,7 +376,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 85;
+export const RULES_IDENTITY_VERSION = 86;
 
 export interface RulesIdentity { version: number; digest: string }
 
