@@ -49,7 +49,7 @@ test('the approved Air Wheel owns one six-cel production clip with two measured 
   }
   assert.ok(FIGHTERS.descriptor('animator').grants.includes('animatorAirWheel'), 'the registered Animator owns the Air Wheel');
   assert.deepEqual(fighterAttackGrants('animator'), [
-      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite',
   ]);
   assert.deepEqual(meleeRoute('animatorAirWheel'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the Air Wheel is a grounded standing standalone route');

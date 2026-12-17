@@ -97,18 +97,20 @@ policy fails six cases because the next exchange starts another high kick.
 
 ## Integration with the released kit
 
-The comparison above predates the additional attacks. On main `bdc911c`,
+The comparison above predates the additional attacks. On main `b3b8383`,
 the Story spawn begins with the brick and can advance with the claw pounce.
 The brick keeps this setup role. A high kick, pounce or Air Wheel starts a
-close exchange. The closest swipes still alternate after pushback. The 250 ms
+close exchange with swipes and the standing bite. The swipes still alternate
+after pushback or an intervening bite. The 250 ms
 minimum after an opener finishes covers travelling moves that land in swipe
-range. Each close swipe has a 200 ms minimum before another offense. The
+range. A close swipe or standing bite has a 200 ms minimum before another offense. The
 observed player-control floors remain 400 ms after an opening impact and
-150 ms after a swipe in the fixed-step scenarios above. These checks cover
+150 ms after a close hit in the fixed-step scenarios above. These checks cover
 both difficulties, the walls, guarded openings, and a delayed crouch.
 
-The per-seat exchange and its wait restore with the existing pounce and
-brick guards in Practice. Older moments keep their saved guards and default
-to a neutral exchange with no pending wait. The independent difficulty and
+The per-seat exchange and its wait restore with the pounce, brick and bite
+guards in Practice. The codec defaults absent fields to a neutral exchange
+with no pending wait. The rules identity advances to 91 because an older
+replay would now choose different attacks. The independent difficulty and
 defensive-perception tuning is tracked in [#899](https://github.com/gorecode/mu-boxer-2/issues/899)
 and [#902](https://github.com/gorecode/mu-boxer-2/issues/902).

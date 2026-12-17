@@ -111,9 +111,9 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
   for (const cel of pounce.cels) assert.deepEqual(cel.hurt, combatData.geometry.animatorClawPounce[cel.pose]);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite',
   ]);
-  assert.equal(RULES_IDENTITY_VERSION, 89, 'the pinned rules identity moved on with the edge-return art slice (#895)');
+  assert.equal(RULES_IDENTITY_VERSION, 91, 'the pounce action, input and CPU route move the rules identity');
 });
 
 test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {

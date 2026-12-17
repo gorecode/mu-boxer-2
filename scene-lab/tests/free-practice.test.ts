@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { commandState } from '../src/fight/commands.ts';
-import { FIGHTERS, defineFighterRegistry, type FighterDescriptor } from '../src/fight/fighters.ts';
+import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
 import { dummyRecipeSupported } from '../src/fight/dummy-recipe.ts';
 import {
   FreePracticeTrainer, freePracticeBoundary, prepareFreePractice,
@@ -371,7 +371,7 @@ test('the released Animator trains in every practice role: swiping trainee, guar
   const ai = free('boxer', 'animator', 'cpu');
   assert.equal(dummyRecipeSupported('cpu', 'animator'), true, 'the named policy backs the cpu recipe');
   assert.equal(until(ai, x => x.fight.worker.action !== null, {}, 6000), true, 'the Animator dummy plays its own policy');
-  assert.ok(['animatorLightLeft', 'animatorLightRight', 'animatorHighKick'].includes(ai.fight.worker.action?.kind ?? ''),
+  assert.ok(fighterAttackGrants('animator').includes(ai.fight.worker.action?.kind as never),
     'the policy starts only its registered kit');
   sessionOf(ai.fight).dispose();
   // Guard recipe: the declared block grant holds the guard against a jab.

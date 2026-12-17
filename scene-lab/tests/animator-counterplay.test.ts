@@ -15,6 +15,8 @@ import { stageById } from '../src/game/route.ts';
 const opening = 'animatorHighKick';
 const openingKinds = ANIMATOR_ROUTES.flatMap(route =>
   route.start === 'melee' && route.role === 'opening' ? route.abilities : []);
+const closeKinds = ANIMATOR_ROUTES.flatMap(route =>
+  route.start === 'melee' && route.role === 'close' ? route.abilities : []);
 const swipes = new Set<Attack>(['animatorLightLeft', 'animatorLightRight']);
 const idle = idleFightInput();
 const down = fightInput({ held: { ...idle.held, down: true } });
@@ -103,14 +105,18 @@ function assertOpeningHandoff(trace: readonly Execution[]): void {
   const starts = trace[0]?.kind === 'animatorBrickPocket' ? trace.slice(1) : trace;
   assert.ok(starts.length >= 5, 'observe sustained pressure across several exchanges');
   assert.ok(openingKinds.includes(starts[0].kind), 'the CPU can still open at its extended reach');
-  assert.ok(swipes.has(starts[1].kind), 'the next neutral exchange moves in to a swipe');
+  assert.ok(closeKinds.includes(starts[1].kind), 'the next neutral exchange moves in to a close attack');
   assert.ok(starts[1].gap < starts[0].gap - 75, 'the CPU actively closes the gap');
   assert.ok(starts.some(start => start.kind === 'animatorLightLeft'));
   assert.ok(starts.some(start => start.kind === 'animatorLightRight'));
   for (let i = 1; i < starts.length; i++) {
     const previous = starts[i - 1].kind, current = starts[i].kind;
     assert.ok(!(openingKinds.includes(previous) && openingKinds.includes(current)), 'a fresh opening requires a change of exchange');
-    assert.ok(!(swipes.has(previous) && previous === current), 'pushback cannot strand the CPU on only the longer hand');
+  }
+
+  const swipeStarts = starts.filter(start => swipes.has(start.kind));
+  for (let i = 1; i < swipeStarts.length; i++) {
+    assert.notEqual(swipeStarts[i - 1].kind, swipeStarts[i].kind, 'swipe hands alternate even when a bite interrupts them');
   }
 }
 
@@ -125,22 +131,23 @@ for (const scenario of [
     assertOpeningHandoff(starts);
     assert.ok(impacts.length >= 4 && healthLost > 0, 'the active fallback still lands meaningful pressure');
     const afterOpening = impacts.filter(impact => impact.previous && openingKinds.includes(impact.previous));
-    const afterSwipe = impacts.filter(impact => impact.previous && swipes.has(impact.previous));
-    assert.ok(afterOpening.length && afterSwipe.length, 'observe both response intervals');
+    const afterClose = impacts.filter(impact => impact.previous && closeKinds.includes(impact.previous));
+    assert.ok(afterOpening.length && afterClose.length, 'observe both response intervals');
     for (const impact of afterOpening) {
       assert.ok(impact.controlTime >= 0.4, `${impact.previous} → ${impact.kind} left ${Math.round(impact.controlTime * 1000)} ms of control`);
     }
-    assert.ok(afterSwipe.every(impact => impact.controlTime >= 0.15), 'fast close pressure also hands control back');
+    assert.ok(afterClose.every(impact => impact.controlTime >= 0.15), 'fast close pressure also hands control back');
   });
 }
 
 test('the Story spawn retains its brick-to-pounce approach and closes in after landing', () => {
   const { starts } = runExchange({ difficulty: 'street', cpu: 'p2' });
   assert.deepEqual(starts.slice(0, 2).map(action => action.kind), ['animatorBrickPocket', 'animatorClawPounce']);
+  assert.ok(starts.some(start => start.kind === 'animatorStandingBite'), 'the published bite is available in the close exchange');
   assertOpeningHandoff(starts);
 });
 
-test('an Air Wheel opening hands off to a close swipe on either CPU seat', () => {
+test('an Air Wheel opening hands off to a close attack on either CPU seat', () => {
   for (const cpu of ['p1', 'p2'] as const) {
     const { starts } = runExchange({ difficulty: 'street', cpu, gap: 500 });
     assert.equal(starts[0]?.kind, 'animatorAirWheel');

@@ -509,10 +509,12 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'exchange', 'attackPause']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause']);
     return {
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
       lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
+      lastBite: m.lastBite === undefined ? null : s.nullable(m.lastBite, value => s.oneOf(value, ['animatorStandingBite', 'animatorCrouchingBite'] as const, 'lastBite')),
+      lastBiteSetup: m.lastBiteSetup === undefined ? null : s.nullable(m.lastBiteSetup, value => typeof value === 'string' && value.length <= 32 ? value : s.bad('lastBiteSetup')),
       exchange: m.exchange === undefined ? 'neutral' : s.oneOf(m.exchange, ['neutral', 'after-opening', 'closing', 'after-close'] as const, 'exchange'),
       attackPause: m.attackPause === undefined ? 0 : s.num(m.attackPause, 0, 10, 'attackPause'),
     };

@@ -88,7 +88,7 @@ function brainDirt(): Fight['brain']['dirt'] {
 }
 /** A new round starts without the previous Animator's repeat guards or exchange. */
 export function initialAnimatorMemory(): Fight['animator'] {
-  const ready: AnimatorPolicyMemory = { lastWasPounce: false, lastWasBrick: false, exchange: 'neutral', attackPause: 0 };
+  const ready: AnimatorPolicyMemory = { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null, exchange: 'neutral', attackPause: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {

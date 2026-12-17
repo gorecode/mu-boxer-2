@@ -146,10 +146,10 @@ test('the moment file carries the guard, an older file without it loads with the
   assert.equal(s.animator.p2.exchange, 'after-opening');
 
   const beforeExchange = { ...data.state, animator: {
-    p1: { lastWasPounce: false }, p2: { lastWasPounce: true, lastWasBrick: true },
+    p1: { lastWasPounce: false }, p2: { lastWasPounce: true, lastWasBrick: true, lastBite: 'animatorStandingBite', lastBiteSetup: 'stand:outer' },
   } };
   const compatible = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify({ ...JSON.parse(text), state: beforeExchange })));
-  assert.deepEqual(compatible.animator.p2, { ...initialAnimatorMemory().p2, lastWasPounce: true, lastWasBrick: true });
+  assert.deepEqual(compatible.animator.p2, { ...initialAnimatorMemory().p2, lastWasPounce: true, lastWasBrick: true, lastBite: 'animatorStandingBite', lastBiteSetup: 'stand:outer' });
 
   const legacy = JSON.parse(text) as { state: Record<string, unknown> };
   delete legacy.state.animator;
@@ -163,6 +163,8 @@ test('the moment file carries the guard, an older file without it loads with the
     { p1: { lastWasPounce: true, extra: 1 }, p2: { lastWasPounce: false } },
     { p1: { lastWasPounce: true }, p2: { lastWasPounce: false, exchange: 'airborne' } },
     { p1: { lastWasPounce: true }, p2: { lastWasPounce: false, attackPause: -1 } },
+    { p1: { lastWasPounce: true, lastBite: 'jab' }, p2: { lastWasPounce: false } },
+    { p1: { lastWasPounce: true, lastBiteSetup: 7 }, p2: { lastWasPounce: false } },
     { p1: { lastWasPounce: true } },
     [],
   ]) {

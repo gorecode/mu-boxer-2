@@ -8,8 +8,8 @@ import { scenes } from '../src/scenes.ts';
 /**
  * #894 release evidence: the public Practice route answers the plain Heavy
  * press with the approved standing claw swipes by keyboard and by real touch,
- * the plain Light press starts nothing, and the public Story chapter CPU
- * chooses and lands a swipe on Shopfront.
+ * the plain Light presses start the bites of #908 and never a claw, and the
+ * public Story chapter CPU chooses and lands a swipe on Shopfront.
  */
 const shots = path.resolve(process.cwd(), '../docs/design/issue-894');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
@@ -115,7 +115,7 @@ async function approach(page: Page, target = 300): Promise<void> {
   expect(await gap(page)).toBeLessThanOrEqual(target + 1);
 }
 
-test('public Practice keyboard plays both swipes on Heavy and leaves plain Light empty', async ({ page }, info) => {
+test('public Practice keyboard plays both swipes on Heavy and keeps plain Light for the bites', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard and full-viewport evidence');
   test.setTimeout(240_000);
   const errors: string[] = [];
@@ -151,19 +151,21 @@ test('public Practice keyboard plays both swipes on Heavy and leaves plain Light
   expect(await num(page, 'player-x')).toBe(planted);
   await page.clock.runFor(140);
 
-  // The reserved Light slots stay empty: neither the standing nor the crouching press starts a claw.
-  const beforeLight = await hp(page, 'worker');
+  // The Light slots belong to the bites of #908: neither the standing nor the
+  // crouching press starts a claw, and the Heavy hand still answers afterwards.
   await tapKey(page, 'KeyJ');
-  for (let i = 0; i < 20; i++) await page.clock.runFor(20);
-  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorStandingBite');
+  await finishAction(page);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(60);
   await tapKey(page, 'KeyJ');
-  for (let i = 0; i < 20; i++) await page.clock.runFor(20);
-  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorCrouchingBite');
   await page.keyboard.up('KeyS');
+  await finishAction(page);
   await page.clock.runFor(120);
-  expect(await hp(page, 'worker'), 'no Light press reached the dummy').toBe(beforeLight);
+  await tapKey(page, 'KeyK');
+  await expect(arena(page)).toHaveAttribute('data-player-action', /animatorLight(Left|Right)/);
+  await finishAction(page);
   expect(errors).toEqual([]);
 });
 

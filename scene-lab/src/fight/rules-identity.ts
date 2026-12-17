@@ -386,6 +386,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * art/registration data, while grants, input, the trajectory and the CPU use
  * stay untouched until the companion task #896 wires them, so a moment
  * recorded before the change digests a different catalog.
+ * Version 90 releases the Light bites (#908) on top of that registration: the
+ * plain standing Light press starts the standing bite and the held-Down press
+ * the crouching bite on the shared gate, both new catalog moves own their
+ * contact, tuning and stance routes, and the named CPU gains both close-band
+ * routes with their repeat guard, so a moment recorded before the change
+ * replays with another command, contact and policy decision.
+ * Version 91 records the Animator's counterplay policy (#881): advancing
+ * openers lead into close range and a completed close move leaves a pause.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -393,7 +401,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 89;
+export const RULES_IDENTITY_VERSION = 91;
 
 export interface RulesIdentity { version: number; digest: string }
 
