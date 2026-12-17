@@ -32,6 +32,9 @@ const THREAT_MARGIN = 60;
 /** Half of the shared standing body width, the reach bookkeeping the catalog's own `range` uses. */
 const BODY_HALF = 65;
 
+/** Closest gap at which the ranged pounce opens, leaving a walking gap beyond the high-kick pushback. */
+const POUNCE_MIN_GAP = 550;
+
 /** The authored reach of one kind, including a declared slide or pounce displacement. */
 export function animatorReach(context: CombatContext, kind: Attack): number {
   const move = context.moves[kind];
@@ -165,7 +168,7 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     kickReach: animatorReach(context, 'animatorCrouchKick'),
     highKickReach,
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
-    pounceMin: highKickReach - BODY_HALF,
+    pounceMin: POUNCE_MIN_GAP,
     pounceReach,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
@@ -317,6 +320,7 @@ export class AnimatorBrain implements CpuPolicy {
 
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    this.pause = Math.max(0, this.pause - dt);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
@@ -324,8 +328,6 @@ export class AnimatorBrain implements CpuPolicy {
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
-    // The difficulty-paced wait runs after the action ends, leaving a real gap before the next start.
-    this.pause = Math.max(0, this.pause - dt);
     const view = animatorView(this.context, this.seat);
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken;

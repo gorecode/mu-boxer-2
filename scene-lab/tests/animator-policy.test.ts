@@ -19,7 +19,7 @@ const WITNESS = {
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
   animatorCrouchKick: { gap: 550, stance: 'crouch', loss: 13 },
   animatorHighKick: { gap: 450, stance: 'stand', loss: 18 },
-  animatorClawPounce: { gap: 520, stance: 'stand', loss: 20 },
+  animatorClawPounce: { gap: 570, stance: 'stand', loss: 20 },
 } as const;
 
 interface Fixture {
@@ -415,7 +415,7 @@ test('changing the named policy or removing its route fails the reachable-action
 test('the pounce is chosen for a legal approach or punish opportunity, and refused for negative setups', () => {
   // A recovering opponent inside the pounce band is a punish opportunity in either seat.
   for (const seat of ['p1', 'p2'] as const) {
-    const punish = animatorFight(seat, 520);
+    const punish = animatorFight(seat, 570);
     punish.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
     const kind = seat === 'p2' ? (stepFight(punish), punish.animator.action?.kind) : (stepRoundIdle(punish), punish.animator.action?.kind);
     assert.equal(kind, 'animatorClawPounce', `${seat}: a recovering target in the pounce band is punished with the pounce`);
