@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, hopTravel, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -50,10 +50,14 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
   // The Animator's two-paw claw pounce (#887) spends one cumulative forward
   // displacement across its airborne active window: the shared wall clamp and
   // body gap cap each step, and the spent distance rides the existing action
-  // travel field so a restored moment continues the same arc.
+  // travel field so a restored moment continues the same arc. The step that
+  // begins before touchdown keeps its final in-flight displacement; grounded
+  // recovery spends none of the distance the wall or the body gap refused while
+  // the body was in the air.
   if (w.action?.kind === 'animatorClawPounce') {
     const action = w.action;
-    if (moves.animatorClawPounce.pounce && dt > 0 && s.phase === 'fighting') {
+    if (moves.animatorClawPounce.pounce && dt > 0 && s.phase === 'fighting'
+      && pounceProgress(action.time - dt, moves.animatorClawPounce) < 1) {
       const target = pounceTravel(action.time, moves);
       const used = action.slide ?? 0;
       const other = s[id === 'player' ? 'worker' : 'player'];
