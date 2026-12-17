@@ -241,8 +241,8 @@ data is a named `FighterDescriptorError`, never a fallback:
   `{ state: 'released' }` promotes the fighter into ordinary public play;
   `{ state: 'staged', issue }` stages it ahead of an intended release and names
   the promotion issue that tracks that release (the number is checked offline:
-  an integer of 1..`MAX_PROMOTION_ISSUE`); `{ state: 'placeholder' }` marks an
-  intentional passive stand-in identity. The public versus select, free-practice
+  a positive safe integer); `{ state: 'placeholder' }` marks an
+  intentional stand-in that uses the neutral CPU policy. The public versus select, free-practice
   and campaign pickers derive their eligibility from this state through
   `fighterPubliclyPickable` and the registry's roster, so an omitted flag can
   never expose a staged fighter, while every DEV surface that enumerates the
@@ -254,9 +254,7 @@ data is a named `FighterDescriptorError`, never a fallback:
   `false` and stays out of the public pickers while every DEV surface that
   enumerates the registry keeps discovering it.
 - `roster` — whether the released fighter joins the player-facing campaign
-  rosters. Versus and the practice seats stage the whole registry regardless;
-  the flag governs the campaign pickers only, and the registry's roster keeps
-  released declarations only (#876).
+  rosters. Versus and Free Practice use `publication` and `picker`.
 - `name.key` — the suffix of the `hud:names.` i18n key (plus the
   `game:versus.characters.*` and `charactersGenitive.*` rows for the prose
   labels).

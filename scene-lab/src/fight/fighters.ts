@@ -74,12 +74,9 @@ export interface StatePoses {
  * stages it only through the explicit `temporary` encounter flag.
  */
 export type FighterPublication =
-  | { readonly state: 'released' }
+  | { readonly state: 'released'; readonly issue?: never }
   | { readonly state: 'staged'; readonly issue: number }
-  | { readonly state: 'placeholder' };
-
-/** The promotion issue numbers the offline reference check accepts: one-based, integral, of a sane magnitude (#876). */
-export const MAX_PROMOTION_ISSUE = 1_000_000;
+  | { readonly state: 'placeholder'; readonly issue?: never };
 
 /**
  * One fighter of the roster. Every field is either a reference into existing
@@ -294,23 +291,22 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
   strings(id, 'getup', d.getup, ['delay', 'natural']);
   if (d.picker !== undefined && typeof d.picker !== 'boolean') return fail(id, 'picker', 'must state public picker inclusion explicitly as a boolean');
   if (typeof d.roster !== 'boolean') return fail(id, 'roster', 'must state the roster selection explicitly');
-  // The publication state is explicit authoring data (#876): a staged fighter
-  // carries the offline-checked issue number that tracks its promotion, and a
-  // declaration that is not released can never opt itself into the public
-  // pickers or the rosters — the pickers derive eligibility from this state.
   const publication = d.publication as unknown as Record<string, unknown>;
   if (!publication || typeof publication !== 'object' || Array.isArray(publication)) {
     return fail(id, 'publication', 'must declare the publication state explicitly: released, staged with its promotion issue, or placeholder');
   }
-  if (publication.state === 'released') {
-    if (publication.issue !== undefined) return fail(id, 'publication', 'a released declaration names no promotion issue');
-  } else if (publication.state === 'staged') {
+  if (publication.state === 'staged') {
     const issue = publication.issue;
-    if (!Number.isInteger(issue) || (issue as number) < 1 || (issue as number) > MAX_PROMOTION_ISSUE) {
-      return fail(id, 'publication.issue', `must be the integer promotion issue number 1..${MAX_PROMOTION_ISSUE} (the numeric reference check stays offline)`);
+    if (typeof issue !== 'number' || !Number.isSafeInteger(issue) || issue < 1) {
+      return fail(id, 'publication.issue', 'must be a positive safe-integer promotion issue number');
     }
-  } else if (publication.state !== 'placeholder') {
+  } else if (publication.state === 'released' || publication.state === 'placeholder') {
+    if (publication.issue !== undefined) return fail(id, 'publication.issue', 'requires staged publication');
+  } else {
     return fail(id, 'publication.state', 'must be released, staged or placeholder');
+  }
+  if (publication.state === 'placeholder' && d.policy !== undefined) {
+    return fail(id, 'policy', 'a passive placeholder uses the neutral default');
   }
   if (publication.state !== 'released' && (d.picker === true || d.roster === true)) {
     return fail(id, 'publication', `a ${JSON.stringify(publication.state)} declaration stays out of the public pickers and rosters: it cannot declare picker: true or roster: true`);
@@ -577,19 +573,7 @@ const ANIMATOR = {
  */
 const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR] as const;
 
-/** The union of the authored production declarations. */
-export type AuthoredFighter = (typeof FIGHTER_DECLARATIONS)[number];
-/** Every authored production fighter id. */
-export type AuthoredFighterId = AuthoredFighter['id'];
-/** Authored declarations in one publication state. */
-export type AuthoredFightersInState<State extends FighterPublication['state']> =
-  Extract<AuthoredFighter, { publication: { state: State } }>;
-/** Authored declarations published for ordinary play. */
-export type ReleasedFighters = AuthoredFightersInState<'released'>;
-/** Authored declarations still staged ahead of their promotion issue. */
-export type StagedFighters = AuthoredFightersInState<'staged'>;
-/** Authored intentional passive stand-in declarations. */
-export type PlaceholderFighters = AuthoredFightersInState<'placeholder'>;
+type AuthoredFighter = (typeof FIGHTER_DECLARATIONS)[number];
 
 /**
  * The ids of a declaration union whose fighters are released and name a real
@@ -602,17 +586,12 @@ export type LiveStoryOpponentIdsOf<Declarations> = Declarations extends
   { readonly id: infer Id; readonly publication: { readonly state: 'released' }; readonly policy: CpuPolicyKey } ? Id : never;
 /** The ids of a declaration union's intentional passive stand-ins (#876). */
 export type TemporaryStandInIdsOf<Declarations> = Declarations extends
-  { readonly id: infer Id; readonly publication: { readonly state: 'placeholder' } } ? Id : never;
-/** The ids of a declaration union's staged (work-in-progress) declarations (#876). */
-export type StagedFighterIdsOf<Declarations> = Declarations extends
-  { readonly id: infer Id; readonly publication: { readonly state: 'staged' } } ? Id : never;
+  { readonly id: infer Id; readonly publication: { readonly state: 'placeholder' }; readonly policy?: undefined } ? Id : never;
 
 /** Ids a live authored Story encounter may stage: released, policy-bearing fighters (#876). */
 export type LiveStoryOpponentId = LiveStoryOpponentIdsOf<AuthoredFighter>;
 /** Ids reserved for explicit temporary Story stand-ins: the passive placeholders (#876). */
 export type TemporaryStandInId = TemporaryStandInIdsOf<AuthoredFighter>;
-/** Ids authored ahead of their release; they reach DEV surfaces only (#876). */
-export type StagedFighterId = StagedFighterIdsOf<AuthoredFighter>;
 
 /** The one descriptor registry of the game; tests may define their own with `defineFighterRegistry`. */
 export const FIGHTERS: FighterRegistry = defineFighterRegistry(FIGHTER_DECLARATIONS);
