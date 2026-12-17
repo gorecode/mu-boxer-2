@@ -42,13 +42,14 @@ Versus/Practice CPU seats.
   the measured far-boot contact reach (593.1), outside the high-kick band and
   outside pounce priority range. The route is compiled into
   `ANIMATOR_POLICY_PATHS`/`ANIMATOR_POLICY_ABILITIES` and `policyRouteAudit`;
-  it refuses crouching/airborne/out-of-range targets and a missing grant. After
-  a start it cannot repeat consecutively and observes a 2.5 s reuse interval;
-  the difficulty act delay runs after each action ends so the free-practice
-  safe boundary stays available for re-staging/swapping seats. Warmup and
-  Street sustained pressure keep ordinary routes, one real held block, and a
-  real Rear Kick punish while the Air Wheel stays bounded. The existing
-  high-kick witness at its own band is preserved.
+  it refuses crouching/airborne/reeling/out-of-range targets and a missing
+  grant. The route waits one free step where both seats have no action,
+  reaction, stun or recovery stop, so the free-practice safe boundary stays
+  available for re-staging/swapping seats. After a start it cannot repeat
+  consecutively and observes a 2.5 s reuse interval; Warmup and Street
+  sustained pressure keep ordinary routes, one real held block, and a real
+  Rear Kick punish while the Air Wheel stays bounded. The existing high-kick
+  witness at its own band is preserved.
 - **State and rules:** pause, hitstop, retry, training snapshot continuation
   and replay carry the hop/slide/contact state; `RULES_IDENTITY_VERSION` is 83.
 
@@ -90,7 +91,8 @@ drawing was regenerated or repainted.
 - `node --test tests/animator-policy.test.ts` — production-policy witness for
   every Animator scoring grant in both seats and facings, route audit, Air
   Wheel legal/negative setups, bounded Warmup/Street pressure with real block
-  and Rear Kick punish, Story P2/Versus/Practice CPU starts.
+  and Rear Kick punish, Story P2/Versus/Practice CPU starts, and the
+  free-practice safe-boundary witness after an exchange.
 - `PREVIEW_PORT=4891 DEV_PORT=4892 npx playwright test tests/animator-air-wheel-release.spec.ts`
   — 3 passed, 3 skipped (project filtering): public Practice keyboard and
   touch, shared guide, and public Story Shopfront CPU Air Wheel with captures.

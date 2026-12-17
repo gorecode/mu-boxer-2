@@ -81,6 +81,10 @@ export interface AnimatorView {
   readonly hand: LightHand;
   readonly targetStanding: boolean;
   readonly targetCrouching: boolean;
+  /** A grounded target with no action, reaction, stun or recovery stop. */
+  readonly targetFree: boolean;
+  /** Consecutive fixed steps both seats were free; the Air Wheel waits one free step. */
+  readonly targetFreeSteps: number;
   readonly canBlock: boolean;
   readonly canCrouch: boolean;
   /** A live, contact-capable melee threat and whether it strikes low. */
@@ -173,6 +177,8 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
   const toward = Math.sign(p.x - me.x);
   const targetStanding = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
   const targetCrouching = p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+  const targetFree = p.hp > 0 && p.y === 0 && !p.crouch && !p.action && p.reaction === null
+    && p.stun <= 0 && p.stop <= 0 && p.invulnerable <= 0;
   const highKickReach = animatorReach(context, 'animatorHighKick');
   const pounceReach = animatorReach(context, 'animatorClawPounce');
   const view: AnimatorView = {
@@ -181,6 +187,8 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
     hand: rt.lightHand,
     targetStanding,
     targetCrouching,
+    targetFree,
+    targetFreeSteps: 0,
     canBlock: context.abilities.declares(s.match[seat], 'block') && context.abilities.eligible(s, seat, 'block'),
     canCrouch: me.hp > 0 && me.y === 0 && !me.blocking && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash,
     incomingThreat: threat !== null,
@@ -269,8 +277,8 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   },
   {
     id: 'airWheel', start: 'melee', priority: 13, abilities: ['animatorAirWheel'],
-    candidates: view => view.targetStanding && view.gap > view.highKickReach - BODY_HALF
-      && view.gap <= view.airWheelReach ? ['animatorAirWheel'] : [],
+    candidates: view => view.targetFree && view.targetFreeSteps >= 2
+      && view.gap > view.highKickReach - BODY_HALF && view.gap <= view.airWheelReach ? ['animatorAirWheel'] : [],
   },
   { id: 'walk', start: 'walk', priority: 900, abilities: ['walk'], candidates: view => view.walkDirection !== 0 ? ['walk'] : [] },
 ];
@@ -308,6 +316,8 @@ export class AnimatorBrain implements CpuPolicy {
   /** The Air Wheel never starts consecutively and respects its bounded reuse interval. */
   private lastWasAirWheel = false;
   private airWheelPause = 0;
+  /** Consecutive free-control fixed steps; the Air Wheel leaves one actionless step first. */
+  private targetFreeSteps = 0;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
@@ -360,17 +370,20 @@ export class AnimatorBrain implements CpuPolicy {
 
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    this.pause = Math.max(0, this.pause - dt);
     this.airWheelPause = Math.max(0, this.airWheelPause - dt);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
     if (me.action) {
+      this.targetFreeSteps = 0;
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
-    // The difficulty-paced wait runs after the action ends, leaving a real gap for the safe practice boundary.
-    this.pause = Math.max(0, this.pause - dt);
-    const view = animatorView(this.context, this.seat);
+    const baseView = animatorView(this.context, this.seat);
+    const ownFree = me.y === 0 && me.reaction === null && me.stun <= 0 && me.stop <= 0 && me.dodge <= 0 && !me.dash;
+    this.targetFreeSteps = ownFree && baseView.targetFree ? this.targetFreeSteps + 1 : 0;
+    const view: AnimatorView = { ...baseView, targetFreeSteps: this.targetFreeSteps };
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken;
     // the difficulty-paced wait defers every offensive start, never the defense.

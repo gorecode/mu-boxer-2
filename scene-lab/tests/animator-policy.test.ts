@@ -557,6 +557,25 @@ test('the Air Wheel is chosen for its legal advancing band and refused for negat
     assert.equal(legal.animator.action?.exec, 1, `${seat}: the start is a real execution id`);
     legal.session.dispose();
 
+    // The route waits one free step, leaving a boundary when an exchange ends.
+    const gated = animatorFight(seat, 500);
+    stepStance(gated, 'stand');
+    const waited = gated.animator.action;
+    assert.equal(waited, null, `${seat}: the Air Wheel waits one free step`);
+    stepStance(gated, 'stand');
+    const started = gated.animator.action;
+    assert.equal(started?.kind, 'animatorAirWheel', `${seat}: the next free step starts the Air Wheel`);
+    gated.session.dispose();
+
+    // A target still committed to its own recovery is not a free advancing opportunity.
+    const reeling = animatorFight(seat, 500);
+    reeling.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
+    for (let i = 0; i < 2; i++) {
+      if (seat === 'p1') stepRoundIdle(reeling); else stepFight(reeling);
+    }
+    assert.notEqual(reeling.animator.action?.kind, 'animatorAirWheel', `${seat}: a recovering target is not an Air Wheel target`);
+    reeling.session.dispose();
+
     // The high-kick band stays the high kick's own route, so the Air Wheel does not replace it.
     const high = animatorFight(seat, 450);
     assert.equal(firstAction(high), 'animatorHighKick', `${seat}: the high-kick band still starts the high kick`);
@@ -699,6 +718,7 @@ test('the named Animator policy starts the Air Wheel on Story P2, the Versus CPU
   assert.equal(story.session.matchup.controllers.p2, 'ai');
   assert.equal(story.session.matchup.p2, 'animator');
   stepFight(story);
+  stepFight(story);
   assert.equal(story.animator.action?.kind, 'animatorAirWheel', 'Story P2 CPU chooses the Air Wheel in its advancing band');
   story.session.dispose();
 
@@ -710,6 +730,7 @@ test('the named Animator policy starts the Air Wheel on Story P2, the Versus CPU
   assert.equal(s.phase, 'fighting');
   s.player.x = 600; s.player.facing = 1; s.worker.x = 1100; s.worker.facing = -1;
   round.stepCpuRound(idleFightInput());
+  round.stepCpuRound(idleFightInput());
   assert.equal(s.worker.action?.kind, 'animatorAirWheel', 'Versus CPU seat starts the Air Wheel through the shared round');
   round.dispose();
 
@@ -718,6 +739,7 @@ test('the named Animator policy starts the Air Wheel on Story P2, the Versus CPU
   practice.player.x = 430; practice.player.facing = 1;
   practice.worker.x = 930; practice.worker.facing = -1;
   const practiceSession = sessionOf(practice);
+  practiceSession.stepFrame(idleFightInput());
   practiceSession.stepFrame(idleFightInput());
   assert.equal(practice.worker.action?.kind, 'animatorAirWheel', 'Practice CPU starts the Air Wheel in its advancing band');
   practiceSession.dispose();
@@ -734,13 +756,13 @@ test('the Animator CPU keeps a free-practice safe boundary after its exchange', 
   const fight = prepareFreePractice({ player: 'animator', dummy: 'animator' }, 'cpu');
   const session = sessionOf(fight);
   let boundary = false;
-  for (let tick = 0; tick < 120 * 3 && !boundary; tick++) {
+  for (let tick = 0; tick < 120 * 7 && !boundary; tick++) {
     const input = tick === 0
       ? { ...idleFightInput(), events: [{ type: 'press' as const, button: 'light' as const }] }
       : idleFightInput();
     session.stepFrame(input);
     boundary = freePracticeBoundary(fight);
   }
-  assert.equal(boundary, true, 'the post-action difficulty delay leaves a real boundary for free-practice swap');
+  assert.equal(boundary, true, 'waiting one free step leaves a real boundary for free-practice swap');
   session.dispose();
 });
