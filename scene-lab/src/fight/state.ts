@@ -6,9 +6,10 @@ import { initialDashMemory } from './dash-policy.ts';
 import { FIGHTERS, fighterGetupPolicy, fighterVitals, type FighterRegistry } from './fighters.ts';
 import { initialShotState } from './shot.ts';
 import { initialFolderState } from './folder.ts';
+import { initialBrickState } from './bricks.ts';
 import { initialCooldownState } from './cooldowns.ts';
 import { freshSequence } from './sequence.ts';
-import type { Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
+import type { AnimatorPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
 export const endingTiming = combatData.round.ending;
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
 export function directionFrame(input: Input): DirectionFrame {
@@ -85,6 +86,11 @@ function brainDirt(): Fight['brain']['dirt'] {
   const sign = Math.sign(combatData.fighters.player.x - combatData.fighters.worker.x) || 1;
   return { memory: initialDirtFlickMemory(sign as 1 | -1, 1), intent: 'defer', approachSpeed: 0, pendingAction: null };
 }
+/** A new round starts without the previous Animator's repeat guards or exchange. */
+export function initialAnimatorMemory(): Fight['animator'] {
+  const ready: AnimatorPolicyMemory = { lastWasPounce: false, lastWasBrick: false, exchange: 'neutral', attackPause: 0 };
+  return { p1: { ...ready }, p2: { ...ready } };
+}
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {
     phase: 'menu', resume: 'countdown', difficulty, ending: null, match,
@@ -94,8 +100,10 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     dirtFlick: { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } },
     shot: initialShotState(),
     folder: initialFolderState(),
+    brickToss: initialBrickState(),
     dogSummon: initialDogSummonState(),
     cooldowns: initialCooldownState(),
+    animator: initialAnimatorMemory(),
     training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, observedRetreat: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, observedOutcome: null, observedExec: null, punishUntil: 0, jabStreak: 0, recoverStreak: 0, thrustCooldown: 0, retreatMemory: 0, dirt: brainDirt(), history: [], prepared: null, hitSeq: 0, dash: initialDashMemory() }, actionSeq: 0, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false, dashRequested: false, dogRequested: false, sequence: freshSequence(),
     p2: { ...seatRuntimeState(), getup: { policy: fighterGetupPolicy(match.p2, fighters), state: null } },
   };

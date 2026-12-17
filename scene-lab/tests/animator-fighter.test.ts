@@ -93,8 +93,8 @@ test('the released Animator registers as a selectable identity with combat vital
   assert.deepEqual(fighterRoster().filter(id => id === 'animator'), ['animator'], 'the release joins the player-facing rosters (#858)');
   assert.ok(VERSUS_ROSTER.includes('animator' as never), 'the release joins the public versus roster');
   const d = FIGHTERS.descriptor('animator');
-  assert.deepEqual(d.commands, ['light', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Lead Kick and Rear Kick buttons');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick and the high two-foot kick');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the human stand seat answers the shared Light, Heavy, Lead Kick and Rear Kick buttons');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'], 'the human stand seat owns movement, guards, the claw swipes, the crouch kick, the high two-foot kick, the Air Wheel, the claw pounce and the brick toss');
   assert.equal(d.policy, 'animator', 'the named seat-aware CPU policy answers with the registered kit (#857)');
   assert.equal(hasNamedPolicy('animator'), true);
   assert.equal(d.getup, 'natural', 'a downed Animator takes the shared natural rise');
@@ -422,23 +422,27 @@ test('the same registered artwork mirrors across both seats and facings', () => 
   session.dispose();
 });
 
-test('the named CPU Animator closes on foot and opens its standing band on either difficulty', () => {
+test('the named CPU Animator opens the range with the brick and engages on either difficulty', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = fixture(difficulty, 700);
     const startX = f.animator.x;
     let firstAction: string | null = null;
-    let hit: FightEvent | null = null;
-    for (let i = 0; i < 2400 && hit === null; i++) {
+    let brickHit: FightEvent | null = null;
+    let pounceHit: FightEvent | null = null;
+    for (let i = 0; i < 2400 && pounceHit === null; i++) {
       const events = step(f);
       if (firstAction === null && f.animator.action !== null) firstAction = f.animator.action.kind;
-      hit = events.find(event => event.type === 'hit' && event.target === 'player') ?? null;
+      brickHit ??= events.find(event => event.type === 'hit' && event.attack === 'animatorBrickPocket') ?? null;
+      pounceHit = events.find(event => event.type === 'hit' && event.attack === 'animatorClawPounce') ?? pounceHit;
     }
-    assert.ok(f.animator.x < startX, 'the CPU Animator closes the distance on the walk');
-    assert.equal(firstAction, 'animatorHighKick', 'the approach opens with the approved high kick beyond the swipes');
-    assert.ok(hit, 'the kick reaches the standing Boxer');
+    assert.equal(firstAction, 'animatorBrickPocket', 'the approach opens with the brick throw through the shared gate');
+    assert.ok(brickHit, 'the opening brick reaches the standing Boxer');
+    assert.ok(f.animator.x < startX, 'after the opener the CPU closes the distance on the walk');
+    assert.ok(pounceHit, 'the engagement lands with the two-paw claw pounce');
     // The existing difficulty settings stay meaningful: the shared damage scale
-    // scales the AI seat's contact on Warmup and keeps the catalog value on Street.
-    assert.equal(f.boxer.hp, 200 - (difficulty === 'street' ? 18 : 12), `${difficulty} scales the Animator's contact`);
+    // scales the AI seat's contacts on Warmup and keeps the catalog values on Street.
+    assert.equal(f.boxer.hp, 200 - (difficulty === 'street' ? 12 : 8) - (difficulty === 'street' ? 20 : 13),
+      `${difficulty} scales the Animator's contacts`);
     assert.equal(f.animator.hp, f.animator.maxHp, 'the idle Boxer answers nothing');
     f.session.dispose();
   }

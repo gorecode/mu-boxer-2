@@ -55,6 +55,17 @@ const workerEntries: readonly GuideEntry[] = [
   },
   { id: 'officerCrouchKick', group: 'punches', move: 'officerCrouchKick', steps: [{ hold: ['down'], button: 'leadKick' }], copy: blank('officerCrouchKick') },
   { id: 'animatorCrouchKick', group: 'kicks', move: 'animatorCrouchKick', steps: [{ hold: ['down'], button: 'leadKick' }], copy: blank('animatorCrouchKick') },
+  { id: 'animatorAirWheel', group: 'kicks', move: 'animatorAirWheel', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }], copy: blank('animatorAirWheel') },
+  { id: 'animatorClawPounce', group: 'punches', move: 'animatorClawPounce', steps: [{ hold: ['up'], button: 'light' }], copy: blank('animatorClawPounce') },
+  { id: 'animatorLightLeft', group: 'punches', move: 'animatorLightLeft', steps: [{ button: 'heavy' }], copy: blank('animatorLightLeft') },
+  { id: 'animatorLightRight', group: 'punches', move: 'animatorLightRight', steps: [{ button: 'heavy' }, { button: 'heavy' }], copy: blank('animatorLightRight') },
+  {
+    id: 'animatorBrickPocket', group: 'punches', move: 'animatorBrickPocket', steps: [{ hold: ['back'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Бросок кирпича', use: 'Аниматор достаёт кирпич из кармана и бросает его по долгой пологой дуге в голову стоящей цели; в полёте кирпич не следит за противником.', limit: 'Один живой кирпич на место и перезарядка после выпуска: присевший уходит из-под дуги, встречный блок принимает бросок без урона. Свинцованная подготовка прерывается уроном или станом.' },
+      en: { label: 'Brick Toss', use: 'The Animator digs one brick out of his pocket and throws it along a long shallow arc into a standing target\'s head; the brick never tracks its target in flight.', limit: 'One live brick per seat with a reuse wait after the release: a crouching target slips under the arc and a facing guard takes the throw without health damage. The staged windup is removed by a hit or a stun.' },
+    },
+  },
   { id: 'officerRearKick', group: 'kicks', move: 'officerRearKick', steps: [{ button: 'rearKick' }], copy: blank('officerRearKick') },
   { id: 'lowHigh', group: 'punches', move: 'lowHigh', steps: [{ hold: ['down'], button: 'heavy' }], copy: blank('lowHigh') },
   { id: 'thrust', group: 'punches', move: 'thrust', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'light' }], copy: blank('thrust') },

@@ -328,6 +328,64 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * when the legal retreat cannot reopen the installed kick's contact band, the
  * policy advances until that retreat is available, so an earlier moment replays
  * with another decision and contact history.
+ * Version 80 registers the Animator's approved two-paw claw pounce artwork and
+ * poses (#886): the catalog gains the separate four-cel pose-set geometry
+ * (idle, crouch, windup and slash) and the pose registration binds its measured
+ * envelopes, while the windup and slash action, input and CPU use stay for the
+ * companion release (#887).
+ * Version 81 registers the Animator's approved airborne Air Wheel art and
+ * poses (#884): the catalog gains the six-cel clip, its measured envelopes and
+ * its two extended-leg strike zones as art/pose data, while grants, input and
+ * the CPU decision stay untouched until the companion release task wires them,
+ * so a moment recorded before the change digests a different catalog.
+ * Version 82 releases the Animator's higher two-paw claw pounce (#887): the
+ * held Up + Light route starts one grounded special with the existing low
+ * crouch, a diagonal parabolic flight, one committed claw contact on ascent,
+ * descent or touchdown, the slash pose on the contact step and through landing,
+ * and punishable recovery; the named CPU gains its pounce route, so a moment
+ * recorded before the change replays with another command, motion, contact and
+ * policy decision.
+ * Version 83 registers the Animator's approved brick toss artwork and poses
+ * (#890): the catalog gains the six-cel brick-pocket clip, its measured
+ * envelopes, the independent brick prop sprite and the registered launch
+ * origin as art/registration data, while grants, input, the launcher and the
+ * CPU use stay untouched until the companion release task #891 wires them, so
+ * a moment recorded before the change digests a different catalog.
+ * Version 84 releases the Animator's forward-hop Air Wheel (#885): the shared
+ * double-forward + Lead Kick chord starts one grounded special with one
+ * bounded parabolic hop, two independent boot strike windows that end before the
+ * four-point landing and a punishable recovery, while the named CPU gains its
+ * routed advancing opportunity with bounded reuse, so a moment recorded before
+ * the change replays with another command, motion, contact and policy decision.
+ * Version 85 moves the Animator's standing claw swipes to the Heavy hand
+ * attacks (#894): the plain neutral standing Heavy press starts one swipe
+ * through the shared hand alternation, the plain and crouching Light presses
+ * start nothing, and both swipes answer with the heavy hit reaction, so a
+ * moment recorded before the change replays with another command and contact
+ * response.
+ * Version 86 is that bump for ending the Animator's pounce travel at touchdown
+ * (#905): the arc is spent only while the authored flight is open, so the step
+ * that begins before touchdown keeps its final in-flight displacement and
+ * grounded recovery no longer replays distance the wall or the body gap
+ * refused in the air, and a moment recorded before the change replays with
+ * another body position.
+ * Version 87 releases the Animator's brick toss (#891): the grounded held-Back
+ * + Heavy chord starts the throw before the plain Heavy swipe mapping on every
+ * device, the release spawns one independent brick from the registered launch
+ * origin on its fixed shallow arc with its swept contact, guard and lifecycle,
+ * the seat's own reuse cooldown commits at the release, and the named CPU
+ * gains its long-range brick route, so a moment recorded before the change
+ * replays with another command, flight, contact and policy decision.
+ * Version 88 is that bump for registering the Animator's standing and crouching
+ * Light bite cels (#907): the catalog geometry gains the two three-cel bite sets
+ * and their measured envelopes, so the rules digest of every recorded moment
+ * changes with this art slice.
+ * Version 89 registers the Animator's approved off-screen claw jump artwork
+ * (#895): the catalog gains the five-cel edge-return clip with its calibrated
+ * takeoff, measured envelopes and the preserved claw contact envelope as
+ * art/registration data, while grants, input, the trajectory and the CPU use
+ * stay untouched until the companion task #896 wires them, so a moment
+ * recorded before the change digests a different catalog.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -335,7 +393,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 79;
+export const RULES_IDENTITY_VERSION = 89;
 
 export interface RulesIdentity { version: number; digest: string }
 

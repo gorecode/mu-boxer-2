@@ -95,8 +95,20 @@ real guarding, a delayed crouch, a stance change and the playable fallback
 when a close route is unavailable. The same suite against the historical
 policy fails six cases because the next exchange starts another high kick.
 
-Keep the sustained test alongside each move's reachability witness. Apply
-the opening role and extend the same acceptance to advancing specials in
-[#885](https://github.com/gorecode/mu-boxer-2/issues/885) and
-[#887](https://github.com/gorecode/mu-boxer-2/issues/887). Their move-specific
-counterplay still needs its own observable example.
+## Integration with the released kit
+
+The comparison above predates the additional attacks. On main `bdc911c`,
+the Story spawn begins with the brick and can advance with the claw pounce.
+The brick keeps this setup role. A high kick, pounce or Air Wheel starts a
+close exchange. The closest swipes still alternate after pushback. The 250 ms
+minimum after an opener finishes covers travelling moves that land in swipe
+range. Each close swipe has a 200 ms minimum before another offense. The
+observed player-control floors remain 400 ms after an opening impact and
+150 ms after a swipe in the fixed-step scenarios above. These checks cover
+both difficulties, the walls, guarded openings, and a delayed crouch.
+
+The per-seat exchange and its wait restore with the existing pounce and
+brick guards in Practice. Older moments keep their saved guards and default
+to a neutral exchange with no pending wait. The independent difficulty and
+defensive-perception tuning is tracked in [#899](https://github.com/gorecode/mu-boxer-2/issues/899)
+and [#902](https://github.com/gorecode/mu-boxer-2/issues/902).

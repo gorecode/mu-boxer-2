@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { playMelee, requestMelee } from './abilities.ts';
@@ -104,16 +104,16 @@ export class PlayerCommandSource {
     }
     const a = this.me(s).action;
     const planned = rt.comboQueue.at(-1) ?? (a ? undefined : rt.buffered?.kind);
-    // One light-hand alternation serves all three profiles (#651, #843): a
-    // standalone press takes the next hand, and a planned light the opposite.
+    // One hand alternation serves every profile (#651, #843, #894): a
+    // standalone press takes the next hand, and a planned one the opposite.
     // Each fighter resolves that slot to its own approved pair and recipes.
     const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
-    const animatorLights = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
+    const animatorSwipes = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
     const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? animatorLights ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight') : lightKindOf(nextHand, officerLights)
-      : animatorLights && (requested === 'jab' || requested === 'cross') ? (requested === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
+      ? lightKindOf(nextHand, officerLights)
+      : animatorSwipes && requested === 'heavy' ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : requested;
     // The Officer's second plain Heavy continues the landed single with the
@@ -199,19 +199,45 @@ export class PlayerCommandSource {
         const standing = this.declares(s, 'officerLeadKick') ? 'officerLeadKick' : 'leadKick';
         return officerKickCommand(held, p.facing, grounded, standing);
       }
-      // The Animator's declared Light routes (#843): the plain Light press goes
-      // through the shared hand alternation, which maps it to the granted claw.
-      if (button === 'light' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) return 'light';
+      // The Animator's brick toss (#891): the grounded held-Back + Heavy chord,
+      // with Back relative to facing. The chord is answered before the plain
+      // heavy mapping on every device, and Down/Up/guard keep their own
+      // routes: a press outside the chord falls through to the plain standing
+      // Heavy (the claw swipes, #894), so both routes keep their own bindings.
+      if (button === 'heavy' && this.declares(s, 'animatorBrickPocket')) {
+        const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
+        if (grounded && back && !held.down && !held.up && !held.block && !p.crouch) return 'animatorBrickPocket';
+      }
+      // The Animator's two-paw claw pounce (#887) rides the existing stance-modifier
+      // grammar: held Up + Light from the standing grounded stance. Down stays more
+      // specific, and a seat without the grant keeps the plain Light mapping.
+      if (button === 'light' && held.up && grounded && !held.down && !p.crouch && !held.block && this.declares(s, 'animatorClawPounce')) {
+        return 'animatorClawPounce';
+      }
+      // The Animator's declared Heavy routes (#894): the plain neutral standing
+      // press goes through the shared hand alternation, which maps it to the
+      // granted claw. A press under a held direction answers nothing, so the
+      // reserved chords keep their own commands, and a refused press never
+      // reaches the buffer.
+      if (button === 'heavy' && (this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight'))) {
+        const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+        return grounded && !p.crouch && plain ? 'heavy' : null;
+      }
       if (button === 'rearKick' && this.declares(s, 'animatorHighKick')) {
         return grounded && !held.down && !p.crouch && !held.block ? 'animatorHighKick' : null;
       }
-      // The Animator's declared Lead Kick routes (#842): the grounded Down press
-      // starts the approved crouching two-foot kick — the same crouch + Lead
-      // Kick convention the Boxer's and the Officer's crouch kicks answer — and
-      // every other state of the button keeps the plain Worker mapping, whose
-      // kick kinds stay ungranted gate refusals while no standing kick exists.
+      // The Animator's declared Lead Kick routes (#842, #885): the grounded Down
+      // press starts the approved crouching two-foot kick — the same crouch +
+      // Lead Kick convention the Boxer's and the Officer's crouch kicks answer.
+      // From a standing grounded stance the shared double-forward taps + Lead
+      // Kick start the approved forward-hop Air Wheel; Down stays more specific,
+      // and every other state keeps the plain Worker mapping, whose kick kinds
+      // stay ungranted gate refusals while no standing kick exists.
       if (button === 'leadKick' && this.declares(s, 'animatorCrouchKick')) {
-        return grounded && held.down ? 'animatorCrouchKick' : 'sweep';
+        if (grounded && held.down) return 'animatorCrouchKick';
+        if (grounded && !held.down && !p.crouch && !held.block && this.declares(s, 'animatorAirWheel')
+          && animatorAirWheelChord(rt.commands, held, p.facing, s.time, grounded)) return 'animatorAirWheel';
+        return 'sweep';
       }
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
@@ -463,7 +489,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -530,7 +556,7 @@ export class PlayerCommandSource {
         }
       }
     }
-    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand') p.crouch = false;
+    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket') p.crouch = false;
     if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick') p.crouch = true;
 
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }

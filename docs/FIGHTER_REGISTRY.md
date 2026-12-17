@@ -318,8 +318,8 @@ Reachability is the individual move contract. A CPU change that affects
 approach or pressure also needs a sustained fixed-step case under its named
 policy. Track committed executions and player control over several exchanges,
 including an unchanged target, a real defense, and a punishable repeated
-mistake. For the Animator, classify a melee route by its opening, close or
-stance-answer role and extend `scene-lab/tests/animator-counterplay.test.ts`.
+mistake. For the Animator, classify the route as a ranged setup, opening,
+close attack, or stance answer and extend `scene-lab/tests/animator-counterplay.test.ts`.
 See the [pressure comparison](research/ANIMATOR_CPU_COUNTERPLAY.md).
 
 Every attack task states which controllers and game contexts the move is meant

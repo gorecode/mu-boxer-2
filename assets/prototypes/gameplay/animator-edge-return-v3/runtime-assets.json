@@ -1,0 +1,512 @@
+[
+ {
+  "key": "animatorEdgeReturn",
+  "index": 0,
+  "id": "animator-edge-return-idle",
+  "source": "handoff/animator/feral-base-v1/frames/idle-0.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+  "runtime": "scene-lab/public/art/fight/animator-edge-return-0.webp",
+  "runtime_sha256": "cc7f15b193dafa6f7db004d40c7cf68bb54a1ebb5302c6b9adfe1acf8421ea2f",
+  "decoded_rgba_sha256": "c322c29b28726096bdb7cbe9f8fa0cb7ba4571f794e72d5c2241a1ce1e7b54af",
+  "decoded_alpha_sha256": "2cb7d41de68dedf0fa15fd936986eb8fdeb5ba66f00db1f8ace0280e0b438de4",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1024,
+   "height": 1536,
+   "anchorX": 504.5,
+   "anchorY": 1516,
+   "scale": 0.414
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   15,
+   948,
+   1516
+  ],
+  "transparent": 935175,
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 621.4,
+  "hurt": [
+   {
+    "left": -186.2,
+    "bottom": 0,
+    "right": 181.9,
+    "top": 130
+   },
+   {
+    "left": -159.7,
+    "bottom": 130,
+    "right": 128.9,
+    "top": 300
+   },
+   {
+    "left": -134.9,
+    "bottom": 300,
+    "right": 133.9,
+    "top": 450
+   },
+   {
+    "left": -74.5,
+    "bottom": 450,
+    "right": 128.5,
+    "top": 622
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 179.9,
+    "back": 183.6,
+    "top": 621.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 183.6,
+    "back": 179.9,
+    "top": 621.4,
+    "bottom": 0
+   }
+  },
+  "head_landmark": {
+   "nose": [
+    294,
+    449
+   ],
+   "nearEye": [
+    377,
+    412
+   ],
+   "world": 37.622,
+   "reference": "idle",
+   "drift": 0.0
+  }
+ },
+ {
+  "key": "animatorEdgeReturn",
+  "index": 1,
+  "id": "animator-edge-return-crouch",
+  "source": "handoff/animator/feral-base-v1/frames/crouch.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7",
+  "runtime": "scene-lab/public/art/fight/animator-edge-return-1.webp",
+  "runtime_sha256": "3ad75160ab0838abe969d00bb5b233ffc73b7d1020e12d5fb87fefc7037dcde2",
+  "decoded_rgba_sha256": "25802258af380ae17f3938369a8c1fb2a4e992d2a940b045a492d78e0b593715",
+  "decoded_alpha_sha256": "a486a7441a10e5f24996d537a5830794d37a7dad85cbb760b104a79835568e67",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 1005,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   119,
+   364,
+   1305,
+   1005
+  ],
+  "transparent": 1059251,
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 270.5,
+  "hurt": [
+   {
+    "left": -221.0,
+    "bottom": 0,
+    "right": 283.1,
+    "top": 135
+   },
+   {
+    "left": -218.8,
+    "bottom": 135,
+    "right": 222.7,
+    "top": 271
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 281.1,
+    "back": 219.4,
+    "top": 270.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 219.4,
+    "back": 281.1,
+    "top": 270.5,
+    "bottom": 0
+   }
+  },
+  "head_landmark": {
+   "nose": [
+    368,
+    575
+   ],
+   "nearEye": [
+    447,
+    534
+   ],
+   "world": 37.56,
+   "reference": "idle",
+   "drift": 0.0016
+  }
+ },
+ {
+  "key": "animatorEdgeReturn",
+  "index": 2,
+  "id": "animator-edge-return-exit",
+  "source": "handoff/animator/edge-return-v3/frames/exit.png",
+  "source_revision": "107c0ce19298d29be34944f64faeca3b45511748",
+  "source_sha256": "033194ae6deb3fcd388616301fccff919ae0602bdfa9172b2f33c035668cfcd2",
+  "runtime": "scene-lab/public/art/fight/animator-edge-return-2.webp",
+  "runtime_sha256": "d13690db0ccbeb74e5fd561c6eeecf90e70088021aca3e55b2b35eb3646ef3a5",
+  "decoded_rgba_sha256": "b40efa054c63e75d5b32fff42ed0f20b3f32d77ff5a524118db25dd9d6a61ca6",
+  "decoded_alpha_sha256": "3f0c29e78916d6c761d769ce2d72e2850dd478ac6c504a0daf4cca38e7a88f5c",
+  "decoded_opaque_rgba_sha256": "50a7c08845f49f3bc06d1bca9a0604d9c0892a9b422eee48fa79fbd5e7179b7f",
+  "registration": {
+   "width": 660,
+   "height": 815,
+   "anchorX": 234,
+   "anchorY": 796,
+   "scale": 0.49
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   30,
+   23,
+   651,
+   796
+  ],
+  "transparent": 263983,
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 378.8,
+  "hurt": [
+   {
+    "left": -146.0,
+    "bottom": 0,
+    "right": 56.4,
+    "top": 130
+   },
+   {
+    "left": -196.5,
+    "bottom": 130,
+    "right": 100.0,
+    "top": 300
+   },
+   {
+    "left": -203.8,
+    "bottom": 300,
+    "right": 57.3,
+    "top": 378.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 100.0,
+    "back": 204.3,
+    "top": 378.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 204.3,
+    "back": 100.0,
+    "top": 378.8,
+    "bottom": 0
+   }
+  },
+  "head_landmark": {
+   "nose": [
+    127,
+    253
+   ],
+   "nearEye": [
+    194,
+    216
+   ],
+   "world": 37.503,
+   "reference": "idle",
+   "drift": 0.0032
+  }
+ },
+ {
+  "key": "animatorEdgeReturn",
+  "index": 3,
+  "id": "animator-edge-return-windup",
+  "source": "handoff/animator/claw-pounce-v3/frames/windup.png",
+  "source_revision": "9521fdd8f9ba491b722d561faa01097e97a24009",
+  "source_sha256": "49304713ff1ef98cef875ba71f868235687a99c99603f56a66eb04c5f4648518",
+  "runtime": "scene-lab/public/art/fight/animator-edge-return-3.webp",
+  "runtime_sha256": "eb037522a71bf551947287643a6cb65666729cc52537b78e7319e28444dfd6d8",
+  "decoded_rgba_sha256": "913684888b68f7ab66252a84dcb3cb90cfb8cfb1cc8b75c340b29195cdab3ecc",
+  "decoded_alpha_sha256": "89d9a5f18651aba6a418d91bc95a50e131a6ef46e43381171f05ff2eed16ec41",
+  "decoded_opaque_rgba_sha256": "5722eae9bbafb6ff6d75f06f6c8d3c45513f971c556be4e2c00cd932263465f2",
+  "registration": {
+   "width": 820,
+   "height": 887,
+   "anchorX": 475,
+   "anchorY": 798,
+   "scale": 0.515
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   140,
+   81,
+   764,
+   798
+  ],
+  "transparent": 456076,
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 369.3,
+  "hurt": [
+   {
+    "left": -74.2,
+    "bottom": 0,
+    "right": 101.5,
+    "top": 130
+   },
+   {
+    "left": -133.4,
+    "bottom": 130,
+    "right": 172.5,
+    "top": 300
+   },
+   {
+    "left": -148.3,
+    "bottom": 300,
+    "right": 134.4,
+    "top": 369.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 172.5,
+    "back": 148.8,
+    "top": 369.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 148.8,
+    "back": 172.5,
+    "top": 369.3,
+    "bottom": 0
+   }
+  },
+  "head_landmark": {
+   "nose": [
+    216,
+    278
+   ],
+   "nearEye": [
+    284,
+    244
+   ],
+   "world": 39.154,
+   "reference": "idle",
+   "drift": 0.0407
+  },
+  "clawTips": [
+   {
+    "paw": "upper",
+    "forwardMin": -126.69,
+    "tipForward": -113.815,
+    "bottom": 218.875,
+    "top": 249.26,
+    "clawPixels": 130
+   },
+   {
+    "paw": "lower",
+    "forwardMin": -122.055,
+    "tipForward": -109.695,
+    "bottom": 137.505,
+    "top": 173.04,
+    "clawPixels": 168
+   }
+  ]
+ },
+ {
+  "key": "animatorEdgeReturn",
+  "index": 4,
+  "id": "animator-edge-return-strike",
+  "source": "handoff/animator/claw-pounce-v3/frames/slash.png",
+  "source_revision": "9521fdd8f9ba491b722d561faa01097e97a24009",
+  "source_sha256": "543f008d4f4ebc4d8c680929102616e088560cd55b4267676c8ffc24568d6ee8",
+  "runtime": "scene-lab/public/art/fight/animator-edge-return-4.webp",
+  "runtime_sha256": "9d8370c7cab3cae701e56f32588cafc20f82f9bd668299e9632cb18caab09769",
+  "decoded_rgba_sha256": "4fd2fad8d249c3637f8867f8416da58d65f1e4f9d5e7b6c2a46546befb17cfc9",
+  "decoded_alpha_sha256": "fb7d431697499fc344af775c4ef289daa9454beea0591312feb2a2817ff280a5",
+  "decoded_opaque_rgba_sha256": "61c1affd7d52bf64d7c0015512b6f81a32a25ee8f620f1f90c49b1aa9cef4cc4",
+  "registration": {
+   "width": 954,
+   "height": 887,
+   "anchorX": 580,
+   "anchorY": 814,
+   "scale": 0.515
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   62,
+   84,
+   870,
+   814
+  ],
+  "transparent": 540899,
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 375.9,
+  "hurt": [
+   {
+    "left": -79.8,
+    "bottom": 0,
+    "right": 207.5,
+    "top": 130
+   },
+   {
+    "left": -115.4,
+    "bottom": 130,
+    "right": 266.8,
+    "top": 300
+   },
+   {
+    "left": -148.8,
+    "bottom": 300,
+    "right": 149.3,
+    "top": 375.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 266.8,
+    "back": 149.3,
+    "top": 375.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 149.3,
+    "back": 266.8,
+    "top": 375.9,
+    "bottom": 0
+   }
+  },
+  "head_landmark": {
+   "nose": [
+    302,
+    297
+   ],
+   "nearEye": [
+    370,
+    263
+   ],
+   "world": 39.154,
+   "reference": "idle",
+   "drift": 0.0407
+  },
+  "clawTips": [
+   {
+    "paw": "upper",
+    "forwardMin": 234.84,
+    "tipForward": 264.195,
+    "bottom": 190.035,
+    "top": 239.475,
+    "clawPixels": 1167,
+    "leadingForward": 266.77,
+    "leadingBottom": 186.43,
+    "leadingTop": 241.02
+   },
+   {
+    "paw": "lower",
+    "forwardMin": 183.855,
+    "tipForward": 226.085,
+    "bottom": 122.055,
+    "top": 175.615,
+    "clawPixels": 1550,
+    "leadingForward": 229.175,
+    "leadingBottom": 117.935,
+    "leadingTop": 176.645
+   }
+  ],
+  "hit": {
+   "left": 160,
+   "bottom": 117.9,
+   "right": 274.8,
+   "top": 241.1
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "edge-return-preview-staging",
+  "source": "handoff/animator/edge-return-v3/registration.json",
+  "source_revision": "107c0ce19298d29be34944f64faeca3b45511748",
+  "camera_width": 1600,
+  "beats": {
+   "takeoff": {
+    "pose": "exit",
+    "x": 1322,
+    "y": 667,
+    "worldExtent": [
+     1117.7,
+     1422.0
+    ]
+   },
+   "departure-edge": {
+    "pose": "exit",
+    "x": 1766,
+    "y": 399,
+    "worldExtent": [
+     1561.7,
+     1866.0
+    ]
+   },
+   "reentry-windup": {
+    "pose": "windup",
+    "x": 408,
+    "y": 585,
+    "worldExtent": [
+     259.2,
+     580.5
+    ]
+   },
+   "contact": {
+    "pose": "strike",
+    "x": 457,
+    "y": 633,
+    "worldExtent": [
+     307.7,
+     723.8
+    ]
+   },
+   "landing-whiff": {
+    "pose": "strike",
+    "x": 498,
+    "y": 820,
+    "worldExtent": [
+     348.7,
+     764.8
+    ]
+   }
+  },
+  "landmark_reference": {
+   "pose": "idle",
+   "world": 37.622,
+   "tolerance": 0.06
+  },
+  "v2_scale_regression_control": {
+   "windup": {
+    "scale": 0.42,
+    "head": 31.931,
+    "drift": 0.1513
+   },
+   "strike": {
+    "scale": 0.42,
+    "head": 31.931,
+    "drift": 0.1513
+   }
+  },
+  "note": "Runtime trajectory, damage and commands belong to the companion task #896."
+ }
+]

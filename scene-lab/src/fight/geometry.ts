@@ -90,6 +90,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
       : f.action?.kind === 'animatorLightLeft' ? 'animatorLightLeft' as const
       : f.action?.kind === 'animatorLightRight' ? 'animatorLightRight' as const
       : f.action?.kind === 'animatorHighKick' ? 'animatorHighKick' as const
+      : f.action?.kind === 'animatorClawPounce' ? 'animatorClawPounce' as const
       : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
       : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
       : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const

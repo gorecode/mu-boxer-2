@@ -26,7 +26,7 @@ export type VoluntaryAbility =
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
-  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick';
+  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -153,7 +153,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -510,10 +510,13 @@ const STORY_DUMMY = {
  * standing guard and crouching guard ride the shared guard control as declared
  * state poses, and the low hurt cel answers only an ordinary damage hit that
  * began against a grounded crouched Animator — every standing hit, guarded hit
- * and guard break keeps the shared idle-under-reaction fallback. The Light
- * button answers through the shared hand alternation with two standalone,
- * grounded claw swipes (#843), whose four approved cels follow the defense set
- * and whose recovery reuses the registered strut and idle. The declared Lead
+ * and guard break keeps the shared idle-under-reaction fallback. The Heavy
+ * button answers the plain neutral standing press through the shared hand
+ * alternation with two standalone, grounded claw swipes (#843, #894), whose
+ * four approved cels follow the defense set and whose recovery reuses the
+ * registered strut and idle; held directions and every other state of that
+ * button answer nothing, and the Light button keeps only the held-Up claw
+ * pounce. The declared Lead
  * Kick button (#842) answers the grounded crouch + Lead Kick convention with
  * the approved four-cel two-foot push — the same chord the Boxer's and the
  * Officer's crouch kicks answer — and every other state of the button keeps
@@ -523,7 +526,18 @@ const STORY_DUMMY = {
  * own five-cel registered set stages lean -> load -> press -> rise -> extend
  * and recovers back through the same cels, planted with both palms supporting
  * the contact. No combo is added: the swipes and kicks stay standalone routes
- * without a recipe. The named `animator` CPU policy (#857) drives both CPU
+ * without a recipe. The declared Heavy button (#891) answers the grounded
+ * held-Back + Heavy chord with the approved six-cel brick-pocket clip: the
+ * covered-pocket search, the one-brick reveal, the overhead windup, the empty
+ * release and the follow-through settle; the release spawns one independent,
+ * tumbling brick from the registered launch origin on a fixed shallow arc, and
+ * the plain standing Heavy stays reserved for the claw swipes (#894) — the
+ * chord is answered first on every device, so both routes keep their own
+ * bindings. The throw rides the shared one-live-brick limit and its own
+ * release-keyed reuse cooldown, and the named `animator` CPU policy opens the
+ * range beyond the advancing Air Wheel band with it through the same gate,
+ * handing the engagement to the pounce once the ranged opener is spent.
+ * The named `animator` CPU policy (#857) drives both CPU
  * seats through the shared gate with this registered kit alone — it closes on
  * foot, alternates the swipes at legal range, extends the standing band with
  * the high kick, answers a grounded crouching target with the crouch kick from
@@ -556,8 +570,8 @@ const ANIMATOR = {
     states: { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
-  commands: ['light', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'],
+  commands: ['light', 'heavy', 'leadKick', 'rearKick'],
+  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'],
   policy: 'animator',
   getup: 'natural',
   publication: { state: 'released' },

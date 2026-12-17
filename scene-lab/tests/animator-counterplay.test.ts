@@ -13,8 +13,8 @@ import type { Fight, MatchConfig, Seat } from '../src/fight/types.ts';
 import { stageById } from '../src/game/route.ts';
 
 const opening = 'animatorHighKick';
-const openingKinds = [opening, ...ANIMATOR_ROUTES.flatMap(route =>
-  route.start === 'melee' && route.role === 'opening' ? route.abilities : [])];
+const openingKinds = ANIMATOR_ROUTES.flatMap(route =>
+  route.start === 'melee' && route.role === 'opening' ? route.abilities : []);
 const swipes = new Set<Attack>(['animatorLightLeft', 'animatorLightRight']);
 const idle = idleFightInput();
 const down = fightInput({ held: { ...idle.held, down: true } });
@@ -24,6 +24,7 @@ interface Scenario {
   difficulty: Difficulty;
   cpu: Seat;
   edge?: 'left' | 'right';
+  gap?: number;
   registry?: FighterRegistry;
 }
 
@@ -44,7 +45,7 @@ function runExchange(
   scenario: Scenario,
   input: (tick: number, starts: readonly Execution[], state: Fight) => FightInput = () => idle,
 ) {
-  const { difficulty, cpu, edge, registry = FIGHTERS } = scenario;
+  const { difficulty, cpu, edge, gap, registry = FIGHTERS } = scenario;
   const human = opponentSeat(cpu);
   const encounter = stageById('animator').encounter;
   assert.ok(encounter && !encounter.temporary);
@@ -55,10 +56,12 @@ function runExchange(
   state.phase = 'fighting';
   state.countdown = 0;
   const attacker = state[seatSlot[cpu]], defender = state[seatSlot[human]];
-  if (edge) {
-    const toward = edge === 'right' ? 1 : -1;
-    defender.x = edge === 'right' ? combatData.arena.maxX : combatData.arena.minX;
-    attacker.x = defender.x - toward * 425;
+  if (edge || gap !== undefined) {
+    const toward = edge ? (edge === 'right' ? 1 : -1) : attacker.facing;
+    const separation = gap ?? 425;
+    const { minX, maxX } = combatData.arena;
+    defender.x = edge ? (edge === 'right' ? maxX : minX) : (minX + maxX + toward * separation) / 2;
+    attacker.x = defender.x - toward * separation;
     attacker.facing = toward;
     defender.facing = toward === 1 ? -1 : 1;
   }
@@ -96,7 +99,8 @@ function runExchange(
   }
 }
 
-function assertOpeningHandoff(starts: readonly Execution[]): void {
+function assertOpeningHandoff(trace: readonly Execution[]): void {
+  const starts = trace[0]?.kind === 'animatorBrickPocket' ? trace.slice(1) : trace;
   assert.ok(starts.length >= 5, 'observe sustained pressure across several exchanges');
   assert.ok(openingKinds.includes(starts[0].kind), 'the CPU can still open at its extended reach');
   assert.ok(swipes.has(starts[1].kind), 'the next neutral exchange moves in to a swipe');
@@ -123,20 +127,36 @@ for (const scenario of [
     const afterOpening = impacts.filter(impact => impact.previous && openingKinds.includes(impact.previous));
     const afterSwipe = impacts.filter(impact => impact.previous && swipes.has(impact.previous));
     assert.ok(afterOpening.length && afterSwipe.length, 'observe both response intervals');
-    assert.ok(afterOpening.every(impact => impact.controlTime >= 0.4), 'a clean opening hit leaves a real response interval');
+    for (const impact of afterOpening) {
+      assert.ok(impact.controlTime >= 0.4, `${impact.previous} → ${impact.kind} left ${Math.round(impact.controlTime * 1000)} ms of control`);
+    }
     assert.ok(afterSwipe.every(impact => impact.controlTime >= 0.15), 'fast close pressure also hands control back');
   });
 }
 
+test('the Story spawn retains its brick-to-pounce approach and closes in after landing', () => {
+  const { starts } = runExchange({ difficulty: 'street', cpu: 'p2' });
+  assert.deepEqual(starts.slice(0, 2).map(action => action.kind), ['animatorBrickPocket', 'animatorClawPounce']);
+  assertOpeningHandoff(starts);
+});
+
+test('an Air Wheel opening hands off to a close swipe on either CPU seat', () => {
+  for (const cpu of ['p1', 'p2'] as const) {
+    const { starts } = runExchange({ difficulty: 'street', cpu, gap: 500 });
+    assert.equal(starts[0]?.kind, 'animatorAirWheel');
+    assertOpeningHandoff(starts);
+  }
+});
+
 test('a standing guard answers the opening and the CPU changes hands even under pushback', () => {
-  const { starts, impacts } = runExchange({ difficulty: 'street', cpu: 'p2' }, () => guard);
+  const { starts, impacts } = runExchange({ difficulty: 'street', cpu: 'p2', gap: 425 }, () => guard);
   assertOpeningHandoff(starts);
   assert.deepEqual([impacts[0]?.kind, impacts[0]?.type], [opening, 'block']);
   assert.ok(impacts.some(impact => impact.type === 'break'), 'uninterrupted guarding remains punishable');
 });
 
 test('crouching on the opening cue avoids contact and the CPU still closes after the whiff', () => {
-  const { starts, impacts } = runExchange({ difficulty: 'street', cpu: 'p2' }, (tick, trace, state) =>
+  const { starts, impacts } = runExchange({ difficulty: 'street', cpu: 'p2', gap: 425 }, (tick, trace, state) =>
     trace[0] && tick >= trace[0].tick + 18 && state.worker.action?.kind === opening ? down : idle);
   assertOpeningHandoff(starts);
   assert.equal(impacts[0]?.kind, starts[1].kind, 'the opening whiffs against the delayed crouch');

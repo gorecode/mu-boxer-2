@@ -359,11 +359,11 @@ test('the Officer trains in every practice role: walking trainee, quiet and CPU 
 });
 
 test('the released Animator trains in every practice role: swiping trainee, guarded and CPU dummy (#858)', () => {
-  // Trainee: the Animator walks by its declared vitals and answers the Light
+  // Trainee: the Animator walks by its declared vitals and answers the Heavy
   // button with its own registered claw swipe.
   const t = free('animator', 'worker', 'idle');
   walkIntoRange(t);
-  step(t, { light: true });
+  step(t, { heavy: true });
   assert.equal(t.fight.player.action?.kind, 'animatorLightLeft', 'the Animator trainee starts its own swipe');
   assert.equal(t.fight.player.maxHp, combatData.fighters.worker.hp, 'the trainee keeps the combat vitals');
   sessionOf(t.fight).dispose();

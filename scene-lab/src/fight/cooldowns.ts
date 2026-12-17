@@ -9,16 +9,18 @@ import type { Fight, Seat } from './types.ts';
  * unfrozen fight clock — pause and hitstop freeze the wait together with the world, and
  * a saved or restored moment keeps the same remaining wait. A special becomes ready the
  * way its commit is defined: both shot aims share the `shot` timer that a confirmed
- * release starts (hit, block or miss alike), and the dog call starts the independent
- * `dogSummon` timer at its whistle, so a canceled start spends nothing. Abilities
- * outside this mapping carry no cooldown at all.
+ * release starts (hit, block or miss alike), the dog call starts the independent
+ * `dogSummon` timer at its whistle, and the brick toss starts the independent
+ * `brickToss` timer at the brick's release (#891), so a canceled start spends nothing.
+ * Abilities outside this mapping carry no cooldown at all.
  */
-export type CooldownSpecial = 'shot' | 'dogSummon';
+export type CooldownSpecial = 'shot' | 'dogSummon' | 'brickToss';
 
 /** The cooldown special a voluntary ability belongs to; null for every ungated ability. */
 export const cooldownSpecialOf = (ability: string): CooldownSpecial | null =>
   ability === 'shot' || ability === 'shotDown' ? 'shot'
   : ability === 'dogSummon' ? 'dogSummon'
+  : ability === 'animatorBrickPocket' ? 'brickToss'
   : null;
 
 /** Whether the seat's special is ready now: no configured wait, or its deadline has passed. */
@@ -38,18 +40,21 @@ export function startSpecialCooldown(s: Fight, seat: Seat, special: CooldownSpec
   s.cooldowns[special][seatSlot[seat]] = s.time + wait;
 }
 
-/** Fresh cooldown state: both specials of both seats ready (#641). */
+/** Fresh cooldown state: every special of both seats ready (#641). */
 export function initialCooldownState(): Fight['cooldowns'] {
   return {
     shot: { player: 0, worker: 0 },
     dogSummon: { player: 0, worker: 0 },
+    brickToss: { player: 0, worker: 0 },
   };
 }
 
-/** Makes both specials of both seats ready again; the explicit practice round reset reads this. */
+/** Makes every special of both seats ready again; the explicit practice round reset reads this. */
 export function resetCooldownState(s: Fight): void {
   s.cooldowns.shot.player = 0;
   s.cooldowns.shot.worker = 0;
   s.cooldowns.dogSummon.player = 0;
   s.cooldowns.dogSummon.worker = 0;
+  s.cooldowns.brickToss.player = 0;
+  s.cooldowns.brickToss.worker = 0;
 }

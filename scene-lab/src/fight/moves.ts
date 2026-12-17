@@ -1,4 +1,4 @@
-import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
+import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack, type HopTuning, type PounceTuning } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
 import { animatorClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import { ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
@@ -17,7 +17,8 @@ export interface MoveSlide { distance: number; cels: readonly number[] }
 export type RecoveryOutcome = 'hit' | 'block' | 'miss';
 /** Optional outcome-dependent recovery tails, in seconds on top of the authored clip. */
 export interface RecoveryExtensions { hit?: number; block?: number; miss?: number }
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
+export type { HopTuning, PounceTuning } from './combat-data.ts';
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; pounce?: PounceTuning; hop?: HopTuning; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -30,7 +31,10 @@ export function poseLimit(kind: Attack): number {
   // lunge, a separately registered two- or five-cel set for the lights, the
   // folder, the kicks, the sweep and the crouch punch. An Animator move owns
   // its registered clip: the base set for the claw swipes and crouching kick
-  // (#842) or the separately registered five-cel high-kick set (#849). A pose
+  // (#842), the separately registered five-cel high-kick set (#849), the
+  // registered four-cel claw-pounce set (#886/#887), the registered six-cel
+  // brick-pocket set (#890) or the registered five-cel edge-return set
+  // (#895). A pose
   // beyond that set can never draw, so it is
   // refused by the editor/profile validators.
   if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);
@@ -101,6 +105,69 @@ export function thrustPlan(move: DeepReadonly<Move> | Move): ThrustPlan | null {
     slideStart, slideEnd: slideStart + slideSpan, followStart, followEnd: followStart + followSpan,
     slideSpan, followSpan,
   };
+}
+/** Flight timing of the Animator's diagonal pounce: the first active cel is the airborne arc. */
+export interface PouncePlan { start: number; duration: number; distance: number; height: number }
+export function pouncePlan(move: DeepReadonly<Move> | Move): PouncePlan | null {
+  if (!move.pounce) return null;
+  const first = move.cels.findIndex(cel => cel.phase === 'active');
+  if (first < 0) return null;
+  return { start: move.windup, duration: move.cels[first]!.duration, distance: move.pounce.distance, height: move.pounce.height };
+}
+export function pounceProgress(time: number, move: DeepReadonly<Move> | Move): number {
+  const plan = pouncePlan(move);
+  if (!plan) return 0;
+  if (!(plan.duration > 0)) return time >= plan.start ? 1 : 0;
+  return Math.max(0, Math.min(1, (time - plan.start) / plan.duration));
+}
+export function pounceHeight(time: number, catalog: MoveCatalog = moves): number {
+  const move = catalog.animatorClawPounce;
+  if (!move) return 0;
+  const plan = pouncePlan(move);
+  if (!plan) return 0;
+  const u = pounceProgress(time, move);
+  return plan.height * 4 * u * (1 - u);
+}
+export function pounceTravel(time: number, catalog: MoveCatalog = moves): number {
+  const move = catalog.animatorClawPounce;
+  if (!move) return 0;
+  const plan = pouncePlan(move);
+  return plan ? plan.distance * pounceProgress(time, move) : 0;
+}
+/**
+ * Flight timing of the Animator's forward hop (#885): the grounded windup cel
+ * compresses the body, then one parabola carries it through both alternating
+ * kick windows and the return until the final grounded landing cel begins.
+ * The hop starts at the end of the windup and ends when the landing cel opens.
+ */
+export interface HopPlan { start: number; duration: number; distance: number; height: number }
+export function hopPlan(move: DeepReadonly<Move> | Move): HopPlan | null {
+  if (!move.hop) return null;
+  const landing = move.cels.at(-1);
+  if (!landing) return null;
+  const total = move.cels.reduce((sum, cel) => sum + cel.duration, 0);
+  const start = move.windup, duration = total - landing.duration - start;
+  if (!(duration > 0)) return null;
+  return { start, duration, distance: move.hop.distance, height: move.hop.height };
+}
+export function hopProgress(time: number, move: DeepReadonly<Move> | Move): number {
+  const plan = hopPlan(move);
+  if (!plan) return 0;
+  return Math.max(0, Math.min(1, (time - plan.start) / plan.duration));
+}
+export function hopHeight(time: number, catalog: MoveCatalog = moves): number {
+  const move = catalog.animatorAirWheel;
+  if (!move) return 0;
+  const plan = hopPlan(move);
+  if (!plan) return 0;
+  const u = hopProgress(time, move);
+  return plan.height * 4 * u * (1 - u);
+}
+export function hopTravel(time: number, catalog: MoveCatalog = moves): number {
+  const move = catalog.animatorAirWheel;
+  if (!move) return 0;
+  const plan = hopPlan(move);
+  return plan ? plan.distance * hopProgress(time, move) : 0;
 }
 export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): number {
   const cels = catalog.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
@@ -237,6 +304,8 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
       stop: [...data.stop], reaction: data.reaction, lift: data.lift,
       ...(data.recoveryExtensions ? { recoveryExtensions: { ...data.recoveryExtensions } as Move['recoveryExtensions'] } : {}),
       ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),
+      ...(data.pounce ? { pounce: { ...data.pounce } } : {}),
+      ...(data.hop ? { hop: { ...data.hop } } : {}),
       ...(data.travel ? { travel: { ...data.travel } } : {}),
       ...(data.advance ? { advance: [...data.advance] } : {}),
       ...(data.slide ? { slide: { distance: data.slide.distance, cels: [...data.slide.cels] } } : {}), range: data.range,

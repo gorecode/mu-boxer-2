@@ -1,23 +1,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { idleFightInput } from '../src/fight/control-input.ts';
+import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { combatData } from '../src/fight/combat-data.ts';
-import { ANIMATOR_POLICY_ABILITIES, ANIMATOR_POLICY_PATHS } from '../src/fight/animator-brain.ts';
+import { AIR_WHEEL_REUSE_SECONDS, ANIMATOR_POLICY_ABILITIES, ANIMATOR_POLICY_PATHS, animatorAirWheelReach } from '../src/fight/animator-brain.ts';
 import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor, type FighterRegistry, type VoluntaryAbility } from '../src/fight/fighters.ts';
 import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
 import { policyRouteAudit } from '../src/fight/officer-routes.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
 import { createFightState, idleInput, opponentSeat, seatSlot } from '../src/fight/state.ts';
-import { FightSession } from '../src/fight/session.ts';
-import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
+import { freePracticeBoundary, prepareFreePractice } from '../src/fight/free-practice.ts';
+import { moves } from '../src/fight/moves.ts';
+import type { Fight, FightEvent, Fighter, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
   animatorCrouchKick: { gap: 550, stance: 'crouch', loss: 13 },
   animatorHighKick: { gap: 450, stance: 'stand', loss: 18 },
+  animatorAirWheel: { gap: 500, stance: 'stand', loss: 14 },
+  animatorClawPounce: { gap: 570, stance: 'stand', loss: 20 },
+  // The brick resolves through its own flight after the throw clip ends, so the
+  // witness reads the contact from the shared hit/block events, not the action.
+  // Its long band is staged against the walls: the plain centre staging would
+  // push the target outside the arena.
+  animatorBrickPocket: { gap: 1100, stance: 'stand', loss: 12, ranged: true, walls: true },
 } as const;
 
 interface Fixture {
@@ -104,20 +113,35 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   const scenario = WITNESS[ability];
   const actionOf = (f: Fixture): Fighter['action'] => f.animator.action;
   const f = animatorFight(seat, scenario.gap, onLeft);
+  if ('walls' in scenario && scenario.walls) {
+    f.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
+    f.target.x = onLeft ? combatData.arena.minX + scenario.gap : combatData.arena.maxX - scenario.gap;
+    f.animator.facing = onLeft ? 1 : -1;
+    f.target.facing = onLeft ? -1 : 1;
+  }
   assert.equal(actionOf(f), null, 'a hand-staged start cannot satisfy the witness');
   assert.equal(f.state.actionSeq, 0, 'the witness stages no action');
+  // Seat p1 decides before the human seat applies its held stance in the same
+  // round step: a crouching target is already staged as the legal precondition.
+  if (scenario.stance === 'crouch' && seat === 'p1') f.target.crouch = true;
   let started: string | null = null;
   let outcome: string | null = null;
   let crouchEntered = false;
   for (let i = 0; i < 1200 && outcome === null; i++) {
     const crouchedBefore = f.animator.crouch;
-    stepStance(f, scenario.stance);
+    const stepEvents = stepStance(f, scenario.stance);
     if (f.animator.crouch && f.animator.action === null) crouchEntered = true;
     if (started === null && actionOf(f)?.kind === ability) {
       started = ability;
       if (ability === 'animatorCrouchKick') assert.equal(crouchedBefore, true, 'the crouching route traversed the held crouch first');
     }
-    if (started !== null && actionOf(f)?.result) {
+    // The ranged throw resolves through its flight: the shared hit event of the
+    // brick's swept contact carries the outcome the melee actions carry as
+    // their action result.
+    if (started !== null && 'ranged' in scenario && scenario.ranged) {
+      const contact = stepEvents.find(event => (event.type === 'hit' || event.type === 'block') && event.attack === ability);
+      if (contact) outcome = contact.type;
+    } else if (started !== null && actionOf(f)?.result) {
       outcome = actionOf(f)!.result!;
       assert.equal(f.target.maxHp - f.target.hp, scenario.loss,
         `${ability} resolves exactly its shipped damage in ${seat} ${onLeft ? 'left' : 'right'}`);
@@ -125,12 +149,16 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   }
   assert.equal(started, ability, `${ability} is chosen and started by the production policy in ${seat} ${onLeft ? 'left' : 'right'}`);
   assert.equal(outcome, 'hit', `${ability} lands its contact in ${seat} ${onLeft ? 'left' : 'right'}`);
+  if (started !== null && 'ranged' in scenario && scenario.ranged) {
+    assert.equal(f.target.maxHp - f.target.hp, scenario.loss,
+      `${ability} resolves exactly its shipped damage in ${seat} ${onLeft ? 'left' : 'right'}`);
+  }
   f.session.dispose();
   return { started, outcome, crouchEntered };
 }
 
 test('every registered Animator scoring grant has a fixed-step production-policy witness in both seats and facings', () => {
-  assert.deepEqual([...fighterAttackGrants('animator')], [...SCORING], 'the registered fighting repertoire owns exactly the three CPU-facing attacks');
+  assert.deepEqual([...fighterAttackGrants('animator')], [...SCORING], 'the registered fighting repertoire owns exactly the CPU-facing attacks');
   for (const ability of SCORING) {
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
@@ -143,18 +171,39 @@ test('every registered Animator scoring grant has a fixed-step production-policy
   }
 });
 
-test('the policy closes distance from far and only then opens its standing band', () => {
+test('the brick opens the long range and the walk closes to the pounce', () => {
   for (const seat of ['p1', 'p2'] as const) {
     for (const onLeft of [true, false]) {
-      const f = animatorFight(seat, 900, onLeft);
-      const startX = f.animator.x;
-      // Out of range: no swing while the walk closes the band.
-      for (let i = 0; i < 45; i++) {
+      const f = animatorFight(seat, 1000, onLeft);
+      // Keep both staged bodies inside the arena so the walk leg is a legal route.
+      f.animator.x = onLeft ? 215 : 1215;
+      f.target.x = onLeft ? 1215 : 215;
+      f.animator.facing = onLeft ? 1 : -1;
+      f.target.facing = onLeft ? -1 : 1;
+      // Beyond the pounce reach the long-range opener is the brick throw.
+      const staged = f.animator.action;
+      assert.ok(staged === null, 'no hand-staged start');
+      let opened: string | null = null;
+      for (let i = 0; i < 300 && opened === null; i++) {
         stepStance(f, 'stand');
-        assert.equal(f.animator.action, null, 'out of range the CPU starts no action');
+        opened = f.animator.action?.kind ?? null;
       }
-      assert.ok(Math.abs(f.animator.x - startX) > 40, 'the CPU Animator closes the distance on the walk');
-      assert.equal(firstAction(f), 'animatorHighKick', 'the approach opens with the standing high kick beyond the swipes');
+      assert.equal(opened, 'animatorBrickPocket', 'beyond the pounce band the CPU opens with the brick throw');
+      // The throw resolves, then the spent route hands the step to the walk.
+      for (let i = 0; i < 300 && f.animator.action !== null; i++) stepStance(f, 'stand');
+      const settled = f.animator.action;
+      assert.ok(settled === null, 'the throw clip completes');
+      const startX = f.animator.x;
+      let moved = false;
+      let walkedIntoPounce: string | null = null;
+      for (let i = 0; i < 900 && walkedIntoPounce === null; i++) {
+        stepStance(f, 'stand');
+        moved ||= Math.abs(f.animator.x - startX) > 30;
+        const started = f.animator.action;
+        if (moved && started) walkedIntoPounce = started.kind;
+      }
+      assert.ok(moved, 'while the throw is spent the CPU closes the distance on the walk');
+      assert.equal(walkedIntoPounce, 'animatorClawPounce', 'the approach inside the pounce band opens with the two-paw claw pounce');
       f.session.dispose();
     }
   }
@@ -249,11 +298,15 @@ test('the live low threat takes the crouching guard and the mid threat the stand
   assert.equal(jab.animator.hp, jab.animator.maxHp, 'the standing guard costs no health');
   jab.session.dispose();
 
-  // Seat p1 decides before the Boxer's same-step press: the walking seat reads
-  // the low threat as its walk crosses the strike's band and guards there. The
-  // standing band covers the jab's shorter band, so the mid case keeps its
-  // seat-p2 demonstration above.
-  const walking = animatorFight('p1', 700);
+  // Seat p1 decides before the Boxer's same-step press: while the seat walks
+  // without a pounce grant, the live low threat crossing its band still guards
+  // there. The standing band covers the jab's shorter band, so the mid case
+  // keeps its seat-p2 demonstration above.
+  const noRanged = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'),
+    { ...FIGHTERS.descriptor('animator'), id: 'animator-no-ranged', grants: FIGHTERS.descriptor('animator').grants.filter(grant => grant !== 'animatorClawPounce' && grant !== 'animatorAirWheel') },
+  ]);
+  const walking = animatorFight('p1', 700, true, { registry: noRanged, id: 'animator-no-ranged' });
   for (let i = 0; i < 600 && Math.abs(walking.animator.x - walking.target.x) > 505; i++) stepFight(walking);
   press(walking, true);
   let walkedGuard = false;
@@ -394,25 +447,360 @@ test('changing the named policy or removing its route fails the reachable-action
   assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorHighKick')), [{
     fighter: 'animator', action: 'animatorHighKick', mode: 'ai', reason: 'missing-route', missing: ['animatorHighKick'],
   }], 'the standing band route is reachable-action checked the same way');
+  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorClawPounce')), [{
+    fighter: 'animator', action: 'animatorClawPounce', mode: 'ai', reason: 'missing-route', missing: ['animatorClawPounce'],
+  }], 'the pounce route joins the same reachable-action declaration');
+  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorAirWheel')), [{
+    fighter: 'animator', action: 'animatorAirWheel', mode: 'ai', reason: 'missing-route', missing: ['animatorAirWheel'],
+  }], 'the Air Wheel route joins the same reachable-action declaration');
 });
 
-test('the supported CPU Versus seat plays the named policy through the shared round', () => {
+test('the pounce is chosen for a legal approach or punish opportunity, and refused for negative setups', () => {
+  // A recovering opponent inside the pounce band is a punish opportunity in either seat.
+  for (const seat of ['p1', 'p2'] as const) {
+    const punish = animatorFight(seat, 570);
+    punish.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
+    const kind = seat === 'p2' ? (stepFight(punish), punish.animator.action?.kind) : (stepRoundIdle(punish), punish.animator.action?.kind);
+    assert.equal(kind, 'animatorClawPounce', `${seat}: a recovering target in the pounce band is punished with the pounce`);
+    punish.session.dispose();
+
+    // Close range stays with the ordinary normals: the pounce is not a close-range lock.
+    const close = animatorFight(seat, 300);
+    close.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
+    const closeKind = seat === 'p2' ? (stepFight(close), close.animator.action?.kind) : (stepRoundIdle(close), close.animator.action?.kind);
+    assert.notEqual(closeKind, 'animatorClawPounce', `${seat}: a close recovery is not answered with the pounce`);
+    assert.equal(closeKind, 'animatorLightLeft', `${seat}: the close recovery keeps the normal swipe answer`);
+    close.session.dispose();
+  }
+
+  // A crouching target is not a standing pounce target: the existing crouch-kick answer keeps its route.
+  for (const seat of ['p1', 'p2'] as const) {
+    const crouching = animatorFight(seat, 520);
+    if (seat === 'p1') crouching.target.crouch = true;
+    let pounced = false, kicked = false;
+    for (let i = 0; i < 500 && !kicked; i++) {
+      stepStance(crouching, 'crouch');
+      pounced ||= crouching.animator.action?.kind === 'animatorClawPounce';
+      kicked ||= crouching.animator.action?.kind === 'animatorCrouchKick';
+    }
+    assert.equal(pounced, false, `${seat}: a crouching target is a negative choice for the standing pounce`);
+    assert.equal(kicked, true, `${seat}: the installed crouch-kick route still answers`);
+    crouching.session.dispose();
+  }
+
+  // A target far outside the pounce reach does not draw it while the walk closes the band.
+  for (const seat of ['p1', 'p2'] as const) {
+    const far = animatorFight(seat, 1000);
+    far.animator.x = seat === 'p1' ? 215 : 1215;
+    far.target.x = seat === 'p1' ? 1215 : 215;
+    far.animator.facing = seat === 'p1' ? 1 : -1;
+    far.target.facing = seat === 'p1' ? -1 : 1;
+    let pounced = false;
+    for (let i = 0; i < 10; i++) {
+      stepStance(far, 'stand');
+      pounced ||= far.animator.action?.kind === 'animatorClawPounce';
+    }
+    assert.equal(pounced, false, `${seat}: beyond the authored pounce reach the policy walks first`);
+    far.session.dispose();
+  }
+
+  // Removing the grant removes the route rather than inventing a start.
+  const base = FIGHTERS.descriptor('animator');
+  const withoutGrant = { ...base, id: 'animator-no-pounce', grants: base.grants.filter(grant => grant !== 'animatorClawPounce') };
+  const registry = defineFighterRegistry([FIGHTERS.descriptor('boxer'), withoutGrant]);
+  const noGrant = animatorFight('p2', 520, true, { registry, id: withoutGrant.id });
+  let pounced = false;
+  for (let i = 0; i < 600; i++) {
+    stepFight(noGrant);
+    pounced ||= noGrant.animator.action?.kind === 'animatorClawPounce';
+  }
+  assert.equal(pounced, false, 'a missing pounce grant never produces the start');
+  noGrant.session.dispose();
+});
+
+test('sustained Warmup and Street encounters keep one bounded pounce with a readable response in both seats', () => {
+  for (const difficulty of ['warmup', 'street'] as const) {
+    for (const seat of ['p1', 'p2'] as const) {
+      for (const response of ['idle', 'block'] as const) {
+        const match: MatchConfig = seat === 'p1'
+          ? { p1: 'animator', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }
+          : { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' } };
+        const state = createFightState(difficulty, false, match);
+        state.phase = 'fighting'; state.countdown = 0;
+        const animator = state[seatSlot[seat]], boxer = state[seatSlot[opponentSeat(seat)]];
+        animator.x = seat === 'p1' ? 430 : 1170; boxer.x = seat === 'p1' ? 1170 : 430;
+        animator.facing = seat === 'p1' ? 1 : -1; boxer.facing = seat === 'p1' ? -1 : 1;
+        const session = new FightSession(difficulty, false, state);
+        const held = idleFightInput();
+        const boxerInput: FightInput = response === 'block'
+          ? { ...held, held: { ...held.held, block: true } }
+          : held;
+        const step = (): FightEvent[] => {
+          if (seat === 'p2') session.stepFrame(boxerInput);
+          else session.stepRound({ p1: idleFightInput(), p2: boxerInput });
+          return [...(state.events as FightEvent[])];
+        };
+        let lastExec: number | undefined;
+        const starts: string[] = [];
+        let pounceStartedAt = -1, pounceContactAt = -1, pounces = 0, consecutive = 0, maxConsecutive = 0;
+        let pounceHit = false, pounceBlocked = false;
+        const events: FightEvent[] = [];
+        for (let tick = 0; tick < 120 * 8 && state.phase === 'fighting'; tick++) {
+          const stepEvents = step();
+          events.push(...stepEvents);
+          const action = animator.action;
+          if (action && action.exec !== lastExec) {
+            lastExec = action.exec;
+            starts.push(action.kind);
+            if (action.kind === 'animatorClawPounce') {
+              pounces++;
+              pounceStartedAt = tick;
+              consecutive++;
+              maxConsecutive = Math.max(maxConsecutive, consecutive);
+            } else {
+              consecutive = 0;
+            }
+          }
+          for (const event of stepEvents) {
+            if ((event.type === 'hit' || event.type === 'block') && event.attack === 'animatorClawPounce') {
+              if (pounceContactAt < 0) pounceContactAt = tick;
+              if (event.type === 'hit') pounceHit = true;
+              else pounceBlocked = true;
+            }
+          }
+        }
+        assert.ok(pounces >= 1, `${difficulty} ${seat} ${response}: the production CPU uses the pounce`);
+        assert.ok(pounces <= 2, `${difficulty} ${seat} ${response}: the unchanged setup does not loop the pounce (${pounces})`);
+        assert.equal(maxConsecutive, 1, `${difficulty} ${seat} ${response}: the pounce never starts consecutively`);
+        assert.ok(starts.includes('animatorClawPounce'));
+        assert.ok(pounceContactAt - pounceStartedAt >= 30, `${difficulty} ${seat} ${response}: the windup leaves a readable response window (${pounceContactAt - pounceStartedAt} ticks)`);
+        if (response === 'block') {
+          assert.equal(pounceBlocked, true, `${difficulty} ${seat}: the held guard blocks the pounce`);
+          assert.equal(pounceHit, false, `${difficulty} ${seat}: the blocked pounce deals no HP damage`);
+        } else {
+          assert.equal(pounceHit, true, `${difficulty} ${seat}: the idle player is struck by the approach`);
+          assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'animatorClawPounce').length, 1, `${difficulty} ${seat}: the pounce lands once`);
+        }
+        session.dispose();
+      }
+    }
+  }
+});
+
+test('the Air Wheel is chosen for its legal advancing band and refused for negative setups', () => {
+  assert.ok(Math.abs(animatorAirWheelReach({ moves } as unknown as Parameters<typeof animatorAirWheelReach>[0]) - 593.1) < 1e-9, 'the route budget is the measured far-boot contact reach');
+  for (const seat of ['p1', 'p2'] as const) {
+    const legal = animatorFight(seat, 500);
+    assert.equal(firstAction(legal), 'animatorAirWheel', `${seat}: the production policy starts the Air Wheel in its advancing band`);
+    assert.equal(legal.animator.action?.exec, 1, `${seat}: the start is a real execution id`);
+    legal.session.dispose();
+
+    // The route waits one free step, leaving a boundary when an exchange ends.
+    const gated = animatorFight(seat, 500);
+    stepStance(gated, 'stand');
+    const waited = gated.animator.action;
+    assert.equal(waited, null, `${seat}: the Air Wheel waits one free step`);
+    stepStance(gated, 'stand');
+    const started = gated.animator.action;
+    assert.equal(started?.kind, 'animatorAirWheel', `${seat}: the next free step starts the Air Wheel`);
+    gated.session.dispose();
+
+    // A target still committed to its own recovery is not a free advancing opportunity.
+    const reeling = animatorFight(seat, 500);
+    reeling.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
+    for (let i = 0; i < 2; i++) {
+      if (seat === 'p1') stepRoundIdle(reeling); else stepFight(reeling);
+    }
+    assert.notEqual(reeling.animator.action?.kind, 'animatorAirWheel', `${seat}: a recovering target is not an Air Wheel target`);
+    reeling.session.dispose();
+
+    // The high-kick band stays the high kick's own route, so the Air Wheel does not replace it.
+    const high = animatorFight(seat, 450);
+    assert.equal(firstAction(high), 'animatorHighKick', `${seat}: the high-kick band still starts the high kick`);
+    high.session.dispose();
+
+    // A crouching target keeps the crouch kick route; the Air Wheel is a standing answer.
+    const crouching = animatorFight(seat, 500);
+    if (seat === 'p1') crouching.target.crouch = true;
+    let wheel = false, kick = false;
+    for (let i = 0; i < 500 && !kick; i++) {
+      stepStance(crouching, 'crouch');
+      wheel ||= crouching.animator.action?.kind === 'animatorAirWheel';
+      kick ||= crouching.animator.action?.kind === 'animatorCrouchKick';
+    }
+    assert.equal(wheel, false, `${seat}: a crouching target is not an Air Wheel target`);
+    assert.equal(kick, true, `${seat}: the crouch-kick route still answers`);
+    crouching.session.dispose();
+
+    // An airborne target is outside the grounded advancing opportunity.
+    const airborne = animatorFight(seat, 500);
+    let airborneWheel = false;
+    for (let i = 0; i < 80; i++) {
+      airborne.target.y = 120; airborne.target.vy = 0;
+      stepStance(airborne, 'stand');
+      airborneWheel ||= airborne.animator.action?.kind === 'animatorAirWheel';
+    }
+    assert.equal(airborneWheel, false, `${seat}: an airborne target never draws the Air Wheel`);
+    airborne.session.dispose();
+
+    // A missing Air Wheel grant never produces the start.
+    const base = FIGHTERS.descriptor('animator');
+    const withoutGrant = { ...base, id: 'animator-no-air-wheel', grants: base.grants.filter(grant => grant !== 'animatorAirWheel') };
+    const registry = defineFighterRegistry([FIGHTERS.descriptor('boxer'), withoutGrant]);
+    const missing = animatorFight(seat, 500, true, { registry, id: withoutGrant.id });
+    let missingWheel = false;
+    for (let i = 0; i < 600; i++) {
+      stepFight(missing);
+      missingWheel ||= missing.animator.action?.kind === 'animatorAirWheel';
+    }
+    assert.equal(missingWheel, false, `${seat}: a missing Air Wheel grant never produces the start`);
+    missing.session.dispose();
+  }
+
+  // Out of range: without the pounce and walk grants, the policy never invents an Air Wheel beyond 593.1.
+  const base = FIGHTERS.descriptor('animator');
+  const fixed = { ...base, id: 'animator-air-wheel-far', grants: base.grants.filter(grant => grant !== 'animatorClawPounce' && grant !== 'walk') };
+  const registry = defineFighterRegistry([FIGHTERS.descriptor('boxer'), fixed]);
+  const far = animatorFight('p2', 650, true, { registry, id: fixed.id });
+  far.animator.x = 400; far.target.x = 1050; far.animator.facing = 1; far.target.facing = -1;
+  for (let i = 0; i < 180; i++) stepFight(far);
+  assert.equal(far.animator.action, null, 'a target beyond the hop contact reach draws no Air Wheel');
+  far.session.dispose();
+});
+
+test('Air Wheel pressure is bounded on Warmup and Street and answers to a real block or punish', () => {
+  const humanInput = (block: boolean, button?: PressButton): FightInput => ({
+    held: { left: false, right: false, down: false, up: false, block },
+    events: button ? [{ type: 'press', button }] : [],
+    jump: false, dodge: false,
+  });
+  const release = (f: Fixture, input: FightInput): readonly FightEvent[] => {
+    if (f.seat === 'p2') f.session.stepFrame(input);
+    else f.session.stepRound({ p1: idleFightInput(), p2: input });
+    return [...(f.state.events as FightEvent[])];
+  };
+
+  for (const difficulty of ['warmup', 'street'] as const) {
+    for (const seat of ['p1', 'p2'] as const) {
+      for (const response of ['block', 'punish'] as const) {
+        const f = animatorFight(seat, 550, true, { difficulty });
+        const animatorSlot = seat === 'p1' ? 'player' : 'worker';
+        let lastExec: number | undefined;
+        let phase: 'guard' | 'wait' | 'press' | 'after' = 'guard';
+        let airWheels = 0, consecutive = 0, maxConsecutive = 0;
+        let airBlocks = 0, airHits = 0, airStartedAt = -1, airContactAt = -1;
+        let lastAirStart = -Infinity, minGap = Infinity;
+        let punished = false;
+        const starts: string[] = [];
+        const events: FightEvent[] = [];
+        for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
+          let input: FightInput;
+          if (response === 'punish' && phase === 'wait') {
+            input = humanInput(false);
+            const humanSeat = seat === 'p1' ? f.state.worker : f.state.player;
+            if (humanSeat.stun <= 0 && !humanSeat.reaction && !humanSeat.action) phase = 'press';
+          } else if (response === 'punish' && phase === 'press') {
+            input = humanInput(false, 'rearKick'); phase = 'after';
+          } else {
+            input = humanInput(response === 'block' || response === 'punish');
+          }
+          const stepEvents = release(f, input);
+          events.push(...stepEvents);
+          const action = f.animator.action;
+          if (action && action.exec !== lastExec) {
+            lastExec = action.exec;
+            starts.push(action.kind);
+            if (action.kind === 'animatorAirWheel') {
+              airWheels++; consecutive++; maxConsecutive = Math.max(maxConsecutive, consecutive);
+              airStartedAt = tick;
+              if (lastAirStart > 0) minGap = Math.min(minGap, tick - lastAirStart);
+              lastAirStart = tick;
+            } else consecutive = 0;
+          }
+          for (const event of stepEvents) {
+            if (event.attack === 'animatorAirWheel' && (event.type === 'hit' || event.type === 'block')) {
+              if (airContactAt < 0) airContactAt = tick;
+              if (event.type === 'hit') airHits++; else airBlocks++;
+              if (response === 'punish' && event.type === 'block' && phase === 'guard') phase = 'wait';
+            }
+            if (response === 'punish' && !punished && event.type === 'hit' && event.attack === 'rearKick' && event.target === animatorSlot) {
+              punished = true;
+            }
+          }
+        }
+        assert.ok(airWheels >= 1, `${difficulty} ${seat} ${response}: the production CPU uses the Air Wheel`);
+        assert.ok(airWheels <= 2, `${difficulty} ${seat} ${response}: the unchanged setup does not loop the Air Wheel (${airWheels})`);
+        assert.equal(maxConsecutive, 1, `${difficulty} ${seat} ${response}: the Air Wheel never starts consecutively`);
+        assert.ok(starts.some(kind => kind !== 'animatorAirWheel'), `${difficulty} ${seat} ${response}: ordinary routes remain in the policy`);
+        assert.ok(airContactAt - airStartedAt >= 30, `${difficulty} ${seat} ${response}: the windup leaves a readable answer window (${airContactAt - airStartedAt} ticks)`);
+        if (airWheels > 1) assert.ok(minGap >= AIR_WHEEL_REUSE_SECONDS * 120 - 1, `${difficulty} ${seat} ${response}: reuse is bounded by the interval (${minGap} ticks)`);
+        if (response === 'block') {
+          assert.ok(airBlocks >= 1, `${difficulty} ${seat}: the held guard blocks the Air Wheel`);
+          assert.equal(airHits, 0, `${difficulty} ${seat}: the blocked Air Wheel deals no damage`);
+        } else {
+          assert.ok(airBlocks >= 1, `${difficulty} ${seat}: the held guard answers the approach before the punish`);
+          assert.equal(airHits, 0, `${difficulty} ${seat}: the defended Air Wheel deals no direct damage`);
+          assert.equal(punished, true, `${difficulty} ${seat}: the Boxer lands its punishing rear kick on the recovery`);
+          assert.equal(f.animator.hp, f.animator.maxHp - moves.rearKick.damage, `${difficulty} ${seat}: the punish removes Animator HP`);
+        }
+        assert.ok(events.some(event => event.attack === 'animatorAirWheel' && event.type === (response === 'block' || response === 'punish' ? 'block' : 'hit')));
+        f.session.dispose();
+      }
+    }
+  }
+});
+
+test('the named Animator policy starts the Air Wheel on Story P2, the Versus CPU seat and Practice CPU', () => {
+  // Story P2: the authored chapter's p2 opponent is the named Animator policy.
+  const story = animatorFight('p2', 500);
+  assert.equal(story.session.matchup.controllers.p2, 'ai');
+  assert.equal(story.session.matchup.p2, 'animator');
+  stepFight(story);
+  stepFight(story);
+  assert.equal(story.animator.action?.kind, 'animatorAirWheel', 'Story P2 CPU chooses the Air Wheel in its advancing band');
+  story.session.dispose();
+
+  // The supported Versus CPU seat: p2 behind the shared round contract.
   const round = createPvPRound({ p1: 'boxer', p2: 'animator', p2Controller: 'ai' });
   round.start();
   const s = round.state as unknown as Fight;
   for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
   assert.equal(s.phase, 'fighting');
-  const animator = s.worker;
-  const startX = animator.x;
-  let started: string | null = null;
-  let landed = false;
-  for (let i = 0; i < 2400 && !landed; i++) {
-    round.stepCpuRound(idleFightInput());
-    if (started === null && animator.action) started = animator.action.kind;
-    landed = (s.events as FightEvent[]).some(event => event.type === 'hit' && event.target === 'player');
-  }
-  assert.ok(animator.x < startX, 'the Versus CPU Animator closes the distance on the walk');
-  assert.equal(started, 'animatorHighKick', 'the Versus CPU seat opens its standing band with the high kick');
-  assert.equal(landed, true, 'the kick reaches the human seat');
+  s.player.x = 600; s.player.facing = 1; s.worker.x = 1100; s.worker.facing = -1;
+  round.stepCpuRound(idleFightInput());
+  round.stepCpuRound(idleFightInput());
+  assert.equal(s.worker.action?.kind, 'animatorAirWheel', 'Versus CPU seat starts the Air Wheel through the shared round');
   round.dispose();
+
+  // The Practice CPU dummy seat p2 stages the same named audience policy.
+  const practice = prepareFreePractice({ player: 'boxer', dummy: 'animator' }, 'cpu');
+  practice.player.x = 430; practice.player.facing = 1;
+  practice.worker.x = 930; practice.worker.facing = -1;
+  const practiceSession = sessionOf(practice);
+  practiceSession.stepFrame(idleFightInput());
+  practiceSession.stepFrame(idleFightInput());
+  assert.equal(practice.worker.action?.kind, 'animatorAirWheel', 'Practice CPU starts the Air Wheel in its advancing band');
+  practiceSession.dispose();
+
+  // The policy declaration itself exposes the Air Wheel route for both CPU seats.
+  for (const seat of ['p1', 'p2'] as const) {
+    assert.ok(policyPaths('animator', seat).some(path => path.length === 1 && path[0] === 'animatorAirWheel'),
+      `${seat}: the installed route set declares the Air Wheel path`);
+    assert.ok(policyAbilities('animator', seat).includes('animatorAirWheel'), `${seat}: the policy ability list includes the Air Wheel`);
+  }
+});
+
+test('the Animator CPU keeps a free-practice safe boundary after its exchange', () => {
+  const fight = prepareFreePractice({ player: 'animator', dummy: 'animator' }, 'cpu');
+  const session = sessionOf(fight);
+  let boundary = false;
+  for (let tick = 0; tick < 120 * 7 && !boundary; tick++) {
+    const input = tick === 0
+      ? { ...idleFightInput(), events: [{ type: 'press' as const, button: 'light' as const }] }
+      : idleFightInput();
+    session.stepFrame(input);
+    boundary = freePracticeBoundary(fight);
+  }
+  assert.equal(boundary, true, 'waiting one free step leaves a real boundary for free-practice swap');
+  session.dispose();
 });

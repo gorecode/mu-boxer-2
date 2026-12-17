@@ -110,9 +110,9 @@ test('the approved v8 high kick owns one planted clip, measured envelopes and th
     assert.deepEqual(binding.contact, { table: 'animatorHighKick', entry: pose });
   }
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorHighKick')), false);
-  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick', 'rearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
   ]);
   assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
   assert.equal(FIGHTERS.descriptor('animator').picker, undefined);

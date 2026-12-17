@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -46,6 +46,50 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const t = w.action.time, m = moves.spin;
     const travelTime = Math.max(0, Math.min(t, m.windup + m.active) - Math.max(t - dt, m.windup));
     if (travelTime > 0) context.fighter(id).motion.move(w.facing * 720, travelTime);
+  }
+  // The Animator's two-paw claw pounce (#887) spends one cumulative forward
+  // displacement across its airborne active window: the shared wall clamp and
+  // body gap cap each step, and the spent distance rides the existing action
+  // travel field so a restored moment continues the same arc. The step that
+  // begins before touchdown keeps its final in-flight displacement; grounded
+  // recovery spends none of the distance the wall or the body gap refused while
+  // the body was in the air.
+  if (w.action?.kind === 'animatorClawPounce') {
+    const action = w.action;
+    if (moves.animatorClawPounce.pounce && dt > 0 && s.phase === 'fighting'
+      && pounceProgress(action.time - dt, moves.animatorClawPounce) < 1) {
+      const target = pounceTravel(action.time, moves);
+      const used = action.slide ?? 0;
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const gap = (other.x - w.x) * w.facing;
+      const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+      if (Number.isFinite(delta) && delta > 0) {
+        const before = w.x;
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+        const applied = (w.x - before) * w.facing;
+        if (applied > 0) action.slide = used + applied;
+      }
+    }
+  }
+  // The Animator's forward hop (#885) commits one direction and spends its
+  // bounded displacement across the airborne window: walls and the 140 px body
+  // gap cap every step, and the spent budget rides `action.slide` so a restored
+  // moment continues the same hop instead of replaying distance.
+  if (w.action?.kind === 'animatorAirWheel') {
+    const action = w.action;
+    if (moves.animatorAirWheel.hop && dt > 0 && s.phase === 'fighting') {
+      const target = hopTravel(action.time, moves);
+      const used = action.slide ?? 0;
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const gap = (other.x - w.x) * w.facing;
+      const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+      if (Number.isFinite(delta) && delta > 0) {
+        const before = w.x;
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+        const applied = (w.x - before) * w.facing;
+        if (applied > 0) action.slide = used + applied;
+      }
+    }
   }
   // The Officer's closing baton lunge (#734) slides on one continuous ease
   // across its declared cels: a guarded contact stops the travel where the guard

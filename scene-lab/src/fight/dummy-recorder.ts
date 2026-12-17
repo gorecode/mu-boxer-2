@@ -175,10 +175,19 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   officerLeadKick: [relPress('leadKick')],
   officerRearKick: [relPress('rearKick')],
   officerCrouchPunch: [relDir(REL_DOWN), relPress('light')],
-  animatorLightLeft: [relPress('light')],
-  animatorLightRight: [relPress('light')],
+  animatorLightLeft: [relPress('heavy')],
+  animatorLightRight: [relPress('heavy')],
   animatorCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   animatorHighKick: [relPress('rearKick')],
+  animatorAirWheel: [...DOUBLE_FORWARD, relPress('leadKick')],
+  // The brick toss (#891) rides the same held relative direction as its
+  // recognizer: grounded held Back + Heavy, exactly like the Boxer backfist's
+  // held-Back heavy press.
+  animatorBrickPocket: [relDir(REL_BACK), relPress('heavy')],
+  animatorClawPounce: [relDir(REL_UP), relPress('light')],
+  // The off-screen claw jump (#895) is an art-slice registration: the empty
+  // encoding keeps it unresolvable until #896 wires the jump's own command.
+  animatorEdgeReturn: [],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

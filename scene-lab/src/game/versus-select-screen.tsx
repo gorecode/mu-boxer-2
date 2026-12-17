@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { typingTarget } from '../fight/device-input.ts';
 import type { CharacterId, Seat } from '../fight/types.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
-import { FIGHTERS, fighterControlFamily } from '../fight/fighters.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { arenaName, arenaThumbnailUrl, fighterPortraitUrl } from '../fight/presentation.ts';
 import { settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import {
-  VERSUS_ROSTER,
   VERSUS_SEATS,
   createVersusSelectState,
   reduceVersusSelect,
   versusCharacter,
   versusPicksReady,
+  versusRoster,
   type VersusLaunch,
   type VersusMode,
   type VersusSelectEvent,
@@ -21,11 +21,6 @@ import {
   type VersusSelectPhase,
   type VersusSelectState,
 } from './versus-select.ts';
-
-/** Portraits are descriptor data: every registered fighter names its own public art path (#510). */
-const portraits: Record<CharacterId, string> = Object.fromEntries(
-  FIGHTERS.ids.map(id => [id, fighterPortraitUrl(id)]),
-);
 
 const defaultRandom = (): number => Math.random();
 
@@ -36,8 +31,92 @@ export interface VersusSelectScreenProps {
   adapter?: PairInputAdapter;
   /** Shared arena catalog; production uses the shipped one. */
   arenas?: ArenaRegistry;
+  /** Shared fighter registry; production uses the shipped one. */
+  fighters?: FighterRegistry;
   /** Injectable source for the Random arena row; production uses Math.random. */
   random?: () => number;
+}
+
+/** Live scroll affordances of one horizontal strip. */
+interface StripNav {
+  /** The strip's content is wider than its own view. */
+  overflow: boolean;
+  canBack: boolean;
+  canForward: boolean;
+}
+
+const NO_STRIP_NAV: StripNav = { overflow: false, canBack: false, canForward: false };
+
+/**
+ * Measures one strip's overflow and end states (#900). The strip stays the only
+ * scroll container; its first observation, a new box, a scroll and changed
+ * content all re-measure, so the flanking buttons exist only while the content
+ * really overflows and each end reads as reached. Showing the buttons narrows
+ * the strip, which can only keep it overflowing, and hiding them widens it,
+ * which can only keep it fitting — the two states never oscillate.
+ */
+function useStripNav(strip: HTMLElement | null): StripNav {
+  const [nav, setNav] = useState<StripNav>(NO_STRIP_NAV);
+  useEffect(() => {
+    if (!strip) return;
+    const measure = (): void => {
+      const room = strip.scrollWidth - strip.clientWidth;
+      const next: StripNav = {
+        overflow: room > 1,
+        canBack: strip.scrollLeft > 1,
+        canForward: strip.scrollLeft < room - 1,
+      };
+      setNav(current => (
+        current.overflow === next.overflow && current.canBack === next.canBack && current.canForward === next.canForward
+          ? current
+          : next
+      ));
+    };
+    const box = new ResizeObserver(measure);
+    box.observe(strip);
+    if (strip.parentElement) box.observe(strip.parentElement);
+    const content = new MutationObserver(measure);
+    content.observe(strip, { childList: true, subtree: true, characterData: true });
+    strip.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      box.disconnect();
+      content.disconnect();
+      strip.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+    };
+  }, [strip]);
+  return nav;
+}
+
+/** One page of the strip in the asked direction, clamped to its own scroll range. */
+function pageStrip(strip: HTMLElement | null, direction: -1 | 1): void {
+  if (!strip || strip.clientWidth < 1) return;
+  const room = Math.max(0, strip.scrollWidth - strip.clientWidth);
+  strip.scrollLeft = Math.max(0, Math.min(strip.scrollLeft + direction * strip.clientWidth, room));
+}
+
+/** A visible mouse control beside a strip; it scrolls the strip and never changes a pick. */
+function StripNavButton({ id, direction, label, disabled, onClick }: {
+  id: string;
+  direction: -1 | 1;
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      id={id}
+      className={`versus-strip-nav versus-strip-nav-${direction < 0 ? 'back' : 'forward'}`}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span aria-hidden="true">{direction < 0 ? '◄' : '►'}</span>
+    </button>
+  );
 }
 
 /** Label key for the device that actually owns the seat. */
@@ -54,23 +133,31 @@ function touchPointer(kind: string): boolean {
   return kind === 'touch' || kind === 'pen';
 }
 
-export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }: VersusSelectScreenProps) {
+export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters, random }: VersusSelectScreenProps) {
   const { t } = useTranslation();
   const catalog = arenas ?? ARENAS;
+  const registry = fighters ?? FIGHTERS;
   const randomSource = random ?? defaultRandom;
   const optionsRef = useRef<VersusSelectOptions>({ arenas: catalog, random: randomSource });
   useEffect(() => {
     optionsRef.current = { arenas: catalog, random: randomSource };
   }, [catalog, randomSource]);
+  /** The registry's own public roster; the shipped registry keeps the shipped list. */
+  const roster = useMemo(() => versusRoster(registry), [registry]);
+  /** Portraits are descriptor data: every registered fighter names its own public art path (#510). */
+  const portraits = useMemo<Record<CharacterId, string>>(
+    () => Object.fromEntries(roster.map(id => [id, fighterPortraitUrl(id, registry)])),
+    [roster, registry],
+  );
   const [state, setState] = useState<VersusSelectState>(createVersusSelectState);
   const stateRef = useRef(state);
   const picksReady = versusPicksReady(state);
   const send = useCallback((event: VersusSelectEvent): void => {
-    const next = reduceVersusSelect(stateRef.current, event, VERSUS_ROSTER, optionsRef.current);
+    const next = reduceVersusSelect(stateRef.current, event, roster, optionsRef.current);
     if (next.state === stateRef.current) return;
     stateRef.current = next.state;
     setState(next.state);
-  }, []);
+  }, [roster]);
   const [pointerSeat, setPointerSeat] = useState<Seat>('p1');
   const [lost, setLost] = useState<Record<Seat, boolean>>({ p1: false, p2: false });
   const [brokenThumbs, setBrokenThumbs] = useState<ReadonlySet<string>>(() => new Set());
@@ -78,6 +165,19 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
   const launchSeen = useRef<number | null>(null);
   const rosterRef = useRef<HTMLDivElement | null>(null);
   const choicesRef = useRef<HTMLDivElement | null>(null);
+  /** The live strips as state, so their navigation follows a strip that mounts later. */
+  const [rosterNode, setRosterNode] = useState<HTMLDivElement | null>(null);
+  const [choicesNode, setChoicesNode] = useState<HTMLDivElement | null>(null);
+  const attachRoster = useCallback((node: HTMLDivElement | null): void => {
+    rosterRef.current = node;
+    setRosterNode(node);
+  }, []);
+  const attachChoices = useCallback((node: HTMLDivElement | null): void => {
+    choicesRef.current = node;
+    setChoicesNode(node);
+  }, []);
+  const rosterNav = useStripNav(rosterNode);
+  const arenaNav = useStripNav(choicesNode);
   const takeRef = useRef<() => void>(() => {});
   const stepBackRef = useRef<() => void>(() => {});
   /** Pointer kind of the answer that is about to click a seat button; a key clears it. */
@@ -428,6 +528,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
     if (enteredArena || cursorChanged) revealArenaSelection(true);
   }, [state.mode, state.arena, state.phase, state.launch, state.exited, revealArenaSelection]);
 
+  // A strip that gains or loses its navigation changes its own width; the
+  // highlighted row stays revealed without taking the focus.
+  useEffect(() => {
+    revealArenaSelection(false);
+  }, [arenaNav.overflow, revealArenaSelection]);
+
   // A keyboard or pad move answers without a pointer over the strip: scroll the
   // roster's own area just far enough to reveal the answered card whole — art,
   // name and seat marks included (#541). Only the seat that just answered is
@@ -643,8 +749,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
   };
 
   const lineup = {
-    p1: versusCharacter(state, 'p1'),
-    p2: versusCharacter(state, 'p2'),
+    p1: versusCharacter(state, 'p1', roster),
+    p2: versusCharacter(state, 'p2', roster),
   };
   const arenaPreview: ArenaId | 'random' | '' = arenaStep && arenaStep.options.length > 0
     ? arenaStep.cursor < arenaStep.options.length
@@ -683,7 +789,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
   };
 
   const seatPanel = (seat: Seat) => {
-    const character = versusCharacter(state, seat);
+    const character = versusCharacter(state, seat, roster);
     const cursor = state.seats[seat];
     const cpu = cpuSeat(seat);
     const name = t(`game:versus.characters.${character}`);
@@ -703,7 +809,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
           ) : (
             <img
               data-character={character}
-              data-family={fighterControlFamily(character)}
+              data-family={fighterControlFamily(character, registry)}
               src={portraitUrl}
               alt=""
               draggable={false}
@@ -722,7 +828,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
           disabled={modeOpen || cpu}
           data-joined={cursor.joined ? 'true' : 'false'}
           data-ready={cursor.ready ? 'true' : 'false'}
-          data-character={cursor.joined ? versusCharacter(state, seat) : ''}
+          data-character={cursor.joined ? versusCharacter(state, seat, roster) : ''}
           data-source={cursor.sourceId ?? ''}
           onPointerDown={event => { pointerKind.current = event.pointerType; }}
           onClick={() => {
@@ -821,56 +927,76 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
 
       <div className="versus-select-dock">
         <h2 className="versus-select-section-title versus-select-fighter-title">{t('game:versus.roster')}</h2>
-        <div ref={rosterRef} className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
-          {VERSUS_ROSTER.map((character, index) => {
-            const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
-            // In the CPU visit the device-free seat's cursor is the CPU pick.
-            const cpuMark = cpuVisit && state.seats.p2.index === index;
-            const p2Cursor = cpuMark || (state.seats.p2.joined && state.seats.p2.index === index);
-            const portraitUrl = portraits[character];
-            const cardBroken = brokenThumbs.has(portraitUrl);
-            return (
-              <button
-                key={character}
-                type="button"
-                role="listitem"
-                id={`versus-card-${character}`}
-                className="versus-select-card"
-                data-p1={state.seats.p1.joined && state.seats.p1.index === index ? 'cursor' : ''}
-                data-p2={p2Cursor ? 'cursor' : ''}
-                aria-label={t('game:versus.characters.' + character)}
-                disabled={modeOpen}
-                onClick={() => pointAt(index)}
-              >
-                <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
-                  {cardBroken ? (
-                    <span className="versus-select-card-fallback">{t('game:versus.noImage')}</span>
-                  ) : (
-                    <img
-                      data-character={character}
-                      src={portraitUrl}
-                      alt=""
-                      draggable={false}
-                      onError={() => markBroken(portraitUrl)}
-                    />
-                  )}
-                </span>
-                <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
-                <span className="versus-select-marks">
-                  {cpuMark && (
-                    <span className="versus-select-mark versus-select-mark-p2">
-                      {t('game:versus.source.cpu')}{state.seats.p2.ready ? ' ✓' : ''}
-                    </span>
-                  )}
-                  {marked.map(seat => (
-                    <span key={seat} className={`versus-select-mark versus-select-mark-${seat}`}>
-                      {seat.toUpperCase()}{state.seats[seat].ready ? ' ✓' : ''}
-                    </span>
-                  ))}
-                </span>
-              </button>
-            );
-          })}
+        <div className="versus-strip-row versus-select-roster-row">
+          {rosterNav.overflow && (
+            <StripNavButton
+              id="versus-roster-prev"
+              direction={-1}
+              label={t('game:versus.rosterPrev')}
+              disabled={!rosterNav.canBack}
+              onClick={() => pageStrip(rosterNode, -1)}
+            />
+          )}
+          <div ref={attachRoster} className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
+            {roster.map((character, index) => {
+              const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
+              // In the CPU visit the device-free seat's cursor is the CPU pick.
+              const cpuMark = cpuVisit && state.seats.p2.index === index;
+              const p2Cursor = cpuMark || (state.seats.p2.joined && state.seats.p2.index === index);
+              const portraitUrl = portraits[character];
+              const cardBroken = brokenThumbs.has(portraitUrl);
+              return (
+                <button
+                  key={character}
+                  type="button"
+                  role="listitem"
+                  id={`versus-card-${character}`}
+                  className="versus-select-card"
+                  data-p1={state.seats.p1.joined && state.seats.p1.index === index ? 'cursor' : ''}
+                  data-p2={p2Cursor ? 'cursor' : ''}
+                  aria-label={t('game:versus.characters.' + character)}
+                  disabled={modeOpen}
+                  onClick={() => pointAt(index)}
+                >
+                  <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
+                    {cardBroken ? (
+                      <span className="versus-select-card-fallback">{t('game:versus.noImage')}</span>
+                    ) : (
+                      <img
+                        data-character={character}
+                        src={portraitUrl}
+                        alt=""
+                        draggable={false}
+                        onError={() => markBroken(portraitUrl)}
+                      />
+                    )}
+                  </span>
+                  <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
+                  <span className="versus-select-marks">
+                    {cpuMark && (
+                      <span className="versus-select-mark versus-select-mark-p2">
+                        {t('game:versus.source.cpu')}{state.seats.p2.ready ? ' ✓' : ''}
+                      </span>
+                    )}
+                    {marked.map(seat => (
+                      <span key={seat} className={`versus-select-mark versus-select-mark-${seat}`}>
+                        {seat.toUpperCase()}{state.seats[seat].ready ? ' ✓' : ''}
+                      </span>
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {rosterNav.overflow && (
+            <StripNavButton
+              id="versus-roster-next"
+              direction={1}
+              label={t('game:versus.rosterNext')}
+              disabled={!rosterNav.canForward}
+              onClick={() => pageStrip(rosterNode, 1)}
+            />
+          )}
         </div>
         <div className="versus-select-players">
           {VERSUS_SEATS.map(seat => {
@@ -994,70 +1120,90 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, random }
               <p className="versus-arena-unavailable-help">{t('game:versus.arenaUnavailableHelp')}</p>
             </section>
           ) : (
-            <div
-              ref={choicesRef}
-              className="versus-arena-choices"
-              id="arena-choices"
-              role="group"
-              aria-label={t('game:versus.arenaList')}
-            >
-              {arenaStep.options.map((id, index) => {
-                const highlighted = arenaStep.cursor === index;
-                const pickDisabled = !state.seats.p1.joined || state.launch !== null || state.exited;
-                const thumbUrl = arenaThumbnailUrl(id, catalog);
-                const thumbBroken = brokenThumbs.has(thumbUrl);
-                const label = arenaName(id, catalog);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    id={`arena-option-${id}`}
-                    className="versus-arena-choice"
-                    aria-pressed={highlighted}
-                    data-arena-id={id}
-                    data-index={index}
-                    data-highlighted={highlighted ? 'true' : 'false'}
-                    data-art={thumbBroken ? 'missing' : 'ready'}
-                    disabled={pickDisabled}
-                    title={label}
-                    onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
-                    onClick={() => {
-                      const kind = arenaPointerKind.current;
-                      arenaPointerKind.current = '';
-                      pointArena(index, kind);
-                    }}
-                  >
-                    <span className="versus-arena-choice-art">
-                      {thumbBroken ? (
-                        <span className="versus-arena-choice-fallback">{t('game:versus.noImage')}</span>
-                      ) : (
-                        <img src={thumbUrl} alt="" draggable={false} onError={() => markBroken(thumbUrl)} />
-                      )}
-                    </span>
-                    <span className="versus-arena-choice-label">{label}</span>
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                id="arena-option-random"
-                className="versus-arena-choice versus-arena-choice-random"
-                aria-pressed={arenaStep.cursor === arenaStep.options.length}
-                data-index={arenaStep.options.length}
-                data-highlighted={arenaStep.cursor === arenaStep.options.length ? 'true' : 'false'}
-                data-random="true"
-                disabled={!state.seats.p1.joined || state.launch !== null || state.exited}
-                title={t('game:versus.arenaRandom')}
-                onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
-                onClick={() => {
-                  const kind = arenaPointerKind.current;
-                  arenaPointerKind.current = '';
-                  pointArena(arenaStep.options.length, kind);
-                }}
+            <div className="versus-strip-row versus-arena-choices-row">
+              {arenaNav.overflow && (
+                <StripNavButton
+                  id="arena-choices-prev"
+                  direction={-1}
+                  label={t('game:versus.arenaPrev')}
+                  disabled={!arenaNav.canBack}
+                  onClick={() => pageStrip(choicesNode, -1)}
+                />
+              )}
+              <div
+                ref={attachChoices}
+                className="versus-arena-choices"
+                id="arena-choices"
+                role="group"
+                aria-label={t('game:versus.arenaList')}
               >
-                <span className="versus-arena-choice-art versus-arena-choice-question" aria-hidden="true">?</span>
-                <span className="versus-arena-choice-label">{t('game:versus.arenaRandom')}</span>
-              </button>
+                {arenaStep.options.map((id, index) => {
+                  const highlighted = arenaStep.cursor === index;
+                  const pickDisabled = !state.seats.p1.joined || state.launch !== null || state.exited;
+                  const thumbUrl = arenaThumbnailUrl(id, catalog);
+                  const thumbBroken = brokenThumbs.has(thumbUrl);
+                  const label = arenaName(id, catalog);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      id={`arena-option-${id}`}
+                      className="versus-arena-choice"
+                      aria-pressed={highlighted}
+                      data-arena-id={id}
+                      data-index={index}
+                      data-highlighted={highlighted ? 'true' : 'false'}
+                      data-art={thumbBroken ? 'missing' : 'ready'}
+                      disabled={pickDisabled}
+                      title={label}
+                      onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
+                      onClick={() => {
+                        const kind = arenaPointerKind.current;
+                        arenaPointerKind.current = '';
+                        pointArena(index, kind);
+                      }}
+                    >
+                      <span className="versus-arena-choice-art">
+                        {thumbBroken ? (
+                          <span className="versus-arena-choice-fallback">{t('game:versus.noImage')}</span>
+                        ) : (
+                          <img src={thumbUrl} alt="" draggable={false} onError={() => markBroken(thumbUrl)} />
+                        )}
+                      </span>
+                      <span className="versus-arena-choice-label">{label}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  id="arena-option-random"
+                  className="versus-arena-choice versus-arena-choice-random"
+                  aria-pressed={arenaStep.cursor === arenaStep.options.length}
+                  data-index={arenaStep.options.length}
+                  data-highlighted={arenaStep.cursor === arenaStep.options.length ? 'true' : 'false'}
+                  data-random="true"
+                  disabled={!state.seats.p1.joined || state.launch !== null || state.exited}
+                  title={t('game:versus.arenaRandom')}
+                  onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
+                  onClick={() => {
+                    const kind = arenaPointerKind.current;
+                    arenaPointerKind.current = '';
+                    pointArena(arenaStep.options.length, kind);
+                  }}
+                >
+                  <span className="versus-arena-choice-art versus-arena-choice-question" aria-hidden="true">?</span>
+                  <span className="versus-arena-choice-label">{t('game:versus.arenaRandom')}</span>
+                </button>
+              </div>
+              {arenaNav.overflow && (
+                <StripNavButton
+                  id="arena-choices-next"
+                  direction={1}
+                  label={t('game:versus.arenaNext')}
+                  disabled={!arenaNav.canForward}
+                  onClick={() => pageStrip(choicesNode, 1)}
+                />
+              )}
             </div>
           )}
           <footer className="versus-arena-actions">
