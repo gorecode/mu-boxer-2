@@ -44,7 +44,7 @@ test('the approved brick toss owns one six-cel art slice with the independent br
   // Art slice: the production wiring stays untouched for #891.
   assert.ok(!FIGHTERS.descriptor('animator').grants.includes('animatorBrickPocket'), 'no production grant ships with the art slice');
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce',
   ]);
   assert.equal(meleeRoute('animatorBrickPocket'), null, 'no command route resolves the brick toss yet');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorBrickPocket')), false, 'no combo recipe names the brick toss');

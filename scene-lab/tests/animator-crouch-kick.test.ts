@@ -131,9 +131,9 @@ test('the crouching kick is one approved four-cel clip with one low two-boot con
   // The production grant list keeps the ground movement, the guard, the claw
   // swipes (#843) and the one kick.
   assert.deepEqual(FIGHTERS.descriptor('animator').grants,
-    ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce']);
+    ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce']);
   assert.deepEqual(fighterAttackGrants('animator'),
-    ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce']);
+    ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce']);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick', 'rearKick'], 'the Lead Kick and Rear Kick buttons are declared beside the claw Light button');
   assert.deepEqual(manifest.animator.slice(19), [
     { width: 721, height: 724, anchorX: 560, anchorY: 685, scale: 0.77 },
@@ -511,5 +511,5 @@ test('the stand guide, the shared touch panel and the DEV viewer expose the crou
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 83, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 84, 'the current rules identity version is pinned');
 });

@@ -16,7 +16,7 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
 const manifest = validateSpriteManifest(manifestJson);
 const GROUND = combatData.arena.ground;
 
-test('the approved Air Wheel owns one six-cel art/pose slice with two measured strikes and no production wiring', () => {
+test('the approved Air Wheel owns one six-cel production clip with two measured strikes and the routed grant', () => {
   assert.ok(ATTACK_IDS.includes('animatorAirWheel'));
   assert.ok(ANIMATOR_ATTACK_IDS.includes('animatorAirWheel'));
   const m = moves.animatorAirWheel;
@@ -30,7 +30,7 @@ test('the approved Air Wheel owns one six-cel art/pose slice with two measured s
   assert.ok(Math.abs(m.windup - 0.15) < 1e-9);
   assert.ok(Math.abs(m.active - 0.35) < 1e-9);
   assert.ok(Math.abs(m.recovery - 0.33) < 1e-9);
-  // Provisional art-slice tuning; the release task #885 owns the final values.
+  // Provisional production tuning.
   assert.equal(m.damage, 12);
   assert.equal(m.level, 'mid');
   assert.equal(m.push, 60);
@@ -38,6 +38,7 @@ test('the approved Air Wheel owns one six-cel art/pose slice with two measured s
   assert.deepEqual(m.stop, [0.05, 0.075]);
   assert.equal(m.reaction, 'heavy');
   assert.equal(m.lift, 0, 'the air wheel is not a launcher');
+  assert.deepEqual(m.hop, { distance: 420, height: 245 }, 'one bounded forward hop around the approved arc');
   assert.deepEqual(m.strikes, [{}, { damage: 14, level: 'high', push: 90, hitstun: 0.45, stop: [0.06, 0.085] }],
     'two active cels resolve as two strikes; the far boot rides higher and harder');
   assert.equal(m.range, 242.5 + 65, 'reach follows the measured near-boot toe');
@@ -46,12 +47,12 @@ test('the approved Air Wheel owns one six-cel art/pose slice with two measured s
     assert.deepEqual(cel.hurt, combatData.geometry.animatorAirWheel[cel.pose], 'every cel hurt envelope follows its own pose');
     assert.equal(cel.hit.length, cel.phase === 'active' ? 1 : 0, 'only the two kick cels carry strike zones');
   }
-  // Art/pose slice: the production wiring stays untouched for #885.
-  assert.ok(!FIGHTERS.descriptor('animator').grants.includes('animatorAirWheel'), 'no production grant ships with the art slice');
+  assert.ok(FIGHTERS.descriptor('animator').grants.includes('animatorAirWheel'), 'the registered Animator owns the Air Wheel');
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce',
   ]);
-  assert.equal(meleeRoute('animatorAirWheel'), null, 'no command route resolves the air wheel yet');
+  assert.deepEqual(meleeRoute('animatorAirWheel'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
+    'the Air Wheel is a grounded standing standalone route');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorAirWheel')), false, 'no combo recipe names the air wheel');
   assert.equal(strikeAt('animatorAirWheel', 0.2), 0, 'the first strike is the extended near leg');
   assert.equal(strikeAt('animatorAirWheel', 0.45), 1, 'the second strike is the far boot');

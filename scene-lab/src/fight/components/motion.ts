@@ -15,7 +15,7 @@ export class MotionComponent {
   }
   flight(dt: number): boolean {
     const f = this.state;
-    if (f.action?.kind === 'rising' || f.action?.kind === 'animatorClawPounce' || !(f.y > 0 || f.vy > 0)) return false;
+    if (f.action?.kind === 'rising' || f.action?.kind === 'animatorClawPounce' || f.action?.kind === 'animatorAirWheel' || !(f.y > 0 || f.vy > 0)) return false;
     f.vy -= 1750 * dt; f.y = Math.max(0, f.y + f.vy * dt);
     if (f.y !== 0) return false;
     f.vy = 0; return true;
