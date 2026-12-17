@@ -97,54 +97,60 @@ test('the approved edge return owns one five-pose set with the calibrated takeof
   assert.deepEqual(combatData.geometry.animatorEdgeReturn[4], combatData.geometry.animatorClawPounce[3], 'the strike envelope is the approved claw-pounce one');
 });
 
-test('the staged clip keeps the pinned preview schedule, the preserved claw contact envelope and no production wiring', () => {
+test('the staged clip keeps the pinned preview schedule, the preserved claw contact envelope and the released wiring', () => {
   assert.ok(ATTACK_IDS.includes('animatorEdgeReturn'));
   assert.ok(ANIMATOR_ATTACK_IDS.includes('animatorEdgeReturn'));
   assert.ok(!RANGED_ATTACK_IDS.includes('animatorEdgeReturn'), 'the two-paw strike resolves through melee contact geometry');
   const m = moves.animatorEdgeReturn;
   assert.deepEqual(m.cels.map(cel => [cel.phase, cel.duration, cel.pose]), [
     ['windup', 0.06, 2], ['windup', 0.06, 2], ['windup', 0.06, 2], ['windup', 0.05, 2],
-    ['windup', 0.1, 2], ['windup', 0.05, 3], ['windup', 0.05, 3], ['windup', 0.05, 3],
-    ['windup', 0.05, 3], ['windup', 0.05, 3], ['windup', 0.05, 3],
+    ['windup', 0.1, 2], ['active', 0.05, 3], ['active', 0.05, 3], ['active', 0.05, 3],
+    ['active', 0.05, 3], ['active', 0.05, 3], ['active', 0.05, 3],
     ['active', 0.08, 4], ['recovery', 0.07, 2], ['recovery', 0.07, 2],
     ['recovery', 0.12, 1], ['recovery', 0.37, 0],
-  ], 'direct takeoff -> hidden segment -> returning windup -> strike -> recoil -> crouch -> stance');
-  APPROX(m.windup, 0.63);
-  APPROX(m.active, 0.08);
+  ], 'direct takeoff -> hidden segment -> returning strike window -> landing swing -> recoil -> crouch -> stance');
+  APPROX(m.windup, 0.33);
+  APPROX(m.active, 0.38);
   APPROX(m.recovery, 0.63);
-  // Provisional art-slice tuning (#896 owns the trajectory, damage and commands).
-  assert.equal(m.damage, 0);
+  // Released tuning (#896): the same two-paw claw strike the pounce commits,
+  // provisional until the owner tunes it in play.
+  assert.equal(m.damage, 20);
   assert.equal(m.level, 'mid');
-  assert.equal(m.push, 0);
-  assert.equal(m.hitstun, 0);
-  assert.deepEqual(m.stop, [0, 0]);
-  assert.equal(m.reaction, 'light');
+  assert.equal(m.push, 90);
+  assert.equal(m.hitstun, 0.45);
+  assert.deepEqual(m.stop, [0.065, 0.09]);
+  assert.equal(m.reaction, 'heavy');
   assert.equal(m.lift, 0);
   assert.equal(m.strikes, undefined, 'one committed strike, no per-strike overrides');
   assert.equal(poseLimit('animatorEdgeReturn'), 4, 'the clip owns its separate five-cel set');
   for (const cel of m.cels) {
     assert.deepEqual(cel.hurt, combatData.geometry.animatorEdgeReturn[cel.pose], 'every cel hurt envelope follows its own pose');
   }
-  // The intended claw contact envelope is the approved claw-pounce zone, preserved.
+  // The intended claw contact envelope is the approved claw-pounce zone, preserved:
+  // the whole visible reentry window plus the landing swing carry it, so a close
+  // eligible contact commits the one strike and a spent strike never hits again.
   const clawHit = clawLedger.find(entry => entry.index === 3)!.hit!;
-  assert.deepEqual(m.cels[11]!.hit, [clawHit]);
   assert.deepEqual(clawHit, { left: 160, bottom: 117.9, right: 274.8, top: 241.1 });
-  assert.deepEqual(strikeStarts('animatorEdgeReturn', m.cels), [0.63], 'the one strike opens at the staged contact');
-  assert.equal(strikeAt('animatorEdgeReturn', 0.62), -1);
-  assert.equal(strikeAt('animatorEdgeReturn', 0.63), 0);
+  for (const cel of m.cels) {
+    assert.deepEqual(cel.hit, cel.phase === 'active' ? [clawHit] : [], 'the active reentry and landing windows share the one claw zone');
+  }
+  assert.deepEqual(strikeStarts('animatorEdgeReturn', m.cels).length, 1, 'the one strike opens once');
+  APPROX(strikeStarts('animatorEdgeReturn', m.cels)[0]!, 0.33, 1e-9);
+  assert.equal(strikeAt('animatorEdgeReturn', 0.32), -1);
+  assert.equal(strikeAt('animatorEdgeReturn', 0.33), 0);
   assert.equal(strikeAt('animatorEdgeReturn', 0.7), 0);
-  assert.equal(strikeAt('animatorEdgeReturn', 0.71), -1, 'the spent window closes at the end of the staged contact cel');
-  // Art slice: the production wiring stays untouched for #896, and the only
-  // grants added since the art slice are the released Light bites of #908.
-  assert.ok(!FIGHTERS.descriptor('animator').grants.includes('animatorEdgeReturn'), 'no production grant ships with the art slice');
+  assert.equal(strikeAt('animatorEdgeReturn', 0.71), -1, 'the spent window closes at the end of the landing swing');
+  // The released wiring: the grant rides the descriptor, the command answers
+  // through the recognizer, and the dual-stance start owns no single-stance
+  // melee route.
+  assert.ok(FIGHTERS.descriptor('animator').grants.includes('animatorEdgeReturn'), 'the production grant ships with the release');
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
-    'animatorStandingBite', 'animatorCrouchingBite',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn',
   ]);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
-  assert.equal(meleeRoute('animatorEdgeReturn'), null, 'no command route resolves the edge return yet');
+  assert.equal(meleeRoute('animatorEdgeReturn'), null, 'the standing and crouched starts own no single-stance melee route');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorEdgeReturn')), false, 'no combo recipe names the edge return');
-  assert.equal(RULES_IDENTITY_VERSION, 91, 'the registered art slice moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 92, 'the registered art slice moves the rules identity');
 });
 
 test('the five runtime cels match their pinned sources, checksums and reuse the approved runtime drawings byte for byte', () => {
@@ -382,12 +388,12 @@ test('the registered draw path resolves the edge-return clip and mirrors its geo
     const takeoffGeometry = fighterGeometry(f, true, catalog, 'animator');
     assert.deepEqual(takeoffGeometry.hurt, exitPose.map(box => mirroredBox(box, f.x, seat.facing)));
     assert.deepEqual(takeoffGeometry.hit, [], 'the takeoff carries no strike');
-    // The returning windup draws with no active strike.
+    // The returning windup draws through the strike-eligible reentry window.
     f.action = { kind: 'animatorEdgeReturn' as unknown as Attack, time: 0.5, connected: false };
     assert.deepEqual(idleDraw(f, catalog), { category: 'animatorEdgeReturn', index: 3, pose: 3 });
     const windupGeometry = fighterGeometry(f, true, catalog, 'animator');
     assert.deepEqual(windupGeometry.hurt, windupPose.map(box => mirroredBox(box, f.x, seat.facing)));
-    assert.deepEqual(windupGeometry.hit, [], 'the windup displays no active strike geometry');
+    assert.deepEqual(windupGeometry.hit, [mirroredBox(clawHit, f.x, seat.facing)], 'the reentry window carries the one claw zone');
     // The committed strike shows the preserved claw contact envelope.
     f.action = { kind: 'animatorEdgeReturn' as unknown as Attack, time: 0.65, connected: false };
     assert.deepEqual(idleDraw(f, catalog), { category: 'animatorEdgeReturn', index: 4, pose: 4 });

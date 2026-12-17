@@ -17,26 +17,51 @@ export interface CameraSettings { maxZoom: number; inertia: number }
 export interface CameraState { scale: number; left: number; top: number }
 interface Extent { left: number; right: number; top: number; bottom: number }
 /** Read-only fighter fields the camera needs; both `Fight` and the host's live view satisfy it. */
-export interface CameraFighter { readonly x: number; readonly y: number; readonly hp: number; readonly reaction: string | null }
+export interface CameraFighter { readonly x: number; readonly y: number; readonly hp: number; readonly reaction: string | null; readonly action?: { readonly kind: string; readonly time: number } | null }
 export interface CameraFight { readonly player: CameraFighter; readonly worker: CameraFighter }
 
 export const defaultCameraSettings = (): CameraSettings => ({ maxZoom: 1.16, inertia: .18 });
 
 const clamp = (n: number, a: number, b: number): number => Math.max(a, Math.min(b, n));
 
-function fighterExtent(f: CameraFighter): Extent {
+/**
+ * The shared edge/visibility convention (#896): a fighter whose off-screen
+ * edge-return flight is live stays out of the framed fight view. The combat
+ * camera keeps framing the opponent during the brief hidden interval, so the
+ * rendered viewport never chases the departing body and never feeds the
+ * viewport state back into gameplay — the convention reads only the simulated
+ * action, and the flight's own corridor was validated at the request itself.
+ */
+function edgeFlightOff(f: CameraFighter): boolean {
+  return f.action?.kind === 'animatorEdgeReturn' && f.y > 0;
+}
+
+function rawExtent(f: CameraFighter): Extent {
   const down = f.hp === 0 || f.reaction === 'down';
   const half = down ? DOWN_HALF : STANDING_HALF;
   const height = down ? DOWN_HEIGHT : STANDING_HEIGHT;
   return { left: f.x - half - MARGIN, right: f.x + half + MARGIN, top: ARENA.ground - f.y - height - MARGIN, bottom: GROUND_EXTENT };
 }
 
-function fightExtent(s: CameraFight): Extent {
-  const a = fighterExtent(s.player), b = fighterExtent(s.worker);
+function fighterExtent(f: CameraFighter): Extent | null {
+  return edgeFlightOff(f) ? null : rawExtent(f);
+}
+
+function mergeExtents(a: Extent, b: Extent): Extent {
   return {
     left: Math.min(a.left, b.left), right: Math.max(a.right, b.right),
     top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom),
   };
+}
+
+function fightExtent(s: CameraFight): Extent {
+  const a = fighterExtent(s.player), b = fighterExtent(s.worker);
+  // Both seats can be inside their own edge-return flight in a mirror match:
+  // the framed view falls back to the full pair rather than an empty extent.
+  if (a === null && b === null) return mergeExtents(rawExtent(s.player), rawExtent(s.worker));
+  if (a === null) return b!;
+  if (b === null) return a!;
+  return mergeExtents(a, b);
 }
 
 export function cameraExtent(fight: CameraFight): Extent {

@@ -145,8 +145,12 @@ export function registeredDraw(character: CharacterId, f: Fighter, time: number,
     const live = strikeAt(action.kind, action.time, catalog) >= 0;
     // The pounce holds the exact windup cel through flight until the one committed
     // contact; from that same simulation step the committed slash drawing holds
-    // through hitstop and until landing (#887).
-    const pose = action.kind === 'animatorClawPounce' && action.connected && cel.pose === 2 ? 3 : cel.pose;
+    // through hitstop and until landing (#887). The edge return (#896) keeps the
+    // returning windup until its one close contact commits the strike cel that
+    // same way.
+    const pose = (action.kind === 'animatorClawPounce' || action.kind === 'animatorEdgeReturn')
+      && action.connected && cel.pose === (action.kind === 'animatorClawPounce' ? 2 : 3)
+      ? (action.kind === 'animatorClawPounce' ? 3 : 4) : cel.pose;
     return bind(registeredClipPose(registration, action.kind, pose), live ? cel.hit : []);
   }
   const state = idleFallbackStatePose(character, f, fighters);
@@ -189,6 +193,7 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
     : f.action?.kind === 'animatorLightRight' ? 'animatorLightRight' as const
     : f.action?.kind === 'animatorHighKick' ? 'animatorHighKick' as const
     : f.action?.kind === 'animatorClawPounce' ? 'animatorClawPounce' as const
+    : f.action?.kind === 'animatorEdgeReturn' ? 'animatorEdgeReturn' as const
     : f.action?.kind === 'officerCrouchKick' ? 'officerCrouchKick' as const
     : f.action?.kind === 'officerSweep' ? 'officerSweep' as const
     : f.action?.kind === 'officerLeadKick' ? 'officerLeadKick' as const
@@ -208,7 +213,8 @@ export function idleFallbackSprite(character: CharacterId, f: Fighter, time: num
       : attack === 'officerRearKick' ? 'officerRearKick'
       : attack === 'officerCrouchPunch' ? 'officerCrouchPunch'
       : attack === 'animatorHighKick' ? 'animatorHighKick'
-      : attack === 'animatorClawPounce' ? 'animatorClawPounce' : art.spriteSet;
+      : attack === 'animatorClawPounce' ? 'animatorClawPounce'
+      : attack === 'animatorEdgeReturn' ? 'animatorEdgeReturn' : art.spriteSet;
 
     return { category, index: celAt(attack, f.action!.time, catalog).cel.pose };
   }

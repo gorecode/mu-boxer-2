@@ -66,7 +66,7 @@ export interface Fighter {
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
   // `exec` identifies one started move execution (#446): the id is issued when the action begins,
   // so an execution that never makes contact is one identifiable execution too; the hit history groups by it (#410).
-  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number; launched?: boolean; aimHold?: number } | null;
+  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number; launched?: boolean; aimHold?: number; edge?: { d: 1 | -1; x0: number; landing: number } } | null;
   /**
    * The side-change dash in flight (#441): elapsed time, the committed travel window and the
    * direction it moves in. `null` outside the dash; a taken hit, a guard break and the round end clear it.

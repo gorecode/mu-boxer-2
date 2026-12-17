@@ -169,6 +169,74 @@ export function hopTravel(time: number, catalog: MoveCatalog = moves): number {
   const plan = hopPlan(move);
   return plan ? plan.distance * hopProgress(time, move) : 0;
 }
+/**
+ * Flight timing of the Animator's off-screen edge return (#896): one diagonal
+ * departure toward the screen edge the opponent was looking at, one bounded
+ * hidden segment past the world edge, and one visible reentry from the opposite
+ * edge that ends behind the target's starting side. The horizontal and vertical
+ * paths are pure functions of the action time and the activation plan, so a
+ * restored moment continues the same arc. The beats follow the pinned v3
+ * preview staging: the calibrated takeoff climbs to 421 arena px through the
+ * four exit cels, the hidden segment drifts down to the reentry height, the
+ * returning windup descends through its visible window and the committed
+ * strike swings across the final drop before the pinned recoil bounce lands.
+ */
+/** Root distance of the departure: the pinned exit travel clears the world edge plus the authored overshoot. */
+export const EDGE_RETURN_EXIT_TRAVEL = 501;
+/** Arena px the departing root still travels past the world edge before the hidden segment holds. */
+export const EDGE_RETURN_OVERSHOOT = 166;
+/** Arena px between the target's starting root and the reentry landing, on the target's back side. */
+export const EDGE_RETURN_LANDING_OFFSET = 215;
+/** Action times of the flight beats: departure end, hidden-segment end, the landing swing's end and the touchdown. */
+export const EDGE_RETURN_EXIT_END = 0.23;
+export const EDGE_RETURN_HIDDEN_END = 0.33;
+export const EDGE_RETURN_REENTRY_END = 0.71;
+export const EDGE_RETURN_TOUCHDOWN = 0.85;
+/** Departure elevation: the pinned exit beats, piecewise-linear in time. */
+const EDGE_RETURN_EXIT_Y: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.06, 153], [0.12, 259], [0.18, 356], [EDGE_RETURN_EXIT_END, 421]];
+/** Departure root displacement fractions of the pinned exit travel. */
+const EDGE_RETURN_EXIT_X: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.06, 57 / EDGE_RETURN_EXIT_TRAVEL], [0.12, 195 / EDGE_RETURN_EXIT_TRAVEL], [0.18, 359 / EDGE_RETURN_EXIT_TRAVEL], [EDGE_RETURN_EXIT_END, 1]];
+/** The reentry descent and the pinned recoil bounce, piecewise-linear in time. */
+const EDGE_RETURN_FALL_Y: ReadonlyArray<readonly [number, number]> = [
+  [EDGE_RETURN_HIDDEN_END, 373], [0.38, 362], [0.43, 345], [0.48, 318], [0.53, 279],
+  [0.58, 235], [0.63, 187], [0.71, 119], [0.78, 46], [EDGE_RETURN_TOUCHDOWN, 0],
+];
+function piecewise(table: ReadonlyArray<readonly [number, number]>, time: number): number {
+  if (time <= table[0]![0]!) return table[0]![1]!;
+  for (let index = 1; index < table.length; index++) {
+    const [from, fromValue] = table[index - 1]!, [to, toValue] = table[index]!;
+    if (time <= to) return fromValue! + (toValue! - fromValue!) * (time - from) / (to - from);
+  }
+  return table.at(-1)![1]!;
+}
+/** The authored elevation of the off-screen claw jump at one action time. */
+export function edgeReturnHeight(time: number): number {
+  if (time <= EDGE_RETURN_EXIT_END) return piecewise(EDGE_RETURN_EXIT_Y, time);
+  if (time <= EDGE_RETURN_TOUCHDOWN) return piecewise(EDGE_RETURN_FALL_Y, time);
+  return 0;
+}
+/** One committed departure: the travel direction, the launch root and the landing root behind the target's starting side. */
+export interface EdgeReturnPlan { readonly d: 1 | -1; readonly x0: number; readonly landing: number }
+/**
+ * The world root of the flight at one action time: the diagonal departure from
+ * the launch root toward the departure edge, the bounded hold past the edge,
+ * then the visible reentry that mirrors across the arena centre and runs to the
+ * committed landing. Mirroring the exit-end root across the width is the shared
+ * edge convention — the fighter reenters from the opposite edge without ever
+ * switching its travel direction or facing.
+ */
+export function edgeReturnX(plan: EdgeReturnPlan, time: number, width = combatData.arena.width): number {
+  const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+  if (time <= EDGE_RETURN_EXIT_END) return plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL * piecewise(EDGE_RETURN_EXIT_X, time);
+  if (time <= EDGE_RETURN_HIDDEN_END) return exitEnd;
+  const wrapX = width - exitEnd;
+  const progress = Math.max(0, Math.min(1, (time - EDGE_RETURN_HIDDEN_END) / (EDGE_RETURN_REENTRY_END - EDGE_RETURN_HIDDEN_END)));
+  return wrapX + (plan.landing - wrapX) * progress;
+}
+/** Whether the airborne half of the clip is still live: the flight ends at the pinned touchdown. */
+export function edgeReturnFlight(time: number): boolean {
+  return time < EDGE_RETURN_TOUCHDOWN;
+}
 export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): number {
   const cels = catalog.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
   const ease = (from: number, to: number) => 1 - (1 - Math.max(0, Math.min(1, (time - from) / (to - from)))) ** 2;

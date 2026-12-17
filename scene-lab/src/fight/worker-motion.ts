@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, edgeReturnX, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -89,6 +89,20 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
         const applied = (w.x - before) * w.facing;
         if (applied > 0) action.slide = used + applied;
       }
+    }
+  }
+  // The Animator's off-screen edge return (#896) flies the committed plan: the
+  // world root is a pure function of the action time and the activation plan,
+  // so walls never bind the flight and a restored moment lands where the
+  // original fight was heading. The corridor and the landing were validated at
+  // the request itself; a defender that moves mid-flight only decides whether
+  // the single strike whiffs, never where the arc goes.
+  const live = w.action;
+  if (live?.kind === 'animatorEdgeReturn' && live.edge && dt > 0 && s.phase === 'fighting') {
+    const target = edgeReturnX(live.edge, live.time);
+    const delta = target - w.x;
+    if (Number.isFinite(delta) && delta !== 0) {
+      context.fighter(id).motion.flightMove(delta / dt, dt);
     }
   }
   // The Officer's closing baton lunge (#734) slides on one continuous ease

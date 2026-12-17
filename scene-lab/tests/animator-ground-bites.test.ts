@@ -62,9 +62,8 @@ test('the two bite chains own one three-cel registered set each, and the release
   assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorStandingBite'), true);
   assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorCrouchingBite'), true);
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
-    'animatorStandingBite', 'animatorCrouchingBite',
-  ], 'the playable Animator kit keeps its released moves and gains both bites');
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn',
+  ], 'the playable Animator kit keeps its released moves, gains both bites and the off-screen claw jump');
   assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorStandingBite'), true);
   assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorCrouchingBite'), true);
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorStandingBite')), false, 'no combo recipe names the standing bite');

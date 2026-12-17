@@ -394,6 +394,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * replays with another command, contact and policy decision.
  * Version 91 records the Animator's counterplay policy (#881): advancing
  * openers lead into close range and a completed close move leaves a pause.
+ * Version 92 releases the off-screen claw jump (#896): the clip gains its
+ * real strike, the reentry window and landing swing share one claw contact
+ * envelope, the held Forward + Heavy chord and the named CPU's edge-return
+ * route start the committed flight, and the action carries its departure and
+ * landing plan, so a moment recorded before the change replays with another
+ * command, flight, contact and policy decision.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -401,7 +407,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 91;
+export const RULES_IDENTITY_VERSION = 92;
 
 export interface RulesIdentity { version: number; digest: string }
 

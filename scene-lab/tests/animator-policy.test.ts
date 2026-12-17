@@ -14,7 +14,7 @@ import { moves } from '../src/fight/moves.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn'] as const;
 const CROUCHED_ROUTES = ['animatorCrouchKick', 'animatorCrouchingBite'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
@@ -28,6 +28,11 @@ const WITNESS = {
   // Its long band is staged against the walls: the plain centre staging would
   // push the target outside the arena.
   animatorBrickPocket: { gap: 1100, stance: 'stand', loss: 12, ranged: true, walls: true },
+  // The edge return shares the brick's standing band and is the alternative
+  // answer once both ranged openers are on their own reuse (#896): the witness
+  // stages that legal situation against the wall, inside the corridor both
+  // starts check out.
+  animatorEdgeReturn: { gap: 650, stance: 'stand', loss: 20, walls: true, skipBrick: true, skipPounce: true },
   // Both Light bites own the close band inside the swipes' reach: a standing
   // target answers the standing bite, a crouching target the crouching bite.
   animatorStandingBite: { gap: 250, stance: 'stand', loss: 9 },
@@ -140,6 +145,10 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   }
   assert.equal(actionOf(f), null, 'a hand-staged start cannot satisfy the witness');
   assert.equal(f.state.actionSeq, 0, 'the witness stages no action');
+  // The edge return is the alternative answer once the ranged openers are on
+  // their own reuse (#896): the staged memory records exactly that situation.
+  if ('skipBrick' in scenario && scenario.skipBrick) f.state.animator[seat].lastWasBrick = true;
+  if ('skipPounce' in scenario && scenario.skipPounce) f.state.animator[seat].lastWasPounce = true;
   // Seat p1 decides before the human seat applies its held stance in the same
   // round step: a crouching target is already staged as the legal precondition.
   if (scenario.stance === 'crouch' && seat === 'p1') f.target.crouch = true;
@@ -232,6 +241,32 @@ test('a close crouching opponent cannot pin the production policy into a wall re
   for (const seat of ['p1', 'p2'] as const) {
     for (const wall of ['left', 'right'] as const) {
       const onLeft = wall === 'left';
+      const f = animatorFight(seat, 220, onLeft);
+      f.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
+      f.target.x = f.animator.x + (onLeft ? 220 : -220);
+      f.animator.facing = onLeft ? 1 : -1;
+      f.target.facing = onLeft ? -1 : 1;
+      // The held crouch is the staged precondition, applied before the first
+      // policy decision reads the target (the same staging the witness uses).
+      f.target.crouch = true;
+      const startX = f.animator.x;
+      let moved = false;
+      let started = false;
+      let landed = false;
+      for (let i = 0; i < 600 && !landed; i++) {
+        const events = stepStance(f, 'crouch');
+        moved ||= Math.abs(f.animator.x - startX) > 1;
+        started ||= f.animator.action?.kind === 'animatorCrouchKick';
+        landed ||= events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchKick');
+        const edgeFlight = f.animator.action?.kind === 'animatorEdgeReturn';
+        assert.ok(f.animator.x >= (edgeFlight ? -300 : combatData.arena.minX) && f.animator.x <= (edgeFlight ? 1900 : combatData.arena.maxX),
+          `${seat} ${wall}: the fallback stays inside the arena`);
+      }
+      assert.ok(moved || started, `${seat} ${wall}: five seconds produce a legal displacement or a contact route`);
+      assert.equal(started, true, `${seat} ${wall}: the escape reopens the installed crouch-kick route`);
+      assert.equal(landed, true, `${seat} ${wall}: the crouch kick reaches the held-down target`);
+      f.session.dispose();
+
       // The close band belongs to the crouching Light bite (#908): it answers
       // and lands inside the arena, where the kick's own band is out of reach.
       const close = animatorFight(seat, 220, onLeft);
@@ -246,7 +281,8 @@ test('a close crouching opponent cannot pin the production policy into a wall re
         const events = stepStance(close, 'crouch');
         bitten ||= close.animator.action?.kind === 'animatorCrouchingBite';
         biteLanded ||= events.some(event => event.type === 'hit' && event.attack === 'animatorCrouchingBite');
-        assert.ok(close.animator.x >= combatData.arena.minX && close.animator.x <= combatData.arena.maxX,
+        const closeEdge = close.animator.action?.kind === 'animatorEdgeReturn';
+        assert.ok(close.animator.x >= (closeEdge ? -300 : combatData.arena.minX) && close.animator.x <= (closeEdge ? 1900 : combatData.arena.maxX),
           `${seat} ${wall}: the close answer stays inside the arena`);
       }
       assert.equal(bitten, true, `${seat} ${wall}: the close band answers with the crouching bite`);

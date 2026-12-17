@@ -140,7 +140,8 @@ test('the catalog carries two light-class bites on the registered jaw geometry',
   for (const kind of BITES) {
     assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes(kind)), false, `${kind}: no combo recipe names the bite`);
   }
-  assert.deepEqual(FIGHTERS.descriptor('animator').grants.slice(-2), [...BITES], 'both bites are granted to the production Animator');
+  // The off-screen claw jump (#896) appends its own grant after the bites.
+  assert.deepEqual(FIGHTERS.descriptor('animator').grants.slice(-3), [...BITES, 'animatorEdgeReturn'], 'both bites and the off-screen claw jump are granted to the production Animator');
 });
 
 test('plain Light and Down + Light start the standing and crouching bites in both seats and facings', () => {
