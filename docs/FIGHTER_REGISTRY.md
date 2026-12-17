@@ -237,15 +237,26 @@ data is a named `FighterDescriptorError`, never a fallback:
   idle and names no attack kinds in the codecs.
 - `getup` — `'delay'` reads the catalog hold-to-get-up policy, `'natural'`
   rises at once.
-- `picker` — optional; whether the public versus select and free-practice
-  pickers offer the fighter. Absent keeps it offered, so the whole registry
-  stays playable where those pickers enumerate every id; an identity a
-  dedicated host supplies explicitly (the campaign story dummy, #791) declares
+- `publication` — the explicit publication state of the declaration (#876):
+  `{ state: 'released' }` promotes the fighter into ordinary public play;
+  `{ state: 'staged', issue }` stages it ahead of an intended release and names
+  the promotion issue that tracks that release (the number is checked offline:
+  an integer of 1..`MAX_PROMOTION_ISSUE`); `{ state: 'placeholder' }` marks an
+  intentional passive stand-in identity. The public versus select, free-practice
+  and campaign pickers derive their eligibility from this state through
+  `fighterPubliclyPickable` and the registry's roster, so an omitted flag can
+  never expose a staged fighter, while every DEV surface that enumerates the
+  registry keeps discovering it through its id.
+- `picker` — optional; whether the released fighter stays in the public versus
+  select and free-practice pickers. Absent keeps it offered; a declaration that
+  is not released cannot opt itself in (#876). An identity a dedicated host
+  supplies explicitly (the campaign story dummy, #791) declares
   `false` and stays out of the public pickers while every DEV surface that
   enumerates the registry keeps discovering it.
-- `roster` — whether the player-facing pickers offer the fighter. Versus and
-  the practice seats stage the whole registry regardless; the flag governs the
-  campaign pickers only.
+- `roster` — whether the released fighter joins the player-facing campaign
+  rosters. Versus and the practice seats stage the whole registry regardless;
+  the flag governs the campaign pickers only, and the registry's roster keeps
+  released declarations only (#876).
 - `name.key` — the suffix of the `hud:names.` i18n key (plus the
   `game:versus.characters.*` and `charactersGenitive.*` rows for the prose
   labels).
@@ -262,7 +273,9 @@ data is a named `FighterDescriptorError`, never a fallback:
   stride of another fighter) is data and needs no engine change.
 - `policy` — the named CPU brain (`createCpuPolicy`), validated against the
   shared key list at registration; absent means the generic neutral policy, so a
-  CPU seat works for every registered fighter without a brain of its own.
+  CPU seat works for every registered fighter without a brain of its own. A
+  staged fighter may name its policy before release: DEV surfaces stage the
+  named brain while the public pickers stay closed (#876).
 - Additional grants beyond movement and defense make the fighter able to score
   (`fighterCanScore`), which the lesson requirements read. The versus draw rule
   reads `seatCanScore` per seat under its controller (#537): a human seat answers
@@ -386,7 +399,11 @@ only is recorded as an explicit fighter/action/mode exception.
 **Adding a story chapter** — a stage is plain authored data in
 `game/route.ts`: an entry with `encounter: { kind: 'fight', opponent, character }`
 references a registered id and resolves through the same host construction as
-the shipped Officer chapter, with no engine change. The chapter order, scenes
+the shipped Officer chapter, with no engine change. At the authored boundary
+(#876) a live encounter's `character` must be a released declaration with a
+named `CpuPolicyKey` (the derived `LiveStoryOpponentId` union), and a passive
+placeholder stages only as an explicit `{ ..., character, temporary: true }`
+stand-in; anything else fails `npm run typecheck`. The chapter order, scenes
 and opponents stay author decisions.
 
 ## Where the mode contract is tested (#517)

@@ -26,6 +26,7 @@ function officerVariant(id: string, grants: readonly VoluntaryAbility[]): Fighte
     grants,
     policy: 'officer',
     getup: 'natural',
+    publication: { state: 'released' },
     roster: false,
     name: { key: id },
     portrait: 'art/fight/officer-0.webp',

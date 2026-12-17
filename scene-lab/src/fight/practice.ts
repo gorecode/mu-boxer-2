@@ -22,7 +22,7 @@ import { settings } from '../game/settings-store.ts';
 import { versusChordActions, versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
 import '../guide-rows.css';
 import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
-import { FIGHTERS, fighterIds, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
+import { FIGHTERS, fighterIds, fighterPubliclyPickable, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId } from './types.ts';
 
 export { practiceCard, practiceDemo, practiceDemoToggle };
@@ -60,7 +60,9 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   // The free-practice picker keeps its existing fighter choices (#791): every
   // registered fighter the public picker offers, the campaign Officer
   // included, while identities a dedicated host supplies explicitly stay out.
-  const practiceIds = fighterIds(fighters).filter(id => fighters.descriptor(id).picker !== false);
+  // Eligibility derives from the publication state (#876): a staged or
+  // placeholder identity never reaches the public seat pickers.
+  const practiceIds = fighterIds(fighters).filter(id => fighterPubliclyPickable(id, fighters));
   const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
   const select = get<HTMLSelectElement>('practice-lesson');
   const hint = get('practice-hint');

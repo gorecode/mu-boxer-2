@@ -1,4 +1,5 @@
 import type { CharacterId } from '../fight/types.ts';
+import type { LiveStoryOpponentId, TemporaryStandInId } from '../fight/fighters.ts';
 import type { ArenaId } from '../fight/arenas.ts';
 
 export type StageId =
@@ -17,6 +18,12 @@ interface EncounterArena {
   arena: ArenaId;
 }
 
+/**
+ * The dynamic encounter data shape: any registered character id, validated
+ * against the registry at staging time. Fixture stages and older authored data
+ * ride this shape (#876); the shipped route list is checked against the
+ * stricter `AuthoredStage` below.
+ */
 export interface FightEncounter extends EncounterArena {
   kind: 'fight';
   /** Nominative narrative display name kept by the cutscene and the fight context. */
@@ -29,6 +36,35 @@ export interface FightEncounter extends EncounterArena {
 
 export type StageEncounter = FightEncounter;
 
+/**
+ * The static Story authoring contract (#876): a live encounter stages a
+ * released, policy-bearing authored fighter — the derived `LiveStoryOpponentId`
+ * union — while an intentional passive placeholder rides the explicit
+ * `temporary` stand-in flag and the derived `TemporaryStandInId` union. An
+ * unknown, staged or policy-less fighter, a placeholder without the flag, or a
+ * live opponent carrying the flag fails the typecheck at this boundary; the
+ * runtime session keeps accepting any registered id through the dynamic shape
+ * above.
+ */
+export type AuthoredStoryEncounter<
+  Live extends string = LiveStoryOpponentId,
+  StandIn extends string = TemporaryStandInId,
+> = EncounterArena & (
+  | { kind: 'fight'; opponent: string; character: Live }
+  | { kind: 'fight'; opponent: string; character: StandIn; temporary: true }
+);
+
+/** One authored production stage: the strict Story authoring boundary (#876). */
+export interface AuthoredStage {
+  id: StageId;
+  /** Scene id in `scenes.ts` that supplies the cutscene for this stage. */
+  scene: StageId;
+  /** What follows the cutscene. `null` starts the next scene immediately. */
+  encounter: AuthoredStoryEncounter | null;
+  /** Next story stage; `null` ends the run. */
+  next: StageId | null;
+}
+
 export interface Stage {
   id: StageId;
   /** Scene id in `scenes.ts` that supplies the cutscene for this stage. */
@@ -39,7 +75,7 @@ export interface Stage {
   next: StageId | null;
 }
 
-export const stages: readonly Stage[] = [
+export const stages: readonly AuthoredStage[] = [
   { id: 'prologue', scene: 'prologue', encounter: null, next: 'worker' },
   { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard' }, next: 'precinct' },
   { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office' }, next: 'animator' },

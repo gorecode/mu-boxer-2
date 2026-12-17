@@ -108,7 +108,10 @@ test('portrait, localized name, roster flag and idle clip timing stay outside th
     const d = FIGHTERS.descriptor(id);
     return {
       ...d,
-      roster: !d.roster,
+      // The roster flag is a campaign picker setting, so flipping it moves no
+      // rules; a declaration that is not released cannot carry roster: true
+      // (#876), so the flip stays on the released declarations.
+      roster: d.publication.state === 'released' ? !d.roster : d.roster,
       name: { key: `renamed-${d.name.key}` },
       portrait: `art/fight/renamed-${d.id}.webp`,
       // The registered idle drawings share one contact envelope, so their order

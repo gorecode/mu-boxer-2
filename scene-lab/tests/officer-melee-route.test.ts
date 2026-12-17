@@ -112,6 +112,7 @@ const officerProfile = (id: string, grants: FighterDescriptor['grants'], command
   grants,
   policy: 'officer',
   getup: 'natural',
+  publication: { state: 'released' },
   roster: false,
   name: { key: 'officer' },
   portrait: 'art/fight/officer-0.webp',

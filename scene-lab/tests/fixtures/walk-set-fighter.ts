@@ -25,6 +25,7 @@ const WALKER: FighterDescriptor = {
   grants: ['walk', 'crouch', 'block'],
   policy: undefined,
   getup: 'natural',
+  publication: { state: 'released' },
   roster: true,
   name: { key: 'walker' },
   portrait: 'art/fight/officer-0.webp',
