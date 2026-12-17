@@ -32,10 +32,13 @@ const THREAT_MARGIN = 60;
 /** Half of the shared standing body width, the reach bookkeeping the catalog's own `range` uses. */
 const BODY_HALF = 65;
 
-/** The authored reach of one kind, including a declared slide (none today). */
+/** Closest gap at which the ranged pounce opens, leaving a walking gap beyond the high-kick pushback. */
+const POUNCE_MIN_GAP = 550;
+
+/** The authored reach of one kind, including a declared slide or pounce displacement. */
 export function animatorReach(context: CombatContext, kind: Attack): number {
   const move = context.moves[kind];
-  return move.range + (move.slide?.distance ?? 0);
+  return move.range + (move.slide?.distance ?? 0) + (move.pounce?.distance ?? 0);
 }
 
 /** The closest gap at which a kick's active zone can still touch the opposing body. */
@@ -62,11 +65,15 @@ export interface AnimatorView {
   readonly threatLow: boolean;
   /** A live melee action past its active window inside the seat's reach. */
   readonly threatRecovering: boolean;
+  /** A live melee action past its active window inside the pounce reach. */
+  readonly targetRecovering: boolean;
   readonly leftReach: number;
   readonly rightReach: number;
   readonly kickReach: number;
   readonly highKickReach: number;
   readonly kickMin: number;
+  readonly pounceMin: number;
+  readonly pounceReach: number;
   /** Legal distance behind this seat before the arena wall in its current facing. */
   readonly retreatRoom: number;
   readonly walkDirection: number;
@@ -109,6 +116,16 @@ function recoveringThreat(context: CombatContext, seat: Seat): boolean {
   return Math.abs(p.x - me.x) <= move.range + THREAT_MARGIN;
 }
 
+/** Whether the opponent's live melee action is past its active window within one punish reach. */
+function recoveringTarget(context: CombatContext, seat: Seat, reach: number): boolean {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0) return false;
+  if (RANGED_ATTACK_IDS.includes(action.kind)) return false;
+  const move = context.moves[action.kind];
+  if (action.time <= move.windup + move.active + 1e-9) return false;
+  return Math.abs(p.x - me.x) <= reach;
+}
+
 /** The Animator's walking direction: reopen the kick band, back off a spent threat or close on foot. */
 function walkDirection(view: AnimatorView): number {
   if (view.threatRecovering && view.retreatRoom > 0) return -view.toward;
@@ -130,22 +147,29 @@ export function animatorView(context: CombatContext, seat: Seat): AnimatorView {
   const me = s[slot], p = s[seatSlot[opponentSeat(seat)]];
   const threat = incomingThreat(context, seat);
   const toward = Math.sign(p.x - me.x);
+  const targetStanding = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+  const targetCrouching = p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+  const highKickReach = animatorReach(context, 'animatorHighKick');
+  const pounceReach = animatorReach(context, 'animatorClawPounce');
   const view: AnimatorView = {
     gap: Math.abs(p.x - me.x),
     toward,
     hand: rt.lightHand,
-    targetStanding: p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0,
-    targetCrouching: p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0,
+    targetStanding,
+    targetCrouching,
     canBlock: context.abilities.declares(s.match[seat], 'block') && context.abilities.eligible(s, seat, 'block'),
     canCrouch: me.hp > 0 && me.y === 0 && !me.blocking && me.dodge <= 0 && me.stun <= 0 && !me.reaction && !me.dash,
     incomingThreat: threat !== null,
     threatLow: threat?.low ?? false,
     threatRecovering: recoveringThreat(context, seat),
+    targetRecovering: targetStanding && recoveringTarget(context, seat, pounceReach),
     leftReach: animatorReach(context, 'animatorLightLeft'),
     rightReach: animatorReach(context, 'animatorLightRight'),
     kickReach: animatorReach(context, 'animatorCrouchKick'),
-    highKickReach: animatorReach(context, 'animatorHighKick'),
+    highKickReach,
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
+    pounceMin: POUNCE_MIN_GAP,
+    pounceReach,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
   };
@@ -173,14 +197,26 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
 
 /**
  * The installed Animator route set, ordered for selection: the low guard, the
- * standing guard, the crouching kick against a grounded crouching target inside
- * its zone band, the alternating swipes against a standing target inside the
- * current hand's reach and the shared walk. Every melee candidate is filtered by
- * its owned static path and live eligibility before the first one is taken.
+ * standing guard, the pounce against a standing target in its approach band or
+ * recovery punish reach, the crouching kick against a grounded crouching target
+ * inside its zone band, the alternating swipes against a standing target inside
+ * the current hand's reach, the high kick and the shared walk. Every melee
+ * candidate is filtered by its owned static path and live eligibility before
+ * the first one is taken.
  */
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
   guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
+  {
+    id: 'clawPounce', start: 'melee', priority: 9, abilities: ['animatorClawPounce'],
+    candidates: view => {
+      if (!view.targetStanding) return [];
+      const band = view.gap > view.pounceMin && view.gap <= view.pounceReach;
+      const approach = band && !view.targetRecovering;
+      const punish = band && view.targetRecovering;
+      return approach || punish ? ['animatorClawPounce'] : [];
+    },
+  },
   {
     id: 'crouchKick', start: 'melee', priority: 10, abilities: ['animatorCrouchKick'],
     candidates: view => view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
@@ -233,6 +269,8 @@ export class AnimatorBrain implements CpuPolicy {
   readonly seat: Seat;
   /** Seconds before the next offensive start; the existing difficulty profiles pace it. */
   private pause = 0;
+  /** The pounce does not immediately restart itself while the player setup is unchanged. */
+  private lastWasPounce = false;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
@@ -260,7 +298,9 @@ export class AnimatorBrain implements CpuPolicy {
    */
   private start(kind: Attack): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]];
+    if (kind === 'animatorClawPounce' && this.lastWasPounce) return false;
     if (!requestMelee(this.context, this.seat, kind, {})) return false;
+    this.lastWasPounce = kind === 'animatorClawPounce';
     const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
     this.pause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
     return true;
@@ -293,6 +333,7 @@ export class AnimatorBrain implements CpuPolicy {
     // the whole static path and live eligibility before the first one is taken;
     // the difficulty-paced wait defers every offensive start, never the defense.
     for (const route of ANIMATOR_ROUTES) {
+      if (route.id === 'clawPounce' && this.lastWasPounce) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability))
         .filter(ability => route.start !== 'melee' || (this.pause <= 0 && this.live(ability, view)));

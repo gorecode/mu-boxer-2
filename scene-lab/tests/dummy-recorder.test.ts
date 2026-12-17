@@ -197,7 +197,7 @@ test('every attack injection is stored as the semantic command of its move, neve
     heelSlide: 'leadKick', crouchKick: 'leadKick', crouchSweep: 'leadKick', poke: 'light',
     shove: 'heavy', sweep: 'leadKick', overhead: 'rearKick', lowHigh: 'heavy',
     thrust: 'light', spin: 'heavy', dirtFlick: 'light', folder: 'light', baton: 'heavy', batonReturn: 'heavy',
-    batonUpper: 'heavy', batonUpperStand: 'light', batonLunge: 'heavy', lightLeft: 'light', lightRight: 'light', officerCrouchKick: 'leadKick', officerSweep: 'leadKick', officerRearKick: 'rearKick', officerLeadKick: 'leadKick', officerCrouchPunch: 'light', animatorLightLeft: 'light', animatorLightRight: 'light', animatorCrouchKick: 'leadKick', animatorHighKick: 'rearKick',
+    batonUpper: 'heavy', batonUpperStand: 'light', batonLunge: 'heavy', lightLeft: 'light', lightRight: 'light', officerCrouchKick: 'leadKick', officerSweep: 'leadKick', officerRearKick: 'rearKick', officerLeadKick: 'leadKick', officerCrouchPunch: 'light', animatorLightLeft: 'light', animatorLightRight: 'light', animatorCrouchKick: 'leadKick', animatorHighKick: 'rearKick', animatorClawPounce: 'light',
 
   };
   // The Officer shots (#520, #522) ship without a command mapping on purpose: their activation
@@ -246,6 +246,7 @@ test('the encoded commands match the recognizer: taps, back-forward and holds la
   assert.deepEqual(encoded('officerCrouchKick'), [ev(), ev({ down: true }), pr('leadKick')]);
   assert.deepEqual(encoded('officerRearKick'), [ev(), pr('rearKick')]);
   assert.deepEqual(encoded('officerCrouchPunch'), [ev(), ev({ down: true }), pr('light')]);
+  assert.deepEqual(encoded('animatorClawPounce'), [ev(), ev({ up: true }), pr('light')]);
 });
 
 test('an attack injection the model blocked stores nothing instead of inventing a move', () => {

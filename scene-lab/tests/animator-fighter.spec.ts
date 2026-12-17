@@ -57,6 +57,15 @@ async function poseBecomes(page: Page, seat: 'player' | 'worker', value: string)
   return await attr(page, `${seat}-pose`) === value;
 }
 
+/** Advances the clock until the seat's live action carries `value`. */
+async function actionBecomes(page: Page, seat: 'player' | 'worker', value: string): Promise<boolean> {
+  for (let i = 0; i < 60; i++) {
+    if (await attr(page, `${seat}-action`) === value) return true;
+    await page.clock.runFor(30);
+  }
+  return await attr(page, `${seat}-action`) === value;
+}
+
 /** Holds a walk key and advances the clock until the bodies stand `stop` apart. */
 async function walkTo(page: Page, stop: number, key: string): Promise<void> {
   await page.keyboard.down(key);
@@ -368,10 +377,11 @@ test('the Boxer stages against the Animator at the Shopfront through the story h
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  // The named CPU (#857) answers through the story host: the seat leaves the
-  // idle for its approved walk toward the staged Boxer.
-  expect(await poseBecomes(page, 'worker', '5'), 'the named CPU walks through the story host').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-shopfront-idle-1366x768-ru.png') });
+  // The named CPU (#857/#887) answers through the story host: the standing
+  // Animator opens the staged approach with the released two-paw claw pounce.
+  expect(await actionBecomes(page, 'worker', 'animatorClawPounce'), 'the named CPU opens with the claw pounce through the story host').toBe(true);
+  expect(await poseBecomes(page, 'worker', '2'), 'the pounce holds its windup drawing in flight').toBe(true);
+  await page.locator('.arena-shell').screenshot({ path: path.resolve(process.cwd(), '../docs/design/issue-887/animator-story-host-pounce-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -46,6 +46,26 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const t = w.action.time, m = moves.spin;
     const travelTime = Math.max(0, Math.min(t, m.windup + m.active) - Math.max(t - dt, m.windup));
     if (travelTime > 0) context.fighter(id).motion.move(w.facing * 720, travelTime);
+  }
+  // The Animator's two-paw claw pounce (#887) spends one cumulative forward
+  // displacement across its airborne active window: the shared wall clamp and
+  // body gap cap each step, and the spent distance rides the existing action
+  // travel field so a restored moment continues the same arc.
+  if (w.action?.kind === 'animatorClawPounce') {
+    const action = w.action;
+    if (moves.animatorClawPounce.pounce && dt > 0 && s.phase === 'fighting') {
+      const target = pounceTravel(action.time, moves);
+      const used = action.slide ?? 0;
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const gap = (other.x - w.x) * w.facing;
+      const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+      if (Number.isFinite(delta) && delta > 0) {
+        const before = w.x;
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+        const applied = (w.x - before) * w.facing;
+        if (applied > 0) action.slide = used + applied;
+      }
+    }
   }
   // The Officer's closing baton lunge (#734) slides on one continuous ease
   // across its declared cels: a guarded contact stops the travel where the guard

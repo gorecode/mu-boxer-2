@@ -183,6 +183,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // companion release task #885 wires its activation, so its encoding stays
   // empty like the Officer shots' unmounted activation boundary.
   animatorAirWheel: [],
+  animatorClawPounce: [relDir(REL_UP), relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */
