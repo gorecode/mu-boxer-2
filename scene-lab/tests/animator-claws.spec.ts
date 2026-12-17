@@ -3,8 +3,8 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 
-/** Real-input Shopfront evidence for the Animator's approved standing claw swipes (#843). */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-843');
+/** Real-input Shopfront evidence for the Animator's approved standing claw swipes on Heavy (#843, #894). */
+const shots = path.resolve(process.cwd(), '../docs/design/issue-894');
 const fixture = `${harness.devBase}/tests/fixtures/animator-walk-shopfront.html`;
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
@@ -79,7 +79,7 @@ async function touchTap(page: Page, input: string): Promise<void> {
   await cdp.detach();
 }
 
-test('Shopfront keyboard input plays the left chest turn and the full right back turn, hits once each and resets the hand', async ({ page }, info) => {
+test('Shopfront keyboard Heavy plays the left chest turn and the full right back turn, hits once each and resets the hand', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard and full-viewport evidence');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -89,13 +89,13 @@ test('Shopfront keyboard input plays the left chest turn and the full right back
   await approach(page);
 
   const planted = await num(page, 'player-x');
-  await tapKey(page, 'KeyJ');
+  await tapKey(page, 'KeyK');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await poseBecomes(page, 16);
   await canvasShot(page, 'animator-claw-left-contact-canvas.png');
   await page.screenshot({ path: path.join(shots, 'animator-claw-left-hit-1366x768-ru.png') });
   await finishAction(page);
-  expect(await hp(page)).toBe(191);
+  expect(await hp(page)).toBe(187);
   expect(await num(page, 'player-x')).toBe(planted);
 
   // R is the real restart path: after a completed left, the next round must not
@@ -106,13 +106,13 @@ test('Shopfront keyboard input plays the left chest turn and the full right back
   await expect(arena(page)).toHaveAttribute('data-player-action', '');
   await approach(page);
   const resetPlanted = await num(page, 'player-x');
-  await tapKey(page, 'KeyJ');
+  await tapKey(page, 'KeyK');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await finishAction(page);
-  expect(await hp(page)).toBe(191);
+  expect(await hp(page)).toBe(187);
   await page.clock.runFor(140);
 
-  await tapKey(page, 'KeyJ');
+  await tapKey(page, 'KeyK');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightRight');
   await expect(arena(page)).toHaveAttribute('data-player-pose', '17');
   await canvasShot(page, 'animator-claw-right-turn-canvas.png');
@@ -120,19 +120,19 @@ test('Shopfront keyboard input plays the left chest turn and the full right back
   await canvasShot(page, 'animator-claw-right-contact-canvas.png');
   await page.screenshot({ path: path.join(shots, 'animator-claw-right-hit-1366x768-ru.png') });
   await finishAction(page);
-  expect(await hp(page)).toBe(181);
+  expect(await hp(page)).toBe(172);
   expect(await num(page, 'player-x')).toBe(resetPlanted);
   expect(Number(await attr(page, 'player-pose')), 'recovery returns to the registered idle').toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
 
-test('Shopfront touch Light starts the same approved left swipe through the real pointer pipeline', async ({ page }, info) => {
+test('Shopfront touch Heavy starts the same approved left swipe through the real pointer pipeline', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'real touch pipeline on the mobile project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await installClock(page);
   await launch(page);
-  await touchTap(page, 'light');
+  await touchTap(page, 'heavy');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await poseBecomes(page, 16);
   await page.screenshot({ path: path.join(shots, 'animator-claw-left-touch-360x800-ru.png') });

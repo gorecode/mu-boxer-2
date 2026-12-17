@@ -15,8 +15,9 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 /**
  * The named CPU policy of the Animator (#857). It drives either CPU seat through
  * the shared gate with the registered kit alone: close the distance on foot,
- * alternate the approved claw swipes at legal range, extend the standing band
- * with the approved high kick beyond the swipes' reach, answer a grounded
+ * alternate the approved claw swipes — the Heavy hand attacks (#894) — at legal
+ * range, extend the standing band with the approved high kick beyond the swipes'
+ * reach, answer a grounded
  * crouching target with the crouching two-foot kick from the band its zone
  * reaches, guard a live contact-capable threat (low against a low strike) or
  * back off a spent one, and pace every offensive start with the existing

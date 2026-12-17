@@ -175,8 +175,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   officerLeadKick: [relPress('leadKick')],
   officerRearKick: [relPress('rearKick')],
   officerCrouchPunch: [relDir(REL_DOWN), relPress('light')],
-  animatorLightLeft: [relPress('light')],
-  animatorLightRight: [relPress('light')],
+  animatorLightLeft: [relPress('heavy')],
+  animatorLightRight: [relPress('heavy')],
   animatorCrouchKick: [relDir(REL_DOWN), relPress('leadKick')],
   animatorHighKick: [relPress('rearKick')],
   // The Air Wheel (#884) is art/pose-only: no press resolves it until the

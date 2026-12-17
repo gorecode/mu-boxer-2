@@ -110,7 +110,7 @@ test('the approved v8 high kick owns one planted clip, measured envelopes and th
     assert.deepEqual(binding.contact, { table: 'animatorHighKick', entry: pose });
   }
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorHighKick')), false);
-  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick', 'rearKick']);
+  assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.deepEqual(fighterAttackGrants('animator'), [
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce',
   ]);

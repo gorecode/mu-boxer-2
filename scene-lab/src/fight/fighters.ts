@@ -510,10 +510,13 @@ const STORY_DUMMY = {
  * standing guard and crouching guard ride the shared guard control as declared
  * state poses, and the low hurt cel answers only an ordinary damage hit that
  * began against a grounded crouched Animator — every standing hit, guarded hit
- * and guard break keeps the shared idle-under-reaction fallback. The Light
- * button answers through the shared hand alternation with two standalone,
- * grounded claw swipes (#843), whose four approved cels follow the defense set
- * and whose recovery reuses the registered strut and idle. The declared Lead
+ * and guard break keeps the shared idle-under-reaction fallback. The Heavy
+ * button answers the plain neutral standing press through the shared hand
+ * alternation with two standalone, grounded claw swipes (#843, #894), whose
+ * four approved cels follow the defense set and whose recovery reuses the
+ * registered strut and idle; held directions and every other state of that
+ * button answer nothing, and the Light button keeps only the held-Up claw
+ * pounce. The declared Lead
  * Kick button (#842) answers the grounded crouch + Lead Kick convention with
  * the approved four-cel two-foot push — the same chord the Boxer's and the
  * Officer's crouch kicks answer — and every other state of the button keeps
@@ -556,7 +559,7 @@ const ANIMATOR = {
     states: { crouch: 2, falling: 3, down: 4, blockHigh: 12, blockLow: 13, hurtLow: 14 },
     poses: ANIMATOR_POSE_REGISTRATION,
   },
-  commands: ['light', 'leadKick', 'rearKick'],
+  commands: ['light', 'heavy', 'leadKick', 'rearKick'],
   grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce'],
   policy: 'animator',
   getup: 'natural',

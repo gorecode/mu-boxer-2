@@ -15,8 +15,8 @@ import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight
 const dt = 1 / 120;
 const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce'] as const;
 const WITNESS = {
-  animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
-  animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
+  animatorLightLeft: { gap: 300, stance: 'stand', loss: 13 },
+  animatorLightRight: { gap: 300, stance: 'stand', loss: 28 },
   animatorCrouchKick: { gap: 550, stance: 'crouch', loss: 13 },
   animatorHighKick: { gap: 450, stance: 'stand', loss: 18 },
   animatorClawPounce: { gap: 570, stance: 'stand', loss: 20 },
@@ -303,8 +303,8 @@ test('the difficulty pacing keeps the existing settings meaningful without loopi
   assert.ok(street > warmup, `Street presses harder than Warmup: ${street} starts vs ${warmup}`);
   assert.ok(street >= 4, `Street keeps pressure: ${street} starts in ten seconds`);
   const f = animatorFight('p2', 300);
-  assert.deepEqual(startedKinds(f, 'stand', 3), ['animatorLightLeft', 'animatorLightRight', 'animatorLightLeft'],
-    'the swipes alternate through the shared hand state instead of looping one action');
+  assert.deepEqual(startedKinds(f, 'stand', 3), ['animatorLightLeft', 'animatorLightRight', 'animatorHighKick'],
+    'the swipes alternate through the shared hand state, and the heavier push reopens the standing band with the high kick');
   f.session.dispose();
 });
 
