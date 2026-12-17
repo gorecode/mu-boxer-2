@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { combatData } from '../src/fight/combat-data.ts';
+import { difficultyProfiles } from '../src/fight/difficulty.ts';
 import { AIR_WHEEL_REUSE_SECONDS, ANIMATOR_POLICY_ABILITIES, ANIMATOR_POLICY_PATHS, animatorAirWheelReach } from '../src/fight/animator-brain.ts';
 import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor, type FighterRegistry, type VoluntaryAbility } from '../src/fight/fighters.ts';
 import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
@@ -335,59 +336,96 @@ test('a whiffed swipe deals nothing and the alternation continues with a fresh a
   f.session.dispose();
 });
 
-test('the live low threat takes the crouching guard and the mid threat the standing one', () => {
-  const press = (f: Fixture, down: boolean): void => {
-    if (f.seat === 'p2') f.session.step({ ...idleInput(), down, light: true }, dt);
+test('a fresh jab draws no immediate guard and the delayed guard answers eligible long cues', () => {
+  const press = (f: Fixture, input: { down: boolean; button: 'light' | 'heavy' }): void => {
+    if (f.seat === 'p2') f.session.step({ ...idleInput(), down: input.down, [input.button]: true }, dt);
     else f.session.stepRound({
       p1: idleFightInput(),
-      p2: { held: { left: false, right: false, down, up: false, block: false }, events: [{ type: 'press', button: 'light' }], jump: false, dodge: false },
+      p2: { held: { left: false, right: false, down: input.down, up: false, block: false }, events: [{ type: 'press', button: input.button }], jump: false, dodge: false },
     });
   };
-  // Seat p2 decides after the Boxer's press, so the same-step threat wins the
-  // route order and both guard levels answer it.
-  const low = animatorFight('p2', 400);
-  press(low, true);
-  let lowGuarded = false;
-  for (let i = 0; i < 90 && !lowGuarded; i++) {
-    stepFight(low);
-    lowGuarded = low.animator.blocking && low.animator.crouch;
+  // The fresh near-range jab is the measured defect: no tier guards it on the
+  // step it starts, and with the profile's reaction delay no tier guards the
+  // fast jab at all — the observation delay is real pressure (#899).
+  for (const difficulty of ['warmup', 'street'] as const) {
+    const jab = animatorFight('p2', 300, true, { difficulty });
+    press(jab, { down: false, button: 'light' });
+    let landed = false;
+    let guarded = false;
+    for (let i = 0; i < 40 && !landed; i++) {
+      const events = stepFight(jab);
+      guarded ||= jab.animator.blocking;
+      landed ||= events.some(event => event.type === 'hit');
+    }
+    assert.equal(guarded, false, `${difficulty}: the fresh near-range jab triggers no immediate new guard`);
+    assert.equal(landed, true, `${difficulty}: the unanswered fast jab lands`);
+    jab.session.dispose();
   }
-  assert.equal(lowGuarded, true, 'the live low threat takes the low guard');
-  for (let i = 0; i < 90 && low.target.action; i++) stepFight(low);
-  assert.equal(low.animator.hp, low.animator.maxHp, 'the low guard costs no health');
+
+  // An eligible long high cue is answered after the observation delay: the
+  // standing guard raises between the delay and the contact and costs nothing.
+  const heavy = animatorFight('p2', 200);
+  press(heavy, { down: false, button: 'heavy' });
+  let guardTick = -1;
+  const heavyHp = heavy.animator.hp;
+  for (let i = 0; i < 60 && guardTick < 0; i++) {
+    stepFight(heavy);
+    if (heavy.animator.blocking) guardTick = i;
+  }
+  assert.equal(guardTick >= Math.ceil(difficultyProfiles.street.animator.cueReactionDelay * 120) - 1, true,
+    `the standing guard waits for the observation delay (tick ${guardTick})`);
+  for (let i = 0; i < 120 && heavy.target.action; i++) stepFight(heavy);
+  assert.equal(heavy.animator.hp, heavyHp, 'the delayed standing guard blocks the heavy');
+  heavy.session.dispose();
+
+  // The eligible long low cue takes the crouching guard the same way.
+  const low = animatorFight('p2', 400);
+  press(low, { down: true, button: 'light' });
+  let lowGuardTick = -1;
+  const lowHp = low.animator.hp;
+  for (let i = 0; i < 60 && lowGuardTick < 0; i++) {
+    stepFight(low);
+    if (low.animator.blocking && low.animator.crouch) lowGuardTick = i;
+  }
+  assert.equal(lowGuardTick >= Math.ceil(difficultyProfiles.street.animator.cueReactionDelay * 120) - 1, true,
+    `the crouching guard waits for the observation delay (tick ${lowGuardTick})`);
+  for (let i = 0; i < 120 && low.target.action; i++) stepFight(low);
+  assert.equal(low.animator.hp, lowHp, 'the delayed crouching guard blocks the low strike');
   low.session.dispose();
 
-  const jab = animatorFight('p2', 400);
-  press(jab, false);
-  let guarded = false;
-  for (let i = 0; i < 60 && !guarded; i++) {
-    stepFight(jab);
-    guarded = jab.animator.blocking && !jab.animator.crouch;
+  // A cue that expires before the delay elapses is never answered: on Warmup
+  // the heavy's whole life is shorter than the reaction delay, so it lands.
+  const warmupHeavy = animatorFight('p2', 200, true, { difficulty: 'warmup' });
+  press(warmupHeavy, { down: false, button: 'heavy' });
+  let warmupGuarded = false;
+  let warmupLanded = false;
+  for (let i = 0; i < 90 && !(warmupGuarded && warmupLanded); i++) {
+    const events = stepFight(warmupHeavy);
+    warmupGuarded ||= warmupHeavy.animator.blocking;
+    warmupLanded ||= events.some(event => event.type === 'hit');
   }
-  assert.equal(guarded, true, 'the live mid threat raises the standing guard');
-  for (let i = 0; i < 90 && jab.target.action; i++) stepFight(jab);
-  assert.equal(jab.animator.hp, jab.animator.maxHp, 'the standing guard costs no health');
-  jab.session.dispose();
+  assert.equal(warmupGuarded, false, 'Warmup does not guard the cue that expired inside the reaction delay');
+  assert.equal(warmupLanded, true, 'the expired cue lands unanswered');
+  warmupHeavy.session.dispose();
 
   // Seat p1 decides before the Boxer's same-step press: while the seat walks
-  // without a pounce grant, the live low threat crossing its band still guards
-  // there. The standing band covers the jab's shorter band, so the mid case
-  // keeps its seat-p2 demonstration above.
+  // without a pounce grant, the live low threat crossing its reach still arms
+  // the episode, and the delayed crouching guard answers it there.
   const noRanged = defineFighterRegistry([
     FIGHTERS.descriptor('boxer'),
     { ...FIGHTERS.descriptor('animator'), id: 'animator-no-ranged', grants: FIGHTERS.descriptor('animator').grants.filter(grant => grant !== 'animatorClawPounce' && grant !== 'animatorAirWheel') },
   ]);
   const walking = animatorFight('p1', 700, true, { registry: noRanged, id: 'animator-no-ranged' });
-  for (let i = 0; i < 600 && Math.abs(walking.animator.x - walking.target.x) > 505; i++) stepFight(walking);
-  press(walking, true);
+  for (let i = 0; i < 600 && Math.abs(walking.animator.x - walking.target.x) > 420; i++) stepFight(walking);
+  press(walking, { down: true, button: 'light' });
   let walkedGuard = false;
   for (let i = 0; i < 90 && !walkedGuard; i++) {
     stepRoundIdle(walking);
     walkedGuard = walking.animator.blocking && walking.animator.crouch;
   }
-  assert.equal(walkedGuard, true, 'the walking seat guards the live low threat crossing its band');
+  assert.equal(walkedGuard, true, 'the walking seat answers the live low threat inside its reach after the delay');
   for (let i = 0; i < 90 && walking.target.action; i++) stepRoundIdle(walking);
-  assert.equal(walking.animator.hp, walking.animator.maxHp, 'the low guard costs no health in the mirrored seat');
+  assert.equal(walking.animator.hp, walking.animator.maxHp, 'the delayed low guard costs no health in the mirrored seat');
   walking.session.dispose();
 });
 
@@ -527,11 +565,17 @@ test('changing the named policy or removing its route fails the reachable-action
 });
 
 test('the pounce is chosen for a legal approach or punish opportunity, and refused for negative setups', () => {
-  // A recovering opponent inside the pounce band is a punish opportunity in either seat.
+  // A recovering opponent inside the pounce band is a punish opportunity in
+  // either seat: the recovery episode is decided after the observation delay
+  // and the walk holds inside the band until the answer fires (#899).
   for (const seat of ['p1', 'p2'] as const) {
     const punish = animatorFight(seat, 570);
     punish.target.action = { kind: 'jab', time: moves.jab.windup + moves.jab.active + 0.01, connected: false };
-    const kind = seat === 'p2' ? (stepFight(punish), punish.animator.action?.kind) : (stepRoundIdle(punish), punish.animator.action?.kind);
+    let kind: string | null = null;
+    for (let i = 0; i < 60 && kind === null; i++) {
+      if (seat === 'p2') stepFight(punish); else stepRoundIdle(punish);
+      kind = punish.animator.action?.kind ?? null;
+    }
     assert.equal(kind, 'animatorClawPounce', `${seat}: a recovering target in the pounce band is punished with the pounce`);
     punish.session.dispose();
 
@@ -965,7 +1009,14 @@ test('the named Animator policy starts both Light bites on Story P2, the Versus 
   const storyLow = animatorFight('p2', 250);
   stepStance(storyLow, 'crouch');
   stepStance(storyLow, 'crouch');
-  assert.equal(storyLow.animator.action?.kind, 'animatorCrouchingBite', 'Story P2 CPU chooses the crouching bite against a crouching target');
+  assert.equal(storyLow.animator.action, null, 'the crouching answer waits for the observation delay (#899)');
+  let lowBite: string | null = null;
+  for (let i = 0; i < 120 && lowBite === null; i++) {
+    stepStance(storyLow, 'crouch');
+    const live = storyLow.animator.action as Fighter['action'];
+    lowBite = live?.kind ?? null;
+  }
+  assert.equal(lowBite, 'animatorCrouchingBite', 'Story P2 CPU chooses the crouching bite against a crouching target after the delay');
   assert.equal(storyLow.animator.crouch, true, 'the crouching bite keeps the held crouch');
   storyLow.session.dispose();
 
@@ -980,7 +1031,12 @@ test('the named Animator policy starts both Light bites on Story P2, the Versus 
     const input: FightInput = stance === 'crouch' ? { ...held, held: { ...held.held, down: true } } : held;
     round.stepCpuRound(input);
     round.stepCpuRound(input);
-    assert.equal(s.worker.action?.kind, expected, `Versus CPU seat starts ${expected} through the shared round`);
+    let started: string | null = null;
+    for (let i = 0; i < 160 && started === null; i++) {
+      round.stepCpuRound(input);
+      started = s.worker.action?.kind ?? null;
+    }
+    assert.equal(started, expected, `Versus CPU seat starts ${expected} through the shared round`);
     round.dispose();
   }
 
@@ -993,7 +1049,12 @@ test('the named Animator policy starts both Light bites on Story P2, the Versus 
     const input: FightInput = stance === 'crouch' ? { ...held, held: { ...held.held, down: true } } : held;
     practiceSession.stepFrame(input);
     practiceSession.stepFrame(input);
-    assert.equal(practice.worker.action?.kind, expected, `Practice CPU starts ${expected} in its close band`);
+    let started: string | null = null;
+    for (let i = 0; i < 160 && started === null; i++) {
+      practiceSession.stepFrame(input);
+      started = practice.worker.action?.kind ?? null;
+    }
+    assert.equal(started, expected, `Practice CPU starts ${expected} in its close band`);
     practiceSession.dispose();
   }
 

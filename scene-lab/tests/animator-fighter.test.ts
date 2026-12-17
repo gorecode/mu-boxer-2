@@ -449,19 +449,34 @@ test('the named CPU Animator opens the range with the brick and engages on eithe
 });
 
 test('the named CPU Animator guards a live threat: standing against a mid strike, low against a low one', () => {
-  // A jab in reach: the standing high guard meets it and costs no health.
+  // A long mid strike in reach: the standing high guard meets it after the
+  // observation delay and costs no health (#899). The fast jab itself is the
+  // measured no-instant-response case and lands unanswered.
   const jab = fixture('street', 300);
   step(jab, frame({}, [press('light')]));
+  let jabGuarded = false;
+  let jabLanded = false;
+  for (let i = 0; i < 60 && !(jabGuarded && jabLanded); i++) {
+    const events = step(jab);
+    jabGuarded ||= jab.animator.blocking;
+    jabLanded ||= events.some(event => event.type === 'hit');
+  }
+  assert.equal(jabGuarded, false, 'the fast jab draws no instant guard');
+  assert.equal(jabLanded, true, 'the fast jab lands unanswered');
+  jab.session.dispose();
+
+  const heavy = fixture('street', 200);
+  step(heavy, frame({}, [press('heavy')]));
   let guarded = false;
   for (let i = 0; i < 60 && !guarded; i++) {
-    step(jab);
-    guarded = jab.animator.blocking;
+    step(heavy);
+    guarded = heavy.animator.blocking;
   }
-  assert.equal(guarded, true, 'the live mid threat raises the standing guard');
-  assert.equal(jab.animator.crouch, false, 'the mid threat keeps the standing stance');
-  for (let i = 0; i < 90 && jab.boxer.action !== null; i++) step(jab);
-  assert.equal(jab.animator.hp, jab.animator.maxHp, 'the standing guard takes no health damage');
-  jab.session.dispose();
+  assert.equal(guarded, true, 'the live mid threat raises the standing guard after the delay');
+  assert.equal(heavy.animator.crouch, false, 'the mid threat keeps the standing stance');
+  for (let i = 0; i < 90 && heavy.boxer.action !== null; i++) step(heavy);
+  assert.equal(heavy.animator.hp, heavy.animator.maxHp, 'the standing guard takes no health damage');
+  heavy.session.dispose();
 
   // A low strike in reach: the low guard crouches under it and costs no health.
   const low = fixture('street', 350);

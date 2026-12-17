@@ -400,6 +400,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * route start the committed flight, and the action carries its departure and
  * landing plan, so a moment recorded before the change replays with another
  * command, flight, contact and policy decision.
+ * Version 93 paces the named Animator CPU's observation and offense (#899):
+ * the per-difficulty pacing profile joins the catalog, reactive guard, stance
+ * answers and the pounce punish wait for one decided cue episode, every
+ * offensive start is charged to a burst whose full run ends in the longer
+ * player-actionable yield, and the basic neutral gap starts at the action's
+ * real completion or interruption, so a moment recorded before the change
+ * replays with other policy decisions and waits.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -407,7 +414,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 92;
+export const RULES_IDENTITY_VERSION = 93;
 
 export interface RulesIdentity { version: number; digest: string }
 

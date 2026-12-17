@@ -267,7 +267,7 @@ test('public Practice touch holds Forward and taps Heavy as real fingers', async
 
 test('the public Story Shopfront CPU starts the edge return from its own cornered corridor with a vacant edge and a visible reentry', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop story route and full-viewport evidence');
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -310,7 +310,14 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       guardDown = guard;
     }
   };
-  for (let i = 0; i < 2600 && !cornered; i++) {
+  // The paced CPU (#899) cannot guard the fast jab, so the herding strikes are
+  // rate-limited to their spacing job and the guard carries the staging. The
+  // heavy buys the longest spent-action window, so each strike buys the CPU the
+  // most retreat distance at the fewest landed contacts.
+  let jabCooldown = 0;
+  // The cornered CPU may take the authored escape mid-herding (#896, #899) and
+  // re-approach; the budget covers several such cycles before the pin lands.
+  for (let i = 0; i < 3600 && !cornered; i++) {
     const action = await attr(page, 'worker-action');
     const actionTime = await num(page, 'worker-action-time');
     const cpuLive = action !== '' && actionTime <= 0.5;
@@ -319,15 +326,17 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       await setKeys(false, false);
       throw new Error(`the staging round ended before the corner: phase ${await attr(page, 'phase')}`);
     }
+    jabCooldown = Math.max(0, jabCooldown - 1);
     if (cpuLive) {
       await setKeys(false, true);
     } else {
       const gap = Math.abs(await num(page, 'worker-x') - await num(page, 'player-x'));
       if (gap > 250 && myAction === '') {
         await setKeys(true, false);
-      } else if (gap <= 250 && myAction === '') {
+      } else if (gap <= 250 && myAction === '' && jabCooldown === 0) {
         await setKeys(false, false);
-        await page.keyboard.press('KeyJ');
+        await page.keyboard.press('KeyK');
+        jabCooldown = 160;
         await page.clock.runFor(30);
         await setKeys(false, true);
       } else {
@@ -335,7 +344,9 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       }
     }
     await page.clock.runFor(10);
-    cornered = await num(page, 'worker-x') >= 1378;
+    // The launch band is the edge-return corridor itself: the departure edge
+    // inside the authored exit travel puts the CPU at its own back wall.
+    cornered = await num(page, 'worker-x') >= 1270;
   }
   await setKeys(false, false);
   await page.clock.runFor(40);
@@ -347,8 +358,8 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
   await expect(page.locator('#player-guard')).toBeVisible();
 
   let started = false, departed = false, vacant = false, narrow = false, windup = false, blocked = false;
-  for (let i = 0; i < 400; i++) {
-    await page.clock.runFor(8);
+  for (let i = 0; i < 800; i++) {
+    await page.clock.runFor(4);
     const action = await attr(page, 'worker-action');
     if (action !== 'animatorEdgeReturn') continue;
     if (!started) {
@@ -365,20 +376,20 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       await page.screenshot({ path: path.join(shots, 'story-cpu-vacant-edge-1366x768-ru.png') });
     }
     // The supported narrow resolution captures the visible return mid-flight:
-    // the returning windup only counts once the body has entered the framed
-    // view the camera convention keeps on the opponent (its span starts near
-    // the guarded player's own extent).
+    // the returning windup only counts once the reentering body has crossed
+    // into the arena proper — the mirrored flight's landing distance places
+    // that stretch anywhere along its authored arc.
     if (departed && !narrow && x > 1600) {
       await page.setViewportSize({ width: 844, height: 390 });
       narrow = true;
       await page.clock.runFor(10);
     }
-    if (narrow && !windup && pose === '3' && x < 1600 && x > 550) {
+    if (narrow && !windup && pose === '3' && x < 1600 && x > 260) {
       windup = true;
       await saveCanvas(page, 'story-cpu-windup-844x390-ru-canvas.png');
       await page.screenshot({ path: path.join(shots, 'story-cpu-windup-844x390-ru.png') });
     }
-    if (!blocked) {
+    if (windup && !blocked) {
       const hpNow = await hp(page, 'player');
       if (hpNow < guardHp) break;
       if (Number(await page.locator('#player-guard').getAttribute('aria-valuenow')) < 100 && pose === '4') {
