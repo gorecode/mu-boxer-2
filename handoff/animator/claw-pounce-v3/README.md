@@ -1,0 +1,5 @@
+# Animator two-paw claw pounce v3
+
+The character art follows the owner's clarification to show two partly extended claw sets behind the back in flight and both fully extended paws forward on the first contact or at ground touch. V3 follows the approved smooth arc and the owner's direction to make the jump higher and longer. The preview is 420 units high and travels 560 units horizontally in open space, versus 342 and 444 in v2. These are starting calibration numbers for a real fight action. The identical left-facing art for v2 and v3 is pinned in `frames/`.
+
+The [storyboard](storyboard.jpg), [full-speed GIF](claw-pounce.gif), and [slow GIF](claw-pounce-slow.gif) show three staged outcomes on Shopfront. Read [registration](registration.json) for the anchors, scale, projected bounds and illustrative timings. The V3 measurements apply to the actor's root in preview coordinates: start at x=1350, apex at x=1070, land at x=790 on the 820 world floor. Sprite placement and outcome timing must follow the actual simulation after integration. The reaction of Boxer and his distances are staged for clarity.

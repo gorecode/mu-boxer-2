@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -255,7 +255,10 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * its own support line — the lowest visible pixel for the airborne drawings,
  * the pinned floor contact for the four-point landing — so the shared root
  * stays consistent from the loaded crouch through the leap to the landing,
- * and the two kicks carry their measured extended-leg strike zones.
+ * and the two kicks carry their measured extended-leg strike zones. The
+ * two-paw claw pounce (#886) owns the separate four-cel `animatorClawPounce`
+ * set: the approved idle and crouch drawings keep their existing envelopes and
+ * the airborne windup and committed slash bind their own measured envelopes.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -284,6 +287,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorCrouchKick: { alias: BASE_CLIP },
     animatorHighKick: clipSet('animatorHighKick'),
     animatorAirWheel: clipSet('animatorAirWheel'),
+    animatorClawPounce: clipSet('animatorClawPounce'),
   },
 };
 

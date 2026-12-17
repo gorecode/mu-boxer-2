@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -89,6 +89,16 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 1184, height: 724, anchorX: 1030, anchorY: 667, scale: 0.62 },
   ]);
   assert.equal(combatData.geometry.officer.length, 3);
+  // The Animator two-paw claw pounce (#886): the approved idle and crouch
+  // drawings alongside windup and slash in their own four-cel set.
+  assert.equal(spriteSets.animatorClawPounce.count, 4);
+  assert.equal(combatData.geometry.animatorClawPounce.length, 4);
+  assert.deepEqual(manifest.animatorClawPounce, [
+    { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 },
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
+    { width: 820, height: 887, anchorX: 475, anchorY: 798, scale: 0.515 },
+    { width: 954, height: 887, anchorX: 580, anchorY: 814, scale: 0.515 },
+  ]);
   assert.equal(combatData.geometry.animatorWalk.length, 7);
   assert.equal(combatData.geometry.officerWalk.length, 6);
   assert.equal(combatData.geometry.officerShot.length, 3);

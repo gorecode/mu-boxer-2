@@ -956,7 +956,12 @@
       "anchorX": 746,
       "anchorY": 640,
       "scale": 0.4024556616643929,
-      "visibleBounds": [195, 44, 1352, 640]
+      "visibleBounds": [
+        195,
+        44,
+        1352,
+        640
+      ]
     },
     {
       "width": 1536,
@@ -964,7 +969,12 @@
       "anchorX": 768,
       "anchorY": 304,
       "scale": 0.4024556616643929,
-      "visibleBounds": [140, 58, 1386, 304]
+      "visibleBounds": [
+        140,
+        58,
+        1386,
+        304
+      ]
     }
   ],
   "officerLeadKick": [
@@ -1011,7 +1021,12 @@
       "anchorX": 645,
       "anchorY": 1079,
       "scale": 0.419,
-      "visibleBounds": [49, 8, 1518, 1005]
+      "visibleBounds": [
+        49,
+        8,
+        1518,
+        1005
+      ]
     },
     {
       "width": 2172,
@@ -1019,7 +1034,12 @@
       "anchorX": 900.6111111111111,
       "anchorY": 673,
       "scale": 0.36,
-      "visibleBounds": [136, 125, 2043, 673]
+      "visibleBounds": [
+        136,
+        125,
+        2043,
+        673
+      ]
     },
     {
       "width": 951,
@@ -1183,6 +1203,36 @@
       "anchorX": 1016,
       "anchorY": 1131,
       "scale": 0.508001
+    }
+  ],
+  "animatorClawPounce": [
+    {
+      "width": 1024,
+      "height": 1536,
+      "anchorX": 504.5,
+      "anchorY": 1516,
+      "scale": 0.414
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 785,
+      "anchorY": 1005,
+      "scale": 0.422
+    },
+    {
+      "width": 820,
+      "height": 887,
+      "anchorX": 475,
+      "anchorY": 798,
+      "scale": 0.515
+    },
+    {
+      "width": 954,
+      "height": 887,
+      "anchorX": 580,
+      "anchorY": 814,
+      "scale": 0.515
     }
   ],
   "animatorAirWheel": [

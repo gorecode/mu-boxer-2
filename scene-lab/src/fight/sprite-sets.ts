@@ -68,6 +68,8 @@ export const animatorCount = animatorBaseCount + animatorWalkCount + animatorDef
 export const animatorHighKickCount = 5;
 /** The approved airborne Air Wheel (#884): takeoff spring, both alternating kicks, the exchange, the retraction and the four-point landing in its own clip set. */
 export const animatorAirWheelCount = 6;
+/** The approved two-paw claw pounce (#886): the existing idle and crouch drawings alongside windup and slash in their own clip set. */
+export const animatorClawPounceCount = 4;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -133,6 +135,8 @@ export const spriteSets = {
   animatorHighKick: { count: animatorHighKickCount },
   /** The approved Animator airborne Air Wheel (#884): spring, both kicks, exchange, retraction and landing. */
   animatorAirWheel: { count: animatorAirWheelCount },
+  /** The approved Animator two-paw claw pounce (#886): idle, crouch, windup and slash on the shared foot line. */
+  animatorClawPounce: { count: animatorClawPounceCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
   /** The approved shepherd cels (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
   dog: { count: dogRunCount + 2 + dogTugCount },
@@ -167,6 +171,7 @@ export function officerClipPoseLimit(kind: string): number {
 export const animatorClipSets = {
   animatorHighKick: 'animatorHighKick',
   animatorAirWheel: 'animatorAirWheel',
+  animatorClawPounce: 'animatorClawPounce',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Animator clip draws: its own frame set, else the base `animator` set. */
 export function animatorClipPoseLimit(kind: string): number {
