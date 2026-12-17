@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { ARENAS, DEFAULT_ARENA_ID, defineArenaRegistry } from '../src/fight/arenas.ts';
+import { FIGHTERS, defineFighterRegistry } from '../src/fight/fighters.ts';
 import {
   VERSUS_ROSTER,
   createVersusSelectState,
   reduceVersusSelect,
   versusCharacter,
+  versusRoster,
   type VersusLaunch,
   type VersusSelectEvent,
   type VersusSelectState,
 } from '../src/game/versus-select.ts';
+import { LONG_ROSTER_IDS, longRosterRegistry } from './fixtures/long-roster.ts';
 
 /** Legacy single-arena catalog for the pre-content flow tests. */
 const courtyardOnly = defineArenaRegistry([ARENAS.descriptor(DEFAULT_ARENA_ID)]);
@@ -38,6 +41,19 @@ const join = (seat: 'p1' | 'p2', token: number) => ({ type: 'join', seat, token,
 const confirm = (seat: 'p1' | 'p2', token: number) => ({ type: 'confirm', seat, token }) as const;
 
 describe('versus character select', () => {
+  it('derives the public roster from the registry it is given', () => {
+    assert.deepEqual([...versusRoster()], [...VERSUS_ROSTER]);
+    assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator']);
+    assert.deepEqual([...versusRoster(longRosterRegistry())], [...LONG_ROSTER_IDS]);
+
+    // A staged declaration stays out of the roster whatever its flags say.
+    const staged = defineFighterRegistry([
+      FIGHTERS.descriptor('boxer'),
+      { ...FIGHTERS.descriptor('worker'), id: 'staged-worker', roster: false, publication: { state: 'staged', issue: 1 } },
+    ]);
+    assert.deepEqual([...versusRoster(staged)], ['boxer']);
+  });
+
   it('keeps seats independent and allows the same character', () => {
     const { state, launched } = run([
       join('p1', 1),

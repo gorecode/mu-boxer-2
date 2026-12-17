@@ -1,17 +1,22 @@
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import { ARENAS, DEFAULT_ARENA_ID, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
-import { FIGHTERS, fighterPubliclyPickable } from '../fight/fighters.ts';
+import { FIGHTERS, fighterPubliclyPickable, type FighterRegistry } from '../fight/fighters.ts';
 
 /**
- * Playable roster of the local versus: every registered fighter the public
- * picker offers, declaration order, same list on both seats and the CPU pick
- * (#512). Eligibility derives from the declaration's publication state (#876):
- * only released fighters are offered, so a staged identity never reaches the
- * picker by an omitted or forgotten flag — while the campaign-only Officer
- * keeps his released public availability and every DEV surface that
- * enumerates the registry still offers all of it.
+ * Playable roster of one registry: every registered fighter the public picker
+ * offers, declaration order, same list on both seats and the CPU pick (#512).
+ * Eligibility derives from the declaration's publication state (#876): only
+ * released fighters are offered, so a staged identity never reaches the picker
+ * by an omitted or forgotten flag — while the campaign-only Officer keeps his
+ * released public availability and every DEV surface that enumerates the
+ * registry still offers all of it.
  */
-export const VERSUS_ROSTER: readonly CharacterId[] = FIGHTERS.ids.filter(id => fighterPubliclyPickable(id));
+export function versusRoster(source: FighterRegistry = FIGHTERS): readonly CharacterId[] {
+  return source.ids.filter(id => fighterPubliclyPickable(id, source));
+}
+
+/** The roster of the shipped registry. */
+export const VERSUS_ROSTER: readonly CharacterId[] = versusRoster();
 
 export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
 

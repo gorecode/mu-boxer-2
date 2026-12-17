@@ -1313,9 +1313,26 @@
 }
 .versus-select-fighter-title { grid-area: ftitle; align-self: center; }
 .versus-select-section-seat { color: var(--p1); font-size: .72em; margin-left: .18em; }
+/* A horizontal strip with its mouse navigation (#900): the strip keeps every
+   scroll contract of its own, and the flanking buttons exist only while its
+   content overflows, so a standard mouse always sees a way forward and back
+   with a clear end state. A touch-first pointer keeps the natural swipe. */
+.versus-strip-row { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+.versus-select-roster-row { grid-area: roster; }
+.versus-arena-choices-row { grid-area: choices; }
+.versus-strip-nav {
+  flex: 0 0 auto; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0;
+  border: 2px solid var(--ink); border-radius: 0; background: var(--paper); color: var(--ink);
+  font: inherit; font-size: clamp(18px, 1.6vw, 26px); line-height: 1; cursor: pointer;
+}
+.versus-strip-nav:hover:not(:disabled) { background: #fff3d8; }
+.versus-strip-nav:disabled {
+  cursor: default; background: #2a211d; border-color: var(--panel-line); color: var(--panel-text); opacity: .55;
+}
+@media (hover: none), (pointer: coarse) { .versus-strip-nav { display: none; } }
 .versus-select-roster {
-  grid-area: roster; display: flex; align-items: stretch; gap: 5px;
-  min-width: 0; min-height: 0; width: min(100%, 348px); max-width: 348px;
+  display: flex; align-items: stretch; gap: 5px;
+  flex: 0 1 auto; min-width: 0; min-height: 0; width: min(100%, 460px); max-width: 460px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
   padding: 1px 1px 4px;
   scrollbar-width: thin; scrollbar-color: #b17c4d #29201b;
@@ -1342,10 +1359,13 @@
   color: var(--paper); font-family: Arial, sans-serif; font-style: normal; font-weight: 700;
   font-size: 10px; line-height: 1.1; text-align: center; text-transform: uppercase;
 }
+/* A card name keeps its complete text: one line while it fits the card, a
+   second line when a longer registry narrows the cards, never a cut name. */
 .versus-select-name {
-  position: relative; display: block; padding: 2px 1px 1px; background: transparent; color: var(--paper);
+  position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  padding: 2px 1px 1px; background: transparent; color: var(--paper);
   font: inherit; font-size: clamp(11px, 1vw, 14px); line-height: 1.05; text-align: center;
-  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-transform: uppercase; overflow-wrap: anywhere;
 }
 .versus-select-marks {
   position: absolute; top: 3px; left: 3px; right: 3px; display: flex; justify-content: space-between; gap: 2px;
@@ -1424,7 +1444,7 @@
 .versus-select-arena-title { grid-area: atitle; align-self: start; padding-top: 6px; }
 .versus-select-arena[data-arena-focus="true"] .versus-select-arena-title { color: #fff3d8; }
 .versus-arena-choices {
-  grid-area: choices; min-width: 0; min-height: 0;
+  flex: 1 1 0; min-width: 0; min-height: 0;
   display: flex; align-items: stretch; gap: 4px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
   padding: 2px 2px 5px;
