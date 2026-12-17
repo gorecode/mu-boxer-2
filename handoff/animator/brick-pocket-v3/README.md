@@ -1,0 +1,7 @@
+# Animator brick toss v3
+
+The owner selected the pocket-and-windup revision for integration. The empty anatomical left mitten covers the imaginary pocket at the hip. The right mitten searches underneath, shows the one brick, winds up, and releases it. The prop follows a long, shallow arc toward the ordinary Boxer head height. The scene uses the same chipped masonry brick as the owner-approved Shopfront cutscene. Keep the left and right arm ownership continuous between the supplied poses.
+
+The exact transparent frames are in `frames/`. Compare [storyboard](storyboard.jpg), [full-speed GIF](brick-pocket.gif), [slow GIF](brick-pocket-slow.gif) and [registration](registration.json), which records the illustrative frame timing, anchors, scale, and sample flight. The final flight sample touches only the visible head of the standing target in this preview. Those staging coordinates do not aim the runtime attack at a moving target or bypass normal guard or hurt zones.
+
+`search.png` and `release.png` show empty mittens. `reveal.png` and `windup.png` show the same drawn brick in the right hand. At release, replace that held drawing with the single independently rendered `brick.png`. The neutral, search, one-brick reveal, overhead windup, empty release and settle are a continuous motion. The `settle` entry in registration is provided as `follow.png`. See `SHA256SUMS` to verify every pinned asset.
