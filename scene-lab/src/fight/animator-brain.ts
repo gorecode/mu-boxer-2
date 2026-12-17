@@ -5,8 +5,7 @@ import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
 import { meleeRoute, type LightHand } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
-import { difficultyProfiles } from './difficulty.ts';
-import { fighterGeometry, overlaps } from './geometry.ts';
+import { difficultyProfiles, type AnimatorPacingProfile } from './difficulty.ts';
 import { hopPlan, type Attack } from './moves.ts';
 import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
@@ -26,15 +25,30 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * band its zone reaches, answer a standing target inside the standing Light
  * bite's close band with that bite, guard a live contact-capable
  * threat (low against a low strike) or back off a spent one, and pace every
- * offensive start with the existing difficulty profiles. After an advancing
- * opening, walk into swipe range and give the player time to answer. The
- * off-screen edge return (#896) is the cornered escape: the corridor check
- * gates it, and the bounded reuse interval paces the side switches so an
- * unchanged setup never repeats it every turn.
+ * offensive start with the installed difficulty's pacing profile (#899). After
+ * an advancing opening, walk into swipe range and give the player time to
+ * answer. The off-screen edge return (#896) is the cornered escape: the
+ * corridor check gates it, and the bounded reuse interval paces the side
+ * switches so an unchanged setup never repeats it every turn.
  * Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
  * human button.
+ *
+ * The pacing contract (#899) separates observation from offense. Defensive
+ * answers — the reactive guard, the crouch stance answers and the pounce
+ * punish — come from observed combat cues: an eligible cue opens one stable
+ * episode, the episode is decided once after the profile's cue reaction delay
+ * (every Nth decided episode deliberately skips), and the route that consumes
+ * the decision re-reads the live state, so a stale or illegal response is
+ * vetoed there. A new action execution is a distinct new threat episode; an
+ * ongoing guard sustains the episode it answered, never a new decision.
+ * Offense is budgeted per difficulty: every accepted new offensive action —
+ * including whiffs, across all route ids, one multi-contact action counting as
+ * one commitment — advances the burst; the basic neutral gap starts at the real
+ * action completion or interruption; a full burst ends in the longer
+ * player-actionable yield. Paused and hitstop steps spend no wait. Approach,
+ * repositioning and limited defense stay legal inside the gaps.
  */
 
 /** Reach margin inside which a live or spent enemy action still reads as a threat (#260's worker margin). */
@@ -42,12 +56,6 @@ const THREAT_MARGIN = 60;
 
 /** Half of the shared standing body width, the reach bookkeeping the catalog's own `range` uses. */
 const BODY_HALF = 65;
-
-/** Minimum combat time between the end of a close swipe and another offensive start. */
-const CLOSE_RECOVERY_PAUSE = 0.2;
-
-/** A travelling opener may already be at swipe range when its clip ends. */
-const OPENING_RECOVERY_PAUSE = 0.25;
 
 /** Closest gap at which the ranged pounce opens, leaving a walking gap beyond the high-kick pushback. */
 const POUNCE_MIN_GAP = 550;
@@ -151,13 +159,28 @@ export interface AnimatorView {
   /** Legal distance behind this seat before the arena wall in its current facing. */
   readonly retreatRoom: number;
   readonly walkDirection: number;
+  /** A decided, non-skipped threat episode is live: the reactive guard may answer the still-live cue (#899). */
+  readonly threatResponse: boolean;
+  /** A decided, non-skipped crouch episode is live: the stance answers may fire (#899). */
+  readonly stanceResponse: boolean;
+  /** A decided, non-skipped recovery episode is live: the pounce punish may fire (#899). */
+  readonly punishResponse: boolean;
+  /** A recovery episode is live and not decided-skipped: the walk holds inside the punish band until the answer resolves (#899). */
+  readonly punishPending: boolean;
+  /** The crouching bite's route is complete for this seat, so its close band is a real answer. */
+  readonly biteOwnsClose: boolean;
+  /** The crouching bite may legally start right now: its grant is owned and its repeat guard does not hold. */
+  readonly biteAnswerReady: boolean;
 }
 
 /**
- * Whether the opponent's live action is a melee strike that can still connect on
- * this seat's current hurt envelope. The route reads only the real action state,
- * live geometry and facing; a ranged action and an already-resolved single
- * contact are not threats.
+ * The opponent's live melee action as a public threat cue (#899): an unresolved
+ * contact-capable strike that can still reach this seat's body from the current
+ * spacing. The cue opens the threat episode at its first observation — during
+ * the windup, not only when the active zone already touches — and the guard
+ * routes re-read it every step, so an attack that resolves, whiffs or falls out
+ * of reach before the delayed decision answers nothing. A ranged action and an
+ * already-resolved single contact are not cues.
  */
 function incomingThreat(context: CombatContext, seat: Seat): { low: boolean } | null {
   const s = context.state, slot = seatSlot[seat];
@@ -167,17 +190,8 @@ function incomingThreat(context: CombatContext, seat: Seat): { low: boolean } | 
   const move = context.moves[action.kind];
   if (action.time > move.windup + move.active + 1e-9) return null;
   if (action.connected && !move.strikes) return null;
-  const hurt = fighterGeometry(me, false, context.moves, s.match[seat], context.fighters).hurt;
-  const connects = move.cels.some(cel => cel.phase === 'active' && cel.hit.some(box => {
-    const world = {
-      left: p.x + (p.facing === 1 ? box.left : -box.right),
-      right: p.x + (p.facing === 1 ? box.right : -box.left),
-      bottom: p.y + box.bottom,
-      top: p.y + box.top,
-    };
-    return hurt.some(part => overlaps(world, part));
-  }));
-  return connects ? { low: move.level === 'low' } : null;
+  if (Math.abs(p.x - me.x) > move.range + THREAT_MARGIN) return null;
+  return { low: move.level === 'low' };
 }
 
 /** Whether a spent melee action still pins this seat inside its own reach. */
@@ -203,7 +217,19 @@ function recoveringTarget(context: CombatContext, seat: Seat, reach: number): bo
 /** In a close exchange, approach until the shorter swipe can reach. */
 function walkDirection(view: AnimatorView, closeReach: number | null): number {
   if (view.threatRecovering && view.retreatRoom > 0) return -view.toward;
+  // A live recovery inside the pounce band is the punish window (#899): the
+  // observation delay must not walk the seat out of its own answer, so the
+  // walk holds there until the episode's decision resolves.
+  if (view.punishPending && view.gap > view.pounceMin && view.gap <= view.pounceReach) return 0;
   if (view.targetCrouching) {
+    // The crouching bite owns the close band (#908): hold while its route may
+    // answer; back out to the kick band when the bite must not repeat; pinned
+    // with no room to back out, hold instead of pressing across the bite's own
+    // setup boundary — the cornered escape reads the wall corridor from there.
+    if (view.biteOwnsClose && view.gap <= view.crouchingBiteReach) {
+      if (view.biteAnswerReady) return 0;
+      return view.retreatRoom + 1e-9 >= view.kickMin - view.gap ? -view.toward : 0;
+    }
     if (view.gap < view.kickMin) {
       const missingRoom = view.kickMin - view.gap;
       return view.retreatRoom + 1e-9 < missingRoom ? view.toward : -view.toward;
@@ -217,8 +243,20 @@ function walkDirection(view: AnimatorView, closeReach: number | null): number {
   return view.gap > reach ? view.toward : 0;
 }
 
-/** The live view of one seat; the route windows read only this. */
-export function animatorView(context: CombatContext, seat: Seat, closeReach: number | null = null): AnimatorView {
+/** The live view inputs the brain contributes: its own close reach and the repeat-guard reads the pure view cannot see. */
+export interface AnimatorViewInputs {
+  /** The close-band reach limit of the exchange, or null outside the closing exchange. */
+  readonly closeReach?: number | null;
+  /** The crouching bite's route is complete for this seat, so its close band is a real answer. */
+  readonly biteOwnsClose?: boolean;
+  /** The crouching bite may legally start right now: its grant is owned and its repeat guard does not hold. */
+  readonly biteAnswerReady?: boolean;
+  /** A recovery episode is live and not decided-skipped: the walk holds inside the punish band until the answer resolves (#899). */
+  readonly punishPending?: boolean;
+}
+
+/** The live view of one seat; the route windows read only this. The brain's inputs carry its own repeat-guard reads. */
+export function animatorView(context: CombatContext, seat: Seat, inputs: AnimatorViewInputs = {}): AnimatorView {
   const s = context.state, slot = seatSlot[seat], rt = seatRuntime(s, seat);
   const me = s[slot], p = s[seatSlot[opponentSeat(seat)]];
   const threat = incomingThreat(context, seat);
@@ -261,8 +299,14 @@ export function animatorView(context: CombatContext, seat: Seat, closeReach: num
     edgeCorridor: edgeReturnPlan(s, seat) !== null,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
+    threatResponse: false,
+    stanceResponse: false,
+    punishResponse: false,
+    punishPending: inputs.punishPending === true,
+    biteOwnsClose: inputs.biteOwnsClose === true,
+    biteAnswerReady: inputs.biteAnswerReady === true,
   };
-  return { ...view, walkDirection: walkDirection(view, view.targetStanding ? closeReach : null) };
+  return { ...view, walkDirection: walkDirection(view, view.targetStanding ? inputs.closeReach ?? null : null) };
 }
 
 type MeleeRole = 'ranged-setup' | 'opening' | 'close' | 'stance-answer';
@@ -289,30 +333,35 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
  * The installed Animator route set, ordered for selection: the low guard, the
  * standing guard, the brick throw against a standing target beyond the melee
  * bands and inside the arc's own reach — the long-range opener — the pounce
- * against a standing target in its approach band or recovery punish reach once
- * the ranged opener is spent, the crouching Light bite against a grounded
- * crouching target inside its own close band, the crouching kick against a
- * grounded crouching target inside its zone band, the off-screen edge return
- * against a standing target whenever its departure/landing corridor checks
- * out — the cornered escape that jumps past the target and strikes from behind
- * its starting side (#896) — the standing Light bite against a standing
- * target inside its own close band, the alternating swipes against a standing
- * target inside the current hand's reach, the high kick, the forward-hop Air
- * Wheel against a standing target just beyond the high-kick band inside its
- * measured hop contact reach, and the shared walk. The Air Wheel is a bounded
- * advancing alternative: it never opens inside the high-kick band, never
- * starts consecutively and respects its reuse interval. The edge return is a
- * bounded side-switching alternative with the same kind of reuse pacing.
+ * against a standing target in its approach band or, once a decided recovery
+ * episode answers it, against a recovering one inside the punish reach, the
+ * crouching Light bite against a grounded crouching target inside its own close
+ * band, the crouching kick against a grounded crouching target inside its zone
+ * band, the off-screen edge return against a standing target whenever its
+ * departure/landing corridor checks out — the cornered escape that jumps past
+ * the target and strikes from behind its starting side (#896) — the standing
+ * Light bite against a standing target inside its own close band, the
+ * alternating swipes against a standing target inside the current hand's reach,
+ * the high kick, the forward-hop Air Wheel against a standing target just
+ * beyond the high-kick band inside its measured hop contact reach, and the
+ * shared walk. The reactive guard and the crouch stance answers fire only when
+ * their observed cue episode was decided and not skipped (#899); the pounce's
+ * punish branch consumes the recovery episode the same way. The Air Wheel is a
+ * bounded advancing alternative: it never opens inside the high-kick band,
+ * never starts consecutively and respects its reuse interval. The edge return
+ * is a bounded side-switching alternative with the same kind of reuse pacing.
  * Every melee candidate is filtered by its owned static path and live
  * eligibility before the first one is taken — the brick's one-live limit and
- * release cooldown refuse through that same filter. A bite whose setup is
- * unchanged since the last one of its kind is skipped before the next route,
- * so the policy answers with a different legal action instead of chaining
- * identical bites.
+ * release cooldown refuse through that same filter — and by the burst-budgeted
+ * pacing gate: an offensive start may not begin while the wait charged by the
+ * previous action's completion or interruption is still running (#899). A bite
+ * whose setup is unchanged since the last one of its kind is skipped before the
+ * next route, so the policy answers with a different legal action instead of
+ * chaining identical bites.
  */
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
-  guardRoute('lowGuard', 0, view => view.incomingThreat && view.threatLow && view.canBlock),
-  guardRoute('highGuard', 1, view => view.incomingThreat && !view.threatLow && view.canBlock),
+  guardRoute('lowGuard', 0, view => view.threatResponse && view.incomingThreat && view.threatLow && view.canBlock),
+  guardRoute('highGuard', 1, view => view.threatResponse && view.incomingThreat && !view.threatLow && view.canBlock),
   {
     id: 'brickToss', start: 'melee', role: 'ranged-setup', priority: 8, abilities: ['animatorBrickPocket'],
     candidates: view => {
@@ -329,17 +378,17 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
       if (!view.targetStanding) return [];
       const band = view.gap > view.pounceMin && view.gap <= view.pounceReach;
       const approach = band && !view.targetRecovering;
-      const punish = band && view.targetRecovering;
+      const punish = band && view.targetRecovering && view.punishResponse;
       return approach || punish ? ['animatorClawPounce'] : [];
     },
   },
   {
     id: 'crouchingBite', start: 'melee', role: 'stance-answer', priority: 10, abilities: ['animatorCrouchingBite'],
-    candidates: view => view.targetCrouching && view.gap <= view.crouchingBiteReach ? ['animatorCrouchingBite'] : [],
+    candidates: view => view.stanceResponse && view.targetCrouching && view.gap <= view.crouchingBiteReach ? ['animatorCrouchingBite'] : [],
   },
   {
     id: 'crouchKick', start: 'melee', role: 'stance-answer', priority: 11, abilities: ['animatorCrouchKick'],
-    candidates: view => view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
+    candidates: view => view.stanceResponse && view.targetCrouching && view.gap >= view.kickMin && view.gap <= view.kickReach - BODY_HALF
       ? ['animatorCrouchKick'] : [],
   },
   {
@@ -399,6 +448,19 @@ export const ANIMATOR_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] =
 /** Every request the installed route set can start, in path order. */
 export const ANIMATOR_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANIMATOR_POLICY_PATHS.flat())];
 
+/**
+ * One observed combat cue episode (#899): a stable key naming the cue's
+ * execution or stance period, the fight time of its first observation and the
+ * single decision the episode receives. The decision re-reads the live state at
+ * the route that consumes it, so a stale or illegal response is vetoed there.
+ */
+interface CueEpisode {
+  readonly key: string;
+  readonly since: number;
+  decided: boolean;
+  respond: boolean;
+}
+
 export class AnimatorBrain implements CpuPolicy {
   private readonly context: CombatContext;
   readonly seat: Seat;
@@ -410,6 +472,17 @@ export class AnimatorBrain implements CpuPolicy {
   private edgeReturnPause = 0;
   /** Consecutive free-control fixed steps; the Air Wheel leaves one actionless step first. */
   private targetFreeSteps = 0;
+  /** The live cue episodes of one seat: at most one per kind, cleared when their cue ends (#899). */
+  private threatEpisode: CueEpisode | null = null;
+  private recoverEpisode: CueEpisode | null = null;
+  private crouchEpisode: CueEpisode | null = null;
+  /** The crouch period counter: a released and re-held crouch is a distinct new episode. */
+  private crouchEpoch = 0;
+  private wasCrouching = false;
+  /** Decided episodes so far; every Nth decision deliberately skips its response. */
+  private episodeDecisions = 0;
+  /** The offensive action the previous step owned; the first free step charges its gap (#899). */
+  private lastAction: string | null = null;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Restore the approach and timing alongside the seat's repeat guards. */
@@ -441,13 +514,14 @@ export class AnimatorBrain implements CpuPolicy {
    * Starts one chosen melee move through the one authorized route start (#716):
    * the shared gate revalidates the grant, the route's stance and the live state
    * at the request itself, and the shared bookkeeping — the light alternation
-   * and the series — performs exactly this kind. A started action opens the
-   * difficulty-paced wait before the next offensive start and records what the
-   * policy chose: a started bite remembers its kind and the setup it started
-   * under (#908), any other start clears that memory.
+   * and the series — performs exactly this kind. A started action advances the
+   * burst budget (#899): the basic gap before the next offensive start is
+   * charged when the action really completes or is interrupted, not here. A
+   * started bite remembers its kind and the setup it started under (#908), any
+   * other start clears that memory.
    */
   private start(kind: Attack, role: MeleeRole, view: AnimatorView): boolean {
-    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory;
+    const s = this.context.state, memory = this.memory;
     if (kind === 'animatorClawPounce' && memory.lastWasPounce) return false;
     if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
     if (kind === 'animatorEdgeReturn' && (this.lastWasEdgeReturn || this.edgeReturnPause > 0)) return false;
@@ -461,16 +535,99 @@ export class AnimatorBrain implements CpuPolicy {
     if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     this.lastWasEdgeReturn = kind === 'animatorEdgeReturn';
     if (this.lastWasEdgeReturn) this.edgeReturnPause = EDGE_RETURN_REUSE_SECONDS;
-    const stage = me.hp <= me.maxHp / 3 ? 3 : me.hp <= me.maxHp * 2 / 3 ? 2 : 1;
     memory.exchange = role === 'opening' ? 'after-opening' : role === 'close' ? 'after-close' : 'neutral';
-    memory.attackPause = difficultyProfiles[s.difficulty].actDelay[stage - 1];
+    memory.burstUsed += 1;
     return true;
+  }
+
+  /**
+   * Observes the public combat cues of one step and keeps at most one episode
+   * per kind (#899). An episode opens at the cue's first observation — the
+   * opponent's live contact-capable action names its execution, a recovery
+   * inside the pounce punish band names the same execution, a sustained crouch
+   * names its stance period — and ends when the cue ends, so a skipped episode
+   * stays skipped through repeated observations while a distinct new execution
+   * is a distinct new episode. The decision is made once per episode, after the
+   * profile's cue reaction delay on the fight clock; paused and hitstop steps
+   * advance no clock, so they cannot mature an episode.
+   */
+  private observe(profile: AnimatorPacingProfile): void {
+    const s = this.context.state, me = s[seatSlot[this.seat]];
+    const p = s[seatSlot[opponentSeat(this.seat)]];
+    const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    const threat = incomingThreat(this.context, this.seat);
+    if (threat && p.action) {
+      const key = `threat:${p.action.exec}`;
+      if (!this.threatEpisode || this.threatEpisode.key !== key) this.threatEpisode = { key, since: s.time, decided: false, respond: false };
+      this.decide(this.threatEpisode, profile, true);
+    } else this.threatEpisode = null;
+    const recovering = standing && p.action !== null && Math.abs(p.x - me.x) > POUNCE_MIN_GAP
+      && recoveringTarget(this.context, this.seat, animatorReach(this.context, 'animatorClawPounce'));
+    if (recovering && p.action) {
+      const key = `recover:${p.action.exec}`;
+      if (!this.recoverEpisode || this.recoverEpisode.key !== key) this.recoverEpisode = { key, since: s.time, decided: false, respond: false };
+      this.decide(this.recoverEpisode, profile, true);
+    } else this.recoverEpisode = null;
+    const crouching = p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    if (crouching) {
+      if (!this.wasCrouching) this.crouchEpoch++;
+      const key = `crouch:${this.crouchEpoch}`;
+      if (!this.crouchEpisode || this.crouchEpisode.key !== key) this.crouchEpisode = { key, since: s.time, decided: false, respond: false };
+      this.decide(this.crouchEpisode, profile, false);
+    } else this.crouchEpisode = null;
+    this.wasCrouching = crouching;
+  }
+
+  /** The episode's single decision: due after the reaction delay. A sustained stance always earns its answer; the skip frequency models missed reads of attack and recovery cues (#899). */
+  private decide(episode: CueEpisode, profile: AnimatorPacingProfile, skippable: boolean): void {
+    if (episode.decided) return;
+    if (this.context.state.time - episode.since < profile.cueReactionDelay) return;
+    episode.decided = true;
+    if (!skippable) { episode.respond = true; return; }
+    this.episodeDecisions++;
+    episode.respond = this.episodeDecisions % profile.responseSkipEvery !== 0;
   }
 
   /** Whether this bite would chain the same kind under the setup it last started in (#908). */
   private repeatsBite(kind: AnimatorBiteKind, view: AnimatorView): boolean {
     const memory = this.memory;
     return memory.lastBite === kind && memory.lastBiteSetup === animatorBiteSetup(view, kind);
+  }
+
+  /**
+   * Whether the budgeted wait lets this route start now (#899). The wait defers
+   * every offensive start; the cornered edge return (#896) is the authored way
+   * out of the wall, so it starts inside a gap while its own commitment still
+   * pays the burst at its completion or interruption.
+   */
+  private gateOpen(routeId: string): boolean {
+    if (routeId === 'edgeReturn') return true;
+    return this.memory.attackPause <= 0;
+  }
+
+  /** A threat episode still awaiting its single decision holds new offense until it resolves: the seat has noticed the cue and does not swing into it (#899). */
+  private threatPending(): boolean {
+    return this.threatEpisode !== null && !this.threatEpisode.decided;
+  }
+
+  /**
+   * The crouching bite's close-band flags for the walk (#908, #899): the grant
+   * owned, and — separately — the bite legally startable right now, which its
+   * repeat guard decides. The observation delay must not walk the seat out of
+   * its own close-band answer, and a repeated bite hands the step to the kick
+   * band's back-out instead of pressing across the bite's own boundary.
+   */
+  private biteFlags(): { ownsClose: boolean; answerReady: boolean } {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    const reach = animatorReach(this.context, 'animatorCrouchingBite');
+    const gap = Math.abs(p.x - me.x);
+    const ownsClose = p.crouch && this.complete('animatorCrouchingBite');
+    if (!ownsClose) return { ownsClose: false, answerReady: false };
+    const memory = this.memory;
+    const answerReady = gap <= reach && (memory.lastBite !== 'animatorCrouchingBite'
+      || memory.lastBiteSetup !== animatorBiteSetup(
+        { gap, targetCrouching: true, standingBiteReach: 0, crouchingBiteReach: reach }, 'animatorCrouchingBite'));
+    return { ownsClose: true, answerReady };
   }
 
   /** Enters the held crouch through the shared gate: one visible stance step before the kick clip. */
@@ -488,33 +645,66 @@ export class AnimatorBrain implements CpuPolicy {
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
     const memory = this.memory;
-    memory.attackPause = Math.max(0, memory.attackPause - dt);
-    this.airWheelPause = Math.max(0, this.airWheelPause - dt);
-    this.edgeReturnPause = Math.max(0, this.edgeReturnPause - dt);
+    const profile = difficultyProfiles[s.difficulty].animator;
+    // The pacing timers spend combat time: a paused host never steps at all and
+    // a hitstop step advances no fight clock, so neither can pay down a wait (#899).
+    const spend = s.hitstop > 0 ? 0 : dt;
+    memory.attackPause = Math.max(0, memory.attackPause - spend);
+    this.airWheelPause = Math.max(0, this.airWheelPause - spend);
+    this.edgeReturnPause = Math.max(0, this.edgeReturnPause - spend);
+    this.observe(profile);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
     if (me.action) {
+      this.lastAction = me.action.kind;
       this.targetFreeSteps = 0;
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
+    // The offensive action just completed or was interrupted: the basic neutral
+    // gap starts now, and a full burst ends in the longer player-actionable
+    // yield that also empties the budget (#899).
+    if (this.lastAction !== null) {
+      this.lastAction = null;
+      if (memory.burstUsed >= profile.burstMax) {
+        memory.attackPause = Math.max(memory.attackPause, profile.burstYield);
+        memory.burstUsed = 0;
+      } else {
+        memory.attackPause = Math.max(memory.attackPause, profile.neutralGap);
+      }
+    }
     if (memory.exchange === 'after-opening') {
-      memory.attackPause = Math.max(memory.attackPause, OPENING_RECOVERY_PAUSE);
       memory.exchange = 'closing';
     } else if (memory.exchange === 'after-close') {
-      memory.attackPause = Math.max(memory.attackPause, CLOSE_RECOVERY_PAUSE);
       memory.exchange = 'neutral';
     }
     const reach = this.closeReach();
-    const baseView = animatorView(this.context, this.seat, reach);
+    const bite = this.biteFlags();
+    const baseView = animatorView(this.context, this.seat, {
+      closeReach: reach,
+      biteOwnsClose: bite.ownsClose,
+      biteAnswerReady: bite.answerReady,
+      punishPending: this.recoverEpisode !== null && !(this.recoverEpisode.decided && !this.recoverEpisode.respond),
+    });
     const closing = reach !== null && baseView.targetStanding;
     const ownFree = me.y === 0 && me.reaction === null && me.stun <= 0 && me.stop <= 0 && me.dodge <= 0 && !me.dash;
     this.targetFreeSteps = ownFree && baseView.targetFree ? this.targetFreeSteps + 1 : 0;
-    const view: AnimatorView = { ...baseView, targetFreeSteps: this.targetFreeSteps };
+    const view: AnimatorView = {
+      ...baseView,
+      targetFreeSteps: this.targetFreeSteps,
+      threatResponse: this.threatEpisode?.respond === true,
+      stanceResponse: this.crouchEpisode?.respond === true,
+      punishResponse: this.recoverEpisode?.respond === true,
+      punishPending: this.recoverEpisode !== null && !(this.recoverEpisode.decided && !this.recoverEpisode.respond),
+    };
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken;
-    // the difficulty-paced wait defers every offensive start, never the defense.
+    // the budgeted wait defers every offensive start — the cornered edge
+    // return is the repositioning way out that starts inside a gap and still
+    // pays the budget — never the defense (#899). A window the wait or an
+    // undecided threat holds shut owns the step: the seat holds inside it
+    // instead of walking out of its own answer.
     for (const route of ANIMATOR_ROUTES) {
       if (closing && route.start === 'melee' && (route.role !== 'close' || view.gap > reach)) continue;
       if (route.id === 'clawPounce' && memory.lastWasPounce) continue;
@@ -524,15 +714,19 @@ export class AnimatorBrain implements CpuPolicy {
       if (route.id === 'crouchingBite' && this.repeatsBite('animatorCrouchingBite', view)) continue;
       if (route.id === 'edgeReturn' && (this.lastWasEdgeReturn || this.edgeReturnPause > 0)) continue;
       const candidates = route.candidates(view)
-        .filter(ability => route.abilities.includes(ability) && this.complete(ability))
-        .filter(ability => route.start !== 'melee' || (memory.attackPause <= 0 && this.live(ability, view)));
-      const ability = candidates[0];
-      if (ability === undefined) continue;
-      if (route.start === 'block') {
-        if (this.context.abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = view.threatLow; })) return;
-        continue;
-      }
+        .filter(ability => route.abilities.includes(ability) && this.complete(ability));
       if (route.start === 'melee') {
+        let deferred = false;
+        const ability = candidates.filter(candidate => {
+          if (!this.live(candidate, view)) return false;
+          if (this.gateOpen(route.id) && !this.threatPending()) return true;
+          deferred = true;
+          return false;
+        })[0];
+        if (ability === undefined) {
+          if (deferred) { this.plant(dt); return; }
+          continue;
+        }
         if (!isAttackAbility(ability)) continue;
         // The declared stance is the route contract: the crouching kick needs
         // the real held-crouch transition before its clip can start (#716).
@@ -544,6 +738,12 @@ export class AnimatorBrain implements CpuPolicy {
         if (this.start(ability, route.role, view)) return;
         this.plant(dt);
         return;
+      }
+      const ability = candidates[0];
+      if (ability === undefined) continue;
+      if (route.start === 'block') {
+        if (this.context.abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = view.threatLow; })) return;
+        continue;
       }
       if (route.start === 'walk') {
         // The held crouch belongs to its situation: when no crouching route owns

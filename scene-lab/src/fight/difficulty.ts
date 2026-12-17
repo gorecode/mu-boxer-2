@@ -34,6 +34,25 @@ export interface ShotPressureOverride {
 }
 
 /**
+ * Pacing contract of the named Animator CPU (#899) for one difficulty. Every
+ * timing is combat time in seconds: paused and hitstop steps never spend it.
+ * The profile is shared by both supported CPU seats and every session that
+ * selects the difficulty — Story, PvCPU and active CPU Practice.
+ */
+export interface AnimatorPacingProfile {
+  /** Combat seconds from the first public cue of an eligible threat episode to the earliest response decision. */
+  cueReactionDelay: number;
+  /** Every Nth decided episode deliberately skips its defensive response (reactive guard, stance answer or punish). */
+  responseSkipEvery: number;
+  /** Combat seconds of neutral wait charged when an offensive action completes or is interrupted. */
+  neutralGap: number;
+  /** Maximum accepted new offensive starts per pressure burst before the yield. */
+  burstMax: number;
+  /** Combat seconds of player-actionable yield charged at the end of a full burst; never shorter than `neutralGap`. */
+  burstYield: number;
+}
+
+/**
  * Explicit behavior profile of the Worker for one difficulty level.
  *
  * Difficulty changes only these behavior parameters. Damage values, animation speeds,
@@ -88,6 +107,8 @@ export interface DifficultyProfile {
    * and on every human shot, which keep the catalog release and shared wait.
    */
   shot?: ShotPressureOverride;
+  /** Observation and attack pacing of the named Animator CPU (#899); the first policy consuming this contract. */
+  animator: AnimatorPacingProfile;
 }
 
 /** Repeat recognition of the confirmed hit history (#407). */

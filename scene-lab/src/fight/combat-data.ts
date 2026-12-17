@@ -1,7 +1,7 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move, RecoveryExtensions } from './moves.ts';
 import { animatorAirWheelCount, animatorBrickPocketCount, animatorClipPoseLimit, animatorClawPounceCount, animatorCount, animatorCrouchingBiteCount, animatorEdgeReturnCount, animatorHighKickCount, animatorStandingBiteCount, animatorWalkCount, officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets, storyDummyCount } from './sprite-sets.ts';
-import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
+import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, AnimatorPacingProfile, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
 export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite'] as const;
@@ -291,7 +291,7 @@ export function validateCombatData(value: unknown): CombatData {
   integer(commands.maxChain, 'maxChain', 0, 10);
   const difficultyRaw = object(v.difficulties, ['warmup', 'street'], 'difficulties');
   const difficulty = (id: Difficulty): DifficultyProfile => {
-    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dogSummon', 'shot', 'dirtFlick', 'thrust', 'hitMemory', 'dash'], id);
+    const d = object(difficultyRaw[id], ['decideEvery', 'mistakeEvery', 'punishAfter', 'jabPatience', 'actDelay', 'counterDelay', 'approachSpeed', 'damageScale', 'passivePoseWaiting', 'dogSummon', 'shot', 'dirtFlick', 'thrust', 'hitMemory', 'dash', 'animator'], id);
     // The readable Warmup call (#713) belongs to Warmup alone: Street keeps the
     // base schedule, and the whistle stays the catalog's committed boundary.
     const dogRaw = d.dogSummon === undefined ? undefined : object(d.dogSummon, ['turn', 'runSpeed'], `${id}.dogSummon`);
@@ -349,11 +349,26 @@ export function validateCombatData(value: unknown): CombatData {
       clamp: integer(dashPolicyRaw.clamp, `${id}.dash.clamp`, 1, 4),
       repeatBonus: integer(dashPolicyRaw.repeatBonus, `${id}.dash.repeatBonus`, 0, 3),
     };
+    // The named Animator's pacing contract (#899): one reaction, frequency and
+    // budget set per difficulty, in combat seconds. The burst's yield is the
+    // longer player-actionable window, so it may not be shorter than the basic
+    // neutral gap.
+    const pacingRaw = object(d.animator, ['cueReactionDelay', 'responseSkipEvery', 'neutralGap', 'burstMax', 'burstYield'], `${id}.animator`);
+    const neutralGap = num(pacingRaw.neutralGap, `${id}.animator.neutralGap`, 0, 10);
+    const burstYield = num(pacingRaw.burstYield, `${id}.animator.burstYield`, 0, 10);
+    if (burstYield < neutralGap) return fail(`${id}.animator.burstYield`);
+    const animator: AnimatorPacingProfile = {
+      cueReactionDelay: num(pacingRaw.cueReactionDelay, `${id}.animator.cueReactionDelay`, 1 / simulationHz, 10),
+      responseSkipEvery: integer(pacingRaw.responseSkipEvery, `${id}.animator.responseSkipEvery`, 1, 100),
+      neutralGap,
+      burstMax: integer(pacingRaw.burstMax, `${id}.animator.burstMax`, 1, 20),
+      burstYield,
+    };
     return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),
       actDelay: tuple(d.actDelay, 3, 'actDelay', 10) as [number, number, number], counterDelay: num(d.counterDelay, 'counterDelay', 0, 10),
       approachSpeed: num(d.approachSpeed, 'approachSpeed'), damageScale: num(d.damageScale, 'damageScale', 0, 10),
-      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), ...(dogSummon ? { dogSummon } : {}), ...(shot ? { shot } : {}), dirtFlick, thrust, hitMemory, dash: dashPolicy };
+      passivePoseWaiting: bool(d.passivePoseWaiting, 'passivePoseWaiting'), ...(dogSummon ? { dogSummon } : {}), ...(shot ? { shot } : {}), dirtFlick, thrust, hitMemory, dash: dashPolicy, animator };
   };
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap

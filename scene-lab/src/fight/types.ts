@@ -297,6 +297,12 @@ export interface AnimatorPolicyMemory {
   lastBiteSetup: string | null;
   exchange: 'neutral' | 'after-opening' | 'closing' | 'after-close';
   attackPause: number;
+  /**
+   * Accepted new offensive starts of the current pressure burst (#899): the
+   * counter rides the DTO like `attackPause`, so a restored moment keeps the
+   * budget the uninterrupted session had spent, and a fresh round starts empty.
+   */
+  burstUsed: number;
 }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
