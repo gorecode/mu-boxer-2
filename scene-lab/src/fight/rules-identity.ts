@@ -345,7 +345,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * and punishable recovery; the named CPU gains its pounce route, so a moment
  * recorded before the change replays with another command, motion, contact and
  * policy decision.
- * Version 83 moves the Animator's standing claw swipes to the Heavy hand
+ * Version 83 registers the Animator's approved brick toss artwork and poses
+ * (#890): the catalog gains the six-cel brick-pocket clip, its measured
+ * envelopes, the independent brick prop sprite and the registered launch
+ * origin as art/registration data, while grants, input, the launcher and the
+ * CPU use stay untouched until the companion release task #891 wires them, so
+ * a moment recorded before the change digests a different catalog.
+ * Version 84 moves the Animator's standing claw swipes to the Heavy hand
  * attacks (#894): the plain neutral standing Heavy press starts one swipe
  * through the shared hand alternation, the plain and crouching Light presses
  * start nothing, and both swipes answer with the heavy hit reaction, so a
@@ -358,7 +364,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 83;
+export const RULES_IDENTITY_VERSION = 84;
 
 export interface RulesIdentity { version: number; digest: string }
 

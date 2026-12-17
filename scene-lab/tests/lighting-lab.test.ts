@@ -26,6 +26,8 @@ const manifest: SpriteManifest = {
   animatorHighKick: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   animatorAirWheel: Array.from({ length: 6 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   animatorClawPounce: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  animatorBrickPocket: Array.from({ length: 6 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  animatorBrick: [{ width: 432, height: 360, anchorX: 216, anchorY: 180, scale: 0.173 }],
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],
   walk: Array.from({ length: 4 }, () => ({ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 })),

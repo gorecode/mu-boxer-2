@@ -1,19 +1,19 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move, RecoveryExtensions } from './moves.ts';
-import { animatorAirWheelCount, animatorClipPoseLimit, animatorClawPounceCount, animatorCount, animatorHighKickCount, animatorWalkCount, officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets, storyDummyCount } from './sprite-sets.ts';
+import { animatorAirWheelCount, animatorBrickPocketCount, animatorClipPoseLimit, animatorClawPounceCount, animatorCount, animatorHighKickCount, animatorWalkCount, officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets, storyDummyCount } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'] as const;
 export type Attack = typeof ATTACK_IDS[number];
 /** Moves whose drawings live in the Worker's base pose set; the Officer's moves own their separately registered clips. */
 export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
 /** The Officer's melee and firearm clips, drawn from his own measured art rather than the Worker pose set. */
 export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
-/** The Animator's approved clips, drawn from his registered base set or his own high-kick, air-wheel and claw-pounce sets rather than the Worker pose set. The air wheel stays art/pose-only (#884): no grant, command or policy names it until its companion release task; the claw pounce is released (#887). */
-export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce'];
-/** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. */
-export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown', 'folder'];
+/** The Animator's approved clips, drawn from his registered base set or his own high-kick, air-wheel, claw-pounce and brick-pocket sets rather than the Worker pose set. The air wheel and brick toss stay art/pose-only (#884, #890): no grant, command or policy names them until their companion release tasks; the claw pounce is released (#887). */
+export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket'];
+/** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. The brick toss registers as ranged art (#890): its release cel spawns nothing until #891 wires the launcher. */
+export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown', 'folder', 'animatorBrickPocket'];
 
 export const COMBAT_DATA_KIND = 'mu-boxer-combat';
 export const COMBAT_DATA_VERSION = 1;
@@ -70,8 +70,10 @@ export interface CombatData {
   dogSummon: DogSummonTuning;
   /** Flight tuning of the Officer's spinning file folder (#733); the `folder` action in `moves` launches it. */
   folder: FolderTuning;
-  /** One measured envelope for the idle cels, one per approved walk C cel, one per approved shot B cel, one per approved down-aim cel, one per approved baton single cel, one per approved baton return cel, one per approved crouching-uppercut cel, one per approved standing-uppercut cel, one per approved light-punch cel and one per approved crouch-kick, grounded-sweep and standing front- and rear-kick and crouch-punch cel, plus the pose-indexed crouch and low-guard envelopes of the Officer's declared state poses, the pose-indexed taking-hit envelope of the story dummy and the pose-indexed crouch, fall and grounded envelopes plus per-cel upright-walk envelopes, keyed crouching-kick poses, the five per-cel high-kick frames, the six-cel air-wheel frames and the four-cel claw-pounce set of the Animator, at the shared registered anchor and scale. */
-  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerStates: Partial<Record<number, Box[]>>; storyDummy: Box[]; storyDummyStates: Partial<Record<number, Box[]>>; animator: Box[]; animatorStates: Partial<Record<number, Box[]>>; animatorWalk: Box[][]; animatorCrouchKick: Partial<Record<number, Box[]>>; animatorHighKick: Box[][]; animatorClawPounce: Box[][]; animatorAirWheel: Box[][]; officerWalk: Box[][]; officerShot: Box[][]; officerShotDown: Box[][]; officerBaton: Box[][]; officerBatonReturn: Box[][]; officerBatonUpper: Box[][]; officerBatonUpperStand: Box[][]; officerLight: Box[][]; officerCrouchKick: Box[][]; officerSweep: Box[][]; officerRearKick: Box[][]; officerLeadKick: Box[][]; officerCrouchPunch: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
+  /** The brick toss's registered launch origin (#890); flight, damage and input tuning ship with #891. */
+  brickToss: BrickTossLaunch;
+  /** One measured envelope for the idle cels, one per approved walk C cel, one per approved shot B cel, one per approved down-aim cel, one per approved baton single cel, one per approved baton return cel, one per approved crouching-uppercut cel, one per approved standing-uppercut cel, one per approved light-punch cel and one per approved crouch-kick, grounded-sweep and standing front- and rear-kick and crouch-punch cel, plus the pose-indexed crouch and low-guard envelopes of the Officer's declared state poses, the pose-indexed taking-hit envelope of the story dummy and the pose-indexed crouch, fall and grounded envelopes plus per-cel upright-walk envelopes, keyed crouching-kick poses, the five per-cel high-kick frames, the six-cel air-wheel frames, the four-cel claw-pounce set and the six-cel brick-pocket set of the Animator, at the shared registered anchor and scale. */
+  geometry: { standing: Box[]; crouching: Box[]; boxer: Partial<Record<number, Box[]>>; worker: Partial<Record<number, Box[]>>; officer: Box[]; officerStates: Partial<Record<number, Box[]>>; storyDummy: Box[]; storyDummyStates: Partial<Record<number, Box[]>>; animator: Box[]; animatorStates: Partial<Record<number, Box[]>>; animatorWalk: Box[][]; animatorCrouchKick: Partial<Record<number, Box[]>>; animatorHighKick: Box[][]; animatorClawPounce: Box[][]; animatorBrickPocket: Box[][]; animatorAirWheel: Box[][]; officerWalk: Box[][]; officerShot: Box[][]; officerShotDown: Box[][]; officerBaton: Box[][]; officerBatonReturn: Box[][]; officerBatonUpper: Box[][]; officerBatonUpperStand: Box[][]; officerLight: Box[][]; officerCrouchKick: Box[][]; officerSweep: Box[][]; officerRearKick: Box[][]; officerLeadKick: Box[][]; officerCrouchPunch: Box[][]; jab: Box[][]; cross: Box[]; walk: Box[][]; face: FaceGeometry };
   moves: Record<Attack, MoveData>;
 }
 /** Ballistic and outcome parameters of one projectile; all values are validated catalog data, not code constants. */
@@ -83,6 +85,15 @@ export interface ProjectileTuning {
 /** Open-space envelope of the Animator's diagonal pounce (#887): peak elevation and forward displacement in arena pixels. */
 export interface PounceTuning {
   distance: number; height: number;
+}
+/**
+ * The registered launch origin of the brick toss (#890), in arena pixels from
+ * the thrower's root: the pinned preview release point on the shared root
+ * convention, certified against the release cel's visible glove. The companion
+ * release task #891 owns the flight tuning around it.
+ */
+export interface BrickTossLaunch {
+  launch: { ahead: number; height: number };
 }
 /**
  * Tuning of the limited-ammo Officer shot (#520, #732). `release` is the one release boundary
@@ -210,7 +221,7 @@ function stats(v: Data): Omit<MoveData, 'cels' | 'strikes'> {
     reaction: choice(v.reaction, ['light', 'heavy', 'launch', 'down'], 'reaction'), lift: num(v.lift, 'lift') };
 }
 export function validateCombatData(value: unknown): CombatData {
-  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'cooldowns', 'shot', 'folder', 'dogSummon', 'moves'], 'root');
+  const v = object(value, ['kind', 'version', 'units', 'simulationHz', 'arena', 'fighters', 'round', 'getup', 'dash', 'commands', 'difficulties', 'geometry', 'projectile', 'cooldowns', 'shot', 'folder', 'brickToss', 'dogSummon', 'moves'], 'root');
   if (v.kind !== COMBAT_DATA_KIND || v.version !== COMBAT_DATA_VERSION) return fail('kind/version');
   const units = object(v.units, ['time', 'distance', 'velocity'], 'units');
   if (units.time !== 'seconds' || units.distance !== 'arena-pixels' || units.velocity !== 'arena-pixels/second') return fail('units');
@@ -328,7 +339,7 @@ export function validateCombatData(value: unknown): CombatData {
   const difficulties = { warmup: difficulty('warmup'), street: difficulty('street') };
   if (difficulties.warmup.thrust.minGap !== difficulties.street.thrust.minGap
     || difficulties.warmup.thrust.maxGap !== difficulties.street.thrust.maxGap) return fail('thrust reach');
-  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'officer', 'officerStates', 'storyDummy', 'storyDummyStates', 'animator', 'animatorStates', 'animatorWalk', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce', 'animatorAirWheel', 'officerWalk', 'officerShot', 'officerShotDown', 'officerBaton', 'officerBatonReturn', 'officerBatonUpper', 'officerBatonUpperStand', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'jab', 'cross', 'walk', 'face'], 'geometry');
+  const geometryRaw = object(v.geometry, ['standing', 'crouching', 'boxer', 'worker', 'officer', 'officerStates', 'storyDummy', 'storyDummyStates', 'animator', 'animatorStates', 'animatorWalk', 'animatorCrouchKick', 'animatorHighKick', 'animatorClawPounce', 'animatorBrickPocket', 'animatorAirWheel', 'officerWalk', 'officerShot', 'officerShotDown', 'officerBaton', 'officerBatonReturn', 'officerBatonUpper', 'officerBatonUpperStand', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'jab', 'cross', 'walk', 'face'], 'geometry');
   const boxes = (value: unknown): Box[] => {
     if (!Array.isArray(value) || !value.length || value.length > 32) return fail('hurt boxes');
     return value.map(box);
@@ -348,7 +359,7 @@ export function validateCombatData(value: unknown): CombatData {
     jab: frames(faceRaw.jab, spriteSets.jab.count), cross: boxes(faceRaw.cross), walk: frames(faceRaw.walk, spriteSets.walk.count),
   };
   const geometry = { standing: boxes(geometryRaw.standing), crouching: boxes(geometryRaw.crouching),
-    boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)), officer: boxes(geometryRaw.officer), officerStates: poses(geometryRaw.officerStates, officerStateBase + officerStateCount - 1), storyDummy: boxes(geometryRaw.storyDummy), storyDummyStates: poses(geometryRaw.storyDummyStates, storyDummyCount - 1), animator: boxes(geometryRaw.animator), animatorStates: poses(geometryRaw.animatorStates, animatorCount - 1), animatorWalk: frames(geometryRaw.animatorWalk, animatorWalkCount), animatorCrouchKick: poses(geometryRaw.animatorCrouchKick, animatorCount - 1), animatorHighKick: frames(geometryRaw.animatorHighKick, animatorHighKickCount), animatorClawPounce: frames(geometryRaw.animatorClawPounce, animatorClawPounceCount), animatorAirWheel: frames(geometryRaw.animatorAirWheel, animatorAirWheelCount), officerWalk: frames(geometryRaw.officerWalk, officerWalkCount),
+    boxer: poses(geometryRaw.boxer, poseLimit(false)), worker: poses(geometryRaw.worker, poseLimit(true)), officer: boxes(geometryRaw.officer), officerStates: poses(geometryRaw.officerStates, officerStateBase + officerStateCount - 1), storyDummy: boxes(geometryRaw.storyDummy), storyDummyStates: poses(geometryRaw.storyDummyStates, storyDummyCount - 1), animator: boxes(geometryRaw.animator), animatorStates: poses(geometryRaw.animatorStates, animatorCount - 1), animatorWalk: frames(geometryRaw.animatorWalk, animatorWalkCount), animatorCrouchKick: poses(geometryRaw.animatorCrouchKick, animatorCount - 1), animatorHighKick: frames(geometryRaw.animatorHighKick, animatorHighKickCount), animatorClawPounce: frames(geometryRaw.animatorClawPounce, animatorClawPounceCount), animatorBrickPocket: frames(geometryRaw.animatorBrickPocket, animatorBrickPocketCount), animatorAirWheel: frames(geometryRaw.animatorAirWheel, animatorAirWheelCount), officerWalk: frames(geometryRaw.officerWalk, officerWalkCount),
     officerShot: frames(geometryRaw.officerShot, officerShotCount), officerShotDown: frames(geometryRaw.officerShotDown, officerShotDownCount),
     officerBaton: frames(geometryRaw.officerBaton, officerBatonCount),
     officerBatonUpper: frames(geometryRaw.officerBatonUpper, officerBatonUpperCount),
@@ -492,6 +503,13 @@ export function validateCombatData(value: unknown): CombatData {
   // The folder clip and its release boundary name the same clock, like the shots.
   const folderWindup = moves.folder.cels.slice(0, moves.folder.cels.findIndex(cel => cel.phase === 'active')).reduce((sum, cel) => sum + cel.duration, 0);
   if (Math.abs(folderWindup - folder.release) > 1e-9) return fail('folder.release');
+  // The brick toss's registered launch origin (#890): the art-slice registration
+  // that the companion release task #891 consumes and extends with its flight tuning.
+  const brickRaw = object(v.brickToss, ['launch'], 'brickToss');
+  const brickLaunchRaw = object(brickRaw.launch, ['ahead', 'height'], 'brickToss.launch');
+  const brickToss: BrickTossLaunch = {
+    launch: { ahead: num(brickLaunchRaw.ahead, 'brickToss.launch.ahead', 0, 2000), height: num(brickLaunchRaw.height, 'brickToss.launch.height', 0, 2000) },
+  };
   const cooldownRaw = object(v.cooldowns, ['shot', 'dogSummon'], 'cooldowns');
   const cooldowns: CooldownTuning = {
     shot: num(cooldownRaw.shot, 'cooldowns.shot', 1 / simulationHz, 30),
@@ -512,7 +530,7 @@ export function validateCombatData(value: unknown): CombatData {
     hold: num(dogRaw.hold, 'dogSummon.hold', 0, 2),
     hitShare: num(dogRaw.hitShare, 'dogSummon.hitShare', 0, 1),
   };
-  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, cooldowns, shot, folder, dogSummon, moves };
+  return { kind: COMBAT_DATA_KIND, version: COMBAT_DATA_VERSION, units: { time: 'seconds', distance: 'arena-pixels', velocity: 'arena-pixels/second' }, simulationHz, arena, fighters, round, getup, dash, commands, difficulties, geometry, projectile, cooldowns, shot, folder, brickToss, dogSummon, moves };
 }
 
 export const combatData: DeepReadonly<CombatData> = freeze(validateCombatData(source));

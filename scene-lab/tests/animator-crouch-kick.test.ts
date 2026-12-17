@@ -511,5 +511,5 @@ test('the stand guide, the shared touch panel and the DEV viewer expose the crou
 });
 
 test('the crouch kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 83, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 84, 'the current rules identity version is pinned');
 });
