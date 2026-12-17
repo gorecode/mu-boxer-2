@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  FIGHTERS, FighterDescriptorError, MAX_PROMOTION_ISSUE, defineFighterRegistry,
+  FIGHTERS, FighterDescriptorError, defineFighterRegistry,
   fighterIds, fighterPubliclyPickable, fighterRoster, hasNamedPolicy, ruleBearingFighterData,
   type FighterDescriptor, type FighterRegistry,
-  type LiveStoryOpponentId, type LiveStoryOpponentIdsOf, type StagedFighterId, type StagedFighterIdsOf,
+  type LiveStoryOpponentId, type LiveStoryOpponentIdsOf,
   type TemporaryStandInId, type TemporaryStandInIdsOf,
 } from '../src/fight/fighters.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { FightSession } from '../src/fight/session.ts';
-import { stageById, stages, type AuthoredStage, type AuthoredStoryEncounter } from '../src/game/route.ts';
+import { stageById, stages, type AuthoredStoryEncounter } from '../src/game/route.ts';
 import { VERSUS_ROSTER } from '../src/game/versus-select.ts';
 
 /**
@@ -92,16 +92,26 @@ test('the offline promotion-issue check validates the number locally', () => {
     assert.throws(() => defineFighterRegistry([malformed(issue)]), FighterDescriptorError, `${String(issue)} is a malformed promotion issue`);
   }
   assert.doesNotThrow(() => defineFighterRegistry([stagedFixture('edge-low', 1)]), 'issue 1 is the accepted lower boundary');
-  assert.doesNotThrow(() => defineFighterRegistry([stagedFixture('edge-high', MAX_PROMOTION_ISSUE)]), 'the accepted upper boundary');
-  assert.throws(() => defineFighterRegistry([stagedFixture('beyond', MAX_PROMOTION_ISSUE + 1)]), FighterDescriptorError);
-  assert.throws(() => defineFighterRegistry([{
-    ...releasedFixture('provenance'),
-    publication: { state: 'released', issue: 858 } as unknown as FighterDescriptor['publication'],
-  }]), FighterDescriptorError, 'a released declaration names no promotion issue');
+  assert.doesNotThrow(() => defineFighterRegistry([stagedFixture('edge-high', Number.MAX_SAFE_INTEGER)]));
+  assert.throws(() => defineFighterRegistry([stagedFixture('beyond', Number.MAX_SAFE_INTEGER + 1)]), FighterDescriptorError);
+  for (const state of ['released', 'placeholder']) {
+    assert.throws(() => defineFighterRegistry([{
+      ...releasedFixture('provenance'),
+      publication: { state, issue: 858 } as unknown as FighterDescriptor['publication'],
+    }]), /publication\.issue/, 'only staged fighters carry a promotion issue');
+  }
   assert.throws(() => defineFighterRegistry([{ ...releasedFixture('implicit'), publication: undefined } as unknown as FighterDescriptor]),
     FighterDescriptorError, 'omitting the state is an authoring error, never a silent default');
   assert.throws(() => defineFighterRegistry([{ ...releasedFixture('alien'), publication: { state: 'archived' } } as unknown as FighterDescriptor]),
     FighterDescriptorError, 'an unknown publication state is an authoring error');
+});
+
+test('a passive placeholder refuses a named policy', () => {
+  const activeStandIn = releasedFixture('active-placeholder', {
+    publication: { state: 'placeholder' },
+    policy: 'officer',
+  });
+  assert.throws(() => defineFighterRegistry([activeStandIn]), /passive placeholder uses the neutral default/);
 });
 
 test('a declaration that is not released cannot opt itself into the public pickers or rosters', () => {
@@ -133,7 +143,7 @@ test('the authored Story route stages released policy-bearing fighters and expli
   const encounters = stages.flatMap(stage => stage.encounter?.kind === 'fight' ? [stage.encounter] : []);
   assert.equal(encounters.length, 7, 'the shipped route keeps its seven fights');
   for (const encounter of encounters) {
-    if ('temporary' in encounter) {
+    if (encounter.temporary === true) {
       assert.equal(encounter.temporary, true, 'the stand-in flag stays explicit');
       assert.equal(encounter.character, 'story-dummy', 'the temporary stand-in stays the placeholder');
       assert.equal(FIGHTERS.descriptor(encounter.character).publication.state, 'placeholder');
@@ -143,9 +153,9 @@ test('the authored Story route stages released policy-bearing fighters and expli
       assert.equal(hasNamedPolicy(encounter.character), true, `${encounter.character} runs its own brain, not the neutral default`);
     }
   }
-  assert.deepEqual(encounters.filter(encounter => !('temporary' in encounter)).map(encounter => encounter.character).sort(),
+  assert.deepEqual(encounters.filter(encounter => encounter.temporary !== true).map(encounter => encounter.character).sort(),
     ['animator', 'officer', 'worker'], 'every live encounter names a released, policy-bearing fighter');
-  assert.ok(encounters.filter(encounter => 'temporary' in encounter).length >= 4, 'the temporary chapters keep their placeholder stand-ins');
+  assert.equal(encounters.filter(encounter => encounter.temporary === true).length, 4);
   assert.equal(stageById('prologue').encounter, null, 'a pure scene keeps no encounter');
 });
 
@@ -189,28 +199,20 @@ const PLACEHOLDER_DECLARATION = {
   roster: false,
 } as const satisfies FighterDescriptor;
 
-const FIXTURE_DECLARATIONS = [RELEASED_DECLARATION, STAGED_DECLARATION, PLACEHOLDER_DECLARATION] as const;
-void FIXTURE_DECLARATIONS;
-type FixtureDeclarations = (typeof FIXTURE_DECLARATIONS)[number];
+const ACTIVE_PLACEHOLDER_DECLARATION = { ...PLACEHOLDER_DECLARATION, id: 'active-placeholder', policy: 'officer' } as const;
+type FixtureDeclarations = typeof RELEASED_DECLARATION | typeof STAGED_DECLARATION |
+  typeof PLACEHOLDER_DECLARATION | typeof ACTIVE_PLACEHOLDER_DECLARATION;
 /** The fixture's live Story opponents: released declarations with a named policy. */
 type FixtureLiveId = LiveStoryOpponentIdsOf<FixtureDeclarations>;
 /** The fixture's explicit temporary stand-ins. */
 type FixtureStandInId = TemporaryStandInIdsOf<FixtureDeclarations>;
-/** The fixture's staged WIP ids. */
-type FixtureStagedId = StagedFighterIdsOf<FixtureDeclarations>;
 
 // Positive derivations: the union splits by publication state and policy.
 const fixtureLive: readonly FixtureLiveId[] = ['fixture-live'];
 const fixtureStandIns: readonly FixtureStandInId[] = ['fixture-stand-in'];
-const fixtureStaged: readonly FixtureStagedId[] = ['fixture-wip'];
 const productionLive: readonly LiveStoryOpponentId[] = ['worker', 'officer', 'animator'];
 const productionStandIns: readonly TemporaryStandInId[] = ['story-dummy'];
-const productionStaged: readonly StagedFighterId[] = [];
-void [fixtureLive, fixtureStandIns, fixtureStaged, productionLive, productionStandIns, productionStaged];
-
-// Positive: the shipped route list satisfies the authored contract — this module compiles.
-const shippedRouteOk: readonly AuthoredStage[] = stages;
-void shippedRouteOk;
+void [fixtureLive, fixtureStandIns, productionLive, productionStandIns];
 
 // Positive: a live named CPU opponent and the explicit temporary dummy.
 const liveAnimator: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Аниматор', character: 'animator', arena: 'shopfront' };
@@ -236,9 +238,12 @@ const policyLessOpponent: AuthoredStoryEncounter = { kind: 'fight', opponent: '�
 // @ts-expect-error a live Story route cannot point at the passive placeholder without the temporary flag (#876)
 const passiveOpponent: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Манекен', character: 'story-dummy', arena: 'underpass' };
 // @ts-expect-error a Story route cannot point at a staged fighter, stand-in contract included (#876)
-const stagedOpponent: AuthoredStoryEncounter<FixtureLiveId, FixtureStandInId> = { kind: 'fight', opponent: 'WIP', character: 'fixture-wip', arena: 'courtyard' };
-// @ts-expect-error the temporary stand-in slot takes only the authored placeholders (#876)
-const liveAsStandIn: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard', temporary: true };
+const stagedOpponent: AuthoredStoryEncounter<FixtureLiveId, FixtureStandInId> = { ...fixtureLiveOpponent, character: STAGED_DECLARATION.id };
+const liveWithTemporaryFlag = { ...liveAnimator, temporary: true } as const;
+// @ts-expect-error temporary stays invalid for a live opponent even through a named object
+const liveAsStandIn: AuthoredStoryEncounter = liveWithTemporaryFlag;
+// @ts-expect-error a placeholder with an active policy cannot be a temporary stand-in
+const activeStandIn: AuthoredStoryEncounter<FixtureLiveId, FixtureStandInId> = { ...fixtureTemporary, character: ACTIVE_PLACEHOLDER_DECLARATION.id };
 // @ts-expect-error the policy-less Boxer is not a live Story opponent id (#876)
 const boxerNotLive: LiveStoryOpponentId = 'boxer';
-void [unknownOpponent, policyLessOpponent, passiveOpponent, stagedOpponent, liveAsStandIn, boxerNotLive];
+void [unknownOpponent, policyLessOpponent, passiveOpponent, stagedOpponent, liveAsStandIn, activeStandIn, boxerNotLive];

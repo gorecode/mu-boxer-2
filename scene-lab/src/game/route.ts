@@ -21,8 +21,7 @@ interface EncounterArena {
 /**
  * The dynamic encounter data shape: any registered character id, validated
  * against the registry at staging time. Fixture stages and older authored data
- * ride this shape (#876); the shipped route list is checked against the
- * stricter `AuthoredStage` below.
+ * use this shape. The shipped route list uses `AuthoredStoryEncounter`.
  */
 export interface FightEncounter extends EncounterArena {
   kind: 'fight';
@@ -50,20 +49,9 @@ export type AuthoredStoryEncounter<
   Live extends string = LiveStoryOpponentId,
   StandIn extends string = TemporaryStandInId,
 > = EncounterArena & (
-  | { kind: 'fight'; opponent: string; character: Live }
+  | { kind: 'fight'; opponent: string; character: Live; temporary?: never }
   | { kind: 'fight'; opponent: string; character: StandIn; temporary: true }
 );
-
-/** One authored production stage: the strict Story authoring boundary (#876). */
-export interface AuthoredStage {
-  id: StageId;
-  /** Scene id in `scenes.ts` that supplies the cutscene for this stage. */
-  scene: StageId;
-  /** What follows the cutscene. `null` starts the next scene immediately. */
-  encounter: AuthoredStoryEncounter | null;
-  /** Next story stage; `null` ends the run. */
-  next: StageId | null;
-}
 
 export interface Stage {
   id: StageId;
@@ -75,7 +63,7 @@ export interface Stage {
   next: StageId | null;
 }
 
-export const stages: readonly AuthoredStage[] = [
+export const stages: readonly (Stage & { encounter: AuthoredStoryEncounter | null })[] = [
   { id: 'prologue', scene: 'prologue', encounter: null, next: 'worker' },
   { id: 'worker', scene: 'worker', encounter: { kind: 'fight', opponent: 'Рабочий', character: 'worker', arena: 'courtyard' }, next: 'precinct' },
   { id: 'precinct', scene: 'precinct', encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: 'precinct-office' }, next: 'animator' },
