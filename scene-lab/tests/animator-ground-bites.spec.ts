@@ -9,8 +9,9 @@ import { harness } from '../browser-harness.ts';
  * both posture chains — neutral, open jaw and snapped bite — through the
  * shipped manifest, the shared pose registration resolver and the real Shopfront
  * renderer on one unchanged camera, in both facings, and reads the visible fangs
- * back from real Canvas pixels. Production grants, input and the strike zones
- * are the companion release task #908 and are deliberately absent here.
+ * back from real Canvas pixels. The production grants, input and strike zones
+ * are the companion release task #908 and are exercised in
+ * `animator-ground-bites-release.spec.ts`.
  */
 const shots = path.resolve(process.cwd(), '../docs/design/issue-907');
 const fixture = `${harness.devBase}/tests/fixtures/animator-ground-bites-preview.html`;

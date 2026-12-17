@@ -86,9 +86,10 @@ function brainDirt(): Fight['brain']['dirt'] {
   const sign = Math.sign(combatData.fighters.player.x - combatData.fighters.worker.x) || 1;
   return { memory: initialDirtFlickMemory(sign as 1 | -1, 1), intent: 'defer', approachSpeed: 0, pendingAction: null };
 }
-/** Fresh repeat-guard memory of the named Animator CPU policy (#906); a new round never inherits a restored guard. */
+/** Fresh repeat-guard memory of the named Animator CPU policy (#906, #908); a new round never inherits a restored guard. */
 export function initialAnimatorMemory(): Fight['animator'] {
-  return { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } };
+  const seat = (): Fight['animator']['p1'] => ({ lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null });
+  return { p1: seat(), p2: seat() };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {

@@ -503,6 +503,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
  * The stored repeat-guard memory of the named Animator CPU policy (#906): one flag per seat.
  * A file written before the field carries none and loads with the guard off — the explicit
  * compatible default of a moment recorded without it. A wrong shape rejects the whole file.
+ * The bite guard (#908) loads the same way: a file written before it starts without one.
  */
 function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   if (raw === undefined) return initialAnimatorMemory();
@@ -510,10 +511,12 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup']);
     return {
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
       lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
+      lastBite: m.lastBite === undefined ? null : s.nullable(m.lastBite, value => s.oneOf(value, ['animatorStandingBite', 'animatorCrouchingBite'] as const, 'lastBite')),
+      lastBiteSetup: m.lastBiteSetup === undefined ? null : s.nullable(m.lastBiteSetup, value => typeof value === 'string' && value.length <= 32 ? value : s.bad('lastBiteSetup')),
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };

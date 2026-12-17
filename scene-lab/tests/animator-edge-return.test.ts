@@ -134,15 +134,17 @@ test('the staged clip keeps the pinned preview schedule, the preserved claw cont
   assert.equal(strikeAt('animatorEdgeReturn', 0.63), 0);
   assert.equal(strikeAt('animatorEdgeReturn', 0.7), 0);
   assert.equal(strikeAt('animatorEdgeReturn', 0.71), -1, 'the spent window closes at the end of the staged contact cel');
-  // Art slice: the production wiring stays untouched for #896.
+  // Art slice: the production wiring stays untouched for #896, and the only
+  // grants added since the art slice are the released Light bites of #908.
   assert.ok(!FIGHTERS.descriptor('animator').grants.includes('animatorEdgeReturn'), 'no production grant ships with the art slice');
   assert.deepEqual(fighterAttackGrants('animator'), [
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
+    'animatorStandingBite', 'animatorCrouchingBite',
   ]);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.equal(meleeRoute('animatorEdgeReturn'), null, 'no command route resolves the edge return yet');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorEdgeReturn')), false, 'no combo recipe names the edge return');
-  assert.equal(RULES_IDENTITY_VERSION, 89, 'the registered art slice moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 90, 'the registered art slice moves the rules identity');
 });
 
 test('the five runtime cels match their pinned sources, checksums and reuse the approved runtime drawings byte for byte', () => {

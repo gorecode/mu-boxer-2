@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
 import { registeredDraw } from '../src/fight/boxer-animation.ts';
 import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
-import { celAt, moves, type Attack, type Cel, type Move, type MoveCatalog } from '../src/fight/moves.ts';
+import { celAt, moves, type Attack } from '../src/fight/moves.ts';
 import { ANIMATOR_POSE_REGISTRATION, poseContactBoxes, registeredClipPose } from '../src/fight/pose-registration.ts';
 import { animatorClipSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import type { Fighter } from '../src/fight/model.ts';
@@ -55,18 +55,20 @@ const headWidthApproved = (band: readonly number[], worldWidth: number): boolean
   return rounded >= band[0]! && rounded <= band[1]!;
 };
 
-test('the two bite chains own one three-cel art slice each and grant nothing to the production roster', () => {
+test('the two bite chains own one three-cel registered set each, and the release names them in the catalog, grants and routes', () => {
   const attacks = ATTACK_IDS as readonly string[];
-  assert.equal(attacks.includes('animatorStandingBite'), false, 'the art slice adds no catalog attack');
-  assert.equal(attacks.includes('animatorCrouchingBite'), false, 'the art slice adds no catalog attack');
-  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorStandingBite'), false);
-  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorCrouchingBite'), false);
+  assert.equal(attacks.includes('animatorStandingBite'), true, 'the release adds the standing bite to the catalog');
+  assert.equal(attacks.includes('animatorCrouchingBite'), true, 'the release adds the crouching bite to the catalog');
+  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorStandingBite'), true);
+  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorCrouchingBite'), true);
   assert.deepEqual(fighterAttackGrants('animator'), [
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
-  ], 'the playable Animator kit keeps exactly its released moves');
-  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorStandingBite'), false);
-  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorStandingBite')), false);
-  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorCrouchingBite')), false);
+    'animatorStandingBite', 'animatorCrouchingBite',
+  ], 'the playable Animator kit keeps its released moves and gains both bites');
+  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorStandingBite'), true);
+  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorCrouchingBite'), true);
+  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorStandingBite')), false, 'no combo recipe names the standing bite');
+  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorCrouchingBite')), false, 'no combo recipe names the crouching bite');
   for (const chain of CHAINS) {
     assert.equal(animatorClipSets[chain.kind], chain.set);
     for (const pose of [0, 1, 2]) {
@@ -76,6 +78,17 @@ test('the two bite chains own one three-cel art slice each and grant nothing to 
       assert.deepEqual(binding.contact, { table: chain.set, entry: pose });
       assert.deepEqual(poseContactBoxes(binding.contact), combatData.geometry[chain.set][pose]);
     }
+    // Every production cel draws a pose of its own registered set and collides with that pose's measured envelope.
+    const move = moves[chain.kind as Attack];
+    for (const cel of move.cels) {
+      assert.deepEqual(cel.hurt, combatData.geometry[chain.set][cel.pose], `${chain.kind} pose ${cel.pose} carries its own measured envelope`);
+      assert.equal(cel.hit.length, cel.phase === 'active' ? 1 : 0, `${chain.kind}: only the contact cel carries a strike zone`);
+    }
+    assert.equal(move.cels[0]!.phase, 'windup');
+    assert.equal(move.cels[0]!.pose, 1, `${chain.kind}: the open jaw is the visible preparation`);
+    assert.equal(move.cels.filter(cel => cel.phase === 'active').length, 1, `${chain.kind}: one contact cel per snap`);
+    assert.equal(move.cels.find(cel => cel.phase === 'active')!.pose, 2, `${chain.kind}: the snapped jaw is the contact cel`);
+    assert.equal(move.cels.at(-1)!.pose, 0, `${chain.kind}: the clip returns to its neutral pose`);
   }
 });
 
@@ -208,36 +221,26 @@ test('the jaw contact bounds are established in both facings', () => {
   assert.ok(crouching.top <= 130, `the crouching jaw rides the low band (${crouching.bottom}..${crouching.top})`);
 });
 
-test('the shared resolver draws every registered bite pose in both facings through the same registration', () => {
+test('the shared resolver draws every production bite cel in both facings through the same registration', () => {
   for (const chain of CHAINS) {
-    const previewMove: Move = {
-      damage: 0, level: 'mid', push: 0, hitstun: 0, stop: [0, 0], reaction: 'light', lift: 0,
-      windup: 2, active: 1, recovery: 0, range: 0,
-      cels: chain.poses.map((_, pose): Cel => ({
-        phase: pose === 2 ? 'active' : 'windup',
-        duration: 1,
-        pose,
-        hurt: [...combatData.geometry[chain.set][pose]!],
-        hit: [],
-      })),
-    };
-    const catalog = { ...moves, [chain.kind]: previewMove } as unknown as MoveCatalog;
-    for (const pose of [0, 1, 2]) {
-      const time = pose + 0.5;
-      const { cel } = celAt(chain.kind as Attack, time, catalog);
-      assert.equal(cel.pose, pose);
+    const move = moves[chain.kind as Attack];
+    let elapsed = 0;
+    for (const [index, cel] of move.cels.entries()) {
+      const time = elapsed + cel.duration / 2;
+      elapsed += cel.duration;
+      assert.equal(celAt(chain.kind as Attack, time).cel.pose, cel.pose);
       for (const facing of [1, -1] as const) {
         const fighter = {
           action: { kind: chain.kind, time, connected: false },
           hp: 100, stun: 0, hurt: 0, y: 0, crouch: false, blocking: false, reaction: null, walk: null, facing,
         } as unknown as Fighter;
-        const drawn = registeredDraw('animator', fighter, 0, FIGHTERS, catalog);
-        assert.ok(drawn, `${chain.kind} pose ${pose}: the registration resolves the drawing`);
-        assert.equal(drawn.pose, pose);
+        const drawn = registeredDraw('animator', fighter, 0, FIGHTERS);
+        assert.ok(drawn, `${chain.kind} cel ${index}: the registration resolves the drawing`);
+        assert.equal(drawn.pose, cel.pose);
         assert.equal(drawn.category, chain.set);
-        assert.equal(drawn.index, pose);
-        assert.deepEqual(drawn.hurt, combatData.geometry[chain.set][pose]);
-        assert.deepEqual(drawn.hit, []);
+        assert.equal(drawn.index, cel.pose);
+        assert.deepEqual(drawn.hurt, combatData.geometry[chain.set][cel.pose]);
+        assert.deepEqual(drawn.hit, cel.phase === 'active' ? cel.hit : [], `${chain.kind} cel ${index}: the live strike zone follows the cel phase`);
       }
     }
   }

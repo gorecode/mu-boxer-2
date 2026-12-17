@@ -172,12 +172,12 @@ test('double Forward + Lead Kick follows facing in both seats, preserves existin
     assert.equal(plain.me.action, null, `${seat}: plain standing Lead Kick stays an ungranted refusal`);
     plain.round.dispose();
 
-    // The Heavy hand alternation remains left, right (#894); plain Light starts no claw.
+    // The Heavy hand alternation remains left, right (#894); plain Light starts
+    // the standing bite (#908) and never a claw.
     const lights = branch(seat, 300);
     step(lights, frame({}, [press('light')]));
-    for (let i = 0; i < 30; i++) step(lights);
-    const afterLight = lights.me.action;
-    assert.equal(afterLight, null, `${seat}: plain Light starts no claw swipe`);
+    assert.equal(lights.me.action?.kind, 'animatorStandingBite', `${seat}: plain Light starts the standing bite, not a claw swipe`);
+    finish(lights);
     step(lights, frame({}, [press('heavy')]));
     assert.equal(lights.me.action?.kind, 'animatorLightLeft', `${seat}: the Heavy alternation still starts left`);
     finish(lights);

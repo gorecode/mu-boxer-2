@@ -22,6 +22,8 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   animatorAirWheel: 'воздушная вертушка',
   animatorBrickPocket: 'бросок кирпича',
   animatorClawPounce: 'прыжок двумя лапами',
+  animatorStandingBite: 'укус стоя',
+  animatorCrouchingBite: 'укус из приседа',
   animatorEdgeReturn: 'прыжок за спину',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
