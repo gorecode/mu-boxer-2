@@ -333,6 +333,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * (idle, crouch, windup and slash) and the pose registration binds its measured
  * envelopes, while the windup and slash action, input and CPU use stay for the
  * companion release (#887).
+ * Version 81 registers the Animator's approved airborne Air Wheel art and
+ * poses (#884): the catalog gains the six-cel clip, its measured envelopes and
+ * its two extended-leg strike zones as art/pose data, while grants, input and
+ * the CPU decision stay untouched until the companion release task wires them,
+ * so a moment recorded before the change digests a different catalog.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -340,7 +345,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 80;
+export const RULES_IDENTITY_VERSION = 81;
 
 export interface RulesIdentity { version: number; digest: string }
 

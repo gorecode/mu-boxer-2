@@ -104,7 +104,7 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
   assert.equal('animatorClawPounce' in moves, false);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'leadKick', 'rearKick']);
   assert.deepEqual(fighterAttackGrants('animator'), ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick']);
-  assert.equal(RULES_IDENTITY_VERSION, 80, 'the pose-set geometry changes the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 81, 'the pose-set geometry changes the rules identity');
 });
 
 test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {

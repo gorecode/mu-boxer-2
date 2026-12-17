@@ -1,0 +1,318 @@
+[
+ {
+  "key": "animatorAirWheel",
+  "index": 0,
+  "id": "animator-air-wheel-spring",
+  "source": "handoff/animator/air-wheel-v1/frames/spring.png",
+  "source_revision": "aa8ebc696321ac8eb7361bf6d8bc188cd8d4a0ad",
+  "source_sha256": "33f02d2d2d2ddf4ac79bf9fca65c7df51e19aec1d718787c4a0e60c67afb0499",
+  "runtime": "scene-lab/public/art/fight/animator-air-wheel-0.webp",
+  "runtime_sha256": "b2678af67528fe22b4ea86797bac37a0c796b8f07e981f2260231c8bb60713fd",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 443,
+   "anchorY": 465,
+   "scale": 0.765
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   179,
+   10,
+   584,
+   465
+  ],
+  "anchor_source": "pinned pelvis x on the cel support line",
+  "pinned_pelvis_anchor": [
+   443,
+   324
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -84.2,
+    "bottom": 0,
+    "right": 169.8,
+    "top": 130
+   },
+   {
+    "left": -107.1,
+    "bottom": 130,
+    "right": 202.0,
+    "top": 300
+   },
+   {
+    "left": -107.1,
+    "bottom": 300,
+    "right": 157.6,
+    "top": 348.1
+   }
+  ]
+ },
+ {
+  "key": "animatorAirWheel",
+  "index": 1,
+  "id": "animator-air-wheel-near-kick",
+  "source": "handoff/animator/air-wheel-v1/frames/near-kick.png",
+  "source_revision": "aa8ebc696321ac8eb7361bf6d8bc188cd8d4a0ad",
+  "source_sha256": "62750e25140d1a0b3db08a980d6bbe4f317ab5631053993bdb65ba0b47ab3123",
+  "runtime": "scene-lab/public/art/fight/animator-air-wheel-1.webp",
+  "runtime_sha256": "93971290cf0eaa79d32aa2dbcda6a42d64bc0288331d838141659f60e77db8dc",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 391,
+   "anchorY": 473,
+   "scale": 0.765
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   74,
+   10,
+   685,
+   473
+  ],
+  "anchor_source": "pinned pelvis x on the cel support line",
+  "pinned_pelvis_anchor": [
+   391,
+   322
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -125.5,
+    "bottom": 0,
+    "right": 242.5,
+    "top": 130
+   },
+   {
+    "left": -222.6,
+    "bottom": 130,
+    "right": 130.8,
+    "top": 300
+   },
+   {
+    "left": -224.1,
+    "bottom": 300,
+    "right": 35.2,
+    "top": 354.2
+   }
+  ],
+  "hit": {
+   "left": 58.9,
+   "bottom": 29.8,
+   "right": 242.5,
+   "top": 147.6
+  }
+ },
+ {
+  "key": "animatorAirWheel",
+  "index": 2,
+  "id": "animator-air-wheel-rising-far",
+  "source": "handoff/animator/air-wheel-v1/frames/rising-far.png",
+  "source_revision": "aa8ebc696321ac8eb7361bf6d8bc188cd8d4a0ad",
+  "source_sha256": "eccd63e425b1256cd4ce131076f9275ddead3e1f0c512dd3d088247491e9dea2",
+  "runtime": "scene-lab/public/art/fight/animator-air-wheel-2.webp",
+  "runtime_sha256": "9e1c3c487c3a1d787e3a33860c16394cca90fd81dd80f0d58b573d63f66e90d0",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 384,
+   "anchorY": 498,
+   "scale": 0.765
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   121,
+   10,
+   685,
+   498
+  ],
+  "anchor_source": "pinned pelvis x on the cel support line",
+  "pinned_pelvis_anchor": [
+   384,
+   321
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -106.3,
+    "bottom": 0,
+    "right": 157.6,
+    "top": 130
+   },
+   {
+    "left": -215.7,
+    "bottom": 130,
+    "right": 201.2,
+    "top": 300
+   },
+   {
+    "left": -229.5,
+    "bottom": 300,
+    "right": 60.4,
+    "top": 373.3
+   }
+  ]
+ },
+ {
+  "key": "animatorAirWheel",
+  "index": 3,
+  "id": "animator-air-wheel-far-kick",
+  "source": "handoff/animator/air-wheel-v1/frames/far-kick.png",
+  "source_revision": "aa8ebc696321ac8eb7361bf6d8bc188cd8d4a0ad",
+  "source_sha256": "b19d01fdc8400e5ddf47b70884ee580902898b31ce469ca1920bd0162f75305a",
+  "runtime": "scene-lab/public/art/fight/animator-air-wheel-3.webp",
+  "runtime_sha256": "43eec3d11735105c63f9aa2c9bb4ca9ef97e5fbd7631174a3085244171673ef2",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 402,
+   "anchorY": 501,
+   "scale": 0.765
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   96,
+   9,
+   688,
+   501
+  ],
+  "anchor_source": "pinned pelvis x on the cel support line",
+  "pinned_pelvis_anchor": [
+   402,
+   306
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -95.6,
+    "bottom": 0,
+    "right": 78.8,
+    "top": 130
+   },
+   {
+    "left": -192.8,
+    "bottom": 130,
+    "right": 234.1,
+    "top": 300
+   },
+   {
+    "left": -218.0,
+    "bottom": 300,
+    "right": 74.2,
+    "top": 376.4
+   }
+  ],
+  "hit": {
+   "left": 78.0,
+   "bottom": 144.6,
+   "right": 234.1,
+   "top": 278.5
+  }
+ },
+ {
+  "key": "animatorAirWheel",
+  "index": 4,
+  "id": "animator-air-wheel-return-near",
+  "source": "handoff/animator/air-wheel-v1/frames/return-near.png",
+  "source_revision": "aa8ebc696321ac8eb7361bf6d8bc188cd8d4a0ad",
+  "source_sha256": "84ad8a3e5dac7bf7f574c369c046078d870752f1f373982ead0670a11a7de916",
+  "runtime": "scene-lab/public/art/fight/animator-air-wheel-4.webp",
+  "runtime_sha256": "410ab5d8a767ab9fb0905836b86d6dfd73cf08ee355dcfd87276abf2e1b530b0",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 379,
+   "anchorY": 462,
+   "scale": 0.765
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   94,
+   9,
+   690,
+   462
+  ],
+  "anchor_source": "pinned pelvis x on the cel support line",
+  "pinned_pelvis_anchor": [
+   379,
+   295
+  ],
+  "sole_above_anchor": 0.0,
+  "hurt": [
+   {
+    "left": -143.8,
+    "bottom": 0,
+    "right": 197.4,
+    "top": 130
+   },
+   {
+    "left": -237.2,
+    "bottom": 130,
+    "right": 218.0,
+    "top": 300
+   },
+   {
+    "left": -235.6,
+    "bottom": 300,
+    "right": 21.4,
+    "top": 346.5
+   }
+  ]
+ },
+ {
+  "key": "animatorAirWheel",
+  "index": 5,
+  "id": "animator-air-wheel-landing",
+  "source": "handoff/animator/air-wheel-v1/frames/landing.png",
+  "source_revision": "aa8ebc696321ac8eb7361bf6d8bc188cd8d4a0ad",
+  "source_sha256": "800ef3d21ee25cfd0444c1a704b8d4d00424cdddffca4bc7ed8f095d5a3b3cf6",
+  "runtime": "scene-lab/public/art/fight/animator-air-wheel-5.webp",
+  "runtime_sha256": "1782b2b43809393ca00780bd6c736c2bb8947032fb3fa81a91b2cad08128b5c7",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 376,
+   "anchorY": 462,
+   "scale": 0.765
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   71,
+   82,
+   634,
+   463
+  ],
+  "anchor_source": "pinned floor contact",
+  "pinned_pelvis_anchor": [
+   376,
+   462
+  ],
+  "sole_above_anchor": -0.765,
+  "hurt": [
+   {
+    "left": -196.6,
+    "bottom": 0,
+    "right": 233.3,
+    "top": 130
+   },
+   {
+    "left": -169.1,
+    "bottom": 130,
+    "right": 215.0,
+    "top": 290.7
+   }
+  ],
+  "landing_floor_contacts": {
+   "limbs_px": {
+    "frontMitten": 447,
+    "rearMitten": 463,
+    "frontBoot": 447,
+    "rearBoot": 450
+   },
+   "deepest_px": 463,
+   "boot_rest_world_px": 11.5
+  }
+ }
+]

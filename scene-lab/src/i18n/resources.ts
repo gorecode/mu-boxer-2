@@ -481,6 +481,7 @@ export const hud = {
     animatorLightRight: 'ПРАВЫЙ ВЗМАХ КОГТЯМИ',
     animatorCrouchKick: 'ТОЛЧОК ДВУМЯ НОГАМИ',
     animatorHighKick: 'ВЫСОКИЙ УДАР ДВУМЯ НОГАМИ',
+    animatorAirWheel: 'ВОЗДУШНАЯ ВЕРТУШКА',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
