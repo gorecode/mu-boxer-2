@@ -29,6 +29,8 @@ export class RoundLifecycle {
     this.context.shots.clearForRound();
     // No further folder pass survives the result (#733).
     this.context.folders.clearForRound();
+    // No further brick survives the result (#891).
+    this.context.bricks.clearForRound();
     // The dog leaves at round end; the next round restores the call (#568).
     this.context.dogs.clearForRound();
   }

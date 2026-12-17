@@ -24,6 +24,7 @@ export class FighterEntity {
     this.action = new ActionComponent(state, () => context.moves, startedAt => context.projectiles.launchForAction(this.id, startedAt),
       (startedAt, exec) => context.shots.arm(this.id, startedAt, exec),
       (startedAt, exec) => context.folders.arm(this.id, startedAt, exec),
+      (startedAt, exec) => context.bricks.arm(this.id, startedAt, exec),
       () => ++context.state.actionSeq);
     this.defense = new DefenseComponent(state); this.reaction = new ReactionComponent(state); this.vitality = new VitalityComponent(state);
     this.dash = new DashComponent(state, this.motion);

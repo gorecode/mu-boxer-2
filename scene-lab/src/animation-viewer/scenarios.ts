@@ -110,6 +110,15 @@ const dummyFrame = (input: Input, events: readonly InputEvent[] = []): FightInpu
 
 const phaseNames = { windup: 'Замах', active: 'Контакт', settle: 'Выдержка', recovery: 'Возврат' } as const;
 
+/**
+ * The brick whiff spacing (#891): the target stands one body plus one contact
+ * radius closer than the registered release origin, so the spawned brick
+ * starts beyond them and its committed arc never comes back.
+ */
+function brickWhiffDistance(): number {
+  return combatData.brickToss.launch.ahead - 65 - combatData.brickToss.radius - 10;
+}
+
 /** The registered call cel of the viewed idle-fallback actor; other fighters keep their ordinary drawing. */
 function summonCelOf(fight: Fight, actor: Fighter, scene: Scene): number | null {
   if (scene.source.descriptor(scene.character).art.spriteSet !== 'officer') return null;
@@ -128,8 +137,13 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   // The descending shot (#522) demonstrates at the preview-like spacing its query
   // was authored for; every other move keeps its own contact distance. A series
   // stands where every link reaches, so the chained hand meets the target too.
-  const distance = miss ? ARENA_SPAN : move === 'shotDown' ? 415
-    : meta.series ? Math.min(...links.map(contactDistance)) : contactDistance(move);
+  // The brick's arc spans the whole arena (#891), so an arena-span target is
+  // still reached; its honest whiff is the distance case — the target stands
+  // closer than the release point, so the brick leaves past them without contact.
+  const distance = miss
+    ? move === 'animatorBrickPocket' ? brickWhiffDistance() : ARENA_SPAN
+    : move === 'shotDown' ? 415
+      : meta.series ? Math.min(...links.map(contactDistance)) : contactDistance(move);
   // A leading actor guards the dummy seat through the verified recipe; a seated
   // actor is guarded by the p1 dummy through the real held-input path.
   const dummyGuards = outcome === 'block' && actorLeads;
@@ -154,11 +168,12 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   const staged: Scene = {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
-    note: meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : '',
+    note: (meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : '')
+      + (miss && move === 'animatorBrickPocket' ? ' Цель ближе точки выпуска: кирпич уходит дальше без контакта.' : ''),
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
-      if (miss) placeAcrossArena(fight, matchup.actorSeat);
+      if (miss && move !== 'animatorBrickPocket') placeAcrossArena(fight, matchup.actorSeat);
       else placePair(fight, matchup.actorSeat, distance);
       // The demonstrated hand is the seat's own alternation state; the action itself rides the trusted channel.
       if (meta.hand) seatRuntime(fight, matchup.actorSeat).heavyHand = meta.hand;

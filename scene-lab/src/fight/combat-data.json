@@ -252,7 +252,8 @@
   },
   "cooldowns": {
     "shot": 2.2,
-    "dogSummon": 8
+    "dogSummon": 8,
+    "brickToss": 2.4
   },
   "shot": {
     "release": 0.19,
@@ -269,7 +270,14 @@
     }
   },
   "brickToss": {
-    "launch": { "ahead": 315.4, "height": 411.1 }
+    "launch": { "ahead": 315.4, "height": 411.1 },
+    "radius": 24,
+    "forwardSpeed": 800,
+    "upSpeed": 705,
+    "gravity": 1600,
+    "release": 0.55,
+    "ttl": 2,
+    "maxActivePerOwner": 1
   },
   "folder": {
     "release": 0.2,
@@ -1030,11 +1038,11 @@
       ]
     },
     "animatorBrickPocket": {
-      "damage": 0,
+      "damage": 12,
       "level": "high",
-      "push": 0,
-      "hitstun": 0,
-      "stop": [0,0],
+      "push": 45,
+      "hitstun": 0.3,
+      "stop": [0.04, 0.085],
       "reaction": "light",
       "lift": 0,
       "cels": [

@@ -772,6 +772,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('shotX', bullet ? bullet.x.toFixed(1) : '');
     hud.dataset('shotY', bullet ? bullet.y.toFixed(1) : '');
     hud.dataset('shotDistance', bullet ? bullet.distance.toFixed(1) : '');
+    // The brick toss's diagnostic contract (#891): the live flight and its world point.
+    const brick = fight.brickToss.active[0];
+    hud.dataset('bricks', String(fight.brickToss.active.length));
+    hud.dataset('brickOwner', brick?.owner ?? '');
+    hud.dataset('brickX', brick ? brick.x.toFixed(1) : '');
+    hud.dataset('brickY', brick ? brick.y.toFixed(1) : '');
+    hud.dataset('brickAge', brick ? brick.age.toFixed(3) : '');
     const p = fight.player;
     let guardState = 'idle', guardText = '';
     if (phase === 'fighting' && p.guard === 0 && p.stun > 0) { guardState = 'broken'; guardText = i18n.t('hud:guardText.broken'); }

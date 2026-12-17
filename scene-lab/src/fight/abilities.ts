@@ -4,6 +4,7 @@ import { dashAvailable } from './dash.ts';
 import { specialReady } from './cooldowns.ts';
 import { dogSummonCalling } from './dog.ts';
 import { folderReady } from './folder.ts';
+import { brickReady } from './bricks.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
 import { seatRuntime, seatSlot } from './state.ts';
 import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
@@ -15,7 +16,7 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce',
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket',
 ];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
@@ -54,6 +55,12 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // the held crouch cannot start it and a folder of this very seat still in the
   // air keeps the next request refused, without touching the gun or the call cadence.
   if (ability === 'folder' && (p.crouch || !folderReady(state, seat))) return false;
+  // The brick toss (#891) is a standing throw with its own one-live-brick limit
+  // and its own release-keyed reuse cooldown: the held crouch cannot start it,
+  // a brick of this very seat still in the air keeps the next request refused,
+  // and the spent timer does the same until it runs out — the same readiness
+  // for the human and the CPU.
+  if (ability === 'animatorBrickPocket' && (p.crouch || !brickReady(state, seat) || !specialReady(state, seat, 'brickToss'))) return false;
   const a = p.action;
   // A link-only route (#716) continues a landed recipe prefix: without a live
   // action there is no prefix, so the link is refused like any unowned start.

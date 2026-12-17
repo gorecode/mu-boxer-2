@@ -6,6 +6,7 @@ import { initialDashMemory } from './dash-policy.ts';
 import { FIGHTERS, fighterGetupPolicy, fighterVitals, type FighterRegistry } from './fighters.ts';
 import { initialShotState } from './shot.ts';
 import { initialFolderState } from './folder.ts';
+import { initialBrickState } from './bricks.ts';
 import { initialCooldownState } from './cooldowns.ts';
 import { freshSequence } from './sequence.ts';
 import type { Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime } from './types.ts';
@@ -87,7 +88,7 @@ function brainDirt(): Fight['brain']['dirt'] {
 }
 /** Fresh repeat-guard memory of the named Animator CPU policy (#906); a new round never inherits a restored guard. */
 export function initialAnimatorMemory(): Fight['animator'] {
-  return { p1: { lastWasPounce: false }, p2: { lastWasPounce: false } };
+  return { p1: { lastWasPounce: false, lastWasBrick: false }, p2: { lastWasPounce: false, lastWasBrick: false } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {
@@ -98,6 +99,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     dirtFlick: { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } },
     shot: initialShotState(),
     folder: initialFolderState(),
+    brickToss: initialBrickState(),
     dogSummon: initialDogSummonState(),
     cooldowns: initialCooldownState(),
     animator: initialAnimatorMemory(),

@@ -85,7 +85,7 @@ export interface Fighter {
   lowHurt: boolean;
 }
 export interface FightEvent {
-  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder';
+  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder' | 'brick';
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
   /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
   projectile?: ProjectileEvent;
@@ -95,6 +95,8 @@ export interface FightEvent {
   dog?: DogEvent;
   /** Present only on `folder` events: the release, contact, expiry or interruption of one folder pass (#733). */
   folder?: FolderEvent;
+  /** Present only on `brick` events: the release, contact or expiry of one brick toss (#891). */
+  brick?: BrickEvent;
 }
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked' | 'suppressed';
 /** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
@@ -114,6 +116,25 @@ export interface DirtFlickState {
   pending: { player: DirtFlickPending | null; worker: DirtFlickPending | null };
   active: DirtFlick[];
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
+}
+/** Readonly outcome of one brick contact; the resolved guard or the clean hit. */
+export type BrickOutcome = 'hit' | 'blocked';
+/** Readonly event payload of the brick toss; `target` is the owner on release/expire and the struck fighter on contact. */
+export interface BrickEvent {
+  phase: 'release' | 'contact' | 'expire'; owner: 'player' | 'worker';
+  outcome?: BrickOutcome; reason?: 'ground' | 'arena' | 'ttl'; interrupted?: 'interrupted' | 'replaced';
+}
+/**
+ * One flying brick (#891): a stable per-session id, the launching execution, the
+ * committed launch facing and the ballistic state. It never re-aims after release.
+ */
+export interface Brick { id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1; x: number; y: number; vx: number; vy: number; age: number }
+/** One armed release window per owner, keyed by the execution that opened it; an interrupted owner spawns nothing. */
+export interface BrickPending { owner: 'player' | 'worker'; exec: number; remaining: number }
+/** Session-owned brick state (#891): one armed window and at most one flying brick per owner. */
+export interface BrickState {
+  pending: { player: BrickPending | null; worker: BrickPending | null };
+  active: Brick[];
 }
 /**
  * Session-owned dog summon (#568): the live summon of each seat. A call is a
@@ -242,12 +263,14 @@ export interface FolderState {
  * Session-owned readiness of the opt-in special cooldowns (#641): the fight-clock second
  * when each seat may ask for the special again, disarmed at 0. Both shot aims share the
  * `shot` timer and start it at a confirmed release; the dog call starts its own timer at
- * the whistle. The gate reads the same deadlines for the human and the CPU, and a saved
- * or restored moment keeps the same remaining wait the uninterrupted session had.
+ * the whistle; the brick toss starts its own timer at the brick's release (#891). The
+ * gate reads the same deadlines for the human and the CPU, and a saved or restored
+ * moment keeps the same remaining wait the uninterrupted session had.
  */
 export interface CooldownState {
   shot: { player: number; worker: number };
   dogSummon: { player: number; worker: number };
+  brickToss: { player: number; worker: number };
 }
 /**
  * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
@@ -266,7 +289,7 @@ export interface BrainDirt {
  * DTO, so a saved or restored training moment keeps the guard the uninterrupted session
  * had and a fresh round always starts without one.
  */
-export interface AnimatorPolicyMemory { lastWasPounce: boolean }
+export interface AnimatorPolicyMemory { lastWasPounce: boolean; lastWasBrick: boolean }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
   victim: 'player' | 'worker'; time: number; duration: number;
@@ -302,6 +325,8 @@ export interface Fight {
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */
   folder: FolderState;
+  /** Armed brick-release windows and the live flying brick of each seat (#891). */
+  brickToss: BrickState;
   /** Live dog summons of each seat (#568); idle until a seat owns the call. */
   dogSummon: DogSummonState;
   /** Per-seat readiness of the opt-in shared special cooldowns (#641); every seat starts ready. */
