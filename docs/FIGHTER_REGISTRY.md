@@ -314,6 +314,14 @@ validation and the viewer's scene list all follow the declaration.
 
 ### Move controller evidence
 
+Reachability is the individual move contract. A CPU change that affects
+approach or pressure also needs a sustained fixed-step case under its named
+policy. Track committed executions and player control over several exchanges,
+including an unchanged target, a real defense, and a punishable repeated
+mistake. For the Animator, classify the route as a ranged setup, opening,
+close attack, or stance answer and extend `scene-lab/tests/animator-counterplay.test.ts`.
+See the [pressure comparison](research/ANIMATOR_CPU_COUNTERPLAY.md).
+
 Every attack task states which controllers and game contexts the move is meant
 to serve: human input, a named CPU policy (and its declared seats), the neutral
 default or a training dummy; story campaign, versus, practice or viewer/preview.

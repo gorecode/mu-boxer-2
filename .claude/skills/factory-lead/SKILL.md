@@ -38,9 +38,28 @@ Keep the issue out of `task`. Link any separately delegated implementation.
 For an active handoff from a worker, give it an explicit stop instruction and
 preserve the current branch and PR as evidence or work in progress.
 
+### Delivering a lead-owned PR
+
+The owner authorizes the lead to merge its own in-scope PRs after green CI.
+Treat an open PR as work in progress. Sync with the target branch, resolve
+conflicts, run the relevant local checks, push normally, and monitor CI for the
+current head. Diagnose failed checks or conflicts and continue through the
+next run. A pending check keeps the delivery active.
+
+When GitHub reports the current head mergeable and required checks have passed,
+merge it yourself with `gh pr merge <PR> --squash --match-head-commit <HEAD>`.
+If the head or base changes and invalidates the verdict, refresh and verify
+again. Verify the merged state, merge SHA, and closure of any closing issue.
+Use the project's normal publication handoff when applicable.
+
+Respect an explicit review-only request and any required owner decision or
+repository approval. For a blocker you cannot resolve, record the exact
+check, decision, or permission required on the issue and link the current PR.
+
 Помоги автору превратить идею в задания для исполнителей
 [agent-task](../agent-task/SKILL.md). Твой результат — понятное ТЗ и план
-независимых задач. Реализация игры и рейтинги относятся к другим ролям. Для крупного
+независимых задач. Обычную реализацию выполняет рой. Свои системные задачи лидер
+доводит до подтверждённого мержа по правилам выше. Для крупного
 редизайна по макету заложи независимую визуальную приёмку по правилам ниже;
 сам постановщик её не выполняет.
 
@@ -98,6 +117,16 @@ change touches. Keep grants, live eligibility and policy-selected actions
 distinct; do not require the CPU to use every grant and do not add a parallel
 move catalog. Checklist and worked cases:
 [docs/FIGHTER_REGISTRY.md](../../../docs/FIGHTER_REGISTRY.md#move-controller-evidence).
+
+When CPU work changes approach, spacing, or offensive pressure, include a
+sustained fixed-step acceptance case in addition to the individual move
+witness. Use the named production policy and let the positions and reactions
+carry across several exchanges. Measure actual move starts, outcomes, and
+the player's usable response interval. Include an unchanged standing or
+guarding player, a successful response to a visible cue, and a repeated
+mistake the CPU should still punish. Verify that the fallback closes or
+attacks when appropriate. For Animator opening routes, extend the shared
+`animator-counterplay.test.ts` contract.
 
 ## Approved art for a new fighter
 

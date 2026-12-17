@@ -291,9 +291,12 @@ export interface BrainDirt {
  * of guard (#908): the kind of the last started bite and the setup it started under.
  */
 export interface AnimatorPolicyMemory {
-  lastWasPounce: boolean; lastWasBrick: boolean;
+  lastWasPounce: boolean;
+  lastWasBrick: boolean;
   lastBite: 'animatorStandingBite' | 'animatorCrouchingBite' | null;
   lastBiteSetup: string | null;
+  exchange: 'neutral' | 'after-opening' | 'closing' | 'after-close';
+  attackPause: number;
 }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {

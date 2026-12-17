@@ -255,41 +255,28 @@ test('the public Story Shopfront CPU chooses the Air Wheel from a real player-cr
   }
   expect(fighting, 'the Story fight reaches the fighting phase').toBe(true);
 
-  // The player retreats to mid-fight room (the pinned wall swipe band would
-  // never reopen the kick band), holds guard through the brick opener and the
-  // swipe pressure, punishes the committed high kick with a real Rear Kick; the
-  // knocked-back CPU then opens the Air Wheel at a legal advancing gap.
-  await page.keyboard.down('KeyA');
-  for (let i = 0; i < 160 && await num(page, 'player-x') > 380; i++) await page.clock.runFor(10);
-  await page.keyboard.up('KeyA');
+  // Walk inside the pounce band during the brick throw, then stop in the
+  // Air Wheel's band and guard through the hop.
+  await page.keyboard.down('KeyD');
+  for (let i = 0; i < 160 && await gap(page) > 500; i++) await page.clock.runFor(10);
+  await page.keyboard.up('KeyD');
+  expect(await gap(page)).toBeLessThanOrEqual(500);
+  expect(await attr(page, 'worker-action')).toBe('animatorBrickPocket');
   await page.keyboard.down('KeyL');
-  let sawPounce = false, pressedPunish = false, airWheelSeen = false;
-  let hpAtPunish: number | null = null;
+
+  const capture = async (moment: string) => {
+    await page.screenshot({ path: info.outputPath(`story-cpu-${moment}-1366x768-ru.png`) });
+    writeFileSync(info.outputPath(`story-cpu-${moment}-1366x768-ru-canvas.png`), await canvasPng(page));
+  };
+  let airWheelSeen = false;
+  let hpAtWindup: number | null = null;
   let windup: { time: number; x: number; y: number; pose: string } | null = null;
   let contact: { time: number; y: number; pose: string; hp: number; guard: number } | null = null;
   let landing: { x: number; y: number; pose: string } | null = null;
   for (let i = 0; i < 1600; i++) {
     await page.clock.runFor(5);
     const action = await attr(page, 'worker-action');
-    if (action === 'animatorClawPounce') sawPounce = true;
     const actionTime = await num(page, 'worker-action-time');
-    if (!pressedPunish && action === 'animatorHighKick' && actionTime < 0.12) {
-      pressedPunish = true;
-      hpAtPunish = await hp(page, 'player');
-      await page.keyboard.up('KeyL');
-      await page.clock.runFor(25);
-      await page.keyboard.down('KeyM');
-      await page.clock.runFor(30);
-      await page.keyboard.up('KeyM');
-      // The punish buys the answer window: the stunned CPU backs off its own
-      // threat read while the player keeps retreating, reopening the Air Wheel
-      // band before the guard goes back up.
-      await page.keyboard.down('KeyA');
-      await page.clock.runFor(220);
-      await page.keyboard.up('KeyA');
-      await page.keyboard.down('KeyL');
-      continue;
-    }
     if (action === 'animatorAirWheel') {
       airWheelSeen = true;
       const pose = await attr(page, 'worker-pose');
@@ -297,31 +284,27 @@ test('the public Story Shopfront CPU chooses the Air Wheel from a real player-cr
       const x = await num(page, 'worker-x');
       if (!windup && pose === '0' && y === 0) {
         windup = { time: actionTime, x, y, pose };
-        await saveCanvas(page, 'story-cpu-windup-1366x768-ru-canvas.png');
-        await page.screenshot({ path: path.join(shots, 'story-cpu-windup-1366x768-ru.png') });
+        hpAtWindup = await hp(page, 'player');
+        await capture('windup');
       }
       const contacts = await attr(page, 'worker-contacts');
       if (!contact && contacts.includes('1') && pose === '3') {
         contact = { time: actionTime, y, pose, hp: await hp(page, 'player'), guard: Number(await page.locator('#player-guard').getAttribute('aria-valuenow')) };
-        await saveCanvas(page, 'story-cpu-far-boot-contact-1366x768-ru-canvas.png');
-        await page.screenshot({ path: path.join(shots, 'story-cpu-far-boot-contact-1366x768-ru.png') });
+        await capture('far-boot-contact');
       }
       if (!landing && pose === '5' && y === 0) {
         landing = { x, y, pose };
-        await saveCanvas(page, 'story-cpu-landing-1366x768-ru-canvas.png');
-        await page.screenshot({ path: path.join(shots, 'story-cpu-landing-1366x768-ru.png') });
+        await capture('landing');
       }
       if (landing && actionTime > 0.72) break;
     }
   }
-  expect(sawPounce, 'the Story CPU still opens with the two-paw claw pounce').toBe(true);
-  expect(pressedPunish, 'the player punishes the high-kick windup with Rear Kick').toBe(true);
   expect(airWheelSeen, 'the Story CPU chooses the Air Wheel from the legal advancing gap').toBe(true);
   expect(windup, 'the grounded spring windup is visible before any contact').not.toBeNull();
   expect(windup!.time, 'the windup has a readable lead before the first strike window').toBeLessThan(0.15);
   expect(contact, 'the far boot resolves its contact while the player holds guard').not.toBeNull();
   expect(contact!.time, 'the answer window is readable before the far boot contact').toBeGreaterThanOrEqual(0.35);
-  expect(contact!.hp, 'the held guard keeps the punish-time health (the far boot takes no health)').toBe(hpAtPunish);
+  expect(contact!.hp, 'the far boot deals no HP damage through a standing guard').toBe(hpAtWindup);
   expect(contact!.guard, 'the held guard pays for the blocked far boot').toBeLessThan(100);
   expect(landing, 'the CPU lands planted on four points').not.toBeNull();
   expect(landing!.y).toBe(0);
