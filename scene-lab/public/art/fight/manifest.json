@@ -1184,5 +1184,49 @@
       "anchorY": 1131,
       "scale": 0.508001
     }
+  ],
+  "animatorAirWheel": [
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 443,
+      "anchorY": 465,
+      "scale": 0.765
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 391,
+      "anchorY": 473,
+      "scale": 0.765
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 384,
+      "anchorY": 498,
+      "scale": 0.765
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 402,
+      "anchorY": 501,
+      "scale": 0.765
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 379,
+      "anchorY": 462,
+      "scale": 0.765
+    },
+    {
+      "width": 768,
+      "height": 512,
+      "anchorX": 376,
+      "anchorY": 462,
+      "scale": 0.765
+    }
   ]
 }

@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -249,7 +249,13 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * cel carries the one two-boot contact zone. The high two-foot kick (#849)
  * owns the separately registered five-cel `animatorHighKick` set, so its
  * lean, load, press, rise and extend drawings carry their own measured
- * envelopes without colliding with other milestone asset indices.
+ * envelopes without colliding with other milestone asset indices. The airborne
+ * Air Wheel (#884) owns the separately registered six-cel `animatorAirWheel`
+ * set: each cel keeps the handoff's pinned pelvis anchor x and registers on
+ * its own support line — the lowest visible pixel for the airborne drawings,
+ * the pinned floor contact for the four-point landing — so the shared root
+ * stays consistent from the loaded crouch through the leap to the landing,
+ * and the two kicks carry their measured extended-leg strike zones.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -277,6 +283,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorLightLeft: { alias: BASE_CLIP }, animatorLightRight: { alias: BASE_CLIP },
     animatorCrouchKick: { alias: BASE_CLIP },
     animatorHighKick: clipSet('animatorHighKick'),
+    animatorAirWheel: clipSet('animatorAirWheel'),
   },
 };
 

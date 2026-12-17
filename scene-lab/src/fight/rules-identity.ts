@@ -328,6 +328,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * when the legal retreat cannot reopen the installed kick's contact band, the
  * policy advances until that retreat is available, so an earlier moment replays
  * with another decision and contact history.
+ * Version 80 registers the Animator's approved airborne Air Wheel art and
+ * poses (#884): the catalog gains the six-cel clip, its measured envelopes and
+ * its two extended-leg strike zones as art/pose data, while grants, input and
+ * the CPU decision stay untouched until the companion release task wires them,
+ * so a moment recorded before the change digests a different catalog.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -335,7 +340,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 79;
+export const RULES_IDENTITY_VERSION = 80;
 
 export interface RulesIdentity { version: number; digest: string }
 
