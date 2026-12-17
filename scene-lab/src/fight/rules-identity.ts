@@ -328,6 +328,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * when the legal retreat cannot reopen the installed kick's contact band, the
  * policy advances until that retreat is available, so an earlier moment replays
  * with another decision and contact history.
+ * Version 80 registers the Animator's approved two-paw claw pounce artwork and
+ * poses (#886): the catalog gains the separate four-cel pose-set geometry
+ * (idle, crouch, windup and slash) and the pose registration binds its measured
+ * envelopes, while the windup and slash action, input and CPU use stay for the
+ * companion release (#887).
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -335,7 +340,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 79;
+export const RULES_IDENTITY_VERSION = 80;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -1,0 +1,639 @@
+{
+  "sourceFacing": "left",
+  "floor": 820,
+  "pathGuide": [
+    [
+      1350,
+      820
+    ],
+    [
+      1070.0,
+      400.0
+    ],
+    [
+      790,
+      820
+    ]
+  ],
+  "examples": [
+    {
+      "id": "rise",
+      "label": "Попадание на взлёте",
+      "strikeProgress": 0.13,
+      "frames": [
+        {
+          "pose": "idle",
+          "x": 1350,
+          "y": 820,
+          "ms": 420,
+          "opponentX": 1031.52,
+          "recoil": false
+        },
+        {
+          "pose": "crouch",
+          "x": 1350,
+          "y": 820,
+          "ms": 180,
+          "opponentX": 1031.52,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1310.8,
+          "y": 710.63,
+          "ms": 50,
+          "opponentX": 1031.52,
+          "recoil": false
+        },
+        {
+          "pose": "slash",
+          "x": 1277.2,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 1031.52,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 1277.2,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 1025.52,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 1226.8,
+          "y": 531.71,
+          "ms": 50,
+          "opponentX": 961.21,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 1176.4,
+          "y": 460.65,
+          "ms": 50,
+          "opponentX": 895.24,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 1126.0,
+          "y": 416.8,
+          "ms": 50,
+          "opponentX": 833.84,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 1070.0,
+          "y": 400.0,
+          "ms": 50,
+          "opponentX": 771.35,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 1014.0,
+          "y": 416.8,
+          "ms": 50,
+          "opponentX": 715.4,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 963.6,
+          "y": 460.65,
+          "ms": 50,
+          "opponentX": 671.21,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 913.2,
+          "y": 531.71,
+          "ms": 50,
+          "opponentX": 633.6,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 862.8,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 603.72,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 862.8,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 597.72,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 829.2,
+          "y": 710.63,
+          "ms": 50,
+          "opponentX": 589.08,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 806.8,
+          "y": 771.11,
+          "ms": 50,
+          "opponentX": 582.44,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 790,
+          "y": 820,
+          "ms": 120,
+          "opponentX": 580.0,
+          "recoil": true
+        },
+        {
+          "pose": "crouch",
+          "x": 790,
+          "y": 820,
+          "ms": 260,
+          "opponentX": 580.0,
+          "recoil": false
+        }
+      ]
+    },
+    {
+      "id": "fall",
+      "label": "Попадание на спуске",
+      "strikeProgress": 0.87,
+      "frames": [
+        {
+          "pose": "idle",
+          "x": 1350,
+          "y": 820,
+          "ms": 420,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "crouch",
+          "x": 1350,
+          "y": 820,
+          "ms": 180,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1310.8,
+          "y": 710.63,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1277.2,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1277.2,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1226.8,
+          "y": 531.71,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1176.4,
+          "y": 460.65,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1126.0,
+          "y": 416.8,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1070.0,
+          "y": 400.0,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1014.0,
+          "y": 416.8,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 963.6,
+          "y": 460.65,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 913.2,
+          "y": 531.71,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": false
+        },
+        {
+          "pose": "slash",
+          "x": 862.8,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 616.48,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 862.8,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 610.48,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 829.2,
+          "y": 710.63,
+          "ms": 50,
+          "opponentX": 576.28,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 806.8,
+          "y": 771.11,
+          "ms": 50,
+          "opponentX": 558.03,
+          "recoil": true
+        },
+        {
+          "pose": "slash",
+          "x": 790,
+          "y": 820,
+          "ms": 120,
+          "opponentX": 551.32,
+          "recoil": true
+        },
+        {
+          "pose": "crouch",
+          "x": 790,
+          "y": 820,
+          "ms": 260,
+          "opponentX": 551.32,
+          "recoil": false
+        }
+      ]
+    },
+    {
+      "id": "miss",
+      "label": "Взмах при посадке",
+      "strikeProgress": 1,
+      "frames": [
+        {
+          "pose": "idle",
+          "x": 1350,
+          "y": 820,
+          "ms": 420,
+          "opponentX": 390,
+          "recoil": false
+        },
+        {
+          "pose": "crouch",
+          "x": 1350,
+          "y": 820,
+          "ms": 180,
+          "opponentX": 390,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1310.8,
+          "y": 710.63,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1277.2,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1277.2,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1226.8,
+          "y": 531.71,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1176.4,
+          "y": 460.65,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1126.0,
+          "y": 416.8,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1070.0,
+          "y": 400.0,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 1014.0,
+          "y": 416.8,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 963.6,
+          "y": 460.65,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 913.2,
+          "y": 531.71,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 862.8,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 862.8,
+          "y": 629.99,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 829.2,
+          "y": 710.63,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "windup",
+          "x": 806.8,
+          "y": 771.11,
+          "ms": 50,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "slash",
+          "x": 790,
+          "y": 820,
+          "ms": 120,
+          "opponentX": 390.0,
+          "recoil": false
+        },
+        {
+          "pose": "crouch",
+          "x": 790,
+          "y": 820,
+          "ms": 260,
+          "opponentX": 390,
+          "recoil": false
+        }
+      ]
+    }
+  ],
+  "schedule": [
+    420,
+    180,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    120,
+    260
+  ],
+  "panels": [
+    {
+      "label": "Подсед",
+      "example": 2,
+      "frame": 1
+    },
+    {
+      "label": "Замах на вершине дуги",
+      "example": 2,
+      "frame": 8,
+      "path": true
+    },
+    {
+      "label": "Когти на взлёте",
+      "example": 0,
+      "frame": 3
+    },
+    {
+      "label": "Замах на спуске",
+      "example": 2,
+      "frame": 12
+    },
+    {
+      "label": "Когти на спуске",
+      "example": 1,
+      "frame": 12
+    },
+    {
+      "label": "Взмах при посадке",
+      "example": 2,
+      "frame": 16
+    }
+  ],
+  "poses": {
+    "idle": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "width": 1024,
+      "height": 1536,
+      "transparent": 935175,
+      "bounds": [
+        70,
+        15,
+        948,
+        1516
+      ],
+      "file": "idle-0.png",
+      "sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11"
+    },
+    "crouch": {
+      "anchor": [
+        785,
+        1005
+      ],
+      "scale": 0.422,
+      "width": 1536,
+      "height": 1024,
+      "transparent": 1059251,
+      "bounds": [
+        119,
+        364,
+        1305,
+        1005
+      ],
+      "file": "crouch.png",
+      "sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7"
+    },
+    "windup": {
+      "crop": [
+        0,
+        0,
+        820,
+        887
+      ],
+      "anchor": [
+        475,
+        798
+      ],
+      "scale": 0.515,
+      "width": 820,
+      "height": 887,
+      "transparent": 456076,
+      "bounds": [
+        140,
+        81,
+        764,
+        798
+      ],
+      "file": "windup.png",
+      "sha256": "49304713ff1ef98cef875ba71f868235687a99c99603f56a66eb04c5f4648518"
+    },
+    "slash": {
+      "crop": [
+        820,
+        0,
+        954,
+        887
+      ],
+      "anchor": [
+        580,
+        814
+      ],
+      "scale": 0.515,
+      "width": 954,
+      "height": 887,
+      "transparent": 540899,
+      "bounds": [
+        62,
+        84,
+        870,
+        814
+      ],
+      "file": "slash.png",
+      "sha256": "543f008d4f4ebc4d8c680929102616e088560cd55b4267676c8ffc24568d6ee8"
+    }
+  },
+  "sampledClawOverlap": {
+    "method": "Bright visible claw pixels mapped to the Boxer alpha for each first strike frame. This measures the staged art preview only.",
+    "rise": [
+      1921,
+      1903
+    ],
+    "fall": [
+      1921,
+      1877
+    ],
+    "miss": [
+      0,
+      0
+    ]
+  },
+  "trajectory": {
+    "kind": "parabolic",
+    "takeoffX": 1350,
+    "landingX": 790,
+    "peakHeight": 420
+  },
+  "previousPreviewArc": {
+    "kind": "parabolic",
+    "takeoffX": 1321,
+    "landingX": 877,
+    "peakHeight": 342
+  }
+}
