@@ -27,6 +27,7 @@ PAGES = 'https://gorecode.github.io/mu-boxer-2/'
 SHA = re.compile(r'[a-f0-9]{40}')
 SLUG = re.compile(r'[a-z0-9][a-z0-9-]{0,79}')
 FIELDS = ('title', 'observation', 'fix', 'acceptance')
+FINDING_QUEUES = ('task', 'swarm-lead')
 RECEIPT = re.compile(r'^<!-- swarm-audit-pr:v1:([1-9][0-9]*):([a-f0-9]{40}) -->$')
 SWARM_BRANCH = re.compile(r'feature/agent-issue-([1-9][0-9]*)')
 BUSY_EXIT = 3
@@ -187,8 +188,19 @@ def validate_findings(findings):
             raise ValueError(f'Invalid or repeated finding key: {key!r}')
         if not all(isinstance(item.get(k), str) and item[k].strip() for k in FIELDS):
             raise ValueError(f'Incomplete issue specification: {key}')
+        if item.get('queue', 'task') not in FINDING_QUEUES:
+            raise ValueError(f'Invalid finding queue: {key}')
         seen.add(key)
     return findings
+
+
+def findings_schema():
+    properties = {field: {'type': 'string'} for field in ('key', *FIELDS)}
+    properties['queue'] = {'enum': list(FINDING_QUEUES)}
+    return {'type': 'array', 'items': {
+        'type': 'object', 'properties': properties,
+        'required': list(properties), 'additionalProperties': False,
+    }}
 
 
 def validate_report(report, head):
@@ -343,15 +355,11 @@ The launcher handles GitHub delivery and worker operation stays with the swarm.
     output = directory / 'candidate.json'
     schema = directory / 'report-schema.json'
     text_field = {'type': 'string'}
-    finding_properties = {field: text_field for field in ('key', *FIELDS)}
     properties = {
         'revision': text_field, 'complete': {'type': 'boolean'},
         'browser': text_field, 'technical': text_field, 'blocked': text_field,
         'scenarios': text_field, 'defects': text_field,
-        'findings': {'type': 'array', 'items': {
-            'type': 'object', 'properties': finding_properties,
-            'required': list(finding_properties), 'additionalProperties': False,
-        }},
+        'findings': findings_schema(),
     }
     write_json(schema, {'type': 'object', 'properties': properties,
                         'required': list(properties), 'additionalProperties': False})
@@ -397,15 +405,11 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
     output = directory / 'candidate.json'
     schema = directory / 'report-schema.json'
     text_field = {'type': 'string'}
-    finding_properties = {field: text_field for field in ('key', *FIELDS)}
     entry_properties = {
         'kind': {'enum': ['pr', 'direct']}, 'pr': {'type': 'integer'},
         'revision': text_field, 'complete': {'type': 'boolean'},
         'blocked': text_field, 'browser': text_field, 'technical': text_field,
-        'findings': {'type': 'array', 'items': {
-            'type': 'object', 'properties': finding_properties,
-            'required': list(finding_properties), 'additionalProperties': False,
-        }},
+        'findings': findings_schema(),
     }
     write_json(schema, {'type': 'object', 'properties': {
         'entries': {'type': 'array', 'items': {
@@ -484,6 +488,7 @@ def save_report(batch, directory, lock):
 
 
 def deliver(report, batch, directory):
+    findings = validate_findings(report['findings'])
     if command(['gh', 'api', 'user', '--jq', '.login']) != OWNER:
         raise RuntimeError('Wrong GitHub issue author')
     pages = gh_json('api', '--paginate', '--slurp',
@@ -491,7 +496,7 @@ def deliver(report, batch, directory):
     existing = [i for page in pages for i in page
                 if 'pull_request' not in i and i['user']['login'] == OWNER]
     urls = []
-    for item in report['findings']:
+    for item in findings:
         marker = f"<!-- swarm-audit:{batch['head']}:{item['key']} -->"
         source = ''
         if 'pr' in batch:
@@ -499,13 +504,15 @@ def deliver(report, batch, directory):
             source = f"Source: PR #{batch['pr']}{task}.\n\n"
         url = next((i['html_url'] for i in existing if marker in (i.get('body') or '')), None)
         if url is None:
+            queue = item.get('queue', 'task')
+            owner = 'Owner: swarm lead.\n\n' if queue == 'swarm-lead' else ''
             body = directory / f"issue-{item['key']}.md"
-            body.write_text(f"## Observed behavior\n\n{item['observation']}\n\n"
+            body.write_text(f"{owner}## Observed behavior\n\n{item['observation']}\n\n"
                             f"Revision [`{batch['head'][:7]}`](https://github.com/{REPO}/tree/{batch['head']}).\n\n"
                             f"{source}## Fix\n\n{item['fix']}\n\n"
                             f"## Acceptance\n\n{item['acceptance']}\n\n{marker}\n")
             url = command(['gh', 'issue', 'create', '-R', REPO, '--title', item['title'],
-                           '--label', 'task', '--label', 'bug', '--body-file', str(body)])
+                           '--label', queue, '--label', 'bug', '--body-file', str(body)])
             if not re.fullmatch(rf'https://github\.com/{REPO}/issues/[1-9][0-9]*', url):
                 raise RuntimeError('GitHub did not confirm the created issue')
         urls.append(url)

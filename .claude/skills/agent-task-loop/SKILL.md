@@ -30,9 +30,11 @@ or a confirmed runtime blocker.
 
 ## Итерация
 
-1. Проверь допустимые задачи, свои незавершённые ветки и просроченные аренды по
+1. Сверь правила очереди с `agent-task` из актуального `origin/main`. Проверь
+   допустимые задачи, свои незавершённые ветки и просроченные аренды по
    `agent-task`. Одного списка PR по метке недостаточно: рабочий мог упасть до PR.
-   Исключай `blocked`, задачи чужого автора и незакрытые зависимости.
+   Исключай `swarm-lead`, `blocked`, задачи чужого автора и незакрытые зависимости.
+   Обновляй статус issue через GitHub и для уже захваченной работы.
    Для задач с ассетами поручай рабочему проверить LFS до правок по
    [правилам agent-task](../agent-task/SKILL.md#задачи-с-git-lfs).
 2. Если работа есть, запусти **одного** рабочего подагента с новым контекстом.
@@ -53,6 +55,9 @@ or a confirmed runtime blocker.
    > Run one iteration: resume work or claim one eligible task, implement and
    > verify it, then open and merge the PR or record the blocker. Work
    > autonomously without waiting for owner approval or a manual merge.
+   > Skip any issue labeled `swarm-lead`, including a direct issue number or
+   > an existing lease or PR. If relabeled during work, preserve the branch
+   > and PR and return `lead-owned #N`.
    > Use English for updates, GitHub comments and the result. Do not spawn agents.
    > Return 1–3 lines with the issue and PR, checks, merge or blocker, publication
    > handoff link or error, and remote branch cleanup status. Preserve the checkout
@@ -62,7 +67,9 @@ or a confirmed runtime blocker.
    > merge so the loop can run the review.
 
 4. При `needs-visual-review` выполни [независимую визуальную приёмку](#независимая-визуальная-приёмка),
-   затем верни реализацию рабочему. Проверь итог по GitHub, не только его словам. «PR готов, жду
+   затем верни реализацию рабочему. Перед любым повторным запуском перепроверь
+   метки issue. При `lead-owned #N` или `swarm-lead` переходи к пункту 5, оставив
+   ветку и PR лидеру. Проверь итог по GitHub, не только его словам. «PR готов, жду
    оператора» не является завершением: верни тому же рабочему поручение самому
    смержить после зелёных проверок, без создания второго писателя. Проверяй
    `state=MERGED`, закрытие issue и передачу публикации отдельно. Не удерживай

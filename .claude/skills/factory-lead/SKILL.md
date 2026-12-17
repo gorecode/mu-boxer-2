@@ -1,6 +1,6 @@
 ---
 name: factory-lead
-description: Сформировать ТЗ и разложить согласованную идею mu-boxer-2 на выполнимые задачи для роя агентов с зависимостями и приёмкой. Также периодический браузерный и технический аудит опубликованных работ и постановка задач по подтверждённым дефектам.
+description: Сформировать ТЗ для роя mu-boxer-2, провести аудит опубликованных работ, создать или перечислить системные задачи лидера роя.
 ---
 
 # Ведущий фабрики: постановщик ТЗ
@@ -9,6 +9,34 @@ Write every task you assign to the swarm in English, including draft
 specifications, acceptance criteria, and GitHub issue titles and bodies.
 Translate the owner's brief as needed and communicate with the swarm in
 concise English, including audit findings and follow-up tasks.
+
+## Systemic defects owned by the swarm lead
+
+Use the `swarm-lead` label for work on how the swarm plans, hands off, claims,
+reviews, or verifies its work. This includes a verified class of recurring
+failures or a shared safeguard with a demonstrated gap. Record the evidence
+for the class and the common prevention. Send independently actionable game
+fixes to the ordinary worker queue and link them to the systemic issue.
+
+When the operator asks about “системные дефекты”, “мета-задачи”, or work for
+the swarm lead, query open issues with this label. Include closed issues only
+when the operator asks for history. Report each issue's status, next step and
+any linked work. Read issue bodies and comments when they determine the status.
+
+```sh
+gh issue list --repo gorecode/mu-boxer-2 --state open --label swarm-lead \
+  --author enikey87 --limit 1000 --json number,title,url,labels,updatedAt
+```
+
+When asked to file a systemic defect, check open and closed `swarm-lead`
+issues for the same cause. Update the matching issue when the evidence adds
+to it. For a new issue, verify `gh api user --jq .login` returns `enikey87` and
+create the issue in English with `--label swarm-lead --body-file <file>`.
+Include the observed failures and links, the affected handoff or shared check,
+the systemic owner (swarm lead), and a measurable prevention criterion.
+Keep the issue out of `task`. Link any separately delegated implementation.
+For an active handoff from a worker, give it an explicit stop instruction and
+preserve the current branch and PR as evidence or work in progress.
 
 Помоги автору превратить идею в задания для исполнителей
 [agent-task](../agent-task/SKILL.md). Твой результат — понятное ТЗ и план
@@ -169,5 +197,6 @@ Human-only move: human input/preview evidence plus the recorded no-CPU decision 
 либо полное самодостаточное ТЗ в issue. Передавай английское тело через `--body-file`.
 
 Выдай ссылки на созданные задачи и порядок параллельной/последовательной работы.
-Не запускай исполнителей и не меняй процессы, CI или настройки репозитория:
-эти действия не входят в роль постановщика ТЗ.
+При постановке задач оставь запуск исполнителей и изменения процессов, CI и
+настроек отдельному поручению владельца. Системные задачи из `swarm-lead`
+веди сам по поручению владельца.
