@@ -32,7 +32,7 @@ unchanged; the command route, the hit category and the public move guide change.
 - **Named CPU:** the installed `swipes` route keeps both hands reachable for the
   production `animator` policy in either seat and facing, paced by the existing
   difficulty profiles; the fixed-step witness covers every scoring grant.
-- **State:** `RULES_IDENTITY_VERSION` is 84. A moment saved on this build
+- **State:** `RULES_IDENTITY_VERSION` is 85. A moment saved on this build
   round-trips with a live swipe action and resolves the same single contact.
 
 ## Tuning against the existing heavy normals
