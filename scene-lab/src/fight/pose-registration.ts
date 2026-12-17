@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -259,6 +259,11 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * two-paw claw pounce (#886) owns the separate four-cel `animatorClawPounce`
  * set: the approved idle and crouch drawings keep their existing envelopes and
  * the airborne windup and committed slash bind their own measured envelopes.
+ * The standing and crouching Light bites (#907) own the separate three-cel
+ * `animatorStandingBite` and `animatorCrouchingBite` sets: the reused idle and
+ * crouch keep their base envelopes and the open-jaw and snapped cels bind their
+ * own measured envelopes. Grants, input and the strike zones stay for the
+ * companion release task #908.
  * The brick toss (#890) owns the separate six-cel `animatorBrickPocket` set:
  * the approved idle keeps its base envelope and the covered-pocket search, the
  * one-brick reveal, the overhead windup, the empty release and the bent
@@ -303,6 +308,8 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorHighKick: clipSet('animatorHighKick'),
     animatorAirWheel: clipSet('animatorAirWheel'),
     animatorClawPounce: clipSet('animatorClawPounce'),
+    animatorStandingBite: clipSet('animatorStandingBite'),
+    animatorCrouchingBite: clipSet('animatorCrouchingBite'),
     animatorBrickPocket: clipSet('animatorBrickPocket'),
     animatorEdgeReturn: clipSet('animatorEdgeReturn'),
   },

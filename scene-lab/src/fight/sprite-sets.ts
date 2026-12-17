@@ -76,6 +76,10 @@ export const animatorEdgeReturnCount = 5;
 export const animatorBrickPocketCount = 6;
 /** The approved chipped masonry brick projectile of the brick toss (#890): an independent prop sprite, not a fighter pose. */
 export const animatorBrickCount = 1;
+/** The approved standing Light bite (#907): the reused idle plus the open jaw and the snapped bite in their own clip set. */
+export const animatorStandingBiteCount = 3;
+/** The approved crouching Light bite (#907): the reused crouch plus the open jaw and the snapped bite in their own clip set. */
+export const animatorCrouchingBiteCount = 3;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -109,7 +113,9 @@ export const dogTugCount = 5;
  * airborne Air Wheel cels (#884), the `animatorClawPounce` set's four approved
  * claw-pounce cels (#886), the `animatorBrickPocket` set's six approved brick
  * toss cels (#890), the `animatorEdgeReturn` set's five approved off-screen
- * claw-jump cels (#895) and the `animatorBrick` set's one approved brick prop
+ * claw-jump cels (#895), the `animatorStandingBite` and `animatorCrouchingBite`
+ * sets' three approved Light-bite cels each (#907) and the `animatorBrick` set's
+ * one approved brick prop
  * (#890), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
@@ -151,6 +157,10 @@ export const spriteSets = {
   animatorBrickPocket: { count: animatorBrickPocketCount },
   /** The approved Animator off-screen claw jump (#895): the reused idle and crouch, the calibrated edge takeoff and the reused returning windup and strike on the shared root convention. */
   animatorEdgeReturn: { count: animatorEdgeReturnCount },
+  /** The approved Animator standing Light bite (#907): the reused idle, the open jaw and the snapped bite on the shared foot line. */
+  animatorStandingBite: { count: animatorStandingBiteCount },
+  /** The approved Animator crouching Light bite (#907): the reused crouch, the open jaw and the snapped bite on the shared foot line. */
+  animatorCrouchingBite: { count: animatorCrouchingBiteCount },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
   animatorBrick: { count: animatorBrickCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
@@ -188,6 +198,8 @@ export const animatorClipSets = {
   animatorHighKick: 'animatorHighKick',
   animatorAirWheel: 'animatorAirWheel',
   animatorClawPounce: 'animatorClawPounce',
+  animatorStandingBite: 'animatorStandingBite',
+  animatorCrouchingBite: 'animatorCrouchingBite',
   animatorBrickPocket: 'animatorBrickPocket',
   animatorEdgeReturn: 'animatorEdgeReturn',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;

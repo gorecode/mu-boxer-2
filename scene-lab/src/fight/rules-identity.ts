@@ -351,12 +351,6 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * origin as art/registration data, while grants, input, the launcher and the
  * CPU use stay untouched until the companion release task #891 wires them, so
  * a moment recorded before the change digests a different catalog.
- * Version 88 registers the Animator's approved off-screen claw jump artwork
- * (#895): the catalog gains the five-cel edge-return clip with its calibrated
- * takeoff, measured envelopes and the preserved claw contact envelope as
- * art/registration data, while grants, input, the trajectory and the CPU use
- * stay untouched until the companion task #896 wires them, so a moment
- * recorded before the change digests a different catalog.
  * Version 84 releases the Animator's forward-hop Air Wheel (#885): the shared
  * double-forward + Lead Kick chord starts one grounded special with one
  * bounded parabolic hop, two independent boot strike windows that end before the
@@ -382,6 +376,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the seat's own reuse cooldown commits at the release, and the named CPU
  * gains its long-range brick route, so a moment recorded before the change
  * replays with another command, flight, contact and policy decision.
+ * Version 88 is that bump for registering the Animator's standing and crouching
+ * Light bite cels (#907): the catalog geometry gains the two three-cel bite sets
+ * and their measured envelopes, so the rules digest of every recorded moment
+ * changes with this art slice.
+ * Version 89 registers the Animator's approved off-screen claw jump artwork
+ * (#895): the catalog gains the five-cel edge-return clip with its calibrated
+ * takeoff, measured envelopes and the preserved claw contact envelope as
+ * art/registration data, while grants, input, the trajectory and the CPU use
+ * stay untouched until the companion task #896 wires them, so a moment
+ * recorded before the change digests a different catalog.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -389,7 +393,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 88;
+export const RULES_IDENTITY_VERSION = 89;
 
 export interface RulesIdentity { version: number; digest: string }
 

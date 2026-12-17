@@ -1,0 +1,332 @@
+{
+  "registration": {
+    "idle": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "nose": [
+        294,
+        449
+      ],
+      "nearEye": [
+        377,
+        412
+      ],
+      "size": [
+        1024,
+        1536
+      ],
+      "headWidth": [
+        232,
+        582
+      ],
+      "supports": [
+        172,
+        831.5
+      ],
+      "shoulder": [
+        687,
+        559
+      ]
+    },
+    "crouch": {
+      "anchor": [
+        785,
+        1005
+      ],
+      "scale": 0.422,
+      "nose": [
+        368,
+        575
+      ],
+      "nearEye": [
+        447,
+        534
+      ],
+      "size": [
+        1536,
+        1024
+      ],
+      "headWidth": [
+        300,
+        647
+      ],
+      "supports": [
+        185.5,
+        498.5,
+        1143
+      ],
+      "shoulder": [
+        697,
+        645
+      ]
+    },
+    "boxer": {
+      "anchor": [
+        164,
+        495
+      ],
+      "scale": 1.19,
+      "size": [
+        281,
+        493
+      ]
+    },
+    "previousStanding": {
+      "anchor": [
+        452,
+        1029
+      ],
+      "scale": 0.61,
+      "nose": [
+        98,
+        368
+      ],
+      "nearEye": [
+        170,
+        349
+      ],
+      "shoulder": [
+        417,
+        428
+      ],
+      "hip": [
+        453,
+        724
+      ],
+      "sourceCrop": [
+        692,
+        0,
+        844,
+        1024
+      ],
+      "size": [
+        868,
+        1048
+      ]
+    },
+    "previousCrouching": {
+      "anchor": [
+        752,
+        691
+      ],
+      "scale": 0.485,
+      "nose": [
+        152,
+        441
+      ],
+      "nearEye": [
+        232,
+        398
+      ],
+      "shoulder": [
+        464,
+        473
+      ],
+      "hip": [
+        875,
+        465
+      ],
+      "sourceCrop": [
+        1040,
+        0,
+        1132,
+        724
+      ],
+      "size": [
+        1156,
+        748
+      ]
+    },
+    "standingOpen": {
+      "anchor": [
+        504.5,
+        1516
+      ],
+      "scale": 0.414,
+      "nose": [
+        294,
+        449
+      ],
+      "nearEye": [
+        377,
+        412
+      ],
+      "headWidth": [
+        232,
+        582
+      ],
+      "supports": [
+        172,
+        831.5
+      ],
+      "shoulder": [
+        687,
+        559
+      ],
+      "size": [
+        1024,
+        1536
+      ]
+    },
+    "standingBite": {
+      "anchor": [
+        588,
+        1288
+      ],
+      "scale": 0.48,
+      "nose": [
+        166,
+        462
+      ],
+      "nearEye": [
+        246,
+        432
+      ],
+      "shoulder": [
+        529,
+        532
+      ],
+      "headWidth": [
+        113,
+        419
+      ],
+      "supports": [
+        302,
+        892
+      ],
+      "size": [
+        1142,
+        1378
+      ]
+    },
+    "crouchingOpen": {
+      "anchor": [
+        785,
+        1005
+      ],
+      "scale": 0.422,
+      "nose": [
+        368,
+        575
+      ],
+      "nearEye": [
+        447,
+        534
+      ],
+      "headWidth": [
+        300,
+        647
+      ],
+      "supports": [
+        185.5,
+        498.5,
+        1143
+      ],
+      "shoulder": [
+        697,
+        645
+      ],
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    "crouchingBite": {
+      "anchor": [
+        843,
+        873
+      ],
+      "scale": 0.425,
+      "nose": [
+        265,
+        554
+      ],
+      "nearEye": [
+        352,
+        505
+      ],
+      "shoulder": [
+        626,
+        590
+      ],
+      "headWidth": [
+        207,
+        552
+      ],
+      "supports": [
+        217,
+        546,
+        1216
+      ],
+      "size": [
+        1559,
+        1009
+      ]
+    }
+  },
+  "schedule": [
+    {
+      "pose": 0,
+      "ms": 410,
+      "cue": false
+    },
+    {
+      "pose": 1,
+      "ms": 100,
+      "cue": false
+    },
+    {
+      "pose": 2,
+      "ms": 70,
+      "cue": true
+    },
+    {
+      "pose": 2,
+      "ms": 80,
+      "cue": false
+    },
+    {
+      "pose": 0,
+      "ms": 230,
+      "cue": false
+    }
+  ],
+  "variants": {
+    "standing": {
+      "label": "Стоя",
+      "x": 716,
+      "target": [
+        504,
+        453
+      ],
+      "keys": [
+        "idle",
+        "standingOpen",
+        "standingBite"
+      ]
+    },
+    "crouching": {
+      "label": "В приседе",
+      "x": 756,
+      "target": [
+        497,
+        717
+      ],
+      "keys": [
+        "crouch",
+        "crouchingOpen",
+        "crouchingBite"
+      ]
+    }
+  },
+  "camera": [
+    230,
+    155,
+    790,
+    690
+  ],
+  "floor": 820
+}
