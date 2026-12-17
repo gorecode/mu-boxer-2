@@ -348,8 +348,8 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * Version 83 moves the Animator's standing claw swipes to the Heavy hand
  * attacks (#894): the plain neutral standing Heavy press starts one swipe
  * through the shared hand alternation, the plain and crouching Light presses
- * start nothing, and both swipes carry the heavy normal category, so a moment
- * recorded before the change replays with another command, damage and contact
+ * start nothing, and both swipes answer with the heavy hit reaction, so a
+ * moment recorded before the change replays with another command and contact
  * response.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two

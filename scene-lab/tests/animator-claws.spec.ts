@@ -95,7 +95,7 @@ test('Shopfront keyboard Heavy plays the left chest turn and the full right back
   await canvasShot(page, 'animator-claw-left-contact-canvas.png');
   await page.screenshot({ path: path.join(shots, 'animator-claw-left-hit-1366x768-ru.png') });
   await finishAction(page);
-  expect(await hp(page)).toBe(187);
+  expect(await hp(page)).toBe(191);
   expect(await num(page, 'player-x')).toBe(planted);
 
   // R is the real restart path: after a completed left, the next round must not
@@ -109,7 +109,7 @@ test('Shopfront keyboard Heavy plays the left chest turn and the full right back
   await tapKey(page, 'KeyK');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await finishAction(page);
-  expect(await hp(page)).toBe(187);
+  expect(await hp(page)).toBe(191);
   await page.clock.runFor(140);
 
   await tapKey(page, 'KeyK');
@@ -120,7 +120,7 @@ test('Shopfront keyboard Heavy plays the left chest turn and the full right back
   await canvasShot(page, 'animator-claw-right-contact-canvas.png');
   await page.screenshot({ path: path.join(shots, 'animator-claw-right-hit-1366x768-ru.png') });
   await finishAction(page);
-  expect(await hp(page)).toBe(172);
+  expect(await hp(page)).toBe(181);
   expect(await num(page, 'player-x')).toBe(resetPlanted);
   expect(Number(await attr(page, 'player-pose')), 'recovery returns to the registered idle').toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);

@@ -134,7 +134,7 @@ test('public Practice keyboard plays both swipes on Heavy and leaves plain Light
   await contactLands(page);
   await saveCanvas(page, 'practice-keyboard-left-contact-1366x768-ru-canvas.png');
   await page.screenshot({ path: path.join(shots, 'practice-keyboard-left-hit-1366x768-ru.png') });
-  expect(beforeLeft - await hp(page, 'worker'), 'the left swipe deals its authored 13').toBe(13);
+  expect(beforeLeft - await hp(page, 'worker'), 'the left swipe deals its authored 9').toBe(9);
   await finishAction(page);
   expect(await num(page, 'player-x')).toBe(planted);
   await page.clock.runFor(140);
@@ -146,7 +146,7 @@ test('public Practice keyboard plays both swipes on Heavy and leaves plain Light
   await contactLands(page);
   await saveCanvas(page, 'practice-keyboard-right-contact-1366x768-ru-canvas.png');
   await page.screenshot({ path: path.join(shots, 'practice-keyboard-right-hit-1366x768-ru.png') });
-  expect(beforeRight - await hp(page, 'worker'), 'the right swipe deals its authored 15').toBe(15);
+  expect(beforeRight - await hp(page, 'worker'), 'the right swipe deals its authored 10').toBe(10);
   await finishAction(page);
   expect(await num(page, 'player-x')).toBe(planted);
   await page.clock.runFor(140);

@@ -919,11 +919,11 @@
       ]
     },
     "animatorLightLeft": {
-      "damage": 13,
+      "damage": 9,
       "level": "mid",
-      "push": 36,
-      "hitstun": 0.34,
-      "stop": [0.05,0.075],
+      "push": 18,
+      "hitstun": 0.32,
+      "stop": [0.04,0.065],
       "reaction": "heavy",
       "lift": 0,
       "cels": [
@@ -934,11 +934,11 @@
       ]
     },
     "animatorLightRight": {
-      "damage": 15,
+      "damage": 10,
       "level": "mid",
-      "push": 42,
-      "hitstun": 0.36,
-      "stop": [0.055,0.08],
+      "push": 22,
+      "hitstun": 0.32,
+      "stop": [0.04,0.065],
       "reaction": "heavy",
       "lift": 0,
       "cels": [

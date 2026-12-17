@@ -88,17 +88,16 @@ test('the approved swipes own distinct grounded moves, clips and contact geometr
   ]);
   assert.equal(left.windup, 0.08); assert.equal(left.active, 0.1); assert.equal(left.recovery, 0.16);
   assert.equal(right.windup, 0.1); assert.equal(right.active, 0.12); assert.ok(Math.abs(right.recovery - 0.22) < 1e-9);
-  assert.equal(left.damage, 13); assert.equal(right.damage, 15);
-  assert.equal(left.push, 36); assert.equal(right.push, 42);
+  assert.equal(left.damage, 9); assert.equal(right.damage, 10);
+  assert.equal(left.push, 18); assert.equal(right.push, 22);
   for (const move of [left, right]) {
     assert.equal(move.level, 'mid'); assert.equal(move.reaction, 'heavy'); assert.equal(move.lift, 0);
+    assert.equal(move.hitstun, 0.32);
+    assert.deepEqual(move.stop, [0.04, 0.065]);
     assert.equal('advance' in move, false); assert.equal('slide' in move, false);
     assert.equal(move.cels.filter(cel => cel.phase === 'active').length, 1);
     for (const cel of move.cels) assert.equal(cel.hit.length, cel.phase === 'active' ? 1 : 0);
   }
-  assert.equal(left.hitstun, 0.34); assert.equal(right.hitstun, 0.36);
-  assert.deepEqual(left.stop, [0.05, 0.075]);
-  assert.deepEqual(right.stop, [0.055, 0.08]);
   assert.deepEqual(left.cels[1]!.hit, [{ left: 120, bottom: 400, right: 312, top: 480 }]);
   assert.deepEqual(right.cels[1]!.hit, [{ left: 170, bottom: 390, right: 289, top: 456 }]);
   assert.ok(left.cels[1]!.hit[0]!.right - 304.5 >= 7 && left.cels[1]!.hit[0]!.right - 304.5 <= 9);
@@ -166,7 +165,7 @@ test('isolated Heavy presses alternate left then right in either facing, stay pl
     firstEvents.push(...finish(b));
     assert.equal(firstEvents.filter(event => event.type === 'hit').length, 1);
     assert.equal(firstEvents.find(event => event.type === 'hit')?.attack, 'animatorLightLeft');
-    assert.equal(b.other.hp, 187);
+    assert.equal(b.other.hp, 191);
     assert.equal(b.me.x, startX, `${seat}: no preview travel becomes root motion`);
     for (let i = 0; i < 15; i++) step(b);
     step(b, heavy());
@@ -176,7 +175,7 @@ test('isolated Heavy presses alternate left then right in either facing, stay pl
     secondEvents.push(...finish(b));
     assert.equal(secondEvents.filter(event => event.type === 'hit').length, 1);
     assert.equal(secondEvents.find(event => event.type === 'hit')?.attack, 'animatorLightRight');
-    assert.equal(b.other.hp, 172);
+    assert.equal(b.other.hp, 181);
     assert.equal(b.me.x, startX);
     step(b, heavy());
     assert.equal(actionKind(b), 'animatorLightLeft', `${seat}: the pair wraps to left`);
