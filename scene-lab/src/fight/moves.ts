@@ -31,8 +31,9 @@ export function poseLimit(kind: Attack): number {
   // lunge, a separately registered two- or five-cel set for the lights, the
   // folder, the kicks, the sweep and the crouch punch. An Animator move owns
   // its registered clip: the base set for the claw swipes and crouching kick
-  // (#842), the separately registered five-cel high-kick set (#849) or the
-  // registered four-cel claw-pounce set (#886/#887). A pose
+  // (#842), the separately registered five-cel high-kick set (#849), the
+  // registered four-cel claw-pounce set (#886/#887) or the registered six-cel
+  // brick-pocket set (#890). A pose
   // beyond that set can never draw, so it is
   // refused by the editor/profile validators.
   if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);

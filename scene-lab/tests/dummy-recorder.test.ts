@@ -190,7 +190,7 @@ test('invalid frames and facings are refused and cancel the take; the finished s
 
 test('every attack injection is stored as the semantic command of its move, never as a diagnostic', () => {
   const injection = (kind: Attack): FightInput => frame({}, [dir(), { type: 'attack', kind }]);
-  const button: Record<Exclude<Attack, 'shot' | 'shotDown'>, PressButton> = {
+  const button: Record<Exclude<Attack, 'shot' | 'shotDown' | 'animatorBrickPocket'>, PressButton> = {
     jab: 'light', cross: 'light', heavy: 'heavy', low: 'light', upper: 'heavy',
     rising: 'light', overhand: 'heavy', backfist: 'heavy', long: 'heavy', ram: 'light',
     counter: 'light', leadKick: 'leadKick', rearKick: 'rearKick', doublePiston: 'leadKick',
@@ -202,8 +202,10 @@ test('every attack injection is stored as the semantic command of its move, neve
   };
   // The Officer shots (#520, #522) ship without a command mapping on purpose: their activation
   // boundary is the shared gate/session request until the input integration lands, so
-  // no press resolves them and they stay out of this recognizer roundtrip.
-  const kinds = ATTACK_IDS.filter(kind => kind !== 'shot' && kind !== 'shotDown') as Exclude<Attack, 'shot' | 'shotDown'>[];
+  // no press resolves them and they stay out of this recognizer roundtrip. The Animator's
+  // brick toss (#890) is art/pose-only the same way: no press resolves it until its
+  // companion release task wires grants, input and the CPU decision.
+  const kinds = ATTACK_IDS.filter(kind => kind !== 'shot' && kind !== 'shotDown' && kind !== 'animatorBrickPocket') as Exclude<Attack, 'shot' | 'shotDown' | 'animatorBrickPocket'>[];
   for (const kind of kinds) {
     const rec = new DummyRecorder();
     rec.startRecording('boxer');

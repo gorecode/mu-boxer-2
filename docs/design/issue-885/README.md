@@ -51,7 +51,7 @@ Versus/Practice CPU seats.
   Rear Kick punish while the Air Wheel stays bounded. The existing high-kick
   witness at its own band is preserved.
 - **State and rules:** pause, hitstop, retry, training snapshot continuation
-  and replay carry the hop/slide/contact state; `RULES_IDENTITY_VERSION` is 83.
+  and replay carry the hop/slide/contact state; `RULES_IDENTITY_VERSION` is 84.
 
 ## Chromium Canvas evidence
 

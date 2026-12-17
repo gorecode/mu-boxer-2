@@ -1,0 +1,508 @@
+[
+ {
+  "key": "animatorBrickPocket",
+  "index": 0,
+  "id": "animator-brick-pocket-idle",
+  "source": "handoff/animator/feral-base-v1/frames/idle-0.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "2556d0d43d71427bf179af5896c424604104eb3a742fe6f890c5ec345cf6ec11",
+  "runtime": "scene-lab/public/art/fight/animator-brick-pocket-0.webp",
+  "runtime_sha256": "cc7f15b193dafa6f7db004d40c7cf68bb54a1ebb5302c6b9adfe1acf8421ea2f",
+  "decoded_rgba_sha256": "c322c29b28726096bdb7cbe9f8fa0cb7ba4571f794e72d5c2241a1ce1e7b54af",
+  "decoded_alpha_sha256": "2cb7d41de68dedf0fa15fd936986eb8fdeb5ba66f00db1f8ace0280e0b438de4",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1024,
+   "height": 1536,
+   "anchorX": 504.5,
+   "anchorY": 1516,
+   "scale": 0.414
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   70,
+   15,
+   948,
+   1516
+  ],
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 621.4,
+  "hurt": [
+   {
+    "left": -186.2,
+    "bottom": 0,
+    "right": 181.9,
+    "top": 130
+   },
+   {
+    "left": -159.7,
+    "bottom": 130,
+    "right": 128.9,
+    "top": 300
+   },
+   {
+    "left": -134.9,
+    "bottom": 300,
+    "right": 133.9,
+    "top": 450
+   },
+   {
+    "left": -74.5,
+    "bottom": 450,
+    "right": 128.5,
+    "top": 622
+   }
+  ],
+  "planted_boots": [
+   [
+    166.6,
+    108.7
+   ],
+   [
+    -114.9,
+    -148.4
+   ]
+  ]
+ },
+ {
+  "key": "animatorBrickPocket",
+  "index": 1,
+  "id": "animator-brick-pocket-search",
+  "source": "handoff/animator/brick-pocket-v3/frames/search.png",
+  "source_revision": "dbe55290b595601684ec2c3ba0a83602f4c0a80f",
+  "source_sha256": "1bbab0b1a9f88c24d251084f088cbc41eb08e990565a542f79d03356bb6ed04c",
+  "runtime": "scene-lab/public/art/fight/animator-brick-pocket-1.webp",
+  "runtime_sha256": "80d512bdca482afa12b82a03a7c32c494a40b29e92c97d81c961f713f41c75a1",
+  "decoded_rgba_sha256": "465b28fe0f922e50bef62d5a69be67b6dcf2ec2858215c7295dd9168b2941738",
+  "decoded_alpha_sha256": "cdce1427fd81f97e8a6ef5ce80bdd3bfb96cb6a234211eb58ebb22f6ab8a6cfa",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 403.5,
+   "anchorY": 494,
+   "scale": 1.22
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   261,
+   10,
+   549,
+   494
+  ],
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 590.5,
+  "hurt": [
+   {
+    "left": -176.3,
+    "bottom": 0,
+    "right": 173.8,
+    "top": 130
+   },
+   {
+    "left": -159.2,
+    "bottom": 130,
+    "right": 120.2,
+    "top": 300
+   },
+   {
+    "left": -147.0,
+    "bottom": 300,
+    "right": 117.7,
+    "top": 450
+   },
+   {
+    "left": -93.3,
+    "bottom": 450,
+    "right": 78.7,
+    "top": 590.5
+   }
+  ],
+  "planted_boots": [
+   [
+    169.0,
+    73.8
+   ],
+   [
+    -79.9,
+    -170.2
+   ]
+  ],
+  "pocket_window": {
+   "window": [
+    430,
+    260,
+    560,
+    360
+   ],
+   "alpha_extent": [
+    430,
+    260,
+    532,
+    360
+   ],
+   "witness": "the empty right mitten searching underneath the covering left arm, no brick"
+  }
+ },
+ {
+  "key": "animatorBrickPocket",
+  "index": 2,
+  "id": "animator-brick-pocket-reveal",
+  "source": "handoff/animator/brick-pocket-v3/frames/reveal.png",
+  "source_revision": "dbe55290b595601684ec2c3ba0a83602f4c0a80f",
+  "source_sha256": "eb45a3e50863f826520c7915e1d775f1b2e78c310cf7abf4e22af352c2aa5503",
+  "runtime": "scene-lab/public/art/fight/animator-brick-pocket-2.webp",
+  "runtime_sha256": "a8bc4a40e957ad31c3e380ae182792889d5685766eacd16e7bbd026d083066cd",
+  "decoded_rgba_sha256": "06d64bc7ca790f68bdd46e7383416ce0d04677c23bc574666ca5826e679cc8d1",
+  "decoded_alpha_sha256": "8a056269028e2e3c56aa504a688934b42529d58e10ed33521d0b772ffb094dab",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 367.5,
+   "anchorY": 494,
+   "scale": 1.22
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   223,
+   12,
+   514,
+   494
+  ],
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 588.0,
+  "hurt": [
+   {
+    "left": -177.5,
+    "bottom": 0,
+    "right": 176.3,
+    "top": 130
+   },
+   {
+    "left": -162.9,
+    "bottom": 130,
+    "right": 142.1,
+    "top": 300
+   },
+   {
+    "left": -131.2,
+    "bottom": 300,
+    "right": 115.3,
+    "top": 450
+   },
+   {
+    "left": -97.0,
+    "bottom": 450,
+    "right": 77.5,
+    "top": 588.0
+   }
+  ],
+  "planted_boots": [
+   [
+    171.4,
+    73.8
+   ],
+   [
+    -79.9,
+    -173.8
+   ]
+  ],
+  "held_brick_window": {
+   "window": [
+    268,
+    228,
+    352,
+    312
+   ],
+   "alpha_extent": [
+    268,
+    228,
+    352,
+    312
+   ],
+   "witness": "the one drawn brick in the right hand, reviewed against the pinned storyboard and GIF"
+  }
+ },
+ {
+  "key": "animatorBrickPocket",
+  "index": 3,
+  "id": "animator-brick-pocket-windup",
+  "source": "handoff/animator/brick-pocket-v3/frames/windup.png",
+  "source_revision": "dbe55290b595601684ec2c3ba0a83602f4c0a80f",
+  "source_sha256": "e1255fc2c16e5f57762efff76f1e2905c18439fe68b89375a531ab394afb0509",
+  "runtime": "scene-lab/public/art/fight/animator-brick-pocket-3.webp",
+  "runtime_sha256": "8dba1fd98676d77f47a536155d88acfe3d4f08906c4c76429625f6512dcad364",
+  "decoded_rgba_sha256": "2faf1b1e606708bd418d3c5b4dd00059fc2951367ab14ea821469a9f4a3e2007",
+  "decoded_alpha_sha256": "bc0849d47d32542c3d4ef72b913ba1fce9dff2f5f2b360e123c78ead6033f2ff",
+  "decoded_opaque_rgba_sha256": "240c2e1a27b43b9b7f04d26108968118b305fb2621f851f252ab4e2e7a3df6bc",
+  "registration": {
+   "width": 1145,
+   "height": 1374,
+   "anchorX": 539,
+   "anchorY": 1283,
+   "scale": 0.48
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   173,
+   34,
+   911,
+   1283
+  ],
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 599.5,
+  "hurt": [
+   {
+    "left": -178.1,
+    "bottom": 0,
+    "right": 175.7,
+    "top": 130
+   },
+   {
+    "left": -150.2,
+    "bottom": 130,
+    "right": 121.0,
+    "top": 300
+   },
+   {
+    "left": -141.6,
+    "bottom": 300,
+    "right": 156.0,
+    "top": 450
+   },
+   {
+    "left": -123.4,
+    "bottom": 450,
+    "right": 155.5,
+    "top": 599.5
+   }
+  ],
+  "planted_boots": [
+   [
+    149.8,
+    97.0
+   ],
+   [
+    -96.5,
+    -158.9
+   ]
+  ],
+  "held_brick_window": {
+   "window": [
+    340,
+    90,
+    580,
+    265
+   ],
+   "alpha_extent": [
+    340,
+    99,
+    580,
+    265
+   ],
+   "witness": "the same drawn brick overhead in the right hand, reviewed against the pinned storyboard and GIF"
+  }
+ },
+ {
+  "key": "animatorBrickPocket",
+  "index": 4,
+  "id": "animator-brick-pocket-release",
+  "source": "handoff/animator/brick-pocket-v3/frames/release.png",
+  "source_revision": "dbe55290b595601684ec2c3ba0a83602f4c0a80f",
+  "source_sha256": "ce78b8f4b73890bd68f2209cbbf626b17c5d66c48fce12ad910b54686d209d8e",
+  "runtime": "scene-lab/public/art/fight/animator-brick-pocket-4.webp",
+  "runtime_sha256": "26c222940b96d8729495639ff6c9846fcebfc0fe96166e1e591b96291b33782a",
+  "decoded_rgba_sha256": "fd71861998d1d7b54b616c1981486147c70a9a6f6614a51198600b882dae26a6",
+  "decoded_alpha_sha256": "562b7ccf321f957ef7e78f758ab26a700f4c28c60f9fc5f43d27bc5b2783bf7c",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 768,
+   "height": 512,
+   "anchorX": 387.5,
+   "anchorY": 493,
+   "scale": 1.22
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   154,
+   12,
+   543,
+   493
+  ],
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 586.8,
+  "hurt": [
+   {
+    "left": -188.5,
+    "bottom": 0,
+    "right": 189.7,
+    "top": 130
+   },
+   {
+    "left": -161.7,
+    "bottom": 130,
+    "right": 147.0,
+    "top": 300
+   },
+   {
+    "left": -122.6,
+    "bottom": 300,
+    "right": 284.9,
+    "top": 450
+   },
+   {
+    "left": -93.3,
+    "bottom": 450,
+    "right": 79.9,
+    "top": 586.8
+   }
+  ],
+  "planted_boots": [
+   [
+    183.6,
+    81.1
+   ],
+   [
+    -86.0,
+    -186.0
+   ]
+  ],
+  "release_glove": {
+   "window": [
+    148,
+    138,
+    238,
+    210
+   ],
+   "alpha_extent": [
+    154,
+    147,
+    238,
+    210
+   ],
+   "centroid_px": [
+    197.6,
+    183.7
+   ],
+   "leading_edge_px": 154,
+   "glove_leading_ahead": 284.9,
+   "grip_band_height": [
+    347.7,
+    422.1
+   ],
+   "witness": "the empty right mitten at the release, no brick in the drawing"
+  },
+  "launch_origin": {
+   "ahead": 315.4,
+   "height": 411.1,
+   "source": "pinned preview release point converted to the shared root convention",
+   "brick_half_length": 35.64,
+   "delta_ahead": 30.5,
+   "catalog_section": "brickToss.launch",
+   "consumer": "companion release task #891"
+  }
+ },
+ {
+  "key": "animatorBrickPocket",
+  "index": 5,
+  "id": "animator-brick-pocket-settle",
+  "source": "handoff/animator/brick-pocket-v3/frames/follow.png",
+  "source_revision": "dbe55290b595601684ec2c3ba0a83602f4c0a80f",
+  "source_sha256": "bbb078ac9536a808f48188f4e7c8ae5a662a0c79f61a91d00cc2b87619dcee3f",
+  "runtime": "scene-lab/public/art/fight/animator-brick-pocket-5.webp",
+  "runtime_sha256": "6ed7ead202097307b1470a3e3e64ea966e534fea8690bf52949c22faaa292c10",
+  "decoded_rgba_sha256": "b76df7ea6a12403c0024656f661fd90b435acbef99a1ca24dc7fae9d40cb14e7",
+  "decoded_alpha_sha256": "7b749053d34c09e246194b676e76ad1663a60e48168aebfdee32e8bf9e17408f",
+  "decoded_opaque_rgba_sha256": "a7d2ad08a4699d8dd6c6a7fb0b68513a8f1f6bded3cb6dfce8c81bd29d796278",
+  "registration": {
+   "width": 609,
+   "height": 646,
+   "anchorX": 331,
+   "anchorY": 621,
+   "scale": 0.91
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   101,
+   4,
+   540,
+   621
+  ],
+  "anchor_source": "pinned support-line anchor, already the shared root convention",
+  "sole_above_anchor": 0.0,
+  "crown": 561.5,
+  "hurt": [
+   {
+    "left": -189.3,
+    "bottom": 0,
+    "right": 173.8,
+    "top": 130
+   },
+   {
+    "left": -159.2,
+    "bottom": 130,
+    "right": 209.3,
+    "top": 300
+   },
+   {
+    "left": -145.6,
+    "bottom": 300,
+    "right": 125.6,
+    "top": 450
+   },
+   {
+    "left": -115.6,
+    "bottom": 450,
+    "right": 51.0,
+    "top": 561.5
+   }
+  ],
+  "planted_boots": [
+   [
+    168.3,
+    87.4
+   ],
+   [
+    -95.5,
+    -185.6
+   ]
+  ]
+ },
+ {
+  "key": "animatorBrick",
+  "index": 0,
+  "id": "animator-brick",
+  "source": "handoff/animator/brick-pocket-v3/frames/brick.png",
+  "source_revision": "dbe55290b595601684ec2c3ba0a83602f4c0a80f",
+  "source_sha256": "c4dbd045e03e6b2ae0fc1b8df1c5a2a459f24fc1aa04ecd05cf7aca1808905fe",
+  "runtime": "scene-lab/public/art/fight/animator-brick.webp",
+  "runtime_sha256": "e43a846d69a721e458e6008baf88b0881a940c53f32cc6f689f0b721e7e97420",
+  "decoded_rgba_sha256": "58e539bd5ec39f0acebc6369967e8a4968415d908b49431e8472afea323849dd",
+  "decoded_alpha_sha256": "24b7a1cbd21fd5f5d7d4e63ac4e59210db3088ad3ecc51f04ea98087cff13b91",
+  "registration": {
+   "width": 432,
+   "height": 360,
+   "anchorX": 216,
+   "anchorY": 180,
+   "scale": 0.173
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   10,
+   10,
+   422,
+   351
+  ],
+  "anchor_source": "pinned drawing center: the projectile spin center",
+  "apparent_world_size": [
+   71.3,
+   59.0
+  ]
+ }
+]
