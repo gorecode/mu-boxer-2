@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { driveToKnockout, openVersus, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The data-driven versus acceptance (#512): every registered fighter — the
@@ -48,10 +48,7 @@ async function launch(page: Page, { locale, mode, p1, p2 }: Launch): Promise<voi
     await confirmArenaStep(page);
   } else {
     await page.locator('#versus-ready-p1').click();
-    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-    await page.locator(`#versus-card-${p2}`).click();
-    await expect(page.locator(`#versus-card-${p2}`)).toHaveAttribute('data-p2', 'cursor');
-    await page.locator('#versus-ready-p2').click();
+    await chooseCpuOpponent(page, p2);
     await confirmArenaStep(page);
   }
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
@@ -279,9 +276,7 @@ test('the four-fighter roster stays reachable on narrow and desktop viewports', 
 
     // The CPU pick keeps its 44px answer on the same viewport.
     await page.locator('#versus-ready-p1').click();
-    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-    await page.locator('#versus-card-officer').click();
-    await page.locator('#versus-ready-p2').click();
+    await chooseCpuOpponent(page, 'officer');
     await confirmArenaStep(page);
     await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '1');
     const exit = page.locator('#versus-exit');

@@ -62,11 +62,14 @@ export interface VersusSelectState {
   mode: VersusMode | null;
   seats: Record<Seat, VersusSeat>;
   /**
-   * CPU visit's second stage: the human picked their own fighter and now picks
-   * the CPU opponent through the device-free seat's cursor. The seat itself
-   * stays joined-free; only the human's own token drives it.
+   * CPU visit opponent edit: the displayed default (or last chosen) CPU fighter
+   * is already a valid pick once the human is ready. Opening Change sends the
+   * roster to the device-free seat; one card click or confirm applies the
+   * replacement. Closing without a choice restores `cpuRestoreIndex`.
    */
   cpuPick: boolean;
+  /** Opponent index saved when a CPU edit opens; `null` while the pick is locked. */
+  cpuRestoreIndex: number | null;
   /** Ready once required picks are complete; arena choices exist from mode selection on. */
   phase: VersusSelectPhase;
   /** Eligible catalog choices and their highlight; built as soon as the mode is known. */
@@ -113,6 +116,7 @@ export function createVersusSelectState(): VersusSelectState {
   return {
     mode: null,
     cpuPick: false,
+    cpuRestoreIndex: null,
     seats: { p1: emptySeat(), p2: emptySeat() },
     phase: 'select',
     arena: null,
@@ -127,18 +131,52 @@ export function versusCharacter(state: VersusSelectState, seat: Seat, roster: re
   return roster[state.seats[seat].index] ?? roster[0];
 }
 
-/** True once every joined required pick is confirmed; the CPU opponent confirms through the human's own token. */
+/** True once every joined required pick is confirmed; the displayed CPU fighter is valid unless an edit is open. */
 export function versusPicksReady(state: VersusSelectState): boolean {
   if (state.mode === null) return false;
-  // The CPU seat asks its one human twice — own fighter, then the CPU pick;
-  // the two-human game needs both seats joined and confirmed.
+  // Against CPU the one human confirms their own fighter; the shown opponent
+  // stays valid until Change opens an edit. Two players need both seats.
   const humanSeats: readonly Seat[] = state.mode === 'cpu' ? ['p1'] : VERSUS_SEATS;
   const ready = humanSeats.every(seat => {
     const cursor = state.seats[seat];
     return cursor.joined && cursor.ready && cursor.token !== null && cursor.sourceId !== null;
   });
-  const cpuAnswered = state.mode !== 'cpu' || (state.cpuPick && state.seats.p2.ready);
+  const cpuAnswered = state.mode !== 'cpu' || (state.seats.p2.ready && !state.cpuPick);
   return ready && cpuAnswered;
+}
+
+function acceptCpuDefault(state: VersusSelectState): VersusSelectState {
+  return {
+    ...state,
+    cpuPick: false,
+    cpuRestoreIndex: null,
+    // Back from the ready arena reopens the default opponent first; a later
+    // Back after closing that edit reopens the human fighter.
+    lastConfirmed: 'p2',
+    seats: { ...state.seats, p2: { ...state.seats.p2, ready: true } },
+  };
+}
+
+function openCpuEdit(state: VersusSelectState): VersusSelectState {
+  return {
+    ...state,
+    cpuPick: true,
+    cpuRestoreIndex: state.seats.p2.index,
+    phase: 'select',
+    lastConfirmed: 'p2',
+    seats: { ...state.seats, p2: { ...state.seats.p2, ready: false } },
+  };
+}
+
+function closeCpuEdit(state: VersusSelectState, restore: boolean): VersusSelectState {
+  const index = restore && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats.p2.index;
+  return {
+    ...state,
+    cpuPick: false,
+    cpuRestoreIndex: null,
+    lastConfirmed: restore ? 'p1' : 'p2',
+    seats: { ...state.seats, p2: { ...state.seats.p2, index, ready: true } },
+  };
 }
 
 function liveToken(seat: VersusSeat, token: number): boolean {
@@ -236,11 +274,13 @@ function randomIndex(length: number, random: (() => number) | undefined): number
  * eligible arena for the final Random row and freezes it. The last fighter
  * confirm, a held/repeated confirm, an arena highlight or a ready lock never
  * arm a multi-arena launch; one eligible arena still auto-launches after the
- * existing confirmations. Back reopens the last confirmed human fighter or CPU
- * opponent while preserving the other valid pick and the highlighted arena;
- * a required disconnect returns to seat recovery, clears pending confirmations
- * and restores the default highlight; exit and launch freeze seat changes.
- * `reset` opens a new selection.
+ * existing two-player confirmations. Against CPU the displayed default opponent
+ * is valid as soon as the human seat is ready, Start stays explicit, and a
+ * fighter click never launches. Back reopens the last confirmed human fighter
+ * or CPU opponent while preserving the other valid pick and the highlighted
+ * arena; a required disconnect returns to seat recovery, clears pending
+ * confirmations and restores the default highlight; exit and launch freeze
+ * seat changes. `reset` opens a new selection.
  */
 export function reduceVersusSelect(
   state: VersusSelectState,
@@ -262,12 +302,13 @@ export function reduceVersusSelect(
   if (event.type === 'arena-back') {
     if (!versusPicksReady(state) || !state.arena) return noStep(state);
     if (state.mode === 'cpu') {
+      if (state.lastConfirmed === 'p2') {
+        return { state: openCpuEdit(state), launched: null };
+      }
       return {
         state: {
-          ...replaceSeat(state, 'p2', { ...state.seats.p2, ready: false }),
-          cpuPick: true,
+          ...replaceSeat(state, 'p1', { ...state.seats.p1, ready: false }),
           phase: 'select',
-          lastConfirmed: 'p2',
         },
         launched: null,
       };
@@ -284,7 +325,10 @@ export function reduceVersusSelect(
 
   if (event.type === 'mode') {
     // A confirmed seat has already answered; a mode switch would strand it.
-    if ((event.mode !== 'two' && event.mode !== 'cpu') || VERSUS_SEATS.some(seat => state.seats[seat].ready)) {
+    const humanReady = state.mode === 'cpu'
+      ? state.seats.p1.ready
+      : VERSUS_SEATS.some(seat => state.seats[seat].ready);
+    if ((event.mode !== 'two' && event.mode !== 'cpu') || humanReady) {
       return noStep(state);
     }
     if (state.mode === event.mode) return noStep(state);
@@ -292,12 +336,13 @@ export function reduceVersusSelect(
     // the mode switch, and a half-joined p2 leaves when the CPU takes the seat.
     const p2 = event.mode === 'cpu'
       ? { ...state.seats.p2, joined: false, token: null, sourceId: null, ready: false }
-      : { ...state.seats.p2, index: 0 };
+      : { ...state.seats.p2, index: 0, ready: false };
     return {
       state: {
         ...state,
         mode: event.mode,
         cpuPick: false,
+        cpuRestoreIndex: null,
         phase: 'select',
         arena: initialArena(event.mode, options),
         lastConfirmed: null,
@@ -341,8 +386,9 @@ export function reduceVersusSelect(
     // fighters confirm again before the arena step returns (#803).
     const unwound = state.mode === 'cpu' && event.seat === 'p1';
     const left = { ...seat, joined: false, token: null, sourceId: null, ready: false };
+    const restoredIndex = unwound && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats.p2.index;
     const seats: Record<Seat, VersusSeat> = unwound
-      ? { p1: left, p2: { ...state.seats.p2, ready: false } }
+      ? { p1: left, p2: { ...state.seats.p2, index: restoredIndex, ready: false } }
       : { ...state.seats, [event.seat]: left };
     const arena = state.arena
       ? { ...state.arena, cursor: defaultCursor(state.arena.options) }
@@ -352,6 +398,7 @@ export function reduceVersusSelect(
         ...state,
         seats,
         cpuPick: unwound ? false : state.cpuPick,
+        cpuRestoreIndex: unwound ? null : state.cpuRestoreIndex,
         phase: 'select',
         arena,
         lastConfirmed: state.lastConfirmed === event.seat || (unwound && state.lastConfirmed === 'p2')
@@ -363,44 +410,45 @@ export function reduceVersusSelect(
   }
 
   // The device-free CPU seat has no live token of its own: the confirmed human
-  // drives the CPU pick — move, point and the arming confirm — with the token
-  // of the seat they do own (#512).
+  // drives an open opponent edit — move, point, one-click commit, confirm and
+  // cancel — with the token of the seat they do own (#512, #933).
   if (event.seat === 'p2' && state.mode === 'cpu') {
     const human = state.seats.p1;
-    if (!state.cpuPick || !liveToken(human, event.token)) return noStep(state);
+    if (!liveToken(human, event.token) || !human.ready) return noStep(state);
     const cpuSeat = state.seats.p2;
     if (event.type === 'confirm') {
-      if (cpuSeat.ready) return noStep(state);
-      return afterPicks({
-        ...replaceSeat(state, 'p2', { ...cpuSeat, ready: true }),
-        lastConfirmed: 'p2',
-      }, roster, options);
+      if (!state.cpuPick) return noStep(state);
+      return afterPicks(closeCpuEdit(state, false), roster, options, true);
     }
     if (event.type === 'cancel') {
+      if (state.cpuPick) {
+        return afterPicks(closeCpuEdit(state, true), roster, options, true);
+      }
       if (!cpuSeat.ready) return noStep(state);
-      return {
-        state: {
-          ...replaceSeat(state, 'p2', { ...cpuSeat, ready: false }),
-          cpuPick: true,
-          phase: 'select',
-          lastConfirmed: 'p2',
-        },
-        launched: null,
-      };
+      return { state: openCpuEdit(state), launched: null };
     }
-    // A confirmed CPU pick locks its cursor, like every ready seat.
-    if (cpuSeat.ready) return noStep(state);
+    // A locked CPU pick ignores roster motion until Change reopens the edit.
+    if (!state.cpuPick || cpuSeat.ready) return noStep(state);
     if (event.type === 'move') {
       if (event.delta !== -1 && event.delta !== 1 || roster.length === 0) return noStep(state);
       const index = (cpuSeat.index + event.delta + roster.length) % roster.length;
       return { state: replaceSeat(state, 'p2', { ...cpuSeat, index }), launched: null };
     }
-    if (event.type === 'point' || event.type === 'commit') {
+    if (event.type === 'point') {
       if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
         return noStep(state);
       }
       if (event.index === cpuSeat.index) return noStep(state);
       return { state: replaceSeat(state, 'p2', { ...cpuSeat, index: event.index }), launched: null };
+    }
+    if (event.type === 'commit') {
+      if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
+        return noStep(state);
+      }
+      const pointed = event.index === cpuSeat.index
+        ? state
+        : replaceSeat(state, 'p2', { ...cpuSeat, index: event.index });
+      return afterPicks(closeCpuEdit(pointed, false), roster, options, true);
     }
     return noStep(state);
   }
@@ -447,15 +495,17 @@ export function reduceVersusSelect(
     if (seat.ready) {
       // Dropping a ready lock reopens that fighter while keeping the other
       // valid pick and the highlighted arena. In the CPU visit reopening the
-      // human closes the CPU pick level without discarding a previously
-      // confirmed CPU opponent.
-      const cpuPick = state.mode === 'cpu' && event.seat === 'p1' ? false : state.cpuPick;
+      // human closes any opponent edit and restores the previous opponent.
+      const restored = state.mode === 'cpu' && event.seat === 'p1' && state.cpuPick
+        ? closeCpuEdit(state, true)
+        : state;
       return {
         state: {
-          ...replaceSeat(state, event.seat, { ...seat, ready: false }),
-          cpuPick,
+          ...replaceSeat(restored, event.seat, { ...restored.seats[event.seat], ready: false }),
+          cpuPick: state.mode === 'cpu' && event.seat === 'p1' ? false : restored.cpuPick,
+          cpuRestoreIndex: state.mode === 'cpu' && event.seat === 'p1' ? null : restored.cpuRestoreIndex,
           phase: 'select',
-          lastConfirmed: state.lastConfirmed === event.seat ? null : state.lastConfirmed,
+          lastConfirmed: restored.lastConfirmed === event.seat ? null : restored.lastConfirmed,
         },
         launched: null,
       };
@@ -498,7 +548,7 @@ export function reduceVersusSelect(
     // A mouse commit locks the pick and never arms a launch, including the
     // one-eligible-arena branch that a keyboard/pad confirm still resolves.
     if (state.mode === 'cpu' && event.seat === 'p1') {
-      return afterPicks({ ...confirmed, cpuPick: true }, roster, options, true);
+      return afterPicks(acceptCpuDefault(confirmed), roster, options, true);
     }
     return afterPicks(confirmed, roster, options, true);
   }
@@ -508,10 +558,10 @@ export function reduceVersusSelect(
     ...replaceSeat(state, event.seat, { ...seat, ready: true }),
     lastConfirmed: event.seat,
   };
-  // The CPU visit's own-fighter confirm opens the CPU pick (or returns through
-  // the unified step when a preserved CPU opponent is already valid).
+  // The CPU visit's own-fighter confirm accepts the displayed opponent and
+  // waits for an explicit Start; a held confirm cannot launch.
   if (state.mode === 'cpu' && event.seat === 'p1') {
-    return afterPicks({ ...confirmed, cpuPick: true }, roster, options);
+    return afterPicks(acceptCpuDefault(confirmed), roster, options, true);
   }
   return afterPicks(confirmed, roster, options);
 }

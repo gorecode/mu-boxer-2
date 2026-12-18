@@ -207,53 +207,77 @@ describe('versus character select', () => {
     assert.equal(stale.state.seats.p1.ready, true);
   });
 
-  it('opens the CPU pick from a human mouse commit and keeps the CPU confirmation separate', () => {
+  it('accepts the displayed CPU opponent after a human mouse commit and applies one edit click', () => {
     const cpu = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }).state;
     const human = run([
       join('p1', 1),
       { type: 'commit', seat: 'p1', token: 1, index: 2 },
     ], cpu);
-    assert.equal(human.state.cpuPick, true);
+    assert.equal(human.state.cpuPick, false);
     assert.equal(human.state.seats.p1.ready, true);
     assert.equal(versusCharacter(human.state, 'p1'), 'officer');
-    assert.equal(human.state.seats.p2.ready, false);
+    assert.equal(human.state.seats.p2.ready, true);
+    assert.equal(versusCharacter(human.state, 'p2'), 'boxer');
     assert.equal(human.launched.length, 0);
+    assert.equal(human.state.phase, 'arena');
 
-    const pointed = run([{ type: 'commit', seat: 'p2', token: 1, index: 3 }], human.state);
+    const opened = run([{ type: 'cancel', seat: 'p2', token: 1 }], human.state);
+    assert.equal(opened.state.cpuPick, true);
+    assert.equal(opened.state.seats.p2.ready, false);
+    const pointed = run([{ type: 'commit', seat: 'p2', token: 1, index: 3 }], opened.state);
     assert.equal(versusCharacter(pointed.state, 'p2'), 'animator');
-    assert.equal(pointed.state.seats.p2.ready, false, 'the CPU opponent still needs its own confirm');
-    const ready = run([confirm('p2', 1)], pointed.state);
-    assert.equal(ready.state.seats.p2.ready, true);
-    assert.equal(ready.launched.length, 0);
+    assert.equal(pointed.state.seats.p2.ready, true);
+    assert.equal(pointed.state.cpuPick, false);
+    assert.equal(pointed.launched.length, 0);
+  });
+
+  it('keeps a one-arena CPU pointer setup waiting for Start after the human card click', () => {
+    const cpu = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, undefined, { arenas: courtyardOnly }).state;
+    const human = run([
+      join('p1', 1),
+      { type: 'commit', seat: 'p1', token: 1, index: 0 },
+    ], cpu, courtyardOnly);
+    assert.equal(human.launched.length, 0);
+    assert.equal(human.state.phase, 'arena');
+    assert.equal(human.state.seats.p2.ready, true);
+    const held = run([{ type: 'confirm', seat: 'p1', token: 1 }], human.state, courtyardOnly);
+    assert.equal(held.launched.length, 0);
   });
 });
 
 describe('versus mode: two players or CPU', () => {
-  it('launches the CPU visit from two answers of the one human: own fighter, then the CPU pick', () => {
+  it('accepts the default CPU opponent after the human confirm and waits for Start', () => {
     const started = run([
       { type: 'mode', mode: 'cpu' },
       join('p1', 1),
       confirm('p1', 1),
     ], createVersusSelectState());
-    // The first confirm opens the CPU pick instead of arming the launch.
     assert.equal(started.state.mode, 'cpu');
-    assert.equal(started.state.cpuPick, true);
+    assert.equal(started.state.cpuPick, false);
     assert.equal(started.state.seats.p1.ready, true);
-    assert.equal(started.launched.length, 0);
+    assert.equal(started.state.seats.p2.ready, true);
+    assert.equal(started.state.phase, 'arena');
+    assert.equal(started.launched.length, 0, 'the human confirm never launches');
 
-    // The device-free cursor answers to the human's own token.
-    const picked = run([
-      { type: 'move', seat: 'p2', token: 1, delta: 1 },
-      { type: 'point', seat: 'p2', token: 1, index: 0 },
-      { type: 'confirm', seat: 'p2', token: 1 },
-    ], started.state);
-    assert.deepEqual(picked.launched, [{
+    const held = run([confirm('p1', 1), confirm('p2', 1)], started.state);
+    assert.equal(held.launched.length, 0);
+
+    const launched = run([{ type: 'arena-confirm', seat: 'p1', token: 1 }], started.state);
+    assert.deepEqual(launched.launched, [{
       id: 1,
       lineup: { p1: 'boxer', p2: 'boxer' },
       p2Controller: 'ai',
       arena: 'courtyard',
     }]);
-    assert.equal(picked.state.launch?.id, 1);
+    assert.equal(launched.state.launch?.id, 1);
+
+    const stale = run([
+      { type: 'commit', seat: 'p2', token: 1, index: 1 },
+      { type: 'confirm', seat: 'p2', token: 1 },
+      { type: 'arena-confirm', seat: 'p1', token: 9 },
+    ], started.state);
+    assert.equal(stale.launched.length, 0);
+    assert.equal(versusCharacter(stale.state, 'p2'), 'boxer');
   });
 
   it('lets the human pick both fighters; every registered fighter is offered', () => {
@@ -266,8 +290,10 @@ describe('versus mode: two players or CPU', () => {
       { type: 'move', seat: 'p1', token: 1, delta: 1 },
       { type: 'move', seat: 'p1', token: 1, delta: 1 },
       confirm('p1', 1),
+      { type: 'cancel', seat: 'p2', token: 1 },
       { type: 'point', seat: 'p2', token: 1, index: 1 },
       { type: 'confirm', seat: 'p2', token: 1 },
+      { type: 'arena-confirm', seat: 'p1', token: 1 },
     ], createVersusSelectState());
     assert.deepEqual(cpu.launched[0]?.lineup, { p1: VERSUS_ROSTER[2], p2: 'worker' });
     assert.equal(cpu.launched[0]?.p2Controller, 'ai');
@@ -302,31 +328,50 @@ describe('versus mode: two players or CPU', () => {
     assert.equal(attempt.state.seats.p2.joined, false);
   });
 
-  it('cancel closes the pick level, and the mode switch resets both answers', () => {
+  it('cancel closes the opponent edit, and the mode switch resets both answers', () => {
     const pick = run([
       { type: 'mode', mode: 'cpu' },
       join('p1', 1),
       { type: 'point', seat: 'p1', token: 1, index: 1 },
       confirm('p1', 1),
+      { type: 'cancel', seat: 'p2', token: 1 },
       { type: 'move', seat: 'p2', token: 1, delta: 1 },
     ], createVersusSelectState());
     assert.equal(pick.state.cpuPick, true);
     assert.equal(pick.state.seats.p2.index, 1);
 
-    // Cancel drops the own-fighter lock and the pick level with it.
-    const back = run([{ type: 'cancel', seat: 'p1', token: 1 }], pick.state);
+    const closed = run([{ type: 'cancel', seat: 'p2', token: 1 }], pick.state);
+    assert.equal(closed.state.cpuPick, false);
+    assert.equal(closed.state.seats.p2.index, 0, 'closing without a choice keeps the previous opponent');
+    assert.equal(closed.state.seats.p1.ready, true);
+    assert.equal(closed.state.lastConfirmed, 'p1');
+    const leave = run([{ type: 'arena-back' }], closed.state);
+    assert.equal(leave.state.seats.p1.ready, false, 'the next Back reopens the human fighter');
+    assert.equal(leave.state.cpuPick, false);
+
+    // Cancel on the human drops the own-fighter lock and keeps the opponent.
+    const back = run([{ type: 'cancel', seat: 'p1', token: 1 }], closed.state);
     assert.equal(back.state.cpuPick, false);
     assert.equal(back.state.seats.p1.ready, false);
     assert.equal(back.state.seats.p1.joined, true);
     assert.equal(back.launched.length, 0);
-    const again = run([confirm('p1', 1), { type: 'confirm', seat: 'p2', token: 1 }], back.state);
+    const again = run([
+      confirm('p1', 1),
+      { type: 'cancel', seat: 'p2', token: 1 },
+      { type: 'point', seat: 'p2', token: 1, index: 1 },
+      { type: 'confirm', seat: 'p2', token: 1 },
+      { type: 'arena-confirm', seat: 'p1', token: 1 },
+    ], back.state);
     assert.equal(again.launched.length, 1);
     assert.deepEqual(again.launched[0]?.lineup, { p1: 'worker', p2: 'worker' });
 
-    // A confirmed seat blocks the mode switch; dropping the lock re-opens it,
-    // and the switch resets both the pick and the CPU cursor.
     const fresh = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, undefined, { arenas: courtyardOnly }).state;
-    const picked = run([join('p1', 1), confirm('p1', 1), { type: 'point', seat: 'p2', token: 1, index: 2 }], fresh).state;
+    const picked = run([
+      join('p1', 1),
+      confirm('p1', 1),
+      { type: 'cancel', seat: 'p2', token: 1 },
+      { type: 'point', seat: 'p2', token: 1, index: 2 },
+    ], fresh).state;
     assert.equal(picked.seats.p2.index, 2);
     const blocked = reduceVersusSelect(picked, { type: 'mode', mode: 'two' }, undefined, { arenas: courtyardOnly });
     assert.equal(blocked.state.mode, 'cpu');
@@ -443,6 +488,7 @@ describe('versus mode: two players or CPU', () => {
         join('p1', 3),
         { type: 'point', seat: 'p1', token: 3, index: p1Index },
         confirm('p1', 3),
+        { type: 'cancel', seat: 'p2', token: 3 },
         { type: 'point', seat: 'p2', token: 3, index: p2Index },
         confirm('p2', 3),
       ], createVersusSelectState(), ARENAS);

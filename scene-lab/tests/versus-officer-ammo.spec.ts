@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { combatData } from '../src/fight/combat-data.ts';
 import { driveToTimeUp, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 import { harness } from '../browser-harness.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Issue #572: the versus HUD paints each shot-capable seat's round magazine
@@ -57,8 +57,7 @@ async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: strin
   } else {
     // The CPU pick is the visit's second answer: own fighter, then the opponent.
     await page.locator('#versus-ready-p1').click();
-    await page.locator(`#versus-card-${p2}`).click();
-    await page.locator('#versus-ready-p2').click();
+    await chooseCpuOpponent(page, p2);
     await confirmArenaStep(page);
   }
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);

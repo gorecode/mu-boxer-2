@@ -148,22 +148,25 @@ test('mouse mirror, one-seat edit, and a non-default arena survive Edit', async 
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'officer-worker');
 });
 
-test('Against CPU first mouse card click joins and opens the CPU pick without launching', async ({ page }, info) => {
+test('Against CPU first mouse card click joins and accepts the default opponent without launching', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'mouse route on the desktop project');
   await openMenu(page);
   await enterVersus(page);
   await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
   await page.locator('#versus-card-officer').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'officer');
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '');
-  await expect(page.locator('#versus-roster-target')).toContainText('CPU');
+  await expect(page.locator('#arena-start')).toBeEnabled();
+  await page.locator('#versus-edit-p2').click();
+  await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
   await page.locator('#versus-card-animator').click();
-  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'false');
-  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'animator');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'officer-animator');

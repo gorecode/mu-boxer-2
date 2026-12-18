@@ -162,8 +162,10 @@ test('the versus select state machine discovers the fixture through its roster',
   state = reduceVersusSelect(state, { type: 'point', seat: 'p1', token: 1, index: 3 }, roster).state;
   assert.equal(versusCharacter(state, 'p1', roster), 'scout');
   state = reduceVersusSelect(state, { type: 'confirm', seat: 'p1', token: 1 }, roster).state;
-  assert.equal(state.cpuPick, true, 'the own-fighter confirm opens the CPU pick');
+  assert.equal(state.cpuPick, false, 'the own-fighter confirm accepts the displayed CPU opponent');
+  assert.equal(state.seats.p2.ready, true);
   // Pick the CPU opponent: the scout again, a legal idle-only mirror.
+  state = reduceVersusSelect(state, { type: 'cancel', seat: 'p2', token: 1 }, roster).state;
   state = reduceVersusSelect(state, { type: 'point', seat: 'p2', token: 1, index: 3 }, roster).state;
   assert.equal(versusCharacter(state, 'p2', roster), 'scout');
   state = reduceVersusSelect(state, { type: 'confirm', seat: 'p2', token: 1 }, roster).state;

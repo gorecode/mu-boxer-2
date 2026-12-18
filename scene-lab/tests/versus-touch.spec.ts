@@ -1,7 +1,7 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * «Против CPU» on a touch-only device (#455): a finger answers the lobby seat,
@@ -39,12 +39,10 @@ async function openTouchCpuMatch(page: Page): Promise<void> {
   await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('Сенсор');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
   await page.locator('#versus-ready-p1').tap();
-  // The visit's second answer: the Worker keeps a real brain behind the finger.
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').tap();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await chooseCpuOpponent(page, 'worker', { touch: true });
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
-  await page.locator('#versus-ready-p2').tap();
-  await confirmArenaStep(page);
+  await confirmArenaStep(page, { touch: true });
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await expect(arena).toHaveAttribute('data-phase', 'countdown');
@@ -367,15 +365,16 @@ test.describe('touch-only versus', () => {
     await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
     await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
     await page.locator('#versus-ready-p1').tap();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+    await page.locator('#versus-edit-p2').tap();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
 
-    // The touch seat can still preview/choose the arena while the CPU opponent pick is open.
+    // The touch seat can still preview/choose the arena while the CPU opponent edit is open.
     await page.locator('#arena-option-courtyard').tap();
     await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'courtyard');
     await page.locator('#versus-card-worker').tap();
     await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-    await page.locator('#versus-ready-p2').tap();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
     await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
     await expect(page.locator('#arena-start')).toBeEnabled();
@@ -1315,8 +1314,7 @@ test.describe('touch-only versus', () => {
     await page.locator('#versus-card-worker').tap();
     await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
-    await page.locator('#versus-ready-p2').tap();
-    await confirmArenaStep(page);
+    await confirmArenaStep(page, { touch: true });
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1351,8 +1349,7 @@ test.describe('touch-only versus', () => {
     await page.locator('#versus-card-boxer').tap();
     await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
-    await page.locator('#versus-ready-p2').tap();
-    await confirmArenaStep(page);
+    await confirmArenaStep(page, { touch: true });
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1388,8 +1385,7 @@ test.describe('touch-only versus', () => {
     await page.clock.runFor(100);
     await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'keys-p1');
     await page.locator('#versus-ready-p1').tap();
-    await page.locator('#versus-ready-p2').tap();
-    await confirmArenaStep(page);
+    await confirmArenaStep(page, { touch: true });
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);
@@ -1429,10 +1425,9 @@ test.describe('touch-only versus', () => {
     await page.locator('#versus-card-officer').tap();
     await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
-    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
     await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
-    await page.locator('#versus-ready-p2').tap();
-    await confirmArenaStep(page);
+    await confirmArenaStep(page, { touch: true });
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);

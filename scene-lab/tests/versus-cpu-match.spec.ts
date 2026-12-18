@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The «Против CPU» acceptance (#324, #512): one keyboard drives the entry and
@@ -33,11 +33,8 @@ async function openCpuMatch(page: Page): Promise<void> {
   await page.locator('#versus-seat-p1').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await page.locator('#versus-ready-p1').click();
-  // The visit's second answer picks the CPU opponent: the Worker keeps a real brain.
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').click();
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await chooseCpuOpponent(page, 'worker');
   await confirmArenaStep(page);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
@@ -188,8 +185,7 @@ test('the versus loading card follows the Settings language while the art list i
   await page.locator('#versus-seat-p1').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await page.locator('#versus-ready-p1').click();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await confirmArenaStep(page);
 
   const card = page.locator('#intro-card');

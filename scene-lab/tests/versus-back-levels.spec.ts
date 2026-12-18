@@ -446,6 +446,19 @@ test('a confirm on its own poll still starts the match: only the shared front is
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
 });
 
+/** Closing the opponent edit keeps the human lock and previous opponent (#933). */
+async function expectClosedEdit(page: Page): Promise<void> {
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'worker');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+}
+
 /** Back from the pick keeps the joined worker and drops only the ready lock (#540). */
 async function expectJoinedPick(page: Page): Promise<void> {
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
@@ -466,8 +479,13 @@ test('Escape closes the CPU opponent pick into the joined fighter, the next Back
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click();
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expectClosedEdit(page);
 
   await page.keyboard.press('Escape');
   await expectJoinedPick(page);
@@ -486,10 +504,12 @@ test('the CPU pick Cancel button is the same level as Escape (#540)', async ({ p
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click();
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
 
   await page.locator('#versus-cancel-p2').click();
-  await expectJoinedPick(page);
+  await expectClosedEdit(page);
 });
 
 test('East/B closes the CPU pick level once, and reopening it never launches (#540)', async ({ page }, info) => {
@@ -505,23 +525,32 @@ test('East/B closes the CPU pick level once, and reopening it never launches (#5
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
 
-  // East/B answers the pick level like Escape: the joined device and fighter stay.
+  // East/B answers the pick level like Escape: the human lock and opponent stay.
+  await press(page, 0, 1);
+  await expectClosedEdit(page);
+
+  // After a cancelled edit the next Back reopens the human fighter, not the match.
   await press(page, 0, 1);
   await expectJoinedPick(page);
-
-  // Reopening the pick is one confirm and never arms the match on its own.
-  await press(page, 0, 0);
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
 
-  // A held East/B acts once: the pick closes and the mode row stays shut.
+  // Confirm the human again, reopen the opponent edit, then a held East/B acts once.
+  await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 1);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await setButton(page, 0, 1, true);
   await page.waitForTimeout(650);
   await setButton(page, 0, 1, false);
   await frames(page);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expectClosedEdit(page);
+
+  await page.keyboard.press('Escape');
   await expectJoinedPick(page);
 
   // The next fresh Back closes the seats level.
@@ -543,6 +572,8 @@ test('confirm and cancel sharing one pad read close the CPU pick without a launc
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
 
   // South and East land in one poll: Back wins, the pick closes, and the stale
@@ -558,7 +589,7 @@ test('confirm and cancel sharing one pad read close the CPU pick without a launc
     { slot: 0, index: 1, pressed: false },
   ]);
   await frames(page);
-  await expectJoinedPick(page);
+  await expectClosedEdit(page);
 });
 
 test('confirm and cancel sharing one pad at the ready arena never start: Back reopens the last fighter and keeps the highlighted arena', async ({ page }, info) => {

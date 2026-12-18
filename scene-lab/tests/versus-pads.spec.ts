@@ -192,9 +192,12 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
 
-  // The visit answers twice through the one pad: own fighter, then the CPU
-  // pick — one dpad step chooses the Worker brain, the next South arms it.
+  // The visit answers through the one pad: own fighter, then optional opponent
+  // edit. Back opens the default opponent, one dpad step chooses Worker, South
+  // applies it, and the next South starts.
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
@@ -280,9 +283,11 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await press(page, 1, 0);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
 
-  // The one pad answers the visit twice: own fighter, then the CPU pick —
-  // one dpad step chooses the Worker brain, the next South arms it.
+  // The one pad answers the visit: own fighter, Back opens the opponent edit,
+  // one dpad step chooses Worker, South applies it, and the next South starts.
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
@@ -380,9 +385,7 @@ test('a fresh LT strike fires while the resume button is still held (#370)', asy
   await expect(page.locator('#versus-mode-cpu')).toBeFocused();
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
-  // Own fighter, then the CPU pick: the same South answers both levels.
-  await press(page, 0, 0);
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  // Own fighter accepts the default opponent; the next South starts.
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 0);
@@ -559,6 +562,8 @@ test('production CPU visit: reconnect after pad loss reopens fresh picks with th
   await press(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await press(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
@@ -577,16 +582,17 @@ test('production CPU visit: reconnect after pad loss reopens fresh picks with th
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
   await expect(page.locator('.versus-fight')).toHaveCount(0);
 
-  // Reclaiming the seat reopens both picks with the previous CPU highlight preserved.
+  // Reclaiming the seat and confirming the human restores the preserved opponent.
   await connect(page, 0, true);
   await frames(page);
   await press(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
   await press(page, 0, 0);
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-ready-p2')).toBeEnabled();
+  await press(page, 0, 1);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
