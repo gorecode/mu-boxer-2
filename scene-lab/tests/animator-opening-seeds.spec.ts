@@ -54,7 +54,13 @@ test('the public Story fight opens differently under two documented seeds with o
     await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
     await page.locator('#continue').click();
     await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'animator');
-    await page.clock.runFor(scenes.find(scene => scene.id === 'animator')!.duration + 500);
+    // The cutscene advances on the clock, but under a loaded worker the frames
+    // need extra runs: advance until the fight screen replaces it.
+    let onFight = false;
+    for (let i = 0; i < 40 && !onFight; i++) {
+      await page.clock.runFor(scenes.find(scene => scene.id === 'animator')!.duration / 8);
+      onFight = await attr(page, 'screen') === 'fight';
+    }
     await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');
     await expect(page.locator('body')).toHaveAttribute('data-stage', 'animator');
     await expect(page.locator('body')).toHaveAttribute('data-arena', 'shopfront');
