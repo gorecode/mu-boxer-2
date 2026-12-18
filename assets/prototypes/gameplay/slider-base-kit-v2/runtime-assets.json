@@ -1,0 +1,277 @@
+[
+  {
+    "key": "slider",
+    "index": 0,
+    "id": "slider-idle-a",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/idle-a.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+    "runtime": "scene-lab/public/art/fight/slider-0.webp",
+    "runtime_sha256": "ac38262f2ded76b30ed6510866710e1871146d93c21146f032c8d48f56440a41",
+    "registration": {
+      "width": 572,
+      "height": 912,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.36
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      2,
+      5,
+      572,
+      912
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 1,
+    "id": "slider-walk-1",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/walk-1.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "613f1de49a785f7df1dd47a675b81f4bbc73f937c8256773379fd6a4aa7bb7e8",
+    "runtime": "scene-lab/public/art/fight/slider-1.webp",
+    "runtime_sha256": "feef89520b59810cea9ff5b429d6c6c091ffeff99784e5b90e4ba822bb38b941",
+    "registration": {
+      "width": 354,
+      "height": 481,
+      "anchorX": 165.61,
+      "anchorY": 472,
+      "scale": 0.7
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      354,
+      481
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 2,
+    "id": "slider-walk-2",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/walk-2.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "f2b2f97d9f5119a424726efac7650947e5df266f574f1d6f479fbb21dc440952",
+    "runtime": "scene-lab/public/art/fight/slider-2.webp",
+    "runtime_sha256": "84e880d830d5b42a489e9ea80f86e0484a8a96c2529dc2fa95bf244c9876827a",
+    "registration": {
+      "width": 246,
+      "height": 481,
+      "anchorX": 80.37,
+      "anchorY": 472,
+      "scale": 0.7
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      2,
+      0,
+      246,
+      481
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 3,
+    "id": "slider-walk-3",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/walk-3.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "ddca23bf512c13b6ccb7baf1c15b0a840999f1e1e1846bb9361cf550c8bbbcfd",
+    "runtime": "scene-lab/public/art/fight/slider-3.webp",
+    "runtime_sha256": "e2616f597920a0b5f3ec6a1bd8c546d59341d41c9595fac506208fdd8313851b",
+    "registration": {
+      "width": 367,
+      "height": 485,
+      "anchorX": 168.22,
+      "anchorY": 476,
+      "scale": 0.7
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      2,
+      0,
+      367,
+      485
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 4,
+    "id": "slider-walk-4",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/walk-4.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "905e2e946b5969fe57f2d937bec04b563f9e61e45e16aa2e6195420fd6c1cb52",
+    "runtime": "scene-lab/public/art/fight/slider-4.webp",
+    "runtime_sha256": "56d4d74405b4e3af86517b6f834dfbc1fd149764c2c9ed37237d769ce2f694d8",
+    "registration": {
+      "width": 271,
+      "height": 485,
+      "anchorX": 81.04,
+      "anchorY": 476,
+      "scale": 0.7
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      271,
+      481
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 5,
+    "id": "slider-crouch",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/crouch.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "1b6a34d185c0ace328144eb90fc09d5439aeec651250b03689258aeb32a555fa",
+    "runtime": "scene-lab/public/art/fight/slider-5.webp",
+    "runtime_sha256": "169ef941cd4d54230b92e71245ec86b1edc48b22ead1faa9bd1b4f6cc9f67862",
+    "registration": {
+      "width": 1011,
+      "height": 1419,
+      "anchorX": 467.26,
+      "anchorY": 1410,
+      "scale": 0.17
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      5,
+      4,
+      1011,
+      1418
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 6,
+    "id": "slider-guard-standing",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/guard-standing.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "d02fb514084ba7e513e1fe7e7b0bdc019aa3fd8b5b1af3549927a121cd3930f9",
+    "runtime": "scene-lab/public/art/fight/slider-6.webp",
+    "runtime_sha256": "3d0be6460701b05f76243bfaa3da632a4690f0e2a9bee82617450122eda6714d",
+    "registration": {
+      "width": 299,
+      "height": 511,
+      "anchorX": 169.47,
+      "anchorY": 503,
+      "scale": 0.638
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      4,
+      0,
+      298,
+      511
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 7,
+    "id": "slider-guard-low",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/guard-low.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "d410944429a29c745f43497b3f3605e99d42fc9366281f86fc87865abaf2c89e",
+    "runtime": "scene-lab/public/art/fight/slider-7.webp",
+    "runtime_sha256": "3ab38bbe1f322a14391a017f55264b1679af229dd203c6d43b20711f0863a9f2",
+    "registration": {
+      "width": 286,
+      "height": 397,
+      "anchorX": 121.61,
+      "anchorY": 388,
+      "scale": 0.605
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      286,
+      392
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 8,
+    "id": "slider-hurt",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/hurt.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "1c94fb8a58cf9a3f52368cbbeedd2b7430b8e4c60d4915fe59241efb4bdb40b5",
+    "runtime": "scene-lab/public/art/fight/slider-8.webp",
+    "runtime_sha256": "ee034b5f15e4d9786b2e63ca1b910f4fb29652866a66b5b3ecf61ec1cd82b482",
+    "registration": {
+      "width": 342,
+      "height": 500,
+      "anchorX": 174.68,
+      "anchorY": 491,
+      "scale": 0.62
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      339,
+      494
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 9,
+    "id": "slider-falling",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/falling.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "ea093cab8b850377984382db4cc0b509a39398222be80343bd955f2284701f28",
+    "runtime": "scene-lab/public/art/fight/slider-9.webp",
+    "runtime_sha256": "d620265a69d7428aa13225a3a5179491246d7b9876f33095d9ea3f5e702f9022",
+    "registration": {
+      "width": 848,
+      "height": 683,
+      "anchorX": 451.33,
+      "anchorY": 674,
+      "scale": 0.362
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      845,
+      680
+    ],
+    "sole_above_anchor": 0.0
+  },
+  {
+    "key": "slider",
+    "index": 10,
+    "id": "slider-grounded",
+    "source": "handoff/fighters/slider/base-kit-v2/poses/grounded.png",
+    "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28",
+    "source_sha256": "59d5c7180a3aeb0c5efd7d5557d607b9fd119f83933514d3b477ee4cc76957f8",
+    "runtime": "scene-lab/public/art/fight/slider-10.webp",
+    "runtime_sha256": "7a7fe5184b93c0378c1efa874fb070e928e1d9240e260124c2c129771aae169e",
+    "registration": {
+      "width": 1193,
+      "height": 376,
+      "anchorX": 599.74,
+      "anchorY": 367,
+      "scale": 0.322
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      1192,
+      372
+    ],
+    "sole_above_anchor": 0.0
+  }
+]
