@@ -211,6 +211,23 @@ test('the public Story chapter CPU opens with a real two-paw pounce on Shopfront
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await settings(page, 'ru');
+  // The weighted offensive decision draws its per-round seed from the host's
+  // random source at the live round boundary (#931): the witness pins the
+  // documented brick-first seed, so the staged pounce rides the same opener
+  // (brick, then pounce) the unit-level seed set records. The page's own
+  // unrelated Math.random consumers stay on the real source; only the second
+  // boundary call — the CPU seat's seed — is pinned.
+  await page.addInitScript(() => {
+    const real = Math.random.bind(Math);
+    let roundCalls = 0;
+    Math.random = () => {
+      if ((new Error().stack ?? '').includes('roundSeed')) {
+        roundCalls += 1;
+        if (roundCalls === 2) return 7 / 4294967296;
+      }
+      return real();
+    };
+  });
   await page.addInitScript(() => localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'animator' })));
   await page.clock.install({ time: new Date('2026-12-17T09:00:00Z') });
   await page.goto(game);
