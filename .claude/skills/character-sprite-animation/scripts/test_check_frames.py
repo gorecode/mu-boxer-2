@@ -1,12 +1,11 @@
 import hashlib
 import json
-from pathlib import Path
 import tempfile
 import unittest
-
-from PIL import Image
+from pathlib import Path
 
 from check_frames import verify
+from PIL import Image
 
 
 class FrameChecksTest(unittest.TestCase):
@@ -101,7 +100,6 @@ class FrameChecksTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pinned SHA-256"):
             self.errors()
 
-
     def setup_motion(self, legs_move=False):
         self.generated.update(scale=self.reused["scale"], anchor=self.reused["anchor"])
         self.generated["segments"] = self.approved["segments"]
@@ -129,11 +127,12 @@ class FrameChecksTest(unittest.TestCase):
 
     def test_motion_ignores_rgb_changes_under_fully_transparent_pixels(self):
         new = self.setup_motion()
-        source = self.write_sprite("approved.png", "red")
-        for path, invisible in ((source, (90, 0, 0, 0)), (self.manifest_path.parent / "new.png", (0, 90, 0, 0))):
-            image = Image.new("RGBA", (100, 100), "red") if path == source else new
-            image.paste(invisible, (20, 40, 30, 60))
-            image.save(path)
+        source = self.manifest_path.parent / "approved.png"
+        with Image.open(source) as before:
+            before.paste((90, 0, 0, 0), (20, 40, 30, 60))
+            before.save(source)
+        new.paste((0, 90, 0, 0), (20, 40, 30, 60))
+        new.save(self.manifest_path.parent / "new.png")
         self.approved["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertIn("identical across moving phases", self.errors()[0])
 
