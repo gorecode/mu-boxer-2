@@ -1,0 +1,202 @@
+import type { VoluntaryAbility } from './abilities.ts';
+import { requestMelee } from './abilities.ts';
+import { characterWalkSpeed } from './character.ts';
+import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
+import { comboWindup, continuesRecipe, lightKindOf, maxChain, meleeRoute } from './commands.ts';
+import type { CombatContext } from './context.ts';
+import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
+import { difficultyProfiles, type Difficulty } from './difficulty.ts';
+import type { Attack } from './moves.ts';
+import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import type { Seat, SliderPolicyMemory } from './types.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
+
+/**
+ * The named CPU policy of the staged Slider (#949). It drives either CPU seat
+ * through the shared gate with the approved rock-horns jab pair and the already
+ * staged walk, crouch and block. The seat walks into genuine jab reach, starts
+ * the shared hand resolver's current standing single, and sometimes spends the
+ * legal second-jab window after a confirmed first hit. A blocked or whiffed
+ * first never chains. Repeat attempts leave a visible recovery interval, a
+ * repeatedly guarded route yields, and a recovering mistake in reach may be
+ * punished. Difficulty only changes those readable timings.
+ */
+
+const THREAT_MARGIN = 60;
+/**
+ * Catalog `range` adds a start pad past the active hit. A standing jab still
+ * lands a few pixels inside that pad and whiffs at the catalog edge, so the
+ * walk and the start both use this genuine contact reach.
+ */
+const CONTACT_SLACK = 18;
+const JABS = ['sliderJabLeft', 'sliderJabRight'] as const;
+export type SliderJabKind = (typeof JABS)[number];
+
+export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
+  ['walk'],
+  ['block'],
+  ['crouch'],
+  ['sliderJabLeft'],
+  ['sliderJabRight'],
+  ['sliderJabLeft', 'sliderJabRight'],
+  ['sliderJabRight', 'sliderJabLeft'],
+];
+
+export const SLIDER_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(SLIDER_POLICY_PATHS.flat())];
+
+export interface SliderPacingProfile {
+  readonly neutralGap: number;
+  readonly burstMax: number;
+  readonly burstYield: number;
+  readonly pairEvery: number;
+  readonly guardYieldAfter: number;
+}
+
+const PACING: Readonly<Record<Difficulty, SliderPacingProfile>> = {
+  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2 },
+  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2 },
+};
+
+export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
+  return PACING[difficulty];
+}
+
+export function isSliderJab(kind: string): kind is SliderJabKind {
+  return (JABS as readonly string[]).includes(kind);
+}
+
+function incomingThreat(context: CombatContext, seat: Seat): boolean {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0) return false;
+  if (RANGED_ATTACK_IDS.includes(action.kind)) return false;
+  const move = context.moves[action.kind];
+  if (action.time > move.windup + move.active + 1e-9) return false;
+  if (action.connected && !move.strikes) return false;
+  return Math.abs(p.x - me.x) <= move.range + THREAT_MARGIN;
+}
+
+function targetRecovering(context: CombatContext, seat: Seat, reach: number): boolean {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0) return false;
+  if (RANGED_ATTACK_IDS.includes(action.kind)) return false;
+  const move = context.moves[action.kind];
+  if (action.time <= move.windup + move.active + 1e-9) return false;
+  return Math.abs(p.x - me.x) <= reach;
+}
+
+export class SliderBrain implements CpuPolicy {
+  private readonly context: CombatContext;
+  readonly seat: Seat;
+  constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
+
+  private get memory(): SliderPolicyMemory { return this.context.state.slider[this.seat]; }
+
+  private complete(ability: VoluntaryAbility): boolean {
+    return this.context.abilities.granted(this.context.state.match[this.seat]).includes(ability);
+  }
+
+  private jabReach(): number {
+    return Math.min(this.context.moves.sliderJabLeft.range, this.context.moves.sliderJabRight.range) - CONTACT_SLACK;
+  }
+
+  private plant(dt: number): void {
+    this.context.fighter(seatSlot[this.seat]).motion.move(0, dt);
+  }
+
+  private start(kind: Attack, chain: number): boolean {
+    const lead = chain > 0 ? comboWindup(kind) : undefined;
+    const time = lead === undefined ? 0 : Math.max(0, this.context.moves[kind].windup - lead);
+    if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
+    const started = this.context.state[seatSlot[this.seat]].action;
+    const memory = this.memory;
+    memory.lastKind = isSliderJab(kind) ? kind : memory.lastKind;
+    memory.lastResult = null;
+    memory.liveExec = started?.exec ?? 0;
+    memory.liveChain = started?.chain ?? chain;
+    if (chain === 0) memory.burstUsed += 1;
+    return true;
+  }
+
+  /**
+   * The genuine linked follow-up of a landed single, inside the shared
+   * hit-confirm window. A block, a whiff or a recovered first never chains.
+   */
+  private followUp(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    const a = me.action;
+    if (!a || a.result !== 'hit' || (a.chain ?? 0) >= maxChain) return false;
+    const rt = seatRuntime(s, this.seat), move = this.context.moves[a.kind];
+    if (rt.linkDelay > 0 || a.time > move.windup + move.active + combatData.commands.cancelWindow) return false;
+    if (p.hp <= 0 || p.y !== 0 || p.reaction === 'down' || p.reaction === 'getup') return false;
+    const pacing = sliderPacing(s.difficulty);
+    if (this.memory.confirmedHits % pacing.pairEvery !== 0) return false;
+    const next = lightKindOf(rt.lightHand, false, true);
+    if (!isSliderJab(next) || !continuesRecipe(rt.series, next) || !this.complete(next)) return false;
+    if (gap > this.jabReach()) return false;
+    return this.start(next, (a.chain ?? 0) + 1);
+  }
+
+  /** Records the live jab's contact and, once it ends, charges the readable pause. */
+  private observeAction(): boolean {
+    const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
+    if (action && isSliderJab(action.kind)) {
+      memory.liveExec = action.exec ?? memory.liveExec;
+      memory.liveChain = action.chain ?? 0;
+      memory.lastKind = action.kind;
+      if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
+      if (action.result === 'hit' && (action.chain ?? 0) === 0 && memory.countedExec !== (action.exec ?? 0)) {
+        memory.confirmedHits += 1;
+        memory.countedExec = action.exec ?? 0;
+      }
+      return false;
+    }
+    if (memory.liveExec === 0) return false;
+    const pacing = sliderPacing(this.context.state.difficulty);
+    const outcome = memory.lastResult ?? 'whiff';
+    if (outcome === 'block') memory.guardedStreak += 1;
+    else memory.guardedStreak = 0;
+    const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
+    memory.attackPause = yielded ? pacing.burstYield : pacing.neutralGap;
+    if (yielded) memory.burstUsed = 0;
+    memory.liveExec = 0;
+    memory.liveChain = 0;
+    memory.lastResult = outcome;
+    return true;
+  }
+
+  step(dt: number): void {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
+    const rt = seatRuntime(s, this.seat);
+    rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
+    const charged = this.observeAction();
+    if (me.action) {
+      if (this.followUp(Math.abs(p.x - me.x))) return;
+      advanceWorkerTravel(this.context, slot, dt);
+      return;
+    }
+    rt.series = [];
+    // The finishing step charges the pause; later idle steps spend it, so the
+    // readable recovery interval keeps the full declared length.
+    if (!charged && this.memory.attackPause > 0) this.memory.attackPause = Math.max(0, this.memory.attackPause - dt);
+    if (me.crouch) me.crouch = false;
+    const gap = Math.abs(p.x - me.x);
+    const reach = this.jabReach();
+    const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup';
+    if (incomingThreat(this.context, this.seat) && this.complete('block')
+      && this.context.abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = false; })) return;
+    const punish = standing && targetRecovering(this.context, this.seat, reach)
+      && this.memory.attackPause <= difficultyProfiles[s.difficulty].decideEvery;
+    const canStart = this.memory.attackPause <= 0 || punish;
+    if (canStart && standing && gap <= reach) {
+      const kind = lightKindOf(rt.lightHand, false, true);
+      if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
+    }
+    if (gap > reach && this.complete('walk')) {
+      const direction = Math.sign(p.x - me.x) || me.facing;
+      const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);
+      if (this.context.abilities.request(s, this.seat, 'walk', () => this.context.fighter(slot).motion.move(walk, dt))) return;
+    }
+    this.plant(dt);
+  }
+}

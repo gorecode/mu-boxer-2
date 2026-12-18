@@ -6,6 +6,7 @@ import type { CharacterId, ControllerKind, Seat } from './types.ts';
 import { WORKER_POLICY_PATHS, WorkerBrain } from './worker-brain.ts';
 import { OFFICER_POLICY_PATHS, OfficerBrain } from './officer-brain.ts';
 import { ANIMATOR_POLICY_PATHS, AnimatorBrain } from './animator-brain.ts';
+import { SLIDER_POLICY_PATHS, SliderBrain } from './slider-brain.ts';
 
 /**
  * The CPU policy layer (#510): the narrow contract every AI seat implements and
@@ -75,6 +76,7 @@ const FACTORIES: Readonly<Record<CpuPolicyKey, PolicyEntry>> = {
   worker: { seats: ['p2'], paths: WORKER_POLICY_PATHS, create: context => new WorkerBrain(context) },
   officer: { seats: ['p1', 'p2'], paths: OFFICER_POLICY_PATHS, create: (context, seat) => new OfficerBrain(context, seat) },
   animator: { seats: ['p1', 'p2'], paths: ANIMATOR_POLICY_PATHS, create: (context, seat) => new AnimatorBrain(context, seat) },
+  slider: { seats: ['p1', 'p2'], paths: SLIDER_POLICY_PATHS, create: (context, seat) => new SliderBrain(context, seat) },
 };
 /** Own keys only: an inherited name (`constructor`, `toString`, `__proto__`) resolves to no policy. */
 const POLICIES = new Map<string, PolicyEntry>(Object.entries(FACTORIES));

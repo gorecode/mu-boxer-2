@@ -7,7 +7,7 @@ import { harness } from '../browser-harness.ts';
  * the left jab, a confirmed second press chains the right, the recovered next
  * press starts the standalone right, and a landed right can chain the left.
  * Touch and pad smoke the same semantic Light. The Animation Viewer exposes
- * both singles and both pair orders. CPU selection stays #949. The staged
+ * both singles and both pair orders. The named CPU policy is #949. The staged
  * DEV stand is a p1 human seat; both seats and facings are covered by the
  * model tests.
  */

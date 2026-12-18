@@ -17,7 +17,7 @@ import { versusEntryName, versusGuideEntries } from '../src/game/versus-guide.ts
 /**
  * Human Slider rock-horns jabs (#948): two short standing Light normals that
  * alternate from the left, chain on a confirmed hit in either order, and keep
- * one contact per hand. CPU selection stays #949.
+ * one contact per hand. The named CPU policy is #949.
  */
 const dt = 1 / 120;
 const GAP = 230;
@@ -82,7 +82,7 @@ function landOpening(b: Branch, other: FightInput = idleFightInput()): FightEven
 }
 
 test('the two jabs are standalone lights with either-order pair recipes and light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 101, 'the live jab grants move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 102, 'the live jab grants move the rules identity');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight']);
   assert.deepEqual(combatData.commands.combo.recipes.find(entry => entry.id === 'slider-jab-pair-lr')?.moves, ['sliderJabLeft', 'sliderJabRight']);
   assert.deepEqual(combatData.commands.combo.recipes.find(entry => entry.id === 'slider-jab-pair-rl')?.moves, ['sliderJabRight', 'sliderJabLeft']);

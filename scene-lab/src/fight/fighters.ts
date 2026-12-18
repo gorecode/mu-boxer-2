@@ -658,7 +658,10 @@ const ANIMATOR = {
  * it through its id. The public Story chapter `slider` keeps its passive
  * placeholder until #943 stages this identity as the real opponent. The
  * standing rock-horns jabs (#948) answer the shared Light button and chain
- * in either order; the named CPU selection stays #949. The kit draws
+ * in either order. The named `slider` CPU policy (#949) walks into jab reach,
+ * starts both standing singles through the shared hand resolver and sometimes
+ * spends the legal second-jab window after a confirmed first hit, without
+ * promoting the identity into the public pickers or the Story route. The kit draws
  * right-facing — the opposite of the worker family's left-facing source art —
  * so `facesLeft: false` declares the art facing explicitly: the drawn silhouette
  * faces the model's own direction on both seats and the measured front stays
@@ -680,7 +683,7 @@ const SLIDER = {
   },
   commands: ['light'],
   grants: ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight'],
-  policy: undefined,
+  policy: 'slider',
   getup: 'natural',
   publication: { state: 'staged', issue: 943 },
   roster: false,
