@@ -429,7 +429,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * results join a round-local history that reweights the same draw, and the
  * adaptive bite approach closes on foot under sustained comparable guards, so
  * a moment recorded before the change replays with other policy decisions.
- * Version 98 is that bump for the staged Slider base kit (#944): the registry
+ * Version 98 opens the Animator's off-screen claw jump as an open-space
+ * special (#930): the committed departure clears the immutable world edge from
+ * any legal launch root, the named CPU reads that same corridor with its own
+ * contact band and can draw the side switch after an opener, and a moment
+ * recorded under version 97 is refused rather than replayed on the old
+ * corner-only arc. Policy memory still defaults a missing edge-return pause
+ * to 0, matching a fresh round.
+ * Version 99 is that bump for the staged Slider base kit (#944): the registry
  * gains the `slider` identity with its declared walk clip and the measured
  * idle, walk, guard, hurt, fall and grounded envelopes and pose registration,
  * so a moment recorded before the change replays under a different catalog
@@ -441,7 +448,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 98;
+export const RULES_IDENTITY_VERSION = 99;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -203,18 +203,23 @@ test('blocked, crouched, airborne and direction-held Heavy presses do not consum
   assert.equal(b.me.action, null, 'an airborne press cannot start a grounded swipe');
   b.me.y = 0;
   // The reserved chords keep their own commands: the grounded held-Back + Heavy
-  // chord starts the brick toss (#891) before the swipe mapping, and a Heavy
-  // press under any other held direction answers nothing — neither rotates the
-  // hand, so the plain Heavy afterwards still takes the untouched left swipe.
+  // chord starts the brick toss (#891) before the swipe mapping, the held
+  // Forward + Heavy chord starts the open-space edge return (#930), and a Heavy
+  // press under Up answers nothing — none of these rotates the swipe hand, so
+  // the plain Heavy afterwards still takes the untouched left swipe.
   for (const held of [{ left: true }, { right: true }, { up: true }] as const) {
-    // The seat p1 Animator faces right, so the held Left direction is the
-    // relative Back of the brick chord; the other holds keep their refusal.
-    const chord = (held as { left?: boolean }).left === true;
+    // The seat p1 Animator faces right, so held Left is the relative Back of
+    // the brick chord and held Right is the relative Forward of the jump.
+    const brick = (held as { left?: boolean }).left === true;
+    const jump = (held as { right?: boolean }).right === true;
     step(b, frame(held, [{ type: 'press', button: 'heavy' }]));
     for (let i = 0; i < 30; i++) step(b, frame(held));
-    if (chord) {
+    if (brick) {
       assert.equal(actionKind(b), 'animatorBrickPocket', `Heavy under ${JSON.stringify(held)} starts the brick toss chord`);
       for (let i = 0; i < 140 && b.me.action !== null; i++) step(b);
+    } else if (jump) {
+      assert.equal(actionKind(b), 'animatorEdgeReturn', `Heavy under ${JSON.stringify(held)} starts the edge return chord`);
+      for (let i = 0; i < 240 && b.me.action !== null; i++) step(b);
     } else {
       assert.equal(b.me.action, null, `Heavy under ${JSON.stringify(held)} starts no swipe`);
     }

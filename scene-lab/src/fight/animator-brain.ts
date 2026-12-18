@@ -20,8 +20,9 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * range, extend the standing band with the approved high kick beyond the swipes'
  * reach, hop forward with the Air Wheel from just beyond the high-kick band on
  * a bounded reuse interval, open the mid and long range beyond the melee bands
- * with the approved brick throw and hand the engagement to the pounce once the
- * ranged opener is spent, answer a grounded crouching target with the crouching
+ * with the approved brick throw and hand the engagement to the open-space edge
+ * return or the pounce once the ranged opener is spent, answer a grounded
+ * crouching target with the crouching
  * Light bite inside its own close band or the crouching two-foot kick from the
  * band its zone reaches, answer a standing target inside the standing Light
  * bite's close band with that bite, answer a standing target from the held
@@ -32,9 +33,10 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * threat (low against a low strike) or back off a spent one, and pace every
  * offensive start with the installed difficulty's pacing profile (#899). After
  * an advancing opening, walk into swipe range and give the player time to
- * answer. The off-screen edge return (#896) is the cornered escape: the
- * corridor check gates it, and the bounded reuse interval paces the side
- * switches so an unchanged setup never repeats it every turn.
+ * answer. The off-screen edge return (#896, #930) is the cornered escape and
+ * the open-space side switch: the shared corridor check gates it, and the
+ * bounded reuse interval paces the side switches so an unchanged setup never
+ * repeats it every turn.
  * Selection and the tied-round reachability read one
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
@@ -99,6 +101,9 @@ export const AIR_WHEEL_REUSE_SECONDS = 2.5;
 
 /** Fight-clock seconds the installed route skips another edge return, pacing the side switches (#896). */
 export const EDGE_RETURN_REUSE_SECONDS = 3.5;
+
+/** Retreat room at or below this keeps the cornered escape even inside the close melee band (#930). */
+export const EDGE_RETURN_CORNER_ROOM = 120;
 
 /** Fight-clock seconds the installed route skips another crouch-jump hop bite after one starts (#917). */
 export const HOP_REUSE_SECONDS = 2.5;
@@ -230,6 +235,10 @@ export interface AnimatorView {
   readonly hopRiseReach: number;
   /** The off-screen edge return's corridor exists right now: the departure edge and the landing behind the target both check out (#896). */
   readonly edgeCorridor: boolean;
+  /** The Air Wheel's consecutive guard or reuse interval is still holding (#930). */
+  readonly airWheelSpent: boolean;
+  /** The brick opener is already spent, so the open-space return may compete in the brick band (#930). */
+  readonly brickSpent: boolean;
   /** Legal distance behind this seat before the arena wall in its current facing. */
   readonly retreatRoom: number;
   readonly walkDirection: number;
@@ -382,6 +391,8 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     pounceReach,
     brickReach,
     edgeCorridor: edgeReturnPlan(s, seat) !== null,
+    airWheelSpent: false,
+    brickSpent: false,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
     threatResponse: false,
@@ -427,8 +438,9 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
  * crouching Light bite against a grounded crouching target inside its own close
  * band, the crouching kick against a grounded crouching target inside its zone
  * band, the off-screen edge return against a standing target whenever its
- * departure/landing corridor checks out — the cornered escape that jumps past
- * the target and strikes from behind its starting side (#896) — the standing
+ * shared corridor checks out — the cornered escape and the open-space side
+ * switch that jumps past the target and strikes from behind its starting
+ * side (#896, #930) — the standing
  * Light bite against a standing target inside its own close band, the rising
  * hop bite against a standing target inside its higher close reach while this
  * seat holds the crouch — the crouched close answer the standing routes cannot
@@ -456,6 +468,24 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
  * next route, so the policy answers with a different legal action instead of
  * chaining identical bites.
  */
+const edgeReturnCloseBand = (view: AnimatorView): number =>
+  Math.max(view.leftReach, view.rightReach, view.standingBiteReach, view.highKickReach - BODY_HALF);
+const edgeReturnCornerEscape = (view: AnimatorView): boolean => view.retreatRoom <= EDGE_RETURN_CORNER_ROOM;
+const edgeReturnOpenOffense = (view: AnimatorView): boolean => {
+  if (!view.targetStanding || !view.edgeCorridor || edgeReturnCornerEscape(view)) return false;
+  // Close melee keeps its own band. The advancing hop keeps its first answer
+  // until that opener is spent; beyond the hop contact the committed landing
+  // can still connect from open space (#930).
+  const advancingBand = view.gap > view.highKickReach - BODY_HALF && view.gap <= view.airWheelReach;
+  if (!(view.gap > edgeReturnCloseBand(view) && (!advancingBand || view.airWheelSpent))) return false;
+  // The brick keeps its own long-range opener while that throw is still the
+  // live ranged answer. After the opener is spent, the open-space return can
+  // draw against the remaining offense, including after a prior opener (#930).
+  const brickEdge = Math.max(view.leftReach, view.rightReach, view.highKickReach - BODY_HALF, view.airWheelReach);
+  const brickLive = view.gap > brickEdge && view.gap <= view.brickReach;
+  return view.brickSpent || !brickLive;
+};
+
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   guardRoute('lowGuard', 0, view => view.threatResponse && view.incomingThreat && view.threatLow && view.canBlock),
   guardRoute('highGuard', 1, view => view.threatResponse && view.incomingThreat && !view.threatLow && view.canBlock),
@@ -468,6 +498,10 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
       const edge = Math.max(view.leftReach, view.rightReach, view.highKickReach - BODY_HALF, view.airWheelReach);
       return view.gap > edge && view.gap <= view.brickReach ? ['animatorBrickPocket'] : [];
     },
+  },
+  {
+    id: 'edgeReturnOpen', start: 'melee', role: 'close', priority: 8.5, abilities: ['animatorEdgeReturn'],
+    candidates: view => edgeReturnOpenOffense(view) ? ['animatorEdgeReturn'] : [],
   },
   {
     id: 'clawPounce', start: 'melee', role: 'opening', priority: 9, abilities: ['animatorClawPounce'],
@@ -490,8 +524,7 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
   },
   {
     id: 'edgeReturn', start: 'melee', role: 'close', priority: 11.5, abilities: ['animatorEdgeReturn'],
-    candidates: view => view.targetStanding && view.edgeCorridor && view.gap <= view.brickReach
-      ? ['animatorEdgeReturn'] : [],
+    candidates: view => view.targetStanding && view.edgeCorridor && edgeReturnCornerEscape(view) ? ['animatorEdgeReturn'] : [],
   },
   {
     id: 'hopRise', start: 'melee', role: 'close', priority: 12.5, abilities: ['animatorHopRise'],
@@ -745,7 +778,8 @@ export class AnimatorBrain implements CpuPolicy {
    * Whether the budgeted wait lets this route start now (#899). The wait defers
    * every offensive start; the cornered edge return (#896) is the authored way
    * out of the wall, so it starts inside a gap while its own commitment still
-   * pays the burst at its completion or interruption.
+   * pays the burst at its completion or interruption. The open-space return
+   * keeps the ordinary offensive wait (#930).
    */
   private gateOpen(routeId: string): boolean {
     if (routeId === 'edgeReturn') return true;
@@ -948,6 +982,8 @@ export class AnimatorBrain implements CpuPolicy {
     const view: AnimatorView = {
       ...baseView,
       targetFreeSteps: memory.targetFreeSteps,
+      airWheelSpent: memory.lastWasAirWheel || memory.airWheelPause > 0,
+      brickSpent: memory.lastWasBrick,
       threatResponse: this.threatEpisode?.respond === true,
       stanceResponse: this.crouchEpisode?.respond === true,
       punishResponse: this.recoverEpisode?.respond === true,
@@ -992,7 +1028,8 @@ export class AnimatorBrain implements CpuPolicy {
       if (route.id === 'hopRise' && (memory.lastWasHopRise || memory.hopPause > 0)) continue;
       if (route.id === 'standingBite' && this.repeatsBite('animatorStandingBite', view)) continue;
       if (route.id === 'crouchingBite' && this.repeatsBite('animatorCrouchingBite', view)) continue;
-      if (route.id === 'edgeReturn' && (memory.lastWasEdgeReturn || memory.edgeReturnPause > 0)) continue;
+      if ((route.id === 'edgeReturn' || route.id === 'edgeReturnOpen')
+        && (memory.lastWasEdgeReturn || memory.edgeReturnPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability));
       if (route.start === 'melee') {

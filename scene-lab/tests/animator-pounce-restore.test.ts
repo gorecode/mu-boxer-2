@@ -81,10 +81,11 @@ function restageBand(s: Fight): void {
   assert.equal(s.player.action, null, 'the restage stages no Boxer action');
   assert.equal(s.player.y, 0, 'the restage stages no flight');
   s.worker.velocity = 0; s.player.velocity = 0;
-  // Inside the pounce approach band and away from the wall corridor: the
-  // cornered escape (#896) owns the pinned-at-the-wall situation, so the
-  // repeat-guard scenario stages the band where the pounce is the next opener.
-  s.worker.x = 1170; s.player.x = 545; s.worker.facing = -1; s.player.facing = 1;
+  // Inside the pounce approach band, inside the advancing hop band, and away
+  // from the wall: the open-space edge return (#930) owns the farther gap
+  // once the brick is spent, so the repeat-guard scenario stages the band
+  // where the pounce is still the next opener.
+  s.worker.x = 1170; s.player.x = 600; s.worker.facing = -1; s.player.facing = 1;
 }
 
 /**
