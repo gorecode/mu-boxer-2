@@ -355,6 +355,7 @@ test('a moment exported inside the hidden off-screen jump reopens and resumes th
   await page.locator('#training-freeze').click();
   await expect(arena).toHaveAttribute('data-frozen', 'true');
   const saved = await moment(page);
+  // The hidden hold sits at the world-edge overshoot, not the old 501-unit departure (#930).
   expect(Number(saved['player-x'])).toBeCloseTo(-166, 5);
   // The file leaves the stand and carries the off-world root and the committed plan.
   const downloadPromise = page.waitForEvent('download'); await page.locator('#training-export').click();
