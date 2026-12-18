@@ -145,6 +145,8 @@ export const game = {
     rosterPrev: 'Previous fighters',
     rosterNext: 'Next fighters',
     join: 'Press to join',
+    mouseTarget: 'Mouse: {{seat}}',
+    ownerPrompt: '{{seat}} is already owned by another device. The mouse cannot replace that source.',
     ready: 'Ready',
     choosing: 'Choosing',
     lost: 'Device lost',

@@ -1229,6 +1229,22 @@
   font-size: clamp(12px, 1.05vw, 15px); line-height: 1.15; text-transform: uppercase;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
 }
+.versus-select-join {
+  pointer-events: auto; cursor: pointer; min-width: 44px; min-height: 44px;
+  font: inherit; font-family: Arial, sans-serif; font-style: normal; font-weight: 700;
+}
+.versus-select-edit {
+  position: absolute; z-index: 3; right: clamp(6px, 1vw, 12px); bottom: 52px;
+  min-width: 44px; min-height: 44px; padding: 4px 8px;
+  border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+  font: inherit; font-size: clamp(13px, 1.1vw, 17px); line-height: 1; text-transform: uppercase; cursor: pointer;
+}
+.versus-select-portrait-p2 .versus-select-edit { right: auto; left: clamp(6px, 1vw, 12px); }
+.versus-select-owner-prompt {
+  margin: 8px clamp(14px, 2vw, 30px) 0; color: var(--paper);
+  font-family: Arial, sans-serif; font-style: normal; font-weight: 700;
+  font-size: 16px; line-height: 1.3;
+}
 .versus-select-portrait-p2 .versus-select-status { left: auto; right: clamp(6px, 1vw, 12px); }
 .versus-select-portrait[data-status="ready"] .versus-select-status { background: var(--seat-color); color: var(--ink); border-color: #1c1513; }
 .versus-select-portrait[data-status="lost"] .versus-select-status { background: var(--rust); color: #fff1dc; }

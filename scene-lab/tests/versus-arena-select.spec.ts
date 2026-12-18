@@ -503,6 +503,23 @@ test('load error keeps the arena on retry and the existing menu exit leaves clea
   expect(errors).toEqual([]);
 });
 
+test('one eligible arena mouse commits wait for Start and never launch from the last card click', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'catalog variants on the desktop project');
+  await openHost(page, { catalog: 'one', viewport: { width: 1280, height: 800 } });
+  await page.locator('#versus-mode-two').click();
+  await page.locator('#versus-card-officer').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+  await page.locator('#versus-card-animator').click();
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
+  await expect(page.locator('#arena-start')).toBeEnabled();
+  await page.locator('#arena-start').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'officer-animator');
+});
+
 test('one eligible arena auto-launches; zero eligible shows the localized unavailable state with Back and Exit', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'catalog variants on the desktop project');
   test.setTimeout(120_000);

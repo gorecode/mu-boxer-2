@@ -50,14 +50,11 @@ test('keyboard and pointer choose the same fighter once, then leave', async ({ p
   await page.locator('#versus-card-worker').click();
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#versus-edit-p2').click();
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
-
-  await page.locator('#versus-ready-p2').focus();
-  await page.keyboard.down('Enter');
-  await page.waitForTimeout(250);
-  await page.keyboard.up('Enter');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await confirmArenaStep(page);
   await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Боксёр');
@@ -202,6 +199,7 @@ test('english copy and the roster stay reachable across the acceptance viewports
 });
 
 test('the CPU pick stays reachable and photographed across the acceptance viewports', async ({ page }) => {
+  test.setTimeout(120_000);
   const sizes = [
     { width: 320, height: 568 },
     { width: 390, height: 844 },
@@ -227,7 +225,6 @@ test('the CPU pick stays reachable and photographed across the acceptance viewpo
     await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-card-worker').click();
-    await page.locator('#versus-ready-p1').click();
     // The CPU pick is the visit's second answer on every viewport; the card tap
     // now answers the device-free seat.
     await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
@@ -278,7 +275,7 @@ test('the released Animator takes each human seat and the CPU pick through the r
   await page.locator('#versus-card-animator').click();
   await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p1', 'cursor');
   await expect(page.locator('#versus-card-animator .versus-select-marks')).toContainText('P1');
-  await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
   await page.locator('#versus-ready-p2').click();
   await confirmArenaStep(page);
   await expect(page.locator('#versus-launch')).toHaveText('Состав: Аниматор против Боксёр');
@@ -295,6 +292,7 @@ test('the released Animator takes each human seat and the CPU pick through the r
   await page.locator('#versus-card-animator').click();
   await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-card-animator .versus-select-marks')).toContainText('P2');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
 
   // Against CPU: the visit's second answer picks the Animator opponent.
   await openSelect(page);

@@ -38,9 +38,10 @@ test('the comic roster keeps both seats, a distinct ready state and a reachable 
   }
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-seat-p2').click();
-  await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
+  await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'ready');
   await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('Клавиатура 1');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('Клавиатура 2');
+  await page.locator('#versus-edit-p2').click();
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
