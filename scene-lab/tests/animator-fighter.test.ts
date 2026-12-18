@@ -43,6 +43,12 @@ function fixture(difficulty: 'warmup' | 'street', gap: number): Fixture {
   s.worker.x = 430 + gap;
   s.player.facing = 1;
   s.worker.facing = -1;
+  // The live round boundary keeps a seed the memory already carries (#931): the
+  // fixture pins one documented seed so the observed opening is exact.
+  s.animator.p1.seed = 7;
+  s.animator.p1.rngState = 7;
+  s.animator.p2.seed = 7;
+  s.animator.p2.rngState = 7;
   const session = new FightSession(difficulty, false, s, undefined, undefined, FIGHTERS);
   session.start();
   for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());

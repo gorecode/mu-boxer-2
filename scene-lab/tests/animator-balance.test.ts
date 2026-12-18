@@ -142,8 +142,9 @@ function story(difficulty: Difficulty, wall: boolean, policy: Policy): Trace {
 test('the calibrated Animator dials stay inside the Warmup and Street release ranges', () => {
   const warmup = difficultyProfiles.warmup.animator;
   const street = difficultyProfiles.street.animator;
-  assert.deepEqual(warmup, { cueReactionDelay: 0.26, responseSkipEvery: 3, neutralGap: 0.32, burstMax: 2, burstYield: 0.4 });
-  assert.deepEqual(street, { cueReactionDelay: 0.15, responseSkipEvery: 5, neutralGap: 0.2, burstMax: 3, burstYield: 0.25 });
+  const offense = { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0 };
+  assert.deepEqual(warmup, { cueReactionDelay: 0.26, responseSkipEvery: 3, neutralGap: 0.32, burstMax: 2, burstYield: 0.4, offense });
+  assert.deepEqual(street, { cueReactionDelay: 0.15, responseSkipEvery: 5, neutralGap: 0.2, burstMax: 3, burstYield: 0.25, offense });
   assert.ok(warmup.cueReactionDelay >= 0.22 && warmup.cueReactionDelay <= 0.3);
   assert.ok(street.cueReactionDelay >= 0.12 && street.cueReactionDelay <= 0.18);
   assert.ok(warmup.neutralGap >= 0.25 && warmup.neutralGap <= 0.4);
