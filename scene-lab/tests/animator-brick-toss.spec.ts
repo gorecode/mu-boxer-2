@@ -222,6 +222,21 @@ test('the public Story chapter CPU opens with a real brick throw on Shopfront an
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await settings(page, 'ru');
+  // The weighted offensive decision draws its per-round seed from the host's
+  // random source at the live round boundary (#931): the staged witness pins
+  // the documented brick-first seed, so the spawn-range opener is the recorded
+  // throw. Unrelated Math.random consumers on the page stay on the real source.
+  await page.addInitScript(() => {
+    const real = Math.random.bind(Math);
+    let roundCalls = 0;
+    Math.random = () => {
+      if ((new Error().stack ?? '').includes('roundSeed')) {
+        roundCalls += 1;
+        if (roundCalls === 2) return 7 / 4294967296;
+      }
+      return real();
+    };
+  });
   await page.addInitScript(() => localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'animator' })));
   await page.clock.install({ time: new Date('2026-12-17T09:00:00Z') });
   await page.goto(game);

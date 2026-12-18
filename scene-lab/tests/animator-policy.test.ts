@@ -890,10 +890,14 @@ test('the named Animator policy starts the Air Wheel on Story P2, the Versus CPU
   assert.equal(story.animator.action?.kind, 'animatorAirWheel', 'Story P2 CPU chooses the Air Wheel in its advancing band');
   story.session.dispose();
 
-  // The supported Versus CPU seat: p2 behind the shared round contract.
+  // The supported Versus CPU seat: p2 behind the shared round contract. The
+  // live round boundary keeps a seed the memory already carries (#931), so the
+  // witness pins one documented seed and the drawn opening is exact.
   const round = createPvPRound({ p1: 'boxer', p2: 'animator', p2Controller: 'ai' });
   round.start();
   const s = round.state as unknown as Fight;
+  s.animator.p2.seed = 7;
+  s.animator.p2.rngState = 7;
   for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
   assert.equal(s.phase, 'fighting');
   s.player.x = 600; s.player.facing = 1; s.worker.x = 1100; s.worker.facing = -1;
@@ -1035,11 +1039,15 @@ test('the named Animator policy starts both Light bites on Story P2, the Versus 
   assert.equal(storyLow.animator.crouch, true, 'the crouching bite keeps the held crouch');
   storyLow.session.dispose();
 
-  // The supported Versus CPU seat: p2 behind the shared round contract.
+  // The supported Versus CPU seat: p2 behind the shared round contract. The
+  // live round boundary keeps a seed the memory already carries (#931), so each
+  // staged stance pins one documented seed and the drawn close answer is exact.
   for (const [stance, expected] of [['stand', 'animatorStandingBite'], ['crouch', 'animatorCrouchingBite']] as const) {
     const round = createPvPRound({ p1: 'boxer', p2: 'animator', p2Controller: 'ai' });
     round.start();
     const s = round.state as unknown as Fight;
+    s.animator.p2.seed = 7;
+    s.animator.p2.rngState = 7;
     for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) round.stepCpuRound(held);
     assert.equal(s.phase, 'fighting');
     s.player.x = 600; s.player.facing = 1; s.worker.x = 850; s.worker.facing = -1;

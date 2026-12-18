@@ -419,7 +419,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // option and the practice host the Worker contract.
   let lineup = { p1: options.lineup?.p1 ?? 'boxer', p2: options.lineup?.p2 ?? options.opponent ?? 'worker' };
   const matchup = (): MatchConfig => ({ ...lineup, controllers: { p1: 'human', p2: 'ai' } });
-  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup(), fighters);
+  // The host owns the per-round randomness (#931): each fresh bout draws its
+  // own uint32 seed here, so the CPU's weighted openings vary between rounds
+  // while the simulation itself stays deterministic under a recorded seed.
+  const roundSeed = (): number => (Math.random() * 0x100000000) >>> 0;
+  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup(), fighters, roundSeed);
   let fight = session.state;
   camera.reset(fight);
   let soundEnabled = options.soundEnabled ?? false;
@@ -593,7 +597,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function reset(play = true): void {
     latency?.cancel('restart', nowMs());
-    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters);
+    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters, roundSeed);
     session.dispose(); session = next;
     // Practice always stages its selected lesson in the fresh session.
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
