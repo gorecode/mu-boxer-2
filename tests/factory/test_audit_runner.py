@@ -480,7 +480,8 @@ elif args[:1] == ['api']:
         print(json.dumps({{'html_url': 'https://github.com/gorecode/mu-boxer-2/pull/99#issuecomment-1'}}))
     elif endpoint.endswith('/branches/main'):
         print(json.dumps({{'commit': {{'sha': sha}}}}))
-    elif 'issues/comments' in endpoint or '/issues/99/comments?' in endpoint:
+    elif ('issues/comments' in endpoint or '/issues/99/comments?' in endpoint
+          or '/issues?state=all&since=' in endpoint):
         print(json.dumps([[]]))
     elif '/commits/' in endpoint and endpoint.endswith('/pulls?per_page=100'):
         pr = {{'number': 99, 'merged_at': '2026-12-10T00:00:00Z',
@@ -525,15 +526,20 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
         (skill / 'SKILL.md').write_text(
             f'# Swarm audit skill\n\nSource: {marker}.\n\n'
             f'## Review checklist\n\n- Use the {marker} checklist.\n')
+        catalog = skill / 'references/playtest-scenarios.md'
+        catalog.parent.mkdir()
+        catalog_marker = f'FIXTURE_PLAYTEST_{label.upper()}'
+        catalog.write_text(f'S01 {catalog_marker}\n')
         run_git(root, 'init', '-q', '-b', 'main')
         head = commit_all(root, f'pack {label}')
-        return {'root': root, 'head': head, 'label': label, 'marker': marker}
+        return {'root': root, 'head': head, 'label': label, 'marker': marker,
+                'catalog': catalog, 'catalog_marker': catalog_marker}
 
     def output_events(self, result):
         return [json.loads(line) for line in result.stdout.splitlines()
                 if line.startswith('{')]
 
-    def invoke(self, pack, *args, root=None, state=None, mode=None):
+    def invoke(self, pack, *args, root=None, state=None, mode=None, findings=None):
         run_dir = Path(tempfile.mkdtemp(prefix='run-', dir=self.base))
         state = state or run_dir / 'state'
         state.mkdir(parents=True, exist_ok=True)
@@ -557,7 +563,7 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
                 'revision': pack['head'], 'complete': True,
                 'browser': 'Fixture browser check', 'technical': 'Fixture technical check',
                 'blocked': '', 'scenarios': '# Scenarios', 'defects': '# Defects',
-                'findings': []}))
+                'findings': findings or []}))
         else:
             report.write_text('{}')
         env = {**os.environ,
@@ -603,8 +609,10 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
                 prompt = prompt_file.read_text()
                 self.assertIn(pack['marker'], prompt)
                 self.assertIn(f"Work from {pack['root']}", prompt)
+                self.assertEqual(prompt.count(pack['catalog_marker']), 1)
                 other = 'b' if label == 'a' else 'a'
-                self.assertNotIn(f"FIXTURE_SKILL_{other.upper()}", prompt)
+                self.assertNotIn(self.packs[other]['marker'], prompt)
+                self.assertNotIn(self.packs[other]['catalog_marker'], prompt)
                 if mode == 'manual':
                     snapshot = state / 'snapshots' / pack['head']
                     self.assertEqual((snapshot / 'scenarios.md').read_text(), '# Scenarios\n')
@@ -613,6 +621,7 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
                     self.assertEqual(sum(entry['tool'] == 'codex' for entry in entries), 1)
                     self.assertFalse((state / 'prs').exists())
                 else:
+                    self.assertIn('Keep builds and server output in scratch.', prompt)
                     self.assertTrue((state / 'prs' / f"99-{pack['head']}" / 'result.json').exists())
                     self.assertEqual(
                         json.loads((state / 'checkpoint.json').read_text())['revision'],
@@ -624,6 +633,44 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
 
     def test_manual_same_root_reports_and_uses_the_launcher_pack(self):
         self.assert_same_root_agreement('manual')
+
+    def test_missing_or_empty_catalog_prevents_review_and_delivery(self):
+        pack = self.packs['a']
+        for catalog in ('', None):
+            with self.subTest(catalog=catalog):
+                if catalog is None:
+                    pack['catalog'].unlink()
+                else:
+                    pack['catalog'].write_text(catalog)
+                result, entries, prompt, state = self.invoke(pack, '--mode', 'manual', mode='manual')
+                self.assertEqual(result.returncode, runner.EXIT_FAILED, result.stdout)
+                self.assertFalse(prompt.exists())
+                self.assertFalse(any(entry['tool'] == 'codex' for entry in entries))
+                self.assertFalse(any(entry['args'][:2] == ['issue', 'create'] for entry in entries))
+                self.assertFalse((state / 'snapshots' / pack['head'] / 'complete.json').exists())
+
+    def test_manual_confirmed_playtest_finding_reaches_worker_queue_once(self):
+        pack = self.packs['a']
+        finding = {'key': 'story-caption-cue', 'queue': 'task',
+                   'title': 'Match Story combat hints to the opponent attack',
+                   'observation': 'R04 in Chrome: the Animator pounce shows shovel recovery.',
+                   'fix': 'Resolve the hint from the opponent and actual attack.',
+                   'acceptance': 'Replay the Shopfront pounce with the accepted hint in RU and EN.'}
+        result, entries, prompt, state = self.invoke(
+            pack, '--mode', 'manual', mode='manual', findings=[finding])
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        self.assertIn(pack['catalog_marker'], prompt.read_text())
+        create, = [entry['args'] for entry in entries if entry['args'][:2] == ['issue', 'create']]
+        labels = [create[i + 1] for i, arg in enumerate(create) if arg == '--label']
+        self.assertEqual(labels, ['task', 'bug'])
+        body = Path(create[create.index('--body-file') + 1]).read_text()
+        self.assertIn(finding['observation'], body)
+        self.assertIn(f"<!-- swarm-audit:{pack['head']}:{finding['key']} -->", body)
+        retry, retry_entries, retry_prompt, _ = self.invoke(
+            pack, '--mode', 'manual', mode='manual', state=state, findings=[finding])
+        self.assertEqual(retry.returncode, 0, retry.stderr or retry.stdout)
+        self.assertFalse(retry_prompt.exists())
+        self.assertFalse(any(entry['args'][:2] == ['issue', 'create'] for entry in retry_entries))
 
     def test_mismatched_root_is_refused_before_discovery_and_preserves_state(self):
         pack_a, pack_b = self.packs['a'], self.packs['b']
