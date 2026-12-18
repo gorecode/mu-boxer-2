@@ -58,9 +58,10 @@ or a confirmed runtime blocker.
    > Work on issue <number> in <absolute path> for gorecode/mu-boxer-2 as
    > <worker name> with marker <marker>. Read local instructions and the current
    > agent-task skill and worktree guidance from the verified `origin/main`.
-   > Run one iteration: resume work or claim one eligible task, implement and
-   > verify it, then open and merge the PR or record the blocker. Work
-   > autonomously without waiting for owner approval or a manual merge.
+   > Run one iteration for that issue: verify eligibility, resume or claim it,
+   > implement, verify, then open and merge the PR or record the blocker.
+   > If the claim is unavailable, report the reason so the loop can choose again.
+   > Work autonomously without waiting for owner approval or a manual merge.
    > Skip any issue labeled `swarm-lead`, including a direct issue number or
    > an existing lease or PR. If relabeled during work, preserve the branch
    > and PR and return `lead-owned #N`.
