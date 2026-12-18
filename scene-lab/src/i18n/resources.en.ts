@@ -413,6 +413,7 @@ export const hud = {
     copyWin: 'The {{name}} raised no more objections.',
     copyDraw: 'This calls for another discussion.',
     copyLoss: 'The shovel had arguments of its own. Try blocking and countering.',
+    copyLossNeutral: 'Try blocking and countering.',
     koTime: 'TIME!',
     ko: 'K.O.',
     koDouble: 'DOUBLE K.O.',
@@ -505,6 +506,7 @@ export const hud = {
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
     recover: 'RETURNS THE SHOVEL — WINDOW TO ANSWER',
+    neutralRecover: 'RECOVERY — WINDOW TO ANSWER',
     shove: 'SHAFT PUSH — BLOCK OR STEP OUT OF THE CORNER',
     lowHighLow: 'COMBO: LOW FIRST — CROUCH BLOCK',
     lowHighHigh: 'COMBO: NOW OVERHEAD — STAND AND BLOCK',
