@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, edgeReturnX, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, edgeReturnX, hopBiteTravel, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -103,6 +103,25 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const delta = target - w.x;
     if (Number.isFinite(delta) && delta !== 0) {
       context.fighter(id).motion.flightMove(delta / dt, dt);
+    }
+  }
+  // The two crouch-jump bites (#917) spend their pinned root displacement step
+  // by step: the forward approach closes only while the shared body gap and the
+  // arena wall allow it, and the pinned recoil bounce after the bite drifts
+  // back through the same wall clamp. The path is a pure function of the
+  // action time, so a restored moment continues the same arc without
+  // replaying distance the wall or the body refused.
+  if (live?.kind === 'animatorHopDart' || live?.kind === 'animatorHopRise') {
+    if (dt > 0 && s.phase === 'fighting') {
+      const delta = hopBiteTravel(live.kind, live.time) - hopBiteTravel(live.kind, Math.max(0, live.time - dt));
+      if (delta > 0) {
+        const other = s[id === 'player' ? 'worker' : 'player'];
+        const gap = (other.x - w.x) * w.facing;
+        const allowed = Math.min(delta, Math.max(0, gap - BODY_GAP));
+        if (Number.isFinite(allowed) && allowed > 0) context.fighter(id).motion.move(w.facing * allowed / dt, dt);
+      } else if (delta < 0) {
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+      }
     }
   }
   // The Officer's closing baton lunge (#734) slides on one continuous ease

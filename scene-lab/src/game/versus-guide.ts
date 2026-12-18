@@ -64,6 +64,20 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Edge Return Claw Jump', use: 'The Animator jumps off-screen toward the edge the opponent is looking at and returns from the opposite edge behind their back with both paws raised; one close contact commits the strike, and with no contact it swings once on the landing.', limit: 'Starts only from the launch band near an edge with the landing inside the walls: an opponent turning mid-jump turns the strike into a whiff. Ordinary guard, interruption and the punishable landing all apply.' },
     },
   },
+  {
+    id: 'animatorHopDart', group: 'kicks', move: 'animatorHopDart', steps: [{ hold: ['down', 'forward'], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Бросок вперёд с укусом', use: 'Из приседа Аниматор прыгает низко вперёд по широкой дуге и у края смыкает пасть на корпусе цели: дальний укус закрывает горизонтальную дистанцию, после укуса Аниматор приземляется в присед.', limit: 'Только с земли из приседа: вниз + вперёд + задняя нога. Одна зона смыкания у самого края дуги, один исход на приём; присед под прыжком уходит из-под укуса, блок стоя держит его. Стены и тела ограничивают прыжок, подготовка и возврат не наносят урон.' },
+      en: { label: 'Forward Dart Bite', use: 'From the crouch the Animator hops low and wide across the gap and closes his jaw on the target\'s body near the arc\'s far end: the long bite covers the horizontal distance, and the hop lands back in the crouch.', limit: 'Grounded and crouched only: Down + Forward + Rear Kick. One closing zone near the arc\'s end, one resolution per bite; a crouching target slips under the jump and a standing guard holds it. Walls and bodies cap the hop, and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
+    id: 'animatorHopRise', group: 'kicks', move: 'animatorHopRise', steps: [{ hold: ['down'], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Укус на подъёме', use: 'Из приседа Аниматор прыгает круто вверх и смыкает пасть ещё на подъёме, в высокой полосе: укус достаёт голову стоящей цели, после контакта прыжок продолжает подъём к высшей точке и обычный спуск.', limit: 'Только с земли из приседа при нейтральных направлениях: вниз + задняя нога. Одна зона смыкания на подъёме, один исход на приём; присед уходит из-под высокой полосы, блок стоя держит укус. Горизонтальный проезд меньше, чем у броска вперёд.' },
+      en: { label: 'Rising Snap Bite', use: 'From the crouch the Animator hops steeply upward and snaps his jaw shut while still rising, in the higher band: the bite reaches a standing target\'s head, and after the contact the hop continues its climb to the apex and the ordinary descent.', limit: 'Grounded and crouched only, with the directions neutral: Down + Rear Kick. One closing zone on the ascent, one resolution per bite; a crouching target slips under the higher band and a standing guard holds it. The horizontal travel stays shorter than the forward dart.' },
+    },
+  },
   { id: 'animatorLightLeft', group: 'punches', move: 'animatorLightLeft', steps: [{ button: 'heavy' }], copy: blank('animatorLightLeft') },
   { id: 'animatorLightRight', group: 'punches', move: 'animatorLightRight', steps: [{ button: 'heavy' }, { button: 'heavy' }], copy: blank('animatorLightRight') },
   {

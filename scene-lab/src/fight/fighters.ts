@@ -26,7 +26,7 @@ export type VoluntaryAbility =
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
-  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite';
+  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -153,7 +153,7 @@ export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -546,7 +546,15 @@ const STORY_DUMMY = {
  * nothing, so the reserved chords keep their own commands. The named
  * `animator` CPU policy answers a standing or crouching target inside each
  * bite's own close band with that bite and chooses a different legal action
- * rather than chaining identical bites under an unchanged setup.
+ * rather than chaining identical bites under an unchanged setup. The declared
+ * Rear Kick button (#917) keeps the approved standing high kick on the plain
+ * press and answers the held-Down chords with the two approved crouch-jump
+ * bites on their #916 four-cel registrations: Down + relative Forward starts
+ * the forward dart, Down with horizontal neutral the rising snap, and the
+ * ambiguous chords answer nothing. The named `animator` CPU policy covers the
+ * horizontal gap with the dart when the Air Wheel cannot start and punishes a
+ * recovering close target with the rising snap, both bounded by their own
+ * reuse memory.
  * The named `animator` CPU policy (#857) drives both CPU
  * seats through the shared gate with this registered kit alone — it closes on
  * foot, alternates the swipes at legal range, extends the standing band with
@@ -581,7 +589,7 @@ const ANIMATOR = {
     poses: ANIMATOR_POSE_REGISTRATION,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn'],
+  grants: ['walk', 'crouch', 'block', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise'],
   policy: 'animator',
   getup: 'natural',
   publication: { state: 'released' },

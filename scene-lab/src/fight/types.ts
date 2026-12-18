@@ -292,7 +292,9 @@ export interface BrainDirt {
  * The bounded specials keep their pacing in the same memory (#923): the Air Wheel and
  * the off-screen edge return never start consecutively and respect their reuse
  * intervals, and the Air Wheel leaves two free-control steps first, so a restored
- * moment paces every special exactly like the uninterrupted session.
+ * moment paces every special exactly like the uninterrupted session. The two
+ * crouch-jump hop bites (#917) keep the same kind of bounded reuse in the same
+ * memory: neither starts consecutively and both share one reuse interval.
  */
 export interface AnimatorPolicyMemory {
   lastWasPounce: boolean;
@@ -315,6 +317,12 @@ export interface AnimatorPolicyMemory {
   lastWasEdgeReturn: boolean;
   /** Fight-clock seconds of the edge return's reuse interval still running (#896, #923). */
   edgeReturnPause: number;
+  /** The forward hop dart never starts consecutively (#917); the next different attack start clears it. */
+  lastWasHopDart: boolean;
+  /** The rising hop snap never starts consecutively (#917); the next different attack start clears it. */
+  lastWasHopRise: boolean;
+  /** Fight-clock seconds of the shared hop bites' reuse interval still running (#917). */
+  hopPause: number;
   /** Consecutive free-control fixed steps; the Air Wheel leaves two free steps first (#885, #923). */
   targetFreeSteps: number;
 }

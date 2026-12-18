@@ -154,16 +154,37 @@ test('the restored Air Wheel reuse interval expires on the same step: the wheel 
   for (const seat of ['p1', 'p2'] as const) {
     const s = staged(seat);
     stageGap(s, seat, 700, 1293);
-    // A legal runtime state a resolved wheel and a later different attack leave:
+    // A legal runtime state a resolved wheel and later different attacks leave:
     // the consecutive guard cleared, the reuse interval still running, and the
-    // resolved pounce's and brick's guards holding the cheaper openers off.
+    // resolved pounce's, brick's and hop bites' guards holding the cheaper
+    // openers off while the walk crosses their bands.
     const memory = s.animator[seat];
     memory.lastWasAirWheel = false; memory.airWheelPause = 0.3;
     memory.lastWasPounce = true; memory.lastWasBrick = true;
+    memory.lastWasHopDart = true; memory.lastWasHopRise = true;
     const { expected, branch } = compareRestores(s, seat, 300, `${seat}: Air Wheel expiry`);
     if (branch.file) assert.equal(branch.file.animator[seat].airWheelPause, 0.3, `${seat}: the file carries the running interval`);
     const wheel = expected.find(record => record.kind === 'animatorAirWheel');
     assert.ok(wheel && wheel.tick > 0, `${seat}: the uninterrupted session restarts the wheel only after its interval expires`);
+  }
+});
+
+test('the restored hop-bite reuse interval expires on the same step: the dart restarts together', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const s = staged(seat);
+    stageGap(s, seat, 700, 1285);
+    // A legal runtime state a resolved dart and later different attacks leave:
+    // the consecutive guard cleared, the shared hop interval still running, and
+    // the resolved wheel's, pounce's and brick's guards holding the cheaper
+    // openers off while the walk crosses the dart's advancing band.
+    const memory = s.animator[seat];
+    memory.lastWasAirWheel = true;
+    memory.lastWasPounce = true; memory.lastWasBrick = true;
+    memory.lastWasHopDart = false; memory.hopPause = 0.3;
+    const { expected, branch } = compareRestores(s, seat, 300, `${seat}: hop expiry`);
+    if (branch.file) assert.equal(branch.file.animator[seat].hopPause, 0.3, `${seat}: the file carries the running interval`);
+    const dart = expected.find(record => record.kind === 'animatorHopDart');
+    assert.ok(dart && dart.tick > 0, `${seat}: the uninterrupted session restarts the dart only after its interval expires`);
   }
 });
 

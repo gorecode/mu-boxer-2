@@ -561,8 +561,9 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
 }
 /**
  * Older moments without Animator exchange, burst or special pacing state start
- * from neutral, an empty budget and no Air Wheel or edge-return guard. A
- * malformed exchange, timer, counter or pacing field rejects the whole file.
+ * from neutral, an empty budget and no Air Wheel, edge-return or hop-bite
+ * guard. A malformed exchange, timer, counter or pacing field rejects the
+ * whole file.
  */
 function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   if (raw === undefined) return initialAnimatorMemory();
@@ -570,7 +571,7 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'targetFreeSteps']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps']);
     return {
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
       lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
@@ -583,6 +584,9 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
       airWheelPause: m.airWheelPause === undefined ? 0 : s.num(m.airWheelPause, 0, 10, 'airWheelPause'),
       lastWasEdgeReturn: m.lastWasEdgeReturn === undefined ? false : s.bool(m.lastWasEdgeReturn, 'lastWasEdgeReturn'),
       edgeReturnPause: m.edgeReturnPause === undefined ? 0 : s.num(m.edgeReturnPause, 0, 10, 'edgeReturnPause'),
+      lastWasHopDart: m.lastWasHopDart === undefined ? false : s.bool(m.lastWasHopDart, 'lastWasHopDart'),
+      lastWasHopRise: m.lastWasHopRise === undefined ? false : s.bool(m.lastWasHopRise, 'lastWasHopRise'),
+      hopPause: m.hopPause === undefined ? 0 : s.num(m.hopPause, 0, 10, 'hopPause'),
       targetFreeSteps: m.targetFreeSteps === undefined ? 0 : s.int(m.targetFreeSteps, 0, 1e9, 'targetFreeSteps'),
     };
   };

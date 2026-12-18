@@ -125,6 +125,7 @@ const REL_FORWARD: SemanticFrame = { horizontal: 'forward', down: false, up: fal
 const REL_BACK: SemanticFrame = { horizontal: 'back', down: false, up: false, block: false };
 const REL_DOWN: SemanticFrame = { horizontal: 'neutral', down: true, up: false, block: false };
 const REL_DOWN_BACK: SemanticFrame = { horizontal: 'back', down: true, up: false, block: false };
+const REL_DOWN_FORWARD: SemanticFrame = { horizontal: 'forward', down: true, up: false, block: false };
 const REL_UP: SemanticFrame = { horizontal: 'neutral', down: false, up: true, block: false };
 const relDir = (frame: SemanticFrame): SemanticEvent => ({ type: 'directions', frame });
 const relPress = (button: PressButton): SemanticEvent => ({ type: 'press', button });
@@ -193,6 +194,12 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // its recognizer: grounded held Forward + Heavy, from the stance or the held
   // crouch alike, toward the opponent.
   animatorEdgeReturn: [relDir(REL_FORWARD), relPress('heavy')],
+  // The two crouch-jump bites (#917) ride the held-Down chords of the Rear
+  // Kick button: Down + relative Forward the forward dart, Down with horizontal
+  // neutral the rising snap — one cumulative held frame each, the same
+  // convention the crouching sweep encodes.
+  animatorHopDart: [relDir(REL_DOWN_FORWARD), relPress('rearKick')],
+  animatorHopRise: [relDir(REL_DOWN), relPress('rearKick')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

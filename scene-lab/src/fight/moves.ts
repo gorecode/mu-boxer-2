@@ -237,6 +237,49 @@ export function edgeReturnX(plan: EdgeReturnPlan, time: number, width = combatDa
 export function edgeReturnFlight(time: number): boolean {
   return time < EDGE_RETURN_TOUCHDOWN;
 }
+/**
+ * Flight paths of the Animator's two approved crouch-jump bites (#916, #917).
+ * Each variant reuses the pinned preview schedule the approved GIF plays: the
+ * canonical crouch launches after the shared 0.42 s ground hold, the pinned
+ * beat elevations and root displacements carry the body through the open jaw,
+ * the one closed-jaw contact and the shared tuck, and the flight ends at the
+ * pinned touchdown where the landing crouch cel begins. The two paths keep the
+ * registered contrast: the forward dart closes far forward at its apex, the
+ * rising snap closes higher while still moving upward and travels less
+ * horizontally, reaching its higher apex only after the bite. Horizontal and
+ * vertical positions are pure functions of the action time, so pause, hitstop
+ * and a restored moment hold and continue the same arc. The pinned recoil
+ * bounce after the bite reads as the small backward drift of the same tables.
+ */
+export type HopBiteKind = 'animatorHopDart' | 'animatorHopRise';
+/** Action time both variants leave the ground: the end of the shared launch crouch cel. */
+export const HOP_BITE_TAKEOFF = 0.42;
+/** Action time each variant's flight touches down: the start of its landing crouch cel. */
+export const HOP_BITE_TOUCHDOWN: Record<HopBiteKind, number> = { animatorHopDart: 1.03, animatorHopRise: 1.1 };
+/** Elevation waypoints [time, arena px] of each variant, linear between the pinned beats. */
+const HOP_BITE_Y: Record<HopBiteKind, ReadonlyArray<readonly [number, number]>> = {
+  animatorHopDart: [[HOP_BITE_TAKEOFF, 0], [0.45, 45], [0.505, 101], [0.555, 150], [0.605, 184], [0.66, 195], [0.735, 198], [0.81, 182], [0.87, 139], [0.93, 92], [0.995, 44], [1.03, 0], [1.49, 0]],
+  animatorHopRise: [[HOP_BITE_TAKEOFF, 0], [0.45, 35], [0.505, 72], [0.555, 114], [0.605, 151], [0.66, 170], [0.735, 224], [0.81, 259], [0.87, 239], [0.93, 178], [0.995, 110], [1.065, 47], [1.1, 0], [1.49, 0]],
+};
+/** Forward root displacements [time, arena px] of each variant, linear between the pinned beats. */
+const HOP_BITE_X: Record<HopBiteKind, ReadonlyArray<readonly [number, number]>> = {
+  animatorHopDart: [[HOP_BITE_TAKEOFF, 0], [0.45, 37], [0.505, 80], [0.555, 131], [0.605, 168], [0.66, 196], [0.735, 223], [0.81, 234], [0.87, 217], [0.93, 209], [0.995, 193], [1.03, 174], [1.49, 174]],
+  animatorHopRise: [[HOP_BITE_TAKEOFF, 0], [0.45, 26], [0.505, 54], [0.555, 97], [0.605, 152], [0.66, 182], [0.735, 188], [0.81, 185], [0.87, 168], [0.93, 140], [0.995, 105], [1.065, 76], [1.1, 46], [1.49, 46]],
+};
+/** The authored elevation of one crouch-jump bite at one action time. */
+export function hopBiteHeight(kind: HopBiteKind, time: number): number {
+  if (time <= HOP_BITE_TAKEOFF) return 0;
+  return piecewise(HOP_BITE_Y[kind], time);
+}
+/** The authored forward root displacement of one crouch-jump bite at one action time. */
+export function hopBiteTravel(kind: HopBiteKind, time: number): number {
+  if (time <= HOP_BITE_TAKEOFF) return 0;
+  return piecewise(HOP_BITE_X[kind], time);
+}
+/** Whether one crouch-jump bite's flight is still live: the shared landing crouch cel begins at the touchdown. */
+export function hopBiteFlight(kind: HopBiteKind, time: number): boolean {
+  return time < HOP_BITE_TOUCHDOWN[kind];
+}
 export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): number {
   const cels = catalog.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
   const ease = (from: number, to: number) => 1 - (1 - Math.max(0, Math.min(1, (time - from) / (to - from)))) ** 2;

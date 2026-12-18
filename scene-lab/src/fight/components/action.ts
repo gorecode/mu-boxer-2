@@ -1,5 +1,5 @@
 import type { Fighter, FightEvent } from '../types.ts';
-import { actionDeadline, edgeReturnHeight, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { actionDeadline, edgeReturnHeight, hopBiteHeight, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -86,6 +86,16 @@ export class ActionComponent {
     if (f.action.kind === 'animatorEdgeReturn') {
       const before = f.y;
       f.y = edgeReturnHeight(f.action.time); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    // The two crouch-jump bites (#917) ride their pinned paths: the shared
+    // launch crouch holds the body on the ground, the airborne beats lift it
+    // through the open jaw, the one bite and the shared tuck, and the flight
+    // touches down where the landing crouch cel begins.
+    if (f.action.kind === 'animatorHopDart' || f.action.kind === 'animatorHopRise') {
+      const before = f.y;
+      f.y = hopBiteHeight(f.action.kind, f.action.time); f.vy = 0;
       if (before === 0 && f.y > 0) emit('jump');
       if (before > 0 && f.y === 0) emit('land');
     }

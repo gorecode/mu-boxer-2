@@ -62,7 +62,7 @@ test('the two bite chains own one three-cel registered set each, and the release
   assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorStandingBite'), true);
   assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorCrouchingBite'), true);
   assert.deepEqual(fighterAttackGrants('animator'), [
-    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn',
+    'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise',
   ], 'the playable Animator kit keeps its released moves, gains both bites and the off-screen claw jump');
   assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorStandingBite'), true);
   assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorCrouchingBite'), true);

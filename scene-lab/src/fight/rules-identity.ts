@@ -412,13 +412,18 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * measured envelopes and the shared tuck reuse, so the rules digest of every
  * recorded moment changes with this art slice.
  *
+ * Version 95 is that bump for releasing both crouch-jump bites (#917): the
+ * catalog gains the `animatorHopDart` and `animatorHopRise` attacks with their
+ * pinned flight paths, command chords and CPU routes, so the rules digest of
+ * every recorded moment changes with the released moves.
+ *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 94;
+export const RULES_IDENTITY_VERSION = 95;
 
 export interface RulesIdentity { version: number; digest: string }
 
