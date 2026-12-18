@@ -74,6 +74,10 @@ test('the released Animator chapter stages the real Animator fight without the t
   const s = createFightState('street', false, {
     p1: 'boxer', p2: stage.encounter!.character, controllers: { p1: 'human', p2: 'ai' },
   });
+  // The live round boundary keeps a seed the memory already carries (#931): the
+  // staged chapter fight pins one documented seed so the observed opening is exact.
+  s.animator.p2.seed = 7;
+  s.animator.p2.rngState = 7;
   const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
   session.start();
   assert.equal(s.player.maxHp, 200);

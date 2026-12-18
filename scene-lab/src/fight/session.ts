@@ -67,7 +67,10 @@ export class FightSession {
   private readonly dogs: DogSummons;
   private readonly round: RoundLifecycle;
   private disposed = false;
-  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS) {
+  /** The host's explicit per-round random source (#931); core keeps no unmanaged randomness. */
+  private readonly roundSeed: (() => number) | undefined;
+  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS, roundSeed?: () => number) {
+    this.roundSeed = roundSeed;
     this.mutable = state ?? createFightState(difficulty, training, match, fighters);
     this.fighters = fighters;
     // Every seat resolves by character identity at the boundary: an unregistered
@@ -315,7 +318,20 @@ export class FightSession {
     if (s.phase === 'ending') { this.round.stepEnding(dt); return; }
     if (s.phase === 'countdown') {
       s.countdown = Math.max(0, s.countdown - dt);
-      if (!s.countdown) { s.phase = 'fighting'; this.emit('start', 'player'); }
+      if (!s.countdown) {
+        s.phase = 'fighting';
+        // The live round boundary records the per-round seed (#931): fresh bouts
+        // take different valid paths through the host's explicit random source.
+        // A seed the memory already carries — a staged or restored moment — is
+        // kept and replays its own decisions; without a source the fresh round
+        // draws deterministically from zero.
+        for (const key of ['p1', 'p2'] as const) {
+          const memory = s.animator[key];
+          if (memory.seed === 0 && this.roundSeed !== undefined) memory.seed = this.roundSeed() >>> 0;
+          if (memory.rngState === 0) memory.rngState = memory.seed;
+        }
+        this.emit('start', 'player');
+      }
       return;
     }
     // Every live execution owns an id before this step observes or answers anything (#446).

@@ -35,9 +35,10 @@ function jabScenario(difficulty: Difficulty, facing: 1 | -1): { kind: string | u
 test('difficulty profiles pin the behavior table and a fresh fight starts with empty memory', () => {
   const flick = { minRange: 520, maxRange: 950, cooldown: 3, approachSpeed: 540, engageRange: 320 };
   const band = { minGap: 320, maxGap: 600, closeMin: 320, closeMax: 600, retreatSpeed: 80 };
-  // The named Animator's pacing contract rides the same validated table (#899).
-  const animatorWarmup = { cueReactionDelay: .26, responseSkipEvery: 3, neutralGap: .32, burstMax: 2, burstYield: .4 };
-  const animatorStreet = { cueReactionDelay: .15, responseSkipEvery: 5, neutralGap: .2, burstMax: 3, burstYield: .25 };
+  // The named Animator's pacing contract rides the same validated table (#899),
+  // with the weighted offensive decision's data-driven weights (#931).
+  const animatorWarmup = { cueReactionDelay: .26, responseSkipEvery: 3, neutralGap: .32, burstMax: 2, burstYield: .4, offense: { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0 } };
+  const animatorStreet = { cueReactionDelay: .15, responseSkipEvery: 5, neutralGap: .2, burstMax: 3, burstYield: .25, offense: { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0 } };
   assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true, dogSummon: { turn: .6, runSpeed: 600 }, shot: { aimHold: 0.25, recover: 2.5, afterDog: 0.6 }, dirtFlick: { ...flick, throwEvery: 4, confirmObservations: 2 }, thrust: { ...band, pressure: 1.2, recoverAfter: 2, retreat: 1.44, cooldown: 3.6 }, hitMemory: { repeatHits: 3, window: .3 }, dash: { closeGap: 260, clamp: 3, repeatBonus: 1 }, animator: animatorWarmup });
   assert.deepEqual(difficultyProfiles.street, { decideEvery: .10, mistakeEvery: 5, punishAfter: 1, jabPatience: 2, actDelay: [.32, .18, .65], counterDelay: .3, approachSpeed: 170, damageScale: 1, passivePoseWaiting: false, dirtFlick: { ...flick, throwEvery: 2, confirmObservations: 1 }, thrust: { ...band, pressure: .85, recoverAfter: 1, retreat: .4, cooldown: 2.2 }, hitMemory: { repeatHits: 2, window: .3 }, dash: { closeGap: 260, clamp: 2, repeatBonus: 1 }, animator: animatorStreet });
   for (const difficulty of ['warmup', 'street'] as const) {
