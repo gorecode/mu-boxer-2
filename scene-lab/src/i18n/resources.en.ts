@@ -47,7 +47,7 @@ export const game = {
     backstory: 'Backstory',
     devTools: 'DEV tools',
     settings: 'Settings',
-    versus: 'Versus',
+    versus: 'Quick Match',
   },
   campaign: {
     saveFailed: 'The chapter was not saved.',
@@ -132,9 +132,9 @@ export const game = {
   versus: {
     title: 'CHOOSE FIGHTERS',
     help: 'Each player picks a fighter and confirms. Both may pick the same one.',
-    modeTitle: 'Mode',
-    modeTwo: 'Two players',
-    modeCpu: 'Versus CPU',
+    modeTitle: 'CHOOSE A MODE',
+    modeTwo: 'Two Players',
+    modeCpu: 'Against Computer',
     cpuSeat: 'CPU · {{name}}',
     cpuHelp: 'Pick your fighter and confirm. The opponent is already chosen; Change opens another pick.',
     cpuPickHelp: 'Pick the opponent with one tap. Cancel keeps the previous choice.',

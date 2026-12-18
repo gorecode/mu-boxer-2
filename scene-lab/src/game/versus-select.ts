@@ -260,7 +260,7 @@ function randomIndex(length: number, random: (() => number) | undefined): number
 
 /**
  * Pure local-versus selection with unified fighter and arena choices (#822).
- * The mode row answers «Два игрока» or «Против CPU»; that answer immediately
+ * The mode row answers «Вдвоём» or «Против компьютера»; that answer immediately
  * builds the Versus-eligible arena catalog for the match controller and keeps
  * it throughout the visit. P1's joined token selects or highlights arenas on
  * screen as soon as they join, while keyboard/pad directional navigation
