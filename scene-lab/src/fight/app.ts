@@ -96,6 +96,14 @@ export interface FightAppOptions {
   arena?: ArenaId;
   /** Shared arena catalog used to resolve and load the presentation; defaults to the shipped catalog. */
   arenas?: ArenaRegistry;
+  /**
+   * Art scope of this presentation (#940): `lineup` requests only the sprite
+   * sets and effects the two seated fighters can draw, `catalog` (the default)
+   * keeps the whole registered composition for the hosts that switch fighters
+   * or inspect every drawing. A `lineup` host stages one pair for the whole
+   * presentation.
+   */
+  artScope?: 'lineup' | 'catalog';
   /** Consumer mode for arena eligibility; absent infers practice from a practice mount, else standalone. */
   arenaMode?: ArenaMode;
   /** Shared game sound setting; applied to fight audio on start and change. */
@@ -680,6 +688,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (renderer) renderer.seatMarkers = lineup.p1 === lineup.p2;
     options.onLineupChange?.(lineup);
     reset(fight.phase !== 'menu');
+    // A scoped presentation holds the art of the pair it loaded for (#940): a
+    // new pair reloads it, the catalog scope already carries every drawing.
+    if (options.artScope === 'lineup') { void load(); return; }
     renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
   }
   function result(): void {
@@ -919,7 +930,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     }
     setLoadNote({ key: 'hud:load.prepare' });
     try {
-      const loaded = await loadAssets({ signal: controller.signal, arena: arena.id, arenas });
+      const loaded = await loadAssets({
+        signal: controller.signal, arena: arena.id, arenas,
+        ...(options.artScope === 'lineup' ? { lineup, fighters } : {}),
+      });
       if (closed || generation !== loadGeneration) return;
       assets = loaded;
       renderer = new FightRenderer(canvas, loaded, reducedMotion, () => session.moves, supportedRasterScale(options.renderScale), fighters);

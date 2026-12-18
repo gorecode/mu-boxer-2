@@ -150,6 +150,22 @@ export interface FighterDescriptor {
 /** The frozen registry entry: the validated descriptor plus its derived pose bound. */
 export type RegisteredFighter = FighterDescriptor & { readonly poseLimit: number };
 
+/**
+ * Effect sprites a granted ability draws outside the fighter's own frame sets
+ * (#940): the dirt clod, the brick and the shepherd are standalone prop sprites
+ * no pose geometry follows, so no pose registration names them.
+ */
+const ABILITY_EFFECT_SETS: Readonly<Partial<Record<VoluntaryAbility, SpriteCategory>>> = {
+  dirtFlick: 'dirtClod',
+  dogSummon: 'dog',
+  animatorBrickPocket: 'animatorBrick',
+};
+/** The frame sets the shared control-family pose selection can draw (#940). */
+const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteCategory[]>> = {
+  boxer: ['boxer', 'jab', 'cross', 'walk'],
+  worker: ['worker'],
+};
+
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
@@ -798,6 +814,40 @@ export function fighterIdlePose(id: CharacterId, time: number, source: FighterRe
     phase -= clip.durationsMs[index]!;
   }
   return clip.poses[clip.poses.length - 1]!;
+}
+
+/**
+ * Every sprite category one registered fighter can draw (#940): its declared
+ * art, the frame sets of its registered clips, the control-family selection
+ * while the fighter still draws through it, and the effect sprites its grants
+ * own. The order follows the registered composition, so the list is stable.
+ */
+export function fighterSpriteCategories(id: CharacterId, source: FighterRegistry = FIGHTERS): readonly SpriteCategory[] {
+  const d = source.descriptor(id);
+  const sets = new Set<SpriteCategory>([d.art.spriteSet]);
+  if (d.art.walk) sets.add(d.art.walk.set ?? d.art.spriteSet);
+  const registration = d.art.poses;
+  if (registration) {
+    sets.add(registration.baseSet);
+    for (const kind of Object.keys(registration.clips)) sets.add(registeredClip(registration, kind).set);
+  }
+  // `fighterSprites` keeps a fighter on its registered art only while the
+  // descriptor declares idle reactions and registers its poses; every other
+  // descriptor draws through the control-family selection.
+  if (d.art.reactions !== 'idle' || !registration) {
+    for (const category of FALLBACK_SPRITE_SETS[d.control]) sets.add(category);
+  }
+  for (const grant of d.grants) {
+    const effect = ABILITY_EFFECT_SETS[grant];
+    if (effect) sets.add(effect);
+  }
+  return spriteCategories.filter(category => sets.has(category));
+}
+
+/** The deduplicated sprite categories both seats of a lineup can draw (#940); a mirror matchup loads each set once. */
+export function lineupSpriteCategories(lineup: { p1: CharacterId; p2: CharacterId }, source: FighterRegistry = FIGHTERS): readonly SpriteCategory[] {
+  const sets = new Set<SpriteCategory>([...fighterSpriteCategories(lineup.p1, source), ...fighterSpriteCategories(lineup.p2, source)]);
+  return spriteCategories.filter(category => sets.has(category));
 }
 
 /**

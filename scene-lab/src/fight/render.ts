@@ -7,7 +7,7 @@ import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerView
 import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
-import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, muzzleFlashLifeAt, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { folderFlightSeconds } from './folder.ts';
@@ -74,6 +74,14 @@ export interface AssetLoadOptions {
   arena?: ArenaId;
   /** Shared catalog used to resolve the arena; defaults to the shipped one. */
   arenas?: ArenaRegistry;
+  /**
+   * The two seated fighters (#940): only the sprite sets and effects they can
+   * draw are requested. Absent keeps the whole registered composition, which the
+   * hosts that switch fighters or inspect every drawing still need.
+   */
+  lineup?: { p1: CharacterId; p2: CharacterId };
+  /** Shared descriptor registry used to resolve the lineup's art; defaults to the shipped one. */
+  fighters?: FighterRegistry;
 }
 /** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
 const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
@@ -106,38 +114,73 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   dirtClod: () => 'vfx/dirt-clod.webp',
 };
 interface LoadRequest { category: SpriteCategory; index: number; url: string }
-export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
-  const { signal } = options;
+/**
+ * One batch of sibling resources: the first failed resource cancels the rest, so
+ * a retry never races a stale batch, and the caller's own signal still cancels
+ * everything it started.
+ */
+interface LoadBatch {
+  signal: AbortSignal;
+  load(url: string): Promise<HTMLImageElement>;
+  release(): void;
+}
+function loadBatch(signal?: AbortSignal): LoadBatch {
   if (signal?.aborted) throw abortReason(signal);
+  const controller = new AbortController();
+  const forwardAbort = (): void => { controller.abort(abortReason(signal!)); };
+  signal?.addEventListener('abort', forwardAbort, { once: true });
+  return {
+    signal: controller.signal,
+    load: (url: string) => loadImage(url, controller.signal)
+      .catch((error: unknown) => { controller.abort(error); throw error; }),
+    release: () => { signal?.removeEventListener('abort', forwardAbort); },
+  };
+}
+/** The images of the requested categories, each validated against the manifest frame it was registered with. */
+async function loadCategoryImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
+  const requests: LoadRequest[] = categories.flatMap(category => Array.from({ length: spriteSets[category].count },
+    (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
+  const loaded = await Promise.all(requests.map(request => batch.load(request.url)));
+  const images: Partial<SpriteImages> = {};
+  requests.forEach((request, position) => {
+    const image = loaded[position], frame = manifest[request.category][request.index];
+    // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
+    if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
+    (images[request.category] ??= [])[request.index] = image;
+  });
+  return images;
+}
+/** The categories a loaded asset set carries; a category nobody requested stays empty (#940). */
+export function loadedSpriteCategories(assets: SpriteImages): readonly SpriteCategory[] {
+  return spriteCategories.filter(category => assets[category].length > 0);
+}
+/**
+ * More sprite sets for an already loaded presentation (#940): the pause guide
+ * previews moves of fighters outside the match, so it fetches what its preview
+ * draws on demand instead of holding the whole catalog in the fight load.
+ */
+export async function loadSpriteImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, signal?: AbortSignal): Promise<Partial<SpriteImages>> {
+  const batch = loadBatch(signal);
+  try { return await loadCategoryImages(categories, manifest, batch); }
+  finally { batch.release(); }
+}
+export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
   const arenas = options.arenas ?? ARENAS;
   const arenaEntry = arenas.resolve(options.arena);
   const arenaUrl = publicAssetUrl(arenaEntry.image);
-  // The first failed resource cancels its siblings, so a retry never races a stale batch.
-  const controller = new AbortController();
-  const external = signal;
-  const forwardAbort = (): void => { if (external) controller.abort(abortReason(external)); };
-  signal?.addEventListener('abort', forwardAbort, { once: true });
+  const categories = options.lineup ? lineupSpriteCategories(options.lineup, options.fighters ?? FIGHTERS) : spriteCategories;
+  const batch = loadBatch(options.signal);
   try {
-    const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: controller.signal });
+    const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: batch.signal });
     if (!response.ok) throw new AssetLoadError('hud:load.manifest');
     let manifest: SpriteManifest;
     try { manifest = validateSpriteManifest(await response.json()); }
     catch { throw new AssetLoadError('hud:load.poses'); }
-    const requests: LoadRequest[] = spriteCategories.flatMap(category => Array.from({ length: spriteSets[category].count },
-      (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
-    const load = (url: string): Promise<HTMLImageElement> => loadImage(url, controller.signal)
-      .catch((error: unknown) => { controller.abort(error); throw error; });
-    const [arena, ...loaded] = await Promise.all([load(arenaUrl), ...requests.map(request => load(request.url))]);
+    const [arena, scoped] = await Promise.all([batch.load(arenaUrl), loadCategoryImages(categories, manifest, batch)]);
     const images = Object.fromEntries(spriteCategories.map(category => [category, [] as HTMLImageElement[]])) as SpriteImages;
-    requests.forEach((request, position) => {
-      const image = loaded[position], frame = manifest[request.category][request.index];
-      // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
-      if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
-      images[request.category][request.index] = image;
-    });
-    return { arena, arenaEntry, ...images, manifest };
+    return { arena, arenaEntry, ...images, ...scoped, manifest };
   } finally {
-    signal?.removeEventListener('abort', forwardAbort);
+    batch.release();
   }
 }
 /** One presentation particle of the impact bursts the renderer owns. */
