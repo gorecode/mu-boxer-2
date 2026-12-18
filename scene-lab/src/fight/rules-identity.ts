@@ -416,6 +416,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * catalog gains the `animatorHopDart` and `animatorHopRise` attacks with their
  * pinned flight paths, command chords and CPU routes, so the rules digest of
  * every recorded moment changes with the released moves.
+ * Version 96 opens the Animator's off-screen claw jump as an open-space
+ * special (#930): the committed departure clears the immutable world edge from
+ * any legal launch root, the named CPU reads that same corridor with its own
+ * contact band, and a moment recorded under version 95 is refused rather than
+ * replayed on the old corner-only arc. Policy memory still defaults a missing
+ * edge-return pause to 0, matching a fresh round.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -423,7 +429,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 95;
+export const RULES_IDENTITY_VERSION = 96;
 
 export interface RulesIdentity { version: number; digest: string }
 

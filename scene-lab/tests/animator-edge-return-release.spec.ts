@@ -344,9 +344,15 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       }
     }
     await page.clock.runFor(10);
-    // The launch band is the edge-return corridor itself: the departure edge
-    // inside the authored exit travel puts the CPU at its own back wall.
-    cornered = await num(page, 'worker-x') >= 1270;
+    // An open-space return can start before the wall (#930). Finish that
+    // flight, then keep herding until the CPU is at its own back wall.
+    if (await attr(page, 'worker-action') === 'animatorEdgeReturn' && await num(page, 'worker-x') < 1265) {
+      await setKeys(false, true);
+      continue;
+    }
+    // The cornered escape still starts from the CPU's own back wall.
+    cornered = (await attr(page, 'worker-action')) !== 'animatorEdgeReturn'
+      && await num(page, 'worker-x') >= 1265;
   }
   await setKeys(false, false);
   await page.clock.runFor(40);

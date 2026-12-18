@@ -1,6 +1,6 @@
 import { FightSession, sessionOf } from './session.ts';
 import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from './action-facts.ts';
-import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN } from './moves.ts';
+import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN, edgeReturnExitEnd, edgeReturnTravel } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
@@ -279,12 +279,14 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     const d = s.oneOf(raw.d, [1, -1] as const, 'd');
     const x0 = s.num(raw.x0, combatData.arena.minX, combatData.arena.maxX, 'x0');
     const landing = s.num(raw.landing, combatData.arena.minX, combatData.arena.maxX, 'landing');
-    // Only a plan the departure gate could have committed (#896): the exit end
-    // clears its world edge with the authored overshoot, and the landing sits one
+    // Only a plan the departure gate could have committed (#896, #930): the
+    // launch root can reach its world-edge exit, and the landing sits one
     // authored offset behind an opposing root that is itself inside the walls.
-    // Any other plan is impossible and refuses the whole file.
-    const exitEnd = x0 + d * EDGE_RETURN_EXIT_TRAVEL;
-    if (d === 1 ? exitEnd < combatData.arena.width + EDGE_RETURN_OVERSHOOT : exitEnd > -EDGE_RETURN_OVERSHOOT) s.bad('edge');
+    // Any other plan is impossible and refuses the whole file. Older moments
+    // recorded under the previous rules identity stay refused rather than
+    // replaying a different arc.
+    if (!(edgeReturnTravel({ d, x0, landing }) > 0)) s.bad('edge');
+    if (d === 1 ? edgeReturnExitEnd(d) <= combatData.arena.width : edgeReturnExitEnd(d) >= 0) s.bad('edge');
     if (d === 1 ? landing > combatData.arena.maxX - EDGE_RETURN_LANDING_OFFSET : landing < combatData.arena.minX + EDGE_RETURN_LANDING_OFFSET) s.bad('edge');
     edge = { d, x0, landing };
   } else if (v.edge !== undefined) {
@@ -370,7 +372,7 @@ const FLIGHT_DUST = 1e-6;
  * step of the reentry drift.
  */
 function edgeReturnBounds(plan: { d: 1 | -1; x0: number; landing: number }): { xMin: number; xMax: number; velocityBound: number } {
-  const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+  const exitEnd = edgeReturnExitEnd(plan.d);
   const wrapX = combatData.arena.width - exitEnd;
   const step = 1 / combatData.simulationHz;
   const drift = Math.abs(plan.landing - wrapX) * step / (EDGE_RETURN_REENTRY_END - EDGE_RETURN_HIDDEN_END);

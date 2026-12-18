@@ -170,18 +170,27 @@ export function hopTravel(time: number, catalog: MoveCatalog = moves): number {
   return plan ? plan.distance * hopProgress(time, move) : 0;
 }
 /**
- * Flight timing of the Animator's off-screen edge return (#896): one diagonal
- * departure toward the screen edge the opponent was looking at, one bounded
- * hidden segment past the world edge, and one visible reentry from the opposite
- * edge that ends behind the target's starting side. The horizontal and vertical
- * paths are pure functions of the action time and the activation plan, so a
- * restored moment continues the same arc. The beats follow the pinned v3
- * preview staging: the calibrated takeoff climbs to 421 arena px through the
- * four exit cels, the hidden segment drifts down to the reentry height, the
- * returning windup descends through its visible window and the committed
- * strike swings across the final drop before the pinned recoil bounce lands.
+ * Flight timing of the Animator's off-screen edge return (#896, #930): one
+ * diagonal departure toward the screen edge the opponent was looking at, one
+ * bounded hidden segment past the world edge, and one visible reentry from the
+ * opposite edge that ends behind the target's starting side. The horizontal
+ * and vertical paths are pure functions of the action time and the activation
+ * plan, so a restored moment continues the same arc. The beats follow the
+ * pinned v3 preview staging: the calibrated takeoff climbs to 421 arena px
+ * through the four exit cels, the hidden segment drifts down to the reentry
+ * height, the returning windup descends through its visible window and the
+ * committed strike swings across the final drop before the pinned recoil
+ * bounce lands.
+ *
+ * Durations stay at those pinned beats for every legal start, including the
+ * open arena (#930): takeoff and visible departure 0.23 s, hidden interval
+ * 0.10 s, visible return 0.38 s, recoil to touchdown 0.14 s, then the catalog
+ * recovery. Departure travel is the distance from the launch root to the
+ * immutable world-edge exit, so the rate is travel / 0.23 s and stays inside
+ * the farthest in-wall start (1551 arena px, about 6743 px/s). Camera width,
+ * scale and aspect never enter the plan.
  */
-/** Root distance of the departure: the pinned exit travel clears the world edge plus the authored overshoot. */
+/** Pinned reference travel of the original corner clip; live departures use the world-edge exit instead. */
 export const EDGE_RETURN_EXIT_TRAVEL = 501;
 /** Arena px the departing root still travels past the world edge before the hidden segment holds. */
 export const EDGE_RETURN_OVERSHOOT = 166;
@@ -192,6 +201,16 @@ export const EDGE_RETURN_EXIT_END = 0.23;
 export const EDGE_RETURN_HIDDEN_END = 0.33;
 export const EDGE_RETURN_REENTRY_END = 0.71;
 export const EDGE_RETURN_TOUCHDOWN = 0.85;
+/** One committed departure: the travel direction, the launch root and the landing root behind the target's starting side. */
+export interface EdgeReturnPlan { readonly d: 1 | -1; readonly x0: number; readonly landing: number }
+/** The committed hidden hold sits this far past the immutable world edge, independent of the launch root. */
+export function edgeReturnExitEnd(d: 1 | -1, width = combatData.arena.width): number {
+  return d === 1 ? width + EDGE_RETURN_OVERSHOOT : -EDGE_RETURN_OVERSHOOT;
+}
+/** Signed departure distance from the launch root to the committed world-edge exit. */
+export function edgeReturnTravel(plan: EdgeReturnPlan, width = combatData.arena.width): number {
+  return (edgeReturnExitEnd(plan.d, width) - plan.x0) * plan.d;
+}
 /** Departure elevation: the pinned exit beats, piecewise-linear in time. */
 const EDGE_RETURN_EXIT_Y: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.06, 153], [0.12, 259], [0.18, 356], [EDGE_RETURN_EXIT_END, 421]];
 /** Departure root displacement fractions of the pinned exit travel. */
@@ -215,8 +234,6 @@ export function edgeReturnHeight(time: number): number {
   if (time <= EDGE_RETURN_TOUCHDOWN) return piecewise(EDGE_RETURN_FALL_Y, time);
   return 0;
 }
-/** One committed departure: the travel direction, the launch root and the landing root behind the target's starting side. */
-export interface EdgeReturnPlan { readonly d: 1 | -1; readonly x0: number; readonly landing: number }
 /**
  * The world root of the flight at one action time: the diagonal departure from
  * the launch root toward the departure edge, the bounded hold past the edge,
@@ -226,8 +243,9 @@ export interface EdgeReturnPlan { readonly d: 1 | -1; readonly x0: number; reado
  * switching its travel direction or facing.
  */
 export function edgeReturnX(plan: EdgeReturnPlan, time: number, width = combatData.arena.width): number {
-  const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
-  if (time <= EDGE_RETURN_EXIT_END) return plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL * piecewise(EDGE_RETURN_EXIT_X, time);
+  const exitEnd = edgeReturnExitEnd(plan.d, width);
+  const travel = edgeReturnTravel(plan, width);
+  if (time <= EDGE_RETURN_EXIT_END) return plan.x0 + plan.d * travel * piecewise(EDGE_RETURN_EXIT_X, time);
   if (time <= EDGE_RETURN_HIDDEN_END) return exitEnd;
   const wrapX = width - exitEnd;
   const progress = Math.max(0, Math.min(1, (time - EDGE_RETURN_HIDDEN_END) / (EDGE_RETURN_REENTRY_END - EDGE_RETURN_HIDDEN_END)));
