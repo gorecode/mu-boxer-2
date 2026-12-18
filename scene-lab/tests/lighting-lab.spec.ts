@@ -44,9 +44,16 @@ async function open(page: Page, query = '', reduced = false): Promise<string[]> 
   await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   // The clock ran in real time while the drawings loaded. The lab is paused first, so the frames that
   // the fast-forward fires are cheap, and then the clock stops shortly after the current fake time.
+  // The evaluate and the stop command keep the fake clock running between round trips, so on a loaded
+  // runner the 400 ms window can close first; pauseAt has already stopped the clock by then, and one
+  // retry re-reads the frozen time, which can no longer be outrun.
   await page.evaluate(() => window.lightingLab.pause());
   const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(new Date(now + 400));
+  try {
+    await page.clock.pauseAt(new Date(now + 400));
+  } catch {
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 400));
+  }
   return errors;
 }
 /** Opens the settings panel; the seat selectors live beside the light settings (#515). */
