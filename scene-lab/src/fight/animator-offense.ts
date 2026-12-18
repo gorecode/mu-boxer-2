@@ -1,4 +1,6 @@
 import type { Attack } from './combat-data.ts';
+import type { AnimatorOutcomeFeedback } from './difficulty.ts';
+import type { AnimatorOutcomeRecord } from './types.ts';
 
 /**
  * The shared weighted offensive decision of the named Animator CPU (#931).
@@ -9,7 +11,7 @@ import type { Attack } from './combat-data.ts';
  * seed-backed and deterministic — the same rng state and candidate list pick the
  * same candidate — and it runs once per committed tactical decision, never at
  * simulation frequency. `outcome` is the bounded per-candidate multiplier the
- * outcome-feedback follow-up (#932) will supply; absent it is neutral, so this
+ * outcome-feedback follow-up (#932) supplies; absent it is neutral, so this
  * surface needs no rework when feedback arrives.
  *
  * The draw state rides the per-seat Animator policy memory like the rest of the
@@ -83,4 +85,43 @@ export function drawOffense(candidates: readonly OffenseCandidate[], rngState: n
     if (threshold < 0) return { index, rngState: state };
   }
   return { index: candidates.length - 1, rngState: state };
+}
+
+/**
+ * The public setup one offensive attempt committed under (#932): the coarse
+ * near/mid/far band relative to the attack's own reach, the target's grounded
+ * stance and the wall context. A guard, hit or miss adjusts a family only in
+ * this comparable situation — a stance change, a band change or a cornered
+ * spacing starts a different key, so an isolated result never blacklists a
+ * move globally.
+ */
+export function animatorOutcomeSetup(gap: number, reach: number, targetCrouching: boolean, retreatRoom: number): string {
+  const band = gap <= reach / 2 ? 'near' : gap <= reach ? 'mid' : 'far';
+  return `${targetCrouching ? 'crouch' : 'stand'}:${band}:${retreatRoom < 60 ? 'wall' : 'open'}`;
+}
+
+/**
+ * The bounded outcome multiplier of one candidate family in one setup (#932),
+ * read from the round-local history of resolved attempts. Comparable guards
+ * lower the family's weight from `guardAfter` samples on, comparable
+ * contactless whiffs lower it mildly from `whiffAfter`, and repeated
+ * comparable clean hits raise it modestly from `hitAfter`; a reached guard
+ * threshold dominates a whiff one, and both dominate the hit bonus. Guards
+ * and whiffs charge their step per sample beyond the threshold, so the
+ * multiplier keeps falling while the defense keeps working, and every result
+ * stays inside the selection surface's clamp. `undefined` is the neutral
+ * feedback: no comparable evidence, no reweighting.
+ */
+export function offenseOutcomeMultiplier(records: readonly AnimatorOutcomeRecord[], family: string, setup: string, feedback: AnimatorOutcomeFeedback): number | undefined {
+  let guards = 0, hits = 0, whiffs = 0;
+  for (const record of records) {
+    if (record.family !== family || record.setup !== setup) continue;
+    if (record.result === 'guard') guards += 1;
+    else if (record.result === 'hit') hits += 1;
+    else whiffs += 1;
+  }
+  if (guards >= feedback.guardAfter) return Math.max(0.25, 1 - feedback.guardStep * (guards - feedback.guardAfter + 1));
+  if (whiffs >= feedback.whiffAfter) return Math.max(0.25, 1 - feedback.whiffStep * (whiffs - feedback.whiffAfter + 1));
+  if (hits >= feedback.hitAfter) return feedback.hitBonus;
+  return undefined;
 }

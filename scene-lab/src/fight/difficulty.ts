@@ -80,6 +80,45 @@ export interface AnimatorOffenseWeights {
   recencyWindow: number;
   /** Combat seconds one committed approach may run before a fresh decision. */
   approachTimeout: number;
+  /**
+   * The bounded outcome feedback of the same decision (#932): how a small
+   * round-local history of resolved offensive attempts reweights the draw.
+   * Comparable guards on one family in one setup lower the family's drawn
+   * weight after `guardAfter` samples; comparable contactless whiffs lower it
+   * mildly after `whiffAfter`; repeated comparable clean hits raise it
+   * modestly after `hitAfter`. Every multiplier is applied through the
+   * selection surface's clamp, so no candidate ever leaves the draw, and the
+   * independent recency penalty, response window and burst budget still apply.
+   */
+  feedback: AnimatorOutcomeFeedback;
+}
+
+/**
+ * The bounded outcome feedback of the shared weighted offensive decision
+ * (#932): how a small round-local history of resolved offensive attempts
+ * reweights the same draw. Comparable guards on one family in one setup lower
+ * the family's drawn weight after `guardAfter` samples; comparable
+ * contactless whiffs lower it mildly after `whiffAfter`; repeated comparable
+ * clean hits raise it modestly after `hitAfter`. Every multiplier is applied
+ * through the selection surface's clamp, so no candidate ever leaves the
+ * draw, and the independent recency penalty, response window and burst budget
+ * still apply.
+ */
+export interface AnimatorOutcomeFeedback {
+  /** Resolved attempts kept in the round-local history; older evidence leaves with it. */
+  history: number;
+  /** Comparable guarded starts before the family's drawn weight is lowered. */
+  guardAfter: number;
+  /** Multiplier step charged per guard sample from the threshold. */
+  guardStep: number;
+  /** Comparable clean hits before the family's drawn weight rises modestly. */
+  hitAfter: number;
+  /** The bounded multiplier applied once the hit threshold is reached. */
+  hitBonus: number;
+  /** Comparable contactless whiffs before the family's drawn weight is lowered mildly. */
+  whiffAfter: number;
+  /** Multiplier step charged per whiff sample from the threshold. */
+  whiffStep: number;
 }
 
 /**

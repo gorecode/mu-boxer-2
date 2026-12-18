@@ -142,9 +142,12 @@ function story(difficulty: Difficulty, wall: boolean, policy: Policy): Trace {
 test('the calibrated Animator dials stay inside the Warmup and Street release ranges', () => {
   const warmup = difficultyProfiles.warmup.animator;
   const street = difficultyProfiles.street.animator;
-  const offense = { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0 };
+  const feedback = { history: 5, guardAfter: 3, guardStep: 0.5, hitAfter: 2, hitBonus: 1.25, whiffAfter: 3, whiffStep: 0.25 };
+  const streetFeedback = { ...feedback, guardAfter: 2, whiffAfter: 2 };
+  const offense = { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0, feedback };
+  const streetOffense = { ...offense, feedback: streetFeedback };
   assert.deepEqual(warmup, { cueReactionDelay: 0.26, responseSkipEvery: 3, neutralGap: 0.32, burstMax: 2, burstYield: 0.4, offense });
-  assert.deepEqual(street, { cueReactionDelay: 0.15, responseSkipEvery: 5, neutralGap: 0.2, burstMax: 3, burstYield: 0.25, offense });
+  assert.deepEqual(street, { cueReactionDelay: 0.15, responseSkipEvery: 5, neutralGap: 0.2, burstMax: 3, burstYield: 0.25, offense: streetOffense });
   assert.ok(warmup.cueReactionDelay >= 0.22 && warmup.cueReactionDelay <= 0.3);
   assert.ok(street.cueReactionDelay >= 0.12 && street.cueReactionDelay <= 0.18);
   assert.ok(warmup.neutralGap >= 0.25 && warmup.neutralGap <= 0.4);
@@ -154,6 +157,16 @@ test('the calibrated Animator dials stay inside the Warmup and Street release ra
   assert.ok(warmup.burstYield >= warmup.neutralGap && street.burstYield >= street.neutralGap);
   assert.ok(warmup.responseSkipEvery < street.responseSkipEvery, 'Warmup skips defensive reads more often than Street');
   assert.ok(warmup.cueReactionDelay > street.cueReactionDelay && street.cueReactionDelay > 0);
+  // The adaptive outcome feedback (#932): Street recognizes a recurring
+  // effective defense one sample sooner, both keep about five resolved
+  // attempts, and the steps stay bounded multipliers of the drawn weight.
+  assert.ok(warmup.offense.feedback.guardAfter === 3 && street.offense.feedback.guardAfter === 2,
+    'comparable guards lower a family after three Warmup samples and two Street samples');
+  assert.ok(warmup.offense.feedback.history === 5 && street.offense.feedback.history === 5);
+  assert.ok(warmup.offense.feedback.guardStep > 0 && warmup.offense.feedback.guardStep <= 1);
+  assert.ok(warmup.offense.feedback.hitBonus > 1 && warmup.offense.feedback.hitBonus <= 4, 'a repeated successful opening raises the weight modestly');
+  assert.ok(warmup.offense.feedback.whiffAfter >= warmup.offense.feedback.guardAfter && street.offense.feedback.whiffAfter >= street.offense.feedback.guardAfter,
+    'a contactless whiff is recognized no sooner than a guard');
 });
 
 test('three long in-range cues leak at least one Warmup guard and Street stops more of them', () => {

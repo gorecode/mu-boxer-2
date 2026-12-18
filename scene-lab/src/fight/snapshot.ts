@@ -567,7 +567,10 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
  * guard. Moments recorded before the weighted offensive selector (#931) also
  * start with an unset seed, an unseeded draw state, no recency families and no
  * committed approach — the live round boundary seeds them deterministically on
- * their next fresh round. A malformed selector field rejects the whole file.
+ * their next fresh round. Moments recorded before the adaptive outcome
+ * feedback (#932) start with an empty round-local history, no unresolved
+ * attribution and a neutral walk-in, so the old-save behavior stays stable. A
+ * malformed selector or feedback field rejects the whole file.
  */
 function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   if (raw === undefined) return initialAnimatorMemory();
@@ -575,17 +578,46 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps', 'seed', 'rngState', 'recentFamilies', 'approach']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps', 'seed', 'rngState', 'recentFamilies', 'approach', 'outcomes', 'pending']);
     const approach = m.approach === undefined ? null : s.nullable(m.approach, raw => {
       const p = s.object(raw, 'approach');
-      s.keys(p, ['id', 'role', 'until']);
+      s.keys(p, ['id', 'role', 'until', 'adaptive']);
       const id = typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 32 ? p.id : s.bad('approach.id');
       const role = s.oneOf(p.role, ['ranged-setup', 'opening', 'close', 'stance-answer', 'walk'] as const, 'approach.role');
-      return { id, role, until: s.num(p.until, 0, 1e6, 'approach.until') };
+      return {
+        id, role, until: s.num(p.until, 0, 1e6, 'approach.until'),
+        adaptive: p.adaptive === undefined ? false : s.bool(p.adaptive, 'approach.adaptive'),
+      };
     });
     const families = m.recentFamilies === undefined ? [] : (() => {
       if (!Array.isArray(m.recentFamilies) || m.recentFamilies.length > 8) return s.bad('recentFamilies');
       return m.recentFamilies.map(entry => typeof entry === 'string' && entry.length > 0 && entry.length <= 32 ? entry : s.bad('recentFamilies'));
+    })();
+    const outcomes = m.outcomes === undefined ? [] : (() => {
+      if (!Array.isArray(m.outcomes) || m.outcomes.length > 8) return s.bad('outcomes');
+      return m.outcomes.map(entry => {
+        const o = s.object(entry, 'outcome'), inner = scope('Снимок: попытка наступления');
+        inner.keys(o, ['family', 'setup', 'result']);
+        const text = (key: string): string => typeof o[key] === 'string' && (o[key] as string).length > 0 && (o[key] as string).length <= 32 ? o[key] as string : inner.bad(key);
+        return {
+          family: text('family'), setup: text('setup'),
+          result: inner.oneOf(o.result, ['hit', 'guard', 'whiff'] as const, 'result'),
+        };
+      });
+    })();
+    const pending = m.pending === undefined ? [] : (() => {
+      if (!Array.isArray(m.pending) || m.pending.length > 4) return s.bad('pending');
+      return m.pending.map(entry => {
+        const p = s.object(entry, 'pending'), inner = scope('Снимок: ожидание исхода');
+        inner.keys(p, ['exec', 'kind', 'family', 'setup', 'sawHit', 'sawGuard', 'reached', 'thrown', 'hits', 'blocked']);
+        const text = (key: string): string => typeof p[key] === 'string' && (p[key] as string).length > 0 && (p[key] as string).length <= 32 ? p[key] as string : inner.bad(key);
+        return {
+          exec: inner.int(p.exec, 0, 1e9, 'exec'), kind: text('kind'), family: text('family'), setup: text('setup'),
+          sawHit: inner.bool(p.sawHit, 'sawHit'), sawGuard: inner.bool(p.sawGuard, 'sawGuard'),
+          reached: inner.bool(p.reached, 'reached'), thrown: inner.bool(p.thrown, 'thrown'),
+          hits: inner.int(p.hits, 0, 1e9, 'hits'), blocked: inner.int(p.blocked, 0, 1e9, 'blocked'),
+        };
+      });
     })();
     return {
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
@@ -607,6 +639,8 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
       rngState: m.rngState === undefined ? 0 : s.int(m.rngState, 0, 0xffffffff, 'rngState'),
       recentFamilies: families,
       approach,
+      outcomes,
+      pending,
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
