@@ -19,7 +19,7 @@ const drawFamily = (character: CharacterId, fighters: FighterRegistry): boolean 
  */
 export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): Box[] {
   const geometryFamily = fighterGeometryFamily(character, fighters);
-  if (geometryFamily === 'officer' || geometryFamily === 'storyDummy' || geometryFamily === 'animator') return [];
+  if (geometryFamily === 'officer' || geometryFamily === 'storyDummy' || geometryFamily === 'animator' || geometryFamily === 'slider') return [];
   const family = drawFamily(character, fighters);
   const face = combatData.geometry.face;
   const cel = f.action ? celAt(f.action.kind, f.action.time, catalog).cel : null;
@@ -62,7 +62,10 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // dedicated fall and grounded drawings explicitly reuse the taking-hit
   // envelope so collision stays unchanged. The Animator
   // (#830, #832) rides it with its shared idle envelope, measured crouch, fall
-  // and grounded state envelopes, and a per-cel upright-walk envelope.
+  // and grounded state envelopes, and a per-cel upright-walk envelope. The
+  // staged Slider (#944) rides it with its shared stance-A idle envelope, the
+  // four measured walking cels and the measured crouch, both guards, hurt,
+  // falling and grounded state envelopes.
   // The family — declared in the descriptor registry — selects this resolver.
   // The Officer's registered poses (#722) resolve through one pose result:
   // the drawing (frame set and frame) and the measured contact geometry of
@@ -74,7 +77,7 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   // envelope. An officer family without a registration (a test fixture with a
   // foreign walk set) keeps the former control-family fallback below.
   const registeredFamily = fighterGeometryFamily(character, fighters);
-  if (registeredFamily === 'officer' || registeredFamily === 'storyDummy' || registeredFamily === 'animator') {
+  if (registeredFamily === 'officer' || registeredFamily === 'storyDummy' || registeredFamily === 'animator' || registeredFamily === 'slider') {
     const registered = registeredDraw(character, f, 0, fighters, catalog);
     if (registered) return { hurt: registered.hurt.map(world), hit: registered.hit.map(world) };
     const clip = f.action?.kind === 'shot' ? 'shot' as const

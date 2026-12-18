@@ -1,7 +1,7 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import {
-  ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
+  ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
   validatePoseRegistration, type PoseRegistration,
 } from './pose-registration.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
@@ -93,7 +93,7 @@ export interface FighterDescriptor {
   /** Which existing human control path the seat rides: command recognizer and movement branch. */
   readonly control: 'boxer' | 'worker';
   /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
-  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator';
+  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider';
   /** Approved art references: base set, idle clip, optional walk clip, optional state poses and the reaction fallback. */
   readonly art: {
     /** The base sprite set that owns pose indices and pose hurt geometry. */
@@ -159,7 +159,7 @@ const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'b
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
-const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator'];
+const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator', 'slider'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
 const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'hurtLow', 'falling', 'down'];
 
@@ -599,11 +599,68 @@ const ANIMATOR = {
 } as const satisfies FighterDescriptor;
 
 /**
+ * The Slider (Неформал) (#944): the owner-approved base kit v2 staged as the
+ * distinct identity slider on the fight stand, pending the #943 promotion.
+ * The eleven approved drawings (handoff fighters/slider/base-kit-v2, pinned at
+ * 65dff32) are the whole art: the stance-A idle holds the fighting stance on
+ * one measured standing envelope, the four ordered walking cels play forward
+ * on advance and rewind on retreat over a 150 px stride, the crouch and both
+ * rock-horns guards ride the shared crouch and guard controls as declared
+ * state poses, and the dedicated hurt, the airborne falling and the grounded
+ * side pose answer ordinary contact through the shared reaction, knockdown
+ * and ending paths. Every drawing keeps the handoff's own anchor and scale,
+ * so the approved floor alignment and the preflight-checked apparent scale
+ * ride the frames unchanged. The reasonable base controls are enabled in DEV:
+ * the walk, crouch and block grants answer the shared human controls, while
+ * no command button is answered and jump and every offensive ability stay
+ * unavailable — a declared button would start no action, and no stored action
+ * can name an attack this seat does not own. No policy names the generic
+ * neutral default, so a CPU seat starts nothing while the passive components
+ * keep processing damage, knockdown and the round result. Health lives in the
+ * catalog's `dummy` slot like the staged Animator: a short path to KO keeps
+ * the fall and grounded poses inspectable, and the slot's walk speed drives
+ * the declared cycle. The identity stays staged ahead of its release:
+ * `publication` names the #943 promotion issue, the derived pickability keeps
+ * it out of the public versus and free-practice pickers and the campaign
+ * rosters, and `roster: false` records that explicitly, while the stand's
+ * lineup selector, the Animation Viewer, the Camera, Lighting and Get-up labs
+ * and every other DEV surface that stages the whole registry still discover
+ * it through its id. The public Story chapter `slider` keeps its passive
+ * placeholder until #943 stages this identity as the real opponent. The
+ * scoped jab-chain attacks (#947–#949) join as registered clips of this
+ * same registration with their own approved cels and measured envelopes —
+ * the sprite set, the state poses and the pose registration here are their
+ * extension point, with no renderer branch.
+ */
+const SLIDER = {
+  id: 'slider',
+  vitals: 'dummy',
+  control: 'worker',
+  geometry: 'slider',
+  art: {
+    spriteSet: 'slider',
+    idle: { poses: [0], durationsMs: [1] },
+    walk: { poses: [1, 2, 3, 4], stride: 150 },
+    reactions: 'idle',
+    states: { crouch: 5, blockHigh: 6, blockLow: 7, hurt: 8, falling: 9, down: 10 },
+    poses: SLIDER_POSE_REGISTRATION,
+  },
+  commands: [],
+  grants: ['walk', 'crouch', 'block'],
+  policy: undefined,
+  getup: 'natural',
+  publication: { state: 'staged', issue: 943 },
+  roster: false,
+  name: { key: 'slider' },
+  portrait: 'art/fight/slider-0.webp',
+} as const satisfies FighterDescriptor;
+
+/**
  * The authored production declarations, kept as literal types so the static
  * Story authoring contract derives from exactly this list (#876): the registry
  * is built from these entries and nothing else.
  */
-const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR] as const;
+const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR, SLIDER] as const;
 
 type AuthoredFighter = (typeof FIGHTER_DECLARATIONS)[number];
 
@@ -701,7 +758,7 @@ export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHT
 }
 
 /** The hurt/face geometry family of the character. */
-export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' {
+export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' {
   return source.descriptor(id).geometry;
 }
 

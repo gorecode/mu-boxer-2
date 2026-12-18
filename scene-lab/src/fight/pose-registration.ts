@@ -24,7 +24,8 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
+  | 'slider' | 'sliderStates' | 'sliderWalk';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -61,7 +62,7 @@ export class PoseRegistrationError extends Error {}
 type ContactSource = readonly (readonly Box[])[] | Readonly<Partial<Record<number, readonly Box[]>>>;
 const contactSource = (table: PoseContactTable): ContactSource => combatData.geometry[table] as ContactSource;
 /** The measured whole-silhouette envelopes: one flat table per fighter's rest pose. */
-const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator'];
+const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator', 'slider'];
 const entryBoxes = (source: ContactSource, entry: number): readonly Box[] | undefined =>
   (source as Readonly<Record<number, readonly Box[] | undefined>>)[entry];
 const entryValid = (source: ContactSource, entry: number): boolean => {
@@ -324,6 +325,33 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorBrickPocket: clipSet('animatorBrickPocket'),
     animatorEdgeReturn: clipSet('animatorEdgeReturn'),
   },
+};
+
+/**
+ * The approved Slider base kit v2 (#944): the stance-A idle keeps the measured
+ * standing envelope of the flat `slider` table, each of the four ordered
+ * walking cels binds its own measured envelope in `sliderWalk` (the same
+ * per-cel registration the Officer walk C and the Animator strut carry), and
+ * the crouch, both rock-horns guards, the dedicated hurt, the falling and the
+ * grounded/KO poses each bind their measured state envelope in `sliderStates`.
+ * Every drawing keeps the handoff's own anchor and scale, so the approved
+ * floor alignment and the preflight-checked apparent scale ride the frames
+ * unchanged. The staged kit grants no attack, so the registration carries no
+ * clip; the scoped attack cels of the #947–#949 jab chain join as registered
+ * clips of this same registration.
+ */
+export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
+  baseSet: 'slider',
+  base: [
+    { pose: 0, set: 'slider', frame: 0, contact: { table: 'slider' } },
+    ...Array.from({ length: 4 }, (_, index): PoseBinding => ({
+      pose: 1 + index, set: 'slider', frame: 1 + index, contact: { table: 'sliderWalk', entry: index },
+    })),
+    ...Array.from({ length: 6 }, (_, index): PoseBinding => ({
+      pose: 5 + index, set: 'slider', frame: 5 + index, contact: { table: 'sliderStates', entry: 5 + index },
+    })),
+  ],
+  clips: {},
 };
 
 /**
