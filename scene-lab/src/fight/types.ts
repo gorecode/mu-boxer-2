@@ -284,6 +284,22 @@ export interface BrainDirt {
   pendingAction: 'dirtFlick' | 'strike' | null;
 }
 /**
+ * The live committed tactical decision of the weighted offensive selector
+ * (#931): the drawn attack kind or the walk-in approach, the route role it was
+ * drawn from and the fight-clock deadline of its bounded timeout. The decision
+ * is drawn once and executed on the following steps; the record rides the DTO,
+ * so a copy, a saved moment or a replay continues the same committed approach
+ * instead of redrawing.
+ */
+export interface AnimatorApproach {
+  /** The attack kind, or `walk` for the committed walk-in approach. */
+  id: string;
+  /** The route role the decision was drawn from, or `walk` for the walk-in. */
+  role: 'ranged-setup' | 'opening' | 'close' | 'stance-answer' | 'walk';
+  /** Fight-clock deadline of the bounded approach timeout. */
+  until: number;
+}
+/**
  * Repeat-guard memory of the named Animator CPU policy (#906): the pounce does not
  * immediately restart itself while the player setup is unchanged. The flag rides in the
  * DTO, so a saved or restored training moment keeps the guard the uninterrupted session
@@ -295,6 +311,9 @@ export interface BrainDirt {
  * moment paces every special exactly like the uninterrupted session. The two
  * crouch-jump hop bites (#917) keep the same kind of bounded reuse in the same
  * memory: neither starts consecutively and both share one reuse interval.
+ * The weighted offensive decision keeps its state here too (#931): the per-round
+ * seed, the deterministic draw state, the recency families of the last committed
+ * attacks and the live committed approach.
  */
 export interface AnimatorPolicyMemory {
   lastWasPounce: boolean;
@@ -325,6 +344,18 @@ export interface AnimatorPolicyMemory {
   hopPause: number;
   /** Consecutive free-control fixed steps; the Air Wheel leaves two free steps first (#885, #923). */
   targetFreeSteps: number;
+  /**
+   * The per-round seed of the weighted offensive decision (#931). The live round
+   * boundary records it; `0` means not yet chosen, so a fresh round draws a new
+   * one while a staged or restored seed is kept and replays its own decisions.
+   */
+  seed: number;
+  /** The deterministic draw state of the selector (#931); the boundary seeds it from `seed` when unset. */
+  rngState: number;
+  /** Families of the last committed attacks, newest last, trimmed to the profile's recency window (#931). */
+  recentFamilies: string[];
+  /** The live committed tactical decision (#931); null while the next decision is free to draw. */
+  approach: AnimatorApproach | null;
 }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {

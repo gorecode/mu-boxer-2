@@ -149,7 +149,17 @@
         "responseSkipEvery": 3,
         "neutralGap": 0.32,
         "burstMax": 2,
-        "burstYield": 0.4
+        "burstYield": 0.4,
+        "offense": {
+          "rangedSetup": 3,
+          "opening": 5,
+          "close": 6,
+          "stanceAnswer": 6,
+          "approach": 2,
+          "recencyPenalty": 2,
+          "recencyWindow": 3,
+          "approachTimeout": 2.0
+        }
       }
     },
     "street": {
@@ -200,7 +210,17 @@
         "responseSkipEvery": 5,
         "neutralGap": 0.2,
         "burstMax": 3,
-        "burstYield": 0.25
+        "burstYield": 0.25,
+        "offense": {
+          "rangedSetup": 3,
+          "opening": 5,
+          "close": 6,
+          "stanceAnswer": 6,
+          "approach": 2,
+          "recencyPenalty": 2,
+          "recencyWindow": 3,
+          "approachTimeout": 2.0
+        }
       }
     }
   },

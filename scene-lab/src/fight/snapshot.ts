@@ -564,8 +564,10 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
 /**
  * Older moments without Animator exchange, burst or special pacing state start
  * from neutral, an empty budget and no Air Wheel, edge-return or hop-bite
- * guard. A malformed exchange, timer, counter or pacing field rejects the
- * whole file.
+ * guard. Moments recorded before the weighted offensive selector (#931) also
+ * start with an unset seed, an unseeded draw state, no recency families and no
+ * committed approach — the live round boundary seeds them deterministically on
+ * their next fresh round. A malformed selector field rejects the whole file.
  */
 function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   if (raw === undefined) return initialAnimatorMemory();
@@ -573,7 +575,18 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps', 'seed', 'rngState', 'recentFamilies', 'approach']);
+    const approach = m.approach === undefined ? null : s.nullable(m.approach, raw => {
+      const p = s.object(raw, 'approach');
+      s.keys(p, ['id', 'role', 'until']);
+      const id = typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 32 ? p.id : s.bad('approach.id');
+      const role = s.oneOf(p.role, ['ranged-setup', 'opening', 'close', 'stance-answer', 'walk'] as const, 'approach.role');
+      return { id, role, until: s.num(p.until, 0, 1e6, 'approach.until') };
+    });
+    const families = m.recentFamilies === undefined ? [] : (() => {
+      if (!Array.isArray(m.recentFamilies) || m.recentFamilies.length > 8) return s.bad('recentFamilies');
+      return m.recentFamilies.map(entry => typeof entry === 'string' && entry.length > 0 && entry.length <= 32 ? entry : s.bad('recentFamilies'));
+    })();
     return {
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
       lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
@@ -590,6 +603,10 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
       lastWasHopRise: m.lastWasHopRise === undefined ? false : s.bool(m.lastWasHopRise, 'lastWasHopRise'),
       hopPause: m.hopPause === undefined ? 0 : s.num(m.hopPause, 0, 10, 'hopPause'),
       targetFreeSteps: m.targetFreeSteps === undefined ? 0 : s.int(m.targetFreeSteps, 0, 1e9, 'targetFreeSteps'),
+      seed: m.seed === undefined ? 0 : s.int(m.seed, 0, 0xffffffff, 'seed'),
+      rngState: m.rngState === undefined ? 0 : s.int(m.rngState, 0, 0xffffffff, 'rngState'),
+      recentFamilies: families,
+      approach,
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };

@@ -79,6 +79,21 @@ async function chord(page: Page): Promise<void> {
   await page.keyboard.up('KeyD');
 }
 
+/** Pin the documented brick-first Story seed (#931) so the open-space return can follow that opener. */
+async function pinRoundSeed(page: Page, seed: number): Promise<void> {
+  await page.addInitScript(seedValue => {
+    const real = Math.random.bind(Math);
+    let roundCalls = 0;
+    Math.random = () => {
+      if ((new Error().stack ?? '').includes('roundSeed')) {
+        roundCalls += 1;
+        if (roundCalls === 2) return seedValue / 4294967296;
+      }
+      return real();
+    };
+  }, seed);
+}
+
 async function openStoryFight(page: Page): Promise<void> {
   await page.clock.install({ time: new Date('2026-12-17T09:00:00Z') });
   await page.goto(game);
@@ -148,11 +163,13 @@ test('the public Story Shopfront CPU starts the edge return outside the former l
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await storySettings(page);
+  await pinRoundSeed(page, 7);
   await page.addInitScript(() => localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'animator' })));
   await openStoryFight(page);
   // The spawn landing sits on the left wall after the brick push, so the
   // Boxer steps just far enough right for a legal corridor while the gap
-  // stays beyond the advancing hop and pounce bands.
+  // stays beyond the advancing hop and pounce bands. Seed 7 opens with the
+  // brick and then draws the open-space return (#930, #931).
   await page.keyboard.down('KeyD');
   for (let i = 0; i < 200 && await num(page, 'player-x') < 540; i++) await page.clock.runFor(20);
   await page.keyboard.up('KeyD');

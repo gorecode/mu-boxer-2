@@ -148,6 +148,23 @@ test('the committed plan ignores camera width: the same roots produce the same e
   assert.equal(edgeReturnExitEnd(1, 1600), 1766);
 });
 
+test('the named CPU keeps the brick as the live long-range opener before the open-space return can draw', () => {
+  const open = createFightState('street', false, { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' } });
+  open.phase = 'fighting'; open.countdown = 0;
+  open.player.x = 430; open.worker.x = 1170;
+  open.player.facing = 1; open.worker.facing = -1;
+  const session = new FightSession('street', false, open);
+  session.start();
+  let jumped = false;
+  for (let i = 0; i < 360; i++) {
+    session.stepFrame(idle());
+    jumped ||= open.worker.action?.kind === 'animatorEdgeReturn';
+    if (open.animator.p2.lastWasBrick) break;
+  }
+  assert.equal(jumped, false, 'the live brick band keeps the open-space return out of the first draw');
+  session.dispose();
+});
+
 test('the named CPU starts the edge return from open space and from the corner, then refuses an immediate repeat', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const match = seat === 'p1'

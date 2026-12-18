@@ -1,7 +1,7 @@
 import source from './combat-data.json' with { type: 'json' };
 import type { Box, Cel, Move, RecoveryExtensions } from './moves.ts';
 import { animatorAirWheelCount, animatorBrickPocketCount, animatorClipPoseLimit, animatorClawPounceCount, animatorCount, animatorCrouchingBiteCount, animatorEdgeReturnCount, animatorHighKickCount, animatorHopDartCount, animatorHopRiseCount, animatorStandingBiteCount, animatorWalkCount, officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, spriteSets, storyDummyCount } from './sprite-sets.ts';
-import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, AnimatorPacingProfile, ThrustPolicyParams } from './difficulty.ts';
+import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, AnimatorOffenseWeights, AnimatorPacingProfile, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
 export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise'] as const;
@@ -353,16 +353,32 @@ export function validateCombatData(value: unknown): CombatData {
     // budget set per difficulty, in combat seconds. The burst's yield is the
     // longer player-actionable window, so it may not be shorter than the basic
     // neutral gap.
-    const pacingRaw = object(d.animator, ['cueReactionDelay', 'responseSkipEvery', 'neutralGap', 'burstMax', 'burstYield'], `${id}.animator`);
+    const pacingRaw = object(d.animator, ['cueReactionDelay', 'responseSkipEvery', 'neutralGap', 'burstMax', 'burstYield', 'offense'], `${id}.animator`);
     const neutralGap = num(pacingRaw.neutralGap, `${id}.animator.neutralGap`, 0, 10);
     const burstYield = num(pacingRaw.burstYield, `${id}.animator.burstYield`, 0, 10);
     if (burstYield < neutralGap) return fail(`${id}.animator.burstYield`);
+    // The shared weighted offensive decision (#931): one data-driven weight per
+    // route role plus the walk approach, the bounded family recency penalty and
+    // the bounded committed-approach timeout, all in the same per-difficulty
+    // profile the pacing contract uses.
+    const offenseRaw = object(pacingRaw.offense, ['rangedSetup', 'opening', 'close', 'stanceAnswer', 'approach', 'recencyPenalty', 'recencyWindow', 'approachTimeout'], `${id}.animator.offense`);
+    const offense: AnimatorOffenseWeights = {
+      rangedSetup: num(offenseRaw.rangedSetup, `${id}.animator.offense.rangedSetup`, 1, 10),
+      opening: num(offenseRaw.opening, `${id}.animator.offense.opening`, 1, 10),
+      close: num(offenseRaw.close, `${id}.animator.offense.close`, 1, 10),
+      stanceAnswer: num(offenseRaw.stanceAnswer, `${id}.animator.offense.stanceAnswer`, 1, 10),
+      approach: num(offenseRaw.approach, `${id}.animator.offense.approach`, 1, 10),
+      recencyPenalty: num(offenseRaw.recencyPenalty, `${id}.animator.offense.recencyPenalty`, 0, 10),
+      recencyWindow: integer(offenseRaw.recencyWindow, `${id}.animator.offense.recencyWindow`, 1, 8),
+      approachTimeout: num(offenseRaw.approachTimeout, `${id}.animator.offense.approachTimeout`, 0.1, 10),
+    };
     const animator: AnimatorPacingProfile = {
       cueReactionDelay: num(pacingRaw.cueReactionDelay, `${id}.animator.cueReactionDelay`, 1 / simulationHz, 10),
       responseSkipEvery: integer(pacingRaw.responseSkipEvery, `${id}.animator.responseSkipEvery`, 1, 100),
       neutralGap,
       burstMax: integer(pacingRaw.burstMax, `${id}.animator.burstMax`, 1, 20),
       burstYield,
+      offense,
     };
     return { decideEvery: num(d.decideEvery, 'decideEvery', 1 / simulationHz, 10), mistakeEvery: integer(d.mistakeEvery, 'mistakeEvery', 1, 100),
       punishAfter: integer(d.punishAfter, 'punishAfter', 1, 100), jabPatience: integer(d.jabPatience, 'jabPatience', 1, 100),

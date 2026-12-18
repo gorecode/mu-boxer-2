@@ -51,6 +51,35 @@ export interface AnimatorPacingProfile {
   burstMax: number;
   /** Combat seconds of player-actionable yield charged at the end of a full burst; never shorter than `neutralGap`. */
   burstYield: number;
+  /** Data-driven weights of the shared weighted offensive decision (#931). */
+  offense: AnimatorOffenseWeights;
+}
+
+/**
+ * The starting weight set of the shared weighted offensive decision (#931), per
+ * route role plus the walk approach. The recency penalty charges each earlier
+ * committed attack of the same family inside the window and is bounded: the
+ * drawn weight never falls below a quarter of the base, so a penalized choice
+ * stays in the draw. The approach timeout bounds one committed walk-in in
+ * combat seconds; paused and hitstop steps spend none of it.
+ */
+export interface AnimatorOffenseWeights {
+  /** The long-range brick setup. */
+  rangedSetup: number;
+  /** The advancing openers: claw pounce, high kick, Air Wheel, forward hop dart. */
+  opening: number;
+  /** The close-band attacks: swipes, both Light bites, the rising hop snap. */
+  close: number;
+  /** The decided crouch-stance answers: crouching bite and crouch kick. */
+  stanceAnswer: number;
+  /** The finite walk-in approach that closes on foot into a valid attack band. */
+  approach: number;
+  /** Weight charged per earlier committed attack of the same family inside the window. */
+  recencyPenalty: number;
+  /** How many of the last committed attack families carry the recency penalty. */
+  recencyWindow: number;
+  /** Combat seconds one committed approach may run before a fresh decision. */
+  approachTimeout: number;
 }
 
 /**

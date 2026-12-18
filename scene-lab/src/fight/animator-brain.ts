@@ -1,11 +1,12 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { edgeReturnPlan, requestMelee } from './abilities.ts';
+import { animatorAttackFamily, drawOffense, scoredOffenseWeight, type OffenseCandidate } from './animator-offense.ts';
 import { characterWalkSpeed } from './character.ts';
 import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
 import { meleeRoute, type LightHand } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
-import { difficultyProfiles, type AnimatorPacingProfile } from './difficulty.ts';
+import { difficultyProfiles, type AnimatorOffenseWeights, type AnimatorPacingProfile } from './difficulty.ts';
 import { hopBiteTravel, hopPlan, type Attack } from './moves.ts';
 import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
@@ -40,6 +41,24 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * installed route set; each start is the one authorized melee start or the
  * shared voluntary request, so a CPU decision obeys exactly the contract of a
  * human button.
+ *
+ * Offense is selected by the shared weighted decision (#931): at one offensive
+ * decision the route windows, the grants, the live state, the reuse guards and
+ * the burst gate pool every offensively eligible candidate, and a seed-backed
+ * weighted draw over their data-driven role weights — minus a bounded recency
+ * penalty per attack family — commits one choice. The two Heavy claw swipes are
+ * one family for variety while the shared hand state keeps their legal
+ * alternation. The committed decision is drawn once, executes on the following
+ * steps, and ends on reaching its band, becoming invalid, a decided threat or
+ * its bounded timeout; hard refusals and frozen steps spend no draw. The walk
+ * into a valid attack band is a choice in the same decision and commits no
+ * attack or burst slot. Exactly one useful choice is taken without a draw. The
+ * reactive guard, the decided punishes and the cornered edge return stay
+ * decided answers outside the draw. The per-round seed is recorded at the live
+ * round boundary, and the draw state, recency families and committed approach
+ * ride the per-seat policy memory through copies and moments. The optional
+ * bounded outcome multiplier of the selection surface stays neutral until the
+ * outcome-feedback follow-up (#932) supplies it.
  *
  * The pacing contract (#899) separates observation from offense. Defensive
  * answers — the reactive guard, the crouch stance answers and the pounce
@@ -207,6 +226,8 @@ export interface AnimatorView {
   readonly edgeCorridor: boolean;
   /** The Air Wheel's consecutive guard or reuse interval is still holding (#930). */
   readonly airWheelSpent: boolean;
+  /** The brick opener is already spent, so the open-space return may compete in the brick band (#930). */
+  readonly brickSpent: boolean;
   /** Legal distance behind this seat before the arena wall in its current facing. */
   readonly retreatRoom: number;
   readonly walkDirection: number;
@@ -224,6 +245,8 @@ export interface AnimatorView {
   readonly biteAnswerReady: boolean;
   /** This seat holds the crouch right now: the standing routes are gate-refused and the rising hop snap is the crouched close answer (#917). */
   readonly meCrouched: boolean;
+  /** The Air Wheel's own route can legally start right now: the forward dart covers the band only when the wheel cannot (#917, #931). */
+  readonly airWheelReady: boolean;
 }
 
 /**
@@ -306,6 +329,8 @@ export interface AnimatorViewInputs {
   readonly biteAnswerReady?: boolean;
   /** A recovery episode is live and not decided-skipped: the walk holds inside the punish band until the answer resolves (#899). */
   readonly punishPending?: boolean;
+  /** The Air Wheel's own route can legally start right now; the brain computes it from its memory guards (#917). */
+  readonly airWheelReady?: boolean;
 }
 
 /** The live view of one seat; the route windows read only this. The brain's inputs carry its own repeat-guard reads. */
@@ -356,6 +381,7 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     brickReach,
     edgeCorridor: edgeReturnPlan(s, seat) !== null,
     airWheelSpent: false,
+    brickSpent: false,
     retreatRoom: toward > 0 ? me.x - combatData.arena.minX : toward < 0 ? combatData.arena.maxX - me.x : 0,
     walkDirection: 0,
     threatResponse: false,
@@ -365,6 +391,7 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     biteOwnsClose: inputs.biteOwnsClose === true,
     biteAnswerReady: inputs.biteAnswerReady === true,
     meCrouched: !!me.crouch,
+    airWheelReady: inputs.airWheelReady === true,
   };
   return { ...view, walkDirection: walkDirection(view, view.targetStanding ? inputs.closeReach ?? null : null) };
 }
@@ -439,7 +466,13 @@ const edgeReturnOpenOffense = (view: AnimatorView): boolean => {
   // until that opener is spent; beyond the hop contact the committed landing
   // can still connect from open space (#930).
   const advancingBand = view.gap > view.highKickReach - BODY_HALF && view.gap <= view.airWheelReach;
-  return view.gap > edgeReturnCloseBand(view) && (!advancingBand || view.airWheelSpent);
+  if (!(view.gap > edgeReturnCloseBand(view) && (!advancingBand || view.airWheelSpent))) return false;
+  // The brick keeps its own long-range opener while that throw is still the
+  // live ranged answer. After the opener is spent, the open-space return can
+  // draw against the remaining offense, including after a prior opener (#930).
+  const brickEdge = Math.max(view.leftReach, view.rightReach, view.highKickReach - BODY_HALF, view.airWheelReach);
+  const brickLive = view.gap > brickEdge && view.gap <= view.brickReach;
+  return view.brickSpent || !brickLive;
 };
 
 export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
@@ -514,13 +547,34 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
     candidates: view => {
       if (!view.targetStanding) return [];
       const band = view.gap > view.highKickReach - BODY_HALF && view.gap <= view.hopDartReach;
-      const advance = view.targetFree && view.targetFreeSteps >= 2 && band;
+      // The dart covers the horizontal gap when the Air Wheel cannot start
+      // (#917): its advancing branch stays shut while the wheel's own route is
+      // ready, and the drawn selection keeps that contract (#931).
+      const advance = view.targetFree && view.targetFreeSteps >= 2 && band && !view.airWheelReady;
       const punish = band && view.targetRecoveringDart;
       return advance || punish ? ['animatorHopDart'] : [];
     },
   },
   { id: 'walk', start: 'walk', priority: 900, abilities: ['walk'], candidates: view => view.walkDirection !== 0 ? ['walk'] : [] },
 ];
+
+/** The shared fallback walk route; the drawn walk-in approach executes the same shared movement (#931). */
+const walkRoute = ANIMATOR_ROUTES.find(route => route.id === 'walk') as AnimatorRoute;
+
+/**
+ * One offensively eligible candidate of the shared weighted decision (#931):
+ * its route, the request it starts and the role the start books. The walk-in
+ * approach carries the shared walk route and the `walk` role.
+ */
+interface OffenseEntry { route: AnimatorRoute; ability: VoluntaryAbility; role: MeleeRole | 'walk' }
+
+/** The data-driven base weight of one route role (#931). */
+function offenseBaseWeight(role: MeleeRole, offense: AnimatorOffenseWeights): number {
+  return role === 'ranged-setup' ? offense.rangedSetup
+    : role === 'opening' ? offense.opening
+    : role === 'close' ? offense.close
+    : offense.stanceAnswer;
+}
 
 const isAttackAbility = (ability: VoluntaryAbility): ability is Attack =>
   ability !== 'walk' && ability !== 'crouch' && ability !== 'block';
@@ -611,7 +665,9 @@ export class AnimatorBrain implements CpuPolicy {
    * burst budget (#899): the basic gap before the next offensive start is
    * charged when the action really completes or is interrupted, not here. A
    * started bite remembers its kind and the setup it started under (#908), any
-   * other start clears that memory.
+   * other start clears that memory. Any started attack consumes the committed
+   * approach (#931) and joins its family to the bounded recency window the
+   * weighted draw penalizes.
    */
   private start(kind: Attack, role: MeleeRole, view: AnimatorView): boolean {
     const s = this.context.state, memory = this.memory;
@@ -622,6 +678,7 @@ export class AnimatorBrain implements CpuPolicy {
     if (kind === 'animatorHopRise' && (memory.lastWasHopRise || memory.hopPause > 0)) return false;
     const edge = kind === 'animatorEdgeReturn' ? edgeReturnPlan(s, this.seat) : undefined;
     if (!requestMelee(this.context, this.seat, kind, edge ? { edge } : {})) return false;
+    const window = difficultyProfiles[s.difficulty].animator.offense.recencyWindow;
     memory.lastWasPounce = kind === 'animatorClawPounce';
     memory.lastWasBrick = kind === 'animatorBrickPocket';
     memory.lastBite = isAnimatorBite(kind) ? kind : null;
@@ -635,6 +692,8 @@ export class AnimatorBrain implements CpuPolicy {
     if (memory.lastWasHopDart || memory.lastWasHopRise) memory.hopPause = HOP_REUSE_SECONDS;
     memory.exchange = role === 'opening' ? 'after-opening' : role === 'close' ? 'after-close' : 'neutral';
     memory.burstUsed += 1;
+    memory.approach = null;
+    memory.recentFamilies = [...memory.recentFamilies, animatorAttackFamily(kind)].slice(-window);
     return true;
   }
 
@@ -743,6 +802,29 @@ export class AnimatorBrain implements CpuPolicy {
     this.context.fighter(seatSlot[this.seat]).motion.move(0, dt);
   }
 
+  /**
+   * Executes one committed decision (#931): the declared stance's crouch entry,
+   * the one authorized start, or the walk-in movement. Returns true when the
+   * step is spent; false leaves the committed decision standing for the next
+   * step — a refused request starts nothing and spends no draw.
+   */
+  private executeApproach(ability: VoluntaryAbility, role: MeleeRole | 'walk', dt: number, view: AnimatorView): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (ability === 'walk') {
+      // The held crouch belongs to its situation: a walk-in releases Down exactly like a human.
+      if (me.crouch) me.crouch = false;
+      const walk = view.walkDirection * characterWalkSpeed(s.match[this.seat], this.context.fighters);
+      return walk !== 0 && this.context.abilities.request(s, this.seat, 'walk',
+        () => this.context.fighter(slot).motion.move(walk, dt));
+    }
+    if (!isAttackAbility(ability)) return false;
+    // The declared stance is the route contract: the crouching kick needs
+    // the real held-crouch transition before its clip can start (#716).
+    if (meleeRoute(ability)?.stance === 'crouched' && !me.crouch) return this.enterCrouch(dt);
+    // The walk role never reaches a start: the `walk` ability returned above.
+    return this.start(ability, role as MeleeRole, view);
+  }
+
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
     const memory = this.memory;
@@ -796,18 +878,36 @@ export class AnimatorBrain implements CpuPolicy {
       ...baseView,
       targetFreeSteps: memory.targetFreeSteps,
       airWheelSpent: memory.lastWasAirWheel || memory.airWheelPause > 0,
+      brickSpent: memory.lastWasBrick,
       threatResponse: this.threatEpisode?.respond === true,
       stanceResponse: this.crouchEpisode?.respond === true,
       punishResponse: this.recoverEpisode?.respond === true,
       punishPending: this.recoverEpisode !== null && !(this.recoverEpisode.decided && !this.recoverEpisode.respond),
+      // The dart's advancing branch covers the band only when the wheel's own
+      // route cannot start (#917): the brain computes the wheel's readiness from
+      // the same memory guards and live window the wheel route reads.
+      airWheelReady: this.complete('animatorAirWheel') && !memory.lastWasAirWheel && memory.airWheelPause <= 0
+        && baseView.targetFree && memory.targetFreeSteps >= 2
+        && baseView.gap > baseView.highKickReach - BODY_HALF && baseView.gap <= baseView.airWheelReach,
     };
-    // The installed route set, in priority order. Candidates are filtered for
-    // the whole static path and live eligibility before the first one is taken;
-    // the budgeted wait defers every offensive start — the cornered edge
-    // return is the repositioning way out that starts inside a gap and still
-    // pays the budget — never the defense (#899). A window the wait or an
-    // undecided threat holds shut owns the step: the seat holds inside it
-    // instead of walking out of its own answer.
+    // The committed decision survives only while its premise holds (#931): an
+    // undecided threat or the bounded timeout ends it, and the walk-in also ends
+    // when its forward movement stops being productive or the target leaves its
+    // standing stance. The deadline is fight time, so frozen steps spend none of it.
+    const approach = memory.approach;
+    if (approach !== null) {
+      if (this.threatPending() || s.time > approach.until) memory.approach = null;
+      else if (approach.id === 'walk' && (!view.targetStanding || view.walkDirection !== view.toward)) memory.approach = null;
+    }
+    // The installed route set, in priority order. The defensive answers — the
+    // reactive guard, the decided punishes and the cornered edge return — fire
+    // at their installed priority when their conditions apply. Every remaining
+    // offensive candidate is pooled for the shared weighted decision (#931):
+    // one committed tactical decision is drawn once and executed on the
+    // following steps, while a budgeted wait or an undecided threat holds the
+    // step instead of drawing.
+    const pool: OffenseEntry[] = [];
+    let deferred = false;
     for (const route of ANIMATOR_ROUTES) {
       if (closing && route.start === 'melee' && (route.role !== 'close' || view.gap > reach)) continue;
       if (route.id === 'clawPounce' && memory.lastWasPounce) continue;
@@ -822,34 +922,38 @@ export class AnimatorBrain implements CpuPolicy {
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability));
       if (route.start === 'melee') {
-        let deferred = false;
-        const ability = candidates.filter(candidate => {
-          if (!this.live(candidate, view)) {
-            // The seat's own guard reaction holds the armed crouch: the crouched
-            // answer starts when the blockstun releases, so that window owns
-            // the step instead of releasing the stance mid-reaction (#917).
-            if (me.reaction === 'guard' && meleeRoute(candidate as Attack)?.stance === 'crouched') deferred = true;
-            return false;
-          }
-          if (this.gateOpen(route.id) && !this.threatPending()) return true;
-          deferred = true;
-          return false;
-        })[0];
-        if (ability === undefined) {
-          if (deferred) { this.plant(dt); return; }
-          continue;
-        }
-        if (!isAttackAbility(ability)) continue;
-        // The declared stance is the route contract: the crouching kick needs
-        // the real held-crouch transition before its clip can start (#716).
-        if (meleeRoute(ability)?.stance === 'crouched' && !me.crouch) {
-          if (this.enterCrouch(dt)) return;
+        // A deferred window owns the step before any later route acts (#899),
+        // exactly like the first-legal order the draw replaces.
+        if (deferred) { this.plant(dt); return; }
+        // The reactive punishes are decided answers, not drawn choices (#931):
+        // a decided recovery episode fires the pounce, a recovering target in
+        // the dart's band fires the dart, and the cornered escape answers the
+        // corridor — each at its installed priority, and each only while no
+        // higher-priority route already pooled a candidate, so the draw never
+        // reorders the installed route set.
+        const punish = route.id === 'clawPounce' ? view.targetRecovering && view.punishResponse
+          : route.id === 'hopDart' ? view.targetRecoveringDart : false;
+        if (punish || route.id === 'edgeReturn') {
+          if (pool.length > 0) continue;
+          const ability = candidates.filter(candidate => this.live(candidate, view))[0];
+          if (ability === undefined || !isAttackAbility(ability)) continue;
+          if (this.start(ability, route.role, view)) return;
           this.plant(dt);
           return;
         }
-        if (this.start(ability, route.role, view)) return;
-        this.plant(dt);
-        return;
+        for (const ability of candidates) {
+          if (!isAttackAbility(ability)) continue;
+          if (!this.live(ability, view)) {
+            // The seat's own guard reaction holds the armed crouch: the crouched
+            // answer starts when the blockstun releases, so that window owns
+            // the step instead of releasing the stance mid-reaction (#917).
+            if (me.reaction === 'guard' && meleeRoute(ability)?.stance === 'crouched') deferred = true;
+            continue;
+          }
+          if (!this.gateOpen(route.id) || this.threatPending()) { deferred = true; continue; }
+          pool.push({ route, ability, role: route.role });
+        }
+        continue;
       }
       const ability = candidates[0];
       if (ability === undefined) continue;
@@ -858,6 +962,8 @@ export class AnimatorBrain implements CpuPolicy {
         continue;
       }
       if (route.start === 'walk') {
+        if (deferred) { this.plant(dt); return; }
+        if (pool.length > 0) continue;
         // The held crouch belongs to its situation: when no crouching route owns
         // the step, the seat releases Down exactly like a human.
         if (me.crouch) me.crouch = false;
@@ -866,7 +972,57 @@ export class AnimatorBrain implements CpuPolicy {
           () => this.context.fighter(slot).motion.move(walk, dt))) return;
       }
     }
-    if (me.crouch) me.crouch = false;
+    // A committed attack executes when its route still offers it; a closed
+    // window invalidates the decision without a redraw (#931). A refused start
+    // keeps the committed decision for the next step: hard refusals spend no
+    // draw state.
+    if (memory.approach !== null && memory.approach.id !== 'walk') {
+      const committed = memory.approach;
+      const entry = pool.find(candidate => candidate.ability === committed.id);
+      if (entry === undefined) memory.approach = null;
+      else if (this.executeApproach(entry.ability, entry.role, dt, view)) return;
+      else { this.plant(dt); return; }
+    }
+    // The committed walk-in owns the step: movement only, no attack or burst slot (#931).
+    if (memory.approach !== null && memory.approach.id === 'walk') {
+      if (this.executeApproach('walk', 'walk', dt, view)) return;
+      memory.approach = null;
+      this.plant(dt);
+      return;
+    }
+    if (pool.length === 0) { this.plant(dt); return; }
+    // The finite walk-in approach is a choice in the same decision (#931):
+    // beyond the close bands, with a productive forward walk toward a band and
+    // a real attack alternative, closing on foot competes with the attacks.
+    const entries: OffenseEntry[] = [...pool];
+    if (view.targetStanding && view.walkDirection === view.toward
+      && view.gap > Math.max(view.leftReach, view.rightReach)) {
+      entries.push({ route: walkRoute, ability: 'walk', role: 'walk' });
+    }
+    let entry: OffenseEntry;
+    if (entries.length === 1) {
+      // Exactly one useful choice: take it when the gates permit, spending no draw (#931).
+      entry = entries[0];
+    } else {
+      // Several useful choices compete in the seeded weighted draw (#931). The
+      // optional bounded per-candidate outcome multiplier of the surface stays
+      // neutral here; the outcome-feedback follow-up (#932) supplies it.
+      const scored: OffenseCandidate[] = entries.map(candidate => {
+        const base = candidate.role === 'walk' ? profile.offense.approach
+          : offenseBaseWeight(candidate.role, profile.offense);
+        const weight = isAttackAbility(candidate.ability)
+          ? scoredOffenseWeight(base, animatorAttackFamily(candidate.ability), memory.recentFamilies, profile.offense.recencyPenalty)
+          : base;
+        return { id: candidate.ability, weight };
+      });
+      const drawn = drawOffense(scored, memory.rngState);
+      if (drawn === null) { this.plant(dt); return; }
+      memory.rngState = drawn.rngState;
+      entry = entries[drawn.index];
+    }
+    memory.approach = { id: entry.ability, role: entry.role, until: s.time + profile.offense.approachTimeout };
+    if (this.executeApproach(entry.ability, entry.role, dt, view)) return;
+    if (entry.ability === 'walk') memory.approach = null;
     this.plant(dt);
   }
 }
