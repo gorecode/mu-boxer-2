@@ -4,7 +4,8 @@ import { combatData } from '../src/fight/combat-data.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
-import { EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN, edgeReturnHeight, edgeReturnX, moves, type EdgeReturnPlan } from '../src/fight/moves.ts';
+import { EDGE_RETURN_EXIT_END, EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN, edgeReturnHeight, edgeReturnX, moves, type EdgeReturnPlan } from '../src/fight/moves.ts';
+import { copyTraining, sessionOf } from '../src/fight/model.ts';
 import { cameraExtent } from '../src/fight/camera.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
@@ -376,4 +377,168 @@ test('the authored flight path is pure in the action time: beats, wrap and landi
   assert.ok(Math.abs(edgeReturnHeight(EDGE_RETURN_HIDDEN_END) - 373) < 1e-9, 'the reentry starts from the pinned descent height');
   assert.equal(edgeReturnHeight(EDGE_RETURN_TOUCHDOWN), 0, 'the recoil bounce lands');
   assert.equal(edgeReturnHeight(5), 0, 'the grounded tail stays on the floor');
+});
+
+/** The training stand with the Animator driven from one wall: the chord starts the committed flight against the idle dummy. */
+function wallFlight(wall: 'left' | 'right'): { state: Fight; session: FightSession; plan: EdgeReturnPlan } {
+  const state = createFightState('street', true, { p1: 'animator', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  state.phase = 'fighting'; state.countdown = 0;
+  state.player.x = wall === 'left' ? combatData.arena.minX : combatData.arena.maxX;
+  state.player.facing = wall === 'left' ? 1 : -1;
+  state.worker.x = 800; state.worker.facing = wall === 'left' ? -1 : 1;
+  const session = new FightSession('street', true, state, undefined, undefined, FIGHTERS);
+  session.start();
+  for (let i = 0; i < 60 && state.phase !== 'fighting'; i++) session.stepFrame(idle());
+  const held = wall === 'left' ? 'right' : 'left';
+  session.stepFrame(frame({ [held]: true }, [press('heavy')]));
+  assert.equal(state.player.action?.kind, 'animatorEdgeReturn', `${wall} wall: the real chord starts the flight`);
+  assert.ok(state.player.action!.edge, `${wall} wall: the committed plan rides the action`);
+  return { state, session, plan: state.player.action!.edge! };
+}
+
+test('a wall-launched flight round-trips every live fixed step through the moment file and replays the uninterrupted fight', () => {
+  const options = { speed: 1 as const, hitboxes: false };
+  for (const wall of ['left', 'right'] as const) {
+    const { state, session, plan } = wallFlight(wall);
+    const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+    let sawDeparture = false, sawHidden = false, sawWrap = false, sawReentry = false, sawTouchdown = false;
+    let wrapMoment: { restored: Fight; reference: Fight } | null = null;
+    let prevX = state.player.x, steps = 0;
+    while (state.player.action !== null && steps < 200) {
+      const time = state.player.action!.time;
+      sawDeparture ||= time <= EDGE_RETURN_EXIT_END;
+      sawHidden ||= time > EDGE_RETURN_EXIT_END && time <= EDGE_RETURN_HIDDEN_END && Math.abs(state.player.x - exitEnd) < 1e-6;
+      sawWrap ||= time > EDGE_RETURN_HIDDEN_END && Math.abs(prevX - exitEnd) < 1e-6;
+      sawReentry ||= time > EDGE_RETURN_HIDDEN_END && time < EDGE_RETURN_TOUCHDOWN && Math.abs(prevX - exitEnd) >= 1e-6;
+      sawTouchdown ||= time >= EDGE_RETURN_TOUCHDOWN;
+      // Every live step rides the authored arc the plan commits.
+      assert.ok(Math.abs(state.player.x - edgeReturnX(plan, time)) < 1e-6, `${wall} wall: step ${steps} stays on the arc`);
+      // The exact live step reopens from the file: departure, hidden hold, wrap,
+      // reentry, touchdown and the grounded recovery all restore identically.
+      const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(state, options)));
+      const reference = copyTraining(state);
+      reference.resume = 'fighting'; reference.countdown = 0;
+      if (!wrapMoment && time > EDGE_RETURN_HIDDEN_END && Math.abs(prevX - exitEnd) < 1e-6) wrapMoment = { restored, reference };
+      assert.deepEqual(restored, reference, `${wall} wall: step ${steps} (t=${time.toFixed(4)}) reopens identically`);
+      prevX = state.player.x;
+      session.stepFrame(idle());
+      steps++;
+    }
+    assert.ok(sawDeparture && sawHidden && sawWrap && sawReentry && sawTouchdown, `${wall} wall: departure, hidden hold, wrap, reentry and touchdown all round-tripped`);
+    assert.equal(state.player.action, null, `${wall} wall: the flight completes`);
+    assert.ok(Math.abs(state.player.x - plan.landing) < 1e-6, `${wall} wall: the same committed landing`);
+    assert.equal(state.player.y, 0, `${wall} wall: the touchdown`);
+    assert.equal(state.worker.maxHp - state.worker.hp, moves.animatorEdgeReturn.damage, `${wall} wall: the descent strike resolves once`);
+    // The moment taken at the wrap itself continues into the same flight, contact
+    // and recovery as the uninterrupted fight, step for step.
+    assert.ok(wrapMoment, `${wall} wall: the wrap step was captured`);
+    for (let i = 0; i < 140; i++) {
+      sessionOf(wrapMoment.restored).stepFrame(idle());
+      sessionOf(wrapMoment.reference).stepFrame(idle());
+      assert.deepEqual(wrapMoment.restored, wrapMoment.reference, `${wall} wall: the restored flight plays the uninterrupted fight (step ${i})`);
+    }
+    assert.ok(Math.abs(wrapMoment.restored.player.x - plan.landing) < 1e-6, `${wall} wall: the restored flight lands the same way`);
+    assert.equal(wrapMoment.restored.worker.maxHp - wrapMoment.restored.worker.hp, moves.animatorEdgeReturn.damage, `${wall} wall: the restored contact resolves once`);
+    assert.equal(wrapMoment.restored.player.action, null, `${wall} wall: the restored recovery completes`);
+    session.dispose();
+  }
+});
+
+test('a CPU-seat flight round-trips the wrap step its own motion rule flies', () => {
+  const options = { speed: 1 as const, hitboxes: false };
+  const state = createFightState('street', true, { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  state.phase = 'fighting'; state.countdown = 0;
+  state.training.dummy = 'cpu';
+  state.worker.x = combatData.arena.maxX; state.worker.facing = -1;
+  state.player.x = 800; state.player.facing = 1;
+  const session = new FightSession('street', true, state, undefined, undefined, FIGHTERS);
+  session.start();
+  for (let i = 0; i < 60 && state.phase !== 'fighting'; i++) session.stepFrame(idle());
+  // The CPU seat moves a live flight straight through the shared travel rule with
+  // no wall clamp in front of it: the same committed plan from the right wall wraps
+  // at the full arc span, and every step of it must reopen from the file.
+  const plan: EdgeReturnPlan = { d: 1, x0: combatData.arena.maxX, landing: 800 - EDGE_RETURN_LANDING_OFFSET };
+  state.worker.action = { kind: 'animatorEdgeReturn', time: 0, connected: false, edge: { ...plan } };
+  let sawWrap = false, steps = 0, prevX = state.worker.x;
+  while (state.worker.action !== null && steps < 200) {
+    const time: number = state.worker.action!.time;
+    sawWrap ||= time > EDGE_RETURN_HIDDEN_END && Math.abs(prevX - (plan.x0 + EDGE_RETURN_EXIT_TRAVEL)) < 1e-6;
+    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(state, options)));
+    const reference = copyTraining(state);
+    reference.resume = 'fighting'; reference.countdown = 0;
+    assert.deepEqual(restored, reference, `cpu seat: step ${steps} (t=${time.toFixed(4)}) reopens identically`);
+    prevX = state.worker.x;
+    session.stepFrame(idle());
+    steps++;
+  }
+  assert.ok(sawWrap, 'cpu seat: the wrap step round-tripped');
+  assert.equal(state.worker.action, null, 'cpu seat: the flight completes');
+  assert.ok(Math.abs(state.worker.x - plan.landing) < 1e-6, 'cpu seat: the same committed landing');
+  session.dispose();
+});
+
+test('the codec keeps the ordinary bounds and refuses impossible plans, off-corridor roots and over-speed steps', () => {
+  const options = { speed: 1 as const, hitboxes: false };
+  const hidden = new Map<'left' | 'right', string>();
+  for (const wall of ['left', 'right'] as const) {
+    const { state, session, plan } = wallFlight(wall);
+    const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+    for (let i = 0; i < 60 && !(state.player.action && state.player.action.time > EDGE_RETURN_EXIT_END
+      && Math.abs(state.player.x - exitEnd) < 1e-6); i++) session.stepFrame(idle());
+    assert.ok(state.player.x < combatData.arena.minX || state.player.x > combatData.arena.maxX, `${wall} wall: the moment sits in the hidden segment past the world edge`);
+    hidden.set(wall, serializeTrainingSnapshot(state, options));
+    session.dispose();
+  }
+  const mutate = (text: string, patch: (root: {
+    state: { player: { x?: number; velocity?: number; action: { edge?: { d?: number; x0?: number; landing?: number } } | null } };
+  }) => void): string => {
+    const root = JSON.parse(text) as Parameters<typeof patch>[0];
+    patch(root);
+    return JSON.stringify(root);
+  };
+  for (const [wall, text] of hidden) {
+    // The exported hidden-segment file itself reopens.
+    parseTrainingSnapshot(text);
+    // An ordinary fighter out of the walls stays refused: the corridor exists only
+    // while the flight it belongs to is live.
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
+      root.state.player.action = null; root.state.player.x = 100;
+    })), /Боксёр: недопустимое поле «x»/, `${wall} wall: a grounded root outside the walls is refused`);
+    // A live flight root outside its own plan's corridor is refused too.
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => { root.state.player.x = 1900; })), /Боксёр: недопустимое поле «x»/, `${wall} wall: a root past the plan corridor is refused`);
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => { root.state.player.x = -300; })), /Боксёр: недопустимое поле «x»/, `${wall} wall: a root short of the plan corridor is refused`);
+    // The flight's speed bound follows its plan; the ordinary bound stays for everybody else.
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => { root.state.player.velocity = 300000; })), /Боксёр: недопустимое поле «velocity»/, `${wall} wall: an over-speed flight step is refused`);
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
+      root.state.player.action = null; root.state.player.x = 600; root.state.player.velocity = 25000;
+    })), /Боксёр: недопустимое поле «velocity»/, `${wall} wall: the ordinary speed bound survives without the flight`);
+    // Impossible plans: the departure cannot clear its edge, the landing has no
+    // opposing root that backs it, the side contradicts the departure edge.
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
+      root.state.player.action!.edge!.x0 = wall === 'left' ? 800 : 600;
+    })), /edge/, `${wall} wall: a departure that cannot clear the edge is refused`);
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
+      root.state.player.action!.edge!.landing = wall === 'left' ? 300 : 1300;
+    })), /edge/, `${wall} wall: a landing no opposing root can back is refused`);
+    assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
+      root.state.player.action!.edge!.d = wall === 'left' ? 1 : -1;
+    })), /edge/, `${wall} wall: a side the departure cannot clear is refused`);
+  }
+  // The corridor's own boundary stays legal: the pinned overshoot exactly cleared.
+  const boundary = createFightState('street', true, { p1: 'animator', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  boundary.phase = 'fighting'; boundary.countdown = 0;
+  boundary.player.x = EDGE_RETURN_EXIT_TRAVEL - EDGE_RETURN_OVERSHOOT; // x0 = 335: exitEnd = -166
+  boundary.player.facing = 1;
+  boundary.worker.x = 950; boundary.worker.facing = -1;
+  const boundarySession = new FightSession('street', true, boundary, undefined, undefined, FIGHTERS);
+  boundarySession.start();
+  for (let i = 0; i < 60 && boundary.phase !== 'fighting'; i++) boundarySession.stepFrame(idle());
+  boundarySession.stepFrame(frame({ right: true }, [press('heavy')]));
+  assert.deepEqual(boundary.player.action?.edge, { d: -1, x0: EDGE_RETURN_EXIT_TRAVEL - EDGE_RETURN_OVERSHOOT, landing: 950 + EDGE_RETURN_LANDING_OFFSET }, 'the boundary corridor commits');
+  for (let i = 0; i < 200 && boundary.player.action !== null; i++) {
+    parseTrainingSnapshot(serializeTrainingSnapshot(boundary, options));
+    boundarySession.stepFrame(idle());
+  }
+  assert.ok(boundary.player.action === null, 'the boundary flight completes');
+  boundarySession.dispose();
 });
