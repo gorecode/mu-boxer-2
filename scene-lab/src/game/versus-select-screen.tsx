@@ -841,6 +841,17 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
         : state.seats.p2.ready && !state.seats.p1.ready
           ? t('game:versus.waitP1')
           : t('game:versus.pickHint');
+  const hasArenas = !!arenaStep && arenaStep.options.length > 0;
+  const startEnabled = hasArenas && picksReady && state.launch === null && !state.exited;
+  const launchCopy = state.launch
+    ? t('game:versus.launch', {
+      p1: t(`game:versus.characters.${state.launch.lineup.p1}`),
+      p2: t(`game:versus.characters.${state.launch.lineup.p2}`),
+    })
+    : '';
+  // Start stays in the last footer column. The venue sits in the column beside
+  // it, and the wait copy fills the flexible column only while Start is held.
+  const waitReason = !hasArenas || startEnabled ? '' : (state.launch ? launchCopy : instruction);
   const cancelDisabled = (seat: Seat, cpu: boolean, pick: boolean, ready: boolean, joined: boolean): boolean => {
     if (modeOpen || state.exited || state.launch !== null) return true;
     if (cpu) return !(pick || (ready && state.seats.p1.ready));
@@ -955,7 +966,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           {t('game:versus.exit')}
         </button>
         <div className="versus-select-banner">
-          <h1 className="versus-select-title">{t(arenaActive ? 'game:versus.arenaTitle' : 'game:versus.title')}</h1>
+          <h1 className="versus-select-title">{t('game:versus.title')}</h1>
         </div>
         <div className="versus-select-head-meta">
           <p className="versus-select-kicker">{t('game:settings.kicker')}</p>
@@ -1309,34 +1320,30 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               )}
             </div>
           )}
-          <footer className="versus-arena-actions">
-            <p className="versus-select-instruction" aria-live="polite">{instruction}</p>
-            <button
-              type="button"
-              id="arena-back"
-              className="versus-arena-back"
-              data-pad-back
-              disabled={state.launch !== null || state.exited}
-              onClick={stepBack}
-            >
-              {t('game:versus.arenaBack')}
-            </button>
-            {arenaStep.options.length === 0 ? (
+          <footer className="versus-arena-actions" data-start-state={state.launch ? 'pending' : startEnabled ? 'ready' : 'choosing'}>
+            <p className="versus-select-instruction" id="arena-start-reason" aria-live="polite">{waitReason}</p>
+            {hasArenas ? (
+              <p className="versus-arena-venue" id="arena-start-venue">
+                <span className="versus-arena-venue-kicker">{t('game:versus.arenaLabel')}</span>
+                <span className="versus-arena-venue-name">{arenaPreviewLabel}</span>
+              </p>
+            ) : (
               <button
                 type="button"
-                id="arena-exit"
+                id="arena-back"
                 className="versus-arena-back"
                 disabled={state.launch !== null || state.exited}
-                onClick={exit}
+                onClick={stepBack}
               >
-                {t('game:versus.exit')}
+                {t('game:versus.arenaBack')}
               </button>
-            ) : (
+            )}
+            {hasArenas ? (
               <button
                 type="button"
                 id="arena-start"
                 className="versus-arena-start"
-                disabled={!picksReady || state.launch !== null || state.exited}
+                disabled={!startEnabled}
                 onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
                 onClick={() => {
                   const kind = arenaPointerKind.current;
@@ -1345,6 +1352,16 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                 }}
               >
                 {t('game:versus.arenaStart')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                id="arena-exit"
+                className="versus-arena-back"
+                disabled={state.launch !== null || state.exited}
+                onClick={exit}
+              >
+                {t('game:versus.exit')}
               </button>
             )}
           </footer>

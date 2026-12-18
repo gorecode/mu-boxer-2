@@ -149,7 +149,7 @@ export const game = {
     arenaBack: 'Back',
     arenaUnavailable: 'No arenas available',
     arenaUnavailableHelp: 'No arena is eligible for this mode. Go back to fighter selection or exit to the menu.',
-    arenaHelp: 'Player 1 chooses an arena and confirms the fight. Back returns to fighter selection.',
+    arenaHelp: 'Player 1 chooses an arena and confirms the fight. Escape or Change returns to a fighter.',
     exit: 'Menu',
     roster: 'Fighters',
     rosterPrev: 'Previous fighters',

@@ -333,9 +333,12 @@ test('production two-human flow keeps layout B stable through choosing, one read
   await expectReachable(page, '#versus-seat-p2');
   await expectReachable(page, '#arena-option-courtyard');
   await expectReachable(page, '#arena-option-random');
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
   await expect(page.locator('#arena-start')).toBeDisabled();
+  await expect(page.locator('#arena-start-venue')).toContainText('Двор у участкового');
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
 
   // Join both seats and pick through the keyboard so the choosing layout stays
   // unlocked. A mouse card click now commits the active human pick.
@@ -391,7 +394,9 @@ test('production two-human flow keeps layout B stable through choosing, one read
   expect(readyP1, 'ready button differs from an actionable pick').not.toBe(pickP2);
   expect(pickP2, 'pick button carries the P2 seat colour').toBe('rgb(105, 164, 186)');
   await expect(page.locator('.versus-select-instruction')).toHaveText('Ждём P2');
+  await expect(page.locator('#arena-start-venue')).toContainText('У магазина');
   await expect(page.locator('#arena-start')).toBeDisabled();
+  const disabledStartBox = await page.locator('#arena-start').boundingBox();
   const disabledStart = await expectColor(page.locator('#arena-start'), 'backgroundColor');
   expectBoxesUnchanged(await boxes(page), baseline, 'after P1 ready');
   await expectLayoutB(page, { width: 1366, height: 768 }, 'one ready');
@@ -408,11 +413,23 @@ test('production two-human flow keeps layout B stable through choosing, one read
   await page.locator('#versus-ready-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('.versus-select-portrait-p2 .versus-select-status')).toHaveText('✓ Готов');
-  await expect(page.locator('.versus-select-instruction')).toHaveText('Бойцы готовы');
-  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР АРЕНЫ');
+  await expect(page.locator('#arena-start-reason')).toHaveText('');
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
   await expect(page.locator('#arena-option-shopfront')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#arena-preview-name')).toHaveText('У магазина');
+  await expect(page.locator('#arena-start-venue')).toContainText('У магазина');
   await expect(page.locator('#arena-start')).toBeEnabled();
+  const enabledStartBox = await page.locator('#arena-start').boundingBox();
+  expect(enabledStartBox?.x, 'Start stays put when the matchup becomes ready').toBeCloseTo(disabledStartBox?.x ?? -1, 0);
+  expect(enabledStartBox?.y, 'Start stays put when the matchup becomes ready').toBeCloseTo(disabledStartBox?.y ?? -1, 0);
+  const grouped = await page.evaluate(() => {
+    const venue = document.querySelector('#arena-start-venue')!.getBoundingClientRect();
+    const start = document.querySelector('#arena-start')!.getBoundingClientRect();
+    return { gap: start.left - venue.right, sameBand: Math.abs((venue.top + venue.height / 2) - (start.top + start.height / 2)) };
+  });
+  expect(grouped.sameBand, 'the venue name sits on the Start row').toBeLessThan(24);
+  expect(grouped.gap, 'the venue name sits beside Start').toBeGreaterThanOrEqual(-1);
+  expect(grouped.gap, 'the venue name sits beside Start').toBeLessThan(40);
   const enabledStart = await expectColor(page.locator('#arena-start'), 'backgroundColor');
   expect(enabledStart, 'enabled Start uses the amber action colour').toBe('rgb(228, 166, 76)');
   expect(disabledStart, 'disabled Start is visibly distinct').not.toBe(enabledStart);
@@ -446,8 +463,31 @@ test('production two-human flow keeps layout B stable through choosing, one read
   await expect(page.locator('#arena-option-shopfront')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#arena-start')).toBeEnabled();
 
-  // One explicit Start launches the previewed arena and lineup.
+  // One explicit Start launches the previewed arena and lineup. The pending
+  // frame keeps Start in the same place and names why it is held.
+  const readyStartBox = await page.locator('#arena-start').boundingBox();
+  await page.evaluate(() => {
+    const select = document.querySelector('#versus-select');
+    if (!select) return;
+    const obs = new MutationObserver(() => {
+      const start = document.querySelector('#arena-start');
+      if (!start || !select.getAttribute('data-launch-id')) return;
+      const box = start.getBoundingClientRect();
+      (window as unknown as { __pendingStart?: { x: number; y: number; reason: string; state: string } }).__pendingStart = {
+        x: box.x, y: box.y,
+        reason: document.querySelector('#arena-start-reason')?.textContent ?? '',
+        state: document.querySelector('.versus-arena-actions')?.getAttribute('data-start-state') ?? '',
+      };
+      obs.disconnect();
+    });
+    obs.observe(select, { attributes: true, subtree: true, attributeFilter: ['data-launch-id', 'data-start-state'] });
+  });
   await page.locator('#arena-start').click();
+  const pendingStart = await page.evaluate(() => (window as unknown as { __pendingStart?: { x: number; y: number; reason: string; state: string } }).__pendingStart);
+  expect(pendingStart?.state, 'launch holds Start for one frame').toBe('pending');
+  expect(pendingStart?.reason, 'the pending reason names the lineup').toContain('Боксёр');
+  expect(pendingStart?.x, 'pending Start stays with the ready Start').toBeCloseTo(readyStartBox?.x ?? -1, 0);
+  expect(pendingStart?.y, 'pending Start stays with the ready Start').toBeCloseTo(readyStartBox?.y ?? -1, 0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-arena', 'shopfront');
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'boxer-worker');
@@ -493,7 +533,9 @@ test('production CPU chooser updates the centre arena, shows CPU labels and laun
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('.versus-select-portrait-p2')).toHaveAttribute('data-status', 'ready');
   await expect(page.locator('.versus-select-portrait-p2 .versus-select-status')).toHaveText('✓ Готов');
-  await expect(page.locator('.versus-select-instruction')).toHaveText('Бойцы готовы');
+  await expect(page.locator('#arena-start-reason')).toHaveText('');
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
+  await expect(page.locator('#arena-start-venue')).toContainText('Двор у участкового');
   await expect(page.locator('.versus-select-portrait-p1 .versus-select-seat-name')).toHaveText('Рабочий');
   await expect(page.locator('.versus-select-portrait-p2 .versus-select-seat-name')).toHaveText('Участковый');
 
@@ -502,7 +544,9 @@ test('production CPU chooser updates the centre arena, shows CPU labels and laun
   await expect(page.locator('#arena-preview > img')).toHaveAttribute('src', new RegExp(`shopfront-thumb\\.webp$`));
   await expect(page.locator('#arena-start')).toBeEnabled();
   await expectLayoutB(page, { width: 1366, height: 768 }, 'CPU both ready');
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expect(page.locator('#arena-start-venue')).toContainText('У магазина');
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
   await page.locator('#arena-start').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
@@ -552,7 +596,9 @@ test('touch production CPU visit reaches both selector rows, reveals the arena c
   await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
   await expect(page.locator('#arena-start')).toBeEnabled();
   await expectLayoutB(page, { width: 390, height: 844 }, 'touch CPU ready');
-  for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-ready-p1', '#versus-edit-p2', '#arena-option-precinct-office', '#arena-back', '#arena-start']) {
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expect(page.locator('#arena-start-venue')).toContainText('Кабинет участкового');
+  for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-ready-p1', '#versus-edit-p2', '#arena-option-precinct-office', '#arena-start']) {
     await expectReachable(page, selector);
   }
   await page.locator('#arena-start').tap();
@@ -620,7 +666,9 @@ test('emulated Standard pads drive the production layout B two-human visit witho
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
   await expectLayoutB(page, { width: 1280, height: 720 }, 'pads both ready');
   await expect(page.locator('#versus-card-worker .versus-select-marks')).toContainText('P2 ✓');
-  await expect(page.locator('.versus-select-instruction')).toHaveText('Бойцы готовы');
+  await expect(page.locator('#arena-start-reason')).toHaveText('');
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
+  await expect(page.locator('#arena-start-venue')).toContainText('Двор у участкового');
   await expect(page.locator('#arena-preview-name')).toHaveText('Двор у участкового');
   await press(0, 15); // P1 pad walks the arena row to the second shipped arena
   await expect(page.locator('#arena-option-precinct-office')).toHaveAttribute('aria-pressed', 'true');
@@ -709,17 +757,21 @@ test('viewport matrix keeps layout B rows readable and reachable in RU and EN, a
       const previewArtHeight = await page.locator('#arena-preview > img').evaluate(image => image.getBoundingClientRect().height);
       expect(previewArtHeight, `${label} portrait preview art keeps a readable height`).toBeGreaterThanOrEqual(40);
     }
-    for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-seat-p2', '#versus-ready-p1', '#versus-cancel-p1', `#arena-option-${target.id}`, '#arena-back']) {
+    for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-seat-p2', '#versus-ready-p1', '#versus-cancel-p1', `#arena-option-${target.id}`, '#arena-start']) {
       await expectReachable(page, selector);
     }
-    for (const selector of ['#arena-start', '.versus-select-instruction', `#arena-option-${target.id}`, '#arena-preview-name']) {
+    await expect(page.locator('#arena-back')).toHaveCount(0);
+    await expectReachable(page, '#arena-start-venue', 0);
+    for (const selector of ['#arena-start', '.versus-select-instruction', '#arena-start-venue', `#arena-option-${target.id}`, '#arena-preview-name']) {
       const fontSize = await page.locator(selector).first().evaluate(element => parseFloat(getComputedStyle(element).fontSize));
       expect(fontSize, `${label} ${selector} font size`).toBeGreaterThanOrEqual(16);
     }
     await expect(page.locator('#arena-start')).toBeDisabled();
     await page.locator('#versus-ready-p2').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-    await expect(page.locator('.versus-select-instruction')).toHaveText(size.locale === 'en' ? 'Fighters ready' : 'Бойцы готовы');
+    await expect(page.locator('#arena-start-reason')).toHaveText('');
+    await expect(page.locator('#versus-select h1')).toHaveText(size.locale === 'en' ? 'CHOOSE FIGHTERS' : 'ВЫБОР БОЙЦОВ');
+    await expect(page.locator('#arena-start-venue')).toContainText(target.name);
     await expect(page.locator(`#arena-option-${target.id}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#arena-preview-name')).toHaveText(target.name);
     await expect(page.locator('#arena-start')).toBeEnabled();
@@ -763,7 +815,8 @@ test('rotation while P1 is locked preserves picks, arena, layout and focus; 200%
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
   await expect(page.locator('#arena-option-precinct-office')).toBeFocused();
   await expectReachable(page, '#arena-option-precinct-office');
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
   await expectLayoutB(page, { width: 844, height: 390 }, 'landscape locked');
 
@@ -799,7 +852,8 @@ test('rotation while P1 is locked preserves picks, arena, layout and focus; 200%
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
     await expectLayoutB(page, size, label);
     await expect(page.locator('#arena-option-shopfront')).toBeFocused();
-    for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-card-boxer', '#arena-option-shopfront', '#arena-back', '#arena-start']) {
+    await expect(page.locator('#arena-back')).toHaveCount(0);
+    for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-card-boxer', '#arena-option-shopfront', '#arena-start']) {
       await expectReachableInPage(page, selector);
     }
   }
@@ -910,7 +964,7 @@ test('200% zoom keeps preview and portrait art, full labels and four separate ac
     for (const selector of [
       '#versus-exit', '#versus-seat-p1', '#versus-seat-p2', '#versus-card-officer', '#versus-card-worker',
       '#versus-ready-p1', '#versus-cancel-p1', '#versus-ready-p2', '#versus-cancel-p2',
-      `#arena-option-${copy.arenaId}`, '#arena-back', '#arena-start',
+      `#arena-option-${copy.arenaId}`, '#arena-start',
     ]) {
       await expectReachableInPage(page, selector);
     }
@@ -950,7 +1004,8 @@ test('200% zoom keeps preview and portrait art, full labels and four separate ac
     await expectNoPageOverflow(page, zoomLabel);
     await page.keyboard.press('Escape');
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-    await expect(page.locator('#versus-select .versus-select-instruction')).toBeVisible();
+    await expect(page.locator('#arena-start-reason')).toHaveText('');
+    await expect(page.locator('#arena-start-venue')).toBeVisible();
     await expect(page.locator('#arena-start')).toBeEnabled();
     await expectReachable(page, '#arena-start');
     await expectFourActionsFit(page, `${zoomLabel} ready`, { p1: copy.readyP1, p2: copy.readyP1 }, { p1: copy.change, p2: copy.change }, 'icon');

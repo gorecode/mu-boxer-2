@@ -294,7 +294,9 @@ test('CPU visit pointer flow: a failed thumbnail keeps the name and usable contr
   await expectReachable(page, '#arena-option-fixture-yard');
   await expectReachable(page, '#arena-option-fixture-alley');
   await expectReachable(page, '#arena-option-random');
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
+  await expect(page.locator('#arena-start-venue')).toContainText('Фикстурный переулок');
   await expectReachable(page, '#arena-start');
 
   // Selection and action buttons stay usable after the thumbnail failure; the
@@ -409,7 +411,7 @@ test('touch CPU visit taps an arena, Back keeps the pick and Start resolves the 
   await page.evaluate(() => {
     (window as unknown as FixtureWindow).proofVersusSelect.setRandom([0.75]);
   });
-  await page.locator('#arena-back').tap();
+  await page.locator('#versus-edit-p2').tap();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '1');
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
@@ -736,9 +738,10 @@ test('layout matrix stacks portrait, keeps both selector rows below the panels, 
     await expect(page.locator('#versus-arena-section')).toBeVisible();
     await expectReachable(page, '#arena-preview', 0);
     await expectReachable(page, '#arena-option-fixture-yard');
-    await expectReachable(page, '#arena-back');
+    await expect(page.locator('#arena-back')).toHaveCount(0);
+    await expectReachable(page, '#arena-start-venue', 0);
     await expectReachable(page, '#arena-start');
-    for (const selector of ['#arena-option-fixture-yard', '#arena-back', '#arena-start', '#arena-preview-name', '#arena-lineup']) {
+    for (const selector of ['#arena-option-fixture-yard', '#arena-start-venue', '#arena-start', '#arena-preview-name', '#arena-lineup']) {
       const fontSize = await page.locator(selector).evaluate(element => parseFloat(getComputedStyle(element).fontSize));
       expect(fontSize, `${selector} text at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(16);
     }
@@ -762,7 +765,8 @@ test('layout matrix stacks portrait, keeps both selector rows below the panels, 
         title: document.querySelector('#versus-select h1')?.textContent ?? '',
         option: document.querySelector('#arena-option-fixture-yard')?.textContent ?? '',
         start: document.querySelector('#arena-start')?.textContent ?? '',
-        back: document.querySelector('#arena-back')?.textContent ?? '',
+        venue: document.querySelector('#arena-start-venue')?.textContent ?? '',
+        reason: document.querySelector('#arena-start-reason')?.textContent ?? '',
       };
     });
     expect(geometry.scrollWidth, `${size.width}x${size.height} no horizontal overflow`).toBeLessThanOrEqual(geometry.width);
@@ -784,14 +788,18 @@ test('layout matrix stacks portrait, keeps both selector rows below the panels, 
       expect(geometry.p2.left, `${size.width}x${size.height} P2 panel frames the preview`).toBeGreaterThanOrEqual(geometry.preview.right - 1);
     }
     if (size.locale === 'en') {
-      expect(geometry.title).toBe('CHOOSE ARENA');
+      expect(geometry.title).toBe('CHOOSE FIGHTERS');
       expect(geometry.option).toBe('Fixture Yard');
-      expect(geometry.back).toBe('Back');
+      expect(geometry.venue).toContain('Arena');
+      expect(geometry.venue).toContain('Fixture Yard');
+      expect(geometry.reason).toBe('');
       expect(geometry.start).toBe('START FIGHT');
     } else {
-      expect(geometry.title).toBe('ВЫБОР АРЕНЫ');
+      expect(geometry.title).toBe('ВЫБОР БОЙЦОВ');
       expect(geometry.option).toBe('Фикстурный двор');
-      expect(geometry.back).toBe('Назад');
+      expect(geometry.venue).toContain('Арена');
+      expect(geometry.venue).toContain('Фикстурный двор');
+      expect(geometry.reason).toBe('');
       expect(geometry.start).toBe('НАЧАТЬ БОЙ');
     }
   }
@@ -809,7 +817,8 @@ test('long arena lists scroll only inside the row; selection stays revealed and 
       return { scrollLeft: list.scrollLeft, listScroll: list.scrollWidth, listClient: list.clientWidth };
     });
     expect(before.listScroll, `${size.width}x${size.height} row has its own scroll range`).toBeGreaterThan(before.listClient);
-    await expectReachable(page, '#arena-back');
+    await expect(page.locator('#arena-back')).toHaveCount(0);
+    await expectReachable(page, '#arena-start-venue', 0);
     await expectReachable(page, '#arena-start');
 
     // P1 keyboard wraps from the first entry to the final Random row; the row
@@ -844,7 +853,9 @@ test('long arena lists scroll only inside the row; selection stays revealed and 
     });
     expect(longRevealed, `${size.width}x${size.height} long selected arena revealed`).toBe(true);
     await expectReachable(page, '#arena-preview', 0);
-    await expectReachable(page, '#arena-back');
+    await expect(page.locator('#arena-back')).toHaveCount(0);
+    await expectReachable(page, '#arena-start-venue', 0);
+    await expect(page.locator('#arena-start-venue')).toContainText('Длинная арена шесть');
     await expectReachable(page, '#arena-start');
     expect(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight]).then(v => v)).toEqual([true, true]);
   }
@@ -870,11 +881,13 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
     const choices = document.querySelector('#arena-choices')!.getBoundingClientRect();
     return choices.top >= preview.bottom - 1 && p1.right <= preview.left + 1 && p2.left >= preview.right - 1;
   })).toBe(true);
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
   await expect(page.locator('#arena-option-fixture-yard')).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
 
   // 195×422 is the 390×844 CSS viewport at 200% zoom; the narrow reflow keeps
@@ -883,7 +896,7 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await openHost(page, { catalog: 'two', viewport: { width: 195, height: 422 } });
   await picksCpu(page);
   for (const [selector, minSize] of [
-    ['#arena-preview', 0], ['#arena-option-fixture-yard', 44], ['#arena-back', 44], ['#arena-start', 44], ['#versus-exit', 44],
+    ['#arena-preview', 0], ['#arena-option-fixture-yard', 44], ['#arena-start-venue', 0], ['#arena-start', 44], ['#versus-exit', 44],
   ] as const) {
     await page.locator(selector).evaluate(element => element.scrollIntoView({ block: 'center', inline: 'center' }));
     await page.waitForTimeout(40);
@@ -895,7 +908,8 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await openHost(page, { catalog: 'two', viewport: { width: 683, height: 384 } });
   await picksCpu(page);
   await expectReachable(page, '#arena-preview', 0);
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
   expect(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight])).toEqual([true, true]);
 
@@ -903,8 +917,9 @@ test('rotation and 200% zoom keep the arena step reachable and focused', async (
   await openHost(page, { catalog: 'two', viewport: { width: 390, height: 844 } });
   await picksCpu(page);
   await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
-  await expect(page.locator('.versus-select-help').last()).toHaveText('Игрок 1 выбирает арену и подтверждает бой. Назад возвращает к выбору бойцов.');
-  await expectReachable(page, '#arena-back');
+  await expect(page.locator('.versus-select-help').last()).toHaveText('Игрок 1 выбирает арену и подтверждает бой. Escape или «Изменить» возвращает к бойцу.');
+  await expect(page.locator('#arena-back')).toHaveCount(0);
+  await expectReachable(page, '#arena-start-venue', 0);
   await expectReachable(page, '#arena-start');
 });
 
