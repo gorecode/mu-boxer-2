@@ -69,6 +69,33 @@
   pointer-events: none;
 }
 .game-pad-status:empty { display: none; }
+/* A checkpoint write that did not reach the slot takes its own row under the
+   screen, so it never covers the picture, its subtitles or a control. The pad
+   hint keeps the row below it. */
+.game-root:has(> .game-save-notice) { grid-template-rows: minmax(0, 1fr) auto; }
+.game-root:has(> .game-save-notice):has(> .game-pad-status:not(:empty)) { grid-template-rows: minmax(0, 1fr) auto auto; }
+.game-root:has(> .game-save-notice) > .game-pad-status { grid-row: 3; }
+.game-save-notice {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: stretch;
+  width: 100%;
+  margin: 0;
+  padding:
+    6px
+    max(56px, calc(env(safe-area-inset-right) + 48px))
+    max(6px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  border-top: 1px solid #896447;
+  background: #201916f2;
+  color: #f0bb9e;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
 .game-quick-system {
   position: absolute;
   right: max(8px, env(safe-area-inset-right));
@@ -657,6 +684,9 @@
 /* An audio-error bar under the picture takes a layout row; the picture gives
    way instead of sliding under the top edge. */
 .game-root:has(> .game-scene > .game-bar) { --game-scene-chrome: 96px; }
+/* The checkpoint strip under the screen takes a row of its own for the same reason. */
+.game-root:has(> .game-save-notice) { --game-scene-chrome: 104px; }
+.game-root:has(> .game-save-notice):has(> .game-scene > .game-bar) { --game-scene-chrome: 152px; }
 @media (prefers-reduced-motion: reduce) {
   .cutscene-hint, .cutscene-hint-track > span { animation: none; transition: none; }
 }
@@ -673,6 +703,8 @@
   padding: clamp(6px, 1.4vmin, 16px) max(10px, env(safe-area-inset-right)) clamp(10px, 2vmin, 24px) max(10px, env(safe-area-inset-left));
 }
 .game-fight .arena-shell { width: min(100%, calc((100dvh - 280px) * 16 / 9)); margin: 0 auto; }
+/* With the checkpoint strip under the screen the arena gives way by the same row. */
+.game-root:has(> .game-save-notice) .game-fight .arena-shell { width: min(100%, calc((100dvh - 340px) * 16 / 9)); }
 /* The persistent game root already reports the pad; the embedded shell does not repeat it. */
 .game-fight .pad-status { display: none; }
 /* The pause card stays inside the arena on every viewport; a card that
@@ -709,6 +741,9 @@
      arena shrinks into the space that is left instead of clipping under it. */
   .game-root:has(> .game-pad-status:not(:empty)) .game-fight .arena-shell {
     width: min(100%, calc((100dvh - 12px - 24px) * 16 / 9));
+  }
+  .game-root:has(> .game-save-notice) .game-fight .arena-shell {
+    width: min(100%, calc((100dvh - 72px) * 16 / 9));
   }
   .game-fight .toolbar,
   .game-fight #guard-state,

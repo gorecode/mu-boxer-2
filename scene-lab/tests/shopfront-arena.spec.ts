@@ -220,7 +220,7 @@ test('the Animator chapter runs the real Animator fight on the shopfront through
   await expect(body(page)).toHaveAttribute('data-stage', 'slider');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'slider');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  expect(await page.evaluate(() => localStorage.getItem('mu-boxer.campaign'))).toBe(JSON.stringify({ version: 1, stage: 'slider' }));
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('mu-boxer.campaign') ?? 'null') as { stage?: string } | null)?.stage ?? null)).toBe('slider');
   expect(errors).toEqual([]);
 });
 

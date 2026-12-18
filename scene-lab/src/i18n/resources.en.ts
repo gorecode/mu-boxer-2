@@ -49,6 +49,15 @@ export const game = {
     settings: 'Settings',
     versus: 'Versus',
   },
+  campaign: {
+    saveFailed: 'The chapter was not saved.',
+    saveUnavailable: 'Browser storage is unavailable, so the chapter was not saved.',
+    saveStale: 'Another tab saved a newer chapter, so this one was not saved.',
+    survives: 'After a reload the game continues from the “{{chapter}}” chapter.',
+    survivesNothing: 'After a reload there is no saved chapter.',
+    prologue: 'Prologue',
+    epilogue: 'Epilogue',
+  },
   settings: {
     label: 'Game settings',
     kicker: "BOXER'S REVENGE II",
