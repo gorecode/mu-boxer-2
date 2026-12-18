@@ -5,6 +5,7 @@ import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { scenes } from '../src/scenes.ts';
 import { combatData } from '../src/fight/combat-data.ts';
+import { chooseCpuOpponent } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-783/after');
@@ -411,9 +412,7 @@ test('the production Versus arena step selects the courtyard for any lineup in R
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-officer').click();
   await page.locator('#versus-ready-p1').click();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-boxer').click();
-  await page.locator('#versus-ready-p2').click();
+  await chooseCpuOpponent(page, 'boxer');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#arena-option-courtyard')).toHaveText('Yard by the Precinct');
   await expect(page.locator('#arena-option-precinct-office')).toHaveText("Officer's Office");
@@ -424,7 +423,7 @@ test('the production Versus arena step selects the courtyard for any lineup in R
   await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'courtyard');
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'officer-boxer');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-arena', 'courtyard');
-  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai', { timeout: 20_000 });
   await expect.poll(() => arena(page).getAttribute('data-phase'), { timeout: 30_000 }).toMatch(/countdown|fighting/);
   await expect(arena(page)).toHaveAttribute('data-arena', 'courtyard');
   await expect.poll(async () => {

@@ -29,8 +29,10 @@ async function openCpuPick(page: Page): Promise<void> {
   // The focused seat button answers the arrows for the human's own pick.
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
-  // The P1 group keeps its own confirm: J opens the CPU pick.
+  // The P1 group keeps its own confirm: J accepts the default opponent.
   await page.keyboard.press('KeyJ');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
 }

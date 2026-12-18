@@ -78,8 +78,7 @@ test.describe('touch-only versus guide', () => {
     await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
     // The CPU seat keeps its default Boxer, the issue's touch pairing.
-    await page.locator('#versus-ready-p2').tap();
-    await confirmArenaStep(page);
+    await confirmArenaStep(page, { touch: true });
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
     await page.clock.runFor(3600);

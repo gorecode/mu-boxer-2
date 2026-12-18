@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 
 // The contract-verdict acceptance route (#717, #805): one short real Versus
@@ -33,10 +33,8 @@ test('the versus route launches boxer versus worker, accepts keyboard input and 
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
   await page.locator('#versus-ready-p1').click();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').click();
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await page.locator('#versus-ready-p2').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await chooseCpuOpponent(page, 'worker');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
   // The live round launches with the selected lineup and the mixed controllers.

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { setupProblems, type LaunchedLineup } from './dash-setup.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * The P2 controller diagnostic (#646): the versus host publishes the
@@ -82,10 +82,7 @@ async function launchCpu(page: Page): Promise<void> {
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-ready-p1').click();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').click();
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await page.locator('#versus-ready-p2').click();
+  await chooseCpuOpponent(page, 'worker');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
   await toFighting(page);

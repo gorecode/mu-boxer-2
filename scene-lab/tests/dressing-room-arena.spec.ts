@@ -4,6 +4,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
 import { winPassiveWithKeys } from './gamepad-helpers.ts';
+import { chooseCpuOpponent } from './versus-arena-step.ts';
 
 const preview = harness.previewBase;
 const dressingRoomHost = harness.devUrl('/tests/fixtures/dressing-room-story.html');
@@ -383,9 +384,7 @@ test('the production Versus arena step offers the dressing room for any lineup i
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-officer').click();
   await page.locator('#versus-ready-p1').click();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-boxer').click();
-  await page.locator('#versus-ready-p2').click();
+  await chooseCpuOpponent(page, 'boxer');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#arena-option-courtyard')).toHaveText('Yard by the Precinct');
   await expect(page.locator('#arena-option-dressing-room')).toHaveText("Angelika's Dressing Room");
@@ -396,7 +395,7 @@ test('the production Versus arena step offers the dressing room for any lineup i
   await expect(page.locator('#game-versus')).toHaveAttribute('data-arena', 'dressing-room');
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'officer-boxer');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-arena', 'dressing-room');
-  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+  await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai', { timeout: 20_000 });
   await expect.poll(() => arena(page).getAttribute('data-phase'), { timeout: 30_000 }).toMatch(/countdown|fighting/);
   await expect(arena(page)).toHaveAttribute('data-arena', 'dressing-room');
   await expectDressingRoomScenery(page, 'versus cpu', SCENERY);

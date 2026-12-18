@@ -322,7 +322,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           continue;
         }
         // Against CPU: directions serve the outstanding fighter pick — own
-        // fighter first, then the device-free CPU opponent — before the arena.
+        // fighter first, then an open opponent edit — before the arena.
         const now = stateRef.current;
         const p1 = now.seats.p1;
         if (!p1.ready) {
@@ -331,7 +331,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             send({ type: 'confirm', seat: 'p1', token });
             fighterConfirmed = true;
           }
-        } else if (!versusPicksReady(now) && now.cpuPick && !now.seats.p2.ready) {
+        } else if (now.cpuPick) {
           if (delta !== 0) send({ type: 'move', seat: 'p2', token, delta });
           if (pulse.confirm) {
             send({ type: 'confirm', seat: 'p2', token });
@@ -427,11 +427,18 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     return true;
   };
 
-  /** Reopens one ready human pick so the shared mouse can edit that seat only. */
+  /** Reopens one ready pick so the shared mouse can edit that seat only. */
   const editSeat = (seat: Seat): void => {
     const current = stateRef.current;
     if (current.mode === null || current.launch || current.exited) return;
-    if (seat === 'p2' && current.mode === 'cpu') return;
+    if (seat === 'p2' && current.mode === 'cpu') {
+      const token = tokens.current.p1;
+      if (token === null || !current.seats.p1.ready) return;
+      setPointerSeat('p2');
+      setOwnerPrompt(null);
+      if (!current.cpuPick) send({ type: 'cancel', seat: 'p2', token });
+      return;
+    }
     const cursor = current.seats[seat];
     const token = tokens.current[seat];
     setPointerSeat(seat);
@@ -455,13 +462,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     document.getElementById('versus-seat-p1')?.focus({ preventScroll: true });
   }, [state.mode, state.launch, state.seats.p1.joined]);
 
-  // The CPU visit's second answer belongs to the device-free seat: opening the
-  // CPU pick hands the keyboard to its confirm button.
+  // Opening the CPU opponent edit hands the keyboard to its confirm button.
   useEffect(() => {
     if (state.mode !== 'cpu' || !state.cpuPick || !state.seats.p1.ready || state.launch) return;
-    if (picksReady) return;
     document.getElementById('versus-ready-p2')?.focus({ preventScroll: true });
-  }, [state.mode, state.cpuPick, state.seats.p1.ready, state.seats.p2.ready, state.launch, picksReady]);
+  }, [state.mode, state.cpuPick, state.seats.p1.ready, state.launch]);
 
   // Returning to the mode row puts the selection back on the answered button.
   useEffect(() => {
@@ -499,9 +504,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     if (state.mode === null || state.phase === 'arena' || state.launch) return;
     if (!returnFromArena.current) return;
     returnFromArena.current = false;
-    const target = state.mode === 'cpu' ? 'versus-ready-p2' : `versus-ready-${state.lastConfirmed ?? 'p2'}`;
+    const target = state.mode === 'cpu' && state.cpuPick
+      ? 'versus-ready-p2'
+      : `versus-ready-${state.lastConfirmed ?? (state.mode === 'cpu' ? 'p1' : 'p2')}`;
     document.getElementById(target)?.focus({ preventScroll: true });
-  }, [state.mode, state.phase, state.lastConfirmed, state.launch]);
+  }, [state.mode, state.phase, state.lastConfirmed, state.cpuPick, state.launch]);
 
   const revealArenaSelection = useCallback((focus: boolean): void => {
     const arena = stateRef.current.arena;
@@ -609,14 +616,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       send({ type: 'arena-back' });
       return;
     }
-    // The CPU opponent is a level of its own: Cancel, Escape and East/B all
-    // keep the joined device and the chosen fighter, drop the ready lock and
-    // close the pick.
+    // An open CPU opponent edit is a level of its own: Cancel, Escape and
+    // East/B close it, restore the previous opponent and keep the human lock.
     if (current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready) {
       const token = tokens.current.p1;
       if (token !== null) {
-        returnPick.current = true;
-        send({ type: 'cancel', seat: 'p1', token });
+        send({ type: 'cancel', seat: 'p2', token });
         return;
       }
     }
@@ -680,8 +685,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       if (current.mode === 'cpu') {
         if (!cursor.ready) {
           send({ type: 'move', seat: 'p1', token, delta });
-        } else if (!versusPicksReady(current) && current.cpuPick && !current.seats.p2.ready) {
+        } else if (current.cpuPick) {
           send({ type: 'move', seat: 'p2', token, delta });
+        } else if (versusPicksReady(current)) {
+          send({ type: 'arena-move', seat: 'p1', token, delta });
         }
       }
       return;
@@ -707,7 +714,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     if (token === null) return;
     const current = stateRef.current;
     const delta: -1 | 1 = event.key === 'ArrowLeft' ? -1 : 1;
-    if (current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready && !versusPicksReady(current)) {
+    if (current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready) {
       send({ type: 'move', seat: 'p2', token, delta });
     }
   };
@@ -715,7 +722,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const pointAt = (index: number): void => {
     // The CPU pick's pointer answers the device-free seat through the human's token.
     const current = stateRef.current;
-    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready && !versusPicksReady(current);
+    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready;
     const seat: Seat = pick ? 'p2' : pointerSeat;
     const token = pick ? tokens.current.p1 : tokens.current[seat];
     if (token === null) return;
@@ -726,9 +733,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const commitMousePick = (index: number): void => {
     const current = stateRef.current;
     if (current.mode === null || current.launch || current.exited) return;
-    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready && !versusPicksReady(current);
+    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready;
     if (pick) {
-      pointAt(index);
+      const token = tokens.current.p1;
+      if (token === null) return;
+      send({ type: 'commit', seat: 'p2', token, index });
       return;
     }
     const seat: Seat = current.mode === 'cpu' ? 'p1' : pointerSeat;
@@ -775,9 +784,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const arenaActive = state.phase === 'arena';
   const modeOpen = state.mode === null;
   const cpuVisit = state.mode === 'cpu';
-  const cpuPickOpen = !modeOpen && cpuVisit && state.cpuPick && state.seats.p1.ready && !picksReady;
+  const cpuPickOpen = !modeOpen && cpuVisit && state.cpuPick && state.seats.p1.ready;
   const cpuSeat = (seat: Seat): boolean => seat === 'p2' && cpuVisit;
-  const pointerOnCpuPick = !modeOpen && cpuVisit && state.cpuPick && state.seats.p1.ready && !picksReady;
+  const pointerOnCpuPick = cpuPickOpen;
   const seatStatus = (seat: Seat): string => {
     const cursor = state.seats[seat];
     // The CPU slot names itself in the source line: «CPU · Участковый» must survive any width.
@@ -834,7 +843,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           : t('game:versus.pickHint');
   const cancelDisabled = (seat: Seat, cpu: boolean, pick: boolean, ready: boolean, joined: boolean): boolean => {
     if (modeOpen || state.exited || state.launch !== null) return true;
-    if (cpu) return !(pick || ready);
+    if (cpu) return !(pick || (ready && state.seats.p1.ready));
     return !joined;
   };
 
@@ -894,7 +903,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           disabled={modeOpen || cpu}
           data-joined={cursor.joined ? 'true' : 'false'}
           data-ready={cursor.ready ? 'true' : 'false'}
-          data-character={cursor.joined ? versusCharacter(state, seat, roster) : ''}
+          data-character={cursor.joined || cpu ? versusCharacter(state, seat, roster) : ''}
           data-source={cursor.sourceId ?? ''}
           onPointerDown={event => { pointerKind.current = event.pointerType; }}
           onClick={() => {
@@ -910,7 +919,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             <span className="versus-select-source">{cpu ? t('game:versus.cpuSeat', { name }) : t(sourceKey(cursor.sourceId))}</span>
           </span>
         </button>
-        {!cpu && cursor.ready && (
+        {((!cpu && cursor.ready) || (cpu && cursor.ready && state.seats.p1.ready && !cpuPickOpen)) && (
           <button
             type="button"
             id={`versus-edit-${seat}`}
@@ -1008,7 +1017,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             <span className="versus-select-section-seat" id="versus-roster-target">
               {' · '}
               {pointerOnCpuPick
-                ? t('game:versus.source.cpu')
+                ? t('game:versus.opponent')
                 : t('game:versus.mouseTarget', { seat: pointerSeat.toUpperCase() })}
             </span>
           )}
@@ -1046,7 +1055,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                   onClick={() => {
                     const kind = cardPointerKind.current;
                     cardPointerKind.current = '';
-                    if (kind === 'mouse') commitMousePick(index);
+                    if (kind === 'mouse' || (cpuPickOpen && touchPointer(kind))) commitMousePick(index);
                     else pointAt(index);
                   }}
                 >
@@ -1145,7 +1154,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                         // level. Once the CPU opponent is confirmed it reopens just
                         // that pick while the human fighter and arena stay valid.
                         if (pick) {
-                          stepBack();
+                          const token = tokens.current.p1;
+                          if (token !== null) send({ type: 'cancel', seat: 'p2', token });
                           return;
                         }
                         if (cursor.ready) {
@@ -1159,7 +1169,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                       // The human's own Cancel at the CPU pick level is that same
                       // Back, not the per-seat cancel of a two-human answer.
                       if (cpuVisit && cpuPickOpen && seat === 'p1') {
-                        stepBack();
+                        const cpuToken = tokens.current.p1;
+                        if (cpuToken !== null) send({ type: 'cancel', seat: 'p2', token: cpuToken });
                         return;
                       }
                       if (!cursor.ready) {
