@@ -1540,8 +1540,22 @@
 .versus-arena-choice[aria-pressed="true"] .versus-arena-choice-label { color: var(--ink); }
 .versus-arena-actions {
   grid-area: actions; min-width: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content) auto;
+  align-items: center;
   gap: clamp(6px, .8vw, 12px);
+}
+.versus-arena-venue {
+  margin: 0; min-width: 0; max-width: min(46vw, 360px); justify-self: end;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35em;
+  color: var(--paper); font-family: Arial, sans-serif; font-style: normal; font-weight: 700;
+  font-size: 16px; line-height: 1.15; text-align: right;
+}
+.versus-arena-venue-kicker {
+  text-transform: uppercase; color: #dec3af; font-size: 16px; line-height: 1.15;
+}
+.versus-arena-venue-name {
+  font-size: clamp(16px, 1.45vw, 22px); line-height: 1.15; text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 .versus-select-instruction {
   margin: 0; min-width: 0; color: var(--panel-text);
@@ -2125,7 +2139,7 @@
   .versus-arena-unavailable { padding: 8px; gap: 4px; }
   .versus-arena-unavailable-title { font-size: 18px; }
   .versus-arena-unavailable-help { font-size: 16px; }
-  .versus-select-instruction { display: none; }
-  .versus-arena-actions { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+  .versus-arena-venue { max-width: 42vw; }
+  .versus-arena-actions { gap: 4px; }
   .versus-arena-back, .versus-arena-start { padding: 4px 4px; font-size: 14px; }
 }
