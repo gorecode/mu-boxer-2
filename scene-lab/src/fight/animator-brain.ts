@@ -1,16 +1,16 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { edgeReturnPlan, requestMelee } from './abilities.ts';
-import { animatorAttackFamily, drawOffense, scoredOffenseWeight, type OffenseCandidate } from './animator-offense.ts';
+import { animatorAttackFamily, animatorOutcomeSetup, drawOffense, offenseOutcomeMultiplier, scoredOffenseWeight, type OffenseCandidate } from './animator-offense.ts';
 import { characterWalkSpeed } from './character.ts';
 import { combatData, RANGED_ATTACK_IDS } from './combat-data.ts';
 import { meleeRoute, type LightHand } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
-import { difficultyProfiles, type AnimatorOffenseWeights, type AnimatorPacingProfile } from './difficulty.ts';
+import { difficultyProfiles, type AnimatorOffenseWeights, type AnimatorOutcomeFeedback, type AnimatorPacingProfile } from './difficulty.ts';
 import { hopBiteTravel, hopPlan, type Attack } from './moves.ts';
 import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { AnimatorPolicyMemory, Seat } from './types.ts';
+import type { AnimatorPendingOutcome, AnimatorPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
@@ -54,9 +54,20 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * reactive guard, the decided punishes and the cornered edge return stay
  * decided answers outside the draw. The per-round seed is recorded at the live
  * round boundary, and the draw state, recency families and committed approach
- * ride the per-seat policy memory through copies and moments. The optional
- * bounded outcome multiplier of the selection surface stays neutral until the
- * outcome-feedback follow-up (#932) supplies it.
+ * ride the per-seat policy memory through copies and moments.
+ *
+ * The same draw carries the bounded outcome feedback (#932): every started
+ * attack is attributed to its execution id and to the public setup captured at
+ * commitment, and its settled result — a meaningful hit, a reached guard or a
+ * contactless whiff, with the brick flight's own contact counting for the
+ * throw — joins a small round-local history. The multiplier computed from
+ * that history reweights the draw only in comparable situations, so a
+ * sustained effective defense lowers the punished family's weight and the
+ * bounded walk-in approach into the low bite's band competes against it,
+ * while an isolated result, a stance change or new spacing leaves every
+ * family neutral again. Decided punishes stay outside the draw, no skill or
+ * damage bonus exists, and the recency penalty, response window and burst
+ * budget keep applying on top.
  *
  * The pacing contract (#899) separates observation from offense. Defensive
  * answers — the reactive guard, the crouch stance answers and the pounce
@@ -531,9 +542,10 @@ const walkRoute = ANIMATOR_ROUTES.find(route => route.id === 'walk') as Animator
 /**
  * One offensively eligible candidate of the shared weighted decision (#931):
  * its route, the request it starts and the role the start books. The walk-in
- * approach carries the shared walk route and the `walk` role.
+ * approach carries the shared walk route and the `walk` role; the adaptive
+ * bite approach (#932) marks its walk with `adaptive`.
  */
-interface OffenseEntry { route: AnimatorRoute; ability: VoluntaryAbility; role: MeleeRole | 'walk' }
+interface OffenseEntry { route: AnimatorRoute; ability: VoluntaryAbility; role: MeleeRole | 'walk'; adaptive?: boolean }
 
 /** The data-driven base weight of one route role (#931). */
 function offenseBaseWeight(role: MeleeRole, offense: AnimatorOffenseWeights): number {
@@ -661,6 +673,15 @@ export class AnimatorBrain implements CpuPolicy {
     memory.burstUsed += 1;
     memory.approach = null;
     memory.recentFamilies = [...memory.recentFamilies, animatorAttackFamily(kind)].slice(-window);
+    // The outcome feedback attributes the start to its execution id and to the
+    // public setup captured at commitment (#932): the settled result adjusts a
+    // family only in this comparable situation.
+    const started = s[seatSlot[this.seat]].action;
+    memory.pending = [...memory.pending, {
+      exec: started?.exec ?? 0, kind, family: animatorAttackFamily(kind),
+      setup: animatorOutcomeSetup(view.gap, animatorReach(this.context, kind), view.targetCrouching, view.retreatRoom),
+      sawHit: false, sawGuard: false, reached: false, thrown: false, hits: 0, blocked: 0,
+    }].slice(-4);
     return true;
   }
 
@@ -769,6 +790,86 @@ export class AnimatorBrain implements CpuPolicy {
   }
 
   /**
+   * The outcome feedback's bookkeeping (#932): keeps every started execution's
+   * tracking current and settles each one exactly once from the normal
+   * resolution events. A melee clip settles from its own contact results when
+   * it ends; the brick settles only when its released flight is spent, so the
+   * projectile's hit or guard after the throw counts for the throw's own
+   * execution. A pre-release interruption or replaced window supplies no
+   * comparable evidence, a vanished target suppresses a bare whiff, rejected
+   * requests never start anything here, and frozen steps change nothing the
+   * tracking reads.
+   */
+  private trackOutcomes(): void {
+    const s = this.context.state, memory = this.memory;
+    if (memory.pending.length === 0) return;
+    const slot = seatSlot[this.seat];
+    const me = s[slot], opponent = s[seatSlot[opponentSeat(this.seat)]];
+    const keep: AnimatorPendingOutcome[] = [];
+    for (const pending of memory.pending) {
+      const action = me.action;
+      if (action && action.exec === pending.exec) {
+        if (action.result === 'hit') pending.sawHit = true;
+        else if (action.result === 'block') pending.sawGuard = true;
+        if (action.time >= this.context.moves[pending.kind as Attack].windup - 1e-9) pending.reached = true;
+      }
+      if (pending.kind === 'animatorBrickPocket') {
+        // The flight rides the production execution id: the contact event names
+        // the outcome, and the landed-hit counters taken at the release settle
+        // a contact the seat's own getup step could not observe.
+        const flight = s.brickToss.active.find(brick => brick.exec === pending.exec);
+        if (flight && !pending.thrown) {
+          pending.thrown = true;
+          pending.hits = seatRuntime(s, this.seat).hits;
+          pending.blocked = seatRuntime(s, opponentSeat(this.seat)).blocked;
+        }
+        for (const event of s.events) {
+          if (event.type !== 'brick' || event.brick?.phase !== 'contact' || event.brick.owner !== slot) continue;
+          if (event.brick.outcome === 'hit') pending.sawHit = true;
+          else if (event.brick.outcome === 'blocked') pending.sawGuard = true;
+        }
+        const armed = s.brickToss.pending[slot]?.exec === pending.exec;
+        if (flight !== undefined || armed) { keep.push(pending); continue; }
+        if (!pending.thrown) continue;
+        const hit = pending.sawHit || seatRuntime(s, this.seat).hits > pending.hits;
+        const guarded = pending.sawGuard || (!hit && seatRuntime(s, opponentSeat(this.seat)).blocked > pending.blocked);
+        this.settle(pending.family, pending.setup, hit ? 'hit' : guarded ? 'guard' : 'whiff');
+        continue;
+      }
+      if (action && action.exec === pending.exec) { keep.push(pending); continue; }
+      if (pending.sawHit) this.settle(pending.family, pending.setup, 'hit');
+      else if (pending.sawGuard) this.settle(pending.family, pending.setup, 'guard');
+      else if (pending.reached && opponent.hp > 0) this.settle(pending.family, pending.setup, 'whiff');
+    }
+    memory.pending = keep;
+  }
+
+  /** Joins one settled attempt to the bounded round-local history (#932); older evidence leaves with it. */
+  private settle(family: string, setup: string, result: 'hit' | 'guard' | 'whiff'): void {
+    const memory = this.memory;
+    const history = difficultyProfiles[this.context.state.difficulty].animator.offense.feedback.history;
+    memory.outcomes = [...memory.outcomes, { family, setup, result }].slice(-history);
+  }
+
+  /** Whether the outcome feedback currently favors closing on foot into the low bite's band (#932): the kick family's comparable guards reached its threshold in this setup. */
+  private kickApproachFavored(view: AnimatorView, feedback: AnimatorOutcomeFeedback): boolean {
+    const setup = animatorOutcomeSetup(view.gap, animatorReach(this.context, 'animatorCrouchKick'), view.targetCrouching, view.retreatRoom);
+    return offenseOutcomeMultiplier(this.memory.outcomes, animatorAttackFamily('animatorCrouchKick'), setup, feedback) !== undefined;
+  }
+
+  /** The bounded per-candidate outcome multiplier of the current draw (#932): neutral for the walk approach and without comparable evidence. */
+  private outcomeMultiplier(view: AnimatorView, feedback: AnimatorOutcomeFeedback): ((id: string) => number | undefined) | undefined {
+    const memory = this.memory;
+    if (memory.outcomes.length === 0) return undefined;
+    return id => {
+      // Candidate ids are attack kinds or the walk approach; only attacks carry a family.
+      if (id === 'walk') return undefined;
+      const setup = animatorOutcomeSetup(view.gap, animatorReach(this.context, id as Attack), view.targetCrouching, view.retreatRoom);
+      return offenseOutcomeMultiplier(memory.outcomes, animatorAttackFamily(id as Attack), setup, feedback);
+    };
+  }
+
+  /**
    * Executes one committed decision (#931): the declared stance's crouch entry,
    * the one authorized start, or the walk-in movement. Returns true when the
    * step is spent; false leaves the committed decision standing for the next
@@ -779,7 +880,10 @@ export class AnimatorBrain implements CpuPolicy {
     if (ability === 'walk') {
       // The held crouch belongs to its situation: a walk-in releases Down exactly like a human.
       if (me.crouch) me.crouch = false;
-      const walk = view.walkDirection * characterWalkSpeed(s.match[this.seat], this.context.fighters);
+      // The adaptive bite approach closes on foot into the low bite's band
+      // (#932); the neutral walk-in keeps its navigation direction.
+      const direction = this.memory.approach?.adaptive === true ? view.toward : view.walkDirection;
+      const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);
       return walk !== 0 && this.context.abilities.request(s, this.seat, 'walk',
         () => this.context.fighter(slot).motion.move(walk, dt));
     }
@@ -802,6 +906,7 @@ export class AnimatorBrain implements CpuPolicy {
     memory.airWheelPause = Math.max(0, memory.airWheelPause - spend);
     memory.edgeReturnPause = Math.max(0, memory.edgeReturnPause - spend);
     memory.hopPause = Math.max(0, memory.hopPause - spend);
+    this.trackOutcomes();
     this.observe(profile);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
@@ -861,7 +966,13 @@ export class AnimatorBrain implements CpuPolicy {
     const approach = memory.approach;
     if (approach !== null) {
       if (this.threatPending() || s.time > approach.until) memory.approach = null;
-      else if (approach.id === 'walk' && (!view.targetStanding || view.walkDirection !== view.toward)) memory.approach = null;
+      else if (approach.id === 'walk') {
+        if (approach.adaptive === true) {
+          // The adaptive bite approach stands while its own premise holds
+          // (#932): the target still crouches beyond the low bite's own reach.
+          if (!view.targetCrouching || view.gap <= view.crouchingBiteReach) memory.approach = null;
+        } else if (!view.targetStanding || view.walkDirection !== view.toward) memory.approach = null;
+      }
     }
     // The installed route set, in priority order. The defensive answers — the
     // reactive guard, the decided punishes and the cornered edge return — fire
@@ -927,6 +1038,10 @@ export class AnimatorBrain implements CpuPolicy {
       if (route.start === 'walk') {
         if (deferred) { this.plant(dt); return; }
         if (pool.length > 0) continue;
+        // A committed walk approach owns the seat's movement (#931, #932): the
+        // route's navigation walk yields to it instead of fighting its
+        // direction inside the bands the navigation would leave.
+        if (memory.approach !== null && memory.approach.id === 'walk') continue;
         // The held crouch belongs to its situation: when no crouching route owns
         // the step, the seat releases Down exactly like a human.
         if (me.crouch) me.crouch = false;
@@ -962,14 +1077,22 @@ export class AnimatorBrain implements CpuPolicy {
       && view.gap > Math.max(view.leftReach, view.rightReach)) {
       entries.push({ route: walkRoute, ability: 'walk', role: 'walk' });
     }
+    // The adaptive bite approach (#932): sustained comparable guards on the
+    // crouching target's kick answer favor closing on foot into the low bite's
+    // own band, while the bite itself stays eligible only once it can reach.
+    if (view.targetCrouching && view.gap > view.crouchingBiteReach
+      && this.kickApproachFavored(view, profile.offense.feedback)) {
+      entries.push({ route: walkRoute, ability: 'walk', role: 'walk', adaptive: true });
+    }
     let entry: OffenseEntry;
     if (entries.length === 1) {
       // Exactly one useful choice: take it when the gates permit, spending no draw (#931).
       entry = entries[0];
     } else {
       // Several useful choices compete in the seeded weighted draw (#931). The
-      // optional bounded per-candidate outcome multiplier of the surface stays
-      // neutral here; the outcome-feedback follow-up (#932) supplies it.
+      // bounded outcome feedback (#932) scales each candidate by its family's
+      // comparable history; without comparable evidence every candidate
+      // competes at its scored weight.
       const scored: OffenseCandidate[] = entries.map(candidate => {
         const base = candidate.role === 'walk' ? profile.offense.approach
           : offenseBaseWeight(candidate.role, profile.offense);
@@ -978,12 +1101,14 @@ export class AnimatorBrain implements CpuPolicy {
           : base;
         return { id: candidate.ability, weight };
       });
-      const drawn = drawOffense(scored, memory.rngState);
+      const drawn = drawOffense(scored, memory.rngState, this.outcomeMultiplier(view, profile.offense.feedback));
       if (drawn === null) { this.plant(dt); return; }
       memory.rngState = drawn.rngState;
       entry = entries[drawn.index];
     }
-    memory.approach = { id: entry.ability, role: entry.role, until: s.time + profile.offense.approachTimeout };
+    memory.approach = entry.adaptive === true
+      ? { id: entry.ability, role: entry.role, until: s.time + profile.offense.approachTimeout, adaptive: true }
+      : { id: entry.ability, role: entry.role, until: s.time + profile.offense.approachTimeout };
     if (this.executeApproach(entry.ability, entry.role, dt, view)) return;
     if (entry.ability === 'walk') memory.approach = null;
     this.plant(dt);

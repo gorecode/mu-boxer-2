@@ -86,10 +86,10 @@ function brainDirt(): Fight['brain']['dirt'] {
   const sign = Math.sign(combatData.fighters.player.x - combatData.fighters.worker.x) || 1;
   return { memory: initialDirtFlickMemory(sign as 1 | -1, 1), intent: 'defer', approachSpeed: 0, pendingAction: null };
 }
-/** A new round starts without the previous Animator's repeat guards, exchange, burst budget, special pacing or selector state. */
+/** A new round starts without the previous Animator's repeat guards, exchange, burst budget, special pacing, selector state or adaptive outcome history (#932). */
 export function initialAnimatorMemory(): Fight['animator'] {
-  const ready: AnimatorPolicyMemory = { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null, exchange: 'neutral', attackPause: 0, burstUsed: 0, lastWasAirWheel: false, airWheelPause: 0, lastWasEdgeReturn: false, edgeReturnPause: 0, lastWasHopDart: false, lastWasHopRise: false, hopPause: 0, targetFreeSteps: 0, seed: 0, rngState: 0, recentFamilies: [], approach: null };
-  return { p1: { ...ready }, p2: { ...ready } };
+  const ready: AnimatorPolicyMemory = { lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null, exchange: 'neutral', attackPause: 0, burstUsed: 0, lastWasAirWheel: false, airWheelPause: 0, lastWasEdgeReturn: false, edgeReturnPause: 0, lastWasHopDart: false, lastWasHopRise: false, hopPause: 0, targetFreeSteps: 0, seed: 0, rngState: 0, recentFamilies: [], approach: null, outcomes: [], pending: [] };
+  return { p1: { ...ready, outcomes: [], pending: [] }, p2: { ...ready, outcomes: [], pending: [] } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {

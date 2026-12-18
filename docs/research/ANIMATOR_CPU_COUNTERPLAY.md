@@ -114,3 +114,16 @@ with no pending wait. The rules identity advances to 91 because an older
 replay would now choose different attacks. The independent difficulty and
 defensive-perception tuning is tracked in [#899](https://github.com/gorecode/mu-boxer-2/issues/899)
 and [#902](https://github.com/gorecode/mu-boxer-2/issues/902).
+
+## Adaptive outcome feedback (#932)
+
+The seeded weighted selector of [#931](https://github.com/gorecode/mu-boxer-2/issues/931)
+now reweights the same draw from a round-local history of resolved attempts:
+comparable guards lower a family's weight after three samples on Warmup and
+two on Street, contactless whiffs lower it mildly, repeated clean hits raise
+it modestly, and a sustained guarded crouch answers with a bounded approach
+into the low bite's band. The tuning thresholds live beside the #902 profile
+in `combat-data.json` (`difficulties.<d>.animator.offense.feedback`); the
+behavior contract is the #932 section of `docs/COMBAT_CONTRACTS.md` and the
+fixed-step evidence is `tests/animator-counterplay.test.ts`. The rules
+identity advances to 97.
