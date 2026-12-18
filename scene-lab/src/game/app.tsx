@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ArenaRegistry } from '../fight/arenas.ts';
 import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
-import { readStoredCampaign, writeStoredCampaign } from './campaign-store.ts';
+import { campaignSaveSnapshot, publishCampaignSave, readStoredCampaign, subscribeCampaignSave, writeStoredCampaign, type CampaignSaveResult } from './campaign-store.ts';
 import { practiceEntryHref } from './navigation.ts';
 import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
 import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
@@ -266,6 +266,32 @@ const MenuScreen = ({
   );
 };
 
+/**
+ * The checkpoint write that did not reach the slot. The game keeps running;
+ * the strip under the screen says what a reload will resume instead.
+ */
+const CampaignSaveNotice = ({ result }: { result: CampaignSaveResult }) => {
+  const { t } = useTranslation();
+  const reason = result.status === 'stale'
+    ? t('game:campaign.saveStale')
+    : result.status === 'unavailable'
+      ? t('game:campaign.saveUnavailable')
+      : t('game:campaign.saveFailed');
+  const chapter = result.stored === null
+    ? null
+    : result.stored === 'prologue'
+      ? t('game:campaign.prologue')
+      : result.stored === 'epilogue'
+        ? t('game:campaign.epilogue')
+        : t(`game:opponents.${result.stored}`);
+  return (
+    <p className="game-save-notice" id="game-save-notice" role="status" aria-live="polite">
+      {reason}{' '}
+      {chapter === null ? t('game:campaign.survivesNothing') : t('game:campaign.survives', { chapter })}
+    </p>
+  );
+};
+
 const workshopItems = (): HTMLElement[] =>
   Array.from(document.querySelectorAll<HTMLElement>('.game-dev-tool, #dev-back'));
 
@@ -397,8 +423,14 @@ export function GameApp({
     initialMenuFocus,
     (focus) => createFlowState(focus ?? undefined, readStoredCampaign()),
   );
+  const saveNotice = useSyncExternalStore(subscribeCampaignSave, campaignSaveSnapshot);
   // Every flow-level chapter change lands in the one save slot; `null` clears it.
-  useEffect(() => { writeStoredCampaign(state.campaign); }, [state.campaign]);
+  // A write another caller already superseded, or one storage refused, keeps the
+  // run playable and reports what a reload will resume.
+  useEffect(() => {
+    const result = writeStoredCampaign(state.campaign);
+    publishCampaignSave(result.status === 'saved' || result.status === 'unchanged' ? null : result);
+  }, [state.campaign]);
   const { screen } = state;
   const settings = useGameSettings();
   const soundEnabled = settings.soundEnabled;
@@ -466,6 +498,7 @@ export function GameApp({
       ) : (
         <CompletedScreen dispatch={dispatch} />
       )}
+      {saveNotice && <CampaignSaveNotice result={saveNotice} />}
       {systemVisible && (
         <>
           {padActive && screen.kind !== 'intro' && (

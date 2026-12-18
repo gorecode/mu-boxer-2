@@ -6,6 +6,7 @@ import { ATTACK_IDS } from '../src/fight/combat-data.ts';
 import { common as commonRu, game as gameRu, hud as hudRu } from '../src/i18n/resources.ts';
 import { common as commonEn, game as gameEn, hud as hudEn } from '../src/i18n/resources.en.ts';
 import { changeLocale, i18n, onLocaleChange, readStoredLocale, storeLocale } from '../src/i18n/index.ts';
+import { stages } from '../src/game/route.ts';
 const catalogs = {
   ru: { common: commonRu, game: gameRu, hud: hudRu },
   en: { common: commonEn, game: gameEn, hud: hudEn },
@@ -81,6 +82,18 @@ describe('i18n catalogs', () => {
   it('the temporary Story opponent notice is localized in both languages', () => {
     assert.equal(i18n.getFixedT('ru', 'hud')('temporaryOpponent'), 'Временный противник: манекен');
     assert.equal(i18n.getFixedT('en', 'hud')('temporaryOpponent'), 'Temporary opponent: dummy');
+  });
+
+  it('every story chapter resolves a name for the checkpoint notice', () => {
+    for (const language of ['ru', 'en'] as const) {
+      const t = i18n.getFixedT(language, 'game');
+      for (const stage of stages) {
+        const key = stage.id === 'prologue' || stage.id === 'epilogue' ? `game:campaign.${stage.id}` : `game:opponents.${stage.id}`;
+        assert.ok(i18n.exists(key, { lng: language }), `missing ${language} chapter name: ${key}`);
+      }
+      assert.ok(t('campaign.survives', { chapter: t('campaign.prologue') }).includes(t('campaign.prologue')));
+      assert.notEqual(t('campaign.survivesNothing'), 'campaign.survivesNothing');
+    }
   });
 
   it('result counters decline with the hit and block counts', () => {
