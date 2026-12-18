@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { driveToKnockout, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
+import { chooseCpuOpponent } from './versus-arena-step.ts';
 
 /**
  * Issue #781: the P1-operated Versus arena step. The dev fixture mounts the
@@ -109,9 +110,10 @@ async function picksCpu(page: Page): Promise<void> {
   await page.locator('#versus-mode-cpu').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await page.locator('#versus-card-worker').click();
-  await page.locator('#versus-ready-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
 }
 
@@ -325,6 +327,8 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
   await padPress(page, 0, 0);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await padPress(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await padPress(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
@@ -351,14 +355,14 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
   await expect(page.locator('.versus-fight')).toHaveCount(0);
 
-  // The CPU pick reopens with the previous opponent highlighted and its ready
-  // lock cleared: directions choose a different opponent, Ready is enabled and
-  // both fresh confirmations are required before the arena step returns (#803).
+  // Reclaiming and confirming the human restores the preserved opponent and
+  // the arena step. Start stays blocked until that human confirm (#803).
   await padPress(page, 0, 0);
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-status', 'choosing');
-  await expect(page.locator('#versus-ready-p2')).toBeEnabled();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await padPress(page, 0, 1);
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await padPress(page, 0, 15);
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', '');
@@ -398,9 +402,7 @@ test('touch CPU visit taps an arena, Back keeps the pick and Start resolves the 
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
   await page.locator('#versus-ready-p1').tap();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').tap();
-  await page.locator('#versus-ready-p2').tap();
+  await chooseCpuOpponent(page, 'worker', { touch: true });
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
 
@@ -416,9 +418,8 @@ test('touch CPU visit taps an arena, Back keeps the pick and Start resolves the 
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  // CPU back reopened the CPU opponent pick, not the human fighter; tapping p2's
-  // ready button confirms the CPU opponent again and keeps the arena highlight.
-  await page.locator('#versus-ready-p2').tap();
+  // CPU back reopened the CPU opponent edit; tapping a card applies it and keeps the arena highlight.
+  await page.locator('#versus-card-worker').tap();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
 
@@ -669,6 +670,9 @@ test('unified CPU view previews the arena before picks, keeps pointer choice dur
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный переулок');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
   await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#arena-start')).toBeEnabled();
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
   await expect(page.locator('#arena-start')).toBeDisabled();

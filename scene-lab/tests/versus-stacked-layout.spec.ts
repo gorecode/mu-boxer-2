@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { chooseCpuOpponent } from './versus-arena-step.ts';
 
 /**
  * Issue #823: stacked comic layout B on the production Versus selector.
@@ -475,6 +476,8 @@ test('production CPU chooser updates the centre arena, shows CPU labels and laun
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
   await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('.versus-select-portrait-p2 .versus-select-status')).toHaveText('Выбирает');
 
@@ -544,15 +547,12 @@ test('touch production CPU visit reaches both selector rows, reveals the arena c
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
 
   await page.locator('#versus-ready-p1').tap();
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').tap();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
-  await page.locator('#versus-ready-p2').tap();
+  await chooseCpuOpponent(page, 'worker', { touch: true });
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#arena-preview-name')).toHaveText('Кабинет участкового');
   await expect(page.locator('#arena-start')).toBeEnabled();
   await expectLayoutB(page, { width: 390, height: 844 }, 'touch CPU ready');
-  for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-ready-p1', '#versus-ready-p2', '#arena-option-precinct-office', '#arena-back', '#arena-start']) {
+  for (const selector of ['#versus-exit', '#versus-seat-p1', '#versus-ready-p1', '#versus-edit-p2', '#arena-option-precinct-office', '#arena-back', '#arena-start']) {
     await expectReachable(page, selector);
   }
   await page.locator('#arena-start').tap();
@@ -787,7 +787,6 @@ test('rotation while P1 is locked preserves picks, arena, layout and focus; 200%
     await page.locator('#versus-mode-cpu').click();
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-ready-p1').click();
-    await page.locator('#versus-ready-p2').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
     for (let step = 0; step < 2; step += 1) {
       const current = Number(await page.locator('#versus-select').getAttribute('data-arena-cursor'));
@@ -928,9 +927,13 @@ test('200% zoom keeps preview and portrait art, full labels and four separate ac
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-card-boxer').click();
     await page.locator('#versus-ready-p1').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+    await page.locator('#versus-edit-p2').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
     await page.locator('#versus-card-worker').click();
     await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText(copy.cpuSource);
+    await page.locator('#versus-edit-p2').click();
+    await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
     await settle(page);
     await expectLayoutB(page, { width: 683, height: 384 }, zoomLabel);
     await expectFourActionsFit(page, zoomLabel, { p1: copy.readyP1, p2: copy.cpuReady }, { p1: copy.change, p2: copy.cancel }, 'icon');
@@ -945,7 +948,7 @@ test('200% zoom keeps preview and portrait art, full labels and four separate ac
     const confirm = await expectTextFits(page, '#versus-ready-p2');
     expect(confirm.text.toLocaleLowerCase(), `${zoomLabel} CPU confirm label`).toContain(copy.cpuReady.toLocaleLowerCase());
     await expectNoPageOverflow(page, zoomLabel);
-    await page.locator('#versus-ready-p2').click();
+    await page.keyboard.press('Escape');
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
     await expect(page.locator('#versus-select .versus-select-instruction')).toBeVisible();
     await expect(page.locator('#arena-start')).toBeEnabled();
@@ -964,8 +967,7 @@ test('longer arena catalog scrolls inside the row and keeps the selected item vi
     await page.locator('#versus-mode-cpu').click();
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-ready-p1').click();
-    await page.locator('#versus-card-worker').click();
-    await page.locator('#versus-ready-p2').click();
+    await chooseCpuOpponent(page, 'worker');
     await expect(page.locator('#arena-choices button')).toHaveCount(9);
     const before = await page.locator('#arena-choices').evaluate(list => ({
       scrollLeft: list.scrollLeft, scrollWidth: list.scrollWidth, clientWidth: list.clientWidth,

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { verificationFramePath } from './verification-frames.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Production acceptance of the hit-history memory (#407), tightened by #414: the asserted
@@ -240,9 +240,7 @@ test('sweep pressure on «Против CPU»: confirmed sweeps land, the risen w
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-ready-p1').click();
   // The CPU opponent keeps a real brain: the pick stage answers the Worker.
-  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await page.locator('#versus-card-worker').click();
-  await page.locator('#versus-ready-p2').click();
+  await chooseCpuOpponent(page, 'worker');
   await confirmArenaStep(page);
   for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);

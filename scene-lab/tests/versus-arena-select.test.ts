@@ -79,6 +79,7 @@ function cpuArena(catalog: ArenaRegistry = fixtureArenas(), random?: () => numbe
   const state = run([
     join('p1', 1),
     confirm('p1', 1),
+    { type: 'cancel', seat: 'p2', token: 1 },
     { type: 'point', seat: 'p2', token: 1, index: 1 },
     confirm('p2', 1),
   ], modeStart('cpu', catalog, random), catalog, random).state;
@@ -153,6 +154,7 @@ describe('versus arena step (#781)', () => {
     const entered = run([
       join('p1', 1),
       confirm('p1', 1),
+      { type: 'cancel', seat: 'p2', token: 1 },
       { type: 'point', seat: 'p2', token: 1, index: 2 },
       confirm('p2', 1),
     ], modeStart('cpu', catalog), catalog);
@@ -187,11 +189,13 @@ describe('versus arena step (#781)', () => {
       arena: FIXTURE_YARD_ID,
     }]);
 
-    const launchedCpu = run([
+    const readyCpu = run([
       join('p1', 3),
       confirm('p1', 3),
-      confirm('p2', 3),
     ], modeStart('cpu', one), one);
+    assert.equal(readyCpu.launched.length, 0, 'the CPU human confirm cannot launch the one-arena branch');
+    assert.equal(readyCpu.state.phase, 'arena');
+    const launchedCpu = run([{ type: 'arena-confirm', seat: 'p1', token: 3 }], readyCpu.state, one);
     assert.equal(launchedCpu.launched[0]?.p2Controller, 'ai');
     assert.equal(launchedCpu.launched[0]?.arena, FIXTURE_YARD_ID);
 
@@ -279,6 +283,16 @@ describe('versus arena step (#781)', () => {
     assert.equal(cpuAgain.state.phase, 'arena');
     assert.equal(cpuAgain.state.arena?.cursor, 1);
     assert.equal(cpuAgain.launched.length, 0);
+    const cancelled = run([
+      { type: 'arena-back' },
+      { type: 'cancel', seat: 'p2', token: 1 },
+    ], cpuAgain.state);
+    assert.equal(cancelled.state.phase, 'arena');
+    assert.equal(cancelled.state.cpuPick, false);
+    assert.equal(versusCharacter(cancelled.state, 'p2'), 'worker');
+    const humanBack = run([{ type: 'arena-back' }], cancelled.state);
+    assert.equal(humanBack.state.seats.p1.ready, false, 'Back after a cancelled edit reopens the human');
+    assert.equal(humanBack.state.cpuPick, false);
   });
 
   it('a required disconnect returns to seat recovery and invalidates the pending arena confirmation', () => {
@@ -340,16 +354,15 @@ describe('versus arena step (#781)', () => {
     // Reconnecting reopens the CPU pick with the previous fighter highlighted:
     // both picks confirm again before the arena step returns (#803).
     const reclaimed = run([join('p1', 2), confirm('p1', 2)], cpuLost.state);
-    assert.equal(reclaimed.state.phase, 'select');
-    assert.equal(reclaimed.state.cpuPick, true);
+    assert.equal(reclaimed.state.phase, 'arena');
+    assert.equal(reclaimed.state.cpuPick, false);
     assert.equal(reclaimed.state.seats.p1.ready, true);
-    assert.equal(reclaimed.state.seats.p2.ready, false);
+    assert.equal(reclaimed.state.seats.p2.ready, true);
     assert.equal(versusCharacter(reclaimed.state, 'p2'), 'worker', 'the previous CPU highlight remains');
     assert.equal(reclaimed.state.launch, null);
 
-    // The reopened pick accepts a fresh choice, and its confirm rearms the
-    // arena step without launching; the new lineup starts the selected arena.
-    const moved = run([{ type: 'move', seat: 'p2', token: 2, delta: 1 }], reclaimed.state);
+    const editing = run([{ type: 'cancel', seat: 'p2', token: 2 }], reclaimed.state);
+    const moved = run([{ type: 'move', seat: 'p2', token: 2, delta: 1 }], editing.state);
     assert.equal(versusCharacter(moved.state, 'p2'), 'officer', 'directions choose a different opponent');
     const picked = run([confirm('p2', 2)], moved.state);
     assert.equal(picked.state.phase, 'arena');
@@ -608,9 +621,11 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.equal(joined.launched.length, 0);
 
     const own = run([confirm('p1', 1)], joined.state, catalog);
-    assert.equal(own.state.cpuPick, true);
-    assert.equal(own.state.phase, 'select');
+    assert.equal(own.state.cpuPick, false);
+    assert.equal(own.state.phase, 'arena');
+    assert.equal(own.state.seats.p2.ready, true);
 
+    const editing = run([{ type: 'cancel', seat: 'p2', token: 1 }], own.state, catalog);
     const duringPick = run([
       { type: 'arena-move', seat: 'p1', token: 1, delta: 1 },
       { type: 'arena-confirm', seat: 'p1', token: 1 },
@@ -618,8 +633,8 @@ describe('unified fighter and arena selection (#822)', () => {
       { type: 'move', seat: 'p2', token: 99, delta: -1 },
       { type: 'point', seat: 'p1', token: 1, index: 2 },
       { type: 'move', seat: 'p2', token: 1, delta: 1 },
-    ], own.state, catalog);
-    assert.equal(duringPick.state.arena?.cursor, 1, 'arena navigation waits for the CPU pick');
+    ], editing.state, catalog);
+    assert.equal(duringPick.state.arena?.cursor, 1, 'arena navigation waits for the CPU edit');
     assert.equal(duringPick.state.seats.p1.index, 0, 'the own fighter stays locked');
     assert.equal(duringPick.state.seats.p2.index, 1, 'only the human token moves the CPU cursor');
     assert.equal(duringPick.launched.length, 0);
@@ -690,13 +705,14 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.equal(stale.launched.length, 0);
 
     const reclaimed = run([join('p1', 2), confirm('p1', 2)], stale.state, catalog);
-    assert.equal(reclaimed.state.cpuPick, true);
+    assert.equal(reclaimed.state.cpuPick, false);
     assert.equal(reclaimed.state.seats.p1.ready, true);
-    assert.equal(reclaimed.state.seats.p2.ready, false);
+    assert.equal(reclaimed.state.seats.p2.ready, true);
     assert.equal(versusCharacter(reclaimed.state, 'p2'), VERSUS_ROSTER[1]);
-    assert.equal(reclaimed.state.phase, 'select');
+    assert.equal(reclaimed.state.phase, 'arena');
 
     const freshCpu = run([
+      { type: 'cancel', seat: 'p2', token: 2 },
       { type: 'move', seat: 'p2', token: 2, delta: 1 },
       confirm('p2', 2),
     ], reclaimed.state, catalog);

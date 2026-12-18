@@ -196,8 +196,7 @@ async function openVersusOfficer(page: Page, locale: 'ru' | 'en'): Promise<void>
   await page.locator('#versus-seat-p1').tap();
   await page.locator('#versus-card-officer').tap();
   await page.locator('#versus-ready-p1').tap();
-  await page.locator('#versus-ready-p2').tap();
-  await confirmArenaStep(page);
+  await confirmArenaStep(page, { touch: true });
   for (let i = 0; i < 100 && (await arena(page).getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await page.clock.runFor(3600);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');

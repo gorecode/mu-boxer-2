@@ -149,6 +149,8 @@ test('the CPU pick follows the keys across the strip and keeps the answer focuse
   await page.locator('#versus-mode-cpu').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-ready-p1').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
 
@@ -188,7 +190,9 @@ test('an emulated pad drives the CPU pick reveal and wraps without the mouse', a
   await expect(page.locator('#versus-mode-cpu')).toBeFocused();
   await padPress(page, 0); // South answers «Против CPU».
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
-  await padPress(page, 0); // South readies p1 and opens the CPU pick.
+  await padPress(page, 0); // South readies p1 and accepts the default opponent.
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await padPress(page, 1); // East/B opens the opponent edit.
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
 
   const focusBefore = await focusedId(page);
