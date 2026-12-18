@@ -102,5 +102,70 @@ class FrameChecksTest(unittest.TestCase):
             self.errors()
 
 
+    def setup_motion(self, legs_move=False):
+        self.generated.update(scale=self.reused["scale"], anchor=self.reused["anchor"])
+        self.generated["segments"] = self.approved["segments"]
+        self.manifest["motionChecks"] = [{
+            "from": "windup",
+            "to": "contact",
+            "regions": {"torso": [0, 0, 50, 25], "legs": [0, 30, 50, 75]},
+        }]
+        new = Image.new("RGBA", (100, 100), "red")
+        new.paste("blue", (0, 0, 50, 25))
+        if legs_move:
+            new.paste("blue", (10, 40, 35, 65))
+        new.save(self.manifest_path.parent / "new.png")
+        return new
+
+    def test_motion_rejects_frozen_legs_with_changed_torso_and_valid_sizes(self):
+        self.setup_motion()
+        self.assertEqual(self.errors(), [
+            "windup -> contact: legs: visible pixels are identical across moving phases",
+        ])
+
+    def test_motion_accepts_moving_torso_and_legs_with_the_same_planted_pixels(self):
+        self.setup_motion(legs_move=True)
+        self.assertEqual(self.errors(), [])
+
+    def test_motion_ignores_rgb_changes_under_fully_transparent_pixels(self):
+        new = self.setup_motion()
+        source = self.write_sprite("approved.png", "red")
+        for path, invisible in ((source, (90, 0, 0, 0)), (self.manifest_path.parent / "new.png", (0, 90, 0, 0))):
+            image = Image.new("RGBA", (100, 100), "red") if path == source else new
+            image.paste(invisible, (20, 40, 30, 60))
+            image.save(path)
+        self.approved["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+        self.assertIn("identical across moving phases", self.errors()[0])
+
+    def test_motion_rejects_an_empty_crop_in_one_phase(self):
+        new = self.setup_motion(legs_move=True)
+        new.paste((0, 0, 0, 0), (0, 30, 50, 75))
+        new.save(self.manifest_path.parent / "new.png")
+        self.assertEqual(self.errors(), [
+            "windup -> contact: legs: crop must contain visible pixels in both phases",
+        ])
+
+    def test_motion_rejects_misaligned_grids(self):
+        self.setup_motion(legs_move=True)
+        self.generated["anchor"] = [12, 41]
+        with self.assertRaisesRegex(ValueError, "same scale and anchor"):
+            self.errors()
+
+    def test_motion_rejects_invalid_or_vacuous_crop_definitions(self):
+        self.setup_motion(legs_move=True)
+        regions = self.manifest["motionChecks"][0]["regions"]
+        for bounds in ([0, 30, 101, 75], [0, 30, 50, 30], [0.5, 30, 50, 75]):
+            with self.subTest(bounds=bounds):
+                regions["legs"] = bounds
+                with self.assertRaisesRegex(ValueError, r"legs: (crop|expected four)"):
+                    self.errors()
+        regions.clear()
+        with self.assertRaisesRegex(ValueError, "name at least one moving region"):
+            self.errors()
+        self.manifest["motionChecks"].clear()
+        with self.assertRaisesRegex(ValueError, "provide at least one phase comparison"):
+            self.errors()
+
+
 if __name__ == "__main__":
     unittest.main()
