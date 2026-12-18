@@ -1,0 +1,816 @@
+[
+ {
+  "key": "sliderJabs",
+  "index": 0,
+  "id": "slider-jab-left-prep",
+  "pose": "left-prep",
+  "source": "handoff/fighters/slider/rock-jabs-v2/poses/left-prep.png",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "1889c2552d598872e159c9e4bb0a8464a10385c6b969c2c6211a406d370d63d0",
+  "runtime": "scene-lab/public/art/fight/slider-jab-0.webp",
+  "runtime_sha256": "7c13bdb3415387735c808ef8d7bc01f3c88444691aac127fe2e61cf7c753d9ce",
+  "decoded_rgba_sha256": "7ebd895894298ab1a742d29214847de97a83ca672fb526dd2bf95ad842975534",
+  "decoded_alpha_sha256": "aa8eb9afa775d03a7c1e4de0d9abd7be3db20d42ec4c1685dcf1991e07d422b8",
+  "decoded_opaque_rgba_sha256": "bf99d61c07de60d935811f04f266dd7e6f17c13798367d92baaaab06aa63c62b",
+  "registration": {
+   "width": 690,
+   "height": 920,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   0,
+   643,
+   912
+  ],
+  "transparent": 402463,
+  "sole_above_anchor": 0.0,
+  "crown": 650.2,
+  "hurt": [
+   {
+    "left": -188.1,
+    "bottom": 0,
+    "right": 195.0,
+    "top": 140
+   },
+   {
+    "left": -187.4,
+    "bottom": 140,
+    "right": 222.3,
+    "top": 320
+   },
+   {
+    "left": -137.0,
+    "bottom": 320,
+    "right": 273.4,
+    "top": 480
+   },
+   {
+    "left": -188.8,
+    "bottom": 480,
+    "right": 265.5,
+    "top": 650.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 273.4,
+    "back": 188.8,
+    "top": 650.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.8,
+    "back": 273.4,
+    "top": 650.2,
+    "bottom": 0
+   }
+  },
+  "measuredArm": "near support",
+  "bodyTurn": "The chest and face move forward as the far shoulder comes through."
+ },
+ {
+  "key": "sliderJabs",
+  "index": 1,
+  "id": "slider-jab-left-hit",
+  "pose": "left-hit",
+  "source": "handoff/fighters/slider/rock-jabs-v2/poses/left-hit.png",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "cbfc26e4bc45156730ebb6e4ab542e26b5797e8ea08e4b0a7f3580aba6e42aa6",
+  "runtime": "scene-lab/public/art/fight/slider-jab-1.webp",
+  "runtime_sha256": "78f6bcb161b1ba11c883ae437f2d4f34ba403188644a90f1619ad21641148eda",
+  "decoded_rgba_sha256": "bdeb6d181721d36ab30c0c81a4dc7f4eeab125be5e73838bf31eec743cd70030",
+  "decoded_alpha_sha256": "82a28854cd6d454626407cbb73cf546ec80447652f5d5c160316152059ddd328",
+  "decoded_opaque_rgba_sha256": "2fef2d8e837dae0793babc8ffb032b3b08ede133f769b2aeb5608ef667a3338a",
+  "registration": {
+   "width": 690,
+   "height": 920,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   0,
+   640,
+   912
+  ],
+  "transparent": 404850,
+  "sole_above_anchor": 0.0,
+  "crown": 650.2,
+  "hurt": [
+   {
+    "left": -188.1,
+    "bottom": 0,
+    "right": 195.0,
+    "top": 140
+   },
+   {
+    "left": -187.4,
+    "bottom": 140,
+    "right": 222.3,
+    "top": 320
+   },
+   {
+    "left": -183.0,
+    "bottom": 320,
+    "right": 271.3,
+    "top": 480
+   },
+   {
+    "left": -186.6,
+    "bottom": 480,
+    "right": 218.0,
+    "top": 650.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 271.3,
+    "back": 188.1,
+    "top": 650.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.1,
+    "back": 271.3,
+    "top": 650.2,
+    "bottom": 0
+   }
+  },
+  "measuredArm": "far attack",
+  "bodyTurn": "The chest and face move forward as the far shoulder comes through.",
+  "contact": {
+   "left": 210.1,
+   "right": 215.1,
+   "bottom": 509.8,
+   "top": 541.4,
+   "sourcePoints": [
+    [
+     555,
+     151
+    ],
+    [
+     561,
+     195
+    ]
+   ]
+  }
+ },
+ {
+  "key": "sliderJabs",
+  "index": 2,
+  "id": "slider-jab-right-prep",
+  "pose": "right-prep",
+  "source": "handoff/fighters/slider/rock-jabs-v2/poses/right-prep.png",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "ab0ab9049c832b77bd1ccb15a473d4beaa588feeb2afda6b5a014e2df8f00471",
+  "runtime": "scene-lab/public/art/fight/slider-jab-2.webp",
+  "runtime_sha256": "a13f28357d17a5dc804ef01fa38a406d6387564061e4178f04ec4cc0f68b7100",
+  "decoded_rgba_sha256": "31de9fac318636a1da0d67848e554ad3a5bd65dc6b370c7a81135e68a83a5994",
+  "decoded_alpha_sha256": "41f27fc7f8fc79f1f92ce3bc4be18588c5472fc41576169ba54f76c8c6cd13f8",
+  "decoded_opaque_rgba_sha256": "0ea08d87afc0c135731e163669ed5300075d18195a5d2b49165c5871fe58f445",
+  "registration": {
+   "width": 690,
+   "height": 920,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   11,
+   623,
+   912
+  ],
+  "transparent": 418572,
+  "sole_above_anchor": 0.0,
+  "crown": 642.2,
+  "hurt": [
+   {
+    "left": -188.1,
+    "bottom": 0,
+    "right": 195.0,
+    "top": 140
+   },
+   {
+    "left": -187.4,
+    "bottom": 140,
+    "right": 222.3,
+    "top": 320
+   },
+   {
+    "left": -188.8,
+    "bottom": 320,
+    "right": 259.0,
+    "top": 480
+   },
+   {
+    "left": -131.9,
+    "bottom": 480,
+    "right": 211.5,
+    "top": 642.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 259.0,
+    "back": 188.8,
+    "top": 642.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.8,
+    "back": 259.0,
+    "top": 642.2,
+    "bottom": 0
+   }
+  },
+  "measuredArm": "near attack",
+  "bodyTurn": "The near sleeve crosses ahead of the chest and the other arm retracts."
+ },
+ {
+  "key": "sliderJabs",
+  "index": 3,
+  "id": "slider-jab-right-hit",
+  "pose": "right-hit",
+  "source": "handoff/fighters/slider/rock-jabs-v2/poses/right-hit.png",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "094d09764fb4f0bbd04377f44b4cb73329b4c7752ca4040d9ab1c6d0f3228474",
+  "runtime": "scene-lab/public/art/fight/slider-jab-3.webp",
+  "runtime_sha256": "0e327dc253b8318ef1864a57860c561bd2c03b8a3a1c05af5ec28ae8b3f34c80",
+  "decoded_rgba_sha256": "aca78b6d9e6a3263d358b0217cc95d294f3fbe013abcbbee75ad612dc64a375f",
+  "decoded_alpha_sha256": "8a0d77756336e87b786aa2573afce9b8a54d8a791e28f541139e2c1a59eded6b",
+  "decoded_opaque_rgba_sha256": "12651038b75f9b9edb7bda194f793464afcf06ceac9309231e76c31c5d123275",
+  "registration": {
+   "width": 690,
+   "height": 920,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   15,
+   673,
+   912
+  ],
+  "transparent": 414783,
+  "sole_above_anchor": 0.0,
+  "crown": 639.4,
+  "hurt": [
+   {
+    "left": -188.1,
+    "bottom": 0,
+    "right": 195.0,
+    "top": 140
+   },
+   {
+    "left": -187.4,
+    "bottom": 140,
+    "right": 222.3,
+    "top": 320
+   },
+   {
+    "left": -113.2,
+    "bottom": 320,
+    "right": 239.6,
+    "top": 480
+   },
+   {
+    "left": -188.8,
+    "bottom": 480,
+    "right": 295.0,
+    "top": 639.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 295.0,
+    "back": 188.8,
+    "top": 639.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.8,
+    "back": 295.0,
+    "top": 639.4,
+    "bottom": 0
+   }
+  },
+  "measuredArm": "near attack",
+  "bodyTurn": "The near sleeve crosses ahead of the chest and the other arm retracts.",
+  "contact": {
+   "left": 208.6,
+   "right": 213.0,
+   "bottom": 505.4,
+   "top": 541.4,
+   "sourcePoints": [
+    [
+     553,
+     151
+    ],
+    [
+     558,
+     201
+    ]
+   ]
+  }
+ },
+ {
+  "key": "sliderJabs",
+  "index": 4,
+  "id": "slider-jab-coda",
+  "pose": "coda",
+  "source": "handoff/fighters/slider/rock-jabs-v2/poses/coda.png",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "cc34bfe2632591d446da0523022b1971dac7e6ab6391268696aaac41133e79c9",
+  "runtime": "scene-lab/public/art/fight/slider-jab-4.webp",
+  "runtime_sha256": "8d995630dba34c456dd5e2f5632b86cc6be15e3375dcabf26b39f82f989820f6",
+  "decoded_rgba_sha256": "8f4bae0cf1ac36ad175ae7743570f24e82059c7e00b01bf854528e85fa99395a",
+  "decoded_alpha_sha256": "a446a0e4e803197ebb052c87bc26c64b62455b6aaf208b2b0959d8486726a181",
+  "decoded_opaque_rgba_sha256": "8d845ad847c02ee7483813ebd91d8d8918f8bc5c96af20e2d1fe285c4f1a57ce",
+  "registration": {
+   "width": 690,
+   "height": 920,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   0,
+   572,
+   912
+  ],
+  "transparent": 409450,
+  "sole_above_anchor": 0.0,
+  "crown": 650.2,
+  "hurt": [
+   {
+    "left": -188.1,
+    "bottom": 0,
+    "right": 195.0,
+    "top": 140
+   },
+   {
+    "left": -187.4,
+    "bottom": 140,
+    "right": 222.3,
+    "top": 320
+   },
+   {
+    "left": -129.8,
+    "bottom": 320,
+    "right": 177.7,
+    "top": 480
+   },
+   {
+    "left": -104.6,
+    "bottom": 480,
+    "right": 162.6,
+    "top": 650.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 222.3,
+    "back": 188.1,
+    "top": 650.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.1,
+    "back": 222.3,
+    "top": 650.2,
+    "bottom": 0
+   }
+  },
+  "measuredArm": "near",
+  "bodyTurn": "The two-handed double-horns salute finishes the completed pair."
+ },
+ {
+  "key": "sliderJabReact",
+  "index": 0,
+  "id": "slider-jab-boxer-react",
+  "pose": "boxer-react",
+  "source": "handoff/fighters/slider/rock-jabs-v2/poses/boxer-react.png",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "dc0f01f71a1b9f7e93ea23930c2a7e05ee1b1fac125d9102aec04c8783053db1",
+  "runtime": "scene-lab/public/art/fight/slider-jab-boxer-react.webp",
+  "runtime_sha256": "da9e07ee827a23039746b60027802058aa61e725bdaaceae69e50fae51b88d9c",
+  "decoded_rgba_sha256": "723022d62ede69b4d47021dcf701a55aefe4404a13ed6f0a9ae2a109dbae4112",
+  "decoded_alpha_sha256": "226c3a93fe65915784f40fc961d52d1e3720b1bd1b2fbd179fa77895f664fa05",
+  "decoded_opaque_rgba_sha256": "361a3588d6034ea2cb679ef99584d59b9202d023dc117fcbb2644ad88e8c1707",
+  "registration": {
+   "width": 281,
+   "height": 493,
+   "anchorX": 164,
+   "anchorY": 495,
+   "scale": 1.19
+  },
+  "provisional_scale": 0.68,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   6,
+   281,
+   493
+  ],
+  "transparent": 79606,
+  "sole_above_anchor": 3.57,
+  "crown": 581.9,
+  "role": "Comic recoil in the concept comparison only",
+  "nativeFacing": "left",
+  "note": "Registered on the real Boxer frame (anchor 164,495 and the 1.19 scale): the real target scale, so the runtime consumer draws the comic recoil as a drop-in Boxer drawing. The recoil cel itself draws left-facing \u2014 the Boxer kit mirrors with the model facing, so the consumer mirrors this cel the same way and the lean falls away from the attacker."
+ },
+ {
+  "key": "sliderJabAudio",
+  "id": "slider-jab-tap",
+  "cue": "tap",
+  "source": "handoff/fighters/slider/rock-jabs-v2/audio/tap.wav",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "19551e091ff5a7806bec0797ae605bac427821ab42051ecae54d9aaf33f88c61",
+  "runtime": "scene-lab/public/audio/fight/slider-jab-tap.wav",
+  "runtime_sha256": "19551e091ff5a7806bec0797ae605bac427821ab42051ecae54d9aaf33f88c61",
+  "role": "audio/tap.wav"
+ },
+ {
+  "key": "sliderJabAudio",
+  "id": "slider-jab-coda",
+  "cue": "coda",
+  "source": "handoff/fighters/slider/rock-jabs-v2/audio/coda.wav",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "source_sha256": "e30d475bddd90fcc86d19207780d48cd684e4fae42cd87dfee5a64c5bcac037b",
+  "runtime": "scene-lab/public/audio/fight/slider-jab-coda.wav",
+  "runtime_sha256": "e30d475bddd90fcc86d19207780d48cd684e4fae42cd87dfee5a64c5bcac037b",
+  "role": "audio/coda.wav"
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-jabs-preview",
+  "source": "handoff/fighters/slider/rock-jabs-v2/registration.json",
+  "source_revision": "ac16df7b39528bf77dab000a3a58b3145bbf0412",
+  "calibration": {
+   "factor": 2.0,
+   "provisional_contact_top": 270.7,
+   "face": {
+    "left": 10,
+    "bottom": 500,
+    "right": 50,
+    "top": 555
+   },
+   "boxer_frame": {
+    "width": 281,
+    "height": 493,
+    "anchorX": 164,
+    "anchorY": 495,
+    "scale": 1.19
+   },
+   "approved": {
+    "slider-jab-left-hit": {
+     "left": 210.1,
+     "right": 215.1,
+     "bottom": 509.8,
+     "top": 541.4,
+     "sourcePoints": [
+      [
+       555,
+       151
+      ],
+      [
+       561,
+       195
+      ]
+     ]
+    },
+    "slider-jab-right-hit": {
+     "left": 208.6,
+     "right": 213.0,
+     "bottom": 505.4,
+     "top": 541.4,
+     "sourcePoints": [
+      [
+       553,
+       151
+      ],
+      [
+       558,
+       201
+      ]
+     ]
+    }
+   },
+   "negative_control": {
+    "factor": 0.9,
+    "passes": false
+   }
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/rock-jabs-v2/jabs.gif",
+   "slow": "handoff/fighters/slider/rock-jabs-v2/jabs-slow.gif",
+   "video": "handoff/fighters/slider/rock-jabs-v2/jabs-sound.mp4",
+   "game_speed_sha256": "3354e59894111c9868c8efff5f2acf7bbb059a5f8506516337bea87be4d3899f",
+   "slow_sha256": "2835c608fe7629f03f81e136e52bc26d664002c9cb7e325faedd0420a0f80288",
+   "video_sha256": "b97aa2a5d09da38871796d649cd1d96623b56e3240a61fe8b79898baeee5eb61"
+  },
+  "audio": {
+   "tap": "scene-lab/public/audio/fight/slider-jab-tap.wav",
+   "coda": "scene-lab/public/audio/fight/slider-jab-coda.wav"
+  },
+  "clips": {
+   "sliderJabLeft": {
+    "label": "the far anatomical left jab",
+    "poses": [
+     "left-prep",
+     "left-hit"
+    ],
+    "set": "sliderJabs",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "sliderJabRight": {
+    "label": "the near anatomical right jab",
+    "poses": [
+     "right-prep",
+     "right-hit"
+    ],
+    "set": "sliderJabs",
+    "indices": [
+     2,
+     3
+    ]
+   },
+   "sliderJabCoda": {
+    "label": "the deadpan double-horns finish",
+    "poses": [
+     "coda"
+    ],
+    "set": "sliderJabs",
+    "indices": [
+     4
+    ]
+   }
+  },
+  "schedule": [
+   {
+    "pose": "idle-a",
+    "ms": 320,
+    "label": "\u041b\u0435\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "left-prep",
+    "ms": 80,
+    "label": "\u041b\u0435\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": false,
+    "index": 0
+   },
+   {
+    "pose": "left-hit",
+    "ms": 40,
+    "label": "\u041b\u0435\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": true,
+    "index": 1
+   },
+   {
+    "pose": "left-hit",
+    "ms": 50,
+    "label": "\u041b\u0435\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "recoil",
+    "impact": false,
+    "index": 1
+   },
+   {
+    "pose": "left-prep",
+    "ms": 70,
+    "label": "\u041b\u0435\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "hold",
+    "impact": false,
+    "index": 0
+   },
+   {
+    "pose": "idle-a",
+    "ms": 340,
+    "label": "\u041b\u0435\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "idle-a",
+    "ms": 320,
+    "label": "\u041f\u0440\u0430\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "right-prep",
+    "ms": 80,
+    "label": "\u041f\u0440\u0430\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": false,
+    "index": 2
+   },
+   {
+    "pose": "right-hit",
+    "ms": 40,
+    "label": "\u041f\u0440\u0430\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": true,
+    "index": 3
+   },
+   {
+    "pose": "right-hit",
+    "ms": 50,
+    "label": "\u041f\u0440\u0430\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "recoil",
+    "impact": false,
+    "index": 3
+   },
+   {
+    "pose": "right-prep",
+    "ms": 70,
+    "label": "\u041f\u0440\u0430\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "hold",
+    "impact": false,
+    "index": 2
+   },
+   {
+    "pose": "idle-a",
+    "ms": 340,
+    "label": "\u041f\u0440\u0430\u0432\u044b\u0439 \u0434\u0436\u0435\u0431",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "idle-a",
+    "ms": 340,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "left-prep",
+    "ms": 80,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": false,
+    "index": 0
+   },
+   {
+    "pose": "left-hit",
+    "ms": 40,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": true,
+    "index": 1
+   },
+   {
+    "pose": "left-hit",
+    "ms": 50,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "recoil",
+    "impact": false,
+    "index": 1
+   },
+   {
+    "pose": "right-prep",
+    "ms": 70,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "hold",
+    "impact": false,
+    "index": 2
+   },
+   {
+    "pose": "right-hit",
+    "ms": 40,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": true,
+    "index": 3
+   },
+   {
+    "pose": "right-hit",
+    "ms": 60,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "recoil",
+    "impact": false,
+    "index": 3
+   },
+   {
+    "pose": "coda",
+    "ms": 310,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "hold",
+    "impact": false,
+    "index": 4
+   },
+   {
+    "pose": "idle-a",
+    "ms": 340,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043b\u0435\u0432\u0430\u044f \u2192 \u043f\u0440\u0430\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "idle-a",
+    "ms": 340,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "right-prep",
+    "ms": 80,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": false,
+    "index": 2
+   },
+   {
+    "pose": "right-hit",
+    "ms": 40,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": true,
+    "index": 3
+   },
+   {
+    "pose": "right-hit",
+    "ms": 50,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "recoil",
+    "impact": false,
+    "index": 3
+   },
+   {
+    "pose": "left-prep",
+    "ms": 70,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "hold",
+    "impact": false,
+    "index": 0
+   },
+   {
+    "pose": "left-hit",
+    "ms": 40,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": true,
+    "index": 1
+   },
+   {
+    "pose": "left-hit",
+    "ms": 60,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "recoil",
+    "impact": false,
+    "index": 1
+   },
+   {
+    "pose": "coda",
+    "ms": 310,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "hold",
+    "impact": false,
+    "index": 4
+   },
+   {
+    "pose": "idle-a",
+    "ms": 340,
+    "label": "\u0421\u0432\u044f\u0437\u043a\u0430 \u00b7 \u043f\u0440\u0430\u0432\u0430\u044f \u2192 \u043b\u0435\u0432\u0430\u044f",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   }
+  ],
+  "supports": {
+   "bothFeetIdenticalBelowSourceY": 525,
+   "verified": true
+  }
+ }
+]

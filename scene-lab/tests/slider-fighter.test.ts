@@ -111,7 +111,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider' as never), false, 'the public versus roster keeps its released choices');
   assert.equal(fighterPubliclyPickable('slider'), false, 'a staged declaration can never opt itself into the pickers (#876)');
-  assert.equal(RULES_IDENTITY_VERSION, 99, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 100, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
   assert.deepEqual(d.commands, [], 'no command button is answered: the staged kit has no attacks');
@@ -160,14 +160,20 @@ test('the runtime manifest carries the approved cels at the handoff registration
   const reg = JSON.parse(readFileSync(new URL('../../handoff/fighters/slider/base-kit-v2/registration.json', import.meta.url), 'utf8')) as {
     frames: Record<string, { file: string; anchor: number[]; scale: number }>;
   };
+  // The #947 one-time calibration doubles the staged kit's world scale; the
+  // factor and its face-containment control live in the jab ledger.
+  const jabLedger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/slider-rock-jabs-v2/runtime-assets.json', import.meta.url), 'utf8')) as
+    Array<{ key: string; calibration?: { factor: number } }>;
+  const calibration = jabLedger.find(entry => entry.key === 'previewStaging')!.calibration!.factor;
+  assert.equal(calibration, 2, 'the staged kit rides one common world-scale factor');
   const names = ['idle-a', 'walk-1', 'walk-2', 'walk-3', 'walk-4', 'crouch', 'guard-standing', 'guard-low', 'hurt', 'falling', 'grounded'];
   for (const [index, name] of names.entries()) {
     const frame = manifest.slider[index]!;
     const source = reg.frames[name]!;
     assert.deepEqual(
       { width: frame.width, height: frame.height, anchorX: frame.anchorX, anchorY: frame.anchorY, scale: frame.scale },
-      { width: frame.width, height: frame.height, anchorX: source.anchor[0], anchorY: source.anchor[1], scale: source.scale },
-      `${name} registers the pinned handoff anchor and scale`,
+      { width: frame.width, height: frame.height, anchorX: source.anchor[0], anchorY: source.anchor[1], scale: source.scale * calibration },
+      `${name} registers the pinned handoff anchor and the calibrated scale`,
     );
   }
   const ledger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/slider-base-kit-v2/runtime-assets.json', import.meta.url), 'utf8')) as
@@ -222,7 +228,7 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   const geometry = combatData.geometry;
   const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.map(box => box.top));
   const flat = geometry.slider;
-  assert.equal(topOf(flat), 323.3, 'the stance-A idle envelope reaches the drawn silhouette');
+  assert.equal(topOf(flat), 646.6, 'the stance-A idle envelope reaches the drawn silhouette at the calibrated scale');
   assert.equal(flat[0]!.bottom, 0, 'the envelope starts at the ground line');
   for (let i = 1; i < flat.length; i++) {
     assert.equal(flat[i]!.bottom, flat[i - 1]!.top, `band ${i} continues the envelope`);
@@ -233,13 +239,13 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   assert.ok(topOf(geometry.sliderStates[6]!) > standingTop * 0.9, 'the standing guard keeps the full standing height');
   assert.ok(topOf(geometry.sliderStates[7]!) < standingTop * 0.8, 'the low guard stays clearly low');
   assert.ok(topOf(geometry.sliderStates[8]!) > standingTop * 0.85, 'the hurt pose keeps a standing reach');
-  assert.ok(topOf(geometry.sliderStates[10]!) < 130, 'the grounded silhouette lies low');
+  assert.ok(topOf(geometry.sliderStates[10]!) < 260, 'the grounded silhouette lies low');
   const groundedWidth = geometry.sliderStates[10]!.reduce((width, box) => Math.max(width, box.right - box.left), 0);
-  assert.ok(groundedWidth > 350, 'the grounded body spans its drawn width');
+  assert.ok(groundedWidth > 700, 'the grounded body spans its drawn width');
   for (let index = 0; index < 4; index++) {
     const boxes = geometry.sliderWalk[index]!;
     assert.equal(boxes[0]!.bottom, 0, `walk cel ${index + 1} keeps the ground line`);
-    assert.ok(topOf(boxes) > 320, `walk cel ${index + 1} keeps the standing height`);
+    assert.ok(topOf(boxes) > 640, `walk cel ${index + 1} keeps the standing height`);
   }
   // Every envelope stays inside its drawing's measured world silhouette.
   const ledger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/slider-base-kit-v2/runtime-assets.json', import.meta.url), 'utf8')) as LedgerRecord[];
@@ -355,9 +361,9 @@ test('the neutral CPU seat starts nothing on either difficulty while contacts st
 
 test('the ordinary hit takes the dedicated hurt pose and clears back to the idle', () => {
   const f = fixture('street', 170);
-  // The pinned handoff scale keeps the staged silhouette at its approved ~330 px
-  // standing height, so the Boxer's head-height punches pass over it and the
-  // held-down body strike (the low route) is the ordinary standing contact.
+  // The calibrated scale (#947) keeps the staged silhouette at its approved
+  // standing height against the real Boxer, so both the head-height punch and
+  // the held-down body strike are ordinary standing contacts.
   const events = strikeAtOpening(f, 'light', { down: true });
   assert.ok(events.some(event => event.type === 'hit' && event.target === 'worker'), 'the low strike lands');
   assert.equal(idleFallbackStatePose('slider', f.slider, FIGHTERS), 8, 'the dedicated hurt pose answers the standing hit');
@@ -409,10 +415,10 @@ test('the KO rides the fall and holds the grounded pose through the ending', () 
 });
 
 test('the same registered artwork mirrors across both seats and facings', () => {
-  // Seat p2 (facing left): the left-facing reference art draws unmirrored.
+  // Seat p2 (facing left): the right-facing kit mirrors to face its opponent.
   const p2 = fixture('street', 500);
   const [rightSeat] = fighterSprites(p2.slider, true, manifest, p2.s.time, null, false, false, undefined, undefined, undefined, 'slider', FIGHTERS);
-  assert.equal(rightSeat!.facing, 1, 'the p2 seat draws the left-facing reference art unmirrored');
+  assert.equal(rightSeat!.facing, -1, 'the p2 seat mirrors the right-facing kit to face the opponent');
   assert.equal(rightSeat!.category, 'slider');
   assert.equal(rightSeat!.index, 0, 'the stance-A idle draws in either seat');
   const worldIdle = fighterGeometry(p2.slider, true, undefined, 'slider');
@@ -423,7 +429,7 @@ test('the same registered artwork mirrors across both seats and facings', () => 
   // Seat p1 (facing right): the same artwork mirrors.
   const p1 = humanSliderFixture('street', 500);
   const [leftSeat] = fighterSprites(p1.slider, false, manifest, p1.s.time, null, false, false, undefined, undefined, undefined, 'slider', FIGHTERS);
-  assert.equal(leftSeat!.facing, -1, 'the p1 seat mirrors the same artwork');
+  assert.equal(leftSeat!.facing, 1, 'the p1 seat draws the right-facing kit unmirrored');
   const worldMirrored = fighterGeometry(p1.slider, false, undefined, 'slider');
   assert.ok(Math.abs(Math.abs(worldMirrored.hurt[0]!.right - worldMirrored.hurt[0]!.left) - width) < 0.2,
     'the mirrored facing keeps the same measured width');

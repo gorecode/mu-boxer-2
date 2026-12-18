@@ -2,7 +2,7 @@ import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
-import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
@@ -105,9 +105,13 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   // The draw family is the character's, resolved through the registry: the
   // mirrored worker-family path and the pose resolver follow the seat's
   // occupant, never the slot name. The `worker` flag only picks the default
-  // character and stays for the established call sites.
+  // character and stays for the established call sites. The mirror follows
+  // the art's own declared facing (#947): left-facing kits (the worker
+  // family's convention) mirror when the model faces right, right-facing kits
+  // (the Slider) mirror when he faces left.
   const family = fighterControlFamily(character, fighters) === 'worker';
-  const facing = family ? -f.facing : f.facing, hurt = f.hurt > .2;
+  const facesLeft = fighterArtFacesLeft(character, fighters);
+  const facing = facesLeft ? -f.facing : f.facing, hurt = f.hurt > .2;
   const key: SpriteCategory = family ? 'worker' : 'boxer';
   // An idle-fallback fighter (the campaign Officer, or any descriptor declared
   // `art.reactions: 'idle'`) owns his approved idle cels, his declared walk
@@ -134,7 +138,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       const progress = flight ?? (ending?.stage === 'fall' ? Math.min(1, ending.elapsed / endingTiming.fall)
         : f.hp > 0 && f.y > 0 ? Math.max(0, Math.min(1, (300 - f.vy) / 600)) : 1);
       const eased = reducedMotion ? (f.y > 0 ? 0 : 1) : Math.min(1, progress * 1.3);
-      const tip = eased * FALL_TIP * (family ? 1 : -1);
+      const tip = eased * FALL_TIP * (facesLeft ? 1 : -1);
       const squash = 1 - (1 - FALL_TIP_SQUASH) * eased;
       // The draw pivot sits 220 px above the feet; the feet point compensates,
       // so the boot anchor stays on its ground line while the body rotates.
@@ -159,7 +163,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const x = fighterAnchor(f, ending, flight, rise).x;
     const blend = flight !== undefined ? Math.max(0, Math.min(1, (flight - .9) / .1))
       : f.y === 0 ? 1 : reducedMotion ? 0 : Math.max(0, Math.min(1, (70 - f.y) / 70)) * Math.max(0, Math.min(1, -f.vy / 450));
-    const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (family ? 1 : -1);
+    const tilt = reducedMotion ? 0 : Math.min(1, progress * 1.3) * 1.05 * (facesLeft ? 1 : -1);
     const sprites: SpriteDraw[] = [];
     for (const [index, alpha, angle] of [[6, 1 - blend, tilt], [11, blend, 0]]) {
       if (alpha > 0) sprites.push({ ...base(worker, key, index, index, manifest[key][index], x, combatData.arena.ground - f.y, facing, hurt), rotation: angle, alpha });
@@ -192,8 +196,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       rotation = f.reaction === 'heavy' ? -.13 : f.reaction === 'launch' ? -.22 : f.reaction === 'guard' ? -.035 : -.06;
       offsetX = -Math.min(10, f.stun * 24);
     }
-    if (offsetX) offsetX *= family ? -1 : 1;
-    if (rotation) rotation *= family ? -1 : 1;
+    if (offsetX) offsetX *= facesLeft ? -1 : 1;
+    if (rotation) rotation *= facesLeft ? -1 : 1;
   }
   return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
 }

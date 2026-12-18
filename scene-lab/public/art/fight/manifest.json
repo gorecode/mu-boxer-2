@@ -1481,70 +1481,70 @@
       "height": 912,
       "anchorX": 263.22,
       "anchorY": 903,
-      "scale": 0.36
+      "scale": 0.72
     },
     {
       "width": 354,
       "height": 481,
       "anchorX": 165.61,
       "anchorY": 472,
-      "scale": 0.7
+      "scale": 1.4
     },
     {
       "width": 246,
       "height": 481,
       "anchorX": 80.37,
       "anchorY": 472,
-      "scale": 0.7
+      "scale": 1.4
     },
     {
       "width": 367,
       "height": 485,
       "anchorX": 168.22,
       "anchorY": 476,
-      "scale": 0.7
+      "scale": 1.4
     },
     {
       "width": 271,
       "height": 485,
       "anchorX": 81.04,
       "anchorY": 476,
-      "scale": 0.7
+      "scale": 1.4
     },
     {
       "width": 1011,
       "height": 1419,
       "anchorX": 467.26,
       "anchorY": 1410,
-      "scale": 0.17
+      "scale": 0.34
     },
     {
       "width": 299,
       "height": 511,
       "anchorX": 169.47,
       "anchorY": 503,
-      "scale": 0.638
+      "scale": 1.276
     },
     {
       "width": 286,
       "height": 397,
       "anchorX": 121.61,
       "anchorY": 388,
-      "scale": 0.605
+      "scale": 1.21
     },
     {
       "width": 342,
       "height": 500,
       "anchorX": 174.68,
       "anchorY": 491,
-      "scale": 0.62
+      "scale": 1.24
     },
     {
       "width": 848,
       "height": 683,
       "anchorX": 451.33,
       "anchorY": 674,
-      "scale": 0.362,
+      "scale": 0.724,
       "visibleBounds": [
         0,
         0,
@@ -1557,13 +1557,59 @@
       "height": 376,
       "anchorX": 599.74,
       "anchorY": 367,
-      "scale": 0.322,
+      "scale": 0.644,
       "visibleBounds": [
         0,
         0,
         1192,
         372
       ]
+    }
+  ],
+  "sliderJabs": [
+    {
+      "width": 690,
+      "height": 920,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    },
+    {
+      "width": 690,
+      "height": 920,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    },
+    {
+      "width": 690,
+      "height": 920,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    },
+    {
+      "width": 690,
+      "height": 920,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    },
+    {
+      "width": 690,
+      "height": 920,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    }
+  ],
+  "sliderJabReact": [
+    {
+      "width": 281,
+      "height": 493,
+      "anchorX": 164,
+      "anchorY": 495,
+      "scale": 1.19
     }
   ]
 }

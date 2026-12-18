@@ -112,6 +112,14 @@ export interface FighterDescriptor {
      * Absent keeps the control-family pose fallback for fighters not yet migrated.
      */
     readonly poses?: PoseRegistration;
+    /**
+     * The native facing of the approved source art. Absent keeps the control
+     * family's convention: the worker family ships left-facing kits, so its
+     * drawings mirror when the model faces right. A right-facing kit — the
+     * Slider — declares `false`, so its silhouette faces the model's own
+     * direction on both seats and the measured front stays on the contact side.
+     */
+    readonly facesLeft?: boolean;
   };
   /** Buttons the seat's human command recognizer answers; empty is a complete idle-only fighter. */
   readonly commands: readonly PressButton[];
@@ -284,6 +292,9 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
       return fail(id, 'art.poses', error.message);
     }
   }
+  if (art.facesLeft !== undefined && typeof art.facesLeft !== 'boolean') {
+    return fail(id, 'art.facesLeft', 'must state the source art facing explicitly as a boolean');
+  }
   if (!Array.isArray(d.commands) || d.commands.some(entry => !COMMAND_BUTTONS.includes(entry as PressButton))) {
     return fail(id, 'commands', `must list the answered buttons of ${COMMAND_BUTTONS.join(', ')}`);
   }
@@ -333,7 +344,7 @@ function validateFighterDescriptor(value: FighterDescriptor): RegisteredFighter 
   // The registry entry carries the validated, normalized art references, not the raw input.
   return freeze({
     ...(value as FighterDescriptor),
-    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle', states, poses },
+    art: { spriteSet: set as SpriteCategory, idle, walk, reactions: art.reactions as 'poses' | 'idle', states, poses, facesLeft: art.facesLeft as boolean | undefined },
     poseLimit,
   });
 }
@@ -646,7 +657,11 @@ const ANIMATOR = {
  * scoped jab-chain attacks (#947–#949) join as registered clips of this
  * same registration with their own approved cels and measured envelopes —
  * the sprite set, the state poses and the pose registration here are their
- * extension point, with no renderer branch.
+ * extension point, with no renderer branch. The kit draws right-facing —
+ * the opposite of the worker family's left-facing source art — so
+ * `facesLeft: false` declares the art facing explicitly: the drawn silhouette
+ * faces the model's own direction on both seats and the measured front stays
+ * on the contact side.
  */
 const SLIDER = {
   id: 'slider',
@@ -660,6 +675,7 @@ const SLIDER = {
     reactions: 'idle',
     states: { crouch: 5, blockHigh: 6, blockLow: 7, hurt: 8, falling: 9, down: 10 },
     poses: SLIDER_POSE_REGISTRATION,
+    facesLeft: false,
   },
   commands: [],
   grants: ['walk', 'crouch', 'block'],
@@ -761,6 +777,17 @@ export function hasNamedPolicy(id: CharacterId, source: FighterRegistry = FIGHTE
 /** Which existing human control path the seat rides. */
 export function fighterControlFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' {
   return source.descriptor(id).control;
+}
+
+/**
+ * Whether the approved source art faces left: left-facing kits mirror when the
+ * model faces right, right-facing kits mirror when he faces left. Absent keeps
+ * the control family's shipped convention (the worker family draws left-facing
+ * source art), and the right-facing Slider declares the opposite explicitly.
+ */
+export function fighterArtFacesLeft(id: CharacterId, source: FighterRegistry = FIGHTERS): boolean {
+  const d = source.descriptor(id);
+  return d.art.facesLeft ?? d.control === 'worker';
 }
 
 /** The grants beyond movement and defense that can score, including the dog call. */
