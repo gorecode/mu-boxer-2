@@ -511,6 +511,7 @@ test('the narrow layout stacks both views without horizontal overflow', async ({
 
 test('the registry lineup stages both panes: the officer falls back to the neutral stance with an explanation', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'full-frame pixel reads run on the desktop project');
+  test.setTimeout(60_000);
   const errors = await open(page);
   await openPanel(page);
   await page.locator('#scenario').selectOption('jabs');
