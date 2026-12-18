@@ -1,0 +1,21 @@
+PASS idle-a: approved PNG and registration match draft-stance-a
+PASS walk-1: eye-to-chin = 20.74 world px, expected 18.37..25.36
+PASS walk-1: near-knee-to-ankle = 103.70 world px, expected 80.18..115.37
+PASS walk-2: eye-to-chin = 20.89 world px, expected 18.37..25.36
+PASS walk-2: near-knee-to-ankle = 97.59 world px, expected 80.18..115.37
+PASS walk-3: eye-to-chin = 21.49 world px, expected 18.37..25.36
+PASS walk-3: near-knee-to-ankle = 92.35 world px, expected 80.18..115.37
+PASS walk-4: eye-to-chin = 20.66 world px, expected 18.37..25.36
+PASS walk-4: near-knee-to-ankle = 91.87 world px, expected 80.18..115.37
+PASS crouch: eye-to-chin = 23.76 world px, expected 18.37..25.36
+PASS crouch: near-knee-to-ankle = 82.95 world px, expected 80.18..115.37
+PASS guard-standing: eye-to-chin = 20.71 world px, expected 18.37..25.36
+PASS guard-standing: near-knee-to-ankle = 97.88 world px, expected 80.18..115.37
+PASS guard-low: eye-to-chin = 23.47 world px, expected 18.37..25.36
+PASS guard-low: near-knee-to-ankle = 81.36 world px, expected 80.18..115.37
+PASS hurt: eye-to-chin = 22.88 world px, expected 18.37..25.36
+PASS hurt: near-knee-to-ankle = 94.52 world px, expected 80.18..115.37
+PASS falling: eye-to-chin = 23.80 world px, expected 18.37..25.36
+PASS falling: near-knee-to-ankle = 81.71 world px, expected 80.18..115.37
+PASS grounded: eye-to-chin = 24.54 world px, expected 18.37..25.36
+PASS grounded: near-knee-to-ankle = 100.36 world px, expected 80.18..115.37
