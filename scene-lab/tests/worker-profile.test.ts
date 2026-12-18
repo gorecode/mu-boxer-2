@@ -35,7 +35,7 @@ function jabScenario(difficulty: Difficulty, facing: 1 | -1): { kind: string | u
 test('difficulty profiles pin the behavior table and a fresh fight starts with empty memory', () => {
   const flick = { minRange: 520, maxRange: 950, cooldown: 3, approachSpeed: 540, engageRange: 320 };
   const band = { minGap: 320, maxGap: 600, closeMin: 320, closeMax: 600, retreatSpeed: 80 };
-  // The named Animator's pacing contract rides the same validated table (#899).
+  // The named Animator's pacing contract, kept after the #902 calibration.
   const animatorWarmup = { cueReactionDelay: .26, responseSkipEvery: 3, neutralGap: .32, burstMax: 2, burstYield: .4 };
   const animatorStreet = { cueReactionDelay: .15, responseSkipEvery: 5, neutralGap: .2, burstMax: 3, burstYield: .25 };
   assert.deepEqual(difficultyProfiles.warmup, { decideEvery: .24, mistakeEvery: 3, punishAfter: 2, jabPatience: 4, actDelay: [1.2, 1.2, 1.2], counterDelay: .65, approachSpeed: 0, damageScale: .65, passivePoseWaiting: true, dogSummon: { turn: .6, runSpeed: 600 }, shot: { aimHold: 0.25, recover: 2.5, afterDog: 0.6 }, dirtFlick: { ...flick, throwEvery: 4, confirmObservations: 2 }, thrust: { ...band, pressure: 1.2, recoverAfter: 2, retreat: 1.44, cooldown: 3.6 }, hitMemory: { repeatHits: 3, window: .3 }, dash: { closeGap: 260, clamp: 3, repeatBonus: 1 }, animator: animatorWarmup });
