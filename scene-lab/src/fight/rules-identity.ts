@@ -423,6 +423,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * policy memory and moments, and the forward dart's advancing branch covers the
  * band only when the Air Wheel cannot start, so a moment recorded before the
  * change replays with other policy decisions and draws.
+ * Version 97 is that bump for the Animator's adaptive outcome feedback (#932):
+ * the per-difficulty feedback thresholds join the catalog, started attacks are
+ * attributed to their execution id and their commitment setup, the settled
+ * results join a round-local history that reweights the same draw, and the
+ * adaptive bite approach closes on foot under sustained comparable guards, so
+ * a moment recorded before the change replays with other policy decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -430,7 +436,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 96;
+export const RULES_IDENTITY_VERSION = 97;
 
 export interface RulesIdentity { version: number; digest: string }
 

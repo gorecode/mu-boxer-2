@@ -298,6 +298,12 @@ export interface AnimatorApproach {
   role: 'ranged-setup' | 'opening' | 'close' | 'stance-answer' | 'walk';
   /** Fight-clock deadline of the bounded approach timeout. */
   until: number;
+  /**
+   * Whether this walk-in closes on foot under the adaptive outcome feedback
+   * (#932): it stands while its own crouch premise holds instead of the
+   * standing walk-in's. Absent means the neutral walk-in.
+   */
+  adaptive?: boolean;
 }
 /**
  * Repeat-guard memory of the named Animator CPU policy (#906): the pounce does not
@@ -313,7 +319,9 @@ export interface AnimatorApproach {
  * memory: neither starts consecutively and both share one reuse interval.
  * The weighted offensive decision keeps its state here too (#931): the per-round
  * seed, the deterministic draw state, the recency families of the last committed
- * attacks and the live committed approach.
+ * attacks and the live committed approach. The adaptive outcome feedback keeps
+ * its round-local state here as well (#932): the resolved offensive attempts of
+ * this round and the started executions still awaiting their settled outcome.
  */
 export interface AnimatorPolicyMemory {
   lastWasPounce: boolean;
@@ -356,6 +364,59 @@ export interface AnimatorPolicyMemory {
   recentFamilies: string[];
   /** The live committed tactical decision (#931); null while the next decision is free to draw. */
   approach: AnimatorApproach | null;
+  /**
+   * The resolved offensive attempts of this round, newest last (#932): the
+   * bounded adaptive history the outcome multiplier reads. A fresh round starts
+   * empty, so player habits are never carried across rounds.
+   */
+  outcomes: AnimatorOutcomeRecord[];
+  /**
+   * Started executions still awaiting their settled outcome (#932): the
+   * unresolved attribution that lets a copy, a saved moment or a replay settle
+   * the same attempts. Pre-release cancellations leave no evidence behind.
+   */
+  pending: AnimatorPendingOutcome[];
+}
+/**
+ * One resolved offensive attempt of the round-local adaptive history (#932):
+ * the attack family, the public setup captured at commitment, and the settled
+ * outcome read from the normal resolution events.
+ */
+export interface AnimatorOutcomeRecord {
+  /** The attack family of the resolved execution (per `animatorAttackFamily`). */
+  family: string;
+  /** The public setup at commitment: coarse band, grounded stance and wall context. */
+  setup: string;
+  /** The settled outcome: a meaningful hit, a reached guard or a contactless whiff. */
+  result: 'hit' | 'guard' | 'whiff';
+}
+/**
+ * One started execution awaiting its settled outcome (#932). Melee tracking
+ * accumulates the live action's own contact results and whether the active
+ * window began; the brick tracks its released flight by the production
+ * execution id and the landed-hit counters at release.
+ */
+export interface AnimatorPendingOutcome {
+  /** The started action's execution id. */
+  exec: number;
+  /** The started attack kind. */
+  kind: string;
+  /** The attack family of the execution (per `animatorAttackFamily`). */
+  family: string;
+  /** The public setup captured at commitment. */
+  setup: string;
+  /** A clean contact connected while the clip played. */
+  sawHit: boolean;
+  /** A reached guard connected while the clip played. */
+  sawGuard: boolean;
+  /** The clip entered its active window: the attempt became meaningful. */
+  reached: boolean;
+  /** The brick's release window fired and the flight is tracked (#932). */
+  thrown: boolean;
+  /** The owner's landed-hit counter at the brick's release. */
+  hits: number;
+  /** The defender's blocked counter at the brick's release. */
+  blocked: number;
 }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
