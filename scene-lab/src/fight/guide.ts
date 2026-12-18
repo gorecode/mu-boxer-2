@@ -2,8 +2,10 @@ import { i18n } from '../i18n/index.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { createMenuKeyboard } from '../game/menu-nav.ts';
 import { typingTarget } from './device-input.ts';
-import { FightRenderer, type Assets } from './render.ts';
+import { FightRenderer, loadSpriteImages, loadedSpriteCategories, type Assets } from './render.ts';
+import { lineupSpriteCategories } from './fighters.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
+import type { CharacterId } from './types.ts';
 import { MovePreview, previewScene, type PreviewScene } from './move-preview.ts';
 import {
   guideCopy, guideEntries,
@@ -154,6 +156,26 @@ export function createGuide(options: GuideOptions): GuideHandle {
   let playing = false;
   let broken = false;
   let due = 0;
+  /** Sprite sets the preview asked for and is still waiting on (#940). */
+  let pendingArt: Promise<void> | null = null;
+
+  /**
+   * The preview stages moves of fighters that need not sit in the match, so a
+   * scoped fight load may not carry their drawings yet (#940). The card fetches
+   * exactly what its scene draws and keeps drawing once the sets are in.
+   */
+  function ensurePreviewArt(assets: Assets, match: { p1: CharacterId; p2: CharacterId }): boolean {
+    const loaded = new Set(loadedSpriteCategories(assets));
+    const missing = lineupSpriteCategories(match).filter(category => !loaded.has(category));
+    if (!missing.length) return true;
+    if (!pendingArt) {
+      pendingArt = loadSpriteImages(missing, assets.manifest, options.signal)
+        .then(images => { Object.assign(assets, images); })
+        .catch(() => { previewBroken(); })
+        .finally(() => { pendingArt = null; });
+    }
+    return false;
+  }
 
   const compactQuery = window.matchMedia(COMPACT_LAYOUT);
   const compact = (): boolean => compactQuery.matches;
@@ -457,12 +479,13 @@ export function createGuide(options: GuideOptions): GuideHandle {
   function draw(): void {
     if (!renderer || !player || !off || broken) return;
     try {
+      const assets = options.assets();
+      if (!assets) { previewBroken(); return; }
+      if (!ensurePreviewArt(assets, player.state.match)) return;
       renderer.clear();
       renderer.draw(player.state, false);
       const context = stage.getContext('2d');
       if (!context) { previewBroken(); return; }
-      const assets = options.assets();
-      if (!assets) { previewBroken(); return; }
       const crop = guidePreviewCrop(player.state, assets.manifest, options.reducedMotion);
       context.drawImage(off, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, stage.width, stage.height);
       stage.dataset.step = String(player.currentStep);

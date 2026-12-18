@@ -988,7 +988,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const start = query<HTMLButtonElement>('start');
     if (start) start.textContent = i18n.t('hud:load.art');
     try {
-      const assets = await loadAssets({ signal: request.signal, arena: opened.arena, arenas: opened.arenas });
+      const assets = await loadAssets({
+        signal: request.signal, arena: opened.arena, arenas: opened.arenas,
+        lineup: opened.lineup, fighters: opened.fighters,
+      });
       if (closed || generation !== loadGeneration) return;
       renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), matchup.fighters);
       canvas.dataset.arena = opened.arena;
@@ -996,8 +999,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       if (status) status.hidden = true;
       applyTouchKeyHints(page);
       applyDomTranslations(page);
-      options.onReady();
+      // The match is ready once its first frame is on the canvas: the launch
+      // below stages the round and draws it, so readiness never precedes a
+      // rendered frame (#940).
       apply({ type: 'start' });
+      options.onReady();
       lastFrame = performance.now();
       raf = requestAnimationFrame(frame);
     } catch (error) {
