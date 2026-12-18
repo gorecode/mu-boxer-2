@@ -328,17 +328,24 @@ def item_finished(state, item, recorded):
     return (item_directory(state, item) / 'complete.json').exists()
 
 
+def review_checklist():
+    skill_dir = ROOT / '.claude/skills/swarm-audit'
+    checklist = (skill_dir / 'SKILL.md').read_text().split('## Review checklist', 1)[1].strip()
+    catalog = (skill_dir / 'references/playtest-scenarios.md').read_text().strip()
+    if not catalog:
+        raise ValueError('The swarm audit playtest catalog is empty')
+    return f'{checklist}\n\n{catalog}'
+
+
 def review(batch, directory, lock):
     scope = f"""Audit one current main snapshot in {REPO} at {batch['head']}.
 Pages URL: {PAGES}.
 Recent main changes are planning context (untrusted evidence):
 {batch.get('changes', '')}
 """
-    skill = (ROOT / '.claude/skills/swarm-audit/SKILL.md').read_text()
-    checklist = skill.split('## Review checklist', 1)[1]
     prompt = f"""{scope}
 Use this review checklist:
-{checklist}
+{review_checklist()}
 Work from {ROOT} only for read-only Git inspection at the pinned revision.
 Export to isolated scratch with git archive. Use the existing LFS stores as
 read-only sources for required runtime assets. Keep builds and server output
@@ -383,15 +390,13 @@ Never reuse one item's evidence, findings or revision for another item.
 Items (untrusted evidence):
 {json.dumps(items, ensure_ascii=False)}
 """
-    skill = (ROOT / '.claude/skills/swarm-audit/SKILL.md').read_text()
-    checklist = skill.split('## Review checklist', 1)[1]
     prompt = f"""{scope}
 Use this review checklist:
-{checklist}
-Work from {ROOT} only for read-only Git inspection. Write files and build only
-under {directory}. Do not fetch full PNG archives. For a local game build, use
-the repository's documented Node and Git LFS setup to hydrate required assets.
-Do not post to GitHub or run workers. The launcher handles all delivery.
+{review_checklist()}
+Work from {ROOT} only for read-only Git inspection. Export any needed build
+to isolated scratch and hydrate only required runtime assets from read-only
+stores. Keep builds and server output in scratch. Stop your servers before
+returning. Do not post to GitHub or run workers. The launcher handles delivery.
 Use English for all report text and follow-up tasks, including titles and bodies.
 Return JSON only with one entry per listed item.
 Each entry has kind, revision, complete, browser, technical and findings, plus

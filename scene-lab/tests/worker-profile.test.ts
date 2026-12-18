@@ -35,7 +35,7 @@ function jabScenario(difficulty: Difficulty, facing: 1 | -1): { kind: string | u
 test('difficulty profiles pin the behavior table and a fresh fight starts with empty memory', () => {
   const flick = { minRange: 520, maxRange: 950, cooldown: 3, approachSpeed: 540, engageRange: 320 };
   const band = { minGap: 320, maxGap: 600, closeMin: 320, closeMax: 600, retreatSpeed: 80 };
-  // The named Animator's pacing contract rides the same validated table (#899),
+  // The named Animator's pacing contract, kept after the #902 calibration,
   // with the weighted offensive decision's data-driven weights (#931).
   const animatorWarmup = { cueReactionDelay: .26, responseSkipEvery: 3, neutralGap: .32, burstMax: 2, burstYield: .4, offense: { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0 } };
   const animatorStreet = { cueReactionDelay: .15, responseSkipEvery: 5, neutralGap: .2, burstMax: 3, burstYield: .25, offense: { rangedSetup: 3, opening: 5, close: 6, stanceAnswer: 6, approach: 2, recencyPenalty: 2, recencyWindow: 3, approachTimeout: 2.0 } };

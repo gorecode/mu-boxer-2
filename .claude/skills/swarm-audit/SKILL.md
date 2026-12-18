@@ -36,9 +36,11 @@ group completed work by player journey. Use recent merged task titles and the
 last relevant scenario coverage as context. Open individual issue bodies only
 when their acceptance criteria change a check. Write the manual scenarios
 before entering the game. Include the starting state, player action, observable
-result and a significant retry, exit, or boundary. Cover affected routes and a
-short regression pass across the main menu, story fight, Versus and practice.
-Add saves, Replay, or DEV routes when changes touch them.
+result and a significant retry, exit, or boundary. Use the
+[player scenario catalog](references/playtest-scenarios.md). For a current-main
+snapshot, plan its four short smoke routes once, then select scoped regressions.
+For a published-range item, select its affected routes. Record scenario IDs,
+build, setup, inputs, visible expectations and observed outcomes in the report.
 
 When a fighter's approved handoff or promotion changes in scope, verify the
 handoff once for that fighter on the current snapshot or at the end of the
@@ -56,23 +58,35 @@ tested revision. Confirm publication against the Pages revision separately.
 Verify Pages' release manifest before using Pages. Reuse an exact CI package
 or build the scoped SHA once in isolated scratch when the published SHA differs.
 Check required runtime assets before calling an asset failure a game defect.
-Use git archive with LFS smudge disabled. Hydrate only required assets as
-ordinary scratch files, using the existing stores as read-only sources. Keep
-all Git LFS stores, existing checkouts and worker files intact.
+Disable the LFS filter when archiving so Git exports the exact pointers.
+Hydrate only required assets as ordinary scratch files after matching their
+pointer hash and size. Read existing LFS stores without writing to them.
 
-Play the selected routes in Chrome with actual controls and observe results.
-Use keyboard, touch, gamepad, layouts and locales where they affect the
-scenario. Name emulation as such. For internal-only work, use the relevant
-unit or command check and its nearest player route where applicable. Reuse
-exact-revision results that already answer a technical check. Record the
-limits of the pass and stop when the selected scenarios have outcomes.
+```sh
+GIT_LFS_SKIP_SMUDGE=1 git -c filter.lfs.process= -c filter.lfs.smudge= \
+  -c filter.lfs.required=false archive <pinned-sha>
+```
 
-Report defects with reproducible steps, tested SHA, expected and actual
-behavior, and a regression check. Search open and closed issues for the same
-underlying defect and link existing tasks. For each new confirmed finding use
-`queue: task` for a scoped worker fix. Use `queue: swarm-lead` for a demonstrated
-gap in swarm coordination or a shared safeguard. Link examples, identify the
-common cause and name an objective prevention check. Look up existing
-`swarm-lead` issues across revisions before reporting a new systemic issue.
-Keep hypotheses and environment blockers in the report. The launcher handles
-GitHub delivery.
+Play the selected routes in Chrome with actual input. Prefer the repository's
+Playwright runner for scripted input and reproducible checks. Use interactive
+Chrome when exploring a route. If Chrome DevTools MCP is unavailable, drive
+local Chrome with Playwright. Check both rendered Canvas and visible UI. Use
+screenshots for stable states and a short capture or ordered frames for timing.
+Record test setup and label outcomes Pass, Fail, Incomplete or Blocked. An
+unseen event remains Incomplete. For internal changes, use the relevant
+automated check and the nearest player route where applicable. Reuse any
+exact-revision evidence for assertions it covers.
+
+Report the scenario ID, tested SHA, reproduction input, expected and actual
+behavior and a regression check. Reproduce a mismatch on the pinned build or
+confirm it with a focused scripted replay. Keep the report reproducible after
+scratch cleanup. Link an open fix for the same confirmed cause. Check closed
+issues for prior fixes and treat recurrence as a regression with fresh evidence.
+Group manifestations of one cause across fighters, locales or modes.
+
+The lead returns each distinct, confirmed, actionable new defect in
+`findings`. Provide a stable cause-based `key`, English title, observation, fix
+and acceptance. Use `queue: task` for a worker fix and `queue: swarm-lead` only
+for a systemic coordination or safeguard defect. Keep uncertain observations,
+unexercised assertions and environment failures in the report. The existing
+launcher publishes the issues and records the receipt after a completed audit.

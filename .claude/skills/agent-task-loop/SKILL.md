@@ -15,9 +15,10 @@ GitHub comments, handoffs, and the final loop summary.
 Проверь репозиторий и учётную запись так же, как исполнитель:
 `python3 scripts/factory/worker_identity.py check`.
 
-Создай маркер `<имя>-<случайный UUID>` на весь запуск. Работай в отдельном
-checkout/worktree; параллельные экземпляры одной роли допустимы. Цикл хранит
-только маркер, итоги и состояние ожидания, не диффы и результаты тестов.
+Создай маркер `<имя>-<случайный UUID>` на весь запуск. У цикла есть постоянная
+папка управления и [одна общая база Git на границу доступа](../agent-task/references/worktrees.md#общая-база-git-на-хосте).
+Храни маркер, номер текущей задачи, путь и владельца worktree, итоги и состояние
+ожидания. Диффы и результаты живут в работе над задачей.
 Сам запуск навыка не создаёт cron, workflow или постоянное расписание.
 
 ## Keep the loop running
@@ -37,10 +38,14 @@ or a confirmed runtime blocker.
    Обновляй статус issue через GitHub и для уже захваченной работы.
    Для задач с ассетами поручай рабочему проверить LFS до правок по
    [правилам agent-task](../agent-task/SKILL.md#задачи-с-git-lfs).
-2. Если работа есть, запусти **одного** рабочего подагента с новым контекстом.
-   Передай имя, маркер и абсолютный путь своего worktree. Подагент работает
-   последовательно в нём; пока он активен, сам не меняй checkout и не запускай
-   другого рабочего. Другой экземпляр цикла использует другой worktree.
+2. Когда выбрал допустимую задачу, для новой работы создай свой временный
+   [облегчённый worktree](../agent-task/references/worktrees.md#облегчённый-профиль)
+   из общей базы. Для незавершённой своей задачи используй её текущий worktree.
+   Пока очередь пуста, новых рабочих копий нет. Запусти **одного** рабочего
+   подагента с новым контекстом и передай номер задачи, имя, маркер и абсолютный
+   путь этой копии. Пока он активен, сам не меняй её и не запускай второго
+   писателя. Другой экземпляр цикла использует свой путь в той же базе при
+   совпадении границы доступа.
 
    Wait for the worker result. If the worker was started asynchronously, yield
    the parent turn only when the runtime confirms it will deliver the result
@@ -50,18 +55,21 @@ or a confirmed runtime blocker.
 
 3. Задание рабочему:
 
-   > Work in <absolute path> for gorecode/mu-boxer-2 as <worker name> with
-   > marker <marker>. Read local instructions and `.claude/skills/agent-task/SKILL.md`.
-   > Run one iteration: resume work or claim one eligible task, implement and
-   > verify it, then open and merge the PR or record the blocker. Work
-   > autonomously without waiting for owner approval or a manual merge.
+   > Work on issue <number> in <absolute path> for gorecode/mu-boxer-2 as
+   > <worker name> with marker <marker>. Read local instructions and the current
+   > agent-task skill and worktree guidance from the verified `origin/main`.
+   > Run one iteration for that issue: verify eligibility, resume or claim it,
+   > implement, verify, then open and merge the PR or record the blocker.
+   > If the claim is unavailable, report the reason so the loop can choose again.
+   > Work autonomously without waiting for owner approval or a manual merge.
    > Skip any issue labeled `swarm-lead`, including a direct issue number or
    > an existing lease or PR. If relabeled during work, preserve the branch
    > and PR and return `lead-owned #N`.
    > Use English for updates, GitHub comments and the result. Do not spawn agents.
    > Return 1–3 lines with the issue and PR, checks, merge or blocker, publication
-   > handoff link or error, and remote branch cleanup status. Preserve the checkout
-   > and LFS storage. Return before deployment.
+   > handoff link or error, and remote branch cleanup status. Report the task
+   > worktree and any retained output. The loop created this worktree and handles
+   > its retirement after you return. Return before deployment.
    > If the task requires independent visual review, return
    > `needs-visual-review`, PR/head SHA, references, and actual screenshots before
    > merge so the loop can run the review.
@@ -84,11 +92,17 @@ or a confirmed runtime blocker.
    Если комментарий передачи отсутствует, допиши его по подтверждённым данным
    PR по памятке; при ошибке сохрани PR/SHA/URL и ошибку в итоге цикла.
    Не возобновляй реализацию смёрженного PR из-за незавершённого деплоя.
+   После успешного мержа и закрытия issue [удали созданный циклом task worktree](../agent-task/references/worktrees.md#завершение-worktree)
+   до новой итерации. Если захват точно не состоялся и рабочего результата нет,
+   удали свою временную копию по той же памятке. При неясном результате захвата
+   сохрани её до сверки с GitHub. При сохранении копии запиши причину. При повторном
+   запуске рабочего или визуальной проверке пользуйся тем же worktree задачи.
    Если рабочий завершён до мержа, продолжи его ветку по agent-task;
    не оставляй зелёный PR висеть. Конкретный
    блокер одной задачи фиксируется один раз, затем цикл берёт следующую.
 5. Сообщи результат и проверь очередь снова. Если инструмента
-   подагентов нет, выполни одну итерацию самостоятельно, затем продолжай цикл.
+   подагентов нет, выполни итерацию сам в том же выделенном worktree и заверши
+   его по тем же условиям перед следующим проходом.
    Не вызывай недоступный Claude CLI и не подменяй его неавторизованным сервисом.
 
 ## Независимая визуальная приёмка

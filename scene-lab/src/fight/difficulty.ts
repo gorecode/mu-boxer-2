@@ -34,8 +34,9 @@ export interface ShotPressureOverride {
 }
 
 /**
- * Pacing contract of the named Animator CPU (#899) for one difficulty. Every
- * timing is combat time in seconds: paused and hitstop steps never spend it.
+ * Pacing contract of the named Animator CPU (#899) for one difficulty, calibrated
+ * for Warmup and Street (#902). Every timing is combat time in seconds: paused
+ * and hitstop steps never spend it.
  * The profile is shared by both supported CPU seats and every session that
  * selects the difficulty — Story, PvCPU and active CPU Practice.
  */
