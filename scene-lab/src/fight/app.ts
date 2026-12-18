@@ -4,7 +4,6 @@ import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { dashPhase } from './dash.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
-import { workerAttackHint } from './worker-hint.ts';
 import { createElement, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { I18nextProvider, useTranslation } from 'react-i18next';
@@ -13,7 +12,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from './shell.ts';
-import { fighterDisplayName, fighterDisplayNameGenitive, fighterName } from './presentation.ts';
+import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
 import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition } from './boxer-animation.ts';
@@ -687,7 +686,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
     setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
     setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
-    setText('result-copy', won ? i18n.t('hud:result.copyWin', { name: fighterDisplayName(fight.match.p2, fighters) }) : draw ? i18n.t('hud:result.copyDraw') : i18n.t('hud:result.copyLoss'));
+    setText('result-copy', won ? i18n.t('hud:result.copyWin', { name: fighterDisplayName(fight.match.p2, fighters) }) : draw ? i18n.t('hud:result.copyDraw') : lossCopy(fight.match.p2));
     const stats = query('result-stats');
     if (stats) {
       const children: HTMLDivElement[] = [];
@@ -876,8 +875,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // The prepared-defense diagnostic (#414): the familiar kind the memory is currently meeting with a held stance.
     hud.dataset('workerPrepared', brain.prepared?.kind ?? '');
     // Only an actual threat or a real opening is worth a line; idle advice is gone.
-    const hint = attack ? workerAttackHint(attack.kind, attack.time, session.moves)
-      : brain.stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
+    // The caption follows the registered opponent (#936): Worker-only cues stay
+    // Worker-only, every other opponent gets a neutral phase cue or nothing.
+    const hint = attack ? opponentAttackHint(fight.match.p2, attack.kind, attack.time, session.moves)
+      : opponentIdleHint(fight.match.p2, brain.stageTime);
     hud.text('fight-hint', phase === 'ending' ? '' : hint);
     if (lastPhase !== phase) {
       const previous = lastPhase;

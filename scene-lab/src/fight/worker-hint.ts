@@ -1,7 +1,11 @@
 import { i18n } from '../i18n/index.ts';
 import { celAt, type Attack, type MoveCatalog } from './moves.ts';
 
-/** Live worker tell. Phase and low/high split come from the session catalog, not the shipped defaults. */
+/**
+ * Authored Worker tells, resolved from the session catalog rather than the
+ * shipped defaults. Worker-only copy: `opponentAttackHint` decides which
+ * opponent may show it (#936).
+ */
 export function workerAttackHint(kind: Attack, time: number, catalog: MoveCatalog): string {
   const placed = celAt(kind, time, catalog);
   if (placed.cel.phase === 'settle' || placed.cel.phase === 'recovery') return i18n.t('hud:hints.recover');

@@ -24,8 +24,14 @@ async function joinBoth(page: Page): Promise<void> {
 
 test('keyboard and pointer choose the same fighter once, then leave', async ({ page }) => {
   await openSelect(page);
-  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
+  // The unanswered mode row titles the decision and offers no Join cue yet (#935).
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР РЕЖИМА');
+  await expect(page.locator('#versus-mode-two')).toHaveText('Вдвоём');
+  await expect(page.locator('#versus-mode-cpu')).toHaveText('Против компьютера');
+  await expect(page.locator('.versus-select-status')).toHaveCount(0);
+  await expect(page.locator('[id^="versus-join-"]')).toHaveCount(0);
   await joinBoth(page);
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
 

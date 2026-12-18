@@ -47,7 +47,7 @@ export const game = {
     backstory: 'Backstory',
     devTools: 'DEV tools',
     settings: 'Settings',
-    versus: 'Versus',
+    versus: 'Quick Match',
   },
   campaign: {
     saveFailed: 'The chapter was not saved.',
@@ -132,9 +132,9 @@ export const game = {
   versus: {
     title: 'CHOOSE FIGHTERS',
     help: 'Each player picks a fighter and confirms. Both may pick the same one.',
-    modeTitle: 'Mode',
-    modeTwo: 'Two players',
-    modeCpu: 'Versus CPU',
+    modeTitle: 'CHOOSE A MODE',
+    modeTwo: 'Two Players',
+    modeCpu: 'Against Computer',
     cpuSeat: 'CPU · {{name}}',
     cpuHelp: 'Pick your fighter and confirm. The opponent is already chosen; Change opens another pick.',
     cpuPickHelp: 'Pick the opponent with one tap. Cancel keeps the previous choice.',
@@ -417,6 +417,7 @@ export const hud = {
     copyWin: 'The {{name}} raised no more objections.',
     copyDraw: 'This calls for another discussion.',
     copyLoss: 'The shovel had arguments of its own. Try blocking and countering.',
+    copyLossNeutral: 'Try blocking and countering.',
     koTime: 'TIME!',
     ko: 'K.O.',
     koDouble: 'DOUBLE K.O.',
@@ -509,6 +510,7 @@ export const hud = {
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
     recover: 'RETURNS THE SHOVEL — WINDOW TO ANSWER',
+    neutralRecover: 'RECOVERY — WINDOW TO ANSWER',
     shove: 'SHAFT PUSH — BLOCK OR STEP OUT OF THE CORNER',
     lowHighLow: 'COMBO: LOW FIRST — CROUCH BLOCK',
     lowHighHigh: 'COMBO: NOW OVERHEAD — STAND AND BLOCK',
