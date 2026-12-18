@@ -466,7 +466,6 @@ test('Escape closes the CPU opponent pick into the joined fighter, the next Back
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click();
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
-  await page.locator('#versus-ready-p1').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
 
@@ -487,7 +486,6 @@ test('the CPU pick Cancel button is the same level as Escape (#540)', async ({ p
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-worker').click();
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p1', 'cursor');
-  await page.locator('#versus-ready-p1').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
 
   await page.locator('#versus-cancel-p2').click();

@@ -192,6 +192,7 @@ test('the four shipped fighters fit whole with portrait, seat marker and complet
     expect(marker.width, `${label} seat marker width`).toBeGreaterThan(0);
     expect(marker.height, `${label} seat marker height`).toBeGreaterThan(0);
     expect(marker.inside, `${label} seat marker inside the strip`).toBe(true);
+    await page.locator('#versus-edit-p1').click();
     await page.locator('#versus-card-officer').click();
     await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
     await page.screenshot({

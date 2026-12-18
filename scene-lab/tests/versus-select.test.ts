@@ -176,6 +176,56 @@ describe('versus character select', () => {
     assert.deepEqual(again.launched.map(launch => launch.id), [1]);
     assert.deepEqual(again.launched[0]?.lineup, { p1: 'boxer', p2: 'boxer' });
   });
+
+  it('locks a mouse commit without launching, including one eligible arena and a repeated commit', () => {
+    const first = run([
+      join('p1', 1),
+      { type: 'commit', seat: 'p1', token: 1, index: 2 },
+    ]);
+    assert.equal(versusCharacter(first.state, 'p1'), 'officer');
+    assert.equal(first.state.seats.p1.ready, true);
+    assert.equal(first.state.seats.p2.ready, false);
+    assert.equal(first.launched.length, 0);
+
+    const both = run([
+      join('p2', 2),
+      { type: 'commit', seat: 'p2', token: 2, index: 3 },
+      { type: 'commit', seat: 'p2', token: 2, index: 0 },
+      confirm('p2', 2),
+    ], first.state);
+    assert.equal(versusCharacter(both.state, 'p2'), 'animator');
+    assert.equal(both.state.seats.p2.ready, true);
+    assert.equal(both.launched.length, 0, 'one eligible arena still waits for Start after a mouse commit');
+    assert.equal(both.state.phase, 'arena');
+
+    const started = run([{ type: 'arena-confirm', seat: 'p1', token: 1 }], both.state);
+    assert.equal(started.launched.length, 1);
+    assert.deepEqual(started.launched[0]?.lineup, { p1: 'officer', p2: 'animator' });
+
+    const stale = run([{ type: 'commit', seat: 'p1', token: 9, index: 1 }], first.state);
+    assert.equal(versusCharacter(stale.state, 'p1'), 'officer');
+    assert.equal(stale.state.seats.p1.ready, true);
+  });
+
+  it('opens the CPU pick from a human mouse commit and keeps the CPU confirmation separate', () => {
+    const cpu = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }).state;
+    const human = run([
+      join('p1', 1),
+      { type: 'commit', seat: 'p1', token: 1, index: 2 },
+    ], cpu);
+    assert.equal(human.state.cpuPick, true);
+    assert.equal(human.state.seats.p1.ready, true);
+    assert.equal(versusCharacter(human.state, 'p1'), 'officer');
+    assert.equal(human.state.seats.p2.ready, false);
+    assert.equal(human.launched.length, 0);
+
+    const pointed = run([{ type: 'commit', seat: 'p2', token: 1, index: 3 }], human.state);
+    assert.equal(versusCharacter(pointed.state, 'p2'), 'animator');
+    assert.equal(pointed.state.seats.p2.ready, false, 'the CPU opponent still needs its own confirm');
+    const ready = run([confirm('p2', 1)], pointed.state);
+    assert.equal(ready.state.seats.p2.ready, true);
+    assert.equal(ready.launched.length, 0);
+  });
 });
 
 describe('versus mode: two players or CPU', () => {

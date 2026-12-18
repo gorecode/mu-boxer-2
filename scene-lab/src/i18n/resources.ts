@@ -145,6 +145,8 @@ export const game = {
     rosterPrev: 'Предыдущие бойцы',
     rosterNext: 'Следующие бойцы',
     join: 'Подключиться',
+    mouseTarget: 'Мышь: {{seat}}',
+    ownerPrompt: '{{seat}} уже занят другим устройством. Мышь не заменяет этот источник.',
     ready: 'Готов',
     choosing: 'Выбирает',
     lost: 'Устройство потеряно',

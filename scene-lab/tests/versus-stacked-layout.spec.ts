@@ -45,6 +45,14 @@ async function openProduction(page: Page, locale: 'ru' | 'en' = 'ru', viewport?:
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
 }
 
+/** Touch-kind card activation highlights without the mouse commit path. */
+async function pointCard(page: Page, selector: string): Promise<void> {
+  await page.locator(selector).evaluate((element) => {
+    element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  });
+}
+
 async function openFixture(page: Page, catalog: string, locale: 'ru' | 'en' = 'ru'): Promise<void> {
   await page.addInitScript(payload => localStorage.setItem('mu-boxer.settings', payload), JSON.stringify({
     version: 1, locale, soundEnabled: false, dev: { showHitboxes: false },
@@ -328,18 +336,18 @@ test('production two-human flow keeps layout B stable through choosing, one read
   await expectReachable(page, '#arena-start');
   await expect(page.locator('#arena-start')).toBeDisabled();
 
-  // Join both seats and pick through pointer. The shared tile shows both seat markers.
+  // Join both seats and pick through the keyboard so the choosing layout stays
+  // unlocked. A mouse card click now commits the active human pick.
   await page.locator('#versus-seat-p1').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('Клавиатура 1');
-  await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-seat-p2').click();
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('Клавиатура 2');
-  await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer .versus-select-mark-p1')).toBeVisible();
   await expect(page.locator('#versus-card-boxer .versus-select-mark-p2')).toBeVisible();
-  await page.locator('#versus-card-worker').click();
+  await page.locator('#versus-seat-p2').focus();
+  await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('.versus-select-portrait-p1 .versus-select-seat-name')).toHaveText('Боксёр');
@@ -646,8 +654,7 @@ test('viewport matrix keeps layout B rows readable and reachable in RU and EN, a
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-card-boxer').click();
     await page.locator('#versus-seat-p2').click();
-    await page.locator('#versus-card-officer').click();
-    await page.locator('#versus-ready-p1').click();
+    await pointCard(page, '#versus-card-officer');
     await settle(page);
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
     await expect(page.locator('.versus-select-instruction')).toHaveText(size.locale === 'en' ? 'Waiting for P2' : 'Ждём P2');
@@ -729,7 +736,8 @@ test('rotation while P1 is locked preserves picks, arena, layout and focus; 200%
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-seat-p2').click();
-  await page.locator('#versus-card-worker').click();
+  await page.locator('#versus-seat-p2').focus();
+  await page.keyboard.press('ArrowRight');
   await page.locator('#versus-ready-p1').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'false');
@@ -835,7 +843,8 @@ test('200% zoom keeps preview and portrait art, full labels and four separate ac
     await page.locator('#versus-seat-p1').click();
     await page.locator('#versus-card-officer').click();
     await page.locator('#versus-seat-p2').click();
-    await page.locator('#versus-card-worker').click();
+    await page.locator('#versus-seat-p2').focus();
+    await page.keyboard.press('ArrowRight');
     await expect(page.locator('.versus-select-portrait-p1 .versus-select-seat-name')).toHaveText(copy.p1Name);
     await expect(page.locator('.versus-select-portrait-p2 .versus-select-seat-name')).toHaveText(copy.p2Name);
     await page.locator('#versus-ready-p1').click();

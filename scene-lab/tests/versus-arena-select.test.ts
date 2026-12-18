@@ -195,6 +195,17 @@ describe('versus arena step (#781)', () => {
     assert.equal(launchedCpu.launched[0]?.p2Controller, 'ai');
     assert.equal(launchedCpu.launched[0]?.arena, FIXTURE_YARD_ID);
 
+    const mouseOne = run([
+      join('p1', 4), join('p2', 5),
+      { type: 'commit', seat: 'p1', token: 4, index: 2 },
+      { type: 'commit', seat: 'p2', token: 5, index: 3 },
+    ], modeStart('two', one), one);
+    assert.equal(mouseOne.launched.length, 0, 'a mouse card commit cannot launch the one-arena branch');
+    assert.equal(mouseOne.state.phase, 'arena');
+    const mouseStart = run([{ type: 'arena-confirm', seat: 'p1', token: 4 }], mouseOne.state, one);
+    assert.equal(mouseStart.launched[0]?.arena, FIXTURE_YARD_ID);
+    assert.deepEqual(mouseStart.launched[0]?.lineup, { p1: 'officer', p2: 'animator' });
+
     const noVersus = defineArenaRegistry([{
       ...arena('story-only'),
       availability: { modes: ['story'] },

@@ -159,6 +159,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     setState(next.state);
   }, [roster]);
   const [pointerSeat, setPointerSeat] = useState<Seat>('p1');
+  const [ownerPrompt, setOwnerPrompt] = useState<Seat | null>(null);
   const [lost, setLost] = useState<Record<Seat, boolean>>({ p1: false, p2: false });
   const [brokenThumbs, setBrokenThumbs] = useState<ReadonlySet<string>>(() => new Set());
   const tokens = useRef<Record<Seat, number | null>>({ p1: null, p2: null });
@@ -182,6 +183,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const stepBackRef = useRef<() => void>(() => {});
   /** Pointer kind of the answer that is about to click a seat button; a key clears it. */
   const pointerKind = useRef('');
+  /** Pointer kind of the roster card click that is about to land. */
+  const cardPointerKind = useRef('');
   /** Pointer kind for the arena list, Start and unavailable controls. */
   const arenaPointerKind = useRef('');
   /** The mode row hands the focus back to the button that answered last. */
@@ -402,21 +405,42 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     send({ type: 'join', seat, token, sourceId });
   };
 
-  const joinSeat = (seat: Seat, kind: string): void => {
+  const joinSeat = (seat: Seat, kind: string): boolean => {
     setPointerSeat(seat);
-    if (stateRef.current.seats[seat].joined) return;
-    if (stateRef.current.mode === null) return;
-    if (seat === 'p2' && stateRef.current.mode === 'cpu') return;
+    setOwnerPrompt(null);
+    if (stateRef.current.seats[seat].joined) return true;
+    if (stateRef.current.mode === null) return false;
+    if (seat === 'p2' && stateRef.current.mode === 'cpu') return false;
     // A finger answers the CPU seat with the screen's own controls; every other
     // answer keeps that seat's keyboard group (#455).
     const touch = stateRef.current.mode === 'cpu' && touchPointer(kind);
     if (adapter) {
-      if (touch) adapter.claimTouch(seat);
-      else adapter.claimKeyboard(seat);
+      const claimed = touch ? adapter.claimTouch(seat) : adapter.claimKeyboard(seat);
       takeRef.current();
-      return;
+      if (!claimed || !stateRef.current.seats[seat].joined) {
+        setOwnerPrompt(seat);
+        return false;
+      }
+      return true;
     }
     join(seat, touch ? 'touch' : seat === 'p1' ? 'keys-p1' : 'keys-p2');
+    return true;
+  };
+
+  /** Reopens one ready human pick so the shared mouse can edit that seat only. */
+  const editSeat = (seat: Seat): void => {
+    const current = stateRef.current;
+    if (current.mode === null || current.launch || current.exited) return;
+    if (seat === 'p2' && current.mode === 'cpu') return;
+    const cursor = current.seats[seat];
+    const token = tokens.current[seat];
+    setPointerSeat(seat);
+    setOwnerPrompt(null);
+    if (!cursor.joined || token === null) {
+      joinSeat(seat, 'mouse');
+      return;
+    }
+    if (cursor.ready) send({ type: 'cancel', seat, token });
   };
 
   const chooseMode = (mode: VersusMode): void => {
@@ -606,6 +630,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     }
     send({ type: 'reset' });
     setLost({ p1: false, p2: false });
+    setOwnerPrompt(null);
+    setPointerSeat('p1');
   }, [adapter, exit, send]);
 
   useEffect(() => {
@@ -694,6 +720,30 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     const token = pick ? tokens.current.p1 : tokens.current[seat];
     if (token === null) return;
     send({ type: 'point', seat, token, index });
+  };
+
+  /** Mouse roster click: claim an unowned default keyboard seat, then lock that pick. */
+  const commitMousePick = (index: number): void => {
+    const current = stateRef.current;
+    if (current.mode === null || current.launch || current.exited) return;
+    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready && !versusPicksReady(current);
+    if (pick) {
+      pointAt(index);
+      return;
+    }
+    const seat: Seat = current.mode === 'cpu' ? 'p1' : pointerSeat;
+    if (current.seats[seat].ready) return;
+    if (!current.seats[seat].joined && !joinSeat(seat, 'mouse')) return;
+    const token = tokens.current[seat];
+    if (token === null) {
+      setOwnerPrompt(seat);
+      return;
+    }
+    send({ type: 'commit', seat, token, index });
+    const next = stateRef.current;
+    if (next.mode === 'two' && seat === 'p1' && next.seats.p1.ready && !next.seats.p2.ready) {
+      setPointerSeat('p2');
+    }
   };
 
   /** Pointer/touch on the arena is P1's; P2's touch-seat cannot take it over. */
@@ -817,9 +867,25 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             />
           )}
         </div>
-        <span className={`versus-select-status versus-select-status-${seat}`}>
-          {cursor.ready ? '✓ ' : ''}{seatStatus(seat)}
-        </span>
+        {!cpu && !cursor.joined && !modeOpen ? (
+          <button
+            type="button"
+            id={`versus-join-${seat}`}
+            className={`versus-select-status versus-select-status-${seat} versus-select-join`}
+            onPointerDown={event => { pointerKind.current = event.pointerType; }}
+            onClick={() => {
+              const kind = pointerKind.current;
+              pointerKind.current = '';
+              joinSeat(seat, kind);
+            }}
+          >
+            {seatStatus(seat)}
+          </button>
+        ) : (
+          <span className={`versus-select-status versus-select-status-${seat}`}>
+            {cursor.ready ? '✓ ' : ''}{seatStatus(seat)}
+          </span>
+        )}
         <button
           type="button"
           id={`versus-seat-${seat}`}
@@ -843,8 +909,17 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             <span className="versus-select-seat-name versus-select-plate-name">{name}</span>
             <span className="versus-select-source">{cpu ? t('game:versus.cpuSeat', { name }) : t(sourceKey(cursor.sourceId))}</span>
           </span>
-          <span className="versus-select-seat-chevron" aria-hidden="true">⌄</span>
         </button>
+        {!cpu && cursor.ready && (
+          <button
+            type="button"
+            id={`versus-edit-${seat}`}
+            className="versus-select-edit"
+            onClick={() => editSeat(seat)}
+          >
+            {t('game:versus.change')}
+          </button>
+        )}
       </figure>
     );
   };
@@ -860,6 +935,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       data-cpu-pick={pointerOnCpuPick ? 'true' : 'false'}
       data-controller={state.launch?.p2Controller ?? ''}
       data-pointer={pointerOnCpuPick ? 'p2' : pointerSeat}
+      data-owner-prompt={ownerPrompt ?? ''}
       data-lineup={modeKnown ? `${lineup.p1}-${lineup.p2}` : undefined}
       data-arena-cursor={arenaStep && arenaStep.options.length > 0 ? String(arenaStep.cursor) : ''}
       data-arena-preview={arenaPreview}
@@ -926,7 +1002,17 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       </div>
 
       <div className="versus-select-dock">
-        <h2 className="versus-select-section-title versus-select-fighter-title">{t('game:versus.roster')}</h2>
+        <h2 className="versus-select-section-title versus-select-fighter-title">
+          {t('game:versus.roster')}
+          {modeKnown && (
+            <span className="versus-select-section-seat" id="versus-roster-target">
+              {' · '}
+              {pointerOnCpuPick
+                ? t('game:versus.source.cpu')
+                : t('game:versus.mouseTarget', { seat: pointerSeat.toUpperCase() })}
+            </span>
+          )}
+        </h2>
         <div className="versus-strip-row versus-select-roster-row">
           {rosterNav.overflow && (
             <StripNavButton
@@ -956,7 +1042,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                   data-p2={p2Cursor ? 'cursor' : ''}
                   aria-label={t('game:versus.characters.' + character)}
                   disabled={modeOpen}
-                  onClick={() => pointAt(index)}
+                  onPointerDown={event => { cardPointerKind.current = event.pointerType; }}
+                  onClick={() => {
+                    const kind = cardPointerKind.current;
+                    cardPointerKind.current = '';
+                    if (kind === 'mouse') commitMousePick(index);
+                    else pointAt(index);
+                  }}
                 >
                   <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
                     {cardBroken ? (
@@ -1020,7 +1112,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                     id={`versus-ready-${seat}`}
                     className="versus-select-ready"
                     disabled={modeOpen || state.exited || state.launch !== null
-                      || (cpu ? !pick : !cursor.joined || cursor.ready)}
+                      || (cpu ? !pick : !cursor.joined)}
                     data-ready={cursor.ready ? 'true' : 'false'}
                     onKeyDown={event => { if (pick) onCpuPickKeyDown(event); else if (event.repeat) event.preventDefault(); }}
                     onClick={() => {
@@ -1254,6 +1346,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       >
         {helpText}
       </p>
+      {ownerPrompt && (
+        <p className="versus-select-owner-prompt" id="versus-owner-prompt" role="status">
+          {t('game:versus.ownerPrompt', { seat: ownerPrompt.toUpperCase() })}
+        </p>
+      )}
       <p
         id="versus-launch"
         className="versus-select-launch"

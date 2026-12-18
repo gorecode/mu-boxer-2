@@ -83,6 +83,7 @@ export type VersusSelectEvent =
   | { type: 'join'; seat: Seat; token: number; sourceId: string }
   | { type: 'move'; seat: Seat; token: number; delta: -1 | 1 }
   | { type: 'point'; seat: Seat; token: number; index: number }
+  | { type: 'commit'; seat: Seat; token: number; index: number }
   | { type: 'confirm'; seat: Seat; token: number }
   | { type: 'cancel'; seat: Seat; token: number }
   | { type: 'disconnect'; seat: Seat; token: number }
@@ -191,11 +192,12 @@ function afterPicks(
   state: VersusSelectState,
   roster: readonly CharacterId[],
   options: VersusSelectOptions,
+  skipAutoLaunch = false,
 ): VersusSelectStep {
   if (!versusPicksReady(state) || state.mode === null) return noStep(state);
   const arena = state.arena ?? initialArena(state.mode, options);
   const eligible = arena.options;
-  if (eligible.length === 1) {
+  if (eligible.length === 1 && !skipAutoLaunch) {
     return armLaunch({ ...state, phase: 'select', arena: { options: eligible, cursor: 0 } }, eligible[0]!, roster);
   }
   const cursor = eligible.length === 0
@@ -393,7 +395,7 @@ export function reduceVersusSelect(
       const index = (cpuSeat.index + event.delta + roster.length) % roster.length;
       return { state: replaceSeat(state, 'p2', { ...cpuSeat, index }), launched: null };
     }
-    if (event.type === 'point') {
+    if (event.type === 'point' || event.type === 'commit') {
       if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
         return noStep(state);
       }
@@ -482,6 +484,23 @@ export function reduceVersusSelect(
     }
     if (event.index === seat.index) return noStep(state);
     return { state: replaceSeat(state, event.seat, { ...seat, index: event.index }), launched: null };
+  }
+
+  if (event.type === 'commit') {
+    if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
+      return noStep(state);
+    }
+    const pointed = event.index === seat.index ? state : replaceSeat(state, event.seat, { ...seat, index: event.index });
+    const confirmed = {
+      ...replaceSeat(pointed, event.seat, { ...pointed.seats[event.seat], ready: true }),
+      lastConfirmed: event.seat,
+    };
+    // A mouse commit locks the pick and never arms a launch, including the
+    // one-eligible-arena branch that a keyboard/pad confirm still resolves.
+    if (state.mode === 'cpu' && event.seat === 'p1') {
+      return afterPicks({ ...confirmed, cpuPick: true }, roster, options, true);
+    }
+    return afterPicks(confirmed, roster, options, true);
   }
 
   if (event.type !== 'confirm') return noStep(state);
