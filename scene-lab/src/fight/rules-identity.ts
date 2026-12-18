@@ -407,6 +407,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * player-actionable yield, and the basic neutral gap starts at the action's
  * real completion or interruption, so a moment recorded before the change
  * replays with other policy decisions and waits.
+ * Version 94 is that bump for registering the Animator's crouch-jump bite cels
+ * (#916): the catalog geometry gains the two four-cel hop-bite sets, their
+ * measured envelopes and the shared tuck reuse, so the rules digest of every
+ * recorded moment changes with this art slice.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -414,7 +418,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 93;
+export const RULES_IDENTITY_VERSION = 94;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -1,0 +1,931 @@
+[
+ {
+  "key": "animatorHopDart",
+  "index": 0,
+  "id": "animator-hop-dart-crouch",
+  "pose": "crouch",
+  "source": "handoff/animator/feral-base-v1/frames/crouch.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7",
+  "runtime": "scene-lab/public/art/fight/animator-hop-dart-0.webp",
+  "runtime_sha256": "3ad75160ab0838abe969d00bb5b233ffc73b7d1020e12d5fb87fefc7037dcde2",
+  "decoded_rgba_sha256": "25802258af380ae17f3938369a8c1fb2a4e992d2a940b045a492d78e0b593715",
+  "decoded_alpha_sha256": "a486a7441a10e5f24996d537a5830794d37a7dad85cbb760b104a79835568e67",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 1005,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   119,
+   364,
+   1305,
+   1005
+  ],
+  "transparent": 1059251,
+  "sole_above_anchor": 0.0,
+  "crown": 270.5,
+  "hurt": [
+   {
+    "left": -221.0,
+    "bottom": 0,
+    "right": 283.1,
+    "top": 135
+   },
+   {
+    "left": -218.8,
+    "bottom": 135,
+    "right": 222.7,
+    "top": 271
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 281.1,
+    "back": 219.4,
+    "top": 270.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 219.4,
+    "back": 281.1,
+    "top": 270.5,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 347,
+   "scale": 0.422,
+   "world": 146.4
+  }
+ },
+ {
+  "key": "animatorHopDart",
+  "index": 1,
+  "id": "animator-hop-dart-dartOpen",
+  "pose": "dartOpen",
+  "source": "handoff/animator/hop-bites-v1/frames/dartOpen.png",
+  "source_revision": "d33fe3aa025c6743227cf23c35325460c48f26f7",
+  "source_sha256": "49f96b719aaee16acc5d44a43d36a814c0fb356e1d202739d7cd1fdd69dd9c8d",
+  "runtime": "scene-lab/public/art/fight/animator-hop-dart-1.webp",
+  "runtime_sha256": "3e5658bfabd71f5c4ed64688bf24c614a90d345ce4b2101a67a647a025d643b1",
+  "decoded_rgba_sha256": "c1fd99129bcd306c90496654c9ff39b6be297cf0148c3753c75f94eec03d2b0f",
+  "decoded_alpha_sha256": "3d2767423f9aea9671b2b542969ae6ebb4ab5ba20f709c0f6efb37780f863e82",
+  "decoded_opaque_rgba_sha256": "ce5a28e1350789e7c0002e939a5078dcf0437aeaae83e25eb68c9f9dd96cd68b",
+  "registration": {
+   "width": 740,
+   "height": 842,
+   "anchorX": 414,
+   "anchorY": 822,
+   "scale": 0.445
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   25,
+   16,
+   706,
+   822
+  ],
+  "transparent": 316406,
+  "sole_above_anchor": 0.0,
+  "crown": 358.7,
+  "hurt": [
+   {
+    "left": -96.1,
+    "bottom": 0,
+    "right": 76.5,
+    "top": 130
+   },
+   {
+    "left": -129.5,
+    "bottom": 130,
+    "right": 173.1,
+    "top": 300
+   },
+   {
+    "left": -96.1,
+    "bottom": 300,
+    "right": 119.3,
+    "top": 358.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 173.1,
+    "back": 129.9,
+    "top": 358.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 129.9,
+    "back": 173.1,
+    "top": 358.7,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 329,
+   "scale": 0.445,
+   "world": 146.4
+  },
+  "teeth": {
+   "window": [
+    93,
+    266,
+    205,
+    383
+   ],
+   "components": 4,
+   "pixels": 934,
+   "source_x": [
+    97,
+    201
+   ],
+   "source_y": [
+    270,
+    379
+   ],
+   "forwardMin": 94.785,
+   "forwardMax": 141.065,
+   "bottom": 197.135,
+   "top": 245.64
+  }
+ },
+ {
+  "key": "animatorHopDart",
+  "index": 2,
+  "id": "animator-hop-dart-dartBite",
+  "pose": "dartBite",
+  "source": "handoff/animator/hop-bites-v1/frames/dartBite.png",
+  "source_revision": "d33fe3aa025c6743227cf23c35325460c48f26f7",
+  "source_sha256": "d94a33f2d6c34a516eaa8915a17ba07878c29c3019cf0c695c144c56badd0644",
+  "runtime": "scene-lab/public/art/fight/animator-hop-dart-2.webp",
+  "runtime_sha256": "65f3cdcbb21faa30af546ee3f79cb19dc2898bd4e075627b154731a4072a0727",
+  "decoded_rgba_sha256": "98590c7f96caf8a2b4c320936b9d92229f82e3638639a3e35edcdc1ef85977d5",
+  "decoded_alpha_sha256": "2a06d9588438323f59c56850723ca3d843bce02fee58c5779ddb0df5040d7fa3",
+  "decoded_opaque_rgba_sha256": "b585a7261c064273b30528d73447a7d150f86c88c2979c23153967b64c9db997",
+  "registration": {
+   "width": 855,
+   "height": 691,
+   "anchorX": 622,
+   "anchorY": 668,
+   "scale": 0.445
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   26,
+   24,
+   834,
+   668
+  ],
+  "transparent": 287272,
+  "sole_above_anchor": 0.0,
+  "crown": 286.6,
+  "hurt": [
+   {
+    "left": -93.5,
+    "bottom": 0,
+    "right": 152.2,
+    "top": 130
+   },
+   {
+    "left": -93.9,
+    "bottom": 130,
+    "right": 265.2,
+    "top": 286.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 265.2,
+    "back": 94.3,
+    "top": 286.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 94.3,
+    "back": 265.2,
+    "top": 286.6,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 328,
+   "scale": 0.445,
+   "world": 146.0
+  },
+  "teeth": {
+   "window": [
+    102,
+    252,
+    219,
+    310
+   ],
+   "components": 6,
+   "pixels": 1169,
+   "source_x": [
+    106,
+    215
+   ],
+   "source_y": [
+    256,
+    306
+   ],
+   "forwardMin": 181.115,
+   "forwardMax": 229.62,
+   "bottom": 161.09,
+   "top": 183.34
+  },
+  "jaw": {
+   "left": 181.1,
+   "bottom": 161.1,
+   "right": 237.6,
+   "top": 183.3
+  }
+ },
+ {
+  "key": "animatorHopDart",
+  "index": 3,
+  "id": "animator-hop-dart-tuck",
+  "pose": "tuck",
+  "source": "handoff/animator/edge-return-v3/frames/exit.png",
+  "source_revision": "107c0ce19298d29be34944f64faeca3b45511748",
+  "source_sha256": "033194ae6deb3fcd388616301fccff919ae0602bdfa9172b2f33c035668cfcd2",
+  "runtime": "scene-lab/public/art/fight/animator-hop-dart-3.webp",
+  "runtime_sha256": "d13690db0ccbeb74e5fd561c6eeecf90e70088021aca3e55b2b35eb3646ef3a5",
+  "decoded_rgba_sha256": "b40efa054c63e75d5b32fff42ed0f20b3f32d77ff5a524118db25dd9d6a61ca6",
+  "decoded_alpha_sha256": "3f0c29e78916d6c761d769ce2d72e2850dd478ac6c504a0daf4cca38e7a88f5c",
+  "decoded_opaque_rgba_sha256": "50a7c08845f49f3bc06d1bca9a0604d9c0892a9b422eee48fa79fbd5e7179b7f",
+  "registration": {
+   "width": 660,
+   "height": 815,
+   "anchorX": 234,
+   "anchorY": 796,
+   "scale": 0.49
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   30,
+   23,
+   651,
+   796
+  ],
+  "transparent": 263983,
+  "sole_above_anchor": 0.0,
+  "crown": 378.8,
+  "hurt": [
+   {
+    "left": -146.0,
+    "bottom": 0,
+    "right": 56.4,
+    "top": 130
+   },
+   {
+    "left": -196.5,
+    "bottom": 130,
+    "right": 100.0,
+    "top": 300
+   },
+   {
+    "left": -203.8,
+    "bottom": 300,
+    "right": 57.3,
+    "top": 378.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 100.0,
+    "back": 204.3,
+    "top": 378.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 204.3,
+    "back": 100.0,
+    "top": 378.8,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 301,
+   "scale": 0.49,
+   "world": 147.5
+  }
+ },
+ {
+  "key": "animatorHopRise",
+  "index": 0,
+  "id": "animator-hop-rise-crouch",
+  "pose": "crouch",
+  "source": "handoff/animator/feral-base-v1/frames/crouch.png",
+  "source_revision": "1800ec00e14931162d522e40727aedf7098ddf55",
+  "source_sha256": "f34f074c1a5688f1041a30331909b277ef29f296e13a5cfd2d8b2825a72269c7",
+  "runtime": "scene-lab/public/art/fight/animator-hop-rise-0.webp",
+  "runtime_sha256": "3ad75160ab0838abe969d00bb5b233ffc73b7d1020e12d5fb87fefc7037dcde2",
+  "decoded_rgba_sha256": "25802258af380ae17f3938369a8c1fb2a4e992d2a940b045a492d78e0b593715",
+  "decoded_alpha_sha256": "a486a7441a10e5f24996d537a5830794d37a7dad85cbb760b104a79835568e67",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 1536,
+   "height": 1024,
+   "anchorX": 785,
+   "anchorY": 1005,
+   "scale": 0.422
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   119,
+   364,
+   1305,
+   1005
+  ],
+  "transparent": 1059251,
+  "sole_above_anchor": 0.0,
+  "crown": 270.5,
+  "hurt": [
+   {
+    "left": -221.0,
+    "bottom": 0,
+    "right": 283.1,
+    "top": 135
+   },
+   {
+    "left": -218.8,
+    "bottom": 135,
+    "right": 222.7,
+    "top": 271
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 281.1,
+    "back": 219.4,
+    "top": 270.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 219.4,
+    "back": 281.1,
+    "top": 270.5,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 347,
+   "scale": 0.422,
+   "world": 146.4
+  }
+ },
+ {
+  "key": "animatorHopRise",
+  "index": 1,
+  "id": "animator-hop-rise-riseOpen",
+  "pose": "riseOpen",
+  "source": "handoff/animator/hop-bites-v1/frames/riseOpen.png",
+  "source_revision": "d33fe3aa025c6743227cf23c35325460c48f26f7",
+  "source_sha256": "602b91faa4b72f54346919e564209b27b7514320d8ee49f575b21a87c33df9ac",
+  "runtime": "scene-lab/public/art/fight/animator-hop-rise-1.webp",
+  "runtime_sha256": "22a953491f6ffb1367e67d6f2c07df1ad21abb1365f08925deed4a49dce3a6af",
+  "decoded_rgba_sha256": "56f74c9ed1c67d4da1f2dccd2e673af1c205b9113f1e714af4f17843d3cc64aa",
+  "decoded_alpha_sha256": "9abc90d9891d826c0eac06da12f9074fac56f49f0fa83e893b3698b9e0e304c2",
+  "decoded_opaque_rgba_sha256": "18c35ecb9b21f3a62b4859fa4700ca5d7787343835bb61c8d6b4abf99b8b1a18",
+  "registration": {
+   "width": 672,
+   "height": 740,
+   "anchorX": 390,
+   "anchorY": 717,
+   "scale": 0.457
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   23,
+   20,
+   644,
+   717
+  ],
+  "transparent": 232751,
+  "sole_above_anchor": 0.0,
+  "crown": 318.5,
+  "hurt": [
+   {
+    "left": -88.2,
+    "bottom": 0,
+    "right": 100.1,
+    "top": 130
+   },
+   {
+    "left": -115.6,
+    "bottom": 130,
+    "right": 167.7,
+    "top": 300
+   },
+   {
+    "left": -29.7,
+    "bottom": 300,
+    "right": 103.7,
+    "top": 318.5
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 167.7,
+    "back": 116.1,
+    "top": 318.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 116.1,
+    "back": 167.7,
+    "top": 318.5,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 320,
+   "scale": 0.457,
+   "world": 146.2
+  },
+  "teeth": {
+   "window": [
+    88,
+    156,
+    171,
+    283
+   ],
+   "components": 5,
+   "pixels": 955,
+   "source_x": [
+    92,
+    167
+   ],
+   "source_y": [
+    160,
+    279
+   ],
+   "forwardMin": 101.911,
+   "forwardMax": 136.186,
+   "bottom": 200.166,
+   "top": 254.549
+  }
+ },
+ {
+  "key": "animatorHopRise",
+  "index": 2,
+  "id": "animator-hop-rise-riseBite",
+  "pose": "riseBite",
+  "source": "handoff/animator/hop-bites-v1/frames/riseBite.png",
+  "source_revision": "d33fe3aa025c6743227cf23c35325460c48f26f7",
+  "source_sha256": "e720a6efe3396f274b9fbacac615fce8f5a8b515c6d5a30f90d34d6511419ca4",
+  "runtime": "scene-lab/public/art/fight/animator-hop-rise-2.webp",
+  "runtime_sha256": "26314873e4c956125d76fcae86f2a7e30852572f0936a883a8ebe8146cc3b5ae",
+  "decoded_rgba_sha256": "cce0aaa20d631c363d81fd19349d3d3b9ed8d00a5403eaeaf36e7cfd06d5afd5",
+  "decoded_alpha_sha256": "28657ce2b9c95b09979cbae800ef4427daf749366659c0e45efeb85d1e19a34e",
+  "decoded_opaque_rgba_sha256": "c0e6cc23d274cc1b2cfb436a899a02ff92c6859d9d51725017e89ef259e78b9c",
+  "registration": {
+   "width": 641,
+   "height": 769,
+   "anchorX": 284,
+   "anchorY": 746,
+   "scale": 0.477
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   23,
+   19,
+   618,
+   746
+  ],
+  "transparent": 222866,
+  "sole_above_anchor": 0.0,
+  "crown": 346.8,
+  "hurt": [
+   {
+    "left": -105.9,
+    "bottom": 0,
+    "right": 77.3,
+    "top": 130
+   },
+   {
+    "left": -158.8,
+    "bottom": 130,
+    "right": 108.8,
+    "top": 300
+   },
+   {
+    "left": -83.0,
+    "bottom": 300,
+    "right": 124.5,
+    "top": 346.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 124.5,
+    "back": 159.3,
+    "top": 346.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 159.3,
+    "back": 124.5,
+    "top": 346.8,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 307,
+   "scale": 0.477,
+   "world": 146.4
+  },
+  "teeth": {
+   "window": [
+    76,
+    115,
+    182,
+    179
+   ],
+   "components": 6,
+   "pixels": 1110,
+   "source_x": [
+    80,
+    178
+   ],
+   "source_y": [
+    119,
+    175
+   ],
+   "forwardMin": 50.562,
+   "forwardMax": 97.308,
+   "bottom": 272.367,
+   "top": 299.079
+  },
+  "jaw": {
+   "left": 50.6,
+   "bottom": 272.4,
+   "right": 105.3,
+   "top": 299.1
+  }
+ },
+ {
+  "key": "animatorHopRise",
+  "index": 3,
+  "id": "animator-hop-rise-tuck",
+  "pose": "tuck",
+  "source": "handoff/animator/edge-return-v3/frames/exit.png",
+  "source_revision": "107c0ce19298d29be34944f64faeca3b45511748",
+  "source_sha256": "033194ae6deb3fcd388616301fccff919ae0602bdfa9172b2f33c035668cfcd2",
+  "runtime": "scene-lab/public/art/fight/animator-hop-rise-3.webp",
+  "runtime_sha256": "d13690db0ccbeb74e5fd561c6eeecf90e70088021aca3e55b2b35eb3646ef3a5",
+  "decoded_rgba_sha256": "b40efa054c63e75d5b32fff42ed0f20b3f32d77ff5a524118db25dd9d6a61ca6",
+  "decoded_alpha_sha256": "3f0c29e78916d6c761d769ce2d72e2850dd478ac6c504a0daf4cca38e7a88f5c",
+  "decoded_opaque_rgba_sha256": "50a7c08845f49f3bc06d1bca9a0604d9c0892a9b422eee48fa79fbd5e7179b7f",
+  "registration": {
+   "width": 660,
+   "height": 815,
+   "anchorX": 234,
+   "anchorY": 796,
+   "scale": 0.49
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   30,
+   23,
+   651,
+   796
+  ],
+  "transparent": 263983,
+  "sole_above_anchor": 0.0,
+  "crown": 378.8,
+  "hurt": [
+   {
+    "left": -146.0,
+    "bottom": 0,
+    "right": 56.4,
+    "top": 130
+   },
+   {
+    "left": -196.5,
+    "bottom": 130,
+    "right": 100.0,
+    "top": 300
+   },
+   {
+    "left": -203.8,
+    "bottom": 300,
+    "right": 57.3,
+    "top": 378.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 100.0,
+    "back": 204.3,
+    "top": 378.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 204.3,
+    "back": 100.0,
+    "top": 378.8,
+    "bottom": 0
+   }
+  },
+  "head": {
+   "skullSpan": 301,
+   "scale": 0.49,
+   "world": 147.5
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "hop-bites-preview",
+  "source": "handoff/animator/hop-bites-v1/registration.json",
+  "source_revision": "d33fe3aa025c6743227cf23c35325460c48f26f7",
+  "floor": 820,
+  "shot": [
+   145,
+   95,
+   1090,
+   810
+  ],
+  "gif": {
+   "game_speed": "handoff/animator/hop-bites-v1/hop-bites.gif",
+   "slow": "handoff/animator/hop-bites-v1/hop-bites-slow.gif",
+   "frames": 13,
+   "layout": "variant A left, variant B right",
+   "game_speed_sha256": "c42856712db2d71696379905318d0ac05174034893942afec3196ce97a1eeb2e",
+   "slow_sha256": "8e181a8ace1b400cfb7fbacac4cfded8103e0bf4d10af8ca0a7507f58b203e68"
+  },
+  "variants": [
+   {
+    "name": "A \u00b7 dart",
+    "impact": 6,
+    "cue": [
+     516,
+     453
+    ],
+    "beats": [
+     {
+      "pose": "crouch",
+      "x": 970,
+      "y": 820,
+      "recoil": 0,
+      "contact": false,
+      "ms": 420
+     },
+     {
+      "pose": "dartOpen",
+      "x": 933,
+      "y": 775,
+      "recoil": 0,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "dartOpen",
+      "x": 890,
+      "y": 719,
+      "recoil": 0,
+      "contact": false,
+      "ms": 50
+     },
+     {
+      "pose": "dartOpen",
+      "x": 839,
+      "y": 670,
+      "recoil": 0,
+      "contact": false,
+      "ms": 50
+     },
+     {
+      "pose": "dartOpen",
+      "x": 802,
+      "y": 636,
+      "recoil": 0,
+      "contact": false,
+      "ms": 50
+     },
+     {
+      "pose": "dartOpen",
+      "x": 774,
+      "y": 625,
+      "recoil": 0,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "dartBite",
+      "x": 747,
+      "y": 622,
+      "recoil": 0,
+      "contact": true,
+      "ms": 90
+     },
+     {
+      "pose": "dartBite",
+      "x": 736,
+      "y": 638,
+      "recoil": 32,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "tuck",
+      "x": 753,
+      "y": 681,
+      "recoil": 58,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "tuck",
+      "x": 761,
+      "y": 728,
+      "recoil": 68,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "tuck",
+      "x": 777,
+      "y": 776,
+      "recoil": 72,
+      "contact": false,
+      "ms": 70
+     },
+     {
+      "pose": "crouch",
+      "x": 796,
+      "y": 820,
+      "recoil": 75,
+      "contact": false,
+      "ms": 70
+     },
+     {
+      "pose": "crouch",
+      "x": 796,
+      "y": 820,
+      "recoil": 75,
+      "contact": false,
+      "ms": 390
+     }
+    ]
+   },
+   {
+    "name": "A \u00b7 dart",
+    "impact": 5,
+    "cue": [
+     527,
+     366
+    ],
+    "beats": [
+     {
+      "pose": "crouch",
+      "x": 804,
+      "y": 820,
+      "recoil": 0,
+      "contact": false,
+      "ms": 420
+     },
+     {
+      "pose": "riseOpen",
+      "x": 778,
+      "y": 785,
+      "recoil": 0,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "riseOpen",
+      "x": 750,
+      "y": 748,
+      "recoil": 0,
+      "contact": false,
+      "ms": 50
+     },
+     {
+      "pose": "riseOpen",
+      "x": 707,
+      "y": 706,
+      "recoil": 0,
+      "contact": false,
+      "ms": 50
+     },
+     {
+      "pose": "riseOpen",
+      "x": 652,
+      "y": 669,
+      "recoil": 0,
+      "contact": false,
+      "ms": 50
+     },
+     {
+      "pose": "riseBite",
+      "x": 622,
+      "y": 650,
+      "recoil": 0,
+      "contact": true,
+      "ms": 60
+     },
+     {
+      "pose": "riseBite",
+      "x": 616,
+      "y": 596,
+      "recoil": 32,
+      "contact": false,
+      "ms": 90
+     },
+     {
+      "pose": "tuck",
+      "x": 619,
+      "y": 561,
+      "recoil": 55,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "tuck",
+      "x": 636,
+      "y": 581,
+      "recoil": 64,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "tuck",
+      "x": 664,
+      "y": 642,
+      "recoil": 70,
+      "contact": false,
+      "ms": 60
+     },
+     {
+      "pose": "tuck",
+      "x": 699,
+      "y": 710,
+      "recoil": 72,
+      "contact": false,
+      "ms": 70
+     },
+     {
+      "pose": "tuck",
+      "x": 728,
+      "y": 773,
+      "recoil": 75,
+      "contact": false,
+      "ms": 70
+     },
+     {
+      "pose": "crouch",
+      "x": 758,
+      "y": 820,
+      "recoil": 75,
+      "contact": false,
+      "ms": 390
+     }
+    ]
+   }
+  ],
+  "size_check": {
+   "canonical": {
+    "pose": "crouch",
+    "skullSpan": 347,
+    "scale": 0.422,
+    "world": 146.4
+   },
+   "band": [
+    144.0,
+    149.0
+   ],
+   "approved": {
+    "animator-hop-dart-crouch": 146.4,
+    "animator-hop-dart-dartOpen": 146.4,
+    "animator-hop-dart-dartBite": 146.0,
+    "animator-hop-dart-tuck": 147.5,
+    "animator-hop-rise-crouch": 146.4,
+    "animator-hop-rise-riseOpen": 146.2,
+    "animator-hop-rise-riseBite": 146.4,
+    "animator-hop-rise-tuck": 147.5
+   },
+   "negative_control": {
+    "factor": 0.82,
+    "worlds": [
+     120.0,
+     120.0,
+     119.7,
+     120.9,
+     120.0,
+     119.9,
+     120.0,
+     120.9
+    ],
+    "passes": false
+   }
+  }
+ }
+]

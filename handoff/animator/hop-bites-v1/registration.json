@@ -1,0 +1,412 @@
+{
+  "floor": 820,
+  "shot": [
+    145,
+    95,
+    1090,
+    810
+  ],
+  "holds": [
+    420,
+    60,
+    50,
+    50,
+    50,
+    60,
+    90,
+    60,
+    60,
+    60,
+    70,
+    70,
+    390
+  ],
+  "poses": {
+    "crouch": {
+      "anchor": [
+        785,
+        1005
+      ],
+      "scale": 0.422,
+      "skullSpan": 347,
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    "tuck": {
+      "anchor": [
+        234,
+        796
+      ],
+      "scale": 0.49,
+      "skullSpan": 301,
+      "size": [
+        660,
+        815
+      ]
+    },
+    "boxer": {
+      "anchor": [
+        164,
+        495
+      ],
+      "scale": 1.19,
+      "size": [
+        281,
+        493
+      ]
+    },
+    "stumble": {
+      "anchor": [
+        171,
+        484
+      ],
+      "scale": 1.19,
+      "size": [
+        345,
+        480
+      ]
+    },
+    "dartOpen": {
+      "scale": 0.445,
+      "skullSpan": 329,
+      "anchor": [
+        414,
+        822
+      ],
+      "size": [
+        740,
+        842
+      ]
+    },
+    "dartBite": {
+      "scale": 0.445,
+      "skullSpan": 328,
+      "anchor": [
+        622,
+        668
+      ],
+      "size": [
+        855,
+        691
+      ]
+    },
+    "riseOpen": {
+      "scale": 0.457,
+      "skullSpan": 320,
+      "anchor": [
+        390,
+        717
+      ],
+      "size": [
+        672,
+        740
+      ]
+    },
+    "riseBite": {
+      "scale": 0.477,
+      "skullSpan": 307,
+      "anchor": [
+        284,
+        746
+      ],
+      "size": [
+        641,
+        769
+      ]
+    }
+  },
+  "variants": [
+    {
+      "name": "А · Бросок вперёд",
+      "cue": [
+        516,
+        453
+      ],
+      "impact": 6,
+      "timeline": [
+        {
+          "pose": "crouch",
+          "x": 970,
+          "y": 820,
+          "recoil": 0,
+          "contact": false,
+          "ms": 420
+        },
+        {
+          "pose": "dartOpen",
+          "x": 933,
+          "y": 775,
+          "recoil": 0,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "dartOpen",
+          "x": 890,
+          "y": 719,
+          "recoil": 0,
+          "contact": false,
+          "ms": 50
+        },
+        {
+          "pose": "dartOpen",
+          "x": 839,
+          "y": 670,
+          "recoil": 0,
+          "contact": false,
+          "ms": 50
+        },
+        {
+          "pose": "dartOpen",
+          "x": 802,
+          "y": 636,
+          "recoil": 0,
+          "contact": false,
+          "ms": 50
+        },
+        {
+          "pose": "dartOpen",
+          "x": 774,
+          "y": 625,
+          "recoil": 0,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "dartBite",
+          "x": 747,
+          "y": 622,
+          "recoil": 0,
+          "contact": true,
+          "ms": 90
+        },
+        {
+          "pose": "dartBite",
+          "x": 736,
+          "y": 638,
+          "recoil": 32,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "tuck",
+          "x": 753,
+          "y": 681,
+          "recoil": 58,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "tuck",
+          "x": 761,
+          "y": 728,
+          "recoil": 68,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "tuck",
+          "x": 777,
+          "y": 776,
+          "recoil": 72,
+          "contact": false,
+          "ms": 70
+        },
+        {
+          "pose": "crouch",
+          "x": 796,
+          "y": 820,
+          "recoil": 75,
+          "contact": false,
+          "ms": 70
+        },
+        {
+          "pose": "crouch",
+          "x": 796,
+          "y": 820,
+          "recoil": 75,
+          "contact": false,
+          "ms": 390
+        }
+      ]
+    },
+    {
+      "name": "Б · Укус на подъёме",
+      "cue": [
+        527,
+        366
+      ],
+      "impact": 5,
+      "timeline": [
+        {
+          "pose": "crouch",
+          "x": 804,
+          "y": 820,
+          "recoil": 0,
+          "contact": false,
+          "ms": 420
+        },
+        {
+          "pose": "riseOpen",
+          "x": 778,
+          "y": 785,
+          "recoil": 0,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "riseOpen",
+          "x": 750,
+          "y": 748,
+          "recoil": 0,
+          "contact": false,
+          "ms": 50
+        },
+        {
+          "pose": "riseOpen",
+          "x": 707,
+          "y": 706,
+          "recoil": 0,
+          "contact": false,
+          "ms": 50
+        },
+        {
+          "pose": "riseOpen",
+          "x": 652,
+          "y": 669,
+          "recoil": 0,
+          "contact": false,
+          "ms": 50
+        },
+        {
+          "pose": "riseBite",
+          "x": 622,
+          "y": 650,
+          "recoil": 0,
+          "contact": true,
+          "ms": 60
+        },
+        {
+          "pose": "riseBite",
+          "x": 616,
+          "y": 596,
+          "recoil": 32,
+          "contact": false,
+          "ms": 90
+        },
+        {
+          "pose": "tuck",
+          "x": 619,
+          "y": 561,
+          "recoil": 55,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "tuck",
+          "x": 636,
+          "y": 581,
+          "recoil": 64,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "tuck",
+          "x": 664,
+          "y": 642,
+          "recoil": 70,
+          "contact": false,
+          "ms": 60
+        },
+        {
+          "pose": "tuck",
+          "x": 699,
+          "y": 710,
+          "recoil": 72,
+          "contact": false,
+          "ms": 70
+        },
+        {
+          "pose": "tuck",
+          "x": 728,
+          "y": 773,
+          "recoil": 75,
+          "contact": false,
+          "ms": 70
+        },
+        {
+          "pose": "crouch",
+          "x": 758,
+          "y": 820,
+          "recoil": 75,
+          "contact": false,
+          "ms": 390
+        }
+      ]
+    }
+  ],
+  "cells": {
+    "dartOpen": {
+      "atlas": "dartAtlas",
+      "crop": [
+        65,
+        25,
+        740,
+        842
+      ],
+      "root": [
+        479,
+        847
+      ],
+      "scale": 0.445,
+      "skullSpan": 329
+    },
+    "dartBite": {
+      "atlas": "dartAtlas",
+      "crop": [
+        848,
+        100,
+        855,
+        691
+      ],
+      "root": [
+        1470,
+        768
+      ],
+      "scale": 0.445,
+      "skullSpan": 328
+    },
+    "riseOpen": {
+      "atlas": "riseAtlas",
+      "crop": [
+        125,
+        128,
+        672,
+        740
+      ],
+      "root": [
+        515,
+        845
+      ],
+      "scale": 0.457,
+      "skullSpan": 320
+    },
+    "riseBite": {
+      "atlas": "riseAtlas",
+      "crop": [
+        1014,
+        45,
+        641,
+        769
+      ],
+      "root": [
+        1298,
+        791
+      ],
+      "scale": 0.477,
+      "skullSpan": 307
+    }
+  }
+}

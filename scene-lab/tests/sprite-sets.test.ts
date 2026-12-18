@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorBrick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise', 'animatorBrick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -115,6 +115,25 @@ test('every move cel and every extra fighter drawing has a registered picture', 
     { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
     { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
     { width: 1559, height: 1009, anchorX: 843, anchorY: 873, scale: 0.425 },
+  ]);
+  // The Animator crouch-jump bites (#916): the reused crouch and recovery tuck
+  // plus the open and closed jaws of the forward dart and the rising bite in
+  // two separately registered four-cel sets.
+  assert.equal(spriteSets.animatorHopDart.count, 4);
+  assert.equal(spriteSets.animatorHopRise.count, 4);
+  assert.equal(combatData.geometry.animatorHopDart.length, 4);
+  assert.equal(combatData.geometry.animatorHopRise.length, 4);
+  assert.deepEqual(manifest.animatorHopDart, [
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
+    { width: 740, height: 842, anchorX: 414, anchorY: 822, scale: 0.445 },
+    { width: 855, height: 691, anchorX: 622, anchorY: 668, scale: 0.445 },
+    { width: 660, height: 815, anchorX: 234, anchorY: 796, scale: 0.49 },
+  ]);
+  assert.deepEqual(manifest.animatorHopRise, [
+    { width: 1536, height: 1024, anchorX: 785, anchorY: 1005, scale: 0.422 },
+    { width: 672, height: 740, anchorX: 390, anchorY: 717, scale: 0.457 },
+    { width: 641, height: 769, anchorX: 284, anchorY: 746, scale: 0.477 },
+    { width: 660, height: 815, anchorX: 234, anchorY: 796, scale: 0.49 },
   ]);
   assert.equal(combatData.geometry.animatorWalk.length, 7);
   // The Animator brick toss (#890): the reused idle plus the five throw cels
