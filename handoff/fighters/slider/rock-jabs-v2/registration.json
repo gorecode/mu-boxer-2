@@ -1,0 +1,731 @@
+{
+  "status": "Approved rock-horns jab animation package for the Slider.",
+  "projectRevision": "bc21b03a9893b58c7116738b0a697d4efba28ae3",
+  "sourcePose": "https://github.com/gorecode/mu-boxer-2/blob/65dff3218e3ff4936a3348ec2f954a4c5c10cb28/handoff/fighters/slider/base-kit-v2/poses/idle-a.png",
+  "approved": {
+    "near": {
+      "file": "poses/idle-a.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            392.52,
+            92.36
+          ],
+          [
+            401.75,
+            152.39
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            190,
+            196
+          ],
+          [
+            132,
+            291
+          ]
+        ],
+        "forearm": [
+          [
+            132,
+            291
+          ],
+          [
+            224,
+            279
+          ]
+        ],
+        "palm": [
+          [
+            224,
+            279
+          ],
+          [
+            270,
+            252
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    },
+    "far": {
+      "file": "poses/idle-a.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            392.52,
+            92.36
+          ],
+          [
+            401.75,
+            152.39
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            376,
+            252
+          ],
+          [
+            376,
+            355
+          ]
+        ],
+        "forearm": [
+          [
+            376,
+            355
+          ],
+          [
+            451,
+            416
+          ]
+        ],
+        "palm": [
+          [
+            451,
+            416
+          ],
+          [
+            498,
+            440
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "reuse": "near"
+    },
+    "left-prep": {
+      "file": "poses/left-prep.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            389,
+            97
+          ],
+          [
+            414,
+            159
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            178,
+            182
+          ],
+          [
+            123,
+            298
+          ]
+        ],
+        "forearm": [
+          [
+            123,
+            298
+          ],
+          [
+            211,
+            286
+          ]
+        ],
+        "palm": [
+          [
+            211,
+            286
+          ],
+          [
+            256,
+            261
+          ]
+        ]
+      },
+      "measuredArm": "near support"
+    },
+    "left-hit": {
+      "file": "poses/left-hit.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            429,
+            104
+          ],
+          [
+            443,
+            166
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            371,
+            211
+          ],
+          [
+            428,
+            269
+          ]
+        ],
+        "forearm": [
+          [
+            428,
+            269
+          ],
+          [
+            482,
+            217
+          ]
+        ],
+        "palm": [
+          [
+            482,
+            217
+          ],
+          [
+            520,
+            183
+          ]
+        ]
+      },
+      "measuredArm": "far attack",
+      "contactFingertips": [
+        [
+          555,
+          151
+        ],
+        [
+          561,
+          195
+        ]
+      ]
+    },
+    "right-prep": {
+      "file": "poses/right-prep.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            393,
+            107
+          ],
+          [
+            415,
+            167
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            192,
+            191
+          ],
+          [
+            142,
+            310
+          ]
+        ],
+        "forearm": [
+          [
+            142,
+            310
+          ],
+          [
+            232,
+            279
+          ]
+        ],
+        "palm": [
+          [
+            232,
+            279
+          ],
+          [
+            276,
+            248
+          ]
+        ]
+      },
+      "measuredArm": "near attack"
+    },
+    "right-hit": {
+      "file": "poses/right-hit.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            422,
+            107
+          ],
+          [
+            447,
+            167
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            261,
+            194
+          ],
+          [
+            358,
+            235
+          ]
+        ],
+        "forearm": [
+          [
+            358,
+            235
+          ],
+          [
+            453,
+            211
+          ]
+        ],
+        "palm": [
+          [
+            453,
+            211
+          ],
+          [
+            503,
+            192
+          ]
+        ]
+      },
+      "measuredArm": "near attack",
+      "contactFingertips": [
+        [
+          553,
+          151
+        ],
+        [
+          558,
+          201
+        ]
+      ]
+    },
+    "coda": {
+      "file": "poses/coda.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            301,
+            67
+          ],
+          [
+            340,
+            114
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            174,
+            205
+          ],
+          [
+            143,
+            337
+          ]
+        ],
+        "forearm": [
+          [
+            143,
+            337
+          ],
+          [
+            180,
+            292
+          ]
+        ],
+        "palm": [
+          [
+            180,
+            292
+          ],
+          [
+            202,
+            247
+          ]
+        ]
+      },
+      "measuredArm": "near",
+      "shortened": {
+        "forearm": "Raised near forearm bends back toward the camera during the two-handed salute."
+      }
+    }
+  },
+  "checks": {
+    "eye-to-chin": {
+      "references": [
+        "near",
+        "far"
+      ],
+      "tolerance": 0.16
+    },
+    "near-knee-to-ankle": {
+      "references": [
+        "near",
+        "far"
+      ],
+      "tolerance": 0.08
+    },
+    "upper-arm": {
+      "references": [
+        "near",
+        "far"
+      ],
+      "tolerance": 0.22
+    },
+    "forearm": {
+      "references": [
+        "near",
+        "far"
+      ],
+      "tolerance": 0.22
+    },
+    "palm": {
+      "references": [
+        "near",
+        "far"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "bothFeetIdenticalBelowSourceY": 525,
+  "bodyTurnNotes": {
+    "left": "The chest and face move forward as the far shoulder comes through.",
+    "right": "The near sleeve crosses ahead of the chest and the other arm retracts."
+  },
+  "previewBoxer": {
+    "reactFile": "poses/boxer-react.png",
+    "role": "Comic recoil in the concept comparison only",
+    "scale": 0.68
+  },
+  "previewTimeline": [
+    {
+      "pose": "idle-a",
+      "durationMs": 320,
+      "label": "Левый джеб",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "left-prep",
+      "durationMs": 80,
+      "label": "Левый джеб",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "left-hit",
+      "durationMs": 40,
+      "label": "Левый джеб",
+      "defender": "idle",
+      "impact": true
+    },
+    {
+      "pose": "left-hit",
+      "durationMs": 50,
+      "label": "Левый джеб",
+      "defender": "recoil",
+      "impact": false
+    },
+    {
+      "pose": "left-prep",
+      "durationMs": 70,
+      "label": "Левый джеб",
+      "defender": "hold",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 340,
+      "label": "Левый джеб",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 320,
+      "label": "Правый джеб",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "right-prep",
+      "durationMs": 80,
+      "label": "Правый джеб",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "right-hit",
+      "durationMs": 40,
+      "label": "Правый джеб",
+      "defender": "idle",
+      "impact": true
+    },
+    {
+      "pose": "right-hit",
+      "durationMs": 50,
+      "label": "Правый джеб",
+      "defender": "recoil",
+      "impact": false
+    },
+    {
+      "pose": "right-prep",
+      "durationMs": 70,
+      "label": "Правый джеб",
+      "defender": "hold",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 340,
+      "label": "Правый джеб",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 340,
+      "label": "Связка · левая → правая",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "left-prep",
+      "durationMs": 80,
+      "label": "Связка · левая → правая",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "left-hit",
+      "durationMs": 40,
+      "label": "Связка · левая → правая",
+      "defender": "idle",
+      "impact": true
+    },
+    {
+      "pose": "left-hit",
+      "durationMs": 50,
+      "label": "Связка · левая → правая",
+      "defender": "recoil",
+      "impact": false
+    },
+    {
+      "pose": "right-prep",
+      "durationMs": 70,
+      "label": "Связка · левая → правая",
+      "defender": "hold",
+      "impact": false
+    },
+    {
+      "pose": "right-hit",
+      "durationMs": 40,
+      "label": "Связка · левая → правая",
+      "defender": "idle",
+      "impact": true
+    },
+    {
+      "pose": "right-hit",
+      "durationMs": 60,
+      "label": "Связка · левая → правая",
+      "defender": "recoil",
+      "impact": false
+    },
+    {
+      "pose": "coda",
+      "durationMs": 310,
+      "label": "Связка · левая → правая",
+      "defender": "hold",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 340,
+      "label": "Связка · левая → правая",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 340,
+      "label": "Связка · правая → левая",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "right-prep",
+      "durationMs": 80,
+      "label": "Связка · правая → левая",
+      "defender": "idle",
+      "impact": false
+    },
+    {
+      "pose": "right-hit",
+      "durationMs": 40,
+      "label": "Связка · правая → левая",
+      "defender": "idle",
+      "impact": true
+    },
+    {
+      "pose": "right-hit",
+      "durationMs": 50,
+      "label": "Связка · правая → левая",
+      "defender": "recoil",
+      "impact": false
+    },
+    {
+      "pose": "left-prep",
+      "durationMs": 70,
+      "label": "Связка · правая → левая",
+      "defender": "hold",
+      "impact": false
+    },
+    {
+      "pose": "left-hit",
+      "durationMs": 40,
+      "label": "Связка · правая → левая",
+      "defender": "idle",
+      "impact": true
+    },
+    {
+      "pose": "left-hit",
+      "durationMs": 60,
+      "label": "Связка · правая → левая",
+      "defender": "recoil",
+      "impact": false
+    },
+    {
+      "pose": "coda",
+      "durationMs": 310,
+      "label": "Связка · правая → левая",
+      "defender": "hold",
+      "impact": false
+    },
+    {
+      "pose": "idle-a",
+      "durationMs": 340,
+      "label": "Связка · правая → левая",
+      "defender": "idle",
+      "impact": false
+    }
+  ],
+  "previewAudio": {
+    "impact": "audio/tap.wav",
+    "coda": "audio/coda.wav"
+  }
+}
