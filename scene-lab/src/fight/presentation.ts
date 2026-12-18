@@ -9,9 +9,11 @@
 import { i18n } from '../i18n/index.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { celAt, type Attack, type MoveCatalog } from './moves.ts';
 import type { SpriteCategory, SpriteFrame } from './sprite-sets.ts';
 import type { SpriteDraw } from './sprite.ts';
 import type { CharacterId } from './types.ts';
+import { workerAttackHint } from './worker-hint.ts';
 
 /** Localized display name of a fighter (the HUD's uppercase prose): the descriptor's i18n key, resolved fresh at call time. */
 export function fighterName(character: CharacterId, source: FighterRegistry = FIGHTERS): string {
@@ -31,6 +33,43 @@ export function fighterDisplayNameGenitive(character: CharacterId, source: Fight
 /** Relative public URL of the fighter's portrait: the descriptor path through the host's asset base. */
 export function fighterPortraitUrl(character: CharacterId, source: FighterRegistry = FIGHTERS): string {
   return publicAssetUrl(source.descriptor(character).portrait);
+}
+
+/**
+ * Authored live cues belong to one registered opponent: the Worker owns the
+ * shovel copy (#936). Every other identity — including a seat that plays a
+ * Worker-family action id — resolves the neutral phase cue or an empty
+ * caption, so the shared HUD route never borrows Worker text for it.
+ */
+const AUTHORED_HINT_OPPONENTS: ReadonlySet<string> = new Set(['worker']);
+
+/** Whether this opponent has authored live cues; an opponent without them only gets the neutral phase cue. */
+export function opponentHasAuthoredHints(opponent: CharacterId): boolean {
+  return AUTHORED_HINT_OPPONENTS.has(opponent);
+}
+
+/**
+ * Live caption of the opponent's current action: the authored Worker cue for
+ * the Worker, otherwise the neutral recovery cue while the resolved phase is
+ * settle or recovery and an empty caption while it winds up or strikes.
+ */
+export function opponentAttackHint(opponent: CharacterId, kind: Attack, time: number, catalog: MoveCatalog): string {
+  if (opponentHasAuthoredHints(opponent)) return workerAttackHint(kind, time, catalog);
+  const phase = celAt(kind, time, catalog).cel.phase;
+  return phase === 'settle' || phase === 'recovery' ? i18n.t('hud:hints.neutralRecover') : '';
+}
+
+/** Idle caption: the Worker's grip-swap tell stays Worker-only; every other opponent stays silent. */
+export function opponentIdleHint(opponent: CharacterId, stageTime: number): string {
+  return opponentHasAuthoredHints(opponent) && stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
+}
+
+/** Authored loss lines by registered opponent id; an opponent without one reads the neutral line. */
+const LOSS_COPY: Readonly<Record<string, string>> = { worker: 'hud:result.copyLoss' };
+
+/** Localized loss copy of the actual opponent: its authored line, or the neutral fallback (#936). */
+export function lossCopy(opponent: CharacterId): string {
+  return i18n.t(LOSS_COPY[opponent] ?? 'hud:result.copyLossNeutral');
 }
 
 
