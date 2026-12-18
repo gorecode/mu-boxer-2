@@ -1,5 +1,9 @@
 import type { FightEvent } from './model.ts';
 import { baselinePreset, renderVoice, resolveEventSound, whistleVoice, type SoundCast } from '../audio/synth.ts';
+import { publicAssetUrl } from './presentation.ts';
+
+const SLIDER_JAB_TAP = 'audio/fight/slider-jab-tap.wav';
+const SLIDER_JAB_CODA = 'audio/fight/slider-jab-coda.wav';
 
 /**
  * Fight sound with an optional device. The user's sound choice is kept apart
@@ -13,6 +17,9 @@ export class FightAudio {
   private disposed = false;
   /** Invalidates late async completions after a disable, toggle or dispose. */
   private generation = 0;
+  /** Decoded one-shot cues of the Slider jabs (#948); a failed load stays silent. */
+  private readonly cues = new Map<string, AudioBuffer>();
+  private readonly cueLoads = new Map<string, Promise<void>>();
 
   private ensureContext(): AudioContext | undefined {
     if (this.context) return this.context;
@@ -54,6 +61,7 @@ export class FightAudio {
     }
     // A close or a newer sound choice during the wait wins; the old one does not revive audio.
     if (this.disposed || generation !== this.generation || this.context !== context) return false;
+    this.preloadCues(context);
     return true;
   }
 
@@ -63,7 +71,9 @@ export class FightAudio {
     this.generation++;
     this.requested = enabled;
     if (!enabled) { this.stop(); return; }
-    this.wake(this.ensureContext());
+    const context = this.ensureContext();
+    this.wake(context);
+    this.preloadCues(context);
   }
 
   stop(): void {
@@ -126,5 +136,48 @@ export class FightAudio {
     } catch {
       /* A failed voice must not break the fight frame; later events may still play. */
     }
+    // The approved dry tap rides the actual Slider jab reaction (#948); the
+    // compact light impact stays the ordinary hit voice. The pair chord sounds
+    // only on the second confirmed grounded hit of a completed pair.
+    if (event.type === 'hit' && (event.attack === 'sliderJabLeft' || event.attack === 'sliderJabRight')) {
+      this.playCue(context, SLIDER_JAB_TAP);
+      if (event.coda) this.playCue(context, SLIDER_JAB_CODA);
+    }
+  }
+
+  private preloadCues(context: AudioContext | undefined): void {
+    if (!context || typeof fetch !== 'function') return;
+    this.loadCue(context, SLIDER_JAB_TAP);
+    this.loadCue(context, SLIDER_JAB_CODA);
+  }
+
+  private playCue(context: AudioContext, path: string): void {
+    const ready = this.cues.get(path);
+    if (ready) {
+      try {
+        const source = context.createBufferSource();
+        source.buffer = ready;
+        source.connect(context.destination);
+        source.start();
+      } catch {
+        /* A failed cue must not break the fight frame. */
+      }
+      return;
+    }
+    this.loadCue(context, path);
+  }
+
+  private loadCue(context: AudioContext, path: string): void {
+    if (this.cues.has(path) || this.cueLoads.has(path) || typeof fetch !== 'function') return;
+    const generation = this.generation;
+    const load = fetch(publicAssetUrl(path)).then(response => response.arrayBuffer())
+      .then(bytes => context.decodeAudioData(bytes.slice(0)))
+      .then(buffer => {
+        if (this.disposed || generation !== this.generation) return;
+        this.cues.set(path, buffer);
+      })
+      .catch(() => undefined)
+      .finally(() => { this.cueLoads.delete(path); });
+    this.cueLoads.set(path, load);
   }
 }

@@ -27,8 +27,14 @@ function artLog(page: Page): string[] {
   return requests;
 }
 
-/** Sprite sets that belong to fighters outside the seated lineup. */
+/**
+ * Sprite files that belong to fighters outside the seated lineup. The comic
+ * recoil cel is Boxer art (#948) even though its file name starts with slider-.
+ */
+const BOXER_RECOIL = 'slider-jab-boxer-react.webp';
 const OUTSIDER = /^(animator-|officer-|dog-|story-dummy-|slider-)/;
+const outsiders = (names: string[]): string[] =>
+  names.filter(name => name !== BOXER_RECOIL && OUTSIDER.test(name));
 
 async function seed(page: Page, options: { stage?: string; locale?: 'ru' | 'en' } = {}): Promise<void> {
   await page.addInitScript(({ stage, locale }) => {
@@ -90,9 +96,12 @@ test('the opening Story fight starts and lands a hit while every outsider sprite
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   // The fighters outside the match are configured to fail: none of their art may be requested at all.
-  for (const pattern of ['**/art/fight/animator-*', '**/art/fight/officer-*', '**/art/fight/dog-*', '**/art/fight/story-dummy-*', '**/art/fight/slider-*']) {
+  for (const pattern of ['**/art/fight/animator-*', '**/art/fight/officer-*', '**/art/fight/dog-*', '**/art/fight/story-dummy-*']) {
     await page.route(pattern, route => route.abort());
   }
+  await page.route('**/art/fight/slider-*', route => (
+    route.request().url().endsWith(`/${BOXER_RECOIL}`) ? route.continue() : route.abort()
+  ));
   const requests = artLog(page);
   await seed(page, { stage: 'worker' });
   const beforeFight = requests.length;
@@ -111,7 +120,8 @@ test('the opening Story fight starts and lands a hit while every outsider sprite
   expect(loads('boxer-'), 'the Boxer base set').toBe(true);
   expect(loads('worker-'), 'the Worker base set').toBe(true);
   expect(loads('walk/'), 'the Boxer walk strip').toBe(true);
-  expect(fightRequests.filter(name => OUTSIDER.test(name)), 'outsider sprite requests').toEqual([]);
+  expect(loads(BOXER_RECOIL), 'the Boxer comic recoil travels with the Boxer seat').toBe(true);
+  expect(outsiders(fightRequests), 'outsider sprite requests').toEqual([]);
 
   // A real hit with ordinary controls: walk in and jab until the opponent's health drops.
   await arena(page).focus();
@@ -149,7 +159,8 @@ test('a Versus matchup loads both seats, renders the Officer dog and requests no
   expect(loads('officer-light-'), 'the Officer light set').toBe(true);
   expect(loads('dog-'), 'the shepherd').toBe(true);
   expect(loads('boxer-'), 'the Boxer base set').toBe(true);
-  expect(fightRequests.filter(name => /^(animator-|story-dummy-|slider-)/.test(name)), 'outsider sprite requests').toEqual([]);
+  expect(loads(BOXER_RECOIL), 'the Boxer comic recoil travels with the Boxer seat').toBe(true);
+  expect(fightRequests.filter(name => name !== BOXER_RECOIL && /^(animator-|story-dummy-|slider-)/.test(name)), 'outsider sprite requests').toEqual([]);
 
   // The optional prop sprite: the dog chord on ordinary controls, and the bite it lands.
   await arena(page).focus();
@@ -182,7 +193,8 @@ test('a mirror matchup requests every shared sprite once', async ({ page }, info
   const sprites = requests.slice(beforeFight).filter(name => name !== 'manifest.json' && !name.startsWith('arena'));
   expect(sprites.length).toBeGreaterThan(0);
   expect(sprites.filter((name, at) => sprites.indexOf(name) !== at), 'a shared sprite was requested twice').toEqual([]);
-  expect(sprites.filter(name => OUTSIDER.test(name))).toEqual([]);
+  expect(sprites.filter(name => name === BOXER_RECOIL), 'the mirror still loads the Boxer recoil once').toEqual([BOXER_RECOIL]);
+  expect(outsiders(sprites)).toEqual([]);
 });
 
 test('a failed required sprite offers recovery, and the restored resource retries into the fight', async ({ page }, info) => {
@@ -219,7 +231,7 @@ test('the pause guide fetches the art of a fighter outside the match when it pre
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 60_000 });
   await waitFighting(page);
   const beforeGuide = requests.length;
-  expect(requests.slice(0, beforeGuide).filter(name => OUTSIDER.test(name)), 'the fight load stays scoped').toEqual([]);
+  expect(outsiders(requests.slice(0, beforeGuide)), 'the fight load stays scoped').toEqual([]);
 
   await arena(page).focus();
   await page.keyboard.press('Escape');

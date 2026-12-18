@@ -175,9 +175,14 @@ test('the staged base controls answer the stand with real keyboard input', async
   await page.clock.runFor(120);
   expect(await attr(page, 'player-pose'), 'the guard release returns to the idle stance').toBe('0');
 
-  // Undeclared buttons and jump stay refused: no action, no movement, no damage.
+  // The standing Light jab now answers KeyJ; undeclared buttons and jump stay refused.
+  await page.keyboard.press('KeyJ');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'KeyJ starts the left rock-horns jab').toBe('sliderJabLeft');
+  await page.clock.runFor(400);
+  expect(await attr(page, 'player-action'), 'the jab recovers').toBe('');
   const opponentHp = await hpNow(page);
-  for (const key of ['KeyJ', 'KeyK', 'KeyU', 'Space', 'KeyN']) {
+  for (const key of ['KeyK', 'KeyU', 'Space', 'KeyN']) {
     await page.keyboard.press(key);
     await page.clock.runFor(400);
     expect(await attr(page, 'player-action'), `${key} starts no action`).toBe('');

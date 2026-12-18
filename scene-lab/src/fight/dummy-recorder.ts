@@ -200,6 +200,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // convention the crouching sweep encodes.
   animatorHopDart: [relDir(REL_DOWN_FORWARD), relPress('rearKick')],
   animatorHopRise: [relDir(REL_DOWN), relPress('rearKick')],
+  sliderJabLeft: [relPress('light')],
+  sliderJabRight: [relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

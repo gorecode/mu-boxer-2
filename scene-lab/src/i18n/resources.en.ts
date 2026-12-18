@@ -506,6 +506,8 @@ export const hud = {
     animatorEdgeReturn: 'EDGE RETURN CLAW JUMP',
     animatorHopDart: 'FORWARD DART BITE',
     animatorHopRise: 'RISING SNAP BITE',
+    sliderJabLeft: 'LEFT ROCK-HORNS JAB',
+    sliderJabRight: 'RIGHT ROCK-HORNS JAB',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

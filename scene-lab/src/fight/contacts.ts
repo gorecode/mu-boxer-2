@@ -82,8 +82,9 @@ export class ContactResolver {
     // A fresh hit supersedes a confirmed dirt-clod stun: no stale face source survives another contact.
     s.dirtFlick.faceStun[c.to] = null;
     this.context.fighter(c.from).action.connect(c.strike, c.defended);
-    const event = (type: FightEvent['type'], power: number) => s.events.push({
+    const event = (type: FightEvent['type'], power: number, coda = false) => s.events.push({
       type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction, strike: c.strike,
+      ...(coda ? { coda: true } : {}),
     });
     if (c.defended) {
       // The first contact, blocked or not, ends a prepared window (#407); the block still earns the regular counter.
@@ -119,6 +120,10 @@ export class ContactResolver {
       victimEntity.reaction.hit(m, c.direction, invulnerable, plan.liftScale);
     }
     acceptContact(sequence, plan, m.lift);
+    // Confirmed Slider jab contacts (#948) mark the Boxer comic recoil after the
+    // ordinary light reaction has cleared any previous pose context.
+    if ((c.kind === 'sliderJabLeft' || c.kind === 'sliderJabRight')
+      && s.match[toSeat] === 'boxer' && !plan.terminal) b.sliderJabReact = true;
     a.stop = Math.max(a.stop, m.stop[0]); b.stop = Math.max(b.stop, m.stop[1]);
     attacker.hits++;
     attacker.combo = c.continuing ? attacker.combo + 1 : 1;
@@ -137,7 +142,9 @@ export class ContactResolver {
       s.brain.defendUntil = s.time + .85; s.brain.intent = 'guard'; s.brain.observedAttack = c.kind; s.brain.observedOutcome = 'hit'; s.brain.observedExec = exec; s.brain.low = m.level === 'low';
     }
     if (s.training.enabled && toSeat === 'p2') s.training.firstHit = true;
-    event('hit', damage);
+    const pairCoda = continuation && (c.kind === 'sliderJabLeft' || c.kind === 'sliderJabRight')
+      && a.y === 0 && b.y === 0;
+    event('hit', damage, pairCoda);
     if (c.kind === 'heelSlide' && !plan.terminal) this.startTransfer(s, c.from, c.to, c.direction);
     const downed = plan.terminal || m.reaction === 'down';
     const knockdown = victim.getup.policy !== null && downed && b.hp > 0;
@@ -170,7 +177,7 @@ export class ContactResolver {
     if (transfer.shift && progress > before) attacker.x = clamp(attacker.x + transfer.shift * (progress - before), combatData.arena.minX, combatData.arena.maxX);
     if (transfer.time < transfer.duration) return;
     victim.x = transfer.endX; victim.y = 0; victim.vy = 0; victim.knockback = 0; victim.walk = null;
-    victim.stun = Math.max(victim.stun, .3); victim.lowHurt = false; victim.reaction = 'down';
+    victim.stun = Math.max(victim.stun, .3); victim.lowHurt = false; victim.sliderJabReact = false; victim.reaction = 'down';
     // The flight bypassed motion.flight, so the thrown victim's airborne knockdown lands here.
     const getup = seatRuntime(s, seatOf(transfer.victim)).getup.state;
     if (getup?.phase === 'airborne') { getup.phase = 'down'; getup.landing = s.time; }

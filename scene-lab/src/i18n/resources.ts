@@ -509,6 +509,8 @@ export const hud = {
     animatorEdgeReturn: 'ПРЫЖОК ЗА СПИНУ',
     animatorHopDart: 'БРОСОК ВПЕРЁД С УКУСОМ',
     animatorHopRise: 'УКУС НА ПОДЪЁМЕ',
+    sliderJabLeft: 'ЛЕВЫЙ ДЖЕБ РОГАМИ',
+    sliderJabRight: 'ПРАВЫЙ ДЖЕБ РОГАМИ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

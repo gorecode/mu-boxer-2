@@ -4,7 +4,7 @@ import { animatorAirWheelCount, animatorBrickPocketCount, animatorClipPoseLimit,
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, AnimatorOffenseWeights, AnimatorOutcomeFeedback, AnimatorPacingProfile, ThrustPolicyParams } from './difficulty.ts';
 import type { DeepReadonly } from './types.ts';
 
-export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise'] as const;
+export const ATTACK_IDS = ['jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter', 'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight'] as const;
 export type Attack = typeof ATTACK_IDS[number];
 /** Moves whose drawings live in the Worker's base pose set; the Officer's moves own their separately registered clips. */
 export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead', 'thrust', 'spin', 'shove', 'lowHigh', 'dirtFlick'];
@@ -12,6 +12,8 @@ export const WORKER_ATTACK_IDS: readonly Attack[] = ['poke', 'sweep', 'overhead'
 export const OFFICER_ATTACK_IDS: readonly Attack[] = ['shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch'];
 /** The Animator's approved clips, drawn from his registered base set or his own high-kick, air-wheel, claw-pounce, brick-pocket, bite and edge-return sets rather than the Worker pose set. The air wheel (#885), the claw pounce (#887), the standing and crouching Light bites (#908) and the two crouch-jump hop bites (#917) are released catalog moves; the brick toss stays art/pose-only (#890) until #891 wires its launcher and the edge return stays art/pose-only (#895) until #896 wires its trajectory. */
 export const ANIMATOR_ATTACK_IDS: readonly Attack[] = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise'];
+/** The Slider's standing rock-horns jabs, drawn from the registered two-pose clips on the shared five-cel jab set (#948). */
+export const SLIDER_ATTACK_IDS: readonly Attack[] = ['sliderJabLeft', 'sliderJabRight'];
 /** Ranged narrow metadata: the launch resolves through the projectile or the hitscan, so an active cel carries no strike zone. The brick toss registers as ranged art (#890): its release cel spawns nothing until #891 wires the launcher. */
 export const RANGED_ATTACK_IDS: readonly Attack[] = ['dirtFlick', 'shot', 'shotDown', 'folder', 'animatorBrickPocket'];
 
@@ -480,7 +482,7 @@ export function validateCombatData(value: unknown): CombatData {
         }
       }
     }
-    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : ANIMATOR_ATTACK_IDS.includes(id) ? animatorClipPoseLimit(id) : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
+    const cels = m.cels.map(c => cel(c, OFFICER_ATTACK_IDS.includes(id) ? officerClipPoseLimit(id) : ANIMATOR_ATTACK_IDS.includes(id) ? animatorClipPoseLimit(id) : SLIDER_ATTACK_IDS.includes(id) ? 1 : poseLimit(WORKER_ATTACK_IDS.includes(id)), RANGED_ATTACK_IDS.includes(id)));
     if (!cels.some(c => c.phase === 'active')) return fail('active phase');
     // Optional cumulative forward step: one arena-pixel offset per cel, never
     // decreasing. The left light uses it to account for its approved advance

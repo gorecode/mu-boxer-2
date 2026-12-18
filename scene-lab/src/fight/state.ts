@@ -19,7 +19,7 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
   return {
     x, y: 0, vy: 0, velocity: 0, facing, hp, maxHp: hp, guard: 100, crouch: false, blocking: false,
     guardDelay: 0, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, stun: 0, invulnerable: 0, action: null, dash: null, dashCooldown: 0,
-    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null, lowHurt: false
+    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null, lowHurt: false, sliderJabReact: false
   };
 }
 /** The DTO slot that carries a seat's fighter; the names are legacy, the seat decides who plays. */

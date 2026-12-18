@@ -215,6 +215,8 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   animatorCrouchingBite: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   animatorHopDart: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
   animatorHopRise: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
+  sliderJabLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
@@ -239,11 +241,12 @@ export function animatorAirWheelChord(state: CommandState, input: Input, facing:
 export type LightHand = 'jab' | 'cross';
 /** The hand a light kind belongs to: the Boxer's, Officer's and Animator's left/right pairs share one state. */
 export function lightHandOf(kind: Attack): LightHand | null {
-  return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' ? 'jab'
-    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' ? 'cross' : null;
+  return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' ? 'jab'
+    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' ? 'cross' : null;
 }
-/** The catalog kind of one light hand: the Officer owns the approved left/right pair, the Boxer the jab/cross. */
-export function lightKindOf(hand: LightHand, officer: boolean): Attack {
+/** The catalog kind of one light hand: the Officer and Slider own approved left/right pairs, the Boxer the jab/cross. */
+export function lightKindOf(hand: LightHand, officer: boolean, slider = false): Attack {
+  if (slider) return hand === 'jab' ? 'sliderJabLeft' : 'sliderJabRight';
   return officer ? hand === 'jab' ? 'lightLeft' : 'lightRight' : hand;
 }
 

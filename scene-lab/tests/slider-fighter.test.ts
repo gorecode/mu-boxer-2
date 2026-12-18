@@ -111,11 +111,11 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider' as never), false, 'the public versus roster keeps its released choices');
   assert.equal(fighterPubliclyPickable('slider'), false, 'a staged declaration can never opt itself into the pickers (#876)');
-  assert.equal(RULES_IDENTITY_VERSION, 100, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 101, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
-  assert.deepEqual(d.commands, [], 'no command button is answered: the staged kit has no attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block'], 'the reasonable base controls are the only grants');
+  assert.deepEqual(d.commands, ['light'], 'the standing rock-horns jabs answer the shared Light button');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight'], 'the base controls and both standing jabs are granted');
   assert.equal(d.policy, undefined, 'no policy names the generic neutral default');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -133,7 +133,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.equal(d.portrait, 'art/fight/slider-0.webp');
   const profile = humanProfile('slider');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, [], 'no attack button is answered');
+  assert.deepEqual(profile.buttons, ['light'], 'the shared Light button answers the standing jabs');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -332,7 +332,7 @@ test('the staged Slider holds its six base states through the shared controls', 
 test('buttons outside the staged kit stay refused on the human seat', () => {
   const f = humanSliderFixture('street', 300);
   const boxerHp = f.boxer.hp;
-  for (const button of ['light', 'heavy', 'leadKick', 'rearKick'] as const) {
+  for (const button of ['heavy', 'leadKick', 'rearKick'] as const) {
     step(f, frame({}, [press(button)]));
     for (let i = 0; i < 90; i++) step(f, frame({}, [press(button)]));
     assert.equal(f.slider.action, null, `${button} starts no action`);

@@ -83,10 +83,18 @@ export interface Fighter {
    * every recovery, reset and replacement reaction clears it.
    */
   lowHurt: boolean;
+  /**
+   * Pose-selection context of a confirmed Slider jab (#948): the Boxer shows
+   * the pinned comic recoil drawing for that light reaction. It changes no
+   * gameplay outcome and clears with every recovery, reset and replacement.
+   */
+  sliderJabReact: boolean;
 }
 export interface FightEvent {
   type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder' | 'brick';
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
+  /** Present only on the second confirmed hit of a completed Slider jab pair (#948). */
+  coda?: boolean;
   /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
   projectile?: ProjectileEvent;
   /** Present only on `shot` events: the one release of a seat's magazine (#520). */
