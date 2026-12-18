@@ -1,6 +1,6 @@
 import { FightSession, sessionOf } from './session.ts';
 import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from './action-facts.ts';
-import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_TOUCHDOWN } from './moves.ts';
+import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
@@ -276,11 +276,17 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   if (kind === 'animatorEdgeReturn') {
     if (v.edge === undefined) s.bad('edge');
     const raw = s.object(v.edge, 'edge');
-    edge = {
-      d: s.oneOf(raw.d, [1, -1] as const, 'd'),
-      x0: s.num(raw.x0, combatData.arena.minX, combatData.arena.maxX, 'x0'),
-      landing: s.num(raw.landing, combatData.arena.minX, combatData.arena.maxX, 'landing'),
-    };
+    const d = s.oneOf(raw.d, [1, -1] as const, 'd');
+    const x0 = s.num(raw.x0, combatData.arena.minX, combatData.arena.maxX, 'x0');
+    const landing = s.num(raw.landing, combatData.arena.minX, combatData.arena.maxX, 'landing');
+    // Only a plan the departure gate could have committed (#896): the exit end
+    // clears its world edge with the authored overshoot, and the landing sits one
+    // authored offset behind an opposing root that is itself inside the walls.
+    // Any other plan is impossible and refuses the whole file.
+    const exitEnd = x0 + d * EDGE_RETURN_EXIT_TRAVEL;
+    if (d === 1 ? exitEnd < combatData.arena.width + EDGE_RETURN_OVERSHOOT : exitEnd > -EDGE_RETURN_OVERSHOOT) s.bad('edge');
+    if (d === 1 ? landing > combatData.arena.maxX - EDGE_RETURN_LANDING_OFFSET : landing < combatData.arena.minX + EDGE_RETURN_LANDING_OFFSET) s.bad('edge');
+    edge = { d, x0, landing };
   } else if (v.edge !== undefined) {
     s.bad('edge');
   }
@@ -318,16 +324,18 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
   const s = scope(where);
   s.keys(v, FIGHTER_FIELDS);
   if (v.maxHp !== seat.maxHp) s.bad('maxHp');
-  // The action parses before the root: a live off-screen edge return (#896)
-  // widens the stored x range to the flight's own corridor, since the authored
-  // path legitimately carries the body past the world edges. Any other moment
-  // keeps the ordinary wall bounds.
+  // The action parses before the root: a live off-screen edge return (#896) lifts
+  // the stored root and its speed out of the ordinary wall bounds onto the corridor
+  // and per-step speed of the committed flight plan it carries. Any other moment
+  // keeps the ordinary bounds.
   const action = v.action === null ? null : parseAction(scope(`${where}: действие`), s.object(v.action, 'action'), seat.attacks, profile, aimHoldMax);
-  const edgeFlight = action !== null && action.kind === 'animatorEdgeReturn' && action.time < EDGE_RETURN_TOUCHDOWN;
-  const xMin = edgeFlight ? combatData.arena.minX - 400 : combatData.arena.minX;
-  const xMax = edgeFlight ? combatData.arena.maxX + 600 : combatData.arena.maxX;
+  const plan = action !== null && action.kind === 'animatorEdgeReturn' && action.time < EDGE_RETURN_TOUCHDOWN ? action.edge : undefined;
+  const flight = plan ? edgeReturnBounds(plan) : null;
+  const xMin = flight ? flight.xMin : combatData.arena.minX;
+  const xMax = flight ? flight.xMax : combatData.arena.maxX;
+  const vBound = flight ? flight.velocityBound : ORDINARY_VELOCITY_BOUND;
   const f: SnapshotFighter = {
-    x: s.num(v.x, xMin, xMax, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -20000, 20000, 'velocity'),
+    x: s.num(v.x, xMin, xMax, 'x'), y: s.num(v.y, 0, 1000, 'y'), vy: s.num(v.vy, -5000, 5000, 'vy'), velocity: s.num(v.velocity, -vBound, vBound, 'velocity'),
     facing: s.oneOf(v.facing, [1, -1] as const, 'facing'), hp: s.int(v.hp, 1, seat.maxHp, 'hp'), maxHp: seat.maxHp, guard: s.num(v.guard, 0, 100, 'guard'),
     crouch: s.bool(v.crouch, 'crouch'), blocking: s.bool(v.blocking, 'blocking'), guardDelay: s.num(v.guardDelay, 0, 1, 'guardDelay'),
     dodge: s.num(v.dodge, 0, 1, 'dodge'), dodgeCooldown: s.num(v.dodgeCooldown, 0, 1, 'dodgeCooldown'),
@@ -345,6 +353,32 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
   };
   checkVoluntaryState(where, f, seat);
   return f;
+}
+/** Ordinary fighters never keep a per-step root speed beyond this bound; a live flight carries its own plan-derived one. */
+const ORDINARY_VELOCITY_BOUND = 20000;
+/** Float dust of one serialized root coordinate or speed; the authored arc reproduces to well within it. */
+const FLIGHT_DUST = 1e-6;
+/**
+ * The stored root corridor and per-step speed bound of one committed edge-return
+ * flight (#896), derived from the plan the departure gate validated. The root rides
+ * the authored arc — piecewise-linear between the launch root, the exit end past
+ * the world edge, that end mirrored across the arena width and the landing — so its
+ * extremes are those four corners. The stored speed is one fixed step of the arc:
+ * the widest such step is the wrap itself, the span between the held exit end and
+ * its mirror (the human path measures it from the wall the ordinary clamp held the
+ * root at, the CPU path from the held root — both inside the same span), plus one
+ * step of the reentry drift.
+ */
+function edgeReturnBounds(plan: { d: 1 | -1; x0: number; landing: number }): { xMin: number; xMax: number; velocityBound: number } {
+  const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+  const wrapX = combatData.arena.width - exitEnd;
+  const step = 1 / combatData.simulationHz;
+  const drift = Math.abs(plan.landing - wrapX) * step / (EDGE_RETURN_REENTRY_END - EDGE_RETURN_HIDDEN_END);
+  return {
+    xMin: Math.min(plan.x0, exitEnd, wrapX, plan.landing) - FLIGHT_DUST,
+    xMax: Math.max(plan.x0, exitEnd, wrapX, plan.landing) + FLIGHT_DUST,
+    velocityBound: (Math.abs(wrapX - exitEnd) + drift) / step + FLIGHT_DUST,
+  };
 }
 /** One dash in flight (#441): its elapsed time, the committed travel window and the direction it moves in. */
 function parseDash(raw: unknown, s: Scope): NonNullable<Fighter['dash']> {

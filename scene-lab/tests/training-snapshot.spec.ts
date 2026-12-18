@@ -318,3 +318,69 @@ test('a live summon for a fighter without the call is refused and leaves the fro
   expect(errors).toEqual([]);
   await page.close();
 });
+
+/** The issue #922 scenario: the Animator against the Boxer on the training stand, walked into the left wall. */
+test('a moment exported inside the hidden off-screen jump reopens and resumes the flight', async ({ page }, info) => {
+  test.slow(); const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 1280, height: 1500 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.goto(`./fight.html${REDUCED}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
+  await page.locator('#lineup-p1').selectOption('animator');
+  await page.locator('#lineup-p2').selectOption('boxer');
+  await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
+  await page.locator('#start').click(); await page.clock.runFor(1800);
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-training', 'true');
+  await expect(arena).toHaveAttribute('data-player-character', 'animator');
+  // The real walk into the left wall.
+  await page.keyboard.down('a');
+  for (let i = 0; i < 300 && Number(await attr(page, 'player-x')) > 215.5; i++) await page.clock.runFor(20);
+  await page.keyboard.up('a'); await page.clock.runFor(120);
+  expect(await attr(page, 'player-x')).toBe('215.0');
+  // Held Forward + Heavy commits the off-screen claw jump.
+  await page.keyboard.down('d'); await page.clock.runFor(20);
+  await page.keyboard.down('k'); await page.clock.runFor(30);
+  await page.keyboard.up('k'); await page.keyboard.up('d');
+  await expect(arena).toHaveAttribute('data-player-action', 'animatorEdgeReturn');
+  // Step into the hidden segment past the world edge and freeze inside it.
+  for (let i = 0; i < 30; i++) {
+    const time = Number(await attr(page, 'player-action-time'));
+    if (time > 0.245 && time < 0.32) break;
+    await page.clock.runFor(20);
+  }
+  const frozenTime = Number(await attr(page, 'player-action-time'));
+  expect(frozenTime).toBeGreaterThan(0.23); expect(frozenTime).toBeLessThan(0.33);
+  await page.locator('#training-freeze').click();
+  await expect(arena).toHaveAttribute('data-frozen', 'true');
+  const saved = await moment(page);
+  expect(Number(saved['player-x'])).toBeLessThan(-250);
+  // The file leaves the stand and carries the off-world root and the committed plan.
+  const downloadPromise = page.waitForEvent('download'); await page.locator('#training-export').click();
+  const download = await downloadPromise, path = (await download.path())!;
+  expect(await moment(page)).toEqual(saved);
+  const exported = JSON.parse(await readFile(path, 'utf8')) as { state: { player: { x: number; action: { kind: string; edge: { d: number; x0: number; landing: number } } } } };
+  expect(exported.state.player.action.kind).toBe('animatorEdgeReturn');
+  expect(exported.state.player.x).toBeLessThan(0);
+  expect(exported.state.player.action.edge.d).toBe(-1);
+  // The same file reopens on a fresh stand: the hidden moment comes back digit for digit.
+  await reload(page);
+  await page.locator('#training-freeze').click(); await page.clock.runFor(1000);
+  await expect(arena).toHaveAttribute('data-frozen', 'true');
+  const before = await moment(page);
+  expect(before).not.toEqual(saved);
+  await pick(page, path);
+  await expect(page.locator('#training-status')).toHaveText('Момент восстановлен из файла. Выполните шаг или пустите бой.');
+  expect(await moment(page)).toEqual(saved);
+  await expect(arena).toHaveAttribute('data-player-character', 'animator');
+  await expect(arena).toHaveAttribute('data-opponent-character', 'boxer');
+  // The restored flight resumes through the wrap, the reentry strike, the touchdown and the recovery.
+  await step(page, 170);
+  const resumed = await moment(page);
+  expect(resumed['player-action']).toBe('');
+  expect(Math.abs(Number(resumed['player-x']) - exported.state.player.action.edge.landing)).toBeLessThanOrEqual(0.5);
+  expect(resumed.workerHp).toBe('180 / 200');
+  expect(errors).toEqual([]);
+  await page.close();
+});
