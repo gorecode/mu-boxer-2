@@ -12,7 +12,7 @@ import { ANIMATOR_POSE_REGISTRATION, registeredClipPose } from '../src/fight/pos
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
 import { fighterTouchInputs } from '../src/fight/shell.ts';
 import { validateSpriteManifest } from '../src/fight/sprite-sets.ts';
-import { directionFrame, idleInput, seatRuntime } from '../src/fight/state.ts';
+import { directionFrame, idleInput } from '../src/fight/state.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent } from '../src/fight/types.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
@@ -112,7 +112,7 @@ test('the approved v8 high kick owns one planted clip, measured envelopes and th
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorHighKick')), false);
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.deepEqual(fighterAttackGrants('animator'), [
-      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn',
+      'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise',
   ]);
   assert.equal(FIGHTERS.descriptor('animator').policy, 'animator', 'the kit answers the named CPU policy (#857)');
   assert.equal(FIGHTERS.descriptor('animator').picker, undefined);
@@ -180,12 +180,13 @@ test('the Rear Kick command starts the approved high kick from legal standing st
 test('crouched, airborne and guarded presses refuse the standing kick before the buffer and reset cleanly', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
-    // Held crouch: the button resolves to no standing command at all.
+    // Held crouch: the Down chord answers with the rising hop bite (#917);
+    // the standing kick itself stays refused.
     until(b, () => b.me.crouch, 30, frame({ down: true }), idleFightInput());
     step(b, frame({ down: true }, [{ type: 'press', button: 'rearKick' }]));
     for (let i = 0; i < 30; i++) step(b, frame({ down: true }));
-    assert.equal(b.me.action, null, `${seat}: a crouched Rear Kick press starts nothing`);
-    assert.equal(seatRuntime(b.s, seat).buffered, null, `${seat}: the crouched press never enters the buffer`);
+    assert.equal(b.me.action?.kind, 'animatorHopRise', `${seat}: a crouched Rear Kick press starts the rising hop bite, never the standing kick`);
+    until(b, () => b.me.action === null, 240, frame({ down: true }), idleFightInput());
     for (let i = 0; i < 30; i++) step(b); // release: no stored kick starts later
     assert.equal(b.me.action, null, `${seat}: releasing the crouch starts no stored kick`);
 
@@ -211,9 +212,9 @@ test('crouched, airborne and guarded presses refuse the standing kick before the
 test('a fresh legal press still starts after refused inputs and the move recovers through every staged cel to idle', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
-    until(b, () => b.me.crouch, 30, frame({ down: true }));
-    step(b, frame({ down: true }, [{ type: 'press', button: 'rearKick' }]));
-    for (let i = 0; i < 6; i++) step(b, frame({ down: true }));
+    // An airborne press refuses the standing kick and is never buffered into a
+    // landing start; the held-Down chord now owns the rising hop bite (#917),
+    // so the refusal cases here cover only the standing press.
     b.me.y = 40;
     step(b, kick());
     b.me.y = 0;

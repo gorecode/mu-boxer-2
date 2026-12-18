@@ -6,7 +6,7 @@ import { meleeRoute, type LightHand } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { difficultyProfiles, type AnimatorPacingProfile } from './difficulty.ts';
-import { hopPlan, type Attack } from './moves.ts';
+import { hopBiteTravel, hopPlan, type Attack } from './moves.ts';
 import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { AnimatorPolicyMemory, Seat } from './types.ts';
@@ -23,7 +23,11 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * ranged opener is spent, answer a grounded crouching target with the crouching
  * Light bite inside its own close band or the crouching two-foot kick from the
  * band its zone reaches, answer a standing target inside the standing Light
- * bite's close band with that bite, guard a live contact-capable
+ * bite's close band with that bite, answer a standing target from the held
+ * crouch with the rising hop snap (#917), cover the advancing band's horizontal
+ * gap with the forward hop dart when the Air Wheel cannot start or when a
+ * recovering target offers its punish window, guard a live
+ * contact-capable
  * threat (low against a low strike) or back off a spent one, and pace every
  * offensive start with the installed difficulty's pacing profile (#899). After
  * an advancing opening, walk into swipe range and give the player time to
@@ -65,6 +69,9 @@ export const AIR_WHEEL_REUSE_SECONDS = 2.5;
 
 /** Fight-clock seconds the installed route skips another edge return, pacing the side switches (#896). */
 export const EDGE_RETURN_REUSE_SECONDS = 3.5;
+
+/** Fight-clock seconds the installed route skips another crouch-jump hop bite after one starts (#917). */
+export const HOP_REUSE_SECONDS = 2.5;
 
 /** The two Light bites (#908): the standing bite answers a standing target, the crouching bite a crouching one. */
 export const ANIMATOR_BITE_KINDS = ['animatorStandingBite', 'animatorCrouchingBite'] as const;
@@ -110,12 +117,43 @@ export function animatorAirWheelReach(context: CombatContext): number {
   return furthest;
 }
 
+/**
+ * Furthest center gap one approved crouch-jump bite can reach (#917): the
+ * pinned path's forward displacement across each bite's own active window plus
+ * that window's measured jaw reach and the defender's half-body width. The
+ * forward dart closes far past the high-kick band; the rising snap reaches a
+ * shorter, higher close band.
+ */
+export function animatorHopBiteReach(context: CombatContext, kind: 'animatorHopDart' | 'animatorHopRise'): number {
+  const move = context.moves[kind];
+  let elapsed = 0, furthest = 0;
+  for (const cel of move.cels) {
+    const start = elapsed;
+    elapsed += cel.duration;
+    if (cel.phase !== 'active' || !cel.hit.length) continue;
+    const reach = Math.max(hopBiteTravel(kind, start), hopBiteTravel(kind, elapsed)) + Math.max(...cel.hit.map(box => box.right));
+    furthest = Math.max(furthest, reach);
+  }
+  return furthest + BODY_HALF;
+}
+
 /** The closest gap at which a kick's active zone can still touch the opposing body. */
 function kickMinGap(context: CombatContext, kind: Attack): number {
   const left = Math.min(...context.moves[kind].cels
     .filter(cel => cel.phase === 'active')
     .flatMap(cel => cel.hit.map(box => box.left)));
   return (Number.isFinite(left) ? left : 0) - BODY_HALF;
+}
+
+/**
+ * The closing-exchange reach of one close attack: the crouch-jump hop bites
+ * close through their pinned flight, so they read the measured bite contact
+ * reach instead of the static catalog range the grounded moves use.
+ */
+function animatorCloseReach(context: CombatContext, kind: Attack): number {
+  return kind === 'animatorHopDart' || kind === 'animatorHopRise'
+    ? animatorHopBiteReach(context, kind)
+    : animatorReach(context, kind);
 }
 
 /** The live view one route's tactical window reads; computed once per policy step. */
@@ -140,6 +178,8 @@ export interface AnimatorView {
   readonly threatRecovering: boolean;
   /** A live melee action past its active window inside the pounce reach. */
   readonly targetRecovering: boolean;
+  /** A live melee action past its active window inside the forward dart's contact reach (#917). */
+  readonly targetRecoveringDart: boolean;
   readonly leftReach: number;
   readonly rightReach: number;
   /** The close band of the standing Light bite (#908): a standing target inside it. */
@@ -154,6 +194,10 @@ export interface AnimatorView {
   readonly pounceReach: number;
   /** The far band the brick throw commits to: beyond it the walk owns the step. */
   readonly brickReach: number;
+  /** The contact reach of the forward hop dart (#917): the band that covers the horizontal gap. */
+  readonly hopDartReach: number;
+  /** The contact reach of the rising hop snap (#917): its own higher close band. */
+  readonly hopRiseReach: number;
   /** The off-screen edge return's corridor exists right now: the departure edge and the landing behind the target both check out (#896). */
   readonly edgeCorridor: boolean;
   /** Legal distance behind this seat before the arena wall in its current facing. */
@@ -171,6 +215,8 @@ export interface AnimatorView {
   readonly biteOwnsClose: boolean;
   /** The crouching bite may legally start right now: its grant is owned and its repeat guard does not hold. */
   readonly biteAnswerReady: boolean;
+  /** This seat holds the crouch right now: the standing routes are gate-refused and the rising hop snap is the crouched close answer (#917). */
+  readonly meCrouched: boolean;
 }
 
 /**
@@ -267,6 +313,8 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     && p.stun <= 0 && p.stop <= 0 && p.invulnerable <= 0;
   const highKickReach = animatorReach(context, 'animatorHighKick');
   const pounceReach = animatorReach(context, 'animatorClawPounce');
+  const hopRiseReach = animatorHopBiteReach(context, 'animatorHopRise');
+  const hopDartReach = animatorHopBiteReach(context, 'animatorHopDart');
   const granted = context.abilities.granted(s.match[seat]);
   const hand = granted.includes(rt.lightHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
     ? rt.lightHand
@@ -285,6 +333,7 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     threatLow: threat?.low ?? false,
     threatRecovering: recoveringThreat(context, seat),
     targetRecovering: targetStanding && recoveringTarget(context, seat, pounceReach),
+    targetRecoveringDart: targetStanding && recoveringTarget(context, seat, hopDartReach),
     leftReach: animatorReach(context, 'animatorLightLeft'),
     rightReach: animatorReach(context, 'animatorLightRight'),
     standingBiteReach: animatorReach(context, 'animatorStandingBite'),
@@ -292,6 +341,8 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     kickReach: animatorReach(context, 'animatorCrouchKick'),
     highKickReach,
     airWheelReach: animatorAirWheelReach(context),
+    hopDartReach,
+    hopRiseReach,
     kickMin: kickMinGap(context, 'animatorCrouchKick'),
     pounceMin: POUNCE_MIN_GAP,
     pounceReach,
@@ -305,6 +356,7 @@ export function animatorView(context: CombatContext, seat: Seat, inputs: Animato
     punishPending: inputs.punishPending === true,
     biteOwnsClose: inputs.biteOwnsClose === true,
     biteAnswerReady: inputs.biteAnswerReady === true,
+    meCrouched: !!me.crouch,
   };
   return { ...view, walkDirection: walkDirection(view, view.targetStanding ? inputs.closeReach ?? null : null) };
 }
@@ -335,21 +387,31 @@ const guardRoute = (id: string, priority: number, open: (view: AnimatorView) => 
  * bands and inside the arc's own reach — the long-range opener — the pounce
  * against a standing target in its approach band or, once a decided recovery
  * episode answers it, against a recovering one inside the punish reach, the
+ * rising hop bite against a recovering standing target inside its own higher
+ * close band once the same decided recovery episode answers it (#917), the
  * crouching Light bite against a grounded crouching target inside its own close
  * band, the crouching kick against a grounded crouching target inside its zone
  * band, the off-screen edge return against a standing target whenever its
  * departure/landing corridor checks out — the cornered escape that jumps past
  * the target and strikes from behind its starting side (#896) — the standing
- * Light bite against a standing target inside its own close band, the
+ * Light bite against a standing target inside its own close band, the rising
+ * hop bite against a standing target inside its higher close reach while this
+ * seat holds the crouch — the crouched close answer the standing routes cannot
+ * give (#917) — the
  * alternating swipes against a standing target inside the current hand's reach,
  * the high kick, the forward-hop Air Wheel against a standing target just
- * beyond the high-kick band inside its measured hop contact reach, and the
+ * beyond the high-kick band inside its measured hop contact reach, the forward
+ * hop dart against a standing free target in the same advancing band — the
+ * horizontal-gap cover that starts when the Air Wheel cannot (#917) — and the
  * shared walk. The reactive guard and the crouch stance answers fire only when
  * their observed cue episode was decided and not skipped (#899); the pounce's
- * punish branch consumes the recovery episode the same way. The Air Wheel is a
- * bounded advancing alternative: it never opens inside the high-kick band,
- * never starts consecutively and respects its reuse interval. The edge return
- * is a bounded side-switching alternative with the same kind of reuse pacing.
+ * punish branch consumes the recovery episode the same way.
+ * The Air Wheel is a bounded advancing alternative: it never opens inside the
+ * high-kick band, never starts consecutively and respects its reuse interval.
+ * The hop bites are bounded the same way: neither starts consecutively and
+ * both share one reuse interval, so an unchanged setup never repeats a snap
+ * every turn. The edge return is a bounded side-switching alternative with the
+ * same kind of reuse pacing.
  * Every melee candidate is filtered by its owned static path and live
  * eligibility before the first one is taken — the brick's one-live limit and
  * release cooldown refuse through that same filter — and by the burst-budgeted
@@ -397,6 +459,11 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
       ? ['animatorEdgeReturn'] : [],
   },
   {
+    id: 'hopRise', start: 'melee', role: 'close', priority: 12.5, abilities: ['animatorHopRise'],
+    candidates: view => view.meCrouched && view.targetStanding && view.gap <= view.hopRiseReach
+      ? ['animatorHopRise'] : [],
+  },
+  {
     id: 'standingBite', start: 'melee', role: 'close', priority: 12, abilities: ['animatorStandingBite'],
     candidates: view => view.targetStanding && view.gap <= view.standingBiteReach ? ['animatorStandingBite'] : [],
   },
@@ -417,6 +484,16 @@ export const ANIMATOR_ROUTES: readonly AnimatorRoute[] = [
     id: 'airWheel', start: 'melee', role: 'opening', priority: 15, abilities: ['animatorAirWheel'],
     candidates: view => view.targetFree && view.targetFreeSteps >= 2
       && view.gap > view.highKickReach - BODY_HALF && view.gap <= view.airWheelReach ? ['animatorAirWheel'] : [],
+  },
+  {
+    id: 'hopDart', start: 'melee', role: 'opening', priority: 16, abilities: ['animatorHopDart'],
+    candidates: view => {
+      if (!view.targetStanding) return [];
+      const band = view.gap > view.highKickReach - BODY_HALF && view.gap <= view.hopDartReach;
+      const advance = view.targetFree && view.targetFreeSteps >= 2 && band;
+      const punish = band && view.targetRecoveringDart;
+      return advance || punish ? ['animatorHopDart'] : [];
+    },
   },
   { id: 'walk', start: 'walk', priority: 900, abilities: ['walk'], candidates: view => view.walkDirection !== 0 ? ['walk'] : [] },
 ];
@@ -488,7 +565,7 @@ export class AnimatorBrain implements CpuPolicy {
 
   private closeReach(): number | null {
     if (this.memory.exchange !== 'closing' || !this.complete('walk')) return null;
-    const reaches = CLOSE_ATTACKS.filter(kind => this.complete(kind)).map(kind => animatorReach(this.context, kind));
+    const reaches = CLOSE_ATTACKS.filter(kind => this.complete(kind)).map(kind => animatorCloseReach(this.context, kind));
     return reaches.length ? Math.min(...reaches) - BODY_HALF : null;
   }
 
@@ -517,6 +594,8 @@ export class AnimatorBrain implements CpuPolicy {
     if (kind === 'animatorClawPounce' && memory.lastWasPounce) return false;
     if (kind === 'animatorAirWheel' && (memory.lastWasAirWheel || memory.airWheelPause > 0)) return false;
     if (kind === 'animatorEdgeReturn' && (memory.lastWasEdgeReturn || memory.edgeReturnPause > 0)) return false;
+    if (kind === 'animatorHopDart' && (memory.lastWasHopDart || memory.hopPause > 0)) return false;
+    if (kind === 'animatorHopRise' && (memory.lastWasHopRise || memory.hopPause > 0)) return false;
     const edge = kind === 'animatorEdgeReturn' ? edgeReturnPlan(s, this.seat) : undefined;
     if (!requestMelee(this.context, this.seat, kind, edge ? { edge } : {})) return false;
     memory.lastWasPounce = kind === 'animatorClawPounce';
@@ -527,6 +606,9 @@ export class AnimatorBrain implements CpuPolicy {
     if (memory.lastWasAirWheel) memory.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
     memory.lastWasEdgeReturn = kind === 'animatorEdgeReturn';
     if (memory.lastWasEdgeReturn) memory.edgeReturnPause = EDGE_RETURN_REUSE_SECONDS;
+    memory.lastWasHopDart = kind === 'animatorHopDart';
+    memory.lastWasHopRise = kind === 'animatorHopRise';
+    if (memory.lastWasHopDart || memory.lastWasHopRise) memory.hopPause = HOP_REUSE_SECONDS;
     memory.exchange = role === 'opening' ? 'after-opening' : role === 'close' ? 'after-close' : 'neutral';
     memory.burstUsed += 1;
     return true;
@@ -553,6 +635,8 @@ export class AnimatorBrain implements CpuPolicy {
       if (!this.threatEpisode || this.threatEpisode.key !== key) this.threatEpisode = { key, since: s.time, decided: false, respond: false };
       this.decide(this.threatEpisode, profile, true);
     } else this.threatEpisode = null;
+    // The punish cue covers the pounce's own band (#899): a recovery inside
+    // that band opens the episode as before.
     const recovering = standing && p.action !== null && Math.abs(p.x - me.x) > POUNCE_MIN_GAP
       && recoveringTarget(this.context, this.seat, animatorReach(this.context, 'animatorClawPounce'));
     if (recovering && p.action) {
@@ -644,6 +728,7 @@ export class AnimatorBrain implements CpuPolicy {
     memory.attackPause = Math.max(0, memory.attackPause - spend);
     memory.airWheelPause = Math.max(0, memory.airWheelPause - spend);
     memory.edgeReturnPause = Math.max(0, memory.edgeReturnPause - spend);
+    memory.hopPause = Math.max(0, memory.hopPause - spend);
     this.observe(profile);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
@@ -702,6 +787,8 @@ export class AnimatorBrain implements CpuPolicy {
       if (route.id === 'clawPounce' && memory.lastWasPounce) continue;
       if (route.id === 'brickToss' && memory.lastWasBrick) continue;
       if (route.id === 'airWheel' && (memory.lastWasAirWheel || memory.airWheelPause > 0)) continue;
+      if (route.id === 'hopDart' && (memory.lastWasHopDart || memory.hopPause > 0)) continue;
+      if (route.id === 'hopRise' && (memory.lastWasHopRise || memory.hopPause > 0)) continue;
       if (route.id === 'standingBite' && this.repeatsBite('animatorStandingBite', view)) continue;
       if (route.id === 'crouchingBite' && this.repeatsBite('animatorCrouchingBite', view)) continue;
       if (route.id === 'edgeReturn' && (memory.lastWasEdgeReturn || memory.edgeReturnPause > 0)) continue;
@@ -710,7 +797,13 @@ export class AnimatorBrain implements CpuPolicy {
       if (route.start === 'melee') {
         let deferred = false;
         const ability = candidates.filter(candidate => {
-          if (!this.live(candidate, view)) return false;
+          if (!this.live(candidate, view)) {
+            // The seat's own guard reaction holds the armed crouch: the crouched
+            // answer starts when the blockstun releases, so that window owns
+            // the step instead of releasing the stance mid-reaction (#917).
+            if (me.reaction === 'guard' && meleeRoute(candidate as Attack)?.stance === 'crouched') deferred = true;
+            return false;
+          }
           if (this.gateOpen(route.id) && !this.threatPending()) return true;
           deferred = true;
           return false;

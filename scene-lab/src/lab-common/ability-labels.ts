@@ -25,6 +25,8 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   animatorStandingBite: 'укус стоя',
   animatorCrouchingBite: 'укус из приседа',
   animatorEdgeReturn: 'прыжок за спину',
+  animatorHopDart: 'бросок вперёд с укусом',
+  animatorHopRise: 'укус на подъёме',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

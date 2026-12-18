@@ -54,8 +54,8 @@ const CHAINS = [
 ] as const;
 const record = (id: string): LedgerRecord => celRecords.find(entry => entry.id === id)!;
 
-test('the two approved hop bites own one four-cel registered set each, and the art slice grants nothing', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 94, 'the registered art slice moves the rules identity');
+test('the two approved hop bites own one four-cel registered set each, and the release wires the runtime', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 95, 'the released hop bites move the rules identity past the art slice');
   for (const chain of CHAINS) {
     assert.equal(spriteSets[chain.kind].count, 4);
     assert.equal(animatorClipSets[chain.kind], chain.kind);
@@ -75,20 +75,21 @@ test('the two approved hop bites own one four-cel registered set each, and the a
     assert.deepEqual(combatData.geometry[chain.kind][0], combatData.geometry.animatorStates['2'], `${chain.kind}: the crouch keeps the canonical envelope`);
     assert.deepEqual(combatData.geometry[chain.kind][3], combatData.geometry.animatorEdgeReturn[2], `${chain.kind}: the tuck keeps the edge-return envelope`);
   }
-  // The art slice grants nothing: no catalog attack, no Animator grant, no route or recipe names either clip (#917 owns the runtime).
+  // The release (#917) wires the runtime: both bites are catalog attacks the
+  // registered Animator grants, with no combo recipe naming either clip.
   const attacks = ATTACK_IDS as readonly string[];
-  assert.equal(attacks.includes('animatorHopDart'), false, 'the dart bite stays out of the catalog');
-  assert.equal(attacks.includes('animatorHopRise'), false, 'the rise bite stays out of the catalog');
-  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorHopDart'), false);
-  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorHopRise'), false);
-  assert.equal((fighterAttackGrants('animator') as readonly string[]).includes('animatorHopDart'), false);
-  assert.equal((fighterAttackGrants('animator') as readonly string[]).includes('animatorHopRise'), false);
-  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorHopDart'), false);
-  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorHopRise'), false);
-  assert.equal(Object.hasOwn(moves as unknown as Record<string, unknown>, 'animatorHopDart'), false, 'no move catalog entry exists');
-  assert.equal(Object.hasOwn(moves as unknown as Record<string, unknown>, 'animatorHopRise'), false, 'no move catalog entry exists');
-  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorHopDart')), false);
-  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorHopRise')), false);
+  assert.equal(attacks.includes('animatorHopDart'), true, 'the dart bite joins the catalog');
+  assert.equal(attacks.includes('animatorHopRise'), true, 'the rise bite joins the catalog');
+  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorHopDart'), true);
+  assert.equal((ANIMATOR_ATTACK_IDS as readonly string[]).includes('animatorHopRise'), true);
+  assert.equal((fighterAttackGrants('animator') as readonly string[]).includes('animatorHopDart'), true);
+  assert.equal((fighterAttackGrants('animator') as readonly string[]).includes('animatorHopRise'), true);
+  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorHopDart'), true);
+  assert.equal((FIGHTERS.descriptor('animator').grants as readonly string[]).includes('animatorHopRise'), true);
+  assert.equal(Object.hasOwn(moves as unknown as Record<string, unknown>, 'animatorHopDart'), true, 'the dart bite owns its move catalog entry');
+  assert.equal(Object.hasOwn(moves as unknown as Record<string, unknown>, 'animatorHopRise'), true, 'the rise bite owns its move catalog entry');
+  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorHopDart')), false, 'no combo recipe names the dart bite');
+  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('animatorHopRise')), false, 'no combo recipe names the rise bite');
   // The registration itself validates and the base set stays untouched.
   validatePoseRegistration(ANIMATOR_POSE_REGISTRATION);
   assert.equal(registeredClip(ANIMATOR_POSE_REGISTRATION, BASE_CLIP).set, 'animator');

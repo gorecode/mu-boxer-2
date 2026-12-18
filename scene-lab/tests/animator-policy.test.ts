@@ -15,8 +15,8 @@ import { moves } from '../src/fight/moves.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
 
 const dt = 1 / 120;
-const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn'] as const;
-const CROUCHED_ROUTES = ['animatorCrouchKick', 'animatorCrouchingBite'] as const;
+const SCORING = ['animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise'] as const;
+const CROUCHED_ROUTES = ['animatorCrouchKick', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise'] as const;
 const WITNESS = {
   animatorLightLeft: { gap: 300, stance: 'stand', loss: 9 },
   animatorLightRight: { gap: 300, stance: 'stand', loss: 19 },
@@ -38,6 +38,15 @@ const WITNESS = {
   // target answers the standing bite, a crouching target the crouching bite.
   animatorStandingBite: { gap: 250, stance: 'stand', loss: 9 },
   animatorCrouchingBite: { gap: 250, stance: 'crouch', loss: 10 },
+  // The forward dart covers the horizontal gap in the advancing band once the
+  // Air Wheel is on its own guard (#917): the staged memory records that legal
+  // situation, and the witness stages the free standing target the route needs.
+  animatorHopDart: { gap: 500, stance: 'stand', loss: 14, skipAirWheel: true },
+  // The rising snap answers a standing target from the held crouch (#917): the
+  // witness stages a live low jab whose long windup lets the delayed low guard
+  // rise before the active window, so the blocked cue arms the crouched close
+  // answer and the snap fires the way the production policy reaches it.
+  animatorHopRise: { gap: 320, stance: 'stand', loss: 16, lowThreat: true },
 } as const;
 
 interface Fixture {
@@ -150,6 +159,12 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   // their own reuse (#896): the staged memory records exactly that situation.
   if ('skipBrick' in scenario && scenario.skipBrick) f.state.animator[seat].lastWasBrick = true;
   if ('skipPounce' in scenario && scenario.skipPounce) f.state.animator[seat].lastWasPounce = true;
+  if ('skipAirWheel' in scenario && scenario.skipAirWheel) f.state.animator[seat].lastWasAirWheel = true;
+  // The rising bite answers from the held crouch (#917): the staged execution
+  // is a live low jab, so the delayed low guard arms the crouched answer.
+  if ('lowThreat' in scenario && scenario.lowThreat) {
+    f.target.action = { kind: 'low', time: 0.01, connected: false };
+  }
   // Seat p1 decides before the human seat applies its held stance in the same
   // round step: a crouching target is already staged as the legal precondition.
   if (scenario.stance === 'crouch' && seat === 'p1') f.target.crouch = true;
@@ -413,7 +428,7 @@ test('a fresh jab draws no immediate guard and the delayed guard answers eligibl
   // the episode, and the delayed crouching guard answers it there.
   const noRanged = defineFighterRegistry([
     FIGHTERS.descriptor('boxer'),
-    { ...FIGHTERS.descriptor('animator'), id: 'animator-no-ranged', grants: FIGHTERS.descriptor('animator').grants.filter(grant => grant !== 'animatorClawPounce' && grant !== 'animatorAirWheel') },
+    { ...FIGHTERS.descriptor('animator'), id: 'animator-no-ranged', grants: FIGHTERS.descriptor('animator').grants.filter(grant => grant !== 'animatorClawPounce' && grant !== 'animatorAirWheel' && grant !== 'animatorHopDart') },
   ]);
   const walking = animatorFight('p1', 700, true, { registry: noRanged, id: 'animator-no-ranged' });
   for (let i = 0; i < 600 && Math.abs(walking.animator.x - walking.target.x) > 420; i++) stepFight(walking);

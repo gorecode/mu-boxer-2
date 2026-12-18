@@ -514,7 +514,7 @@ function describePhase(fight: Fight, actor: Fighter): string {
   if (actor.reaction || actor.hurt > 0) return 'Получение удара';
   if (actor.action) {
     const { cel, index } = celAt(actor.action.kind, actor.action.time);
-    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'animatorAirWheel', 'animatorClawPounce'].includes(actor.action.kind);
+    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise'].includes(actor.action.kind);
     const base = `${phaseNames[cel.phase]}${rootMove ? ' · движение корня' : ''}`;
     return moves[actor.action.kind].strikes ? `${base} · фаза ${index + 1}/${moves[actor.action.kind].cels.length}` : base;
   }

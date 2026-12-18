@@ -491,6 +491,8 @@ export const hud = {
     animatorStandingBite: 'УКУС СТОЯ',
     animatorCrouchingBite: 'УКУС ИЗ ПРИСЕДА',
     animatorEdgeReturn: 'ПРЫЖОК ЗА СПИНУ',
+    animatorHopDart: 'БРОСОК ВПЕРЁД С УКУСОМ',
+    animatorHopRise: 'УКУС НА ПОДЪЁМЕ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

@@ -488,6 +488,8 @@ export const hud = {
     animatorStandingBite: 'STANDING BITE',
     animatorCrouchingBite: 'CROUCHING BITE',
     animatorEdgeReturn: 'EDGE RETURN CLAW JUMP',
+    animatorHopDart: 'FORWARD DART BITE',
+    animatorHopRise: 'RISING SNAP BITE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

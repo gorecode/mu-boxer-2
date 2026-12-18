@@ -187,9 +187,9 @@ export interface MeleeRoute { stance: MeleeStance; entry: MeleeEntry; transition
  * standing lights (#651), the baton single (#654) and its linked return (#655),
  * the standing baton uppercut (#674), the closing lunge (#734) and the standing
  * kicks (#678, #679) keep the standing start their recognizers already assume;
- * the crouching launcher (#675) and the crouching low kit (#677, #680, #681)
- * launch from the held crouch, and the launcher's rise is the one start that
- * releases it.
+ * the crouching launcher (#675), the crouching low kit (#677, #680, #681) and
+ * the Animator's two crouch-jump bites (#917) launch from the held crouch, and
+ * the launcher's rise and the two bite launches are the starts that release it.
  */
 const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   baton: { stance: 'standing', entry: 'standalone', transition: 'hold' },
@@ -213,6 +213,8 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   animatorBrickPocket: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   animatorStandingBite: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   animatorCrouchingBite: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  animatorHopDart: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
+  animatorHopRise: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
