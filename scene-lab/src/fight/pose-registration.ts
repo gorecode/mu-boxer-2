@@ -24,7 +24,7 @@ export type PoseContactTable =
   | 'officerLight' | 'officerCrouchKick' | 'officerSweep' | 'officerLeadKick'
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
-  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite';
+  | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -279,6 +279,15 @@ export const STORY_DUMMY_POSE_REGISTRATION: PoseRegistration = {
  * pixels and anchors. Each move's timing and geometry stay separately
  * authored; grants, input and the runtime trajectory stay for the companion
  * task #896.
+ * The two approved crouch-jump bites (#916) own the separate four-cel
+ * `animatorHopDart` and `animatorHopRise` sets: each reuses the canonical
+ * grounded crouch as its launch pose and the identical recovery tuck cel
+ * #895 registered, and the open-jaw and closed-jaw cels of the forward dart
+ * and the rising bite register at their pinned per-source scales and
+ * support-line anchors with their own measured envelopes. Both closed jaws
+ * carry the measured mouth contact envelope the companion runtime task #917
+ * consumes; the art slice grants nothing, so no catalog attack, command route
+ * or CPU selection names either clip.
  */
 export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'animator',
@@ -310,6 +319,8 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     animatorClawPounce: clipSet('animatorClawPounce'),
     animatorStandingBite: clipSet('animatorStandingBite'),
     animatorCrouchingBite: clipSet('animatorCrouchingBite'),
+    animatorHopDart: clipSet('animatorHopDart'),
+    animatorHopRise: clipSet('animatorHopRise'),
     animatorBrickPocket: clipSet('animatorBrickPocket'),
     animatorEdgeReturn: clipSet('animatorEdgeReturn'),
   },
