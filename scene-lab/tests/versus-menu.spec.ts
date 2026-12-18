@@ -242,3 +242,96 @@ test('P2 boxer drives from the numpad with English guide labels and walks into c
   await expect(technique).toContainText('P2');
   await expect(technique).toContainText(/JAB|CROSS/);
 });
+
+/** One control is inside the viewport, at least 44×44 and really hit-tested at its centre. */
+async function expectReachable(page: Page, selector: string, viewport: { width: number; height: number }): Promise<void> {
+  const box = await page.locator(selector).boundingBox();
+  expect(box, `${selector} box`).not.toBeNull();
+  expect(box!.width, `${selector} width`).toBeGreaterThanOrEqual(44);
+  expect(box!.height, `${selector} height`).toBeGreaterThanOrEqual(44);
+  expect(box!.x, `${selector} left`).toBeGreaterThanOrEqual(-0.5);
+  expect(box!.y, `${selector} top`).toBeGreaterThanOrEqual(-0.5);
+  expect(box!.x + box!.width, `${selector} right`).toBeLessThanOrEqual(viewport.width + 0.5);
+  expect(box!.y + box!.height, `${selector} bottom`).toBeLessThanOrEqual(viewport.height + 0.5);
+  const hit = await page.locator(selector).evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return !!top && (top === element || element.contains(top));
+  });
+  expect(hit, `${selector} is the hit target at its centre`).toBe(true);
+}
+
+test('the renamed menu entry reaches each mode, backs out to the menu and reopens the other mode fresh (#935)', async ({ page }) => {
+  await openMenu(page);
+  await expect(page.locator('#versus')).toHaveText('Быстрый бой');
+
+  // The mode decision is titled as one and offers no Join cue that cannot be
+  // answered while the mode is unset.
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select')).toBeVisible();
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР РЕЖИМА');
+  await expect(page.locator('#versus-mode-two')).toHaveText('Вдвоём');
+  await expect(page.locator('#versus-mode-cpu')).toHaveText('Против компьютера');
+  await expect(page.locator('.versus-select-status')).toHaveCount(0);
+  await expect(page.locator('[id^="versus-join-"]')).toHaveCount(0);
+
+  // Against Computer answers as the CPU visit: the second seat stays device-free.
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
+  await expect(page.locator('#versus-seat-p2')).toBeDisabled();
+  await expect(page.locator('#versus-join-p1')).toBeVisible();
+
+  // Backing out still reaches the menu: one Back reopens the mode row, the next exits.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', '');
+  await expect(page.locator('#versus-modes')).toBeVisible();
+  await expect(page.locator('.versus-select-status')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#versus')).toBeFocused();
+
+  // The other mode opens with its normal initial state: empty seats, default
+  // fighters, no roster cursor and no launch.
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР РЕЖИМА');
+  await page.locator('#versus-mode-two').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
+  await expect(page.locator('#versus-select h1')).toHaveText('ВЫБОР БОЙЦОВ');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'false');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('.versus-select-portrait-p1 .versus-select-seat-name')).toHaveText('Боксёр');
+  await expect(page.locator('.versus-select-portrait-p2 .versus-select-seat-name')).toHaveText('Боксёр');
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', '');
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', '');
+  await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
+  await expect(page.locator('#versus-join-p1')).toBeVisible();
+  await expect(page.locator('#versus-join-p2')).toBeVisible();
+});
+
+test('the English mode decision stays reachable on a constrained viewport (#935)', async ({ page }) => {
+  const viewport = { width: 390, height: 844 };
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.locale', 'en'));
+  await page.setViewportSize(viewport);
+  await openMenu(page);
+  await expect(page.locator('#versus')).toHaveText('Quick Match');
+
+  await page.locator('#versus').click();
+  await expect(page.locator('#versus-select h1')).toHaveText('CHOOSE A MODE');
+  await expect(page.locator('#versus-mode-two')).toHaveText('Two Players');
+  await expect(page.locator('#versus-mode-cpu')).toHaveText('Against Computer');
+  await expect(page.locator('.versus-select-status')).toHaveCount(0);
+  for (const selector of ['#versus-mode-two', '#versus-mode-cpu', '#versus-exit']) {
+    await expectReachable(page, selector, viewport);
+  }
+
+  // The exit control still leaves the visit from an answered mode.
+  await page.locator('#versus-mode-cpu').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'cpu');
+  await page.locator('#versus-exit').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#versus')).toHaveText('Quick Match');
+});

@@ -876,6 +876,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             />
           )}
         </div>
+        {/* While the mode is unset no seat can join, so an empty seat shows no status chip. */}
         {!cpu && !cursor.joined && !modeOpen ? (
           <button
             type="button"
@@ -890,11 +891,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           >
             {seatStatus(seat)}
           </button>
-        ) : (
+        ) : !modeOpen || cursor.joined ? (
           <span className={`versus-select-status versus-select-status-${seat}`}>
             {cursor.ready ? '✓ ' : ''}{seatStatus(seat)}
           </span>
-        )}
+        ) : null}
         <button
           type="button"
           id={`versus-seat-${seat}`}
@@ -955,7 +956,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           {t('game:versus.exit')}
         </button>
         <div className="versus-select-banner">
-          <h1 className="versus-select-title">{t(arenaActive ? 'game:versus.arenaTitle' : 'game:versus.title')}</h1>
+          <h1 className="versus-select-title">
+            {t(arenaActive ? 'game:versus.arenaTitle' : modeOpen ? 'game:versus.modeTitle' : 'game:versus.title')}
+          </h1>
         </div>
         <div className="versus-select-head-meta">
           <p className="versus-select-kicker">{t('game:settings.kicker')}</p>
