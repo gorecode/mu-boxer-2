@@ -1,0 +1,54 @@
+# Player scenario catalog
+
+In a current-main snapshot audit, plan the four short smoke routes once and
+select the regressions that cover the affected player journeys. Fold a matching
+smoke route into the corresponding longer check if it exercises the same
+assertions. In a published-range review, use only the routes relevant to the
+item under review. Existing exact-revision evidence can cover assertions it
+actually exercises. Treat test paths as references relative to the repository
+root. Check the stage, roster, bindings and feature availability in the pinned
+game revision.
+
+Use desktop Chrome with default input on an isolated profile unless the
+scenario needs a specific save, locale, viewport, difficulty or device. Mark
+injected saves, network faults, virtual timers and emulated devices as setup.
+Begin play at a public entry point and drive the real controls. For a live fight,
+make decisions between exchanges and use short Playwright input batches.
+Use an in-game pause to inspect and choose the next action when needed.
+
+## Short smoke
+
+| ID | Player route and observable result |
+| --- | --- |
+| S01 | From a fresh public menu, open Backstory with keyboard focus, skip back, visit Settings and start New Game. Look for meaningful focus, one transition, and Continue only if a save exists. A tap and a completed hold have distinct effects. |
+| S02 | Open a Story fight from the menu, move and attack, pause, open the guide, resume and exit. Check the actual opponent and arena, a frozen fight during pause, clean input on resume and a usable menu after exit. |
+| S03 | Enter Against CPU from the main menu. Use the mouse to choose the player, CPU and arena using the current selector controls. Start explicitly and verify the actual lineup and arena, CPU action, pause and exit. |
+| S04 | Open the default Practice lesson. Try a wrong input, then complete the displayed combination twice and return. The error leaves Practice playable, successes count once each and the menu restores focus. |
+
+## Targeted regressions
+
+| ID | When to select | Player route and observable result |
+| --- | --- | --- |
+| R01 | Story progression, ending or release playability | Start a new run and complete the chapter order from the pinned `scene-lab/src/game/route.ts`. Check the expected opponent and arena, intentional stand-in labels, win-only advancement and the epilogue returning to a usable menu. The full route in `game-page.spec.ts` can cover the scripted sequence. |
+| R02 | Saves, results or retry | Leave or reload a chapter. Continue starts that chapter's opening and a fresh fight. Retry after defeat restarts the same encounter. Cancel New Game to preserve the save, then verify intentional replacement and clearing after completion when in scope. |
+| R03 | Cutscenes, loading or lifecycle | Tap, cancel a hold, complete a hold or let the scene finish. Observe the actual transition and clean input on the next screen. For asset recovery use a scoped failed request and verify Retry or exit without a late transition. |
+| R04 | Story CPU, presets, move selection or combat cues | In the public fight observe several exchanges. Change stance or response, then try guard, duck or a counter where applicable. Record actual attack, cue and outcome. Verify that a brick, shot or pounce never displays Worker-only attack or shovel copy on another fighter. For pacing changes compare the affected difficulties and check that pressure and a usable response both exist. |
+| R05 | Guard, recovery, dash or combo rules | Test a clean hit, correct or wrong guard and a whiff where relevant. Check pose, HUD, HP and guard against the action. At the wall, repeated crouching uppercuts must allow an actual defensive response. Use a fixed-step regression to prove bounded airborne extensions and control return for timing-sensitive changes. |
+| R06 | Moves, fighter release or controller integration | Use the move through intended human input and verify the intended production CPU can choose it under legal conditions where applicable. Compare start, contact or whiff, recovery and visible cues. For representative coverage see the Animator hop-bite browser and runtime checks. |
+| R07 | Versus selector, devices, rounds or rematch | Use the mouse from the public menu in both modes. Reach a later arena, go back or cancel, and verify ready state, lineup, arena and one explicit start. Check independent human inputs, CPU ownership or pad recovery, and reset on rematch where affected. |
+| R08 | Settings, language, bindings or difficulty | Change a setting and follow it into the active route and across reload. Try a remap, a conflict or reset as relevant. Match displayed bindings to actual input. Story difficulty set from pause applies on the next fight launch. |
+| R09 | Free Practice, roster or recordings | Stage the intended trainee and partner. Check idle, guard and CPU behavior or incompatible lesson feedback. Record a dummy action, play it back against guard and without it, and verify that control and results belong to the correct seat. |
+| R10 | Training moments or combat-state migration | Export an active training moment, change state or reload and reimport it. Confirm the same identity, position, phase and next transition. Invalid input leaves the active moment usable. |
+| R11 | Replay, replay compatibility or import races | Import a diagnostic recording for the running build. Play, seek and resume to the recorded outcome. A rejected or superseded replacement leaves the accepted replay and its position usable. |
+| R12 | Workshop, labs or fighter publication | Open affected tools from Workshop and exercise one meaningful operation and the route home. For a promotion, verify the approved fighter across intended Story, Versus, Practice and DEV routes and supported saved states. Use the approved publication contract for staged art and placeholders. |
+
+For a visible discrepancy, record the exact input and rendered state that
+proves it. Capture a representative screenshot or a short clip if motion is
+important. Use a focused browser replay to confirm an actionable finding,
+especially when its underlying state tests are already green. Keep the saved
+Markdown reports sufficient to reproduce findings after scratch is removed.
+
+The swarm lead maintains this catalog when an accepted player contract changes
+or an audit exposes a reusable gap. During active development, reconcile it
+briefly in a regular audit. Keep stable IDs, retire redundant coverage, and put
+one-off checks and execution results in the current run's reports.
