@@ -74,6 +74,39 @@ def check_generated(name, lengths, checks, approved, shortened):
     return errors
 
 
+def check_motion(directory, frames, comparisons):
+    if not isinstance(comparisons, list) or not comparisons:
+        raise ValueError("motionChecks: provide at least one phase comparison")
+    errors = []
+    for comparison in comparisons:
+        start, end = comparison["from"], comparison["to"]
+        label = f"{start} -> {end}"
+        before, after = frames[start], frames[end]
+        if (before["scale"], before["anchor"]) != (after["scale"], after["anchor"]):
+            raise ValueError(f"{label}: motion comparison needs the same scale and anchor")
+        regions = comparison["regions"]
+        if not isinstance(regions, dict) or not regions:
+            raise ValueError(f"{label}: name at least one moving region")
+        with Image.open(directory / before["file"]) as first, Image.open(directory / after["file"]) as second:
+            width, height = min(first.width, second.width), min(first.height, second.height)
+            for region, bounds in regions.items():
+                subject = f"{label}: {region}"
+                if not isinstance(bounds, list) or len(bounds) != 4 or any(type(n) is not int for n in bounds):
+                    raise ValueError(f"{subject}: expected four integer PNG crop coordinates")
+                left, top, right, bottom = bounds
+                if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+                    raise ValueError(f"{subject}: crop lies outside the shared PNG area")
+                a = first.crop(bounds).convert("RGBA").convert("RGBa")
+                b = second.crop(bounds).convert("RGBA").convert("RGBa")
+                if not a.getchannel("a").getbbox() or not b.getchannel("a").getbbox():
+                    errors.append(f"{subject}: crop must contain visible pixels in both phases")
+                elif a.tobytes() == b.tobytes():
+                    errors.append(f"{subject}: visible pixels are identical across moving phases")
+                else:
+                    print(f"PASS {subject}: visible pixels differ")
+    return errors
+
+
 def verify(manifest_path):
     directory = manifest_path.parent
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -117,6 +150,8 @@ def verify(manifest_path):
                 )
         except (KeyError, OSError, SyntaxError, TypeError, ValueError) as error:
             errors.append(f"{name}: {error}")
+    if not errors and "motionChecks" in manifest:
+        errors.extend(check_motion(directory, manifest["frames"], manifest["motionChecks"]))
     return errors
 
 
