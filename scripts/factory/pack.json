@@ -8,6 +8,7 @@
     "scripts/factory/swarm_watch.py"
   ],
   "skills": [
-    ".claude/skills/swarm-audit/SKILL.md"
+    ".claude/skills/swarm-audit/SKILL.md",
+    ".claude/skills/swarm-audit/references/playtest-scenarios.md"
   ]
 }
