@@ -1,0 +1,26 @@
+PASS idle-a: approved PNG and registration match near
+PASS left-prep: eye-to-chin = 24.07 world px, expected 18.37..25.36
+PASS left-prep: near-knee-to-ankle = 97.78 world px, expected 89.95..105.60
+PASS left-prep: upper-arm = 46.22 world px, expected 28.92..48.89
+PASS left-prep: forearm = 31.97 world px, expected 26.05..42.46
+PASS left-prep: palm = 18.53 world px, expected 15.58..22.66
+PASS left-hit: eye-to-chin = 22.88 world px, expected 18.37..25.36
+PASS left-hit: near-knee-to-ankle = 97.78 world px, expected 89.95..105.60
+PASS left-hit: upper-arm = 29.28 world px, expected 28.92..48.89
+PASS left-hit: forearm = 26.99 world px, expected 26.05..42.46
+PASS left-hit: palm = 18.36 world px, expected 15.58..22.66
+PASS right-prep: eye-to-chin = 23.01 world px, expected 18.37..25.36
+PASS right-prep: near-knee-to-ankle = 97.78 world px, expected 89.95..105.60
+PASS right-prep: upper-arm = 46.47 world px, expected 28.92..48.89
+PASS right-prep: forearm = 34.27 world px, expected 26.05..42.46
+PASS right-prep: palm = 19.38 world px, expected 15.58..22.66
+PASS right-hit: eye-to-chin = 23.40 world px, expected 18.37..25.36
+PASS right-hit: near-knee-to-ankle = 97.78 world px, expected 89.95..105.60
+PASS right-hit: upper-arm = 37.91 world px, expected 28.92..48.89
+PASS right-hit: forearm = 35.27 world px, expected 26.05..42.46
+PASS right-hit: palm = 19.26 world px, expected 15.58..22.66
+PASS coda: eye-to-chin = 21.99 world px, expected 18.37..25.36
+PASS coda: near-knee-to-ankle = 97.78 world px, expected 89.95..105.60
+PASS coda: upper-arm = 48.81 world px, expected 28.92..48.89
+SHORTENED coda: forearm = 20.97 world px, expected 26.05..42.46; inspect projection: Raised near forearm bends back toward the camera during the two-handed salute.
+PASS coda: palm = 18.03 world px, expected 15.58..22.66

@@ -34,6 +34,8 @@ const manifest: SpriteManifest = {
   animatorHopRise: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   animatorBrick: [{ width: 432, height: 360, anchorX: 216, anchorY: 180, scale: 0.173 }],
   slider: Array.from({ length: 11 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  sliderJabs: Array.from({ length: 5 }, (_, i) => ({ width: 690, height: 920, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),
+  sliderJabReact: [{ width: 281, height: 493, anchorX: 164, anchorY: 495, scale: 1.19 }],
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],
   walk: Array.from({ length: 4 }, () => ({ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 })),

@@ -25,7 +25,7 @@ export type PoseContactTable =
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'slider' | 'sliderStates' | 'sliderWalk';
+  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -336,9 +336,15 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * grounded/KO poses each bind their measured state envelope in `sliderStates`.
  * Every drawing keeps the handoff's own anchor and scale, so the approved
  * floor alignment and the preflight-checked apparent scale ride the frames
- * unchanged. The staged kit grants no attack, so the registration carries no
- * clip; the scoped attack cels of the #947–#949 jab chain join as registered
- * clips of this same registration.
+ * unchanged. The #947 rock-horns jab clips join as registered clips of this
+ * same registration on the shared five-cel `sliderJabs` set: each clip binds
+ * its own clip-local poses — the far anatomical left preparation and contact,
+ * the near anatomical right preparation and contact, and the deadpan
+ * double-horns finish, plus both approved two-hit recompositions (left → right
+ * and right → left) as their own media clips — to their measured envelopes,
+ * with the calibrated fingertip zones of both contacts in the ledger for the
+ * companion runtime task #948. The art slice grants nothing, so no catalog
+ * attack, command route or CPU selection names a clip.
  */
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
@@ -351,7 +357,48 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
       pose: 5 + index, set: 'slider', frame: 5 + index, contact: { table: 'sliderStates', entry: 5 + index },
     })),
   ],
-  clips: {},
+  clips: {
+    sliderJabLeft: {
+      set: 'sliderJabs',
+      poses: [
+        { pose: 0, set: 'sliderJabs', frame: 0, contact: { table: 'sliderJabs', entry: 0 } },
+        { pose: 1, set: 'sliderJabs', frame: 1, contact: { table: 'sliderJabs', entry: 1 } },
+      ],
+    },
+    sliderJabRight: {
+      set: 'sliderJabs',
+      poses: [
+        { pose: 0, set: 'sliderJabs', frame: 2, contact: { table: 'sliderJabs', entry: 2 } },
+        { pose: 1, set: 'sliderJabs', frame: 3, contact: { table: 'sliderJabs', entry: 3 } },
+      ],
+    },
+    sliderJabCoda: {
+      set: 'sliderJabs',
+      poses: [
+        { pose: 0, set: 'sliderJabs', frame: 4, contact: { table: 'sliderJabs', entry: 4 } },
+      ],
+    },
+    sliderJabPairLR: {
+      set: 'sliderJabs',
+      poses: [
+        { pose: 0, set: 'sliderJabs', frame: 0, contact: { table: 'sliderJabs', entry: 0 } },
+        { pose: 1, set: 'sliderJabs', frame: 1, contact: { table: 'sliderJabs', entry: 1 } },
+        { pose: 2, set: 'sliderJabs', frame: 2, contact: { table: 'sliderJabs', entry: 2 } },
+        { pose: 3, set: 'sliderJabs', frame: 3, contact: { table: 'sliderJabs', entry: 3 } },
+        { pose: 4, set: 'sliderJabs', frame: 4, contact: { table: 'sliderJabs', entry: 4 } },
+      ],
+    },
+    sliderJabPairRL: {
+      set: 'sliderJabs',
+      poses: [
+        { pose: 0, set: 'sliderJabs', frame: 2, contact: { table: 'sliderJabs', entry: 2 } },
+        { pose: 1, set: 'sliderJabs', frame: 3, contact: { table: 'sliderJabs', entry: 3 } },
+        { pose: 2, set: 'sliderJabs', frame: 0, contact: { table: 'sliderJabs', entry: 0 } },
+        { pose: 3, set: 'sliderJabs', frame: 1, contact: { table: 'sliderJabs', entry: 1 } },
+        { pose: 4, set: 'sliderJabs', frame: 4, contact: { table: 'sliderJabs', entry: 4 } },
+      ],
+    },
+  },
 };
 
 /**
