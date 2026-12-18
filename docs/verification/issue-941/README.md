@@ -17,5 +17,5 @@ The strip is new, so these screens have no before state: on `main` they carry
 no notice at all. The notice reserves its own row under the screen, and the
 picture or arena shrinks into the space that is left.
 
-The same states were also checked at 390×844, 768×1024 and 1920×1080, and the
-cutscene and fight screens at 320×568 and 844×390.
+The cutscene and fight screens were also checked at 390×844, 768×1024 and
+1920×1080, and the menu at 390×844.
