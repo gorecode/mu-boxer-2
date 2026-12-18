@@ -49,6 +49,8 @@ test('every authored production declaration states its publication and the picke
   assert.deepEqual(FIGHTERS.descriptor('officer').publication, { state: 'released' });
   assert.deepEqual(FIGHTERS.descriptor('animator').publication, { state: 'released' }, 'the released Animator (#858) keeps ordinary play');
   assert.deepEqual(FIGHTERS.descriptor('story-dummy').publication, { state: 'placeholder' }, 'the passive story dummy is the intentional placeholder');
+  assert.deepEqual(FIGHTERS.descriptor('slider').publication, { state: 'staged', issue: 943 }, 'the staged Slider names its #943 promotion issue (#944)');
+  assert.equal(fighterPubliclyPickable('slider'), false, 'the staged Slider stays out of the public pickers ahead of #943');
   assert.deepEqual([...fighterRoster()], ['boxer', 'worker', 'animator'],
     'campaign rosters stay released-only: the Officer keeps his separate roster:false setting and the placeholder stays out');
   for (const id of ['boxer', 'worker', 'officer', 'animator']) {
@@ -56,7 +58,7 @@ test('every authored production declaration states its publication and the picke
   }
   assert.equal(fighterPubliclyPickable('story-dummy'), false, 'the placeholder never reaches the public pickers');
   assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator'], 'the versus choices stay the released fighters');
-  assert.deepEqual([...fighterIds()], ['boxer', 'worker', 'officer', 'story-dummy', 'animator'], 'DEV surfaces keep discovering every registered fighter');
+  assert.deepEqual([...fighterIds()], ['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider'], 'DEV surfaces keep discovering every registered fighter');
 });
 
 test('a staged fighter registers with its promotion issue and named DEV policy but stays out of the public pickers', () => {

@@ -84,6 +84,10 @@ export const animatorCrouchingBiteCount = 3;
 export const animatorHopDartCount = 4;
 /** The approved rising crouch-jump bite (#916): the reused crouch, the open rising jaw, the closed rising bite and the reused recovery tuck in their own clip set. */
 export const animatorHopRiseCount = 4;
+/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
+export const sliderCount = 11;
+/** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
+export const sliderWalkCount = 4;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -122,7 +126,7 @@ export const dogTugCount = 5;
  * `animatorHopRise` sets' four approved crouch-jump bite cels each (#916) and
  * the `animatorBrick` set's
  * one approved brick prop
- * (#890), and the
+ * (#890), the `slider` set's eleven approved Slider base-kit-v2 cels (#944), and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -131,7 +135,8 @@ export const dogTugCount = 5;
  * the baton return (#655), 27..31 the crouching baton uppercut (#675) and 32..36
  * the standing baton uppercut (#674). Animator poses 5..11 are the upright
  * strut, 12..14 the guards and the crouched hit, 15..18 the claw swipes and
- * 19..22 the crouching kick.
+ * 19..22 the crouching kick. Slider poses 1..4 are the four ordered walking
+ * cels and 5..10 the crouch, both guards, hurt, falling and grounded poses.
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -171,6 +176,8 @@ export const spriteSets = {
   animatorHopDart: { count: animatorHopDartCount },
   /** The approved Animator rising crouch-jump bite (#916): the reused crouch, the open rising jaw, the closed rising bite and the reused recovery tuck on the shared root convention. */
   animatorHopRise: { count: animatorHopRiseCount },
+  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  slider: { count: sliderCount },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
   animatorBrick: { count: animatorBrickCount },
   /** The approved shepherd cels (#569): one scale for the whole summon, the registered 1.189. */
