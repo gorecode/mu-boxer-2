@@ -4,7 +4,8 @@ import { combatData } from '../src/fight/combat-data.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
-import { EDGE_RETURN_EXIT_END, EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN, edgeReturnHeight, edgeReturnX, moves, type EdgeReturnPlan } from '../src/fight/moves.ts';
+import { EDGE_RETURN_EXIT_END, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN, edgeReturnExitEnd, edgeReturnHeight, edgeReturnTravel, edgeReturnX, moves, type EdgeReturnPlan } from '../src/fight/moves.ts';
+import { edgeReturnPlan } from '../src/fight/abilities.ts';
 import { copyTraining, sessionOf } from '../src/fight/model.ts';
 import { cameraExtent } from '../src/fight/camera.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
@@ -35,11 +36,9 @@ interface Branch {
 }
 
 /**
- * A two-human round with the Animator on the named seat, staged inside the
- * launch band of its departure edge: the opponent's facing commits the
- * departure side, the launch root clears the world edge inside the authored
- * exit travel and the landing behind the target's starting side stays inside
- * the walls.
+ * A two-human round with the Animator on the named seat: the opponent's facing
+ * commits the departure side, the launch root clears the intended world edge
+ * and the landing behind the target's starting side stays inside the walls.
  */
 function branch(seat: 'p1' | 'p2', opts: { animatorX: number; targetX: number; crouch?: boolean } = { animatorX: 300, targetX: 950 }): Branch {
   const round = createPvPRound(seat === 'p1'
@@ -61,13 +60,7 @@ function branch(seat: 'p1' | 'p2', opts: { animatorX: number; targetX: number; c
 
 /** The plan the shared start would commit from the staged moment, through the same derivation the gate runs. */
 function planOf(s: Fight, seat: 'p1' | 'p2'): EdgeReturnPlan | null {
-  const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;
-  const d: 1 | -1 = other.facing === 1 ? 1 : -1;
-  const x0 = me.x, exitEnd = x0 + d * EDGE_RETURN_EXIT_TRAVEL;
-  if (d === 1 ? exitEnd < combatData.arena.width + EDGE_RETURN_OVERSHOOT : exitEnd > -EDGE_RETURN_OVERSHOOT) return null;
-  const landing = other.x - d * EDGE_RETURN_LANDING_OFFSET;
-  if (landing < combatData.arena.minX || landing > combatData.arena.maxX) return null;
-  return { d, x0, landing };
+  return edgeReturnPlan(s, seat);
 }
 
 function step(b: Branch, sample: FightInput = idle(), other: FightInput = idle()): FightEvent[] {
@@ -136,14 +129,15 @@ test('both seats and facings start the same committed jump through the same chor
   }
 });
 
-test('the corridor gate refuses an unavailable departure edge or an illegal landing', () => {
-  // Too far from the departure edge: the pinned exit travel cannot clear it.
-  const far = branch('p1', { animatorX: 800, targetX: 1200 });
-  assert.equal(far.plan(), null, 'the mid-arena root has no sufficient departure travel');
-  step(far, edgeChord(far.facing));
-  assert.equal(far.me.action, null, 'a refused corridor starts nothing');
-  assert.equal(far.me.y, 0, 'a refused corridor never lifts the fighter');
-  far.round.dispose();
+test('the corridor gate accepts a mid-arena departure and refuses an illegal landing', () => {
+  const mid = branch('p1', { animatorX: 800, targetX: 1050 });
+  assert.ok(mid.plan(), 'the mid-arena root clears the intended world edge');
+  step(mid, edgeChord(mid.facing));
+  assert.equal(mid.me.action?.kind, 'animatorEdgeReturn', 'the mid-arena chord starts the jump');
+  for (let i = 0; i < 200 && mid.me.action !== null; i++) step(mid);
+  assert.equal(mid.me.action, null, 'the mid-arena jump completes');
+  assert.equal(mid.me.x, 1050 + EDGE_RETURN_LANDING_OFFSET, 'the mid-arena landing sits behind the target');
+  mid.round.dispose();
   // The landing behind the target's starting side falls outside the walls.
   const walled = branch('p1', { animatorX: 300, targetX: 1200 });
   assert.equal(walled.plan(), null, 'the landing behind a near-wall target leaves the arena');
@@ -357,14 +351,17 @@ test('the dummy recorder resolves the jump through the same semantic command, an
   assert.ok(row, 'the guide lists the edge return');
   assert.deepEqual(row!.steps, [{ hold: ['forward'], button: 'heavy' }], 'the guide prints the real held Forward + Heavy chord');
   assert.ok(row!.copy.ru.use.length > 0 && row!.copy.en.use.length > 0, 'the guide explains the jump');
+  assert.match(row!.copy.en.limit, /open arena/, 'the English limit no longer names a corner-only launch band');
+  assert.match(row!.copy.ru.limit, /центра арены/, 'the Russian limit names the open arena start');
 });
 
 test('the authored flight path is pure in the action time: beats, wrap and landing agree with the pinned preview', () => {
   const plan: EdgeReturnPlan = { d: -1, x0: 300, landing: 950 + EDGE_RETURN_LANDING_OFFSET };
   // Departure: the root clears the world edge with the authored overshoot.
   const exitEnd = edgeReturnX(plan, EDGE_RETURN_HIDDEN_END);
-  assert.equal(exitEnd, 300 - EDGE_RETURN_EXIT_TRAVEL, 'the exit ends at the pinned travel');
-  assert.ok(exitEnd < -EDGE_RETURN_OVERSHOOT, 'the departure root is past the world edge with room to spare');
+  assert.equal(exitEnd, edgeReturnExitEnd(-1), 'the exit ends at the world-edge overshoot');
+  assert.ok(exitEnd <= -EDGE_RETURN_OVERSHOOT, 'the departure root is past the world edge with room to spare');
+  assert.ok(edgeReturnTravel(plan) > 0, 'the committed departure still travels toward that edge');
   // The hidden segment holds the exit end, then the reentry mirrors across the
   // arena centre and runs to the committed landing.
   const wrapX = combatData.arena.width - exitEnd;
@@ -400,7 +397,7 @@ test('a wall-launched flight round-trips every live fixed step through the momen
   const options = { speed: 1 as const, hitboxes: false };
   for (const wall of ['left', 'right'] as const) {
     const { state, session, plan } = wallFlight(wall);
-    const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+    const exitEnd = edgeReturnExitEnd(plan.d);
     let sawDeparture = false, sawHidden = false, sawWrap = false, sawReentry = false, sawTouchdown = false;
     let wrapMoment: { restored: Fight; reference: Fight } | null = null;
     let prevX = state.player.x, steps = 0;
@@ -462,7 +459,7 @@ test('a CPU-seat flight round-trips the wrap step its own motion rule flies', ()
   let sawWrap = false, steps = 0, prevX = state.worker.x;
   while (state.worker.action !== null && steps < 200) {
     const time: number = state.worker.action!.time;
-    sawWrap ||= time > EDGE_RETURN_HIDDEN_END && Math.abs(prevX - (plan.x0 + EDGE_RETURN_EXIT_TRAVEL)) < 1e-6;
+    sawWrap ||= time > EDGE_RETURN_HIDDEN_END && Math.abs(prevX - edgeReturnExitEnd(plan.d)) < 1e-6;
     const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(state, options)));
     const reference = copyTraining(state);
     reference.resume = 'fighting'; reference.countdown = 0;
@@ -482,7 +479,7 @@ test('the codec keeps the ordinary bounds and refuses impossible plans, off-corr
   const hidden = new Map<'left' | 'right', string>();
   for (const wall of ['left', 'right'] as const) {
     const { state, session, plan } = wallFlight(wall);
-    const exitEnd = plan.x0 + plan.d * EDGE_RETURN_EXIT_TRAVEL;
+    const exitEnd = edgeReturnExitEnd(plan.d);
     for (let i = 0; i < 60 && !(state.player.action && state.player.action.time > EDGE_RETURN_EXIT_END
       && Math.abs(state.player.x - exitEnd) < 1e-6); i++) session.stepFrame(idle());
     assert.ok(state.player.x < combatData.arena.minX || state.player.x > combatData.arena.maxX, `${wall} wall: the moment sits in the hidden segment past the world edge`);
@@ -512,29 +509,31 @@ test('the codec keeps the ordinary bounds and refuses impossible plans, off-corr
     assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
       root.state.player.action = null; root.state.player.x = 600; root.state.player.velocity = 25000;
     })), /Боксёр: недопустимое поле «velocity»/, `${wall} wall: the ordinary speed bound survives without the flight`);
-    // Impossible plans: the departure cannot clear its edge, the landing has no
-    // opposing root that backs it, the side contradicts the departure edge.
+    // Impossible plans: the launch root leaves the walls, the landing has no
+    // opposing root that backs it, or the flipped side keeps a landing that
+    // the new departure cannot place behind an in-wall target.
     assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
-      root.state.player.action!.edge!.x0 = wall === 'left' ? 800 : 600;
-    })), /edge/, `${wall} wall: a departure that cannot clear the edge is refused`);
+      root.state.player.action!.edge!.x0 = wall === 'left' ? -10 : 1700;
+    })), /edge|x0/, `${wall} wall: a departure root outside the walls is refused`);
     assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
       root.state.player.action!.edge!.landing = wall === 'left' ? 300 : 1300;
     })), /edge/, `${wall} wall: a landing no opposing root can back is refused`);
     assert.throws(() => parseTrainingSnapshot(mutate(text, root => {
       root.state.player.action!.edge!.d = wall === 'left' ? 1 : -1;
-    })), /edge/, `${wall} wall: a side the departure cannot clear is refused`);
+      root.state.player.action!.edge!.landing = wall === 'left' ? 1300 : 300;
+    })), /edge/, `${wall} wall: a flipped side with an impossible landing is refused`);
   }
-  // The corridor's own boundary stays legal: the pinned overshoot exactly cleared.
+  // A mid-arena launch stays legal: the committed exit is the world edge, not a corner band.
   const boundary = createFightState('street', true, { p1: 'animator', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   boundary.phase = 'fighting'; boundary.countdown = 0;
-  boundary.player.x = EDGE_RETURN_EXIT_TRAVEL - EDGE_RETURN_OVERSHOOT; // x0 = 335: exitEnd = -166
+  boundary.player.x = 800;
   boundary.player.facing = 1;
-  boundary.worker.x = 950; boundary.worker.facing = -1;
+  boundary.worker.x = 1050; boundary.worker.facing = -1;
   const boundarySession = new FightSession('street', true, boundary, undefined, undefined, FIGHTERS);
   boundarySession.start();
   for (let i = 0; i < 60 && boundary.phase !== 'fighting'; i++) boundarySession.stepFrame(idle());
   boundarySession.stepFrame(frame({ right: true }, [press('heavy')]));
-  assert.deepEqual(boundary.player.action?.edge, { d: -1, x0: EDGE_RETURN_EXIT_TRAVEL - EDGE_RETURN_OVERSHOOT, landing: 950 + EDGE_RETURN_LANDING_OFFSET }, 'the boundary corridor commits');
+  assert.deepEqual(boundary.player.action?.edge, { d: -1, x0: 800, landing: 1050 + EDGE_RETURN_LANDING_OFFSET }, 'the mid-arena corridor commits');
   for (let i = 0; i < 200 && boundary.player.action !== null; i++) {
     parseTrainingSnapshot(serializeTrainingSnapshot(boundary, options));
     boundarySession.stepFrame(idle());

@@ -1,5 +1,5 @@
 import { combatData } from './combat-data.ts';
-import { EDGE_RETURN_EXIT_TRAVEL, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_OVERSHOOT, type EdgeReturnPlan } from './moves.ts';
+import { EDGE_RETURN_LANDING_OFFSET, edgeReturnExitEnd, edgeReturnTravel, type EdgeReturnPlan } from './moves.ts';
 import { continuesRecipe, lightHandOf, maxChain, meleeRoute, startsRecipe } from './commands.ts';
 import { dashAvailable } from './dash.ts';
 import { specialReady } from './cooldowns.ts';
@@ -23,25 +23,27 @@ const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== '
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
 
 /**
- * The committed flight plan of the Animator's off-screen edge return (#896), or
- * `null` when the corridor does not exist. The departure side is the opponent's
- * facing at the request itself: the direction they are looking is the edge
- * behind the requester's own back. The departure must clear that edge with the
- * authored overshoot inside the pinned exit travel, and the landing root — one
- * authored offset behind the target's starting side — must sit inside the
- * arena walls. A refused corridor moves nothing: the same check runs at the
- * gate and again at the shared start, so a request that lost its corridor in
- * the same step never moves the fighter.
+ * The committed flight plan of the Animator's off-screen edge return (#896,
+ * #930), or `null` when the corridor does not exist. The departure side is the
+ * opponent's facing at the request itself: the direction they are looking is
+ * the edge behind the requester's own back. The departure always clears that
+ * immutable world edge with the authored overshoot, from a corner or from
+ * open space, and the landing root — one authored offset behind the target's
+ * starting side — must sit inside the arena walls. Camera width, scale and
+ * aspect never enter the plan. A refused corridor moves nothing: the same
+ * check runs at the gate and again at the shared start, so a request that
+ * lost its corridor in the same step never moves the fighter.
  */
 export function edgeReturnPlan(state: Fight, seat: Seat): { d: 1 | -1; x0: number; landing: number } | null {
   const s = state, me = s[seatSlot[seat]], other = s[seatSlot[opponentSeat(seat)]];
   if (me.hp <= 0 || other.hp <= 0) return null;
   const d: 1 | -1 = other.facing === 1 ? 1 : -1;
-  const x0 = me.x, exitEnd = x0 + d * EDGE_RETURN_EXIT_TRAVEL;
-  if (d === 1 ? exitEnd < combatData.arena.width + EDGE_RETURN_OVERSHOOT : exitEnd > -EDGE_RETURN_OVERSHOOT) return null;
-  const landing = other.x - d * EDGE_RETURN_LANDING_OFFSET;
-  if (landing < combatData.arena.minX || landing > combatData.arena.maxX) return null;
-  return { d, x0, landing };
+  const x0 = me.x;
+  if (x0 < combatData.arena.minX || x0 > combatData.arena.maxX) return null;
+  const plan = { d, x0, landing: other.x - d * EDGE_RETURN_LANDING_OFFSET };
+  if (!(edgeReturnTravel(plan) > 0) || (d === 1 ? edgeReturnExitEnd(d) <= combatData.arena.width : edgeReturnExitEnd(d) >= 0)) return null;
+  if (plan.landing < combatData.arena.minX || plan.landing > combatData.arena.maxX) return null;
+  return plan;
 }
 
 /**
@@ -84,10 +86,11 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // and the spent timer does the same until it runs out — the same readiness
   // for the human and the CPU.
   if (ability === 'animatorBrickPocket' && (p.crouch || !brickReady(state, seat) || !specialReady(state, seat, 'brickToss'))) return false;
-  // The off-screen edge return (#896) starts from the standing stance or the
-  // held crouch, but only when its own corridor exists: the departure edge must
-  // be inside the authored exit travel and the landing behind the target's
-  // starting side must sit inside the walls. A refused corridor moves nothing.
+  // The off-screen edge return (#896, #930) starts from the standing stance or
+  // the held crouch, but only when its own corridor exists: the committed
+  // departure clears the intended world edge and the landing behind the
+  // target's starting side sits inside the walls. A refused corridor moves
+  // nothing. Human commands and the named CPU share this predicate.
   if (ability === 'animatorEdgeReturn' && !edgeReturnPlan(state, seat)) return false;
   const a = p.action;
   // A link-only route (#716) continues a landed recipe prefix: without a live

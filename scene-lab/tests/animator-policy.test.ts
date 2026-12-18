@@ -29,11 +29,10 @@ const WITNESS = {
   // Its long band is staged against the walls: the plain centre staging would
   // push the target outside the arena.
   animatorBrickPocket: { gap: 1100, stance: 'stand', loss: 12, ranged: true, walls: true },
-  // The edge return shares the brick's standing band and is the alternative
-  // answer once both ranged openers are on their own reuse (#896): the witness
-  // stages that legal situation against the wall, inside the corridor both
-  // starts check out.
-  animatorEdgeReturn: { gap: 650, stance: 'stand', loss: 20, walls: true, skipBrick: true, skipPounce: true },
+  // The edge return is the open-space side switch once both ranged openers
+  // are on their own reuse (#930): the witness stages that legal mid-arena
+  // situation, inside the shared corridor and beyond the close melee band.
+  animatorEdgeReturn: { gap: 500, stance: 'stand', loss: 20, open: true, skipBrick: true, skipPounce: true, skipAirWheel: true },
   // Both Light bites own the close band inside the swipes' reach: a standing
   // target answers the standing bite, a crouching target the crouching bite.
   animatorStandingBite: { gap: 250, stance: 'stand', loss: 9 },
@@ -150,6 +149,12 @@ function witness(ability: (typeof SCORING)[number], seat: Seat, onLeft: boolean)
   if ('walls' in scenario && scenario.walls) {
     f.animator.x = onLeft ? combatData.arena.minX : combatData.arena.maxX;
     f.target.x = onLeft ? combatData.arena.minX + scenario.gap : combatData.arena.maxX - scenario.gap;
+    f.animator.facing = onLeft ? 1 : -1;
+    f.target.facing = onLeft ? -1 : 1;
+  }
+  if ('open' in scenario && scenario.open) {
+    f.animator.x = onLeft ? 480 : 1120;
+    f.target.x = onLeft ? 480 + scenario.gap : 1120 - scenario.gap;
     f.animator.facing = onLeft ? 1 : -1;
     f.target.facing = onLeft ? -1 : 1;
   }
@@ -794,7 +799,7 @@ test('the Air Wheel is chosen for its legal advancing band and refused for negat
   const far = animatorFight('p2', 650, true, { registry, id: fixed.id });
   far.animator.x = 400; far.target.x = 1050; far.animator.facing = 1; far.target.facing = -1;
   for (let i = 0; i < 180; i++) stepFight(far);
-  assert.equal(far.animator.action, null, 'a target beyond the hop contact reach draws no Air Wheel');
+  assert.notEqual(far.animator.action?.kind, 'animatorAirWheel', 'a target beyond the hop contact reach draws no Air Wheel');
   far.session.dispose();
 });
 

@@ -429,6 +429,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * results join a round-local history that reweights the same draw, and the
  * adaptive bite approach closes on foot under sustained comparable guards, so
  * a moment recorded before the change replays with other policy decisions.
+ * Version 98 opens the Animator's off-screen claw jump as an open-space
+ * special (#930): the committed departure clears the immutable world edge from
+ * any legal launch root, the named CPU reads that same corridor with its own
+ * contact band and can draw the side switch after an opener, and a moment
+ * recorded under version 97 is refused rather than replayed on the old
+ * corner-only arc. Policy memory still defaults a missing edge-return pause
+ * to 0, matching a fresh round.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -436,7 +443,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 97;
+export const RULES_IDENTITY_VERSION = 98;
 
 export interface RulesIdentity { version: number; digest: string }
 
