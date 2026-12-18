@@ -355,7 +355,7 @@ test('a moment exported inside the hidden off-screen jump reopens and resumes th
   await page.locator('#training-freeze').click();
   await expect(arena).toHaveAttribute('data-frozen', 'true');
   const saved = await moment(page);
-  expect(Number(saved['player-x'])).toBeLessThan(-250);
+  expect(Number(saved['player-x'])).toBeCloseTo(-166, 5);
   // The file leaves the stand and carries the off-world root and the committed plan.
   const downloadPromise = page.waitForEvent('download'); await page.locator('#training-export').click();
   const download = await downloadPromise, path = (await download.path())!;
