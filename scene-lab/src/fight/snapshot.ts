@@ -134,7 +134,7 @@ export interface SnapshotState {
 /** The stored defender-side sequence budget (#818): accepted contacts, their airborne portion and the hand-back flag. */
 export interface SnapshotSequence { total: number; airborne: number; handback: boolean }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
-export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number; sequence?: SnapshotSequence }
+export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number; lightHand: Fight['lightHand']; sequence?: SnapshotSequence }
 /**
  * A parsed and fully validated snapshot; nothing is applied until the caller does it.
  * `fighters` is the registry the rules were checked against. Restore consumes this
@@ -560,8 +560,9 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
   };
 }
 /**
- * Older moments without Animator exchange or burst state start from neutral and
- * an empty budget. A malformed exchange, timer or counter rejects the whole file.
+ * Older moments without Animator exchange, burst or special pacing state start
+ * from neutral, an empty budget and no Air Wheel or edge-return guard. A
+ * malformed exchange, timer, counter or pacing field rejects the whole file.
  */
 function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   if (raw === undefined) return initialAnimatorMemory();
@@ -569,7 +570,7 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'targetFreeSteps']);
     return {
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
       lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
@@ -578,6 +579,11 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
       exchange: m.exchange === undefined ? 'neutral' : s.oneOf(m.exchange, ['neutral', 'after-opening', 'closing', 'after-close'] as const, 'exchange'),
       attackPause: m.attackPause === undefined ? 0 : s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: m.burstUsed === undefined ? 0 : s.int(m.burstUsed, 0, 64, 'burstUsed'),
+      lastWasAirWheel: m.lastWasAirWheel === undefined ? false : s.bool(m.lastWasAirWheel, 'lastWasAirWheel'),
+      airWheelPause: m.airWheelPause === undefined ? 0 : s.num(m.airWheelPause, 0, 10, 'airWheelPause'),
+      lastWasEdgeReturn: m.lastWasEdgeReturn === undefined ? false : s.bool(m.lastWasEdgeReturn, 'lastWasEdgeReturn'),
+      edgeReturnPause: m.edgeReturnPause === undefined ? 0 : s.num(m.edgeReturnPause, 0, 10, 'edgeReturnPause'),
+      targetFreeSteps: m.targetFreeSteps === undefined ? 0 : s.int(m.targetFreeSteps, 0, 1e9, 'targetFreeSteps'),
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
@@ -587,7 +593,7 @@ function parseOptions(raw: unknown): SnapshotOptions {
   inner.keys(v, ['speed', 'hitboxes']);
   return { speed: inner.oneOf(v.speed, [1, 0.25] as const, 'speed'), hitboxes: inner.bool(v.hitboxes, 'hitboxes') };
 }
-/** Seat-p2 landed-hit bookkeeping; the fields mirror the hero's own ranges. */
+/** Seat-p2 landed-hit bookkeeping and the claw alternation hand; the fields mirror the hero's own ranges. */
 /**
  * One stored defender-side sequence budget (#818). Guard refreshes may carry the
  * total beyond the clean-hit cap; airborne contacts use the combat model's limit.
@@ -606,11 +612,13 @@ function parseSequence(v: Data, name: string): SnapshotSequence {
 
 function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
   const s = scope('Снимок: место p2');
-  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay', 'sequence']);
+  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay', 'lightHand', 'sequence']);
   return {
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
     comboDamage: s.num(v.comboDamage, 0, maxHp, 'comboDamage'), comboActive: s.bool(v.comboActive, 'comboActive'),
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'), linkDelay: s.num(v.linkDelay, 0, 2, 'linkDelay'),
+    // Files written before #923 carry no swipe hand: the seat loads with the fresh hand.
+    lightHand: v.lightHand === undefined ? 'jab' : s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'),
     // Files written before the defender-side budget (#818) carry no sequence: the seat loads fresh.
     sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'p2 sequence'), 'p2 sequence'),
   };
@@ -1079,6 +1087,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
   const copy = copyTraining(s);
   const p2: SnapshotSeatRuntime = { combo: copy.p2.combo, comboTime: copy.p2.comboTime, comboDamage: copy.p2.comboDamage,
     comboActive: copy.p2.comboActive, hits: copy.p2.hits, blocked: copy.p2.blocked, linkDelay: copy.p2.linkDelay,
+    lightHand: copy.p2.lightHand,
     sequence: { total: copy.p2.sequence.total, airborne: copy.p2.sequence.airborne, handback: copy.p2.sequence.handback } };
   const state: SnapshotState = {
     difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
