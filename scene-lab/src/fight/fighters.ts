@@ -26,7 +26,8 @@ export type VoluntaryAbility =
   | 'overhand' | 'backfist' | 'ram' | 'counter'
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
-  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise';
+  | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
+  | 'sliderJabLeft' | 'sliderJabRight';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -167,17 +168,19 @@ const ABILITY_EFFECT_SETS: Readonly<Partial<Record<VoluntaryAbility, SpriteCateg
   dirtFlick: 'dirtClod',
   dogSummon: 'dog',
   animatorBrickPocket: 'animatorBrick',
+  sliderJabLeft: 'sliderJabReact',
+  sliderJabRight: 'sliderJabReact',
 };
 /** The frame sets the shared control-family pose selection can draw (#940). */
 const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteCategory[]>> = {
-  boxer: ['boxer', 'jab', 'cross', 'walk'],
+  boxer: ['boxer', 'jab', 'cross', 'walk', 'sliderJabReact'],
   worker: ['worker'],
 };
 
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -654,12 +657,10 @@ const ANIMATOR = {
  * and every other DEV surface that stages the whole registry still discover
  * it through its id. The public Story chapter `slider` keeps its passive
  * placeholder until #943 stages this identity as the real opponent. The
- * scoped jab-chain attacks (#947–#949) join as registered clips of this
- * same registration with their own approved cels and measured envelopes —
- * the sprite set, the state poses and the pose registration here are their
- * extension point, with no renderer branch. The kit draws right-facing —
- * the opposite of the worker family's left-facing source art — so
- * `facesLeft: false` declares the art facing explicitly: the drawn silhouette
+ * standing rock-horns jabs (#948) answer the shared Light button and chain
+ * in either order; the named CPU selection stays #949. The kit draws
+ * right-facing — the opposite of the worker family's left-facing source art —
+ * so `facesLeft: false` declares the art facing explicitly: the drawn silhouette
  * faces the model's own direction on both seats and the measured front stays
  * on the contact side.
  */
@@ -677,8 +678,8 @@ const SLIDER = {
     poses: SLIDER_POSE_REGISTRATION,
     facesLeft: false,
   },
-  commands: [],
-  grants: ['walk', 'crouch', 'block'],
+  commands: ['light'],
+  grants: ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight'],
   policy: undefined,
   getup: 'natural',
   publication: { state: 'staged', issue: 943 },

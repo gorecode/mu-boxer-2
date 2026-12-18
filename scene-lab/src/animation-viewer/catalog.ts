@@ -88,6 +88,8 @@ const workerCopy: Partial<Record<Attack, MoveCopy>> = {
   animatorCrouchingBite: { label: 'Укус из приседа', command: '', use: 'Из приседа Аниматор раскрывает пасть и смыкает её низко, на высоте голени: укус достаёт и стоящего, и присевшего.', limit: 'Только с земли из приседа: вниз + Light. Низкий укус держит только присевший блок; присед не отпускается до конца возврата, подготовка и возврат неактивны.' },
   animatorHopDart: { label: 'Бросок вперёд с укусом', command: '', use: 'Из приседа Аниматор прыгает низко вперёд по широкой дуге и у края смыкает пасть на корпусе цели; прыжок закрывает дистанцию и приземляется в присед.', limit: 'Только с земли из приседа: вниз + вперёд + задняя нога. Одна зона смыкания у края дуги, один исход на приём; присед уходит из-под прыжка, блок стоя держит укус. Стены и тела ограничивают прыжок.' },
   animatorHopRise: { label: 'Укус на подъёме', command: '', use: 'Из приседа Аниматор прыгает круто вверх и смыкает пасть ещё на подъёме, в высокой полосе; после контакта прыжок продолжает подъём и обычный спуск.', limit: 'Только с земли из приседа при нейтральных направлениях: вниз + задняя нога. Одна зона смыкания на подъёме, один исход на приём; присед уходит из-под высокой полосы, блок стоя держит укус.' },
+  sliderJabLeft: { label: 'Левый джеб рогами', command: '', use: 'Стоячий короткий джеб дальней левой рукой: корпус чуть поворачивается, контакт приходится в голову на ближней дистанции.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Следующее изолированное нажатие чередует руку.' },
+  sliderJabRight: { label: 'Правый джеб рогами', command: '', use: 'Стоячий короткий джеб ближней правой рукой через грудь. После попавшего левого второе нажатие Light продолжает правой; после восстановления левого то же нажатие начинает правый одиночный джеб.', limit: 'Только из стойки на земле; один контакт, без шага. Связка требует попадания первой руки.' },
   officerSweep: { label: 'Подсечка с опорой', command: '', use: 'Низкая подсечка из присяда на неподвижной задней опоре: подметает стоящего и сбивает его с ног без смены сторон.', limit: 'Только с земли из присяда: вниз и назад с передней ногой; низкий блок держит её, подготовка и возврат неактивны.' },
   officerLeadKick: { label: 'Прямой передней ногой', command: '', use: 'Быстрый стоячий прямой передней ногой в корпус на неподвижной задней опоре: один контакт, затем возврат в стойку.', limit: 'Только с земли из стойки; блок корпуса держит удар, подготовка и возврат неактивны, с ног не сбивает.' },
   baton: { label: 'Удар дубинкой', command: '', use: 'Стоячий тяжелый удар короткой дубинкой в голову: выхватывает её с дальней стороны и убирает обратно.', limit: 'Дубинка проходит высоко: присевший уходит из-под удара, блок останавливает его без урона.' },
@@ -111,7 +113,7 @@ const workerCopy: Partial<Record<Attack, MoveCopy>> = {
  * the approved Officer light double (#652) is a finite series over two granted
  * singles; every ordinary move already owns its own scene (#666).
  */
-const viewerSeriesRecipes: readonly string[] = ['light-double'];
+const viewerSeriesRecipes: readonly string[] = ['light-double', 'slider-jab-pair-lr', 'slider-jab-pair-rl'];
 
 /**
  * The Officer's finite light double (#652) is a catalog recipe over the two
@@ -124,6 +126,23 @@ const officerDoubleCopy: MoveCopy = {
   use: 'Второе нажатие лёгкой кнопки после попавшего левого продолжает правой из достигнутой стойки: два контакта без паузы.',
   limit: 'Правая начинает из достигнутой стойки и не двигает тело; блок, промах и опоздавшее нажатие звено не начинают, третьего звена нет.',
 };
+
+const sliderPairCopy: Readonly<Record<string, MoveCopy>> = {
+  'slider-jab-pair-lr': {
+    label: 'Пара джебов: левый → правый',
+    command: '',
+    use: 'После попавшего левого второе нажатие Light продолжает правой: два контакта, затем прерываемый финиш двумя рогами в том же восстановлении.',
+    limit: 'Оба джеба остаются на месте; блок, промах и опоздавшее нажатие звено не начинают, третьего удара нет.',
+  },
+  'slider-jab-pair-rl': {
+    label: 'Пара джебов: правый → левый',
+    command: '',
+    use: 'После чередования рук первое нажатие начинает правый джеб; попавший правый продолжается левым тем же Light.',
+    limit: 'Оба джеба остаются на месте; блок, промах и опоздавшее нажатие звено не начинают, третьего удара нет.',
+  },
+};
+
+const seriesCopy = (id: string): MoveCopy => sliderPairCopy[id] ?? officerDoubleCopy;
 
 /** Curated state labels of the two shipped characters; other fighters take the generic wording. */
 const curatedStateLabels: Readonly<Record<string, Readonly<Partial<Record<string, string>>>>> = {
@@ -223,7 +242,7 @@ function characterCatalog(id: CharacterId, source: FighterRegistry): CharacterCa
     const recipe = combatData.commands.combo.recipes.find(entry => entry.id === id);
     if (!recipe || recipe.moves.length < 2 || !recipe.moves.every(link => owned.includes(link))) continue;
     scenes.push({
-      id: recipe.id, label: officerDoubleCopy.label, kind: 'attack', move: recipe.moves[recipe.moves.length - 1],
+      id: recipe.id, label: seriesCopy(recipe.id).label, kind: 'attack', move: recipe.moves[recipe.moves.length - 1],
       series: recipe.moves, group: 'Удары', outcomes,
     });
   }
@@ -278,7 +297,7 @@ export function copyFor(character: CharacterCatalog, meta: SceneMeta): MoveCopy 
     return entry ? toMoveCopy(guideCopy(entry, 'ru'), entry.steps) : null;
   }
   if (meta.kind !== 'attack' || !meta.move) return null;
-  if (meta.series) return officerDoubleCopy;
+  if (meta.series) return seriesCopy(meta.id);
   return (character.matchup.actorSeat === 'p2' ? workerCopy[meta.move] : boxerCopy(meta.move)) ?? null;
 }
 /** Истина, когда выбор исхода имеет смысл: у приёмов есть исходы, у состояний нет. */

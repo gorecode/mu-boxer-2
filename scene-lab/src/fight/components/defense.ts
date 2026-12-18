@@ -21,7 +21,7 @@ export class DefenseComponent {
   private breakGuard(): void {
     const f = this.state;
     f.guard = 0; f.guardDelay = .65;
-    f.blocking = false; f.stun = .8; f.action = null; f.dash = null; f.hurt = .35; f.lowHurt = false; f.reaction = 'heavy';
+    f.blocking = false; f.stun = .8; f.action = null; f.dash = null; f.hurt = .35; f.lowHurt = false; f.sliderJabReact = false; f.reaction = 'heavy';
   }
   restore(): void { this.state.guard = 100; this.state.guardDelay = 0; }
 }

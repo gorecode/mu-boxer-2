@@ -143,6 +143,13 @@ export function registeredDraw(character: CharacterId, f: Fighter, time: number,
   if (action) {
     const { cel } = celAt(action.kind, action.time, catalog);
     const live = strikeAt(action.kind, action.time, catalog) >= 0;
+    // The completed grounded pair (#948) shows the deadpan double-horns finish
+    // through the existing recovery: the coda never extends the action, and a
+    // lone jab, a block, a whiff or an interrupt keeps the ordinary recovery cel.
+    if ((action.kind === 'sliderJabLeft' || action.kind === 'sliderJabRight')
+      && (action.chain ?? 0) >= 1 && action.result === 'hit' && cel.phase === 'recovery') {
+      return bind(registeredClipPose(registration, 'sliderJabCoda', 0));
+    }
     // The pounce holds the exact windup cel through flight until the one committed
     // contact; from that same simulation step the committed slash drawing holds
     // through hitstop and until landing (#887). The edge return (#896) keeps the
@@ -434,6 +441,10 @@ export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId
     // it is a base-set cel, so the call never borrows the walk strip's set.
     if (summonCel !== null) return { category: descriptor.art.spriteSet, index: summonCel };
     return idleFallbackSprite(id, f, time, fighters, catalog);
+  }
+  if (id === 'boxer' && f.sliderJabReact && (f.reaction || f.hurt > 0) && f.hp > 0
+    && f.reaction !== 'down' && f.reaction !== 'getup') {
+    return { category: 'sliderJabReact', index: 0 };
   }
   return spriteSelection(f, worker, false, catalog);
 }

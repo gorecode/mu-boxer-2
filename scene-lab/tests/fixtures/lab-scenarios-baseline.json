@@ -59,7 +59,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 1300,
@@ -87,7 +88,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -148,7 +150,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 1300,
@@ -176,7 +179,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -236,7 +240,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 1300,
@@ -264,7 +269,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     }
@@ -326,7 +332,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 1300,
@@ -354,7 +361,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -417,7 +425,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 900,
@@ -445,7 +454,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -517,7 +527,8 @@
       "stop": 0.04,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 900,
@@ -545,7 +556,8 @@
       "stop": 0.065,
       "knockback": 216,
       "reaction": "light",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -623,7 +635,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 918.8295663833542,
@@ -651,7 +664,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -722,7 +736,8 @@
       "stop": 0.04,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 918.8295663833542,
@@ -750,7 +765,8 @@
       "stop": 0.065,
       "knockback": 264,
       "reaction": "light",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -823,7 +839,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 1004.8266287023541,
@@ -851,7 +868,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -914,7 +932,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 830,
@@ -942,7 +961,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -1015,7 +1035,8 @@
       "stop": 0.02,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 830,
@@ -1043,7 +1064,8 @@
       "stop": 0.03,
       "knockback": 0,
       "reaction": "light",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -1127,7 +1149,8 @@
       "stop": 0.065,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 885.8823529411761,
@@ -1155,7 +1178,8 @@
       "stop": 0.09,
       "knockback": 1800,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -1226,7 +1250,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 1043.2703525413222,
@@ -1254,7 +1279,8 @@
       "stop": 0,
       "knockback": 2.7061905473596184,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -1314,7 +1340,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 830,
@@ -1342,7 +1369,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -1402,7 +1430,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 830,
@@ -1430,7 +1459,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     }
@@ -1492,7 +1522,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 998.0491685598431,
@@ -1520,7 +1551,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -1583,7 +1615,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 820,
@@ -1611,7 +1644,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -1679,7 +1713,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 820,
@@ -1707,7 +1742,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -1791,7 +1827,8 @@
       "stop": 0.07,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 820,
@@ -1819,7 +1856,8 @@
       "stop": 0.1,
       "knockback": 1920,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -1895,7 +1933,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 988.0491685598431,
@@ -1923,7 +1962,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     }
@@ -1990,7 +2030,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 988.0491685598431,
@@ -2018,7 +2059,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": "down",
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -2083,7 +2125,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 1300,
@@ -2111,7 +2154,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -2172,7 +2216,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 1300,
@@ -2200,7 +2245,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -2260,7 +2306,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 1300,
@@ -2288,7 +2335,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     }
@@ -2350,7 +2398,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 1300,
@@ -2378,7 +2427,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -2441,7 +2491,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 900,
@@ -2469,7 +2520,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -2541,7 +2593,8 @@
       "stop": 0.04,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 900,
@@ -2569,7 +2622,8 @@
       "stop": 0.065,
       "knockback": 216,
       "reaction": "light",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -2647,7 +2701,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 918.8295663833542,
@@ -2675,7 +2730,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -2746,7 +2802,8 @@
       "stop": 0.04,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 918.8295663833542,
@@ -2774,7 +2831,8 @@
       "stop": 0.065,
       "knockback": 264,
       "reaction": "light",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -2847,7 +2905,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 1004.8266287023541,
@@ -2875,7 +2934,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -2938,7 +2998,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 820,
@@ -2966,7 +3027,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -3034,7 +3096,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 820,
@@ -3062,7 +3125,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -3146,7 +3210,8 @@
       "stop": 0.07,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 820,
@@ -3174,7 +3239,8 @@
       "stop": 0.1,
       "knockback": 1920,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -3250,7 +3316,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 988.0491685598431,
@@ -3278,7 +3345,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     }
@@ -3345,7 +3413,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 988.0491685598431,
@@ -3373,7 +3442,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": "down",
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }
@@ -3436,7 +3506,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 800,
@@ -3464,7 +3535,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    },
@@ -3525,7 +3597,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 800,
@@ -3558,7 +3631,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -3618,7 +3692,8 @@
       "stop": 0.07,
       "knockback": -456,
       "reaction": "light",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 800,
@@ -3655,7 +3730,8 @@
       "stop": 0.045,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -3726,7 +3802,8 @@
       "stop": 0,
       "knockback": -1.0227476800855215,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 800,
@@ -3754,7 +3831,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -3814,7 +3892,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 830,
@@ -3847,7 +3926,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -3907,7 +3987,8 @@
       "stop": 0.085,
       "knockback": -780,
       "reaction": "down",
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 830,
@@ -3944,7 +4025,8 @@
       "stop": 0.055,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": [
       {
@@ -4015,7 +4097,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 800,
@@ -4048,7 +4131,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     },
@@ -4108,7 +4192,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "worker": {
       "x": 830,
@@ -4141,7 +4226,8 @@
       "stop": 0,
       "knockback": 0,
       "reaction": null,
-      "lowHurt": false
+      "lowHurt": false,
+      "sliderJabReact": false
      },
      "events": []
     }
@@ -4203,7 +4289,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "worker": {
      "x": 830,
@@ -4231,7 +4318,8 @@
      "stop": 0,
      "knockback": 0,
      "reaction": null,
-     "lowHurt": false
+     "lowHurt": false,
+     "sliderJabReact": false
     },
     "events": []
    }

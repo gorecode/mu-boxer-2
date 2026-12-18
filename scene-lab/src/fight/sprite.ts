@@ -171,8 +171,14 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     return sprites;
   }
   // The drawing comes from the selection shared with the animation viewer; only the placement lives here.
-  const { category, index } = spriteSelection(f, family, changing, catalog);
-  const pose = changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog);
+  let { category, index } = spriteSelection(f, family, changing, catalog);
+  // Confirmed Slider jab contacts (#948) swap the Boxer onto the pinned comic
+  // recoil. The drawing faces left, so the live facing is the opposite of the
+  // Boxer's own right-facing convention.
+  const sliderReact = character === 'boxer' && f.sliderJabReact && (f.reaction || f.hurt > 0) && f.hp > 0;
+  if (sliderReact) { category = 'sliderJabReact'; index = 0; }
+  const pose = sliderReact ? 0 : changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const drawFacing = sliderReact ? -f.facing : facing;
   const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
   const breath = reducedMotion || !family ? 0 : idle ? Math.sin(time * 3.7 + (family ? 2 : 0)) * 2 : 0;
   let squash = 1;
@@ -199,7 +205,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     if (offsetX) offsetX *= facesLeft ? -1 : 1;
     if (rotation) rotation *= facesLeft ? -1 : 1;
   }
-  return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, facing, hurt), squash, offsetX, rotation, breath }];
+  return [{ ...base(worker, category, index, pose, manifest[category][index], f.x, combatData.arena.ground - f.y, drawFacing, hurt), squash, offsetX, rotation, breath }];
 }
 
 /** One shepherd draw and its depth relative to the fighters: the tug is in front, the run-through behind. */

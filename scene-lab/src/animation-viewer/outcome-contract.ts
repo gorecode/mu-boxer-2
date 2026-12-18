@@ -59,24 +59,6 @@ export function recordSceneFacts(scene: Scene): OutcomeFacts {
  * Approved light-double reactions (#652, #673). Hit chains the right, block
  * plays that right as a guarded standalone, and a whiff never starts it.
  */
-const LIGHT_DOUBLE: Record<OutcomeId, { contacts: readonly string[]; actions: readonly (readonly [string, number])[]; damaged: boolean }> = {
-  hit: {
-    contacts: ['hit:lightLeft', 'hit:lightRight'],
-    actions: [['lightLeft', 0], ['lightRight', 1]],
-    damaged: true,
-  },
-  block: {
-    contacts: ['block:lightLeft', 'block:lightRight'],
-    actions: [['lightLeft', 0], ['lightRight', 0]],
-    damaged: false,
-  },
-  whiff: {
-    contacts: ['miss:'],
-    actions: [['lightLeft', 0]],
-    damaged: false,
-  },
-};
-
 const LIGHT_DOUBLE_NOTE: Record<OutcomeId, string> = {
   hit: 'Двойка: левая → правая, вторая начинается из достигнутой стойки без паузы.',
   block: 'Двойка: блок гасит левую, звено не начинается — правая начинается позже отдельным одиночным приёмом из буфера.',
@@ -92,16 +74,44 @@ const sameSequence = (left: readonly (readonly [string, number])[], right: reado
  * damage fails before any miss sentence can be chosen.
  */
 export function describeLightDoubleOutcome(advertised: OutcomeId, facts: OutcomeFacts): { outcome: OutcomeId; note: string } {
+  return describeSeriesOutcome(advertised, facts, ['lightLeft', 'lightRight'], LIGHT_DOUBLE_NOTE, 'Light double');
+}
+
+const SLIDER_PAIR_NOTE: Record<string, Record<OutcomeId, string>> = {
+  'sliderJabLeft>sliderJabRight': {
+    hit: 'Пара: левый → правый, второй начинается из достигнутой стойки без паузы.',
+    block: 'Пара: блок гасит левый, звено не начинается — правый начинается позже отдельным одиночным приёмом из буфера.',
+    whiff: 'Пара: левый промахивается, звено не начинается — правый не начинается.',
+  },
+  'sliderJabRight>sliderJabLeft': {
+    hit: 'Пара: правый → левый, второй начинается из достигнутой стойки без паузы.',
+    block: 'Пара: блок гасит правый, звено не начинается — левый начинается позже отдельным одиночным приёмом из буфера.',
+    whiff: 'Пара: правый промахивается, звено не начинается — левый не начинается.',
+  },
+};
+
+/** Confirms a finite two-link Light series against the recording. */
+export function describeSeriesOutcome(
+  advertised: OutcomeId,
+  facts: OutcomeFacts,
+  links: readonly [string, string],
+  notes: Record<OutcomeId, string> = SLIDER_PAIR_NOTE[`${links[0]}>${links[1]}`] ?? LIGHT_DOUBLE_NOTE,
+  label = 'Light series',
+): { outcome: OutcomeId; note: string } {
   if (advertised === 'whiff' && facts.damage > 0) {
     throw new OutcomeContractError(`Whiff variant dealt ${facts.damage} damage`);
   }
-  const expected = LIGHT_DOUBLE[advertised];
+  const expected = advertised === 'hit'
+    ? { contacts: [`hit:${links[0]}`, `hit:${links[1]}`], actions: [[links[0], 0], [links[1], 1]] as const, damaged: true }
+    : advertised === 'block'
+      ? { contacts: [`block:${links[0]}`, `block:${links[1]}`], actions: [[links[0], 0], [links[1], 0]] as const, damaged: false }
+      : { contacts: ['miss:'], actions: [[links[0], 0]] as const, damaged: false };
   const contactsMatch = facts.contacts.length === expected.contacts.length
     && facts.contacts.every((contact, index) => contact === expected.contacts[index]);
   const actionsMatch = sameSequence(facts.actions, expected.actions);
   const damageMatch = expected.damaged ? facts.damage > 0 : facts.damage === 0;
   if (!contactsMatch || !actionsMatch || !damageMatch) {
-    throw new OutcomeContractError(`Light double ${advertised} variant does not match the recorded fight`);
+    throw new OutcomeContractError(`${label} ${advertised} variant does not match the recorded fight`);
   }
-  return { outcome: advertised, note: LIGHT_DOUBLE_NOTE[advertised] };
+  return { outcome: advertised, note: notes[advertised] };
 }

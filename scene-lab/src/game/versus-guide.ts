@@ -35,6 +35,20 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  * prunes it and the Officer's keeps exactly that one row.
  */
 const workerEntries: readonly GuideEntry[] = [
+  {
+    id: 'sliderJabLeft', group: 'punches', move: 'sliderJabLeft', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Левый джеб рогами', use: 'Стоячий короткий джеб дальней левой рукой: корпус чуть поворачивается, контакт приходится в голову на ближней дистанции.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Следующее изолированное нажатие чередует руку. Блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Left Rock-Horns Jab', use: 'A short standing jab with the far left hand: the torso turns slightly and the contact meets the head at close range.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. The next isolated press alternates the hand. A block, a whiff or an interrupt never starts the chain.' },
+    },
+  },
+  {
+    id: 'sliderJabRight', group: 'punches', move: 'sliderJabRight', steps: [{ button: 'light' }, { button: 'light' }],
+    copy: {
+      ru: { label: 'Правый джеб рогами', use: 'Стоячий короткий джеб ближней правой рукой через грудь. После попавшего левого второе нажатие Light продолжает правой; после восстановления левого то же нажатие начинает правый одиночный джеб.', limit: 'Только из стойки на земле; один контакт, без шага. Связка требует попадания первой руки. Третьего удара нет, после пары руки снова чередуются с левой.' },
+      en: { label: 'Right Rock-Horns Jab', use: 'A short standing jab with the near right hand across the chest. After a landed left, the second Light press continues with the right; after the left recovers, the same press starts a standalone right jab.', limit: 'Grounded and standing only; one contact and no step. The chain needs the first hand to hit. There is no third strike, and after the pair the hands alternate from the left again.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

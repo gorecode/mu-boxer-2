@@ -28,6 +28,7 @@ export class ReactionComponent {
       f.reaction = null;
       // The reaction ended: its pose-selection context clears with it (#833).
       f.lowHurt = false;
+      f.sliderJabReact = false;
     }
   }
   /**
@@ -50,6 +51,7 @@ export class ReactionComponent {
     // flag is pose-selection context only; the established crouch reset below and
     // every launch, knockdown and KO priority keep running unchanged.
     f.lowHurt = f.crouch && f.y === 0 && (move.reaction === 'light' || move.reaction === 'heavy');
+    f.sliderJabReact = false;
     this.returnFromEdge();
     f.stun = move.hitstun; f.dodge = 0; f.hurt = .28; f.invulnerable = invulnerable;
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
@@ -67,6 +69,7 @@ export class ReactionComponent {
     this.returnFromEdge();
     f.action = null; f.dash = null; f.blocking = false; f.crouch = false;
     f.lowHurt = false;
+    f.sliderJabReact = false;
     f.reaction = 'down'; f.knockback = direction * hit.push * 12;
   }
 }

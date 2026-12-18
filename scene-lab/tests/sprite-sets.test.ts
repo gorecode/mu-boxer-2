@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, OFFICER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
+import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
@@ -25,15 +25,17 @@ test('the runtime manifest is the registered composition and every frame carries
 test('every move cel and every extra fighter drawing has a registered picture', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
-    const category = animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
-    const clipCategory = officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer'
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind);
+    const category = slider ? 'slider' : animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
+    const clipCategory = slider ? 'sliderJabs'
+      : officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer'
       : animator ? animatorClipSets[kind as keyof typeof animatorClipSets] ?? 'animator' : category;
-    assert.equal(poseLimit(kind), officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
-    assert.equal(poseLimit(kind), spriteSets[clipCategory].count - 1, kind);
+    assert.equal(poseLimit(kind), slider ? 1 : officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
+    assert.equal(poseLimit(kind), slider ? 1 : spriteSets[clipCategory].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
-      assert.ok(manifest[clipCategory][cel.pose], `${kind}: pose ${cel.pose} has no drawing`);
+      const drawing = slider ? (kind === 'sliderJabRight' ? cel.pose + 2 : cel.pose) : cel.pose;
+      assert.ok(manifest[clipCategory][drawing], `${kind}: pose ${cel.pose} has no drawing`);
     }
   }
   // The base pose sets are the only pose-indexed geometry; extra drawings have their own frame lists.
@@ -223,15 +225,15 @@ test('fighter selections resolve to a registered drawing for every move cel and 
   const fight = createFight('street', true, moves);
   fight.phase = 'fighting';
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind);
-    const fighter = worker || animator ? fight.worker : fight.player;
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind);
+    const fighter = worker || animator || slider ? fight.worker : fight.player;
     let time = 0;
     for (const cel of moves[kind].cels) {
       fighter.action = { kind, time: time + cel.duration / 2, connected: false };
       // Registered fighters resolve approved clips through idle-fallback drawing;
       // the Boxer and Worker keep the shared pose selection.
-      const { category, index } = officer || animator
-        ? idleFallbackSprite(animator ? 'animator' : 'officer', fighter, time, undefined, moves)
+      const { category, index } = officer || animator || slider
+        ? idleFallbackSprite(slider ? 'slider' : animator ? 'animator' : 'officer', fighter, time, undefined, moves)
         : spriteSelection(fighter, worker, false, moves);
       assert.ok(index >= 0 && index < spriteSets[category].count, `${kind}: ${category}[${index}]`);
       assert.ok(manifest[category][index], `${kind}: ${category}[${index}] has no drawing`);

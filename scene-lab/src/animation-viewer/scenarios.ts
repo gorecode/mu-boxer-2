@@ -12,7 +12,7 @@ import { officerSummonCel } from '../fight/dog-animation.ts';
 import { dogCallTiming } from '../fight/difficulty.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { characterById, foreignMoveFor, sceneById, type OutcomeId, type SceneMeta, type SceneMatchup } from './catalog.ts';
-import { describeLightDoubleOutcome, recordSceneFacts } from './outcome-contract.ts';
+import { describeSeriesOutcome, recordSceneFacts } from './outcome-contract.ts';
 import type { CharacterId, InputEvent, Seat } from '../fight/types.ts';
 import type { FightInput } from '../fight/control-input.ts';
 
@@ -143,7 +143,9 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const distance = miss
     ? move === 'animatorBrickPocket' ? brickWhiffDistance() : ARENA_SPAN
     : move === 'shotDown' ? 415
-      : meta.series ? Math.min(...links.map(contactDistance)) : contactDistance(move);
+      : meta.series
+        ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
+        : contactDistance(move);
   // A leading actor guards the dummy seat through the verified recipe; a seated
   // actor is guarded by the p1 dummy through the real held-input path.
   const dummyGuards = outcome === 'block' && actorLeads;
@@ -177,6 +179,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       else placePair(fight, matchup.actorSeat, distance);
       // The demonstrated hand is the seat's own alternation state; the action itself rides the trusted channel.
       if (meta.hand) seatRuntime(fight, matchup.actorSeat).heavyHand = meta.hand;
+      // The right-first Slider pair starts from the already alternated hand (#948).
+      if (meta.series?.[0] === 'sliderJabRight') seatRuntime(fight, matchup.actorSeat).lightHand = 'cross';
       return fight;
     },
     input(step: number): Input {
@@ -196,7 +200,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   if (!meta.series) return staged;
   // The double's sentence is the copy of the variant the recording actually
   // produced. A script that does not match its advertised outcome fails here.
-  const described = describeLightDoubleOutcome(outcome, recordSceneFacts(staged));
+  const described = describeSeriesOutcome(outcome, recordSceneFacts(staged), [links[0]!, links[1]!]);
   return { ...staged, outcome: described.outcome, note: described.note };
 }
 

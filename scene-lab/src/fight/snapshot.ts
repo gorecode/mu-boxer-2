@@ -160,7 +160,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'action', 'dash', 'dashCooldown'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
@@ -351,6 +351,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     reaction: s.nullable(v.reaction, value => s.oneOf(value, REACTIONS, 'reaction')),
     // The crouched-hit pose context (#833): a file written before it carries no field and loads without one.
     lowHurt: v.lowHurt === undefined ? false : s.bool(v.lowHurt, 'lowHurt'),
+    // The Slider jab comic-recoil context (#948): a file written before it carries no field and loads without one.
+    sliderJabReact: v.sliderJabReact === undefined ? false : s.bool(v.sliderJabReact, 'sliderJabReact'),
     action,
   };
   checkVoluntaryState(where, f, seat);

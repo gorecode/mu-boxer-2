@@ -446,6 +446,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * envelopes, and the registered clip geometry joins the catalog, so a moment
  * recorded before the change replays under a different contact geometry and
  * stays rejected.
+ * Version 101 is that bump for the Slider's standing Light jabs (#948): the
+ * two short-range normals, both pair recipes and the Boxer comic-recoil
+ * context join the live fight, so a moment recorded before the change
+ * replays under different grants, contacts and restore fields and stays
+ * rejected.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -453,7 +458,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 100;
+export const RULES_IDENTITY_VERSION = 101;
 
 export interface RulesIdentity { version: number; digest: string }
 
