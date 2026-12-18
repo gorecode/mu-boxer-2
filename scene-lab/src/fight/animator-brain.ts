@@ -464,14 +464,6 @@ interface CueEpisode {
 export class AnimatorBrain implements CpuPolicy {
   private readonly context: CombatContext;
   readonly seat: Seat;
-  /** The Air Wheel never starts consecutively and respects its bounded reuse interval. */
-  private lastWasAirWheel = false;
-  private airWheelPause = 0;
-  /** The edge return never starts consecutively and paces its side switches on a bounded reuse interval (#896). */
-  private lastWasEdgeReturn = false;
-  private edgeReturnPause = 0;
-  /** Consecutive free-control fixed steps; the Air Wheel leaves one actionless step first. */
-  private targetFreeSteps = 0;
   /** The live cue episodes of one seat: at most one per kind, cleared when their cue ends (#899). */
   private threatEpisode: CueEpisode | null = null;
   private recoverEpisode: CueEpisode | null = null;
@@ -485,7 +477,7 @@ export class AnimatorBrain implements CpuPolicy {
   private lastAction: string | null = null;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
-  /** Restore the approach and timing alongside the seat's repeat guards. */
+  /** Restore the approach and timing alongside the seat's repeat guards and special pacing. */
   private get memory(): AnimatorPolicyMemory { return this.context.state.animator[this.seat]; }
 
   /** Every grant on the request's static path is owned, including the stance entry. */
@@ -523,18 +515,18 @@ export class AnimatorBrain implements CpuPolicy {
   private start(kind: Attack, role: MeleeRole, view: AnimatorView): boolean {
     const s = this.context.state, memory = this.memory;
     if (kind === 'animatorClawPounce' && memory.lastWasPounce) return false;
-    if (kind === 'animatorAirWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) return false;
-    if (kind === 'animatorEdgeReturn' && (this.lastWasEdgeReturn || this.edgeReturnPause > 0)) return false;
+    if (kind === 'animatorAirWheel' && (memory.lastWasAirWheel || memory.airWheelPause > 0)) return false;
+    if (kind === 'animatorEdgeReturn' && (memory.lastWasEdgeReturn || memory.edgeReturnPause > 0)) return false;
     const edge = kind === 'animatorEdgeReturn' ? edgeReturnPlan(s, this.seat) : undefined;
     if (!requestMelee(this.context, this.seat, kind, edge ? { edge } : {})) return false;
     memory.lastWasPounce = kind === 'animatorClawPounce';
     memory.lastWasBrick = kind === 'animatorBrickPocket';
     memory.lastBite = isAnimatorBite(kind) ? kind : null;
     memory.lastBiteSetup = isAnimatorBite(kind) ? animatorBiteSetup(view, kind) : null;
-    this.lastWasAirWheel = kind === 'animatorAirWheel';
-    if (this.lastWasAirWheel) this.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
-    this.lastWasEdgeReturn = kind === 'animatorEdgeReturn';
-    if (this.lastWasEdgeReturn) this.edgeReturnPause = EDGE_RETURN_REUSE_SECONDS;
+    memory.lastWasAirWheel = kind === 'animatorAirWheel';
+    if (memory.lastWasAirWheel) memory.airWheelPause = AIR_WHEEL_REUSE_SECONDS;
+    memory.lastWasEdgeReturn = kind === 'animatorEdgeReturn';
+    if (memory.lastWasEdgeReturn) memory.edgeReturnPause = EDGE_RETURN_REUSE_SECONDS;
     memory.exchange = role === 'opening' ? 'after-opening' : role === 'close' ? 'after-close' : 'neutral';
     memory.burstUsed += 1;
     return true;
@@ -650,15 +642,15 @@ export class AnimatorBrain implements CpuPolicy {
     // a hitstop step advances no fight clock, so neither can pay down a wait (#899).
     const spend = s.hitstop > 0 ? 0 : dt;
     memory.attackPause = Math.max(0, memory.attackPause - spend);
-    this.airWheelPause = Math.max(0, this.airWheelPause - spend);
-    this.edgeReturnPause = Math.max(0, this.edgeReturnPause - spend);
+    memory.airWheelPause = Math.max(0, memory.airWheelPause - spend);
+    memory.edgeReturnPause = Math.max(0, memory.edgeReturnPause - spend);
     this.observe(profile);
     // The held guard is this step's choice; the guard reaction keeps its pose until stun ends.
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
     if (me.action) {
       this.lastAction = me.action.kind;
-      this.targetFreeSteps = 0;
+      memory.targetFreeSteps = 0;
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
@@ -689,10 +681,10 @@ export class AnimatorBrain implements CpuPolicy {
     });
     const closing = reach !== null && baseView.targetStanding;
     const ownFree = me.y === 0 && me.reaction === null && me.stun <= 0 && me.stop <= 0 && me.dodge <= 0 && !me.dash;
-    this.targetFreeSteps = ownFree && baseView.targetFree ? this.targetFreeSteps + 1 : 0;
+    memory.targetFreeSteps = ownFree && baseView.targetFree ? memory.targetFreeSteps + 1 : 0;
     const view: AnimatorView = {
       ...baseView,
-      targetFreeSteps: this.targetFreeSteps,
+      targetFreeSteps: memory.targetFreeSteps,
       threatResponse: this.threatEpisode?.respond === true,
       stanceResponse: this.crouchEpisode?.respond === true,
       punishResponse: this.recoverEpisode?.respond === true,
@@ -709,10 +701,10 @@ export class AnimatorBrain implements CpuPolicy {
       if (closing && route.start === 'melee' && (route.role !== 'close' || view.gap > reach)) continue;
       if (route.id === 'clawPounce' && memory.lastWasPounce) continue;
       if (route.id === 'brickToss' && memory.lastWasBrick) continue;
-      if (route.id === 'airWheel' && (this.lastWasAirWheel || this.airWheelPause > 0)) continue;
+      if (route.id === 'airWheel' && (memory.lastWasAirWheel || memory.airWheelPause > 0)) continue;
       if (route.id === 'standingBite' && this.repeatsBite('animatorStandingBite', view)) continue;
       if (route.id === 'crouchingBite' && this.repeatsBite('animatorCrouchingBite', view)) continue;
-      if (route.id === 'edgeReturn' && (this.lastWasEdgeReturn || this.edgeReturnPause > 0)) continue;
+      if (route.id === 'edgeReturn' && (memory.lastWasEdgeReturn || memory.edgeReturnPause > 0)) continue;
       const candidates = route.candidates(view)
         .filter(ability => route.abilities.includes(ability) && this.complete(ability));
       if (route.start === 'melee') {

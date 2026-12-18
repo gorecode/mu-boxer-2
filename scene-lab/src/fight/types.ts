@@ -289,6 +289,10 @@ export interface BrainDirt {
  * DTO, so a saved or restored training moment keeps the guard the uninterrupted session
  * had and a fresh round always starts without one. The Light bites keep the same kind
  * of guard (#908): the kind of the last started bite and the setup it started under.
+ * The bounded specials keep their pacing in the same memory (#923): the Air Wheel and
+ * the off-screen edge return never start consecutively and respect their reuse
+ * intervals, and the Air Wheel leaves two free-control steps first, so a restored
+ * moment paces every special exactly like the uninterrupted session.
  */
 export interface AnimatorPolicyMemory {
   lastWasPounce: boolean;
@@ -303,6 +307,16 @@ export interface AnimatorPolicyMemory {
    * budget the uninterrupted session had spent, and a fresh round starts empty.
    */
   burstUsed: number;
+  /** The Air Wheel never starts consecutively (#885); the next different attack start clears it. */
+  lastWasAirWheel: boolean;
+  /** Fight-clock seconds of the Air Wheel's reuse interval still running (#885, #923). */
+  airWheelPause: number;
+  /** The edge return never starts consecutively (#896); the next different attack start clears it. */
+  lastWasEdgeReturn: boolean;
+  /** Fight-clock seconds of the edge return's reuse interval still running (#896, #923). */
+  edgeReturnPause: number;
+  /** Consecutive free-control fixed steps; the Air Wheel leaves two free steps first (#885, #923). */
+  targetFreeSteps: number;
 }
 /** One heel-slide throw: the victim visibly flies over the attacker and lands behind it. */
 export interface Transfer {
