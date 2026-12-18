@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ANIMATOR_ROUTES } from '../src/fight/animator-brain.ts';
+import { animatorAttackFamily, offenseOutcomeMultiplier } from '../src/fight/animator-offense.ts';
 import { combatData, type Attack } from '../src/fight/combat-data.ts';
 import { idleFightInput, fightInput, type FightInput } from '../src/fight/control-input.ts';
-import type { Difficulty } from '../src/fight/difficulty.ts';
+import { difficultyProfiles, type Difficulty } from '../src/fight/difficulty.ts';
 import { defineFighterRegistry, FIGHTERS, type FighterRegistry } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
@@ -450,4 +451,382 @@ test('an incomplete kit keeps its one usable opening instead of waiting for an u
   const { starts, impacts } = runExchange({ difficulty: 'street', cpu: 'p2', registry });
   assert.ok(starts.length >= 3 && starts.every(start => start.kind === opening));
   assert.ok(impacts.some(impact => impact.type === 'hit'));
+});
+
+/**
+ * The adaptive outcome feedback (#932) drives one live session with a scripted
+ * defender and records the CPU's committed starts, the settled attempt history
+ * and the closest approach. Both supported CPU seats run the same loop; the
+ * defender's inputs stay public and the positions and reactions stay live.
+ */
+function adaptRun(
+  scenario: Scenario,
+  defenderInput: (tick: number, state: Fight, cpu: Fighter) => FightInput,
+  ticks: number,
+): {
+  state: Fight;
+  starts: { kind: Attack; tick: number; gap: number }[];
+  firstAdaptive: { tick: number; guards: number; outcomes: Fight['animator'][Seat]['outcomes'] } | null;
+  minGapAfterAdaptive: number;
+} {
+  const { difficulty, cpu, registry = FIGHTERS, seed } = scenario;
+  const human = opponentSeat(cpu);
+  const encounter = stageById('animator').encounter;
+  assert.ok(encounter && !encounter.temporary);
+  const match: MatchConfig = cpu === 'p2'
+    ? { p1: 'boxer', p2: encounter.character, controllers: { p1: 'human', p2: 'ai' } }
+    : { p1: encounter.character, p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } };
+  const state = createFightState(difficulty, false, match, registry);
+  state.phase = 'fighting';
+  state.countdown = 0;
+  if (seed !== undefined) {
+    state.animator[cpu].seed = seed;
+    state.animator[cpu].rngState = seed;
+  }
+  const cpuFighter = state[seatSlot[cpu]], defender = state[seatSlot[human]];
+  const session = new FightSession(difficulty, false, state, undefined, undefined, registry);
+  const starts: { kind: Attack; tick: number; gap: number }[] = [];
+  let live: number | undefined;
+  let firstAdaptive: { tick: number; guards: number; outcomes: Fight['animator'][Seat]['outcomes'] } | null = null;
+  let minGapAfterAdaptive = Number.POSITIVE_INFINITY;
+  const idleFrame = idleFightInput();
+  try {
+    for (let tick = 0; tick < ticks && state.phase === 'fighting'; tick++) {
+      const frame = defenderInput(tick, state, defender);
+      if (cpu === 'p2') session.stepFrame(frame);
+      else session.stepRound({ p1: idleFrame, p2: frame });
+      if (firstAdaptive === null && state.animator[cpu].approach?.adaptive === true) {
+        firstAdaptive = {
+          tick,
+          guards: state.animator[cpu].outcomes.filter(record => record.result === 'guard').length,
+          outcomes: state.animator[cpu].outcomes.map(record => ({ ...record })),
+        };
+      }
+      if (firstAdaptive !== null) {
+        minGapAfterAdaptive = Math.min(minGapAfterAdaptive, Math.abs(cpuFighter.x - defender.x));
+      }
+      const action = cpuFighter.action;
+      if (action && action.exec !== live) {
+        live = action.exec;
+        starts.push({ kind: action.kind, tick, gap: Math.round(Math.abs(cpuFighter.x - defender.x)) });
+      }
+      if (!action) live = undefined;
+    }
+    return { state, starts, firstAdaptive, minGapAfterAdaptive };
+  } finally {
+    session.dispose();
+  }
+}
+
+for (const [difficulty, threshold] of [['warmup', 3], ['street', 2]] as const) {
+  test(`sustained comparable guards lower the kick family and the CPU closes into the low bite's band on ${difficulty}`, () => {
+    const idle = idleFightInput();
+    const crouchGuard = fightInput({ held: { ...idle.held, down: true, block: true } });
+    const biteReach = moves.animatorCrouchingBite.range;
+    const run = adaptRun({ difficulty, cpu: 'p2', seed: 1 }, () => crouchGuard, 1500);
+    // The adaptive approach commits exactly when the documented threshold is
+    // reached — the history at that commit carries the comparable guarded
+    // kicks: the same family, the same commitment setup, one record per
+    // guarded kick.
+    assert.ok(run.firstAdaptive !== null, `${difficulty} commits the adaptive bite approach`);
+    assert.equal(run.firstAdaptive!.guards, threshold, `${difficulty} commits the approach after the ${threshold}th comparable guard`);
+    const kickGuards = run.firstAdaptive!.outcomes.filter(record =>
+      record.family === 'animatorCrouchKick' && record.setup === 'crouch:mid:open' && record.result === 'guard');
+    assert.ok(kickGuards.length >= threshold, `${difficulty} settles at least ${threshold} comparable kick guards`);
+    const kicksBefore = run.starts.filter(start => start.kind === 'animatorCrouchKick' && start.tick < run.firstAdaptive!.tick);
+    assert.ok(kicksBefore.length >= threshold, `${difficulty} answers the sustained crouch with kicks while the defense is being learned`);
+    // The bounded approach actually closes: the CPU reaches inside the low
+    // bite's own band, and the in-range alternative really starts there.
+    assert.ok(run.minGapAfterAdaptive <= biteReach + 5, `${difficulty} closes to ${Math.round(run.minGapAfterAdaptive)} inside the bite band ${Math.round(biteReach)}`);
+    const firstBite = run.starts.find(start => start.kind === 'animatorCrouchingBite');
+    assert.ok(firstBite !== undefined, `${difficulty} starts the low bite once it can reach`);
+    assert.ok(firstBite!.tick > run.firstAdaptive!.tick, `${difficulty} the bite follows the adaptive approach`);
+    assert.ok(firstBite!.gap <= biteReach + 10, `${difficulty} the bite starts inside its own band`);
+    // The blocked family's choice share falls: after the adaptation engages,
+    // no kick starts again from the original sustained-crouch spacing.
+    const kicksAfterFromFar = run.starts.filter(start =>
+      start.kind === 'animatorCrouchKick' && run.firstAdaptive !== null && start.tick > run.firstAdaptive.tick && start.gap > 400);
+    assert.deepEqual(kicksAfterFromFar, [], `${difficulty} stops re-kicking the guarded far crouch: ${JSON.stringify(run.starts)}`);
+  });
+}
+
+test('the adaptive approach engages on either supported CPU seat', () => {
+  const idle = idleFightInput();
+  const crouchGuard = fightInput({ held: { ...idle.held, down: true, block: true } });
+  for (const cpu of ['p1', 'p2'] as const) {
+    const run = adaptRun({ difficulty: 'street', cpu, seed: 1 }, () => crouchGuard, 1200);
+    assert.ok(run.firstAdaptive !== null, `${cpu} commits the adaptive bite approach`);
+    const kickGuards = run.firstAdaptive!.outcomes.filter(record =>
+      record.family === 'animatorCrouchKick' && record.setup === 'crouch:mid:open' && record.result === 'guard');
+    assert.ok(kickGuards.length >= 2, `${cpu} learns from its own seat's comparable kick history`);
+    assert.ok(run.starts.some(start => start.kind === 'animatorCrouchingBite'), `${cpu} starts the low bite after closing`);
+  }
+});
+
+test('a defender who changes spacing returns the penalized family to the draw', () => {
+  const idle = idleFightInput();
+  const guard = fightInput({ held: { ...idle.held, block: true } });
+  const encounter = stageById('animator').encounter;
+  assert.ok(encounter && !encounter.temporary);
+  const state = createFightState('street', false, { p1: 'boxer', p2: encounter.character, controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  state.phase = 'fighting';
+  state.countdown = 0;
+  state.animator.p2.seed = 1;
+  state.animator.p2.rngState = 1;
+  const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
+  const pin = (gap: number): void => {
+    state.player.x = (combatData.arena.minX + combatData.arena.maxX) / 2 + gap / 2;
+    state.worker.x = state.player.x - gap;
+  };
+  // Sustained standing guard inside the swipes' near band: the claw-swipe
+  // family settles comparable guards until its draw weight is lowered.
+  let nearGuards = 0;
+  let nearGuardsAtChange = 0;
+  let penalized: number | undefined = undefined;
+  let changedAt: number | null = null;
+  let reopened: { tick: number; midGuards: number } | null = null;
+  let live: number | undefined;
+  try {
+    for (let tick = 0; tick < 900 && state.phase === 'fighting'; tick++) {
+      // The defender changes the spacing condition mid-round: the step out to
+      // the band's outer half is a different coarse band, so the settled
+      // evidence is no longer comparable.
+      if (changedAt === null && nearGuards >= 2 && penalized !== undefined && penalized < 1) {
+        changedAt = tick;
+        nearGuardsAtChange = nearGuards;
+      }
+      pin(changedAt === null ? 125 : 250);
+      session.stepFrame(guard);
+      if (changedAt === null) {
+        nearGuards = state.animator.p2.outcomes.filter(record =>
+          record.family === 'animatorClawSwipe' && record.setup === 'stand:near:open' && record.result === 'guard').length;
+        penalized = offenseOutcomeMultiplier(
+          state.animator.p2.outcomes, 'animatorClawSwipe', 'stand:near:open', difficultyProfiles.street.animator.offense.feedback);
+      }
+      const action = state.worker.action;
+      if (action && action.exec !== live) {
+        live = action.exec;
+        if (changedAt !== null && reopened === null
+          && (action.kind === 'animatorLightLeft' || action.kind === 'animatorLightRight')) {
+          reopened = {
+            tick,
+            midGuards: state.animator.p2.outcomes.filter(record =>
+              record.family === 'animatorClawSwipe' && record.setup === 'stand:mid:open' && record.result === 'guard').length,
+          };
+        }
+      }
+      if (!action) live = undefined;
+    }
+  } finally {
+    session.dispose();
+  }
+  assert.ok(nearGuardsAtChange >= 2, 'the sustained standing guard settles comparable swipe guards');
+  assert.ok(penalized !== undefined && penalized < 1, 'the comparable guards lower the swipe family in its setup');
+  assert.ok(changedAt !== null, 'the defender changes the spacing condition');
+  assert.ok(reopened !== null, 'the swipes are drawn again in the changed spacing');
+  assert.ok(reopened!.midGuards < 2, 'the swipes return before their own new-spacing evidence could explain it');
+});
+test('a repeated punishable stance still draws a real punish while the adaptive history is populated', () => {
+  const idle = idleFightInput();
+  const crouchGuard = fightInput({ held: { ...idle.held, down: true, block: true } });
+  const crouch = fightInput({ held: { ...idle.held, down: true } });
+  // The defender guards the kicks until the adaptation engages, then keeps the
+  // same crouch without the guard: the sustained stance is now punishable.
+  let released = false;
+  const run = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 1 }, tick => {
+    if (tick >= 700) released = true;
+    return released ? crouch : crouchGuard;
+  }, 1500);
+  assert.ok(run.firstAdaptive !== null, 'the adaptation engaged under the sustained guard');
+  assert.ok(run.state.player.maxHp - run.state.player.hp > 0, 'the repeated punishable stance draws real damage');
+});
+
+test('the one legal attack keeps its pressure while comparable guards accumulate', () => {
+  const idle = idleFightInput();
+  const guard = fightInput({ held: { ...idle.held, block: true } });
+  const registry = defineFighterRegistry([
+    FIGHTERS.descriptor('boxer'),
+    { ...FIGHTERS.descriptor('animator'), grants: ['walk', opening] },
+  ]);
+  const run = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 1, registry }, () => guard, 1200);
+  const guards = run.state.animator.p2.outcomes.filter(record => record.result === 'guard');
+  assert.ok(guards.length >= 2, 'the standing guard settles comparable guards');
+  const penalized = offenseOutcomeMultiplier(
+    run.state.animator.p2.outcomes, opening, 'stand:mid:open', difficultyProfiles.street.animator.offense.feedback);
+  assert.ok(penalized !== undefined && penalized < 1, 'the single attack family is penalized in the draw');
+  const kicks = run.starts.filter(start => start.kind === opening);
+  assert.ok(kicks.length >= guards.length, 'the multiplier never removes the only useful choice from the pressure');
+});
+
+test('the brick settles one outcome per execution only after its flight is spent', () => {
+  const idle = idleFightInput();
+  const guard = fightInput({ held: { ...idle.held, block: true } });
+  const crouchGuard = fightInput({ held: { ...idle.held, down: true, block: true } });
+  // A reached facing guard after the throw: the projectile's own contact
+  // counts for the throw's execution, and no record exists while the flight
+  // is still live.
+  const guarded = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 7 }, () => guard, 300);
+  const flightSeen = guarded.state.brickToss.active.length > 0 || guarded.starts.some(start => start.kind === 'animatorBrickPocket');
+  assert.ok(flightSeen, 'the staged range draws the brick throw');
+  const brickRecords = guarded.state.animator.p2.outcomes.filter(record => record.family === 'animatorBrickPocket');
+  assert.deepEqual(brickRecords.map(record => record.result), ['guard'], 'the projectile guard settles once for the throw');
+  assert.equal(brickRecords[0]!.setup, 'stand:far:open', 'the far setup is captured at commitment');
+  // The defender steps under the flight: the brick expires uncaught and the
+  // attempt settles as a contactless whiff.
+  let ducked = false;
+  const whiffed = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 7 }, (tick, state) => {
+    if (state.brickToss.active.length > 0) ducked = true;
+    return ducked ? crouchGuard : idle;
+  }, 600);
+  assert.ok(ducked, 'the defender ducks under the released brick');
+  const whiffs = whiffed.state.animator.p2.outcomes.filter(record =>
+    record.family === 'animatorBrickPocket' && record.result === 'whiff');
+  assert.ok(whiffs.length >= 1, 'the late expire settles as a whiff');
+  // An interrupted thrower loses the window before its release: no comparable
+  // evidence exists at all.
+  const interrupted = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 7 }, (tick, state, defender) => {
+    void defender;
+    const thrower = state.worker;
+    if (!state.animator.p2.pending.some(entry => entry.thrown) && thrower.action?.kind === 'animatorBrickPocket' && thrower.action.time < 0.15) {
+      thrower.stun = 0.4;
+    }
+    return idle;
+  }, 600);
+  assert.deepEqual(
+    interrupted.state.animator.p2.outcomes.filter(record => record.family === 'animatorBrickPocket'), [],
+    'a pre-release interruption supplies no comparable evidence');
+});
+
+test('frozen steps and refused starts update no adaptive evidence', () => {
+  const frozen = runExchangeSession({ difficulty: 'street', cpu: 'p2', seed: OPENING_SEEDS.walkIn });
+  try {
+    const { state } = frozen;
+    let approach: string | null = null;
+    for (let tick = 0; tick < 400 && approach === null; tick++) {
+      frozen.session.stepFrame(idle);
+      approach = state.animator.p2.approach?.id ?? null;
+    }
+    assert.equal(approach, 'walk', 'the walk-in approach is committed before the freeze');
+    const outcomesBefore = JSON.stringify(state.animator.p2.outcomes);
+    const pendingBefore = JSON.stringify(state.animator.p2.pending);
+    state.hitstop = 0.5;
+    for (let tick = 0; tick < 60; tick++) frozen.session.stepFrame(idle);
+    state.hitstop = 0;
+    assert.equal(JSON.stringify(state.animator.p2.outcomes), outcomesBefore, 'frozen steps settle no attempt');
+    assert.equal(JSON.stringify(state.animator.p2.pending), pendingBefore, 'frozen steps track nothing new');
+  } finally {
+    frozen.session.dispose();
+  }
+  const refused = runExchangeSession({ difficulty: 'street', cpu: 'p2' });
+  try {
+    const { state } = refused;
+    const attacker = state.worker, defender = state.player;
+    attacker.x = combatData.arena.minX; defender.x = combatData.arena.minX + 1100;
+    attacker.facing = 1; defender.facing = -1;
+    state.cooldowns.brickToss.worker = state.time + 2;
+    const pin = (): void => {
+      attacker.x = combatData.arena.minX; defender.x = combatData.arena.minX + 1100;
+      attacker.facing = 1; defender.facing = -1;
+    };
+    for (let tick = 0; tick < 120; tick++) { pin(); refused.session.stepFrame(idle); }
+    assert.equal(attacker.action, null, 'the refused brick request never starts');
+    assert.deepEqual(state.animator.p2.pending, [], 'a rejected request leaves no unresolved attribution');
+    assert.deepEqual(state.animator.p2.outcomes, [], 'a rejected request settles no evidence');
+  } finally {
+    refused.session.dispose();
+  }
+});
+
+test('a saved moment carries the adaptive history and replays the same adapted decisions', () => {
+  const idle = idleFightInput();
+  const crouchGuard = fightInput({ held: { ...idle.held, down: true, block: true } });
+  const staged = (): { state: Fight; session: FightSession } => {
+    const encounter = stageById('animator').encounter;
+    assert.ok(encounter && !encounter.temporary);
+    const state = createFightState('street', true, { p1: 'boxer', p2: encounter.character, controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+    state.phase = 'fighting';
+    state.countdown = 0;
+    state.training.dummy = 'cpu';
+    state.animator.p2.seed = 1;
+    state.animator.p2.rngState = 1;
+    state.player.x = (combatData.arena.minX + combatData.arena.maxX) / 2 + 225;
+    state.worker.x = state.player.x - 450;
+    state.worker.facing = 1;
+    state.player.facing = -1;
+    return { state, session: new FightSession('street', true, state, undefined, undefined, FIGHTERS) };
+  };
+  const exchange = (session: FightSession, state: Fight, steps: number): { kind: string; tick: number }[] => {
+    const found: { kind: string; tick: number }[] = [];
+    let live: number | undefined;
+    for (let tick = 0; tick < steps && state.phase === 'fighting'; tick++) {
+      session.stepFrame(crouchGuard);
+      const action = state.worker.action;
+      if (action && action.exec !== live) { live = action.exec; found.push({ kind: action.kind, tick }); }
+      if (!action) live = undefined;
+    }
+    return found;
+  };
+  const uninterrupted = staged();
+  try {
+    // Settle comparable guards first, then freeze the moment mid-adaptation.
+    exchange(uninterrupted.session, uninterrupted.state, 500);
+    assert.ok(uninterrupted.state.animator.p2.outcomes.length > 0, 'the history carries settled attempts before the save');
+    const serialized = serializeTrainingSnapshot(uninterrupted.state, { speed: 1 as const, hitboxes: false });
+    const restored = restoreTrainingSnapshot(parseTrainingSnapshot(serialized));
+    const restoredSession = new FightSession('street', true, restored, undefined, undefined, FIGHTERS);
+    try {
+      assert.deepEqual(restored.animator.p2.outcomes, uninterrupted.state.animator.p2.outcomes, 'the moment carries the adaptive history');
+      assert.deepEqual(restored.animator.p2.pending, uninterrupted.state.animator.p2.pending, 'the moment carries the unresolved attribution');
+      const expected = exchange(uninterrupted.session, uninterrupted.state, 700);
+      assert.ok(expected.length >= 2, 'the continued window covers several exchanges');
+      assert.deepEqual(exchange(restoredSession, restored, 700), expected,
+        'the restored moment continues the same adapted decisions on the same fixed steps');
+    } finally {
+      restoredSession.dispose();
+    }
+  } finally {
+    uninterrupted.session.dispose();
+  }
+});
+
+test('a multi-contact execution settles exactly one adaptive record', () => {
+  // The Air Wheel's two boots resolve against the idle defender: the exchange
+  // trace groups every contact event by its execution and the settled history
+  // keeps exactly one record per execution, whatever the contact count.
+  const run = runExchangeSession({ difficulty: 'street', cpu: 'p2', seed: 5 });
+  try {
+    const { state, session } = run;
+    const defender = state.player, attacker = state.worker;
+    defender.x = (combatData.arena.minX + combatData.arena.maxX) / 2 + 250;
+    attacker.x = defender.x - 500;
+    attacker.facing = 1;
+    defender.facing = -1;
+    const starts: { exec: number; kind: Attack; contacts: number }[] = [];
+    let live: number | undefined;
+    let wheel = false;
+    for (let tick = 0; tick < 260 && state.phase === 'fighting'; tick++) {
+      session.stepFrame(idle);
+      const action = attacker.action;
+      if (action && action.exec !== live) {
+        live = action.exec;
+        starts.push({ exec: action.exec ?? 0, kind: action.kind, contacts: 0 });
+        if (action.kind === 'animatorAirWheel') wheel = true;
+      }
+      if (!action) live = undefined;
+      const current = starts.at(-1);
+      for (const event of state.events) {
+        if ((event.type === 'hit' || event.type === 'block') && current !== undefined && event.attack === current.kind) current.contacts += 1;
+      }
+    }
+    assert.ok(wheel, 'the staged band draws the Air Wheel opening');
+    assert.ok(starts.length >= 3, 'the trace covers several executions');
+    const settled = state.animator.p2.outcomes;
+    assert.equal(settled.length, starts.length, 'every started execution settles exactly one record');
+    for (const start of starts) {
+      const records = settled.filter(record => record.family === animatorAttackFamily(start.kind));
+      assert.ok(records.length >= 1, `${start.kind} settles its record`);
+    }
+  } finally {
+    run.session.dispose();
+  }
 });
