@@ -15,8 +15,9 @@ import { harness } from '../browser-harness.ts';
  * Get-up labs stage the registry lineup, the public pickers keep the staged
  * identity out, the Story Underpass still enters with its expected passive
  * placeholder, and the decoded runtime images match the pinned handoff
- * sources. The evidence is the real Canvas, reviewed by eye from the saved
- * shots in docs/design/issue-944/.
+ * sources. The named CPU policy (#949) walks and scores on the stand. The
+ * evidence is the real Canvas, reviewed by eye from the saved shots in
+ * docs/design/issue-944/.
  */
 const origin = harness.previewBase;
 const devBase = harness.devBase;
@@ -87,7 +88,7 @@ async function walkTo(page: Page, stop: number, key: string): Promise<void> {
 
 test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
 
-test('the stand lineup picker stages the staged Slider and the neutral CPU stays passive', async ({ page }, info) => {
+test('the stand lineup picker stages the staged Slider and the named CPU answers on the walk', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -103,16 +104,24 @@ test('the stand lineup picker stages the staged Slider and the neutral CPU stays
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'slider');
 
-  // The stance-A idle draws on the CPU seat, and the neutral policy answers
-  // nothing: no advance, no action and no damage over a full exchange window.
-  await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
-  const startX = Number(await attr(page, 'worker-x'));
+  // The named CPU policy (#949) answers on the stand: the seat closes the
+  // staged distance on the approved walk and a standing jab reaches the Boxer.
+  // The countdown already lets that walk start, so the opening pose is live
+  // movement rather than the idle cel.
+  const spawnX = 1170;
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
-  await page.clock.runFor(2000);
-  expect(Number(await attr(page, 'worker-x')), 'the neutral CPU never advances').toBe(startX);
-  expect(await attr(page, 'worker-action'), 'the neutral CPU starts no action').toBe('');
-  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the neutral CPU scores nothing').toBe(boxerHp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-idle-p2-1366x768-ru.png') });
+  let sawWalk = Number(await attr(page, 'worker-x')) < spawnX;
+  let sawJab = false;
+  for (let i = 0; i < 80 && !sawJab; i++) {
+    await page.clock.runFor(50);
+    sawWalk ||= Number(await attr(page, 'worker-x')) < spawnX;
+    const action = await attr(page, 'worker-action');
+    sawJab = action === 'sliderJabLeft' || action === 'sliderJabRight';
+  }
+  expect(sawWalk, 'the named CPU closes the distance on the walk').toBe(true);
+  expect(sawJab, 'the named CPU starts a registered rock-horns jab').toBe(true);
+  await page.clock.runFor(400);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the CPU jab can score').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });
 
@@ -200,12 +209,20 @@ test('the reaching strike takes the dedicated hurt pose on the staged CPU', asyn
   // The pinned handoff scale keeps the staged silhouette at its approved
   // standing height, so the Boxer closes and answers with the held-down body
   // strike: the head-height punches pass over the approved silhouette.
+  // The named CPU guards a live threat, so the strike retries through the
+  // Slider's own recovery windows until the dedicated hurt pose draws.
   await walkTo(page, 170, 'KeyD');
   const hp0 = await hpNow(page);
-  await page.keyboard.down('KeyS');
-  await page.keyboard.press('KeyJ');
-  await page.keyboard.up('KeyS');
-  expect(await poseBecomes(page, 'worker', '8'), 'the dedicated hurt pose answers the standing hit').toBe(true);
+  let hurt = false;
+  for (let i = 0; i < 24 && !hurt; i++) {
+    if (await gap(page) > 220) await walkTo(page, 170, 'KeyD');
+    await page.keyboard.down('KeyS');
+    await page.keyboard.press('KeyJ');
+    await page.keyboard.up('KeyS');
+    hurt = await poseBecomes(page, 'worker', '8');
+    if (!hurt) await page.clock.runFor(280);
+  }
+  expect(hurt, 'the dedicated hurt pose answers the standing hit').toBe(true);
   expect(await hpNow(page), 'the ordinary contact lands').toBeLessThan(hp0);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-hurt-p2-1366x768-ru.png') });
   await page.clock.runFor(900);
@@ -228,13 +245,24 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
   await page.keyboard.up('KeyD');
   expect(Number(await attr(page, 'worker-x')), 'the body pressure carries the staged CPU to the boundary band').toBeGreaterThan(1200);
 
-  for (let round = 0; round < 40 && await attr(page, 'phase') === 'fighting'; round++) {
-    if (await gap(page) > 260) await walkTo(page, 200, 'KeyD');
+  await page.keyboard.down('KeyL');
+  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
+    if (await gap(page) > 260) {
+      await page.keyboard.up('KeyL');
+      await walkTo(page, 200, 'KeyD');
+      await page.keyboard.down('KeyL');
+      continue;
+    }
+    await page.keyboard.up('KeyL');
+    await page.clock.runFor(20);
     await page.keyboard.down('KeyS');
     await page.keyboard.press('KeyJ');
     await page.keyboard.up('KeyS');
-    await page.clock.runFor(500);
+    await page.clock.runFor(220);
+    await page.keyboard.down('KeyL');
+    await page.clock.runFor(80);
   }
+  await page.keyboard.up('KeyL');
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
 

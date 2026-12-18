@@ -390,6 +390,23 @@ export interface AnimatorPolicyMemory {
  * the attack family, the public setup captured at commitment, and the settled
  * outcome read from the normal resolution events.
  */
+/**
+ * Per-seat decision memory of the named Slider CPU policy (#949). Restore and
+ * replay keep the same pause, burst, pair count and guarded streak the
+ * uninterrupted session had; a fresh round starts empty.
+ */
+export interface SliderPolicyMemory {
+  attackPause: number;
+  burstUsed: number;
+  confirmedHits: number;
+  guardedStreak: number;
+  liveExec: number;
+  liveChain: number;
+  countedExec: number;
+  lastKind: 'sliderJabLeft' | 'sliderJabRight' | null;
+  lastResult: 'hit' | 'block' | 'whiff' | null;
+}
+
 export interface AnimatorOutcomeRecord {
   /** The attack family of the resolved execution (per `animatorAttackFamily`). */
   family: string;
@@ -469,6 +486,8 @@ export interface Fight {
   cooldowns: CooldownState;
   /** Per-seat repeat-guard memory of the named Animator CPU policy (#906); every seat starts a round without a guard. */
   animator: { p1: AnimatorPolicyMemory; p2: AnimatorPolicyMemory };
+  /** Per-seat decision memory of the named Slider CPU policy (#949); every seat starts a round empty. */
+  slider: { p1: SliderPolicyMemory; p2: SliderPolicyMemory };
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

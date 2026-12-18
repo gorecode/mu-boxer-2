@@ -34,17 +34,17 @@ interface Fixture {
   s: Fight;
   /** The human Boxer (seat p1). */
   boxer: Fight['player'];
-  /** The neutral-CPU Slider (seat p2). */
+  /** The staged Slider (seat p2). Contact cases keep this seat human so the named CPU policy does not walk or jab. */
   slider: Fight['player'];
 }
 
 /**
- * A fresh fighting fixture with the staged Slider as the CPU seat p2 (the
- * generic neutral policy) and the Boxer driven by real samples, exactly like
- * the stand stages the pair for contacts.
+ * A fresh fighting fixture with the staged Slider as a human seat p2 and the
+ * Boxer driven by real samples. Contact coverage stays independent of the
+ * named CPU policy (#949), which has its own production-policy witnesses.
  */
 function fixture(difficulty: 'warmup' | 'street', gap: number): Fixture {
-  const match: MatchConfig = { p1: 'boxer', p2: 'slider', controllers: { p1: 'human', p2: 'ai' } };
+  const match: MatchConfig = { p1: 'boxer', p2: 'slider', controllers: { p1: 'human', p2: 'human' } };
   const s = createFightState(difficulty, false, match);
   s.player.x = 430;
   s.worker.x = 430 + gap;
@@ -111,12 +111,12 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider' as never), false, 'the public versus roster keeps its released choices');
   assert.equal(fighterPubliclyPickable('slider'), false, 'a staged declaration can never opt itself into the pickers (#876)');
-  assert.equal(RULES_IDENTITY_VERSION, 101, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 102, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
   assert.deepEqual(d.commands, ['light'], 'the standing rock-horns jabs answer the shared Light button');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight'], 'the base controls and both standing jabs are granted');
-  assert.equal(d.policy, undefined, 'no policy names the generic neutral default');
+  assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
   assert.deepEqual(fighterVitals('slider'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
@@ -347,14 +347,14 @@ test('buttons outside the staged kit stay refused on the human seat', () => {
   f.session.dispose();
 });
 
-test('the neutral CPU seat starts nothing on either difficulty while contacts still process', () => {
+test('a human Slider seat starts nothing on either difficulty while contacts still process', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = fixture(difficulty, 420);
     const startX = f.slider.x, boxerHp = f.boxer.hp;
     for (let i = 0; i < 600; i++) step(f);
-    assert.equal(f.slider.x, startX, `${difficulty}: the neutral Slider never advances`);
-    assert.equal(f.slider.action, null, `${difficulty}: the neutral Slider starts no action`);
-    assert.equal(f.boxer.hp, boxerHp, `${difficulty}: the neutral Slider scores nothing`);
+    assert.equal(f.slider.x, startX, `${difficulty}: the idle human Slider never advances`);
+    assert.equal(f.slider.action, null, `${difficulty}: the idle human Slider starts no action`);
+    assert.equal(f.boxer.hp, boxerHp, `${difficulty}: the idle human Slider scores nothing`);
     f.session.dispose();
   }
 });
@@ -441,6 +441,7 @@ test('the registered identity round-trips through the training-moment codec', ()
   // codec requires, so the staged seat is captured exactly like a saved moment.
   const match: MatchConfig = { p1: 'boxer', p2: 'slider', controllers: { p1: 'human', p2: 'ai' } };
   const state = createFightState('street', true, match);
+  state.training.dummy = 'idle';
   state.player.x = 430;
   state.worker.x = 600;
   state.player.facing = 1;

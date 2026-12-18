@@ -31,6 +31,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/officer-routes.ts': 'core',
   'fight/animator-brain.ts': 'core',
   'fight/animator-offense.ts': 'core',
+  'fight/slider-brain.ts': 'core',
   'fight/commands.ts': 'core',
   'fight/difficulty.ts': 'core',
   'fight/geometry.ts': 'core',

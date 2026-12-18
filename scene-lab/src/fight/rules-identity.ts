@@ -451,6 +451,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * context join the live fight, so a moment recorded before the change
  * replays under different grants, contacts and restore fields and stays
  * rejected.
+ * Version 102 is that bump for the named Slider CPU policy (#949): the staged
+ * identity now walks, guards and scores with the approved jab pair under its
+ * own brain, and the per-seat decision memory joins the restore fields, so a
+ * moment recorded before the change replays with other policy decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -458,7 +462,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 101;
+export const RULES_IDENTITY_VERSION = 102;
 
 export interface RulesIdentity { version: number; digest: string }
 

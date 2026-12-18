@@ -4,14 +4,14 @@ import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_R
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type CooldownState, type DogSummon, type DogSummonState } from './model.ts';
+import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
-import { createFightState, initialAnimatorMemory, initialDogSummonState, legacyMatch } from './state.ts';
+import { createFightState, initialAnimatorMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
@@ -130,6 +130,11 @@ export interface SnapshotState {
    * before the field loads with the guard off, the state a moment recorded without it had.
    */
   animator: Fight['animator'];
+  /**
+   * Per-seat decision memory of the named Slider CPU policy (#949); a file written
+   * before the field loads empty, the state a moment recorded without it had.
+   */
+  slider: Fight['slider'];
 }
 /** The stored defender-side sequence budget (#818): accepted contacts, their airborne portion and the hand-back flag. */
 export interface SnapshotSequence { total: number; airborne: number; handback: boolean }
@@ -168,7 +173,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -560,8 +565,31 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'sequence'), 'sequence'),
     // Files written before #906 carry no Animator repeat-guard memory: both seats load without a guard.
     animator: parseAnimatorMemory(v.animator),
+    // Files written before #949 carry no Slider policy memory: both seats load empty.
+    slider: parseSliderMemory(v.slider),
     actionSeq, dashResidual,
   };
+}
+function parseSliderMemory(raw: unknown): Fight['slider'] {
+  if (raw === undefined) return initialSliderMemory();
+  const s = scope('Снимок: память Слайдера'), a = s.object(raw, 'slider');
+  s.keys(a, ['p1', 'p2']);
+  const seat = (value: unknown, name: string): SliderPolicyMemory => {
+    const m = s.object(value, name);
+    s.keys(m, ['attackPause', 'burstUsed', 'confirmedHits', 'guardedStreak', 'liveExec', 'liveChain', 'countedExec', 'lastKind', 'lastResult']);
+    return {
+      attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
+      burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
+      confirmedHits: s.int(m.confirmedHits, 0, 1e9, 'confirmedHits'),
+      guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
+      liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
+      liveChain: s.int(m.liveChain, 0, 8, 'liveChain'),
+      countedExec: s.int(m.countedExec, 0, 1e9, 'countedExec'),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['sliderJabLeft', 'sliderJabRight'] as const, 'lastKind')),
+      lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
+    };
+  };
+  return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
 }
 /**
  * Older moments without Animator exchange, burst or special pacing state start
@@ -1156,6 +1184,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
+    slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
     sequence: { total: copy.sequence.total, airborne: copy.sequence.airborne, handback: copy.sequence.handback },
   };
   const session = sessionOf(s);
@@ -1219,6 +1248,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     // The Animator's repeat guard (#906) rides in the file: the restored seat keeps the choice
     // the uninterrupted session had and never opens a second pounce the original would not start.
     animator: { p1: { ...state.animator.p1 }, p2: { ...state.animator.p2 } },
+    slider: { p1: { ...state.slider.p1 }, p2: { ...state.slider.p2 } },
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };
