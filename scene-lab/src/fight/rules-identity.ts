@@ -506,6 +506,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * precedence, and the named policy gains the pair-cadenced close answer, so a
  * moment recorded before the change replays under different grants, contacts,
  * command routes and policy decisions and stays rejected.
+ * Version 111 is that bump for the Slider's Double Plunge special (#979): the
+ * registered four-cel clip, Forward → Forward + Lead Kick chord and authored
+ * airborne arc join the live fight, so a moment recorded before the change
+ * replays under different grants, contacts and command routes and stays
+ * rejected. CPU selection stays #980.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -513,7 +518,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 111;
+export const RULES_IDENTITY_VERSION = 112;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -91,6 +91,18 @@ export function sliderKneeSlideChord(state: CommandState, input: Input, facing: 
   state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
   return true;
 }
+/**
+ * The Slider's Double Plunge chord (#979): grounded relative Forward → Forward
+ * + Lead Kick. Back → Forward stays Underfoot, a held Back refuses, and a
+ * resolved chord consumes the taps so one sequence starts one plunge.
+ */
+export function sliderDoublePlungeChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || input.block || input.down || input.up || input.left && input.right) return false;
+  if (back || now - state.forwardDouble > combatData.commands.specialWindow) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
 /** Grounded Forward → Back + Heavy; a held Forward refuses, and a resolved chord consumes the taps. */
 export function sliderHairWhirlChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
   const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
@@ -276,6 +288,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   sliderCrouchJab: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   sliderKneeSlide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderHairWhirl: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  sliderDoublePlunge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderKnee: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 

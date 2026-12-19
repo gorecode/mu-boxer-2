@@ -517,6 +517,7 @@ export const hud = {
     sliderKneeSlide: 'ПОД КОЛЕНО',
     sliderManeWindmill: 'ВЕРТУШКА ГРИВОЙ',
     sliderHairWhirl: 'РАСКРУТКА',
+    sliderDoublePlunge: 'ДВОЙНОЙ УДАР СВЕРХУ',
     sliderKnee: 'КОЛЕНО С МЕСТА',
   },
   hints: {

@@ -514,6 +514,7 @@ export const hud = {
     sliderKneeSlide: 'UNDERFOOT KNEE SLIDE',
     sliderManeWindmill: 'MANE WINDMILL',
     sliderHairWhirl: 'HAIR WHIRL',
+    sliderDoublePlunge: 'DOUBLE PLUNGE',
     sliderKnee: 'STANDING KNEE',
   },
   hints: {
