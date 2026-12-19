@@ -482,7 +482,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * through the shared gate, and the per-seat reuse pause joins the restore
  * fields, so a moment recorded before the change replays with other policy
  * decisions.
- * Version 107 is that bump for the Slider's Hair Whirl grab (#975): the
+ * Version 107 is that bump for the named Slider CPU policy's scream start
+ * (#971): the same `slider` brain now chooses and starts the registered wave
+ * through the shared gate on a grounded advance or a recovering standing
+ * mistake inside the measured wave reach, and the per-seat scream reuse pause
+ * joins the restore fields, so a moment recorded before the change replays
+ * with other policy decisions.
+ * Version 108 is that bump for the Slider's Hair Whirl grab (#975): the
  * registered four-cel clip, distal hair layers, standing Forward → Back +
  * Heavy chord, one confirmed capture and the bounded defender spin join the
  * live fight, so a moment recorded before the change replays under different
@@ -494,7 +500,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 107;
+export const RULES_IDENTITY_VERSION = 108;
 
 export interface RulesIdentity { version: number; digest: string }
 

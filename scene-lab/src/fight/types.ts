@@ -455,7 +455,7 @@ export interface SliderPolicyMemory {
   liveExec: number;
   liveChain: number;
   countedExec: number;
-  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | null;
+  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the named policy may commit the double-palm Encore again (#962). */
   encorePause: number;
@@ -463,6 +463,8 @@ export interface SliderPolicyMemory {
   slidePause: number;
   /** A successful Underfoot crossover is waiting for a later return slide (#974). */
   slideCrossed: boolean;
+  /** Remaining seconds before the named policy may commit the scream again (#971). */
+  screamPause: number;
 }
 
 export interface AnimatorOutcomeRecord {

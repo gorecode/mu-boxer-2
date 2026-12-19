@@ -201,8 +201,11 @@ test('the new-route validation accepts the registered complete repertoire and na
   assert.equal(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, policyPaths).some(finding => finding.fighter === 'slider' && finding.action === 'sliderKneeSlide'), false,
     'Underfoot is an installed named-policy route');
   assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider'
-    && (finding.action === 'sliderScream' || finding.action === 'sliderHairWhirl')), true,
-    'the scream and Hair Whirl stay human slices until their companion CPU tasks #971 and #976');
+    && (finding.action === 'sliderScream' || finding.action === 'sliderKneeSlide')), false,
+    'the scream and Underfoot are installed named-policy routes');
+  assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider'
+    && finding.action === 'sliderHairWhirl'), true,
+    'Hair Whirl stays a human slice until companion CPU task #976');
   const incomplete = defineFighterRegistry([FIGHTERS.descriptor('boxer'), JAB_WITHOUT_ROUTE]);
   assert.deepEqual(policyRouteAudit(incomplete, [], policyPaths), [{
     fighter: JAB_WITHOUT_ROUTE.id, action: 'jab', mode: 'ai', reason: 'missing-route', missing: ['jab'],

@@ -12,26 +12,32 @@ import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949, #962, #965, #974). It drives
- * either CPU seat through the shared gate with the approved rock-horns jab pair,
- * the standing double-palm Encore, the crouching rock-horns jab, the Underfoot
- * knee slide and the already staged walk, crouch and block. The seat walks into
- * genuine jab reach, starts the shared hand resolver's current standing single,
- * and sometimes spends the legal second-jab window after a confirmed first hit.
- * After a standing jab the next close-range opportunity enters the held crouch
- * through the gate and starts the registered crouch jab; an already crouched
- * seat uses that same clip as its close answer. The opener stays a standing jab,
- * so the standing left/right progression remains available. From the Encore's
- * own reach band it commits the heavy occasionally: the reuse pause charges on
- * every finished Encore and its committed step always ends the burst, so the
- * jab variety, the bounded bursts and the player's answer windows stay.
- * Underfoot closes from beyond that Encore band, punishes a recovering target
- * outside jab reach, and later competes with the other authored answers after
- * an exchange or a successful crossover. A downed defender, a spent grant, a
- * reuse pause or a gap past genuine contact refuses the start. A blocked or
- * whiffed first never chains. Repeat attempts leave a visible recovery
- * interval, a repeatedly guarded route yields, and a recovering mistake in
- * reach may be punished. Difficulty only changes those readable timings.
+ * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971). It
+ * drives either CPU seat through the shared gate with the approved rock-horns
+ * jab pair, the standing double-palm Encore, the crouching rock-horns jab, the
+ * Underfoot knee slide, the standing Normie Nightmare scream and the already
+ * staged walk, crouch and block. The seat walks into genuine jab reach, starts
+ * the shared hand resolver's current standing single, and sometimes spends the
+ * legal second-jab window after a confirmed first hit. After a standing jab the
+ * next close-range opportunity enters the held crouch through the gate and
+ * starts the registered crouch jab; an already crouched seat uses that same
+ * clip as its close answer. The opener stays a standing jab, so the standing
+ * left/right progression remains available. From the Encore's own reach band it
+ * commits the heavy occasionally: the reuse pause charges on every finished
+ * Encore and its committed step always ends the burst, so the jab variety, the
+ * bounded bursts and the player's answer windows stay. Underfoot closes from
+ * beyond that Encore band, punishes a recovering target outside jab reach, and
+ * later competes with the other authored answers after an exchange or a
+ * successful crossover. The scream is the occasional standing wave (#971): its
+ * long windup catches a grounded advance into the band and a recovering
+ * standing mistake inside the genuine wave reach is a punish, while a downed
+ * or crouched defender, a spent grant, the reuse pause charged on every
+ * finished scream, or a gap past genuine contact refuses the start — the jab,
+ * Encore and Underfoot answers keep their turns and the player's legal windows.
+ * A blocked or whiffed first never chains. Repeat attempts
+ * leave a visible recovery interval, a repeatedly guarded route yields, and a
+ * recovering mistake in reach may be punished. Difficulty only changes those
+ * readable timings.
  */
 
 const THREAT_MARGIN = 60;
@@ -46,6 +52,12 @@ const CONTACT_SLACK = 18;
  * already whiffs. The policy keeps the shared slack inside that genuine reach.
  */
 export const SLIDER_SLIDE_CONTACT_GAP = 526;
+/**
+ * Measured clean scream contact still lands through this staged gap; 536 px
+ * already whiffs (#971). The policy keeps the shared slack inside that genuine
+ * wave reach.
+ */
+export const SLIDER_SCREAM_CONTACT_GAP = 534;
 const JABS = ['sliderJabLeft', 'sliderJabRight'] as const;
 export type SliderJabKind = (typeof JABS)[number];
 
@@ -56,6 +68,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['sliderJabLeft'],
   ['sliderJabRight'],
   ['sliderEncore'],
+  ['sliderScream'],
   ['crouch', 'sliderCrouchJab'],
   ['sliderKneeSlide'],
   ['sliderJabLeft', 'sliderJabRight'],
@@ -72,11 +85,13 @@ export interface SliderPacingProfile {
   readonly guardYieldAfter: number;
   /** Seconds one committed Encore charges before the policy may start it again (#962). */
   readonly encoreYield: number;
+  /** Seconds one finished scream charges before the policy may start it again (#971). */
+  readonly screamYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, SliderPacingProfile>> = {
-  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4 },
-  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8 },
+  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0 },
+  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2 },
 };
 
 export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
@@ -85,6 +100,10 @@ export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
 
 export function sliderSlideReach(): number {
   return SLIDER_SLIDE_CONTACT_GAP - CONTACT_SLACK;
+}
+
+export function sliderScreamReach(): number {
+  return SLIDER_SCREAM_CONTACT_GAP - CONTACT_SLACK;
 }
 
 export function isSliderJab(kind: string): kind is SliderJabKind {
@@ -140,6 +159,28 @@ export class SliderBrain implements CpuPolicy {
     return sliderSlideReach();
   }
 
+  /** The genuine scream wave contact reach from the seat's current root (#971). */
+  private screamReach(): number {
+    return sliderScreamReach();
+  }
+
+  /** The scream may start now: granted, standing route and outside its reuse pause (#971). */
+  private screamReady(): boolean {
+    return this.memory.screamPause <= 0 && this.complete('sliderScream')
+      && meleeRoute('sliderScream')?.stance === 'standing';
+  }
+
+  /**
+   * The target walks toward this seat right now (#971): a live walk phase whose
+   * velocity points at this seat. The wave's long standing windup is sized to
+   * catch that grounded advance inside the band.
+   */
+  private targetAdvancing(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return p.walk !== null && Math.abs(p.velocity) > 1
+      && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+  }
+
   /** The crouch jab may start: both the stance grant and the registered clip are owned. */
   private crouchJabReady(): boolean {
     return this.complete('crouch') && this.complete('sliderCrouchJab')
@@ -176,7 +217,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -206,9 +247,9 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       if (action.kind === 'sliderKneeSlide' && action.result === 'hit') memory.slideCrossed = true;
@@ -224,15 +265,16 @@ export class SliderBrain implements CpuPolicy {
     const outcome = memory.lastResult ?? 'whiff';
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
-    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide') {
-      // The committed heavy or slide ends its own burst: the readable recovery
-      // charges the reuse pause and the plain pause alike, so the player's
-      // answer window stays open and the special cannot repeat right away.
-      // The memory rides restored moments, so a session continued from a file
-      // charges the same pause the uninterrupted fight would have.
+    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream') {
+      // The committed heavy, slide or scream ends its own burst: the readable
+      // recovery charges the reuse pause and the plain pause alike, so the
+      // player's answer window stays open and the special cannot repeat right
+      // away. The memory rides restored moments, so a session continued from a
+      // file charges the same pause the uninterrupted fight would have.
       if (memory.lastKind === 'sliderEncore') memory.encorePause = pacing.encoreYield;
-      else memory.slidePause = pacing.encoreYield;
-      memory.attackPause = pacing.encoreYield;
+      else if (memory.lastKind === 'sliderKneeSlide') memory.slidePause = pacing.encoreYield;
+      else memory.screamPause = pacing.screamYield;
+      memory.attackPause = memory.lastKind === 'sliderScream' ? pacing.screamYield : pacing.encoreYield;
       memory.burstUsed = 0;
     } else {
       const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
@@ -251,6 +293,7 @@ export class SliderBrain implements CpuPolicy {
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     this.memory.encorePause = Math.max(0, this.memory.encorePause - dt);
     this.memory.slidePause = Math.max(0, this.memory.slidePause - dt);
+    this.memory.screamPause = Math.max(0, this.memory.screamPause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -288,11 +331,26 @@ export class SliderBrain implements CpuPolicy {
       const kind = lightKindOf(rt.lightHand, false, true);
       if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
     }
+    // Normie Nightmare (#971): the occasional standing wave claims its two
+    // triggers while the reuse pause is clear — the long windup catches a
+    // grounded advance into the band, and a recovering standing mistake inside
+    // the genuine wave reach is a punish. The pause charged on every finished
+    // scream bounds the option, so it cannot repeat every turn; while it runs
+    // the Encore, Underfoot and jab answers below keep their turns and the
+    // player's legal windows stay open. A downed or crouched defender, a spent
+    // grant, a target behind the seat, or a gap past genuine contact refuses
+    // the start.
+    const screamReach = this.screamReach();
+    const facingTarget = (p.x - me.x) * me.facing > 0;
+    const screamPunish = standing && targetRecovering(this.context, this.seat, screamReach);
+    if ((canStart || screamPunish) && standing && facingTarget && this.screamReady()
+      && gap > reach && gap <= screamReach
+      && (screamPunish || this.targetAdvancing())
+      && this.start('sliderScream', 0)) return;
     // After a crouch jab, Encore, or a missed/blocked slide, Underfoot competes
     // outside jab reach. A successful crossover still lets the jab variety
     // answer first; the later return slide may then start from the close band.
     const groundedTarget = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup';
-    const facingTarget = (p.x - me.x) * me.facing > 0;
     const slideReach = this.slideReach();
     const slideCompete = this.memory.lastKind === 'sliderCrouchJab' || this.memory.lastKind === 'sliderEncore'
       || (this.memory.lastKind === 'sliderKneeSlide' && this.memory.lastResult !== 'hit');
