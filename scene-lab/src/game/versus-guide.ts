@@ -91,6 +91,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Standing Knee', use: 'A close-range standing knee: a short dip preparation, the front knee raised into the target\'s chest line and a lowering back into the stance while the supporting boot stays planted.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one knee — one outcome per attack. A standing guard holds it and a crouch slips under the band. The preparation and the lowering stay inactive, and a whiff leaves a short recovery.' },
     },
   },
+  {
+    id: 'sliderKneeJump', group: 'kicks', move: 'sliderKneeJump', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Колено в прыжке', use: 'Прыжковое колено: короткая подготовка-присед, отрыв и короткая дуга вперёд с одним контактом колена в воздухе у вершины дуги, затем отдельный кадр приземления.', limit: 'Только из стойки на земле по нейтральному задней-ноге; одно колено в воздухе — один исход на приём, без расширения обычного прыжка. Блок стоя держит контактную полосу, присед уходит из-под неё; промах приземляется и оставляет восстановление с окном для ответа. Стены и тела ограничивают дугу.' },
+      en: { label: 'Jumping Knee', use: 'A jumping knee: a short dip preparation, the takeoff and a short forward arc with one airborne knee contact near the arc peak, followed by a distinct landing.', limit: 'Grounded and standing only, on the neutral Rear Kick press; one airborne knee — one outcome per attack, and the ordinary jump grant stays untouched. A standing guard holds the contact band and a crouch slips under it; a clean whiff lands and leaves a recovery with room to answer. Walls and bodies bound the arc.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

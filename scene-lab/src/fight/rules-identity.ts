@@ -506,6 +506,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * precedence, and the named policy gains the pair-cadenced close answer, so a
  * moment recorded before the change replays under different grants, contacts,
  * command routes and policy decisions and stays rejected.
+ * Version 111 is that bump for the Slider's jumping knee normal (#982): the
+ * registered airborne clip joins the live fight with its measured envelopes,
+ * the one airborne knee contact on its own short forward arc, the declared
+ * standing route, grant and declared Rear Kick button on the plain neutral
+ * press, and the named policy gains the corridor answer, so a moment recorded
+ * before the change replays under different grants, contacts, command routes
+ * and policy decisions and stays rejected.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -513,7 +520,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 110;
+export const RULES_IDENTITY_VERSION = 111;
 
 export interface RulesIdentity { version: number; digest: string }
 

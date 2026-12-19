@@ -517,6 +517,7 @@ export const hud = {
     sliderKneeSlide: 'ПОД КОЛЕНО',
     sliderHairWhirl: 'РАСКРУТКА',
     sliderKnee: 'КОЛЕНО С МЕСТА',
+    sliderKneeJump: 'КОЛЕНО В ПРЫЖКЕ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

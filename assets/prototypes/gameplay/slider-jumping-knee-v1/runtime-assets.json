@@ -1,0 +1,372 @@
+[
+ {
+  "key": "sliderJumpingKnee",
+  "index": 0,
+  "id": "slider-jumping-knee-dip",
+  "pose": "dip",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/dip.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "d5d7fcc104e882cefa944c1c55cca81f54d63ee820fb4154b255ddbfe15e8cca",
+  "runtime": "scene-lab/public/art/fight/slider-jumping-knee-0.webp",
+  "runtime_sha256": "ea2b0143b20c4401b8e1264b64906440c9e0f6c8764e06f7e0a60deef5812258",
+  "decoded_rgba_sha256": "55e6f4755f5fbe9c858db0cdc21c4c028df26c6657d585fe5e8b4cb861878d74",
+  "decoded_alpha_sha256": "9d5035628e2a7fcd6f4221cb9a5fec11fbf5a1d85b2a7bc828c5de99400d2d82",
+  "decoded_opaque_rgba_sha256": "0dec88bb37f0f54c65d2059147e40432a93390dddfcc8588d2cd614ef585cd35",
+  "registration": {
+   "width": 420,
+   "height": 802,
+   "anchorX": 235,
+   "anchorY": 785,
+   "scale": 0.848
+  },
+  "provisional_scale": 0.424,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   17,
+   420,
+   802
+  ],
+  "transparent": 170593,
+  "sole_above_anchor": 0.0,
+  "crown": 651.3,
+  "hurt": [
+   {
+    "left": -193.3,
+    "bottom": 0,
+    "right": 141.6,
+    "top": 140
+   },
+   {
+    "left": -179.8,
+    "bottom": 140,
+    "right": 138.2,
+    "top": 320
+   },
+   {
+    "left": -181.5,
+    "bottom": 320,
+    "right": 156.9,
+    "top": 480
+   },
+   {
+    "left": -198.4,
+    "bottom": 480,
+    "right": 132.3,
+    "top": 651.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 156.9,
+    "back": 198.4,
+    "top": 651.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 198.4,
+    "back": 156.9,
+    "top": 651.3,
+    "bottom": 0
+   }
+  },
+  "sourceBinding": {
+   "set": "sliderStandingKnee",
+   "frame": 0,
+   "runtime": "scene-lab/public/art/fight/slider-standing-knee-0.webp",
+   "runtime_sha256": "ea2b0143b20c4401b8e1264b64906440c9e0f6c8764e06f7e0a60deef5812258"
+  }
+ },
+ {
+  "key": "sliderJumpingKnee",
+  "index": 1,
+  "id": "slider-jumping-knee-lift",
+  "pose": "lift",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/lift.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "fa29d2f08bbfcc4fd97ac96d118522b79b2943d5df711c3f7c6ff5ad0e2f1fa8",
+  "runtime": "scene-lab/public/art/fight/slider-jumping-knee-1.webp",
+  "runtime_sha256": "2a4ca40b4ec5802cb5cc40e6088e58168f512281ce5ef490fdc127bcb9d413d2",
+  "decoded_rgba_sha256": "f5999c35932305144c77aa8a554205b5d77fcfbf071c512ef0ef38601650a3d3",
+  "decoded_alpha_sha256": "ea47cf1ba6b099d2431b20456f37edfb8b64b183dd500845eda53db1694c9962",
+  "decoded_opaque_rgba_sha256": "b3d8ed445d4196e9c1568dfe884477b61c5a483bbba7d3564628d8a7bb34f4ea",
+  "registration": {
+   "width": 360,
+   "height": 756,
+   "anchorX": 140,
+   "anchorY": 657,
+   "scale": 0.858
+  },
+  "provisional_scale": 0.429,
+  "rgba_matches_source": true,
+  "bbox": [
+   9,
+   16,
+   349,
+   732
+  ],
+  "transparent": 132074,
+  "sole_above_anchor": 1.716,
+  "crown": 550.0,
+  "hurt": [
+   {
+    "left": -112.4,
+    "bottom": 0,
+    "right": 123.6,
+    "top": 140
+   },
+   {
+    "left": -95.2,
+    "bottom": 140,
+    "right": 179.3,
+    "top": 320
+   },
+   {
+    "left": -95.2,
+    "bottom": 320,
+    "right": 155.3,
+    "top": 480
+   },
+   {
+    "left": -54.1,
+    "bottom": 480,
+    "right": 153.6,
+    "top": 550.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 179.3,
+    "back": 112.4,
+    "top": 550.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 112.4,
+    "back": 179.3,
+    "top": 550.0,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderJumpingKnee",
+  "index": 2,
+  "id": "slider-jumping-knee-air-hit",
+  "pose": "air-hit",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/air-hit.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "f690c1948d5c894f0f732e47e34bdf0c8130021fd922efb9a131485c028d2a7c",
+  "runtime": "scene-lab/public/art/fight/slider-jumping-knee-2.webp",
+  "runtime_sha256": "a2f44ab3a944dd45bf4f655fbe21d3d971784970c0bd42d07445871ad5b9feb3",
+  "decoded_rgba_sha256": "af41a7d73b344bf5ca3efe65844986412c7a1ef6dcf844c63d15a2e10335d926",
+  "decoded_alpha_sha256": "4559a45f02f306e29c3364fad942ce2bc689d9002c4472fc61a58200b81d40ff",
+  "decoded_opaque_rgba_sha256": "e765c93c221970ff34a81a001bd9d8aafb8374da74d4e058a63696d82ff2cc14",
+  "registration": {
+   "width": 467,
+   "height": 756,
+   "anchorX": 239,
+   "anchorY": 670,
+   "scale": 0.858
+  },
+  "provisional_scale": 0.429,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   456,
+   756
+  ],
+  "transparent": 208298,
+  "sole_above_anchor": -1.716,
+  "crown": 574.9,
+  "hurt": [
+   {
+    "left": -199.1,
+    "bottom": 0,
+    "right": 179.3,
+    "top": 140
+   },
+   {
+    "left": -172.5,
+    "bottom": 140,
+    "right": 186.2,
+    "top": 320
+   },
+   {
+    "left": -205.1,
+    "bottom": 320,
+    "right": 182.8,
+    "top": 480
+   },
+   {
+    "left": -146.7,
+    "bottom": 480,
+    "right": 118.4,
+    "top": 574.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 186.2,
+    "back": 205.1,
+    "top": 574.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 205.1,
+    "back": 186.2,
+    "top": 574.9,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 147.6,
+   "right": 178.5,
+   "bottom": 246.2,
+   "top": 294.3,
+   "sourcePoint": [
+    439,
+    354
+   ]
+  }
+ },
+ {
+  "key": "sliderJumpingKnee",
+  "index": 3,
+  "id": "slider-jumping-knee-land",
+  "pose": "land",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/land.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "c20f7764add0446d3ec62949f65b5534b0bd4c6e43a65b00307acddea06df78c",
+  "runtime": "scene-lab/public/art/fight/slider-jumping-knee-3.webp",
+  "runtime_sha256": "046d8739a104d130e8c478ae6dfb82682b0032fc0cf7ac5ac35e7834b10b6b7c",
+  "decoded_rgba_sha256": "2596a90301cfd18ca66111bd55bf3556567f3acf78b2e3099967aabe7be154c9",
+  "decoded_alpha_sha256": "3015ab2a6e6a509ef07eb1259899391091b7e588434b88a0805d8d6f94026d70",
+  "decoded_opaque_rgba_sha256": "982bbedff2b3138f394a750aae2b6a80b4ed35fe1a813131f5af5491c0b618c7",
+  "registration": {
+   "width": 453,
+   "height": 756,
+   "anchorX": 219,
+   "anchorY": 737,
+   "scale": 0.858
+  },
+  "provisional_scale": 0.429,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   9,
+   452,
+   740
+  ],
+  "transparent": 191412,
+  "sole_above_anchor": 0.858,
+  "crown": 624.6,
+  "hurt": [
+   {
+    "left": -176.7,
+    "bottom": 0,
+    "right": 193.1,
+    "top": 140
+   },
+   {
+    "left": -140.7,
+    "bottom": 140,
+    "right": 182.8,
+    "top": 320
+   },
+   {
+    "left": -122.7,
+    "bottom": 320,
+    "right": 144.1,
+    "top": 480
+   },
+   {
+    "left": -186.2,
+    "bottom": 480,
+    "right": 199.9,
+    "top": 624.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 199.9,
+    "back": 186.2,
+    "top": 624.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 186.2,
+    "back": 199.9,
+    "top": 624.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-jumping-knee-preview",
+  "source": "handoff/fighters/slider/knee-normals-v1/registration.json",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "calibration": {
+   "factor": 2.0,
+   "kneeContact": {
+    "left": 147.6,
+    "right": 178.5,
+    "bottom": 246.2,
+    "top": 294.3,
+    "sourcePoint": [
+     439,
+     354
+    ]
+   },
+   "arc": {
+    "distance": 135,
+    "height": 135
+   },
+   "dipReuse": {
+    "handoff": "poses/dip.png",
+    "set": "sliderStandingKnee",
+    "frame": 0,
+    "runtime": "scene-lab/public/art/fight/slider-standing-knee-0.webp"
+   },
+   "idleReuse": {
+    "handoff": "poses/idle-a.png",
+    "runtime": "scene-lab/public/art/fight/slider-0.webp"
+   }
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/knee-normals-v1/airborne.gif",
+   "slow": "handoff/fighters/slider/knee-normals-v1/airborne-slow.gif",
+   "frame_review": "handoff/fighters/slider/knee-normals-v1/frames.jpg",
+   "game_speed_sha256": "4ad00dc33f8bf194d5b472646e64791f83c456f6d4dbc22d3df1d6f8430e75a8",
+   "slow_sha256": "37d7244f78f1bb516d3dede5d1767a409ba0fd73efc987a3018f06cdf3e567b3"
+  },
+  "clips": {
+   "sliderKneeJump": {
+    "label": "the jumping knee normal",
+    "poses": [
+     "dip",
+     "lift",
+     "air-hit",
+     "land"
+    ],
+    "set": "sliderJumpingKnee",
+    "indices": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    2,
+    2,
+    1,
+    3
+   ]
+  }
+ }
+]

@@ -1,4 +1,4 @@
-import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type PounceTuning } from './combat-data.ts';
+import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
 import { animatorClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import { ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, SLIDER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
@@ -18,7 +18,8 @@ export type RecoveryOutcome = 'hit' | 'block' | 'miss';
 /** Optional outcome-dependent recovery tails, in seconds on top of the authored clip. */
 export interface RecoveryExtensions { hit?: number; block?: number; miss?: number }
 export type { HopTuning, PounceTuning } from './combat-data.ts';
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; pounce?: PounceTuning; hop?: HopTuning; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
+export type { KneeJumpTuning } from './combat-data.ts';
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; pounce?: PounceTuning; hop?: HopTuning; kneeJump?: KneeJumpTuning; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -169,6 +170,45 @@ export function hopTravel(time: number, catalog: MoveCatalog = moves): number {
   if (!move) return 0;
   const plan = hopPlan(move);
   return plan ? plan.distance * hopProgress(time, move) : 0;
+}
+/**
+ * Flight timing of the Slider's jumping knee normal (#982): the grounded dip
+ * holds the body, then one parabola lifts it off at the end of the dip, carries
+ * it through the takeoff, the single airborne knee window near the arc peak,
+ * the recoil and the descent, and touches down where the grounded landing cel
+ * begins. Unlike the air wheel's plan the takeoff cel is authored windup, so
+ * the arc bounds read from the clip: liftoff ends the first cel, touchdown
+ * starts the last grounded cel.
+ */
+export interface KneeJumpPlan { start: number; duration: number; distance: number; height: number }
+export function kneeJumpPlan(move: DeepReadonly<Move> | Move): KneeJumpPlan | null {
+  if (!move.kneeJump) return null;
+  const cels = move.cels;
+  const start = cels[0]!.duration;
+  const total = cels.reduce((sum, cel) => sum + cel.duration, 0);
+  const landing = cels.at(-1)!.duration;
+  const duration = total - landing - start;
+  if (!(duration > 0)) return null;
+  return { start, duration, distance: move.kneeJump.distance, height: move.kneeJump.height };
+}
+export function kneeJumpProgress(time: number, move: DeepReadonly<Move> | Move): number {
+  const plan = kneeJumpPlan(move);
+  if (!plan) return 0;
+  return Math.max(0, Math.min(1, (time - plan.start) / plan.duration));
+}
+export function kneeJumpHeight(time: number, catalog: MoveCatalog = moves): number {
+  const move = catalog.sliderKneeJump;
+  if (!move) return 0;
+  const plan = kneeJumpPlan(move);
+  if (!plan) return 0;
+  const u = kneeJumpProgress(time, move);
+  return plan.height * 4 * u * (1 - u);
+}
+export function kneeJumpTravel(time: number, catalog: MoveCatalog = moves): number {
+  const move = catalog.sliderKneeJump;
+  if (!move) return 0;
+  const plan = kneeJumpPlan(move);
+  return plan ? plan.distance * kneeJumpProgress(time, move) : 0;
 }
 /**
  * Flight timing of the Animator's off-screen edge return (#896, #930): one
@@ -437,6 +477,7 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
       ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),
       ...(data.pounce ? { pounce: { ...data.pounce } } : {}),
       ...(data.hop ? { hop: { ...data.hop } } : {}),
+      ...(data.kneeJump ? { kneeJump: { ...data.kneeJump } } : {}),
       ...(data.travel ? { travel: { ...data.travel } } : {}),
       ...(data.advance ? { advance: [...data.advance] } : {}),
       ...(data.slide ? { slide: { distance: data.slide.distance, cels: [...data.slide.cels] } } : {}), range: data.range,

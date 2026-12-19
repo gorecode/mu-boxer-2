@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, edgeReturnX, hopBiteTravel, hopTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -79,6 +79,29 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const action = w.action;
     if (moves.animatorAirWheel.hop && dt > 0 && s.phase === 'fighting') {
       const target = hopTravel(action.time, moves);
+      const used = action.slide ?? 0;
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const gap = (other.x - w.x) * w.facing;
+      const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+      if (Number.isFinite(delta) && delta > 0) {
+        const before = w.x;
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+        const applied = (w.x - before) * w.facing;
+        if (applied > 0) action.slide = used + applied;
+      }
+    }
+  }
+  // The Slider's jumping knee (#982) spends its bounded forward arc across the
+  // airborne window only: walls and the body gap cap every step like the hop,
+  // and the spent budget rides `action.slide` so a restored moment continues
+  // the same arc. Grounded recovery spends none of the distance the wall or
+  // the body gap refused while the body was in the air, so the landing stays
+  // where the committed arc put it.
+  if (w.action?.kind === 'sliderKneeJump') {
+    const action = w.action;
+    if (moves.sliderKneeJump.kneeJump && dt > 0 && s.phase === 'fighting'
+      && kneeJumpProgress(action.time - dt, moves.sliderKneeJump) < 1) {
+      const target = kneeJumpTravel(action.time, moves);
       const used = action.slide ?? 0;
       const other = s[id === 'player' ? 'worker' : 'player'];
       const gap = (other.x - w.x) * w.facing;
