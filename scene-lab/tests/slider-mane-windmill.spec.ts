@@ -9,7 +9,8 @@ import { harness } from '../browser-harness.ts';
  * keyboard, three forward lashes resolve three distinct contacts at game scale
  * while the boots stay planted, and a beyond-reach start whiffs the early
  * windows. The Animation Viewer lists the exact clip in both sides. CPU
- * selection stays #978; the mirrored seat rides the fixed-step model tests.
+ * selection of the same action is #978; the mirrored seat rides the
+ * fixed-step model tests.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-977');

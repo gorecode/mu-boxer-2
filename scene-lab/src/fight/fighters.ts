@@ -675,8 +675,9 @@ const ANIMATOR = {
  * headbang cycles with the boots planted, each forward mane lash resolving one
  * blockable mid strike of its own — three hit, block or miss outcomes per
  * execution through the shared multi-strike contract — while the downward
- * passes, the backswings and the long settle stay inactive, and CPU selection
- * of the windmill stays #978.
+ * passes, the backswings and the long settle stay inactive. The named
+ * `slider` policy (#978) commits that same three-swing action as a
+ * situational close-range punish of a recovering grounded opponent.
  * The named
  * `slider` CPU policy (#949) walks into jab reach, starts both standing
  * singles through the shared hand resolver and sometimes spends the legal

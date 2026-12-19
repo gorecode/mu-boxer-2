@@ -209,8 +209,13 @@ test('the new-route validation accepts the registered complete repertoire and na
   assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider'
     && finding.action === 'sliderDoublePlunge'), false,
     'Double Plunge is an installed named-policy route');
+  assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider'
+    && finding.action === 'sliderManeWindmill'), false,
+    'Mane Windmill is an installed named-policy route');
   assert.equal(PRODUCTION_HUMAN_ONLY.some(entry => entry.fighter === 'slider' && entry.action === 'sliderDoublePlunge' && entry.mode === 'ai'), false,
     'the named policy owns Double Plunge, so the human-only exception is gone');
+  assert.equal(PRODUCTION_HUMAN_ONLY.some(entry => entry.fighter === 'slider' && entry.action === 'sliderManeWindmill' && entry.mode === 'ai'), false,
+    'the named policy owns Mane Windmill, so the human-only exception is gone');
   const incomplete = defineFighterRegistry([FIGHTERS.descriptor('boxer'), JAB_WITHOUT_ROUTE]);
   assert.deepEqual(policyRouteAudit(incomplete, [], policyPaths), [{
     fighter: JAB_WITHOUT_ROUTE.id, action: 'jab', mode: 'ai', reason: 'missing-route', missing: ['jab'],
