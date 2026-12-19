@@ -12,18 +12,22 @@ import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949, #962). It drives either CPU
- * seat through the shared gate with the approved rock-horns jab pair, the
- * standing double-palm Encore and the already staged walk, crouch and block.
- * The seat walks into genuine jab reach, starts the shared hand resolver's
- * current standing single, and sometimes spends the legal second-jab window
- * after a confirmed first hit. From the Encore's own reach band it commits the
- * heavy occasionally: the reuse pause charges on every finished Encore and its
- * committed step always ends the burst, so the jab variety, the bounded bursts
- * and the player's answer windows stay. A blocked or whiffed first never
- * chains. Repeat attempts leave a visible recovery interval, a repeatedly
- * guarded route yields, and a recovering mistake in reach may be punished.
- * Difficulty only changes those readable timings.
+ * The named CPU policy of the staged Slider (#949, #962, #965). It drives either
+ * CPU seat through the shared gate with the approved rock-horns jab pair, the
+ * standing double-palm Encore, the crouching rock-horns jab and the already
+ * staged walk, crouch and block. The seat walks into genuine jab reach, starts
+ * the shared hand resolver's current standing single, and sometimes spends the
+ * legal second-jab window after a confirmed first hit. After a standing jab the
+ * next close-range opportunity enters the held crouch through the gate and
+ * starts the registered crouch jab; an already crouched seat uses that same
+ * clip as its close answer. The opener stays a standing jab, so the standing
+ * left/right progression remains available. From the Encore's own reach band it
+ * commits the heavy occasionally: the reuse pause charges on every finished
+ * Encore and its committed step always ends the burst, so the jab variety, the
+ * bounded bursts and the player's answer windows stay. A blocked or whiffed
+ * first never chains. Repeat attempts leave a visible recovery interval, a
+ * repeatedly guarded route yields, and a recovering mistake in reach may be
+ * punished. Difficulty only changes those readable timings.
  */
 
 const THREAT_MARGIN = 60;
@@ -43,6 +47,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['sliderJabLeft'],
   ['sliderJabRight'],
   ['sliderEncore'],
+  ['crouch', 'sliderCrouchJab'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
 ];
@@ -111,6 +116,25 @@ export class SliderBrain implements CpuPolicy {
     return this.context.moves.sliderEncore.range - CONTACT_SLACK;
   }
 
+  /** The genuine crouch-jab contact reach from the seat's current root (#965). */
+  private crouchJabReach(): number {
+    return this.context.moves.sliderCrouchJab.range - CONTACT_SLACK;
+  }
+
+  /** The crouch jab may start: both the stance grant and the registered clip are owned. */
+  private crouchJabReady(): boolean {
+    return this.complete('crouch') && this.complete('sliderCrouchJab')
+      && meleeRoute('sliderCrouchJab')?.stance === 'crouched';
+  }
+
+  /** Enters the held crouch through the shared gate: one visible stance step before the clip. */
+  private enterCrouch(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (!this.context.abilities.request(s, this.seat, 'crouch', () => { me.crouch = true; })) return false;
+    this.context.fighter(slot).motion.move(0, dt);
+    return true;
+  }
+
   /** The Encore may start now: granted, standing route and inside its reuse pause. */
   private encoreReady(): boolean {
     return this.memory.encorePause <= 0 && this.complete('sliderEncore')
@@ -127,7 +151,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -157,12 +181,12 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
-      if (action.kind !== 'sliderEncore' && action.result === 'hit' && (action.chain ?? 0) === 0
+      if (isSliderJab(action.kind) && action.result === 'hit' && (action.chain ?? 0) === 0
         && memory.countedExec !== (action.exec ?? 0)) {
         memory.confirmedHits += 1;
         memory.countedExec = action.exec ?? 0;
@@ -210,7 +234,6 @@ export class SliderBrain implements CpuPolicy {
     // The finishing step charges the pause; later idle steps spend it, so the
     // readable recovery interval keeps the full declared length.
     if (!charged && this.memory.attackPause > 0) this.memory.attackPause = Math.max(0, this.memory.attackPause - dt);
-    if (me.crouch) me.crouch = false;
     const gap = Math.abs(p.x - me.x);
     const reach = this.jabReach();
     const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup';
@@ -221,7 +244,25 @@ export class SliderBrain implements CpuPolicy {
     const punish = standing && targetRecovering(this.context, this.seat, attackReach)
       && this.memory.attackPause <= difficultyProfiles[s.difficulty].decideEvery;
     const canStart = this.memory.attackPause <= 0 || punish;
+    const crouchJab = this.crouchJabReady();
+    const crouchReach = this.crouchJabReach();
+    // An already crouched seat answers a close standing target with the
+    // registered clip. After that clip recovers, ordinary stance selection
+    // stands the seat back up so the next opener can be a standing jab.
+    if (me.crouch) {
+      if (canStart && standing && crouchJab && gap <= crouchReach
+        && this.memory.lastKind !== 'sliderCrouchJab' && this.start('sliderCrouchJab', 0)) return;
+      me.crouch = false;
+    }
+    // A recovering mistake stays a standing punish: the crouch jab is a close
+    // variety after a standing jab, not a slower answer inside the punish window.
+    if (punish && standing && gap <= reach) {
+      const kind = lightKindOf(rt.lightHand, false, true);
+      if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
+    }
     if (canStart && standing && gap <= reach) {
+      const favorCrouchJab = isSliderJab(this.memory.lastKind ?? '') && crouchJab && gap <= crouchReach;
+      if (favorCrouchJab && this.enterCrouch(dt)) return;
       const kind = lightKindOf(rt.lightHand, false, true);
       if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
     }
