@@ -1803,6 +1803,36 @@
       "scale": 0.5878
     }
   ],
+  "sliderDoublePlunge": [
+    {
+      "width": 1113,
+      "height": 1414,
+      "anchorX": 527,
+      "anchorY": 1363,
+      "scale": 0.492
+    },
+    {
+      "width": 507,
+      "height": 724,
+      "anchorX": 240,
+      "anchorY": 616,
+      "scale": 0.908
+    },
+    {
+      "width": 1212,
+      "height": 1297,
+      "anchorX": 506,
+      "anchorY": 1211,
+      "scale": 0.504
+    },
+    {
+      "width": 1295,
+      "height": 1215,
+      "anchorX": 510,
+      "anchorY": 1127,
+      "scale": 0.54
+    }
+  ],
   "sliderStandingKnee": [
     {
       "width": 420,

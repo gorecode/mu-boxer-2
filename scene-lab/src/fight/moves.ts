@@ -339,6 +339,40 @@ export function hopBiteTravel(kind: HopBiteKind, time: number): number {
 export function hopBiteFlight(kind: HopBiteKind, time: number): boolean {
   return time < HOP_BITE_TOUCHDOWN[kind];
 }
+/**
+ * Flight path of the Slider's Double Plunge (#979). The grounded reverse-load
+ * holds the body on the floor, the reverse-grip takeoff lifts both boots, the
+ * aim and the two-dagger thrust stay airborne, and the landing reverse-load
+ * plants again at the pinned touchdown. Elevations are the preview boot
+ * clearances at the kit x2 calibration; travel is the preview root displacement
+ * at that same scale. Both are pure functions of the action time.
+ */
+export const DOUBLE_PLUNGE_TAKEOFF = 0.31;
+export const DOUBLE_PLUNGE_TOUCHDOWN = 0.81;
+const DOUBLE_PLUNGE_Y: ReadonlyArray<readonly [number, number]> = [
+  [DOUBLE_PLUNGE_TAKEOFF, 128.89], [0.37, 204.67], [0.41, 230.78], [0.46, 266.73],
+  [0.51, 269.18], [0.56, 251.67], [0.61, 212.03], [0.69, 167.79], [0.75, 137.39],
+  [DOUBLE_PLUNGE_TOUCHDOWN, 0], [1.31, 0],
+];
+const DOUBLE_PLUNGE_X: ReadonlyArray<readonly [number, number]> = [
+  [DOUBLE_PLUNGE_TAKEOFF, 50.24], [0.37, 113.04], [0.41, 188.40], [0.46, 270.04],
+  [0.51, 345.40], [0.56, 401.92], [0.61, 458.44], [0.69, 508.68], [0.75, 571.48],
+  [DOUBLE_PLUNGE_TOUCHDOWN, 628], [1.31, 628],
+];
+/** The authored boot clearance of Double Plunge at one action time. */
+export function doublePlungeHeight(time: number): number {
+  if (time <= DOUBLE_PLUNGE_TAKEOFF) return 0;
+  return piecewise(DOUBLE_PLUNGE_Y, time);
+}
+/** The authored forward root displacement of Double Plunge at one action time. */
+export function doublePlungeTravel(time: number): number {
+  if (time <= DOUBLE_PLUNGE_TAKEOFF) return 0;
+  return piecewise(DOUBLE_PLUNGE_X, time);
+}
+/** Whether Double Plunge is still airborne: the landing reverse-load begins at the touchdown. */
+export function doublePlungeFlight(time: number): boolean {
+  return time > DOUBLE_PLUNGE_TAKEOFF && time < DOUBLE_PLUNGE_TOUCHDOWN;
+}
 export function heelSlideOffset(time: number, catalog: MoveCatalog = moves): number {
   const cels = catalog.heelSlide.cels, start = cels[0].duration, end = start + cels[1].duration;
   const ease = (from: number, to: number) => 1 - (1 - Math.max(0, Math.min(1, (time - from) / (to - from)))) ** 2;

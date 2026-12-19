@@ -45,7 +45,7 @@ export class RoundLifecycle {
     for (const [name, f] of [['player', s.player], ['worker', s.worker]] as const) {
       const ready = this.context.fighter(name).step(dt);
       if (ready && f.action?.kind === 'heelSlide') this.context.fighter(name).motion.slide(dt);
-      if (ready && f.action?.kind === 'sliderKneeSlide') advanceWorkerTravel(this.context, name, dt);
+      if (ready && (f.action?.kind === 'sliderKneeSlide' || f.action?.kind === 'sliderDoublePlunge')) advanceWorkerTravel(this.context, name, dt);
       if (f.hp === 0) f.reaction = 'down';
     }
     s.hitstop = Math.max(s.player.stop, s.worker.stop);

@@ -1,5 +1,5 @@
 import type { Fighter, FightSignal } from '../types.ts';
-import { actionDeadline, edgeReturnHeight, hopBiteHeight, hopHeight, kneeJumpHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { actionDeadline, doublePlungeHeight, edgeReturnHeight, hopBiteHeight, hopHeight, kneeJumpHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -105,6 +105,16 @@ export class ActionComponent {
     if (f.action.kind === 'animatorHopDart' || f.action.kind === 'animatorHopRise') {
       const before = f.y;
       f.y = hopBiteHeight(f.action.kind, f.action.time); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    // Double Plunge (#979) rides its authored forward arc: the reverse-load
+    // stays grounded, the takeoff lifts both boots, the aim and the two-dagger
+    // thrust stay airborne, and the landing reverse-load plants at the pinned
+    // touchdown. The special owns this takeoff without granting ordinary jumping.
+    if (f.action.kind === 'sliderDoublePlunge') {
+      const before = f.y;
+      f.y = doublePlungeHeight(f.action.time); f.vy = 0;
       if (before === 0 && f.y > 0) emit('jump');
       if (before > 0 && f.y === 0) emit('land');
     }

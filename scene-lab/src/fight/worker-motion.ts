@@ -1,5 +1,5 @@
 import type { CombatContext, FighterId } from './context.ts';
-import { celAt, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { celAt, doublePlungeTravel, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -137,6 +137,22 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
   if (live?.kind === 'animatorHopDart' || live?.kind === 'animatorHopRise') {
     if (dt > 0 && s.phase === 'fighting') {
       const delta = hopBiteTravel(live.kind, live.time) - hopBiteTravel(live.kind, Math.max(0, live.time - dt));
+      if (delta > 0) {
+        const other = s[id === 'player' ? 'worker' : 'player'];
+        const gap = (other.x - w.x) * w.facing;
+        const allowed = Math.min(delta, Math.max(0, gap - BODY_GAP));
+        if (Number.isFinite(allowed) && allowed > 0) context.fighter(id).motion.move(w.facing * allowed / dt, dt);
+      } else if (delta < 0) {
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+      }
+    }
+  }
+  // Double Plunge (#979) spends its pinned forward arc step by step: walls and
+  // the 140 px body gap cap every approach, and the path stays a pure function
+  // of the action time so a restored moment continues the same flight.
+  if (live?.kind === 'sliderDoublePlunge') {
+    if (dt > 0 && s.phase === 'fighting') {
+      const delta = doublePlungeTravel(live.time) - doublePlungeTravel(Math.max(0, live.time - dt));
       if (delta > 0) {
         const other = s[id === 'player' ? 'worker' : 'player'];
         const gap = (other.x - w.x) * w.facing;

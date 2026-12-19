@@ -506,7 +506,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * precedence, and the named policy gains the pair-cadenced close answer, so a
  * moment recorded before the change replays under different grants, contacts,
  * command routes and policy decisions and stays rejected.
- * Version 111 is that bump for the Slider's jumping knee normal (#982): the
+ * Version 111 is that bump for the Slider's Double Plunge special (#979): the
+ * registered four-cel clip, Forward → Forward + Lead Kick chord and authored
+ * airborne arc join the live fight, so a moment recorded before the change
+ * replays under different grants, contacts and command routes and stays
+ * rejected. CPU selection stays #980.
+ * Version 112 is that bump for the Slider's jumping knee normal (#982): the
  * registered airborne clip joins the live fight with its measured envelopes,
  * the one airborne knee contact on its own short forward arc, the declared
  * standing route, grant and declared Rear Kick button on the plain neutral
@@ -520,7 +525,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 111;
+export const RULES_IDENTITY_VERSION = 112;
 
 export interface RulesIdentity { version: number; digest: string }
 

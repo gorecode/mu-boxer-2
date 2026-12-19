@@ -98,6 +98,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Jumping Knee', use: 'A jumping knee: a short dip preparation, the takeoff and a short forward arc with one airborne knee contact near the arc peak, followed by a distinct landing.', limit: 'Grounded and standing only, on the neutral Rear Kick press; one airborne knee — one outcome per attack, and the ordinary jump grant stays untouched. A standing guard holds the contact band and a crouch slips under it; a clean whiff lands and leaves a recovery with room to answer. Walls and bodies bound the arc.' },
     },
   },
+  {
+    id: 'sliderDoublePlunge', group: 'kicks', move: 'sliderDoublePlunge', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Двойной удар сверху', use: 'Стоячий прыжковый спешиал: подготовка на земле, взлёт, прицел обоими кинжалами обратным хватом в полёте и одновременный удар двумя руками, пока обе подошвы ещё в воздухе. Руки возвращаются, и приземление идёт отдельно без удара.', limit: 'Только из стойки на земле: вперёд → вперёд + передняя нога. Один воздушный контакт, один исход на цель. Блок стоя держит удар; подготовка, прицел и приземление неактивны. Назад → вперёд остаётся Под колено.' },
+      en: { label: 'Double Plunge', use: 'A standing airborne special: the Slider prepares on the ground, takes off, aims both reverse-grip daggers in flight and thrusts with both hands together while both boots are still clear of the floor. The arms retract and the landing is a separate harmless plant.', limit: 'Grounded and standing only: Forward → Forward + Lead Kick. One airborne contact and one outcome per target. A standing guard holds the thrust; preparation, aiming and the landing stay inactive. Back → Forward still routes Underfoot.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

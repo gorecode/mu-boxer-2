@@ -111,6 +111,8 @@ export const sliderJumpingKneeCount = 4;
 export const sliderScreamCrossCount = 1;
 /** The approved Slider Hair Whirl (#975): reused idle, the reach body, the pull and the recovered idle, in its own four-cel set. */
 export const sliderHairWhirlCount = 4;
+/** The approved Slider Double Plunge (#979): reverse-load, airborne reverse, aim and the two-dagger thrust, in its own four-cel set. */
+export const sliderDoublePlungeCount = 4;
 /** Distal lock and closing curl layered separately from the Hair Whirl body. */
 export const sliderHairWhirlHairCount = 2;
 /** Approved Boxer front and back keys of the Hair Whirl defender spin. */
@@ -162,6 +164,7 @@ export const dogTugCount = 5;
  * the `sliderStandingKnee` set's three approved standing-knee cels (#981), the
  * `sliderJumpingKnee` set's four approved jumping-knee cels (#982), the
  * `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
+ * `sliderDoublePlunge` set's four approved Double Plunge cels (#979), the
  * `sliderHairWhirlHair` lock and curl layers, the `sliderHairWhirlSpin` Boxer
  * front and back keys, the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
@@ -229,13 +232,15 @@ export const spriteSets = {
   sliderKneeSlide: { count: sliderKneeSlideCount },
   /** The approved Slider Hair Whirl (#975): reused idle, reach body, pull and recovered idle at the calibrated kit registration. */
   sliderHairWhirl: { count: sliderHairWhirlCount },
+  /** The approved Slider Double Plunge (#979): reverse-load, airborne reverse, aim and thrust at the calibrated kit registration. */
+  sliderDoublePlunge: { count: sliderDoublePlungeCount },
   /** Distal Hair Whirl lock and closing curl, drawn apart from the Slider body. */
   sliderHairWhirlHair: { count: sliderHairWhirlHairCount },
   /** Approved Boxer front and back keys of the Hair Whirl defender spin. */
   sliderHairWhirlSpin: { count: sliderHairWhirlSpinCount },
-  /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
   /** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery at the calibrated kit registration. */
   sliderStandingKnee: { count: sliderStandingKneeCount },
+  /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
   /** The approved Slider jumping knee normal (#982): the shared dip copy, the takeoff lift, the airborne knee contact and the landing at their own calibrated registration. */
   sliderJumpingKnee: { count: sliderJumpingKneeCount },
   sliderJabReact: { count: 1 },
