@@ -398,10 +398,14 @@ export interface HumanOnlyException {
  * The registered human-only actions of the named policies (#720): the Slider's
  * Mane Windmill (#977) ships its human chord and grant while the named
  * `slider` policy's windmill route stays for the companion CPU task #978; the
- * scream (#971) and the Underfoot knee slide (#974) already carry their
+ * scream, the Underfoot knee slide and the Hair Whirl already carry their
  * installed routes. The explicit fighter/action/mode record keeps the route
  * audit honest instead of a silent missing-route finding; #978 removes the
  * record when it installs the route.
+ */
+export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [
+  { fighter: 'slider', action: 'sliderManeWindmill', mode: 'ai' },
+];
  */
 export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [
   { fighter: 'slider', action: 'sliderManeWindmill', mode: 'ai' },

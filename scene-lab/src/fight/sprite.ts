@@ -1,5 +1,6 @@
 import { combatData } from './combat-data.ts';
-import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
+import { celAt, moves as baselineMoves, type MoveCatalog } from './moves.ts';
+import { HAIR_WHIRL_SPIN } from './hair-whirl.ts';
 import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './boxer-animation.ts';
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
@@ -150,11 +151,14 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     // the declared walk clip's set while a cycle is live, the declared base set
     // for every stationary and passive drawing. The registered summon call
     // (#569) is a base-set cel and owns the drawing while the call runs.
-    const { category, index } = summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const frame = manifest[category][index]!;
+    const spin = hairWhirlSpinDraw(character, f);
+    const selected = spin ?? summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
+    const frame = manifest[selected.category][selected.index]!;
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     const x = fitVisibleX(frame, facing, anchoredX);
-    return [{ ...base(worker, category, index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) }];
+    const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) };
+    if (!spin && f.hairWhirlSpin > 0 && !reducedMotion) draw.squash = hairWhirlSpinSquash(f.hairWhirlSpin);
+    return [draw];
   }
   if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') {
     if (f.reaction === 'getup') return risingSprites(f, family, manifest, facing, hurt, Math.max(0, Math.min(1, rise ?? 0)), reducedMotion);
@@ -177,6 +181,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   // Boxer's own right-facing convention.
   const sliderReact = character === 'boxer' && f.sliderJabReact && (f.reaction || f.hurt > 0) && f.hp > 0;
   if (sliderReact) { category = 'sliderJabReact'; index = 0; }
+  const whirlSpin = hairWhirlSpinDraw(character, f);
+  if (whirlSpin) { category = whirlSpin.category; index = whirlSpin.index; }
   const pose = sliderReact ? 0 : changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog);
   const drawFacing = sliderReact ? -f.facing : facing;
   const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
@@ -186,6 +192,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const t = (f.action.time - catalog.spin.windup) / catalog.spin.active;
     if (t >= 0 && t < 1) { const turn = Math.cos((t - .25) * Math.PI * 4); squash = Math.sign(turn) * Math.max(.25, Math.abs(turn)); }
   }
+  if (!whirlSpin && f.hairWhirlSpin > 0 && !reducedMotion) squash = hairWhirlSpinSquash(f.hairWhirlSpin);
   let offsetX = 0, rotation = 0;
   if (!reducedMotion) {
     if (f.dash) {
@@ -237,6 +244,50 @@ export function dogSprites(s: FightView, manifest: SpriteManifest, fighters: Fig
     const draw = base(false, 'dog', index, index, frame,
       dog.x + shift, combatData.arena.ground, -dog.facing, false);
     draws.push({ draw, front: dogInFront(dog) });
+  }
+  return draws;
+}
+
+function hairWhirlSpinSquash(remaining: number): number {
+  const elapsed = Math.max(0, HAIR_WHIRL_SPIN - remaining);
+  const turn = Math.cos(elapsed * Math.PI * 8);
+  return Math.sign(turn || 1) * Math.max(.28, Math.abs(turn));
+}
+
+function hairWhirlSpinDraw(character: CharacterId, f: Fighter): { category: SpriteCategory; index: number } | null {
+  if (!(f.hairWhirlSpin > 0) || f.hp <= 0) return null;
+  if (character !== 'boxer') return null;
+  const elapsed = Math.max(0, HAIR_WHIRL_SPIN - f.hairWhirlSpin);
+  return { category: 'sliderHairWhirlSpin', index: Math.floor(elapsed / .08) % 2 };
+}
+
+/** Distal Hair Whirl lock behind the defender and the closing curl in front (#975). */
+export function hairWhirlSprites(s: FightView, manifest: SpriteManifest): DogSpriteDraw[] {
+  const draws: DogSpriteDraw[] = [];
+  const live = s.hairWhirl.live;
+  const owner = live?.owner
+    ?? (s.player.action?.kind === 'sliderHairWhirl' ? 'player' : s.worker.action?.kind === 'sliderHairWhirl' ? 'worker' : null);
+  if (!owner) return draws;
+  const attacker = s[owner];
+  if (attacker.hp <= 0 || !manifest.sliderHairWhirlHair?.[0] || !manifest.sliderHairWhirlHair?.[1]) return draws;
+  const action = attacker.action?.kind === 'sliderHairWhirl' ? attacker.action : null;
+  let extend = 0;
+  if (live) {
+    extend = live.phase === 'pull' ? 1 : Math.max(0, 1 - live.time / .16);
+  } else if (action) {
+    const { cel } = celAt('sliderHairWhirl', action.time);
+    if (cel.pose === 1) extend = Math.min(1, Math.max(.2, action.time / .22));
+    else if (cel.pose === 2) extend = .85;
+    else if (cel.pose === 3) extend = Math.max(0, .4 - action.time);
+  }
+  if (extend <= .02) return draws;
+  const facing = attacker.facing;
+  const lock = { ...base(false, 'sliderHairWhirlHair', 0, 0, manifest.sliderHairWhirlHair[0], attacker.x, combatData.arena.ground, facing, false), squash: extend };
+  draws.push({ draw: lock, front: false });
+  if (extend > .55) {
+    const curlX = live ? s[live.target].x : attacker.x + facing * 220 * extend;
+    const curl = { ...base(false, 'sliderHairWhirlHair', 1, 1, manifest.sliderHairWhirlHair[1], curlX, combatData.arena.ground, facing, false), squash: Math.min(1, extend) };
+    draws.push({ draw: curl, front: true });
   }
   return draws;
 }

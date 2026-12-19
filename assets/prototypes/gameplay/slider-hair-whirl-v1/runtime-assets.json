@@ -1,0 +1,234 @@
+[
+ {
+  "key": "sliderHairWhirl",
+  "index": 0,
+  "id": "sliderHairWhirl-idle",
+  "pose": "idle",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/idle.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-0.webp",
+  "runtime_sha256": "ac38262f2ded76b30ed6510866710e1871146d93c21146f032c8d48f56440a41",
+  "decoded_rgba_sha256": "d5fc814b6adc136701f2f5eb3344f03db79101f4b06352775b826f65d31b90c7",
+  "decoded_alpha_sha256": "6f7163c2ac8b3e6750d8c709a74103785ce7f48db5bb8c4ec52ffbc9b5ed2c74",
+  "decoded_opaque_rgba_sha256": "6fd88029f42e50c6d405f9d75cb53980a266f4c2df14e6cbe24f15cd0e081bb2",
+  "registration": {
+   "width": 572,
+   "height": 912,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "reuse": "slider-0",
+  "kit_scale": 2.0,
+  "bbox": [
+   7,
+   7,
+   564,
+   905
+  ]
+ },
+ {
+  "key": "sliderHairWhirl",
+  "index": 1,
+  "id": "sliderHairWhirl-reach-body",
+  "pose": "reach-body",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/reach.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "53bb0ce1ebae7cf1be8025ff331eaef66d0c6e6b301f0e97b8f7b9d49926eda9",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-1.webp",
+  "runtime_sha256": "c7f45ed5feda1f3b83839af636c7614019d8b1af8250a85565f8f2991591af3f",
+  "decoded_rgba_sha256": "47d80615f72b2bf55142cd5bbb09666f0f5118c9d6edbd98ddebcd60ba10abc4",
+  "decoded_alpha_sha256": "8c8b26424ae3abca10650d30062781a4dc055721773281b6a4943976881e8db0",
+  "decoded_opaque_rgba_sha256": "26afb773d07099dff52be81053c5837f0d6ed300cd33056dc227d34d613c62dc",
+  "registration": {
+   "width": 1117,
+   "height": 887,
+   "anchorX": 292,
+   "anchorY": 869,
+   "scale": 0.78
+  },
+  "reuse": null,
+  "kit_scale": 2.0,
+  "bbox": [
+   37,
+   91,
+   634,
+   870
+  ]
+ },
+ {
+  "key": "sliderHairWhirl",
+  "index": 2,
+  "id": "sliderHairWhirl-pull",
+  "pose": "pull",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/pull.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "ad2ccbc9c51cf4349dac4bc4db146ba6a1f211287c3a4a0c5c9ee815ab1e30f9",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-2.webp",
+  "runtime_sha256": "b1eb4bd671f6dd1fde331f8802bb2d29181bbce9328cbc2aba776476388d797b",
+  "decoded_rgba_sha256": "17a38ffb254de5fe39a5eafb0f4a3f3b635e22544bf9841c1a81973cce874240",
+  "decoded_alpha_sha256": "47f2366080ac9c5e84dc5f7a9570eea40651b38dd6eb9e24bc0c421b02be3a24",
+  "decoded_opaque_rgba_sha256": "3d51a24f79fce5333e4ba08302fc5804f58bc054332921f770d38ae8de80a9ac",
+  "registration": {
+   "width": 657,
+   "height": 887,
+   "anchorX": 257,
+   "anchorY": 869,
+   "scale": 0.78
+  },
+  "reuse": null,
+  "kit_scale": 2.0,
+  "bbox": [
+   3,
+   8,
+   566,
+   869
+  ]
+ },
+ {
+  "key": "sliderHairWhirl",
+  "index": 3,
+  "id": "sliderHairWhirl-idle-recover",
+  "pose": "idle-recover",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/idle.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-3.webp",
+  "runtime_sha256": "ac38262f2ded76b30ed6510866710e1871146d93c21146f032c8d48f56440a41",
+  "decoded_rgba_sha256": "d5fc814b6adc136701f2f5eb3344f03db79101f4b06352775b826f65d31b90c7",
+  "decoded_alpha_sha256": "6f7163c2ac8b3e6750d8c709a74103785ce7f48db5bb8c4ec52ffbc9b5ed2c74",
+  "decoded_opaque_rgba_sha256": "6fd88029f42e50c6d405f9d75cb53980a266f4c2df14e6cbe24f15cd0e081bb2",
+  "registration": {
+   "width": 572,
+   "height": 912,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "reuse": "slider-0",
+  "kit_scale": 2.0,
+  "bbox": [
+   7,
+   7,
+   564,
+   905
+  ]
+ },
+ {
+  "key": "sliderHairWhirlHair",
+  "index": 0,
+  "id": "sliderHairWhirlHair-lock",
+  "pose": "lock",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/reach.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "53bb0ce1ebae7cf1be8025ff331eaef66d0c6e6b301f0e97b8f7b9d49926eda9",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-lock.webp",
+  "runtime_sha256": "17ee278f85b54bc29ff1f3436d83a3069fba8215e7b4e1ba74a5dfad4c356518",
+  "decoded_rgba_sha256": "95d274e999dd74af2c658e67a5156b02cd7f901992fff691c195e6a70045483a",
+  "decoded_alpha_sha256": "bebfabdc9e8b1320794bf0f177887e8d3c40b2b35cef732d0f52131028da7293",
+  "decoded_opaque_rgba_sha256": "ea78b00673882aa928bc1b1461a791ffa68e7d4b28acd410c8259a8733cbd462",
+  "registration": {
+   "width": 1117,
+   "height": 887,
+   "anchorX": 292,
+   "anchorY": 869,
+   "scale": 0.78
+  },
+  "reuse": null,
+  "kit_scale": 2.0,
+  "bbox": [
+   634,
+   147,
+   1114,
+   314
+  ]
+ },
+ {
+  "key": "sliderHairWhirlHair",
+  "index": 1,
+  "id": "sliderHairWhirlHair-curl",
+  "pose": "curl",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/reach.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "53bb0ce1ebae7cf1be8025ff331eaef66d0c6e6b301f0e97b8f7b9d49926eda9",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-curl.webp",
+  "runtime_sha256": "2d65b74a032156acfe95dac5ba5acaa2bd7562f369c7981625214386c4da55fd",
+  "decoded_rgba_sha256": "a092ec7910c91995aa139e1d145cd4d133b0a17c12494fe35f03a970af7077da",
+  "decoded_alpha_sha256": "37c75732232e77cf4ca61170f30823c72aba038bb8da1b2eb2eb67c86fd3bce2",
+  "decoded_opaque_rgba_sha256": "97721419b5f59df711a92c72a420b16d557dd23c14220b5dc8a42373cdfa3bd4",
+  "registration": {
+   "width": 1117,
+   "height": 887,
+   "anchorX": 292,
+   "anchorY": 869,
+   "scale": 0.78
+  },
+  "reuse": null,
+  "kit_scale": 2.0,
+  "bbox": [
+   900,
+   147,
+   1114,
+   302
+  ]
+ },
+ {
+  "key": "sliderHairWhirlSpin",
+  "index": 0,
+  "id": "sliderHairWhirlSpin-boxer-front",
+  "pose": "boxer-front",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/boxer-front.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "5c5f571948aae0606a58286fa91274c94a489c5484d6bd980f765eff6cd1cc66",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-boxer-0.webp",
+  "runtime_sha256": "277597dc88ed5726bfaeff0b8ca9b1a4c079229341f6fe88e4c63f6a95bafe68",
+  "decoded_rgba_sha256": "c7fc6fbda3686e089467b0592d65d53b731e7c3f3e92c2cf674950e683b4ab02",
+  "decoded_alpha_sha256": "174ff3093773fe1d01759fa7bfeab511214f970cb8c3cb58e4259cea3da1fd9e",
+  "decoded_opaque_rgba_sha256": "fbd758ee194a0b7ec9ac8eb0a34bb30f3a66403ccc5e51ce3fef068307dee671",
+  "registration": {
+   "width": 626,
+   "height": 999,
+   "anchorX": 324.5,
+   "anchorY": 998,
+   "scale": 0.5873
+  },
+  "reuse": null,
+  "kit_scale": 2.0,
+  "bbox": [
+   0,
+   0,
+   626,
+   999
+  ]
+ },
+ {
+  "key": "sliderHairWhirlSpin",
+  "index": 1,
+  "id": "sliderHairWhirlSpin-boxer-back",
+  "pose": "boxer-back",
+  "source": "handoff/fighters/slider/hair-whirl-v1/poses/boxer-back.png",
+  "source_revision": "6d9e7c272433f7cf96d5f3280ea805089d2a7b81",
+  "source_sha256": "c599be6e3a82cb7807f3c0d8a3328696587f4082daac7a9f9a7725d441dffc56",
+  "runtime": "scene-lab/public/art/fight/slider-hair-whirl-boxer-1.webp",
+  "runtime_sha256": "f89a3605201b8c7db6b8b9ea7d198778b789fce82242f31fc3549522b082379c",
+  "decoded_rgba_sha256": "7b75d115967c2505176503834b5c39938c2f91955d1f6525b3dabf996f8a4a94",
+  "decoded_alpha_sha256": "e46707a44d45cb52531e06797f2c7ff7045d31b5dc95008e9003f20b55404214",
+  "decoded_opaque_rgba_sha256": "36c38945045ee2580d56b3ae5a9cded76c3fbc352168177ceb4cf97e40519cb4",
+  "registration": {
+   "width": 625,
+   "height": 998,
+   "anchorX": 296.5,
+   "anchorY": 996,
+   "scale": 0.5878
+  },
+  "reuse": null,
+  "kit_scale": 2.0,
+  "bbox": [
+   0,
+   0,
+   625,
+   998
+  ]
+ }
+]

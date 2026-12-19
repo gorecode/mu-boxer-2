@@ -95,7 +95,7 @@ function runUntil(b: Branch, until: (events: FightEvent[]) => boolean, limit = 2
 }
 
 test('the scream registers the approved clip, the reused kit drawings and the sole wave zone', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 107, 'the standing scream moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 110, 'the standing scream moves the rules identity');
   assert.equal(spriteSets.sliderScream.count, 3, 'the registered set carries the three approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderScream');
   assert.equal(clip.set, 'sliderScream');
@@ -404,4 +404,6 @@ test('the scoped lineup chart, the grants and the effect set carry the wave', ()
   const grants = FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider'));
   assert.deepEqual(grants, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderManeWindmill'],
     'the grants scope both jabs, the heavy, the crouch jab, the wave and the knee slide');
+  assert.deepEqual(grants, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'],
+    'the grants scope both jabs, the heavy, the crouch jab, the wave, the knee slide and Hair Whirl');
 });

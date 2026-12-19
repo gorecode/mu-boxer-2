@@ -216,6 +216,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The Mane Windmill (#977) rides the same double-forward taps + Heavy chord
   // as the Boxer long lunge and the Animator Air Wheel.
   sliderManeWindmill: [...DOUBLE_FORWARD, relPress('heavy')],
+  // Hair Whirl (#975) rides Forward → Back + Heavy.
+  sliderHairWhirl: [...FORWARD_BACK, relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

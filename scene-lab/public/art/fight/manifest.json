@@ -1770,5 +1770,67 @@
       "anchorY": 903,
       "scale": 0.72
     }
+  ],
+  "sliderHairWhirl": [
+    {
+      "width": 572,
+      "height": 912,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    },
+    {
+      "width": 1117,
+      "height": 887,
+      "anchorX": 292,
+      "anchorY": 869,
+      "scale": 0.78
+    },
+    {
+      "width": 657,
+      "height": 887,
+      "anchorX": 257,
+      "anchorY": 869,
+      "scale": 0.78
+    },
+    {
+      "width": 572,
+      "height": 912,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    }
+  ],
+  "sliderHairWhirlHair": [
+    {
+      "width": 1117,
+      "height": 887,
+      "anchorX": 292,
+      "anchorY": 869,
+      "scale": 0.78
+    },
+    {
+      "width": 1117,
+      "height": 887,
+      "anchorX": 292,
+      "anchorY": 869,
+      "scale": 0.78
+    }
+  ],
+  "sliderHairWhirlSpin": [
+    {
+      "width": 626,
+      "height": 999,
+      "anchorX": 324.5,
+      "anchorY": 998,
+      "scale": 0.5873
+    },
+    {
+      "width": 625,
+      "height": 998,
+      "anchorX": 296.5,
+      "anchorY": 996,
+      "scale": 0.5878
+    }
   ]
 }

@@ -67,6 +67,7 @@ function keepAlive(f: Fixture): void {
 
 test('the named Slider policy declares both seats, both singles, the Encore, Underfoot and both pair orders', () => {
   assert.deepEqual([...fighterAttackGrants('slider')], [...JABS, 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderManeWindmill']);
+  assert.deepEqual([...fighterAttackGrants('slider')], [...JABS, 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl']);
   assert.deepEqual(policyPaths('slider', 'p1'), SLIDER_POLICY_PATHS);
   assert.deepEqual(policyAbilities('slider', 'p1'), SLIDER_POLICY_ABILITIES);
   assert.deepEqual(policyAbilities('slider', 'p2'), SLIDER_POLICY_ABILITIES);
@@ -74,6 +75,7 @@ test('the named Slider policy declares both seats, both singles, the Encore, Und
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderEncore'), 'the standing heavy is reachable by the policy');
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderCrouchJab'), 'the crouching jab is reachable by the policy');
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderKneeSlide'), 'the Underfoot slide is reachable by the policy');
+  assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderHairWhirl'), 'Hair Whirl is reachable by the policy');
   assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'crouch>sliderCrouchJab'),
     'the crouch jab path declares the held-crouch entry');
   assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'sliderKneeSlide'),

@@ -89,6 +89,11 @@ export interface Fighter {
    * gameplay outcome and clears with every recovery, reset and replacement.
    */
   sliderJabReact: boolean;
+  /**
+   * Remaining seconds of the Hair Whirl defender spin (#975). Zero outside the
+   * finite no-control window. Presentation reads it; the fight model owns the clock.
+   */
+  hairWhirlSpin: number;
 }
 export type FightSignal = 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'shot' | 'dog' | 'folder' | 'brick' | 'scream';
 
@@ -186,6 +191,21 @@ export interface DogSummon {
 export interface DogSummonState {
   /** The live summon of each seat; a seat owns at most one. */
   active: { player: DogSummon | null; worker: DogSummon | null };
+}
+/** One live Hair Whirl capture (#975): the pull toward the attacker, then the defender spin. */
+export interface HairWhirlLive {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  phase: 'pull' | 'spin';
+  time: number;
+  pullFrom: number;
+  pullTo: number;
+  facing: 1 | -1;
+}
+/** Session-owned Hair Whirl state (#975): at most one live grab, and a re-grab lock until the defender's next free turn. */
+export interface HairWhirlState {
+  live: HairWhirlLive | null;
+  locked: { player: boolean; worker: boolean };
 }
 /** Outcome of one shot flight, resolved against the target's pose and guard where it arrived (#520, #732). */
 export type ShotOutcome = 'hit' | 'blocked' | 'miss';
@@ -435,7 +455,7 @@ export interface SliderPolicyMemory {
   liveExec: number;
   liveChain: number;
   countedExec: number;
-  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | null;
+  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | 'sliderHairWhirl' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the named policy may commit the double-palm Encore again (#962). */
   encorePause: number;
@@ -445,6 +465,8 @@ export interface SliderPolicyMemory {
   slideCrossed: boolean;
   /** Remaining seconds before the named policy may commit the scream again (#971). */
   screamPause: number;
+  /** Remaining seconds before the named policy may commit Hair Whirl again (#976). */
+  whirlPause: number;
 }
 
 export interface AnimatorOutcomeRecord {
@@ -530,6 +552,8 @@ export interface Fight {
   animator: { p1: AnimatorPolicyMemory; p2: AnimatorPolicyMemory };
   /** Per-seat decision memory of the named Slider CPU policy (#949); every seat starts a round empty. */
   slider: { p1: SliderPolicyMemory; p2: SliderPolicyMemory };
+  /** Live Hair Whirl capture and the per-slot re-grab lock (#975). */
+  hairWhirl: HairWhirlState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
   brain: {
     timer: number; decisions: number; intent: 'retreat' | 'guard' | 'attack' | 'punish' | 'wait';

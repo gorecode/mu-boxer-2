@@ -435,6 +435,7 @@ test('no WebGL2 leaves a working baseline and explains why', async ({ page }) =>
   // CI runners, so the route keeps the 120 s headroom its sibling routes
   // already document.
   test.setTimeout(120_000);
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
