@@ -5,7 +5,9 @@ import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
-const settingsJson = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.settings'));
+const settingsJson = (page: Page) => page.evaluate(() => navigator.locks.request(
+  'mu-boxer.settings', { mode: 'shared' }, () => localStorage.getItem('mu-boxer.settings'),
+));
 
 /** A valid full profile: the standard one with the given actions rebound. */
 const profileWith = (rebound: Partial<Record<keyof KeyboardProfile, string[]>>): KeyboardProfile => {

@@ -23,7 +23,9 @@ GitHub comments, handoffs, and the final loop summary.
 
 ## Keep the loop running
 
-An empty queue, a live lease, pending CI, or a running worker is a wait state.
+Wait for this loop's active worker or its own pending CI. A foreign lease
+excludes that issue from this pass while it is live. Check the rest of the
+queue before deciding to wait.
 A final response ends the current turn. A status message such as “I'll poll
 again” schedules nothing. Send progress as a non-final update and issue the next
 tool call in the same turn. Use a final summary only after an authorized stop
@@ -38,6 +40,13 @@ or a confirmed runtime blocker.
    Обновляй статус issue через GitHub и для уже захваченной работы.
    Для задач с ассетами поручай рабочему проверить LFS до правок по
    [правилам agent-task](../agent-task/SKILL.md#задачи-с-git-lfs).
+
+   Read the current loop rules on this refresh too. After a worker returns,
+   scan the fresh queue, refs, and dependencies for eligible work. Skip each
+   issue with a live foreign lease and keep scanning in the same pass. For
+   example, if A was adopted by another worker, B depends on A, and C is
+   eligible, select C immediately. Only wait if the full scan finds no work
+   this loop can start or resume. An API error is a lookup failure.
 2. Когда выбрал допустимую задачу, для новой работы создай свой временный
    [облегчённый worktree](../agent-task/references/worktrees.md#облегчённый-профиль)
    из общей базы. Для незавершённой своей задачи используй её текущий worktree.
@@ -61,6 +70,10 @@ or a confirmed runtime blocker.
    > Run one iteration for that issue: verify eligibility, resume or claim it,
    > implement, verify, then open and merge the PR or record the blocker.
    > If the claim is unavailable, report the reason so the loop can choose again.
+   > While waiting for CI, check the remote branch's latest first-parent claim
+   > or adopt marker on each poll. If it changes to another worker's marker,
+   > preserve your work and immediately return `lease-lost #N` with the PR and
+   > worktree. Leave CI retries and further work to the current owner.
    > Work autonomously without waiting for owner approval or a manual merge.
    > Skip any issue labeled `swarm-lead`, including a direct issue number or
    > an existing lease or PR. If relabeled during work, preserve the branch
@@ -74,7 +87,15 @@ or a confirmed runtime blocker.
    > `needs-visual-review`, PR/head SHA, references, and actual screenshots before
    > merge so the loop can run the review.
 
-4. При `needs-visual-review` выполни [независимую визуальную приёмку](#независимая-визуальная-приёмка),
+4. For an unfinished task, check the current remote lease once when the worker
+   returns. If the marker now belongs to another worker, clear the current
+   task, preserve its worktree and report the ownership change once. This
+   applies to `lease-lost #N` and to reports in other words. Leave the issue,
+   PR and CI with their current owner. The next tool call refreshes the full
+   queue in step 1, with no delay. If the lease lookup is inconclusive,
+   preserve the worktree and leave that issue alone while checking other work.
+
+   При `needs-visual-review` выполни [независимую визуальную приёмку](#независимая-визуальная-приёмка),
    затем верни реализацию рабочему. Перед любым повторным запуском перепроверь
    метки issue. При `lead-owned #N` или `swarm-lead` переходи к пункту 5, оставив
    ветку и PR лидеру. Проверь итог по GitHub, не только его словам. «PR готов, жду
@@ -97,8 +118,8 @@ or a confirmed runtime blocker.
    удали свою временную копию по той же памятке. При неясном результате захвата
    сохрани её до сверки с GitHub. При сохранении копии запиши причину. При повторном
    запуске рабочего или визуальной проверке пользуйся тем же worktree задачи.
-   Если рабочий завершён до мержа, продолжи его ветку по agent-task;
-   не оставляй зелёный PR висеть. Конкретный
+   Если рабочий завершён до мержа и маркер аренды всё ещё твой, продолжи
+   его ветку по agent-task. Не оставляй зелёный PR висеть. Конкретный
    блокер одной задачи фиксируется один раз, затем цикл берёт следующую.
 5. Сообщи результат и проверь очередь снова. Если инструмента
    подагентов нет, выполни итерацию сам в том же выделенном worktree и заверши
@@ -143,8 +164,10 @@ PR/head SHA, путь checkout и референсы/снимки. Не подс
 
 ## Waiting and stopping
 
-When no task can run, including when every task depends on a live lease, the
-next action is a timed wait tool call. Use the runtime's interruptible wait.
+When a fresh scan shows that no task can run, the next action is a timed wait
+tool call. Every subsequent wake checks the full queue, even if an issue you
+previously held still has a live foreign lease. Use the runtime's interruptible
+wait.
 If it has no timer tool, run foreground `sleep 30` through the shell, then poll
 again. If the shell returns a running command handle, wait on that handle until
 it finishes. A detached timer without a wake event cannot resume the loop.
