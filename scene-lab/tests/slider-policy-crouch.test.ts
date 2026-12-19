@@ -194,7 +194,7 @@ test('a standing request cannot start the crouched clip, and the policy recovers
     if (action?.kind === 'sliderCrouchJab') sawCrouchJab = true;
     if (sawCrouchJab && !action) recovered = true;
     if (recovered && !f.slider.crouch) stood = true;
-    if (stood && action && ((JABS as readonly string[]).includes(action.kind) || action.kind === 'sliderCrouchJab')) {
+    if (stood && action && ((JABS as readonly string[]).includes(action.kind) || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide')) {
       laterLegal = true;
       break;
     }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { fighterAttackGrants, FIGHTERS } from '../src/fight/fighters.ts';
 import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
-import { SLIDER_POLICY_ABILITIES, SLIDER_POLICY_PATHS, sliderPacing } from '../src/fight/slider-brain.ts';
+import { SLIDER_POLICY_ABILITIES, SLIDER_POLICY_PATHS, sliderPacing, sliderSlideReach } from '../src/fight/slider-brain.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
 import { createFightState, opponentSeat, seatSlot } from '../src/fight/state.ts';
 import { FightSession } from '../src/fight/session.ts';
@@ -65,18 +65,19 @@ function keepAlive(f: Fixture): void {
   f.target.hp = f.target.maxHp;
 }
 
-test('the named Slider policy declares both seats, both singles, the Encore and both pair orders', () => {
+test('the named Slider policy declares both seats, both singles, the Encore, Underfoot and both pair orders', () => {
   assert.deepEqual([...fighterAttackGrants('slider')], [...JABS, 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide']);
-  assert.deepEqual(policyPaths('slider', 'p2'), SLIDER_POLICY_PATHS);
+  assert.deepEqual(policyPaths('slider', 'p1'), SLIDER_POLICY_PATHS);
   assert.deepEqual(policyAbilities('slider', 'p1'), SLIDER_POLICY_ABILITIES);
   assert.deepEqual(policyAbilities('slider', 'p2'), SLIDER_POLICY_ABILITIES);
   for (const ability of JABS) assert.ok(SLIDER_POLICY_ABILITIES.includes(ability), `${ability} is reachable by the policy`);
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderEncore'), 'the standing heavy is reachable by the policy');
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderCrouchJab'), 'the crouching jab is reachable by the policy');
-  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderKneeSlide'), false,
-    'the Underfoot grant stays a human slice until the companion CPU task #974');
+  assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderKneeSlide'), 'the Underfoot slide is reachable by the policy');
   assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'crouch>sliderCrouchJab'),
     'the crouch jab path declares the held-crouch entry');
+  assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'sliderKneeSlide'),
+    'the Underfoot path is a standing standalone start');
   assert.equal(seatCanScore('slider', 'p1', 'ai', FIGHTERS), true);
   assert.equal(seatCanScore('slider', 'p2', 'ai', FIGHTERS), true);
   assert.equal(fighterPubliclyPickable('slider'), false);
@@ -112,20 +113,23 @@ test('the production policy starts each jab and completes a legal pair on both s
   }
 });
 
-test('outside genuine jab reach the policy walks in before it starts; the Encore band may open from its own reach', () => {
+test('outside genuine jab reach the policy walks in before it starts; the Encore band or Underfoot closer may open from their own reach', () => {
   for (const seat of ['p1', 'p2'] as const) {
-    const f = sliderFight(seat, FAR, true, { difficulty: 'street' });
+    const f = sliderFight(seat, 600, true, { difficulty: 'street' });
     const startX = f.slider.x;
     let started: string | null = null;
     const encoreReach = moves.sliderEncore.range - 18;
+    const slideReach = sliderSlideReach();
     for (let i = 0; i < 900 && started === null; i++) {
       const gap = Math.abs(f.target.x - f.slider.x);
       stepFight(f);
-      if (gap > encoreReach) assert.equal(f.slider.action, null, 'no attack starts while the walk is still closing');
+      if (gap > slideReach) assert.equal(f.slider.action, null, 'no attack starts while the walk is still closing');
       if (f.slider.action) started = f.slider.action.kind;
     }
     assert.ok(Math.abs(f.slider.x - startX) > 40, `${seat}: the CPU closes the staged distance`);
-    if (started === 'sliderEncore') {
+    if (started === 'sliderKneeSlide') {
+      assert.ok(Math.abs(f.target.x - f.slider.x) <= slideReach, `${seat}: Underfoot opens inside its genuine contact reach`);
+    } else if (started === 'sliderEncore') {
       assert.ok(Math.abs(f.target.x - f.slider.x) <= encoreReach, `${seat}: the Encore opens inside its own reach band`);
     } else {
       assert.ok(started === 'sliderJabLeft' || started === 'sliderJabRight', `${seat}: the walk-in opens with a standing jab`);

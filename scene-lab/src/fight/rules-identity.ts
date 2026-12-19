@@ -469,11 +469,19 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the change replays under different grants, contacts and command routes and
  * stays rejected.
  * Version 105 is that bump for the Slider's standing Normie Nightmare scream
- * (#970): the registered three-cel special joins the live fight through the
- * shared back → forward + Heavy chord with its measured envelopes, the sole
- * wave strike zone, the release-keyed wave record and its one voice, so a
- * moment recorded before the change replays under different grants, releases,
- * contacts and restore fields and stays rejected.
+ * (#970) and the Underfoot knee slide (#973): the registered three-cel wave
+ * special joins the live fight through the shared back → forward + Heavy
+ * chord with its measured envelopes, the sole wave strike zone, the
+ * release-keyed wave record and its one voice, and the registered four-cel
+ * knee-slide clip, low knockdown, side-swap transfer and Back → Forward +
+ * Lead Kick chord join it, so a moment recorded before the change replays
+ * under different grants, releases, contacts and command routes and stays
+ * rejected.
+ * Version 106 is that bump for the named Slider CPU policy's Underfoot start
+ * (#974): the same `slider` brain now chooses and starts the registered slide
+ * through the shared gate, and the per-seat reuse pause joins the restore
+ * fields, so a moment recorded before the change replays with other policy
+ * decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -481,7 +489,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 105;
+export const RULES_IDENTITY_VERSION = 106;
 
 export interface RulesIdentity { version: number; digest: string }
 

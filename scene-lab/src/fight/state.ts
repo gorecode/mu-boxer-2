@@ -95,7 +95,7 @@ export function initialAnimatorMemory(): Fight['animator'] {
 }
 /** A new round starts without the previous Slider pause, burst, pair count, guarded streak or Encore reuse pause (#949, #962). */
 export function initialSliderMemory(): Fight['slider'] {
-  const ready: SliderPolicyMemory = { attackPause: 0, burstUsed: 0, confirmedHits: 0, guardedStreak: 0, liveExec: 0, liveChain: 0, countedExec: 0, lastKind: null, lastResult: null, encorePause: 0 };
+  const ready: SliderPolicyMemory = { attackPause: 0, burstUsed: 0, confirmedHits: 0, guardedStreak: 0, liveExec: 0, liveChain: 0, countedExec: 0, lastKind: null, lastResult: null, encorePause: 0, slidePause: 0, slideCrossed: false };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
