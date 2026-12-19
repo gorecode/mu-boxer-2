@@ -519,6 +519,7 @@ export const hud = {
     sliderHairWhirl: 'РАСКРУТКА',
     sliderDoublePlunge: 'ДВОЙНОЙ УДАР СВЕРХУ',
     sliderKnee: 'КОЛЕНО С МЕСТА',
+    sliderKneeJump: 'КОЛЕНО В ПРЫЖКЕ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

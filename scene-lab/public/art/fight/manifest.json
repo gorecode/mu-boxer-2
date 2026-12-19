@@ -1885,5 +1885,35 @@
       "anchorY": 787,
       "scale": 0.848
     }
+  ],
+  "sliderJumpingKnee": [
+    {
+      "width": 420,
+      "height": 802,
+      "anchorX": 235,
+      "anchorY": 785,
+      "scale": 0.848
+    },
+    {
+      "width": 360,
+      "height": 756,
+      "anchorX": 140,
+      "anchorY": 657,
+      "scale": 0.858
+    },
+    {
+      "width": 467,
+      "height": 756,
+      "anchorX": 239,
+      "anchorY": 670,
+      "scale": 0.858
+    },
+    {
+      "width": 453,
+      "height": 756,
+      "anchorX": 219,
+      "anchorY": 737,
+      "scale": 0.858
+    }
   ]
 }

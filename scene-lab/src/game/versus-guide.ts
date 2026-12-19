@@ -99,6 +99,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'sliderKneeJump', group: 'kicks', move: 'sliderKneeJump', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Колено в прыжке', use: 'Прыжковое колено: короткая подготовка-присед, отрыв и короткая дуга вперёд с одним контактом колена в воздухе у вершины дуги, затем отдельный кадр приземления.', limit: 'Только из стойки на земле по нейтральному задней-ноге; одно колено в воздухе — один исход на приём, без расширения обычного прыжка. Блок стоя держит контактную полосу, присед уходит из-под неё; промах приземляется и оставляет восстановление с окном для ответа. Стены и тела ограничивают дугу.' },
+      en: { label: 'Jumping Knee', use: 'A jumping knee: a short dip preparation, the takeoff and a short forward arc with one airborne knee contact near the arc peak, followed by a distinct landing.', limit: 'Grounded and standing only, on the neutral Rear Kick press; one airborne knee — one outcome per attack, and the ordinary jump grant stays untouched. A standing guard holds the contact band and a crouch slips under it; a clean whiff lands and leaves a recovery with room to answer. Walls and bodies bound the arc.' },
+    },
+  },
+  {
     id: 'sliderDoublePlunge', group: 'kicks', move: 'sliderDoublePlunge', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
     copy: {
       ru: { label: 'Двойной удар сверху', use: 'Стоячий прыжковый спешиал: подготовка на земле, взлёт, прицел обоими кинжалами обратным хватом в полёте и одновременный удар двумя руками, пока обе подошвы ещё в воздухе. Руки возвращаются, и приземление идёт отдельно без удара.', limit: 'Только из стойки на земле: вперёд → вперёд + передняя нога. Один воздушный контакт, один исход на цель. Блок стоя держит удар; подготовка, прицел и приземление неактивны. Назад → вперёд остаётся Под колено.' },

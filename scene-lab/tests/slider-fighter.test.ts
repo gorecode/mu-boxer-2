@@ -111,11 +111,11 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider' as never), false, 'the public versus roster keeps its released choices');
   assert.equal(fighterPubliclyPickable('slider'), false, 'a staged declaration can never opt itself into the pickers (#876)');
-  assert.equal(RULES_IDENTITY_VERSION, 112, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 113, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderDoublePlunge', 'sliderManeWindmill'], 'the base controls, both standing jabs, the standing heavy, the crouch jab, the wave, the knee slide, Hair Whirl, the standing knee, the Double Plunge and the Mane Windmill are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the standing jabs answer Light, the double-palm Encore answers Heavy (#962), the standing knee answers Lead Kick (#981) and the jumping knee answers Rear Kick (#982)');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill'], 'the base controls, both standing jabs, the standing heavy, the crouch jab, the wave, the knee slide, Hair Whirl, the standing knee and the jumping knee are granted');
   assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -133,7 +133,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.equal(d.portrait, 'art/fight/slider-0.webp');
   const profile = humanProfile('slider');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'Light answers the jabs, Heavy answers the Encore and Lead Kick answers Underfoot');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'Light answers the jabs, Heavy answers the Encore, Lead Kick answers Underfoot and the standing knee, and Rear Kick answers the jumping knee');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -344,16 +344,25 @@ test('buttons outside the staged kit stay refused on the human seat', () => {
   const boxerHp = refused.boxer.hp;
   // The plain neutral Lead Kick now starts the standing knee (#981); at this
   // staged distance its drawn contact cannot reach the Boxer, so it whiffs.
-  // Rear Kick stays undeclared: the press is refused before the buffer.
+  // The plain neutral Rear Kick now starts the jumping knee (#982); its
+  // airborne contact reaches the Boxer from this gap and lands once.
   step(refused, frame({}, [press('leadKick')]));
   assert.equal(refused.slider.action?.kind, 'sliderKnee', 'the plain Lead Kick starts the standing knee');
   for (let i = 0; i < 90 && refused.slider.action; i++) step(refused, frame({}, []));
   assert.equal(refused.slider.action, null, 'the knee recovers to idle');
   assert.equal(refused.boxer.hp, boxerHp, 'the out-of-reach knee scores nothing');
+  const jumpStart = refused.slider.x;
   step(refused, frame({}, [press('rearKick')]));
-  for (let i = 0; i < 90; i++) step(refused, frame({}, [press('rearKick')]));
-  assert.equal(refused.slider.action, null, 'rearKick starts no action');
-  assert.equal(refused.boxer.hp, boxerHp, 'rearKick scores nothing');
+  const jumpAction = refused.slider.action as { kind?: string } | null;
+  assert.equal(jumpAction?.kind, 'sliderKneeJump', 'the plain Rear Kick starts the jumping knee');
+  for (let i = 0; i < 90 && refused.slider.action; i++) step(refused, frame({}, []));
+  assert.equal(refused.slider.action, null, 'the jumping knee recovers to idle');
+  assert.equal(refused.boxer.hp, boxerHp - 14, 'the airborne knee scores the provisional normal damage');
+  assert.ok(refused.slider.x > jumpStart, 'the arc carries the root forward');
+  // The held Rear Kick never repeats: the settled stance stays idle.
+  for (let i = 0; i < 60; i++) step(refused, frame({}, []));
+  assert.equal(refused.slider.action, null, 'the held Rear Kick starts no second jump');
+  assert.equal(refused.boxer.hp, boxerHp - 14, 'the held Rear Kick scored exactly once');
   // Jump and dodge stay unavailable: the held requests answer nothing.
   step(refused, { ...frame(), jump: true });
   step(refused, { ...frame(), dodge: true });

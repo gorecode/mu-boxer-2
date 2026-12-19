@@ -112,6 +112,8 @@ export const sliderManeWindmillCount = 4;
 /** The approved upside-down black-metal cross of the scream's wave (#970): an independent VFX sprite, not a fighter pose. */
 /** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery, in its own three-cel set. */
 export const sliderStandingKneeCount = 3;
+/** The approved Slider jumping knee normal (#982): the shared dip preparation (the certified copy of the standing knee's dip drawing), the takeoff lift, the airborne knee contact and the landing, in its own four-cel set. */
+export const sliderJumpingKneeCount = 4;
 export const sliderScreamCrossCount = 1;
 /** The approved Slider Hair Whirl (#975): reused idle, the reach body, the pull and the recovered idle, in its own four-cel set. */
 export const sliderHairWhirlCount = 4;
@@ -168,6 +170,7 @@ export const dogTugCount = 5;
  * the `sliderManeWindmill` set's four approved Mane Windmill cels (#977),
  * the `sliderStandingKnee` set's three approved standing-knee cels (#981),
  * the `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
+ * crouching-kick cels (#842) and the `animatorHighKick` set's five approved
  * `sliderDoublePlunge` set's four approved Double Plunge cels (#979), the
  * `sliderHairWhirlHair` lock and curl layers, the `sliderHairWhirlSpin` Boxer
  * front and back keys, the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
@@ -246,6 +249,8 @@ export const spriteSets = {
   /** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery at the calibrated kit registration. */
   sliderStandingKnee: { count: sliderStandingKneeCount },
   /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
+  /** The approved Slider jumping knee normal (#982): the shared dip copy, the takeoff lift, the airborne knee contact and the landing at their own calibrated registration. */
+  sliderJumpingKnee: { count: sliderJumpingKneeCount },
   sliderJabReact: { count: 1 },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
   animatorBrick: { count: animatorBrickCount },
