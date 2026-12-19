@@ -77,6 +77,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Underfoot', use: 'A standing slide on both kneepads: the leading pad hits low, and a clean hit sends the opponent over the moving Slider to land behind him. Sparks trail from both scraping pads.', limit: 'Grounded and standing only: Back → Forward + Lead Kick. One low contact and one transfer. A low block, a whiff or an interrupt before contact leaves the sides intact. After wake-up the Slider can turn and slide back.' },
     },
   },
+  {
+    id: 'sliderKnee', group: 'kicks', move: 'sliderKnee', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Колено с места', use: 'Стоячее колено на ближней дистанции: короткая подготовка-присед, подъём переднего колена к корпусу цели и опускание обратно в стойку; опорная нога остаётся на месте.', limit: 'Только из стойки на земле по нейтральному передней-ноге; одно колено — один исход на приём. Блок стоя держит его, присед уходит из-под полосы; подготовка и опускание неактивны, промах оставляет короткое восстановление.' },
+      en: { label: 'Standing Knee', use: 'A close-range standing knee: a short dip preparation, the front knee raised into the target\'s chest line and a lowering back into the stance while the supporting boot stays planted.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one knee — one outcome per attack. A standing guard holds it and a crouch slips under the band. The preparation and the lowering stay inactive, and a whiff leaves a short recovery.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

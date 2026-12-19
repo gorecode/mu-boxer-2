@@ -34,6 +34,10 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * or crouched defender, a spent grant, the reuse pause charged on every
  * finished scream, or a gap past genuine contact refuses the start — the jab,
  * Encore and Underfoot answers keep their turns and the player's legal windows.
+ * The standing knee (#981) is the occasional close answer: on the shared pair
+ * cadence the next closest opener starts the registered knee instead of the
+ * jab variety, while the crouch-jab preference, the reuse pauses and the
+ * burst budget keep their authored turns.
  * A blocked or whiffed first never chains. Repeat attempts
  * leave a visible recovery interval, a repeatedly guarded route yields, and a
  * recovering mistake in reach may be punished. Difficulty only changes those
@@ -71,6 +75,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['sliderScream'],
   ['crouch', 'sliderCrouchJab'],
   ['sliderKneeSlide'],
+  ['sliderKnee'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
 ];
@@ -164,6 +169,16 @@ export class SliderBrain implements CpuPolicy {
     return sliderScreamReach();
   }
 
+  /** The genuine standing-knee contact reach from the seat's current root (#981). */
+  private kneeReach(): number {
+    return this.context.moves.sliderKnee.range - CONTACT_SLACK;
+  }
+
+  /** The standing knee may start now: granted and the registered standing route (#981). */
+  private kneeReady(): boolean {
+    return this.complete('sliderKnee') && meleeRoute('sliderKnee')?.stance === 'standing';
+  }
+
   /** The scream may start now: granted, standing route and outside its reuse pause (#971). */
   private screamReady(): boolean {
     return this.memory.screamPause <= 0 && this.complete('sliderScream')
@@ -217,7 +232,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderKnee' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -247,9 +262,9 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderKnee')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderKnee' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       if (action.kind === 'sliderKneeSlide' && action.result === 'hit') memory.slideCrossed = true;
@@ -315,6 +330,7 @@ export class SliderBrain implements CpuPolicy {
     const punish = standing && targetRecovering(this.context, this.seat, attackReach)
       && this.memory.attackPause <= difficultyProfiles[s.difficulty].decideEvery;
     const canStart = this.memory.attackPause <= 0 || punish;
+    const pacing = sliderPacing(s.difficulty);
     const crouchJab = this.crouchJabReady();
     const crouchReach = this.crouchJabReach();
     // An already crouched seat answers a close standing target with the
@@ -359,6 +375,15 @@ export class SliderBrain implements CpuPolicy {
       && (gap > reach || closeReturn)
       && this.start('sliderKneeSlide', 0)) return;
     if (canStart && standing && gap <= reach) {
+      // The standing knee (#981) is the occasional closest answer: on the same
+      // pair cadence the follow-up links spend, the next closest opener starts
+      // the registered knee instead of the jab variety. After the knee — or an
+      // unarmed cadence — the authored crouch-jab preference and the jab
+      // progression keep their turns, and the burst budget still bounds the
+      // whole exchange.
+      const kneeCadence = isSliderJab(this.memory.lastKind ?? '')
+        && this.memory.confirmedHits > 0 && this.memory.confirmedHits % pacing.pairEvery === 0;
+      if (kneeCadence && gap <= this.kneeReach() && this.kneeReady() && this.start('sliderKnee', 0)) return;
       const favorCrouchJab = isSliderJab(this.memory.lastKind ?? '') && crouchJab && gap <= crouchReach;
       if (favorCrouchJab && this.enterCrouch(dt)) return;
       const kind = lightKindOf(rt.lightHand, false, true);

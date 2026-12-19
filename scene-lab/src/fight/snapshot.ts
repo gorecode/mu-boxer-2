@@ -592,7 +592,7 @@ function parseSliderMemory(raw: unknown): Fight['slider'] {
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
       liveChain: s.int(m.liveChain, 0, 8, 'liveChain'),
       countedExec: s.int(m.countedExec, 0, 1e9, 'countedExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderScream'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderScream', 'sliderKnee'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       // Files written before #962 carry no Encore reuse pause: the seat loads without one.
       encorePause: m.encorePause === undefined ? 0 : s.num(m.encorePause, 0, 10, 'encorePause'),

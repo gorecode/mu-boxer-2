@@ -109,7 +109,7 @@ function order(b: Branch): number {
 }
 
 test('the knee slide registers the exact clip, two scrape pads and the low knockdown tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 107, 'the Underfoot slide and its CPU start move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 108, 'the Underfoot slide and its CPU start move the rules identity');
   assert.equal(spriteSets.sliderKneeSlide.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeSlide');
   assert.equal(clip.set, 'sliderKneeSlide');
@@ -138,7 +138,7 @@ test('the knee slide registers the exact clip, two scrape pads and the low knock
   assert.notDeepEqual(slide.pads[0], slide.pads[1]);
 });
 
-test('Back → Forward + Lead Kick starts the slide on both seats and plain Lead Kick answers nothing', () => {
+test('Back → Forward + Lead Kick starts the slide on both seats and plain Lead Kick answers the standing knee', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat, CLOSE);
     startSlide(b);
@@ -147,7 +147,7 @@ test('Back → Forward + Lead Kick starts the slide on both seats and plain Lead
   }
   const plain = branch('p1', CLOSE);
   step(plain, frame({}, [press('leadKick')]));
-  assert.equal(plain.me.action, null, 'plain Lead Kick never starts the Worker sweep or the slide');
+  assert.equal(plain.me.action?.kind, 'sliderKnee', 'plain Lead Kick starts the standing knee, never the Worker sweep');
   plain.round.dispose();
   const light = branch('p1', CLOSE);
   step(light, frame({}, [press('light')]));
@@ -342,7 +342,7 @@ test('the grants, guide, viewer and live drawing carry the knee slide', () => {
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderKneeSlide'), 'the scoped chart loads the knee-slide set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide']);
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderKnee']);
   assert.deepEqual(FIGHTERS.descriptor('slider').commands, ['light', 'heavy', 'leadKick']);
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderKneeSlide'), 'the versus guide names Underfoot');

@@ -435,7 +435,7 @@ export interface SliderPolicyMemory {
   liveExec: number;
   liveChain: number;
   countedExec: number;
-  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | null;
+  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | 'sliderKnee' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the named policy may commit the double-palm Encore again (#962). */
   encorePause: number;

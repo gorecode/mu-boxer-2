@@ -96,6 +96,8 @@ export const sliderEncoreCount = 5;
 export const sliderCrouchJabCount = 4;
 /** The approved Slider Underfoot knee slide (#973): the drive, the two-kneepad slide, the leading-knee contact and the planted-boot recovery, in its own four-cel set. */
 export const sliderKneeSlideCount = 4;
+/** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery, in its own three-cel set. */
+export const sliderStandingKneeCount = 3;
 /**
  * The approved Slider standing Normie Nightmare scream (#970): the rock-horns
  * inhale windup (the approved jab coda drawing reused), the forward scream
@@ -148,7 +150,8 @@ export const dogTugCount = 5;
  * the `sliderCrouchJab` set's four approved crouching rock-horns jab cels
  * (#964), the `sliderKneeSlide` set's four approved Underfoot knee-slide cels
  * (#973), the `sliderScream` set's three approved Normie Nightmare cels (#970),
- * the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
+ * the `sliderStandingKnee` set's three approved standing-knee cels (#981) and the
+ * `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
  * crouch, both guards, hit, fall and ground poses, 17..18 are the summon call
@@ -211,6 +214,8 @@ export const spriteSets = {
   sliderScreamCross: { count: sliderScreamCrossCount },
   /** The approved Slider Underfoot knee slide (#973): the drive, the two-kneepad slide, the leading-knee contact and the planted-boot recovery at the calibrated kit registration. */
   sliderKneeSlide: { count: sliderKneeSlideCount },
+  /** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery at the calibrated kit registration. */
+  sliderStandingKnee: { count: sliderStandingKneeCount },
   sliderJabReact: { count: 1 },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
   animatorBrick: { count: animatorBrickCount },

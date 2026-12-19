@@ -488,6 +488,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * mistake inside the measured wave reach, and the per-seat scream reuse pause
  * joins the restore fields, so a moment recorded before the change replays
  * with other policy decisions.
+ * Version 108 is that bump for the Slider's standing knee normal (#981): the
+ * registered three-cel clip joins the live fight with its measured envelopes,
+ * the one knee contact, the declared standing route and grant on the plain
+ * neutral Lead Kick press while the reserved Underfoot chord keeps its
+ * precedence, and the named policy gains the pair-cadenced close answer, so a
+ * moment recorded before the change replays under different grants, contacts,
+ * command routes and policy decisions and stays rejected.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -495,7 +502,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 107;
+export const RULES_IDENTITY_VERSION = 108;
 
 export interface RulesIdentity { version: number; digest: string }
 
