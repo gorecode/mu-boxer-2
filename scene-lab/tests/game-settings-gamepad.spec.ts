@@ -16,7 +16,9 @@ const padWith = (rebound: Partial<Record<keyof PadProfile, number[]>>): PadProfi
   return profile;
 };
 
-const settingsJson = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.settings'));
+const settingsJson = (page: Page) => page.evaluate(() => navigator.locks.request(
+  'mu-boxer.settings', { mode: 'shared' }, () => localStorage.getItem('mu-boxer.settings'),
+));
 const storedControls = async (page: Page) => JSON.parse((await settingsJson(page))!).controls as {
   keyboard: { p1: unknown; p2: unknown };
   gamepad: { p1: PadProfile; p2: PadProfile };
