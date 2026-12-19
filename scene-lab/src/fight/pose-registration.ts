@@ -379,7 +379,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * clip of this same registration: the reverse-load, the airborne reverse, the
  * corrected aim and the two-dagger thrust keep the handoff drawings and the
  * calibrated kit scale, with each runtime anchor planted on the lowest boot so
- * the fight-model arc can lift the body. CPU selection stays #980.
+ * the fight-model arc can lift the body. The named slider policy selects it under #980.
  * The #981 standing knee joins as the registered `sliderKnee` clip of this
  * same registration on the three-cel `sliderStandingKnee` set: the dip
  * preparation, the raised-knee contact and the stand-down recovery keep the

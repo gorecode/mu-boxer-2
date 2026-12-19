@@ -8,7 +8,7 @@ import { harness } from '../browser-harness.ts';
  * The Slider's Double Plunge on the real routes (#979): the DEV fight stand
  * starts the registered clip from Forward → Forward + Lead Kick, the aim and
  * the two-dagger thrust stay airborne, and the landing is a separate plant.
- * Both facings keep the same registration. CPU selection stays #980.
+ * Both facings keep the same registration. The named slider policy selects it under #980.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-979');

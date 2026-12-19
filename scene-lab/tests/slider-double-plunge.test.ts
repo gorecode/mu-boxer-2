@@ -26,7 +26,7 @@ import { meleeRoute } from '../src/fight/commands.ts';
  * The Slider's Double Plunge (#979): grounded standing Forward → Forward + Lead
  * Kick. The reverse-load stays on the floor, the takeoff lifts both boots, the
  * aim and the two-dagger thrust stay airborne, and the landing is a separate
- * harmless plant. CPU selection stays #980.
+ * harmless plant. CPU selection is #980.
  */
 const CLOSE = 520;
 const FAR = 1170;
@@ -117,7 +117,7 @@ function recover(b: Branch, other: FightInput = frame()): FightEvent[] {
 }
 
 test('the Double Plunge registers the exact clip, airborne thrust and standing special tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 113, 'Double Plunge moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 114, 'Double Plunge moves the rules identity');
   assert.equal(spriteSets.sliderDoublePlunge.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderDoublePlunge');
   assert.equal(clip.set, 'sliderDoublePlunge');
@@ -310,8 +310,8 @@ test('the arena wall caps the arc and a retry or round reset leaks no attack sta
   session.dispose();
 });
 
-test('the named Slider policy does not declare Double Plunge', () => {
-  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderDoublePlunge'), false);
+test('the named Slider policy declares Double Plunge', () => {
+  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderDoublePlunge'), true);
 });
 
 test('the grants, guide, viewer and live drawing carry Double Plunge', () => {
