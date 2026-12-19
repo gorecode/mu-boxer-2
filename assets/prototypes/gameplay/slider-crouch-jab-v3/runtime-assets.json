@@ -1,0 +1,405 @@
+[
+ {
+  "key": "sliderCrouchJab",
+  "index": 0,
+  "id": "slider-crouch-jab-crouch",
+  "pose": "crouch",
+  "source": "handoff/fighters/slider/crouch-jab-v3/poses/crouch.png",
+  "source_revision": "23f746c594a06325edcec5c1be5f2e387334f0dc",
+  "source_sha256": "1b6a34d185c0ace328144eb90fc09d5439aeec651250b03689258aeb32a555fa",
+  "runtime": "scene-lab/public/art/fight/slider-crouch-jab-0.webp",
+  "runtime_sha256": "169ef941cd4d54230b92e71245ec86b1edc48b22ead1faa9bd1b4f6cc9f67862",
+  "decoded_rgba_sha256": "5283565bbf1dd4144b813950d51ddad6067d558762ca0b46d8b3ebbcc9cfb026",
+  "decoded_alpha_sha256": "677ba0caa83d245a0b4dd01c48c53a3a59f48013576e5bc76b08fa3f184f62f4",
+  "decoded_opaque_rgba_sha256": "0b01aaa040c45717c2fb57423dfc6ed6cbb4c3ec532490b6ddefe30746830be5",
+  "registration": {
+   "width": 1011,
+   "height": 1419,
+   "anchorX": 467.26,
+   "anchorY": 1410,
+   "scale": 0.34
+  },
+  "provisional_scale": 0.17,
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   1011,
+   1418
+  ],
+  "transparent": 544631,
+  "sole_above_anchor": 0.0,
+  "crown": 478.0,
+  "hurt": [
+   {
+    "left": -157.2,
+    "bottom": 0,
+    "right": 181.1,
+    "top": 140
+   },
+   {
+    "left": -149.7,
+    "bottom": 140,
+    "right": 184.5,
+    "top": 320
+   },
+   {
+    "left": -131.3,
+    "bottom": 320,
+    "right": 184.9,
+    "top": 478.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 184.9,
+    "back": 157.2,
+    "top": 478.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 157.2,
+    "back": 184.9,
+    "top": 478.0,
+    "bottom": 0
+   }
+  },
+  "reused_from": {
+   "runtime": "scene-lab/public/art/fight/slider-5.webp",
+   "ledger": "assets/prototypes/gameplay/slider-base-kit-v2/runtime-assets.json",
+   "id": "slider-crouch",
+   "source_revision": "65dff3218e3ff4936a3348ec2f954a4c5c10cb28"
+  }
+ },
+ {
+  "key": "sliderCrouchJab",
+  "index": 1,
+  "id": "slider-crouch-jab-prep",
+  "pose": "prep",
+  "source": "handoff/fighters/slider/crouch-jab-v3/poses/prep.png",
+  "source_revision": "23f746c594a06325edcec5c1be5f2e387334f0dc",
+  "source_sha256": "99133f6b9083dd4191ac66b4e476bd8800a90005c2db3dece39193d6e88347e2",
+  "runtime": "scene-lab/public/art/fight/slider-crouch-jab-1.webp",
+  "runtime_sha256": "0ba3ca57a62ce5a03f2aa64a9dd201ca29214f070c8c52839c9ca23d546e30e2",
+  "decoded_rgba_sha256": "0af43223fc29c23f01cfc7c16c8e6e6109a8f53ca5e49ef42a8c828860600a7e",
+  "decoded_alpha_sha256": "4e3a7c7eb8826403ae66e9c59ab87dbcdd1c5f3e8f1c43c656c821a9b3f7bbed",
+  "decoded_opaque_rgba_sha256": "9543b1c97d5a321681128a6b8480866d05b60bfc7454989c3c3ce86d3303a79d",
+  "registration": {
+   "width": 1320,
+   "height": 1419,
+   "anchorX": 467.26,
+   "anchorY": 1410,
+   "scale": 0.34
+  },
+  "provisional_scale": 0.17,
+  "rgba_matches_source": true,
+  "bbox": [
+   4,
+   21,
+   1214,
+   1418
+  ],
+  "transparent": 1021092,
+  "sole_above_anchor": 0.0,
+  "crown": 472.3,
+  "hurt": [
+   {
+    "left": -157.5,
+    "bottom": 0,
+    "right": 159.7,
+    "top": 140
+   },
+   {
+    "left": -142.9,
+    "bottom": 140,
+    "right": 253.9,
+    "top": 320
+   },
+   {
+    "left": -80.0,
+    "bottom": 320,
+    "right": 219.2,
+    "top": 472.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 253.9,
+    "back": 157.5,
+    "top": 472.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 157.5,
+    "back": 253.9,
+    "top": 472.3,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderCrouchJab",
+  "index": 2,
+  "id": "slider-crouch-jab-hit",
+  "pose": "hit",
+  "source": "handoff/fighters/slider/crouch-jab-v3/poses/hit.png",
+  "source_revision": "23f746c594a06325edcec5c1be5f2e387334f0dc",
+  "source_sha256": "629d443a9df776f10ecd8846529d55f42f1403a3b53af50133c64e9850586820",
+  "runtime": "scene-lab/public/art/fight/slider-crouch-jab-2.webp",
+  "runtime_sha256": "a36fbb1b2921e18e65dd4efdc8e7b2c79610057b8d2d1562dd3a618618991ff9",
+  "decoded_rgba_sha256": "1f08560312a4d6cc3b3b0c1b1a2f4753b03a8a49c050abcbc7053faf388a1a99",
+  "decoded_alpha_sha256": "ac710efb05bab8a21f70fdfc416905ace5955437f0ead00d50932ee2bb92fa7b",
+  "decoded_opaque_rgba_sha256": "3b5da81556a77b0b4eacd7b0e99c2760868ef57a7c921f7305caf237b6abd47f",
+  "registration": {
+   "width": 1320,
+   "height": 1419,
+   "anchorX": 467.26,
+   "anchorY": 1410,
+   "scale": 0.34
+  },
+  "provisional_scale": 0.17,
+  "rgba_matches_source": true,
+  "bbox": [
+   4,
+   23,
+   1285,
+   1419
+  ],
+  "transparent": 990487,
+  "sole_above_anchor": 0.0,
+  "crown": 471.6,
+  "hurt": [
+   {
+    "left": -157.5,
+    "bottom": 0,
+    "right": 260.7,
+    "top": 140
+   },
+   {
+    "left": -141.2,
+    "bottom": 140,
+    "right": 267.2,
+    "top": 320
+   },
+   {
+    "left": -72.2,
+    "bottom": 320,
+    "right": 278.0,
+    "top": 471.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 278.0,
+    "back": 157.5,
+    "top": 471.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 157.5,
+    "back": 278.0,
+    "top": 471.6,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 264.4,
+   "right": 276.7,
+   "bottom": 320.3,
+   "top": 364.5,
+   "sourcePoints": [
+    [
+     1280,
+     350
+    ]
+   ],
+   "upperHorn": [
+    1245,
+    338,
+    1280,
+    372
+   ],
+   "lowerHorn": [
+    1245,
+    441,
+    1265,
+    467
+   ]
+  }
+ },
+ {
+  "key": "sliderCrouchJab",
+  "index": 3,
+  "id": "slider-crouch-jab-recover",
+  "pose": "recover",
+  "source": "handoff/fighters/slider/crouch-jab-v3/poses/recover.png",
+  "source_revision": "23f746c594a06325edcec5c1be5f2e387334f0dc",
+  "source_sha256": "e1dd1fa53809ca66ad29c0e11ec00d0078795e86541165216000ac459c5d3f00",
+  "runtime": "scene-lab/public/art/fight/slider-crouch-jab-3.webp",
+  "runtime_sha256": "f74df9efc06cff65cced7b2e35f83ae326c89bff91bf38335f65721a9baed24c",
+  "decoded_rgba_sha256": "925e67af6830e27f691db9f71df6fa166d907614b020ad6e8ec283105a7fd433",
+  "decoded_alpha_sha256": "4f8d93101f33890659743b9f0fc57dcd7ec6437119ff4c75ea942923c3db0b07",
+  "decoded_opaque_rgba_sha256": "c8b2f57c86ba5cefb87ca0e4fc2a799bba806410012b9833a396196b2127fa88",
+  "registration": {
+   "width": 1320,
+   "height": 1419,
+   "anchorX": 467.26,
+   "anchorY": 1410,
+   "scale": 0.34
+  },
+  "provisional_scale": 0.17,
+  "rgba_matches_source": true,
+  "bbox": [
+   4,
+   28,
+   1258,
+   1418
+  ],
+  "transparent": 1020520,
+  "sole_above_anchor": -0.34,
+  "crown": 469.9,
+  "hurt": [
+   {
+    "left": -157.5,
+    "bottom": 0,
+    "right": 238.6,
+    "top": 140
+   },
+   {
+    "left": -144.6,
+    "bottom": 140,
+    "right": 268.9,
+    "top": 320
+   },
+   {
+    "left": -84.7,
+    "bottom": 320,
+    "right": 243.7,
+    "top": 469.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 268.9,
+    "back": 157.5,
+    "top": 469.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 157.5,
+    "back": 268.9,
+    "top": 469.9,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-crouch-jab-preview",
+  "source": "handoff/fighters/slider/crouch-jab-v3/registration.json",
+  "source_revision": "23f746c594a06325edcec5c1be5f2e387334f0dc",
+  "calibration": {
+   "factor": 2.0,
+   "provisional_scale": 0.17,
+   "approved": {
+    "left": 264.4,
+    "right": 276.7,
+    "bottom": 320.3,
+    "top": 364.5,
+    "sourcePoints": [
+     [
+      1280,
+      350
+     ]
+    ],
+    "upperHorn": [
+     1245,
+     338,
+     1280,
+     372
+    ],
+    "lowerHorn": [
+     1245,
+     441,
+     1265,
+     467
+    ]
+   },
+   "declaredContact": [
+    1280,
+    350
+   ],
+   "hornRule": {
+    "window": 35,
+    "upperBand": [
+     300,
+     395
+    ],
+    "lowerBand": [
+     435,
+     480
+    ]
+   },
+   "rearSoleFrontSpread": 0.3,
+   "frontSoleFrontSpread": 103.7
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/crouch-jab-v3/crouch-jab.gif",
+   "slow": "handoff/fighters/slider/crouch-jab-v3/crouch-jab-slow.gif",
+   "frame_review": "handoff/fighters/slider/crouch-jab-v3/contact-sheet.jpg",
+   "reach_review": "handoff/fighters/slider/crouch-jab-v3/reach-comparison.jpg",
+   "game_speed_sha256": "a1a8dc131eed6b07cbfc6b482f1d73252cc5e6585227bf7a1cb1b0b46733d582",
+   "slow_sha256": "e0bce6e6c6fb52228f794f0743bd715d62ec0af9456df8422c3d1db0513bba8d"
+  },
+  "clips": {
+   "sliderCrouchJab": {
+    "label": "the crouching rock-horns jab",
+    "poses": [
+     "crouch",
+     "prep",
+     "hit",
+     "recover"
+    ],
+    "set": "sliderCrouchJab",
+    "indices": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "schedule": [
+   {
+    "pose": "crouch",
+    "ms": 330,
+    "index": null
+   },
+   {
+    "pose": "prep",
+    "ms": 70,
+    "index": 1
+   },
+   {
+    "pose": "hit",
+    "ms": 60,
+    "index": 2
+   },
+   {
+    "pose": "recover",
+    "ms": 90,
+    "index": 3
+   },
+   {
+    "pose": "crouch",
+    "ms": 370,
+    "index": 0
+   }
+  ],
+  "supports": {
+   "soleRowToleranceWorld": 1,
+   "rearPivotToleranceWorld": 20,
+   "verified": true
+  }
+ }
+]

@@ -462,7 +462,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * reach-band start with its extended memory, so a moment recorded before the
  * change replays under different grants, motion, contacts and policy
  * decisions and stays rejected.
- * Version 104 is that bump for the Slider's standing Normie Nightmare scream
+ * Version 104 is that bump for the Slider's crouching rock-horns jab (#964):
+ * the registered four-cel clip joins the live fight with its measured
+ * envelopes, the one merged horn-tip contact, the declared crouched route and
+ * grant on the shared Down + Light convention, so a moment recorded before
+ * the change replays under different grants, contacts and command routes and
+ * stays rejected.
+ * Version 105 is that bump for the Slider's standing Normie Nightmare scream
  * (#970): the registered three-cel special joins the live fight through the
  * shared back → forward + Heavy chord with its measured envelopes, the sole
  * wave strike zone, the release-keyed wave record and its one voice, so a
@@ -475,7 +481,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 104;
+export const RULES_IDENTITY_VERSION = 105;
 
 export interface RulesIdentity { version: number; digest: string }
 

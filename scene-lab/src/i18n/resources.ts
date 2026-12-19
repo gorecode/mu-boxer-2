@@ -513,6 +513,7 @@ export const hud = {
     sliderJabRight: 'ПРАВЫЙ ДЖЕБ РОГАМИ',
     sliderEncore: 'НА БИС',
     sliderScream: 'КОШМАР НОРМИСЫ',
+    sliderCrouchJab: 'ДЖЕБ РОГАМИ ИЗ ПРИСЕДА',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

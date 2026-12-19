@@ -565,7 +565,8 @@ test('changing the named policy or removing its route fails the reachable-action
     fighter: MISPOLICED.id, action, mode: 'ai', reason: 'missing-route', missing: [action],
   })), 'another policy names no Animator route, so every scoring grant becomes a finding');
 
-  // Removing a route from the installed path set is a named finding.
+  // Removing a route from the installed path set is a named finding; the
+  // production human-only records keep the Slider's pending CPU routes out.
   const withoutRoute = (removed: VoluntaryAbility) => (policy: string | undefined, seat: Seat): readonly (readonly VoluntaryAbility[])[] =>
     policy === 'animator'
       ? ANIMATOR_POLICY_PATHS.filter(path => !path.includes(removed))

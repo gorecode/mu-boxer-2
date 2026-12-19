@@ -396,12 +396,14 @@ export interface HumanOnlyException {
 /**
  * The registered human-only actions of the named policies (#720): the Slider's
  * Normie Nightmare scream (#970) ships its human chord and grant while the
- * named `slider` policy's scream route stays for the companion CPU task #971.
- * The explicit fighter/action/mode record keeps the route audit honest instead
- * of a silent missing-route finding; #971 removes the record when it installs
- * the route.
+ * named `slider` policy's scream route stays for the companion CPU task #971,
+ * and the crouching rock-horns jab (#964) ships human-only until #965 wires
+ * its named CPU selection. The explicit fighter/action/mode records keep the
+ * route audit honest instead of silent missing-route findings; the companion
+ * CPU tasks remove their record when they install the route.
  */
 export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [
+  { fighter: 'slider', action: 'sliderCrouchJab', mode: 'ai' },
   { fighter: 'slider', action: 'sliderScream', mode: 'ai' },
 ];
 

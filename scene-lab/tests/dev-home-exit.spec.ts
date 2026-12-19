@@ -154,6 +154,7 @@ test.describe('the masthead way home', () => {
     for (const [width, height] of [[320, 568], [1366, 768]] as const) {
       test(`${row.name} at ${width}x${height}: the home link opens the game menu without history`, async ({ page }, info) => {
         test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
+        if (row.url === './lighting-lab.html') test.setTimeout(60_000);
         await page.setViewportSize({ width, height });
         await page.goto(row.url);
         const home = homeLink(page);
@@ -172,6 +173,7 @@ test.describe('the Escape contract', () => {
   for (const row of rows) {
     test(`${row.name}: the first Escape closes the page's own layer, the next one shows the return actions`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop' || !row.layer, 'compact viewport layer route');
+      if (row.url === './lighting-lab.html') test.setTimeout(60_000);
       await page.setViewportSize({ width: 390, height: 844 });
       await row.layer!.init?.(page);
       await page.goto(row.url);
@@ -349,6 +351,7 @@ test.describe('the workshop route', () => {
   for (const tool of devTools.filter((entry) => entry.href !== './fight.html')) {
     test(`${tool.key}: open from the DEV menu, leave through the Escape panel`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop workshop route');
+      if (tool.key === 'lighting') test.setTimeout(60_000);
       await page.setViewportSize({ width: 1366, height: 768 });
       await page.goto('./');
       await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');

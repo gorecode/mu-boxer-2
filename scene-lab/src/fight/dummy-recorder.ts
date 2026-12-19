@@ -208,6 +208,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // taps its recognizer reads, asked with the Heavy button: one cumulative tap
   // each, exactly like the dirt flick's encoding.
   sliderScream: [...BACK_FORWARD, relPress('heavy')],
+  // The crouching rock-horns jab (#964) rides its recognizer's held-Down Light press.
+  sliderCrouchJab: [relDir(REL_DOWN), relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

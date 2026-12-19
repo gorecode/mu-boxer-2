@@ -57,6 +57,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'sliderCrouchJab', group: 'punches', move: 'sliderCrouchJab', steps: [{ hold: ['down'], button: 'light' }],
+    copy: {
+      ru: { label: 'Джеб рогами из приседа', use: 'Из приседа правая рука выбрасывает прямой джеб «козой»: обе опоры стоят на месте, рога проходят по линии груди цели; возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Один контакт на рогах, без шага; блок стоя держит его, а присевшая цель ниже рогов уходит из-под удара. Подготовка и возврат неактивны, присед не отпускается.' },
+      en: { label: 'Crouching Rock-Horns Jab', use: 'From the crouch the right arm throws a straight rock-horns jab: both supports stay planted and the horns pass through the target\'s chest line before the recovery settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Light press; one horn contact and no step. A standing guard holds it, while a crouched target below the horn line ducks under it. The windup and the recovery stay inactive, and the crouch is never released.' },
+    },
+  },
+  {
     id: 'sliderScream', group: 'punches', move: 'sliderScream', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
     copy: {
       ru: { label: 'Кошмар Нормисы', use: 'Стоячий крик-спешиал: открытая грудь с рогами на вдохе, затем крик вперёд с руками, отведёнными назад — от рта расходятся три растущие дуги звука, собранные из перевёрнутых крестов.', limit: 'Только из стойки на земле: назад → вперёд + Heavy. Одна волна — один исход на цель: чистое попадание даёт короткий стоячий шат, блок стоя держит его, присед уходит под полосу. Замах прерывается уроном, промах и ближний блок оставляют наказуемое восстановление, и второй крик не зацикливает тот же шат.' },

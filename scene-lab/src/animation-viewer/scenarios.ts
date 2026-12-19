@@ -168,6 +168,11 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       + combatData.commands.combo.delay * (links.length - 1)
     : kind.windup + kind.active + kind.recovery;
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
+  // The crouching rock-horns jab (#964) is a held-crouch route: the viewer
+  // keeps Down through the clip so the declared crouch → prep → hit → recover
+  // → crouch sequence stays visible after the trusted injection.
+  const holdCrouch = move === 'sliderCrouchJab';
+  const actorHold = holdCrouch ? { ...idleInput(), down: true } : idleInput();
   const staged: Scene = {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
     note: (meta.hand === 'left' ? 'Левая рука.' : meta.hand === 'right' ? 'Правая рука.' : '')
@@ -185,7 +190,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     },
     input(step: number): Input {
       if (actorLeads) {
-        return meta.series ? { ...idleInput(), events: scriptedEvents(step) } : injectedInput(step, move);
+        return meta.series ? { ...idleInput(), events: scriptedEvents(step) } : injectedInput(step, move, holdCrouch ? { down: true } : undefined);
       }
       if (heldGuard) {
         const holdLow = Number.isFinite(standUpStep) ? step < standUpStep : simpleLow;
@@ -195,7 +200,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     },
     // The seated actor drives its own command source through the dummy playback
     // boundary: one trusted injection for a single move, plain presses for a series.
-    ...(actorLeads ? {} : { dummyInput: (step: number) => dummyFrame(idleInput(), scriptedEvents(step)) }),
+    ...(actorLeads ? {} : { dummyInput: (step: number) => dummyFrame(actorHold, scriptedEvents(step)) }),
   };
   if (!meta.series) return staged;
   // The double's sentence is the copy of the variant the recording actually

@@ -25,7 +25,7 @@ export type PoseContactTable =
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderScream';
+  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -352,6 +352,13 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * binds its own measured envelope — the sole contact cel carries the one
  * palm-merged strike zone both visible palms share. The drawn step's runtime
  * root travel stays for the companion runtime task #962.
+ * The #964 crouching rock-horns jab joins as the registered four-cel
+ * `sliderCrouchJab` clip of this same registration: the reused kit crouch,
+ * the preparation, the straight rock-horns contact of the anatomical right
+ * arm and the recovery keep the base kit's crouch anchor and the calibrated
+ * kit scale, and the sole contact cel carries the one merged horn-tip strike
+ * zone both visible horns share. The Down + Light route and the grants stay
+ * for the runtime task #964; CPU selection stays #965.
  * The #970 standing Normie Nightmare scream joins as the registered three-cel
  * `sliderScream` clip of this same registration: the rock-horns inhale windup
  * re-uses the approved jab coda drawing, the forward scream release keeps its
@@ -419,6 +426,15 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 2, set: 'sliderEncore', frame: 2, contact: { table: 'sliderEncore', entry: 2 } },
         { pose: 3, set: 'sliderEncore', frame: 3, contact: { table: 'sliderEncore', entry: 3 } },
         { pose: 4, set: 'sliderEncore', frame: 4, contact: { table: 'sliderEncore', entry: 4 } },
+      ],
+    },
+    sliderCrouchJab: {
+      set: 'sliderCrouchJab',
+      poses: [
+        { pose: 0, set: 'sliderCrouchJab', frame: 0, contact: { table: 'sliderCrouchJab', entry: 0 } },
+        { pose: 1, set: 'sliderCrouchJab', frame: 1, contact: { table: 'sliderCrouchJab', entry: 1 } },
+        { pose: 2, set: 'sliderCrouchJab', frame: 2, contact: { table: 'sliderCrouchJab', entry: 2 } },
+        { pose: 3, set: 'sliderCrouchJab', frame: 3, contact: { table: 'sliderCrouchJab', entry: 3 } },
       ],
     },
     sliderScream: {

@@ -1680,5 +1680,35 @@
       "anchorY": 638.5,
       "scale": 0.035
     }
+  ],
+  "sliderCrouchJab": [
+    {
+      "width": 1011,
+      "height": 1419,
+      "anchorX": 467.26,
+      "anchorY": 1410,
+      "scale": 0.34
+    },
+    {
+      "width": 1320,
+      "height": 1419,
+      "anchorX": 467.26,
+      "anchorY": 1410,
+      "scale": 0.34
+    },
+    {
+      "width": 1320,
+      "height": 1419,
+      "anchorX": 467.26,
+      "anchorY": 1410,
+      "scale": 0.34
+    },
+    {
+      "width": 1320,
+      "height": 1419,
+      "anchorX": 467.26,
+      "anchorY": 1410,
+      "scale": 0.34
+    }
   ]
 }
