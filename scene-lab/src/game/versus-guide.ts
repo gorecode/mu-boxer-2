@@ -64,6 +64,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'sliderScream', group: 'punches', move: 'sliderScream', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Кошмар Нормисы', use: 'Стоячий крик-спешиал: открытая грудь с рогами на вдохе, затем крик вперёд с руками, отведёнными назад — от рта расходятся три растущие дуги звука, собранные из перевёрнутых крестов.', limit: 'Только из стойки на земле: назад → вперёд + Heavy. Одна волна — один исход на цель: чистое попадание даёт короткий стоячий шат, блок стоя держит его, присед уходит под полосу. Замах прерывается уроном, промах и ближний блок оставляют наказуемое восстановление, и второй крик не зацикливает тот же шат.' },
+      en: { label: 'Normie Nightmare', use: 'A standing scream special: the open-chest rock-horns inhale, then the forward scream with both arms thrown back — three growing sound-wave arcs made of upside-down crosses spread out from the mouth.', limit: 'Grounded and standing only: back → forward + Heavy. One wave resolves one outcome per target: a clean hit staggers the standing defender briefly, a standing guard holds it and a crouch slips under the band. The windup is interrupted by damage, a whiff or a nearby block leaves the punishable recovery, and a second scream cannot loop the same stagger.' },
+    },
+  },
+  {
     id: 'sliderKneeSlide', group: 'kicks', move: 'sliderKneeSlide', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
     copy: {
       ru: { label: 'Под колено', use: 'Стоячий подкат на обоих наколенниках: ведущая подушка бьёт низко, при чистом попадании цель перелетает через скользящего и падает сзади. Искры идут с обеих скользящих подушек.', limit: 'Только из стойки на земле: назад → вперёд + передняя нога. Один низкий контакт, один перелёт. Низкий блок, промах и прерывание до контакта стороны не меняют. После подъёма можно развернуться и скользить обратно.' },

@@ -393,7 +393,7 @@ test('the grants, guide, viewer and live drawing carry Hair Whirl', () => {
   assert.ok(categories.includes('sliderHairWhirlHair'), 'the scoped chart loads the distal lock layers');
   assert.ok(categories.includes('sliderHairWhirlSpin'), 'the Boxer lineup loads the approved spin cels');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderHairWhirl']);
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl']);
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderHairWhirl'), 'the versus guide names Hair Whirl');
 

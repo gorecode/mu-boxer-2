@@ -181,6 +181,23 @@ export function officerChordAim(state: CommandState, input: Input, facing: numbe
 }
 
 /**
+ * The Slider's back → forward scream window (#970): the shared relative
+ * back → forward taps of the Worker's dirt flick and the Boxer's counter,
+ * asked with the heavy button from a grounded standing stance. The chord opens
+ * only without a held Back (the forward tap of the sequence points the stance
+ * forward), Down and the guard keep their own routes, and a resolved chord
+ * consumes the taps so one sequence starts one move — the plain neutral heavy
+ * press keeps the Encore.
+ */
+export function sliderScreamChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
+  return true;
+}
+
+/**
  * The stance a melee route starts from (#716): the held crouch or the stance.
  */
 export type MeleeStance = 'standing' | 'crouched';
@@ -238,6 +255,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   sliderJabLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  sliderScream: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderCrouchJab: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   sliderKneeSlide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderHairWhirl: { stance: 'standing', entry: 'standalone', transition: 'hold' },

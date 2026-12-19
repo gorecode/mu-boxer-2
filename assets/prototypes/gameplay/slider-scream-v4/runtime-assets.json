@@ -1,0 +1,405 @@
+[
+ {
+  "key": "sliderScream",
+  "index": 0,
+  "id": "slider-scream-windup",
+  "pose": "windup",
+  "source": "handoff/fighters/slider/scream-v4/poses/windup.png",
+  "source_revision": "37c68e75bd0c7dee70f014d26a67aa111ae99c0c",
+  "source_sha256": "cc34bfe2632591d446da0523022b1971dac7e6ab6391268696aaac41133e79c9",
+  "runtime": "scene-lab/public/art/fight/slider-scream-0.webp",
+  "runtime_sha256": "8d995630dba34c456dd5e2f5632b86cc6be15e3375dcabf26b39f82f989820f6",
+  "decoded_rgba_sha256": "8f4bae0cf1ac36ad175ae7743570f24e82059c7e00b01bf854528e85fa99395a",
+  "decoded_alpha_sha256": "a446a0e4e803197ebb052c87bc26c64b62455b6aaf208b2b0959d8486726a181",
+  "decoded_opaque_rgba_sha256": "8d845ad847c02ee7483813ebd91d8d8918f8bc5c96af20e2d1fe285c4f1a57ce",
+  "registration": {
+   "width": 690,
+   "height": 920,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   0,
+   572,
+   912
+  ],
+  "transparent": 409450,
+  "sole_above_anchor": 0.0,
+  "crown": 650.2,
+  "hurt": [
+   {
+    "left": -188.1,
+    "bottom": 0,
+    "right": 195.0,
+    "top": 140
+   },
+   {
+    "left": -187.4,
+    "bottom": 140,
+    "right": 222.3,
+    "top": 320
+   },
+   {
+    "left": -129.8,
+    "bottom": 320,
+    "right": 177.7,
+    "top": 480
+   },
+   {
+    "left": -104.6,
+    "bottom": 480,
+    "right": 162.6,
+    "top": 650.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 222.3,
+    "back": 188.1,
+    "top": 650.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.1,
+    "back": 222.3,
+    "top": 650.2,
+    "bottom": 0
+   }
+  },
+  "reusedFrom": {
+   "key": "sliderJabs",
+   "index": 4,
+   "source": "handoff/fighters/slider/rock-jabs-v2/poses/coda.png",
+   "source_sha256": "cc34bfe2632591d446da0523022b1971dac7e6ab6391268696aaac41133e79c9",
+   "runtime": "scene-lab/public/art/fight/slider-jab-4.webp"
+  }
+ },
+ {
+  "key": "sliderScream",
+  "index": 1,
+  "id": "slider-scream-a",
+  "pose": "a",
+  "source": "handoff/fighters/slider/scream-v4/poses/a.png",
+  "source_revision": "37c68e75bd0c7dee70f014d26a67aa111ae99c0c",
+  "source_sha256": "95e3c0f6d14369808373e3a6daa58815d1cbb68b9a851fd10a2e182e02b620c5",
+  "runtime": "scene-lab/public/art/fight/slider-scream-1.webp",
+  "runtime_sha256": "ba4c02e959c592c3880af5ab3258cd83ed1fea226e827bdac2e3cf365b193155",
+  "decoded_rgba_sha256": "b248e95330f1cfbb102ec22398e096a7c990be043f476166223ee87d5a1d8f3a",
+  "decoded_alpha_sha256": "22382a81deeef8f35fcacd461379e3d67171dafa860eab22fee54aaf282e23e2",
+  "decoded_opaque_rgba_sha256": "236b355e12d9f6162ad09204278fbfae1d07c0e8df99ac0b76293d7f9e64d249",
+  "registration": {
+   "width": 993,
+   "height": 1584,
+   "anchorX": 464.23095652173913,
+   "anchorY": 1550.182608695652,
+   "scale": 0.418182
+  },
+  "provisional_scale": 0.20909090909090908,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   19,
+   989,
+   1584
+  ],
+  "transparent": 862746,
+  "sole_above_anchor": 2.167,
+  "crown": 640.3,
+  "hurt": [
+   {
+    "left": -194.1,
+    "bottom": 0,
+    "right": 217.8,
+    "top": 140
+   },
+   {
+    "left": -194.1,
+    "bottom": 140,
+    "right": 213.6,
+    "top": 320
+   },
+   {
+    "left": -165.3,
+    "bottom": 320,
+    "right": 214.4,
+    "top": 480
+   },
+   {
+    "left": -183.7,
+    "bottom": 480,
+    "right": 199.4,
+    "top": 640.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 219.4,
+    "back": 194.1,
+    "top": 640.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 194.1,
+    "back": 219.4,
+    "top": 640.3,
+    "bottom": 0
+   }
+  },
+  "mouth": {
+   "ahead": 178.9,
+   "height": 544.1
+  },
+  "bootSoles": [
+   2.2,
+   23.1
+  ],
+  "contact": {
+   "left": 178.9,
+   "bottom": 380.0,
+   "right": 470.0,
+   "top": 660.0
+  }
+ },
+ {
+  "key": "sliderScream",
+  "index": 2,
+  "id": "slider-scream-idle",
+  "pose": "idle",
+  "source": "handoff/fighters/slider/scream-v4/poses/idle.png",
+  "source_revision": "37c68e75bd0c7dee70f014d26a67aa111ae99c0c",
+  "source_sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+  "runtime": "scene-lab/public/art/fight/slider-scream-2.webp",
+  "runtime_sha256": "ac38262f2ded76b30ed6510866710e1871146d93c21146f032c8d48f56440a41",
+  "decoded_rgba_sha256": "d5fc814b6adc136701f2f5eb3344f03db79101f4b06352775b826f65d31b90c7",
+  "decoded_alpha_sha256": "6f7163c2ac8b3e6750d8c709a74103785ce7f48db5bb8c4ec52ffbc9b5ed2c74",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 572,
+   "height": 912,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   5,
+   572,
+   912
+  ],
+  "transparent": 289669,
+  "sole_above_anchor": 0.0,
+  "crown": 646.6,
+  "hurt": [
+   {
+    "left": -188.0,
+    "bottom": 0.0,
+    "right": 210.8,
+    "top": 140.0
+   },
+   {
+    "left": -187.4,
+    "bottom": 140.0,
+    "right": 222.4,
+    "top": 320.0
+   },
+   {
+    "left": -187.4,
+    "bottom": 320.0,
+    "right": 220.8,
+    "top": 480.0
+   },
+   {
+    "left": -152.8,
+    "bottom": 480.0,
+    "right": 218.0,
+    "top": 646.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 222.3,
+    "back": 188.1,
+    "top": 646.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.1,
+    "back": 222.3,
+    "top": 646.6,
+    "bottom": 0
+   }
+  },
+  "hurtSource": "the flat slider standing envelope, reused verbatim",
+  "reusedFrom": {
+   "key": "slider",
+   "index": 0,
+   "source": "handoff/fighters/slider/base-kit-v2/poses/idle-a.png",
+   "source_sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+   "runtime": "scene-lab/public/art/fight/slider-0.webp"
+  }
+ },
+ {
+  "key": "sliderScreamCross",
+  "id": "slider-scream-cross",
+  "source": "handoff/fighters/slider/scream-v4/effects/inverted-cross.png",
+  "source_revision": "37c68e75bd0c7dee70f014d26a67aa111ae99c0c",
+  "source_sha256": "42411b56bb55e436af5d530b42be1ba18e6097f5e12798538e0be13198e042a1",
+  "runtime": "scene-lab/public/art/fight/slider-scream-cross.webp",
+  "runtime_sha256": "e17a2bc41ec212df9203366c2aca261725c3d4bd1cb105f4823ebcd1362dc5d4",
+  "decoded_rgba_sha256": "5487419c9ee4194c85de7abe72a26fd20753675fb3f25a222cab4172314cd064",
+  "registration": {
+   "width": 1254,
+   "height": 1254,
+   "anchorX": 583.0,
+   "anchorY": 638.5,
+   "scale": 0.035
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   49,
+   23,
+   1117,
+   1254
+  ]
+ },
+ {
+  "key": "waveStaging",
+  "id": "slider-scream-wave",
+  "source": "handoff/fighters/slider/scream-v4/registration.json",
+  "source_revision": "37c68e75bd0c7dee70f014d26a67aa111ae99c0c",
+  "wave": {
+   "seconds": 1.05,
+   "spreadAt": 0.72,
+   "mouth": {
+    "ahead": 178.9,
+    "height": 544.1
+   },
+   "arcs": 3,
+   "crossesPerArc": 7,
+   "birthFronts": [
+    188.0,
+    202.0,
+    216.0
+   ],
+   "spreadFronts": [
+    282.0,
+    376.0,
+    470.0
+   ],
+   "birthRadius": 26.0,
+   "spreadRadius": 115.0,
+   "crossSpanDegrees": 128.0,
+   "crossBaseSize": 15.0,
+   "crossBulgeSize": 22.0,
+   "strikeZone": {
+    "left": 178.9,
+    "bottom": 380.0,
+    "right": 470.0,
+    "top": 660.0
+   },
+   "mirroredFacings": true,
+   "crossesStayInverted": true
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/scream-v4/a-cross-particles.gif",
+   "slow": "handoff/fighters/slider/scream-v4/a-cross-particles-slow.gif",
+   "release_still": "handoff/fighters/slider/scream-v4/a-cross-particles.jpg",
+   "game_speed_sha256": "6798c0eca40fb86c02ee643d0b4416d3991e5e8c4fdf78b598e1055a56a5d686",
+   "slow_sha256": "9ee880339ea2f3c2053f11362ec3878d76236fdc361a639d99489ec901ceb7e4",
+   "release_still_sha256": "accbaa48e3ca577c3c0d18bc2f2e489970d339f996c2179a235e2f617c8631fd"
+  },
+  "clips": {
+   "sliderScream": {
+    "label": "the standing Normie Nightmare scream",
+    "poses": [
+     "windup",
+     "a",
+     "idle"
+    ],
+    "set": "sliderScream",
+    "indices": [
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  "supports": {
+   "soleRowToleranceWorld": 1,
+   "verified": true
+  }
+ },
+ {
+  "key": "waveStaging",
+  "id": "slider-scream-wave",
+  "source": "handoff/fighters/slider/scream-v4/registration.json",
+  "source_revision": "37c68e75bd0c7dee70f014d26a67aa111ae99c0c",
+  "wave": {
+   "seconds": 1.05,
+   "spreadAt": 0.72,
+   "mouth": {
+    "ahead": 178.9,
+    "height": 544.1
+   },
+   "arcs": 3,
+   "crossesPerArc": 7,
+   "birthFronts": [
+    188.0,
+    202.0,
+    216.0
+   ],
+   "spreadFronts": [
+    282.0,
+    376.0,
+    470.0
+   ],
+   "birthRadius": 26.0,
+   "spreadRadius": 115.0,
+   "crossSpanDegrees": 128.0,
+   "crossBaseSize": 15.0,
+   "crossBulgeSize": 22.0,
+   "strikeZone": {
+    "left": 178.9,
+    "bottom": 380.0,
+    "right": 470.0,
+    "top": 660.0
+   },
+   "mirroredFacings": true,
+   "crossesStayInverted": true
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/scream-v4/a-cross-particles.gif",
+   "slow": "handoff/fighters/slider/scream-v4/a-cross-particles-slow.gif",
+   "release_still": "handoff/fighters/slider/scream-v4/a-cross-particles.jpg",
+   "game_speed_sha256": "6798c0eca40fb86c02ee643d0b4416d3991e5e8c4fdf78b598e1055a56a5d686",
+   "slow_sha256": "9ee880339ea2f3c2053f11362ec3878d76236fdc361a639d99489ec901ceb7e4",
+   "release_still_sha256": "accbaa48e3ca577c3c0d18bc2f2e489970d339f996c2179a235e2f617c8631fd"
+  },
+  "clips": {
+   "sliderScream": {
+    "label": "the standing Normie Nightmare scream",
+    "poses": [
+     "windup",
+     "a",
+     "idle"
+    ],
+    "set": "sliderScream",
+    "indices": [
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  "supports": {
+   "soleRowToleranceWorld": 1,
+   "verified": true
+  }
+ }
+]

@@ -158,6 +158,10 @@ test('the animation viewer resolves the scout through its real direct link and c
 
 test('the lighting lab stages the fixture lineup through its real factory', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop WebGL route');
+  // The lab loads every registered sprite set, WebGL textures and normal maps:
+  // the registered composition grows with each approved set (#970), so the
+  // whole-registry load needs more than the default 30 s on a CI runner.
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });

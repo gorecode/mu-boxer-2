@@ -260,7 +260,7 @@ test('the scoped lineup chart and the descriptor grants carry the encore', () =>
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderEncore'), 'the scoped chart loads the encore set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderHairWhirl'], 'the grants scope both jabs, the heavy and the crouch jab');
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'], 'the grants scope the jabs, the heavy, the crouch jab, the wave, the knee slide and Hair Whirl');
 });
 
 test('the live drawing resolves the registered encore cels and a moment restores the memory', () => {

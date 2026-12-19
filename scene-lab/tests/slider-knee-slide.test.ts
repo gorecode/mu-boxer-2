@@ -342,7 +342,7 @@ test('the grants, guide, viewer and live drawing carry the knee slide', () => {
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderKneeSlide'), 'the scoped chart loads the knee-slide set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderHairWhirl']);
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl']);
   assert.deepEqual(FIGHTERS.descriptor('slider').commands, ['light', 'heavy', 'leadKick']);
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderKneeSlide'), 'the versus guide names Underfoot');

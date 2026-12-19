@@ -8,6 +8,7 @@ import type { Folders } from './folder.ts';
 import type { Bricks } from './bricks.ts';
 import type { DogSummons } from './dog.ts';
 import type { HairWhirls } from './hair-whirl.ts';
+import type { Screams } from './scream.ts';
 import type { AbilityGate } from './abilities.ts';
 import type { FighterRegistry } from './fighters.ts';
 export type FighterId = 'player' | 'worker';
@@ -24,5 +25,6 @@ export interface CombatContext {
   readonly bricks: Bricks;
   readonly dogs: DogSummons;
   readonly hairWhirl: HairWhirls;
+  readonly screams: Screams;
   emit(type: FightSignal, target: FighterId, power?: number): void;
 }

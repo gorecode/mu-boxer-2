@@ -27,6 +27,7 @@ import { Folders, folderReady, startFolder } from './folder.ts';
 import { Bricks } from './bricks.ts';
 import { DogSummons, startDogSummon } from './dog.ts';
 import { HairWhirls } from './hair-whirl.ts';
+import { Screams } from './scream.ts';
 import { RoundLifecycle } from './round.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
@@ -73,6 +74,7 @@ export class FightSession {
   private readonly bricks: Bricks;
   private readonly dogs: DogSummons;
   private readonly hairWhirl: HairWhirls;
+  private readonly screams: Screams;
   private readonly round: RoundLifecycle;
   private disposed = false;
   /** The host's explicit per-round random source (#931); core keeps no unmanaged randomness. */
@@ -89,7 +91,7 @@ export class FightSession {
     this.matchup = resolveMatchup({ p1: this.mutable.match.p1, p2: this.mutable.match.p2, controllers: this.mutable.match.controllers }, fighters);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs, bricksOf = () => this.bricks, hairWhirlOf = () => this.hairWhirl;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs, bricksOf = () => this.bricks, hairWhirlOf = () => this.hairWhirl, screamsOf = () => this.screams;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       abilities: this.abilities, fighters,
@@ -99,6 +101,7 @@ export class FightSession {
       get bricks() { return bricksOf(); },
       get dogs() { return dogsOf(); },
       get hairWhirl() { return hairWhirlOf(); },
+      get screams() { return screamsOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
     this.context = context;
@@ -125,6 +128,7 @@ export class FightSession {
     this.bricks = new Bricks(context);
     this.dogs = new DogSummons(context);
     this.hairWhirl = new HairWhirls(context);
+    this.screams = new Screams(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
   }
@@ -371,6 +375,8 @@ export class FightSession {
     this.folders.step(frozen ? 0 : dt);
     // The brick window and its flight ride the same unfrozen clock (#891).
     this.bricks.step(frozen ? 0 : dt);
+    // The scream's release boundary and its wave record ride the same unfrozen clock (#970).
+    this.screams.step(frozen ? 0 : dt);
     // Each seat's own command is bracketed, so the walk cycle can tell the ground that
     // command resolved from the passive displacement around it (#523).
     const acted = new Map<FighterId, { from: number; to: number }>();

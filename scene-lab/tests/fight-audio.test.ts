@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fight, FightEvent, Input } from '../src/fight/model.ts';
 import { FightAudio } from '../src/fight/fight-audio.ts';
-import { baselinePreset, fightNoiseInto, renderVoice, resolveEventSound } from '../src/audio/synth.ts';
+import { baselinePreset, fightNoiseInto, renderVoice, resolveEventSound, screamVoice } from '../src/audio/synth.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { moves } from '../src/fight/moves.ts';
 import { createFightState, idleInput } from '../src/fight/state.ts';
@@ -62,7 +62,17 @@ test('every FightEvent type routes to a sound', () => {
   }
 });
 
-// Frozen fight sound: FightAudio plays exactly these parameters.
+test('the scream voices its pinned short shriek once at the release boundary', () => {
+  assert.deepEqual(screamVoice, {
+    noise: { type: 'highpass', frequency: 2600, q: 1.1, duration: .34, gain: .05 },
+    tones: [
+      { type: 'sawtooth', from: 640, to: 236, ramp: .3, duration: .38, gain: .11, stop: .39 },
+      { type: 'sawtooth', from: 952, to: 356, ramp: .3, duration: .36, gain: .05, delay: .015, stop: .38 },
+      { type: 'triangle', from: 1280, to: 480, ramp: .34, duration: .3, gain: .035, delay: .02, stop: .33 },
+    ],
+  }, 'the Normie Nightmare cue is the original pinned voice');
+});
+
 test('baseline reproduces the frozen FightAudio parameters', () => {
   const voice = (event: FightSignalEvent) => baselinePreset.voice(resolveEventSound(event));
   assert.deepEqual(voice(fightEvent('hit', 'worker', 8)), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .13, gain: .21 }, tones: [{ type: 'triangle', from: 155, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });

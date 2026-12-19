@@ -8,6 +8,7 @@ import { freshSequence } from './sequence.ts';
 import { resetShotState } from './shot.ts';
 import { resetFolderState } from './folder.ts';
 import { resetBrickState } from './bricks.ts';
+import { resetScreamState } from './scream.ts';
 import { resetDogSummonState } from './dog.ts';
 import { resetHairWhirlState } from './hair-whirl.ts';
 import { resetCooldownState } from './cooldowns.ts';
@@ -161,6 +162,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetShotState(s);
   resetFolderState(s);
   resetBrickState(s);
+  resetScreamState(s);
   resetDogSummonState(s);
   resetHairWhirlState(s);
   resetCooldownState(s);

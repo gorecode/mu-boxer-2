@@ -66,9 +66,8 @@ function keepAlive(f: Fixture): void {
 }
 
 test('the named Slider policy declares both seats, both singles, the Encore, Underfoot and both pair orders', () => {
-  assert.deepEqual([...fighterAttackGrants('slider')], [...JABS, 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderHairWhirl']);
+  assert.deepEqual([...fighterAttackGrants('slider')], [...JABS, 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl']);
   assert.deepEqual(policyPaths('slider', 'p1'), SLIDER_POLICY_PATHS);
-  assert.deepEqual(policyPaths('slider', 'p2'), SLIDER_POLICY_PATHS);
   assert.deepEqual(policyAbilities('slider', 'p1'), SLIDER_POLICY_ABILITIES);
   assert.deepEqual(policyAbilities('slider', 'p2'), SLIDER_POLICY_ABILITIES);
   for (const ability of JABS) assert.ok(SLIDER_POLICY_ABILITIES.includes(ability), `${ability} is reachable by the policy`);

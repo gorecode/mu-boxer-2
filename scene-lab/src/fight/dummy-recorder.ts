@@ -204,6 +204,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   sliderJabRight: [relPress('light')],
   // The standing double-palm Encore (#962) rides its recognizer's plain Heavy press.
   sliderEncore: [relPress('heavy')],
+  // The Normie Nightmare scream (#970) rides the same relative back → forward
+  // taps its recognizer reads, asked with the Heavy button: one cumulative tap
+  // each, exactly like the dirt flick's encoding.
+  sliderScream: [...BACK_FORWARD, relPress('heavy')],
   // The crouching rock-horns jab (#964) rides its recognizer's held-Down Light press.
   sliderCrouchJab: [relDir(REL_DOWN), relPress('light')],
   // The Underfoot knee slide (#973) rides the same Back → Forward + Lead Kick

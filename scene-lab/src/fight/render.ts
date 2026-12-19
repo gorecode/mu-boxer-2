@@ -10,6 +10,7 @@ import { dogCallTiming } from './difficulty.ts';
 import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, dirtFeedback, muzzleFlashHandler, muzzleFlashLifeAt, type DirtFeedback, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
+import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
@@ -99,6 +100,8 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   slider: index => `slider-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
   sliderEncore: index => `slider-encore-${index}.webp`,
+  sliderScream: index => `slider-scream-${index}.webp`,
+  sliderScreamCross: () => 'slider-scream-cross.webp',
   sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
   sliderKneeSlide: index => `slider-knee-slide-${index}.webp`,
   sliderHairWhirl: index => `slider-hair-whirl-${index}.webp`,
@@ -575,6 +578,31 @@ export class FightRenderer {
     c.restore();
   }
   /**
+   * The Normie Nightmare wave (#970): the three expanding crescents of one
+   * release, formed entirely from the approved inverted crosses. Every cross
+   * is a pure function of the wave's age, its committed facing and the release
+   * root, so pause, hitstop, a restored moment and a replay all show the same
+   * spread; the crosses keep their approved orientation in both facings and
+   * only the direction mirrors. A cross draws at its layout factor against the
+   * base cross the manifest scale carries.
+   */
+  private screamWaves(s: Fight): void {
+    const images = this.assets.sliderScreamCross, frame = this.assets.manifest.sliderScreamCross[0];
+    if (!images?.length) return;
+    const c = this.ctx;
+    for (const wave of s.scream.waves) {
+      for (const cross of screamWaveCrosses(wave)) {
+        c.save();
+        c.translate(cross.x, combatData.arena.ground - cross.height);
+        c.globalAlpha = cross.alpha;
+        c.scale(frame.scale * cross.size, frame.scale * cross.size);
+        c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+        c.restore();
+      }
+    }
+    c.globalAlpha = 1;
+  }
+  /**
    * The Officer's muzzle flash (#643): the approved warm star with a bright core,
    * anchored at the registered muzzle and rotated to the fired line, so the
    * descending aim angles down with its slope and the facing mirrors it. The
@@ -797,6 +825,7 @@ export class FightRenderer {
     for (const clod of s.dirtFlick.active) this.clod(clod);
     for (const brick of s.brickToss.active) this.brick(brick);
     this.folders(s);
+    this.screamWaves(s);
     this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
     const stageExtras = this.assets.arenaEntry.extras ?? [];
