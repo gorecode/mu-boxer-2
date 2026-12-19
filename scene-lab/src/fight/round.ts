@@ -34,6 +34,7 @@ export class RoundLifecycle {
     this.context.bricks.clearForRound();
     // The dog leaves at round end; the next round restores the call (#568).
     this.context.dogs.clearForRound();
+    this.context.hairWhirl.clearForRound();
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

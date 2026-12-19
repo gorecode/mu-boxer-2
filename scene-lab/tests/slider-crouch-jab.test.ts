@@ -86,7 +86,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[] 
 }
 
 test('the crouch jab registers the exact clip, the merged horn contact and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 106, 'the crouching jab moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 107, 'the crouching jab moves the rules identity');
   assert.equal(spriteSets.sliderCrouchJab.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderCrouchJab');
   assert.equal(clip.set, 'sliderCrouchJab');
@@ -292,7 +292,7 @@ test('the scoped lineup chart, the grants and the guide carry the crouch jab', (
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderCrouchJab'), 'the scoped chart loads the crouch-jab set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide'], 'the grants scope both jabs, the heavy and the crouch jab');
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide', 'sliderHairWhirl'], 'the grants scope both jabs, the heavy and the crouch jab');
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderCrouchJab'), 'the versus guide names the crouch jab');
 });

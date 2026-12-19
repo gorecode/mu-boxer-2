@@ -11,6 +11,7 @@ import { clamp } from './math.ts';
 import { seatRuntime } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
+import { startHairWhirl } from './hair-whirl.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
@@ -146,6 +147,7 @@ export class ContactResolver {
       && a.y === 0 && b.y === 0;
     event('hit', damage, pairCoda);
     if ((c.kind === 'heelSlide' || c.kind === 'sliderKneeSlide') && !plan.terminal) this.startTransfer(s, c.from, c.to, c.direction, c.kind);
+    if (c.kind === 'sliderHairWhirl' && !plan.terminal) startHairWhirl(s, c.from, c.to);
     const downed = plan.terminal || m.reaction === 'down';
     const knockdown = victim.getup.policy !== null && downed && b.hp > 0;
     victim.getup.state = knockdown ? { phase: b.y > 0 ? 'airborne' : 'down', armed: false, landing: b.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;

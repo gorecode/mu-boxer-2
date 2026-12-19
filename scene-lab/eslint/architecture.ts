@@ -60,6 +60,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/shot.ts': 'core',
   'fight/bricks.ts': 'core',
   'fight/dog.ts': 'core',
+  'fight/hair-whirl.ts': 'core',
   'fight/dog-animation.ts': 'core',
   'fight/folder.ts': 'core',
   'fight/folder-prop.ts': 'core',
@@ -235,7 +236,7 @@ const NO_PACKAGES: ReadonlySet<Layer> = new Set(['core', 'shared']);
 const ASSET_LAYERS: ReadonlySet<Layer> = new Set(['presentation', 'dev', 'entry']);
 const NODE_LAYERS: ReadonlySet<Layer> = new Set(['node-tool', 'perf']);
 const EXEMPT_DYNAMIC_LAYERS: ReadonlySet<Layer> = new Set(['node-tool', 'perf']);
-const CORE_INTERNAL = new Set(['fight/context.ts', 'fight/fighter.ts', 'fight/contacts.ts', 'fight/projectiles.ts', 'fight/cooldowns.ts', 'fight/shot.ts', 'fight/dog.ts', 'fight/player-controller.ts',
+const CORE_INTERNAL = new Set(['fight/context.ts', 'fight/fighter.ts', 'fight/contacts.ts', 'fight/projectiles.ts', 'fight/cooldowns.ts', 'fight/shot.ts', 'fight/dog.ts', 'fight/hair-whirl.ts', 'fight/player-controller.ts',
   'fight/worker-brain.ts', 'fight/worker-motion.ts', 'fight/round.ts', 'fight/training-controls.ts', 'fight/legacy-input.ts',
   'fight/components/motion.ts', 'fight/components/action.ts', 'fight/components/defense.ts',
   'fight/components/reaction.ts', 'fight/components/vitality.ts']);

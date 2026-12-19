@@ -1,0 +1,441 @@
+{
+  "approved": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            345,
+            121
+          ],
+          [
+            390,
+            93
+          ]
+        ],
+        "rear-shin": [
+          [
+            180,
+            591
+          ],
+          [
+            62,
+            836
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    }
+  },
+  "frames": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            345,
+            121
+          ],
+          [
+            390,
+            93
+          ]
+        ],
+        "rear-shin": [
+          [
+            180,
+            591
+          ],
+          [
+            62,
+            836
+          ]
+        ]
+      },
+      "reuse": "idle"
+    },
+    "reach": {
+      "file": "poses/reach.png",
+      "scale": 0.39,
+      "anchor": [
+        292,
+        869
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            548,
+            225
+          ],
+          [
+            591,
+            200
+          ]
+        ],
+        "rear-shin": [
+          [
+            218,
+            553
+          ],
+          [
+            106,
+            779
+          ]
+        ]
+      }
+    },
+    "pull": {
+      "file": "poses/pull.png",
+      "scale": 0.39,
+      "anchor": [
+        257,
+        869
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            260,
+            119
+          ],
+          [
+            293,
+            82
+          ]
+        ],
+        "rear-shin": [
+          [
+            208,
+            554
+          ],
+          [
+            64,
+            779
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "ear-to-eye": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    },
+    "rear-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    }
+  },
+  "previewTimeline": [
+    [
+      "idle",
+      1,
+      "ready",
+      524,
+      1,
+      0,
+      null,
+      0,
+      400
+    ],
+    [
+      "reach",
+      0.19,
+      "ready",
+      524,
+      1,
+      0,
+      null,
+      0,
+      110
+    ],
+    [
+      "reach",
+      0.6,
+      "ready",
+      524,
+      1,
+      0,
+      null,
+      0,
+      50
+    ],
+    [
+      "reach",
+      1,
+      "ready",
+      524,
+      1,
+      0,
+      "grab",
+      0,
+      150
+    ],
+    [
+      "reach",
+      0.96,
+      "ready",
+      514,
+      1,
+      -3,
+      "tug",
+      0,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "ready",
+      492,
+      1,
+      -7,
+      "tug",
+      0,
+      50
+    ],
+    [
+      "pull",
+      1,
+      "front",
+      486,
+      1,
+      -2,
+      "spin",
+      0,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "front",
+      490,
+      0.74,
+      2,
+      "spin",
+      1,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "back",
+      489,
+      0.61,
+      2,
+      "spin",
+      2,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "back",
+      485,
+      1,
+      2,
+      "spin",
+      3,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "back",
+      482,
+      0.76,
+      1,
+      "spin",
+      4,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "front",
+      483,
+      0.61,
+      0,
+      "spin",
+      5,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "front",
+      487,
+      1,
+      -2,
+      "spin",
+      6,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "front",
+      490,
+      0.74,
+      -2,
+      "spin",
+      7,
+      40
+    ],
+    [
+      "pull",
+      1,
+      "back",
+      488,
+      0.61,
+      -2,
+      "spin",
+      8,
+      40
+    ],
+    [
+      "idle",
+      1,
+      "back",
+      484,
+      1,
+      -1,
+      "spin",
+      9,
+      40
+    ],
+    [
+      "idle",
+      1,
+      "back",
+      482,
+      0.76,
+      1,
+      "spin",
+      10,
+      40
+    ],
+    [
+      "idle",
+      1,
+      "front",
+      484,
+      0.61,
+      2,
+      "spin",
+      11,
+      40
+    ],
+    [
+      "idle",
+      1,
+      "front",
+      488,
+      1,
+      2,
+      "spin",
+      12,
+      40
+    ],
+    [
+      "idle",
+      1,
+      "front",
+      490,
+      0.74,
+      2,
+      "spin",
+      13,
+      50
+    ],
+    [
+      "idle",
+      1,
+      "back",
+      487,
+      0.61,
+      1,
+      "spin",
+      14,
+      50
+    ],
+    [
+      "idle",
+      1,
+      "back",
+      483,
+      1,
+      -1,
+      "spin",
+      15,
+      50
+    ],
+    [
+      "idle",
+      1,
+      "back",
+      482,
+      0.76,
+      -2,
+      "spin",
+      16,
+      50
+    ],
+    [
+      "idle",
+      1,
+      "front",
+      485,
+      0.61,
+      -2,
+      "spin",
+      17,
+      50
+    ],
+    [
+      "idle",
+      1,
+      "dizzy",
+      487,
+      1,
+      1,
+      null,
+      0,
+      210
+    ],
+    [
+      "idle",
+      1,
+      "ready",
+      487,
+      1,
+      0,
+      null,
+      0,
+      420
+    ]
+  ],
+  "previewColumns": [
+    "sliderPose",
+    "extendFraction",
+    "defenderPose",
+    "defenderX",
+    "defenderProjectedWidth",
+    "defenderTilt",
+    "effect",
+    "spinKey",
+    "delayMs"
+  ]
+}

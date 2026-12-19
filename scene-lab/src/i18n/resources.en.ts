@@ -511,6 +511,7 @@ export const hud = {
     sliderEncore: 'ENCORE («NA BIS»)',
     sliderCrouchJab: 'CROUCHING ROCK-HORNS JAB',
     sliderKneeSlide: 'UNDERFOOT KNEE SLIDE',
+    sliderHairWhirl: 'HAIR WHIRL',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
