@@ -196,10 +196,9 @@ test('the lone follow-up and the crouching move without its stance are excluded 
 });
 
 test('the new-route validation accepts the registered complete repertoire and names an unregistered attack', () => {
-  const humanOnly: readonly HumanOnlyException[] = [{ fighter: 'slider', action: 'sliderKneeSlide', mode: 'ai' }];
-  assert.deepEqual(policyRouteAudit(FIGHTERS, humanOnly, policyPaths), [], 'every scoring grant of every registered policy has a complete route or a recorded human-only exception');
-  assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider' && finding.action === 'sliderKneeSlide'), true,
-    'Underfoot stays a human slice until the companion CPU task #974');
+  assert.deepEqual(policyRouteAudit(FIGHTERS, [], policyPaths), [], 'every scoring grant of every registered policy has a complete route');
+  assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider' && finding.action === 'sliderKneeSlide'), false,
+    'Underfoot is an installed named-policy route');
   const incomplete = defineFighterRegistry([FIGHTERS.descriptor('boxer'), JAB_WITHOUT_ROUTE]);
   assert.deepEqual(policyRouteAudit(incomplete, [], policyPaths), [{
     fighter: JAB_WITHOUT_ROUTE.id, action: 'jab', mode: 'ai', reason: 'missing-route', missing: ['jab'],

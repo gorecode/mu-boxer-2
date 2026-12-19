@@ -82,7 +82,7 @@ function landOpening(b: Branch, other: FightInput = idleFightInput()): FightEven
 }
 
 test('the two jabs are standalone lights with either-order pair recipes and light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 105, 'the live jab grants move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 106, 'the live jab grants move the rules identity');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide']);
   assert.deepEqual(combatData.commands.combo.recipes.find(entry => entry.id === 'slider-jab-pair-lr')?.moves, ['sliderJabLeft', 'sliderJabRight']);
   assert.deepEqual(combatData.commands.combo.recipes.find(entry => entry.id === 'slider-jab-pair-rl')?.moves, ['sliderJabRight', 'sliderJabLeft']);
