@@ -482,6 +482,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * through the shared gate, and the per-seat reuse pause joins the restore
  * fields, so a moment recorded before the change replays with other policy
  * decisions.
+ * Version 107 is that bump for the named Slider CPU policy's scream start
+ * (#971): the same `slider` brain now chooses and starts the registered wave
+ * through the shared gate on a grounded advance or a recovering standing
+ * mistake inside the measured wave reach, and the per-seat scream reuse pause
+ * joins the restore fields, so a moment recorded before the change replays
+ * with other policy decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
