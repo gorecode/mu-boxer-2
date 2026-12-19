@@ -40,9 +40,10 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * opening inside the measured hair reach, respects the shared capture gate and
  * the defender re-grab lock, and yields while the scream still owns a live
  * advance. Double Plunge (#980) is the situational arc-entry: it starts through
- * the shared melee request on a standing opening inside the measured airborne
- * corridor, past the grounded specials, and refuses a crouched, advancing or
- * out-of-corridor target so the descending thrust can still meet. The standing
+ * the shared melee request on a recovering or retreating opening inside the
+ * measured airborne corridor, past the grounded specials, and refuses a
+ * crouched, advancing, idle or out-of-corridor target so the descending
+ * thrust can still meet and the scream keeps its walk-in. The standing
  * knee (#981) is the occasional close answer: on the shared pair
  * cadence the next closest opener starts the registered knee instead of the
  * jab variety, while the crouch-jab preference, the reuse pauses and the
@@ -240,6 +241,14 @@ export class SliderBrain implements CpuPolicy {
     const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
     return p.walk !== null && Math.abs(p.velocity) > 1
       && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+  }
+
+  /** The target walks away from this seat right now (#980). */
+  private targetRetreating(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    if (p.hp <= 0 || p.y !== 0 || p.reaction === 'down' || p.reaction === 'getup') return false;
+    const away = Math.sign(p.x - me.x);
+    return away !== 0 && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === away;
   }
 
   /** The crouch jab may start: both the stance grant and the registered clip are owned. */
@@ -501,15 +510,18 @@ export class SliderBrain implements CpuPolicy {
       && this.start('sliderHairWhirl', 0)) return;
     // Double Plunge (#980): the situational arc-entry closes a far standing
     // opening inside the measured corridor. Grounded specials keep the closer
-    // bands, a crouched defender ducks the descending mid thrust, and an
-    // advancing target walks under the long windup, so those openings refuse
-    // the leap. A finished arc charges the reuse pause so the defender's
-    // returned turn stays open.
+    // bands, a crouched defender ducks the descending mid thrust, and a
+    // closing or idle target keeps the ordinary walk-in, so those openings
+    // refuse the leap. The start claims a recovering mistake or a retreat
+    // that stays inside the measured corridor. A finished arc charges the
+    // reuse pause so the defender's returned turn stays open.
     const plungeReach = this.plungeReach();
     const plungePunish = standing && gap > hairReach && gap <= plungeReach
       && targetRecovering(this.context, this.seat, plungeReach);
-    if ((canStart || plungePunish) && standing && facingTarget && this.plungeReady()
-      && gap > hairReach && gap <= plungeReach && !this.targetAdvancing()
+    const plungeRetreat = standing && gap > hairReach && gap <= plungeReach
+      && this.targetRetreating();
+    if ((plungePunish || (canStart && plungeRetreat)) && standing && facingTarget && this.plungeReady()
+      && gap > hairReach && gap <= plungeReach
       && this.start('sliderDoublePlunge', 0)) return;
     if (gap > reach && this.complete('walk')) {
       const direction = Math.sign(p.x - me.x) || me.facing;

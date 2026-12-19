@@ -513,9 +513,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * rejected.
  * Version 112 is that bump for the named Slider CPU policy's Double Plunge start
  * (#980): the same `slider` brain now chooses and starts the registered airborne
- * special through the shared gate on a standing opening inside the measured arc
- * corridor, and the per-seat plunge reuse pause joins the restore fields, so a
- * moment recorded before the change replays with other policy decisions.
+ * special through the shared gate on a recovering or retreating standing
+ * opening inside the measured arc corridor, and the per-seat plunge reuse
+ * pause joins the restore fields, so a moment recorded before the change
+ * replays with other policy decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
