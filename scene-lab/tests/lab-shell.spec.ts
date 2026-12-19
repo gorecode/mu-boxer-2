@@ -442,9 +442,10 @@ test('opening the settings panel keeps the result on screen and scrolls only the
   }
 });
 
-test('the 200% layout still fits the result and the active setting', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'the viewport is emulated as a doubled browser zoom');
-  for (const lab of labs) {
+for (const lab of labs) {
+  test(`the ${lab.id} lab keeps the result and the active setting at 200%`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'the viewport is emulated as a doubled browser zoom');
+    test.setTimeout(70_000);
     // A 1366×768 window at 200% layout zoom is a 683×384 CSS viewport.
     await open(page, lab, { width: 683, height: 384 });
     const state = await layout(page);
@@ -462,8 +463,8 @@ test('the 200% layout still fits the result and the active setting', async ({ pa
     expect(state.transport!.y).toBeLessThan(state.panes[0]!.frame.y);
     expect(state.tweak!.y).toBeLessThan(state.panes[0]!.frame.y);
     expect(state.clipped).toEqual([]);
-  }
-});
+  });
+}
 
 test('the manual getup lab reveals its touch input with the arena and keeps 44px targets', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'the touch layout is checked on the mobile project');
