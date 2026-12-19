@@ -156,14 +156,14 @@ git log -1 --format=%cI FETCH_HEAD
   не восстанавливается. Уже смерженный PR этой ветки — не новый захват:
   сообщи владельцу о повторном открытии issue и не переиспользуй ветку молча.
 
-While CI is pending, check the shared branch's latest first-parent marker
-on each poll and before retrying CI or posting lease progress. If the branch
-has been adopted, end the iteration immediately with `lease-lost #N`, the PR,
-and your worktree path. Leave the current owner's CI, verification and
-publication handoff to them. Preserve your checkout and local work.
-If the lookup fails, retry the read and leave the task's external state alone
-until ownership is known. Keep an active lease fresh according to the
-existing progress rule above.
+While CI is pending, read the shared branch's latest first-parent marker
+on each poll and before retrying CI or posting lease progress. Compare it
+with your confirmed claim or adopt marker. If it belongs to another worker,
+end the iteration immediately with `lease-lost #N`, the PR and your worktree
+path. Preserve your checkout and local work. Leave the current owner's CI,
+verification and publication handoff to them. If the marker is yours, follow
+the existing CI and lease progress rules. If the lookup fails, retry the read
+and leave the task's external state alone until ownership is known.
 
 ## Реализация и проверки
 
