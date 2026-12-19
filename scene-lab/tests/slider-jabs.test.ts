@@ -205,7 +205,7 @@ test('the one common calibration doubles the staged base kit with the jabs and t
 
 test('the registered clips stay bound after the human jab grants join the staged kit', () => {
   const d = FIGHTERS.descriptor('slider');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'], 'the human jabs, the standing heavy, the crouch jab, the wave, the knee slide and Hair Whirl join the staged grants');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee'], 'the human jabs, the standing heavy, the crouch jab, the wave, the knee slide and Hair Whirl join the staged grants');
   assert.equal(d.policy, 'slider', 'the named CPU policy selects the same jab pair');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'Light answers the jabs and Heavy answers the double-palm Encore (#962)');
   assert.equal(registeredClip(SLIDER_POSE_REGISTRATION, 'sliderJabLeft').set, 'sliderJabs', 'the clip registers for the #948 runtime');

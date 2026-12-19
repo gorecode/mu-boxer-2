@@ -1,0 +1,19 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS dip: eye-to-chin = 25.62 world px, expected 17.71..26.02
+PASS dip: lead-thigh = 93.73 world px, expected 72.77..100.49
+PASS dip: lead-shin = 84.39 world px, expected 76.26..107.50
+PASS stand-hit: eye-to-chin = 24.88 world px, expected 17.71..26.02
+PASS stand-hit: lead-thigh = 90.64 world px, expected 72.77..100.49
+PASS stand-hit: lead-shin = 82.71 world px, expected 76.26..107.50
+PASS stand-down: eye-to-chin = 22.62 world px, expected 17.71..26.02
+PASS stand-down: lead-thigh = 94.62 world px, expected 72.77..100.49
+PASS stand-down: lead-shin = 96.26 world px, expected 76.26..107.50
+PASS lift: eye-to-chin = 22.69 world px, expected 17.71..26.02
+PASS lift: lead-thigh = 88.87 world px, expected 72.77..100.49
+PASS lift: lead-shin = 83.07 world px, expected 76.26..107.50
+PASS air-hit: eye-to-chin = 20.56 world px, expected 17.71..26.02
+PASS air-hit: lead-thigh = 94.16 world px, expected 72.77..100.49
+PASS air-hit: lead-shin = 100.55 world px, expected 76.26..107.50
+PASS land: eye-to-chin = 22.83 world px, expected 17.71..26.02
+PASS land: lead-thigh = 94.47 world px, expected 72.77..100.49
+PASS land: lead-shin = 77.85 world px, expected 76.26..107.50

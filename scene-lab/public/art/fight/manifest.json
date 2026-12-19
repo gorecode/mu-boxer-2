@@ -1802,5 +1802,28 @@
       "anchorY": 996,
       "scale": 0.5878
     }
+  ],
+  "sliderStandingKnee": [
+    {
+      "width": 420,
+      "height": 802,
+      "anchorX": 235,
+      "anchorY": 785,
+      "scale": 0.848
+    },
+    {
+      "width": 390,
+      "height": 802,
+      "anchorX": 237,
+      "anchorY": 787,
+      "scale": 0.848
+    },
+    {
+      "width": 402,
+      "height": 802,
+      "anchorX": 242,
+      "anchorY": 787,
+      "scale": 0.848
+    }
   ]
 }

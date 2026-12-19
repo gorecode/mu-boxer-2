@@ -516,6 +516,7 @@ export const hud = {
     sliderCrouchJab: 'ДЖЕБ РОГАМИ ИЗ ПРИСЕДА',
     sliderKneeSlide: 'ПОД КОЛЕНО',
     sliderHairWhirl: 'РАСКРУТКА',
+    sliderKnee: 'КОЛЕНО С МЕСТА',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
