@@ -1,0 +1,388 @@
+{
+  "approved": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "front-shin": [
+          [
+            455,
+            560
+          ],
+          [
+            366,
+            790
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    },
+    "reverse-load": {
+      "file": "poses/reverse-load.png",
+      "scale": 0.246,
+      "anchor": [
+        527,
+        743
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            373,
+            975
+          ],
+          [
+            168,
+            1263
+          ]
+        ],
+        "front-shin": [
+          [
+            872,
+            905
+          ],
+          [
+            750,
+            1250
+          ]
+        ]
+      },
+      "reuse": "reverse-load",
+      "sha256": "245f416603208a5c51760ac765b6821eb771a498b80e172d6f7ce89a60d33d1d"
+    },
+    "reverse": {
+      "file": "poses/reverse.png",
+      "scale": 0.454,
+      "anchor": [
+        240,
+        340
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            254,
+            449
+          ],
+          [
+            114,
+            577
+          ]
+        ],
+        "front-shin": [
+          [
+            404,
+            374
+          ],
+          [
+            277,
+            550
+          ]
+        ]
+      },
+      "reuse": "reverse",
+      "sha256": "7cb13f967394c6e48f68ae344cb56263b750e24ceb99da47ebb88f35858ce6a6"
+    }
+  },
+  "frames": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "front-shin": [
+          [
+            455,
+            560
+          ],
+          [
+            366,
+            790
+          ]
+        ]
+      },
+      "reuse": "idle"
+    },
+    "reverse-load": {
+      "file": "poses/reverse-load.png",
+      "scale": 0.246,
+      "anchor": [
+        527,
+        743
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            373,
+            975
+          ],
+          [
+            168,
+            1263
+          ]
+        ],
+        "front-shin": [
+          [
+            872,
+            905
+          ],
+          [
+            750,
+            1250
+          ]
+        ]
+      },
+      "reuse": "reverse-load"
+    },
+    "reverse": {
+      "file": "poses/reverse.png",
+      "scale": 0.454,
+      "anchor": [
+        240,
+        340
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            254,
+            449
+          ],
+          [
+            114,
+            577
+          ]
+        ],
+        "front-shin": [
+          [
+            404,
+            374
+          ],
+          [
+            277,
+            550
+          ]
+        ]
+      },
+      "reuse": "reverse"
+    },
+    "aim": {
+      "file": "poses/aim.png",
+      "scale": 0.252,
+      "anchor": [
+        506,
+        637
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            457,
+            852
+          ],
+          [
+            157,
+            1043
+          ]
+        ],
+        "front-shin": [
+          [
+            724,
+            822
+          ],
+          [
+            473,
+            1105
+          ]
+        ]
+      }
+    },
+    "thrust": {
+      "file": "poses/thrust.png",
+      "scale": 0.27,
+      "anchor": [
+        510,
+        582
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            490,
+            798
+          ],
+          [
+            147,
+            960
+          ]
+        ],
+        "front-shin": [
+          [
+            727,
+            786
+          ],
+          [
+            464,
+            1026
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "rear-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    },
+    "front-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    }
+  },
+  "timeline": [
+    [
+      "reverse-load",
+      176,
+      282.92762,
+      false,
+      0,
+      false,
+      310
+    ],
+    [
+      "reverse",
+      201.12,
+      245.24442,
+      false,
+      0,
+      false,
+      60
+    ],
+    [
+      "reverse",
+      232.51999999999998,
+      207.35641999999999,
+      false,
+      0,
+      false,
+      40
+    ],
+    [
+      "aim",
+      270.2,
+      175.40762,
+      false,
+      0,
+      false,
+      50
+    ],
+    [
+      "aim",
+      311.02,
+      157.43642,
+      false,
+      0,
+      false,
+      50
+    ],
+    [
+      "aim",
+      348.70000000000005,
+      156.20762,
+      false,
+      0,
+      false,
+      50
+    ],
+    [
+      "aim",
+      376.96000000000004,
+      164.96282,
+      false,
+      0,
+      false,
+      50
+    ],
+    [
+      "thrust",
+      405.22,
+      182.01242,
+      false,
+      0,
+      true,
+      80
+    ],
+    [
+      "thrust",
+      430.34000000000003,
+      204.13082000000003,
+      true,
+      22,
+      false,
+      60
+    ],
+    [
+      "reverse",
+      461.74,
+      240.99482,
+      true,
+      36,
+      false,
+      60
+    ],
+    [
+      "reverse-load",
+      490,
+      282.92762,
+      true,
+      48,
+      false,
+      160
+    ],
+    [
+      "reverse-load",
+      490,
+      282.92762,
+      false,
+      55,
+      false,
+      340
+    ]
+  ],
+  "previewColumns": [
+    "pose",
+    "rootX",
+    "rootY",
+    "defenderRecoil",
+    "defenderShift",
+    "contact",
+    "delayMs"
+  ],
+  "impactBootClearancePx": 106.1
+}

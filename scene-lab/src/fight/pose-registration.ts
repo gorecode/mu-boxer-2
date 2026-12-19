@@ -26,7 +26,7 @@ export type PoseContactTable =
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
-  | 'sliderStandingKnee';
+  | 'sliderDoublePlunge' | 'sliderStandingKnee';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -375,6 +375,11 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * clip of this same registration: the reused idle, the reach body with the
  * distal lock split off, the pull and the recovered idle keep the handoff's
  * own anchors and the calibrated kit scale. CPU selection stays #976.
+ * The #979 Double Plunge joins as the registered four-cel `sliderDoublePlunge`
+ * clip of this same registration: the reverse-load, the airborne reverse, the
+ * corrected aim and the two-dagger thrust keep the handoff drawings and the
+ * calibrated kit scale, with each runtime anchor planted on the lowest boot so
+ * the fight-model arc can lift the body. CPU selection stays #980.
  * The #981 standing knee joins as the registered `sliderKnee` clip of this
  * same registration on the three-cel `sliderStandingKnee` set: the dip
  * preparation, the raised-knee contact and the stand-down recovery keep the
@@ -480,6 +485,15 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 1, set: 'sliderHairWhirl', frame: 1, contact: { table: 'sliderHairWhirl', entry: 1 } },
         { pose: 2, set: 'sliderHairWhirl', frame: 2, contact: { table: 'sliderHairWhirl', entry: 2 } },
         { pose: 3, set: 'sliderHairWhirl', frame: 3, contact: { table: 'sliderHairWhirl', entry: 3 } },
+      ],
+    },
+    sliderDoublePlunge: {
+      set: 'sliderDoublePlunge',
+      poses: [
+        { pose: 0, set: 'sliderDoublePlunge', frame: 0, contact: { table: 'sliderDoublePlunge', entry: 0 } },
+        { pose: 1, set: 'sliderDoublePlunge', frame: 1, contact: { table: 'sliderDoublePlunge', entry: 1 } },
+        { pose: 2, set: 'sliderDoublePlunge', frame: 2, contact: { table: 'sliderDoublePlunge', entry: 2 } },
+        { pose: 3, set: 'sliderDoublePlunge', frame: 3, contact: { table: 'sliderDoublePlunge', entry: 3 } },
       ],
     },
     sliderKnee: {
