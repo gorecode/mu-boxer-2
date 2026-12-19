@@ -55,6 +55,11 @@ covers how a single registration reaches the game and DEV tools. The lead
 checks the real GitHub issue and records acceptance. The audit checks the
 published revision for the affected routes.
 
+For reused runtime drawings, bind exact copies to their source registration in
+`sprite-sets.ts`. If the export crops or recalibrates the drawing, record the
+approved transform and source and runtime hashes in the existing runtime-assets
+ledger, and check that binding in the asset acceptance test.
+
 Use the handoff directory for approved packages. Drafts and variants stay
 with the art previews. A package outside the handoff directory starts this
 contract when it is approved for the game. Boxer, Worker, and Officer shipped

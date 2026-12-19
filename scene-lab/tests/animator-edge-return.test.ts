@@ -426,7 +426,7 @@ test('the registered draw path resolves the edge-return clip and mirrors its geo
   }
 });
 
-test('a manifest that loses or miscounts the edge-return set is refused before any drawing loads', () => {
+test('a manifest with missing or drifted reused edge-return frames is refused before loading', () => {
   // The loader validates the fetched manifest through the same parser, so a
   // decode-side failure names itself instead of drawing another pose's frame.
   const withoutSet = { ...manifestJson } as Record<string, unknown>;
@@ -435,9 +435,14 @@ test('a manifest that loses or miscounts the edge-return set is refused before a
   const shortSet = { ...manifestJson } as Record<string, unknown>;
   shortSet.animatorEdgeReturn = (shortSet.animatorEdgeReturn as unknown[]).slice(0, 4);
   assert.throws(() => validateSpriteManifest(shortSet), /Invalid sprite manifest: animatorEdgeReturn: frames/);
-  const driftedScale = structuredClone(manifestJson) as Record<string, unknown>;
-  (driftedScale.animatorEdgeReturn as Array<Record<string, unknown>>)[2]!.scale = 0.420;
-  const parsed = validateSpriteManifest(driftedScale);
-  assert.equal(parsed.animatorEdgeReturn[2]!.scale, 0.420, 'a wrong-but-valid scale parses; the landmark guard in the ledger is what rejects it');
-  assert.notDeepEqual(parsed.animatorEdgeReturn[2], manifest.animatorEdgeReturn[2]);
+  const driftedScale = structuredClone(manifestJson);
+  driftedScale.animatorEdgeReturn[3]!.scale = 0.420;
+  assert.throws(() => validateSpriteManifest(driftedScale), /animatorEdgeReturn\[3\].*animatorClawPounce\[2\]/);
+  const unrelated = validateSpriteManifest(driftedScale, ['boxer', 'worker']);
+  assert.deepEqual(unrelated.worker, manifest.worker, 'an unrelated lineup is still usable');
+  const driftedAnchor = structuredClone(manifestJson);
+  driftedAnchor.animatorEdgeReturn[1]!.anchorX -= 2;
+  assert.throws(() => validateSpriteManifest(driftedAnchor), /animatorEdgeReturn\[1\].*animator\[2\]/);
+  assert.equal(manifest.animatorEdgeReturn[3], manifest.animatorClawPounce[2], 'exact reuse reads the source registration');
+  assert.equal(manifest.animatorEdgeReturn[2]!.scale, 0.49, 'the newly drawn exit retains its approved scale');
 });

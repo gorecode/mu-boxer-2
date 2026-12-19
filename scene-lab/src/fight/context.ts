@@ -1,4 +1,4 @@
-import type { Fight, FightEvent } from './types.ts';
+import type { Fight, FightSignal } from './types.ts';
 import type { MoveCatalog } from './moves.ts';
 import type { FighterEntity } from './fighter.ts';
 import type { ContactResolver } from './contacts.ts';
@@ -22,5 +22,5 @@ export interface CombatContext {
   readonly folders: Folders;
   readonly bricks: Bricks;
   readonly dogs: DogSummons;
-  emit(type: FightEvent['type'], target: FighterId, power?: number): void;
+  emit(type: FightSignal, target: FighterId, power?: number): void;
 }

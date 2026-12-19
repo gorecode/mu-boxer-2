@@ -9,7 +9,8 @@ import { defineFighterRegistry, FIGHTERS, type FighterRegistry } from '../src/fi
 import { moves } from '../src/fight/moves.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 import { defenderFree } from '../src/fight/sequence.ts';
-import { FightSession } from '../src/fight/session.ts';
+import { copyTraining } from '../src/fight/model.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { createFightState, opponentSeat, seatSlot } from '../src/fight/state.ts';
 import type { Fight, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 import { stageById } from '../src/game/route.ts';
@@ -238,6 +239,55 @@ test('repeated identical seeded runs choose the same actions on the same steps',
   const trace = (): { kind: string; tick: number }[] =>
     runExchange({ difficulty: 'street', cpu: 'p2', seed: OPENING_SEEDS.walkIn }).starts.map(({ kind, tick }) => ({ kind, tick }));
   assert.deepEqual(trace(), trace(), 'the same seed and inputs produce the same decisions');
+});
+
+test('both training restore paths preserve a pending crouch read and its following exchange', () => {
+  for (const checkpoint of [0, 15, 20, 45]) {
+    const state = createFightState('street', true, {
+      p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' },
+    });
+    state.phase = 'fighting';
+    state.countdown = 0;
+    state.training.dummy = 'cpu';
+    Object.assign(state.player, { x: 1050, facing: -1 });
+    Object.assign(state.worker, { x: 800, facing: 1 });
+    const continuous = new FightSession('street', true, state);
+    for (let tick = 0; tick < checkpoint; tick++) continuous.stepFrame(down);
+    const file = serializeTrainingSnapshot(state, { speed: 1, hitboxes: false });
+    const parsed = parseTrainingSnapshot(file);
+    const branches = [copyTraining(state), restoreTrainingSnapshot(parsed), restoreTrainingSnapshot(parsed)];
+
+    const trace = (session: FightSession) => Array.from({ length: 180 }, (_, tick) => {
+      session.stepFrame(tick < 80 ? down : idle);
+      const view = session.view();
+      return {
+        attack: view.worker.action?.kind ?? null,
+        execution: view.worker.action?.exec ?? null,
+        health: view.player.hp,
+        wait: view.animator.p2.attackPause,
+        budget: view.animator.p2.burstUsed,
+      };
+    });
+    const expected = trace(continuous);
+    if (checkpoint === 15) {
+      const starts = expected.findIndex(step => step.attack === 'animatorCrouchingBite') + 1;
+      assert.equal(starts, 5);
+      const invalid = JSON.parse(file);
+      invalid.state.animator.p2.crouchEpisode.since = 3600;
+      assert.throws(() => parseTrainingSnapshot(JSON.stringify(invalid)), /crouchEpisode/);
+      const legacy = JSON.parse(file);
+      delete legacy.state.animator.p2.crouchEpisode;
+      delete legacy.state.animator.p2.episodeDecisions;
+      delete legacy.state.animator.p2.wasActing;
+      assert.equal(parseTrainingSnapshot(JSON.stringify(legacy)).state.animator.p2.crouchEpisode, null);
+    }
+    for (const branch of branches) {
+      const session = sessionOf(branch);
+      assert.deepEqual(trace(session), expected, `restore at tick ${checkpoint}`);
+      session.dispose();
+    }
+    continuous.dispose();
+  }
 });
 
 test('a continued snapshot chooses the same actions on the same steps as the uninterrupted fight', () => {

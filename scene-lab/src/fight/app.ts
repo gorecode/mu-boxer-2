@@ -22,7 +22,7 @@ import { useGameFullscreen } from '../game/fullscreen.ts';
 import { SettingsScreen } from '../game/settings-screen.tsx';
 import type { FightInput } from './control-input.ts';
 import {
-  FightSession, sessionOf, endingTiming,
+  FightSession, sessionOf, endingTiming, roundSeed,
   type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId, type Seat,
 } from './model.ts';
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
@@ -429,8 +429,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // The host owns the per-round randomness (#931): each fresh bout draws its
   // own uint32 seed here, so the CPU's weighted openings vary between rounds
   // while the simulation itself stays deterministic under a recorded seed.
-  const roundSeed = (): number => (Math.random() * 0x100000000) >>> 0;
-  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup(), fighters, roundSeed);
+  const drawRoundSeed = (): number => roundSeed(Math.random);
+  let session = new FightSession(options.difficulty ?? 'street', false, undefined, undefined, matchup(), fighters, drawRoundSeed);
   let fight = session.state;
   camera.reset(fight);
   let soundEnabled = options.soundEnabled ?? false;
@@ -604,7 +604,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function reset(play = true): void {
     latency?.cancel('restart', nowMs());
-    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters, roundSeed);
+    const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters, drawRoundSeed);
     session.dispose(); session = next;
     // Practice always stages its selected lesson in the fresh session.
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }

@@ -410,13 +410,47 @@ test('the ordinary fight app creates no recorder and no export action', () => {
 });
 
 /** A started recording of one named composition; the officer CPU seat keeps its actual policy (#516). */
-function startedMatch(match: MatchConfig, training = false): Recorded {
-  const session = new FightSession('street', training, undefined, undefined, match);
+function startedMatch(match: MatchConfig, training = false, drawSeed?: () => number): Recorded {
+  const session = new FightSession('street', training, undefined, undefined, match, undefined, drawSeed);
   const recorder = new FightReplayRecorder({ difficulty: 'street', training, dummy: session.state.training.dummy, match, build: BUILD }, session.profile());
   session.start();
   recorder.transition('start');
   return { session, recorder };
 }
+
+test('Animator recordings preserve explicit zero and nonzero seeds through the real file codec', () => {
+  const match: MatchConfig = { p1: 'boxer', p2: 'animator', controllers: { p1: 'human', p2: 'ai' } };
+  const openings = new Map<number, string>();
+  for (const seed of [0, 42, 12345, 0xffffffff]) {
+    const source = [7, seed];
+    const recorded = startedMatch(match, false, () => {
+      const next = source.shift();
+      assert.notEqual(next, undefined, 'the host is sampled once per seat');
+      return next!;
+    });
+    advance(recorded, 900);
+    const replay = exportReplay(recorded, true);
+    assert.deepEqual(replay.config.seeds, { p1: 7, p2: seed });
+    const first = replay.commands.find(command => command.actor === 'worker');
+    assert.ok(first);
+    openings.set(seed, first.kind);
+    const check = checkFightReplay(replay, { build: BUILD });
+    assert.deepEqual(check.mismatches, []);
+    assert.deepEqual(check.final, replay.final);
+    const withoutSeeds = parseFightReplay(mutate(replay, raw => {
+      delete (raw.config as Record<string, unknown>).seeds;
+    }), { build: BUILD });
+    if (seed === 0 || seed === 42) {
+      assert.equal(checkFightReplay(withoutSeeds, { build: BUILD }).ok, seed === 0);
+    }
+    for (const seeds of [{ p1: 0 }, { p1: -1, p2: seed }, { p1: 0, p2: 0x100000000 }]) {
+      assert.throws(() => parseFightReplay(mutate(replay, raw => {
+        (raw.config as Record<string, unknown>).seeds = seeds;
+      }), { build: BUILD }), /seeds\.p[12]/);
+    }
+  }
+  assert.notEqual(openings.get(42), openings.get(0));
+});
 
 test('a Boxer-versus-Officer recording replays the recorded identities and their actual CPU policy (#516)', () => {
   const match: MatchConfig = { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'ai' } };

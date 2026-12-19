@@ -424,12 +424,18 @@ export function GameApp({
     (focus) => createFlowState(focus ?? undefined, readStoredCampaign()),
   );
   const saveNotice = useSyncExternalStore(subscribeCampaignSave, campaignSaveSnapshot);
+  const lastCampaign = useRef(state.campaign);
   // Every flow-level chapter change lands in the one save slot; `null` clears it.
   // A write another caller already superseded, or one storage refused, keeps the
   // run playable and reports what a reload will resume.
   useEffect(() => {
-    const result = writeStoredCampaign(state.campaign);
-    publishCampaignSave(result.status === 'saved' || result.status === 'unchanged' ? null : result);
+    if (lastCampaign.current === state.campaign) return;
+    lastCampaign.current = state.campaign;
+    let current = true;
+    void writeStoredCampaign(state.campaign).then(result => {
+      if (current) publishCampaignSave(result.status === 'saved' || result.status === 'unchanged' ? null : result);
+    });
+    return () => { current = false; };
   }, [state.campaign]);
   const { screen } = state;
   const settings = useGameSettings();

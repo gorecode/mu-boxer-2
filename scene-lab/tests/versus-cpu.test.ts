@@ -70,6 +70,30 @@ const neutral = (): { left: boolean; right: boolean; down: boolean; up: boolean;
   ({ left: false, right: false, down: false, up: false, block: false });
 const frameOf = (held: Partial<ReturnType<typeof neutral>> = {}, events: InputEvent[] = []): FightInput =>
   ({ held: { ...neutral(), ...held }, events, jump: false, dodge: false });
+test('a fresh Versus CPU round uses the host seed and reaches its distinct legal opening', () => {
+  const opening = (seed: number) => {
+    const source = [31, seed];
+    const round = createPvPRound({ p1: 'boxer', p2: 'animator', p2Controller: 'ai' }, FIGHTERS, () => {
+      const next = source.shift();
+      assert.notEqual(next, undefined);
+      return next!;
+    });
+    round.start();
+    for (let tick = 0; tick < 330; tick++) {
+      round.stepCpuRound(frameOf());
+      const action = round.state.worker.action;
+      if (!action) continue;
+      assert.equal(round.state.animator.p2.seed, seed);
+      round.dispose();
+      return { tick, action: action.kind };
+    }
+    assert.fail('Animator did not start a legal action');
+  };
+  assert.deepEqual(opening(0), { tick: 193, action: 'animatorBrickPocket' });
+  assert.deepEqual(opening(42), { tick: 193, action: 'animatorClawPounce' });
+  assert.deepEqual(opening(42), opening(42));
+});
+
 const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 const dirs = (held: Partial<ReturnType<typeof neutral>> = {}): InputEvent => ({ type: 'directions', frame: { ...neutral(), ...held } });
 

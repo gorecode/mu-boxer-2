@@ -10,7 +10,7 @@ import { difficultyProfiles, type AnimatorOffenseWeights, type AnimatorOutcomeFe
 import { hopBiteTravel, hopPlan, type Attack } from './moves.ts';
 import { brickReach } from './bricks.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { AnimatorPendingOutcome, AnimatorPolicyMemory, Seat } from './types.ts';
+import type { AnimatorCueEpisode, AnimatorPendingOutcome, AnimatorPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
@@ -615,33 +615,9 @@ export const ANIMATOR_POLICY_PATHS: readonly (readonly VoluntaryAbility[])[] =
 /** Every request the installed route set can start, in path order. */
 export const ANIMATOR_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANIMATOR_POLICY_PATHS.flat())];
 
-/**
- * One observed combat cue episode (#899): a stable key naming the cue's
- * execution or stance period, the fight time of its first observation and the
- * single decision the episode receives. The decision re-reads the live state at
- * the route that consumes it, so a stale or illegal response is vetoed there.
- */
-interface CueEpisode {
-  readonly key: string;
-  readonly since: number;
-  decided: boolean;
-  respond: boolean;
-}
-
 export class AnimatorBrain implements CpuPolicy {
   private readonly context: CombatContext;
   readonly seat: Seat;
-  /** The live cue episodes of one seat: at most one per kind, cleared when their cue ends (#899). */
-  private threatEpisode: CueEpisode | null = null;
-  private recoverEpisode: CueEpisode | null = null;
-  private crouchEpisode: CueEpisode | null = null;
-  /** The crouch period counter: a released and re-held crouch is a distinct new episode. */
-  private crouchEpoch = 0;
-  private wasCrouching = false;
-  /** Decided episodes so far; every Nth decision deliberately skips its response. */
-  private episodeDecisions = 0;
-  /** The offensive action the previous step owned; the first free step charges its gap (#899). */
-  private lastAction: string | null = null;
   constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
 
   /** Restore the approach and timing alongside the seat's repeat guards and special pacing. */
@@ -730,42 +706,40 @@ export class AnimatorBrain implements CpuPolicy {
    * advance no clock, so they cannot mature an episode.
    */
   private observe(profile: AnimatorPacingProfile): void {
-    const s = this.context.state, me = s[seatSlot[this.seat]];
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory;
     const p = s[seatSlot[opponentSeat(this.seat)]];
     const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
     const threat = incomingThreat(this.context, this.seat);
     if (threat && p.action) {
       const key = `threat:${p.action.exec}`;
-      if (!this.threatEpisode || this.threatEpisode.key !== key) this.threatEpisode = { key, since: s.time, decided: false, respond: false };
-      this.decide(this.threatEpisode, profile, true);
-    } else this.threatEpisode = null;
+      if (!memory.threatEpisode || memory.threatEpisode.key !== key) memory.threatEpisode = { key, since: s.time, decided: false, respond: false };
+      this.decide(memory.threatEpisode, profile, true);
+    } else memory.threatEpisode = null;
     // The punish cue covers the pounce's own band (#899): a recovery inside
     // that band opens the episode as before.
     const recovering = standing && p.action !== null && Math.abs(p.x - me.x) > POUNCE_MIN_GAP
       && recoveringTarget(this.context, this.seat, animatorReach(this.context, 'animatorClawPounce'));
     if (recovering && p.action) {
       const key = `recover:${p.action.exec}`;
-      if (!this.recoverEpisode || this.recoverEpisode.key !== key) this.recoverEpisode = { key, since: s.time, decided: false, respond: false };
-      this.decide(this.recoverEpisode, profile, true);
-    } else this.recoverEpisode = null;
+      if (!memory.recoverEpisode || memory.recoverEpisode.key !== key) memory.recoverEpisode = { key, since: s.time, decided: false, respond: false };
+      this.decide(memory.recoverEpisode, profile, true);
+    } else memory.recoverEpisode = null;
     const crouching = p.hp > 0 && p.y === 0 && !!p.crouch && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
     if (crouching) {
-      if (!this.wasCrouching) this.crouchEpoch++;
-      const key = `crouch:${this.crouchEpoch}`;
-      if (!this.crouchEpisode || this.crouchEpisode.key !== key) this.crouchEpisode = { key, since: s.time, decided: false, respond: false };
-      this.decide(this.crouchEpisode, profile, false);
-    } else this.crouchEpisode = null;
-    this.wasCrouching = crouching;
+      memory.crouchEpisode ??= { key: 'crouch', since: s.time, decided: false, respond: false };
+      this.decide(memory.crouchEpisode, profile, false);
+    } else memory.crouchEpisode = null;
   }
 
   /** The episode's single decision: due after the reaction delay. A sustained stance always earns its answer; the skip frequency models missed reads of attack and recovery cues (#899). */
-  private decide(episode: CueEpisode, profile: AnimatorPacingProfile, skippable: boolean): void {
+  private decide(episode: AnimatorCueEpisode, profile: AnimatorPacingProfile, skippable: boolean): void {
     if (episode.decided) return;
     if (this.context.state.time - episode.since < profile.cueReactionDelay) return;
     episode.decided = true;
     if (!skippable) { episode.respond = true; return; }
-    this.episodeDecisions++;
-    episode.respond = this.episodeDecisions % profile.responseSkipEvery !== 0;
+    const memory = this.memory;
+    memory.episodeDecisions++;
+    episode.respond = memory.episodeDecisions % profile.responseSkipEvery !== 0;
   }
 
   /** Whether this bite would chain the same kind under the setup it last started in (#908). */
@@ -788,7 +762,8 @@ export class AnimatorBrain implements CpuPolicy {
 
   /** A threat episode still awaiting its single decision holds new offense until it resolves: the seat has noticed the cue and does not swing into it (#899). */
   private threatPending(): boolean {
-    return this.threatEpisode !== null && !this.threatEpisode.decided;
+    const threat = this.memory.threatEpisode;
+    return threat !== null && !threat.decided;
   }
 
   /**
@@ -946,7 +921,7 @@ export class AnimatorBrain implements CpuPolicy {
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     // A live action owns the body: the approved clip plays out on the shared motion rule.
     if (me.action) {
-      this.lastAction = me.action.kind;
+      memory.wasActing = true;
       memory.targetFreeSteps = 0;
       advanceWorkerTravel(this.context, slot, dt);
       return;
@@ -954,8 +929,8 @@ export class AnimatorBrain implements CpuPolicy {
     // The offensive action just completed or was interrupted: the basic neutral
     // gap starts now, and a full burst ends in the longer player-actionable
     // yield that also empties the budget (#899).
-    if (this.lastAction !== null) {
-      this.lastAction = null;
+    if (memory.wasActing) {
+      memory.wasActing = false;
       if (memory.burstUsed >= profile.burstMax) {
         memory.attackPause = Math.max(memory.attackPause, profile.burstYield);
         memory.burstUsed = 0;
@@ -974,7 +949,7 @@ export class AnimatorBrain implements CpuPolicy {
       closeReach: reach,
       biteOwnsClose: bite.ownsClose,
       biteAnswerReady: bite.answerReady,
-      punishPending: this.recoverEpisode !== null && !(this.recoverEpisode.decided && !this.recoverEpisode.respond),
+      punishPending: memory.recoverEpisode !== null && !(memory.recoverEpisode.decided && !memory.recoverEpisode.respond),
     });
     const closing = reach !== null && baseView.targetStanding;
     const ownFree = me.y === 0 && me.reaction === null && me.stun <= 0 && me.stop <= 0 && me.dodge <= 0 && !me.dash;
@@ -984,10 +959,10 @@ export class AnimatorBrain implements CpuPolicy {
       targetFreeSteps: memory.targetFreeSteps,
       airWheelSpent: memory.lastWasAirWheel || memory.airWheelPause > 0,
       brickSpent: memory.lastWasBrick,
-      threatResponse: this.threatEpisode?.respond === true,
-      stanceResponse: this.crouchEpisode?.respond === true,
-      punishResponse: this.recoverEpisode?.respond === true,
-      punishPending: this.recoverEpisode !== null && !(this.recoverEpisode.decided && !this.recoverEpisode.respond),
+      threatResponse: memory.threatEpisode?.respond === true,
+      stanceResponse: memory.crouchEpisode?.respond === true,
+      punishResponse: memory.recoverEpisode?.respond === true,
+      punishPending: memory.recoverEpisode !== null && !(memory.recoverEpisode.decided && !memory.recoverEpisode.respond),
       // The dart's advancing branch covers the band only when the wheel's own
       // route cannot start (#917): the brain computes the wheel's readiness from
       // the same memory guards and live window the wheel route reads.

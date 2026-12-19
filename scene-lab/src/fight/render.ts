@@ -8,12 +8,12 @@ import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
 import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
-import { CueRegistry, SHOT_RELEASE, cueFromEvent, muzzleFlashHandler, muzzleFlashLifeAt, type MuzzleFlashEffect } from './cues.ts';
+import { CueRegistry, SHOT_RELEASE, cueFromEvent, dirtFeedback, muzzleFlashHandler, muzzleFlashLifeAt, type DirtFeedback, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
-import { spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
+import { bindReusedSpriteFrames, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 
@@ -163,8 +163,11 @@ export function loadedSpriteCategories(assets: SpriteImages): readonly SpriteCat
  */
 export async function loadSpriteImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, signal?: AbortSignal): Promise<Partial<SpriteImages>> {
   const batch = loadBatch(signal);
-  try { return await loadCategoryImages(categories, manifest, batch); }
-  finally { batch.release(); }
+  try {
+    try { bindReusedSpriteFrames(manifest, categories); }
+    catch { throw new AssetLoadError('hud:load.poses'); }
+    return await loadCategoryImages(categories, manifest, batch);
+  } finally { batch.release(); }
 }
 export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
   const arenas = options.arenas ?? ARENAS;
@@ -176,7 +179,7 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
     const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: batch.signal });
     if (!response.ok) throw new AssetLoadError('hud:load.manifest');
     let manifest: SpriteManifest;
-    try { manifest = validateSpriteManifest(await response.json()); }
+    try { manifest = validateSpriteManifest(await response.json(), categories); }
     catch { throw new AssetLoadError('hud:load.poses'); }
     const [arena, scoped] = await Promise.all([batch.load(arenaUrl), loadCategoryImages(categories, manifest, batch)]);
     const images = Object.fromEntries(spriteCategories.map(category => [category, [] as HTMLImageElement[]])) as SpriteImages;
@@ -284,7 +287,10 @@ export class FightRenderer {
       if (event.type === 'hit') this.tags.push({ text: `−${event.power}`, x, y: y - 65, life: .65, color: '#ffb18a' });
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
-      if (event.type === 'projectile' && event.projectile) this.dirtEvent(event, s[event.target].facing);
+      if (event.type === 'projectile') {
+        const feedback = dirtFeedback(event.projectile);
+        if (feedback && feedback !== 'miss') this.dirtEvent(event, feedback, f.facing);
+      }
       // Case Closed (#733): the approved loose pages leave the folder at its physical
       // contact, lighter for a guard, and the ordinary hit/block feedback rides the
       // same event batch — the move reads with the sound off.
@@ -305,20 +311,18 @@ export class FightRenderer {
    * release. Never a fireball, blood or glow; reduced motion keeps the outcome readable without
    * the extra particles, and the flying clod itself is drawn from state, not from these events.
    */
-  private dirtEvent(event: FightEvent, facing: number): void {
+  private dirtEvent(event: FightEvent, feedback: Exclude<DirtFeedback, 'miss'>, facing: number): void {
     if (this.reducedMotion) return;
-    const clod = event.projectile!;
     const y = combatData.arena.ground - event.y, x = event.x;
-    if (clod.phase === 'spawn') {
+    if (feedback === 'release') {
       for (let i = 0; i < 5; i++) {
         const seed = ++this.serial;
         this.particles.push({ x, y, vx: -facing * (40 + seed % 60), vy: 40 + seed % 70, life: .3, max: .3, color: '#b2967d', size: 2 });
       }
       return;
     }
-    if (clod.phase !== 'contact' || clod.outcome === 'suppressed') return;
-    const face = clod.outcome === 'face';
-    const color = clod.outcome === 'blocked' ? '#c2c4e0' : '#a98b6f';
+    const face = feedback === 'face';
+    const color = feedback === 'blocked' ? '#c2c4e0' : '#a98b6f';
     const count = face ? 10 : 7;
     for (let i = 0; i < count; i++) {
       const seed = ++this.serial;
@@ -326,8 +330,8 @@ export class FightRenderer {
       const speed = 90 + seed % 110;
       this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 40, life: .3 + (seed % 5) * .03, max: .45, color, size: 2 });
     }
-    if (clod.outcome === 'face' || clod.outcome === 'body') this.tags.push({ text: `−${event.power}`, x, y: y - 55, life: .6, color: face ? '#d8b28a' : '#ffb18a' });
-    if (clod.outcome === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .5, color: '#d3d4ed' });
+    if (feedback === 'face' || feedback === 'body') this.tags.push({ text: `−${event.power}`, x, y: y - 55, life: .6, color: face ? '#d8b28a' : '#ffb18a' });
+    if (feedback === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .5, color: '#d3d4ed' });
   }
   /**
    * The approved paper scatter of the Case Closed contact (#733): five loose

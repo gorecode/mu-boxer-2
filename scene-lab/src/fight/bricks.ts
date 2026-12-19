@@ -8,7 +8,7 @@ import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequ
 import { releaseHeldVictim } from './dog.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
 import type { CombatContext, FighterId } from './context.ts';
-import type { Fight, Brick, BrickState, BrickOutcome, FightEvent, Seat } from './types.ts';
+import type { Fight, Brick, BrickState, BrickOutcome, FightSignal, Seat } from './types.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 
 /**
@@ -242,7 +242,7 @@ export class Bricks {
     const s = this.context.state, victim = s[contact.victim], m = this.context.moves.animatorBrickPocket;
     const ownerSeat = seatOf(contact.owner), victimSeat = seatOf(contact.victim);
     if (s[contact.owner].action?.kind === 'animatorBrickPocket') this.context.fighter(contact.owner).action.connect(0, contact.outcome === 'blocked');
-    const emit = (type: FightEvent['type'], power: number) => s.events.push({
+    const emit = (type: FightSignal, power: number) => s.events.push({
       type, target: contact.victim, x: contact.x, y: contact.y, power, attack: 'animatorBrickPocket', direction: contact.direction,
     });
     const sequence = seatRuntime(s, victimSeat).sequence;

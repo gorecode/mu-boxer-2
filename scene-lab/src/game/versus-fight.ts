@@ -13,7 +13,7 @@ import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
 import { dashPhase } from '../fight/dash.ts';
 import type { ArenaId, ArenaRegistry } from '../fight/arenas.ts';
-import { endingTiming, type FightView } from '../fight/model.ts';
+import { endingTiming, roundSeed, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
@@ -700,7 +700,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     round?.dispose();
     reported.clear();
     launchId = nextLaunch;
-    round = createPvPRound({ p1: next.lineup.p1, p2: next.lineup.p2, p2Controller: next.p2Controller }, next.fighters);
+    round = createPvPRound({ p1: next.lineup.p1, p2: next.lineup.p2, p2Controller: next.p2Controller }, next.fighters,
+      next.p2Controller === 'ai' ? () => roundSeed(Math.random) : undefined);
     round.start();
     pair.setCpuSeat(next.p2Controller === 'ai' ? 'p2' : null);
     pair.clear();

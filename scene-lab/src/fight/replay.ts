@@ -2,7 +2,7 @@ import { checkSharedActionFacts, type ActionFactFault } from './action-facts.ts'
 import { createMoveCatalog, moves, type Attack, type CelsSnapshot, type MoveCatalog } from './moves.ts';
 import { maxChain } from './commands.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
-import { FightSession } from './session.ts';
+import { FightSession, type RoundSeeds } from './session.ts';
 import { createFightState, legacyMatch } from './state.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, type FighterRegistry } from './fighters.ts';
 import { STEP_SECONDS } from './time.ts';
@@ -91,13 +91,15 @@ export interface ReplayConfig {
   dummy: FightView['training']['dummy'];
   /** The recorded seat composition: registry ids plus controllers (#516); every file names one. */
   match: MatchConfig;
+  /** Absent in older files, which ran with the default seed zero. */
+  seeds?: RoundSeeds;
 }
 /** Presentation-only identity of a recording: it never enters the simulation config or replay checks. */
 export interface ReplayPresentation {
   readonly arena: ArenaId;
 }
 /** What a recording caller names up front; the composition defaults to the legacy pair. */
-export type ReplayRecordingConfig = Omit<ReplayConfig, 'match'> & { match?: MatchConfig };
+export type ReplayRecordingConfig = Omit<ReplayConfig, 'match' | 'seeds'> & { match?: MatchConfig };
 export interface FightReplay {
   kind: typeof REPLAY_KIND;
   version: typeof REPLAY_VERSION;
@@ -339,7 +341,7 @@ export class FightReplayRecorder {
     const final = this.truncated && this.frozenFinal ? this.frozenFinal : fightReplayFinal(fight);
     return {
       kind: REPLAY_KIND, version: REPLAY_VERSION, build: this.build, step: REPLAY_STEP,
-      config: { ...this.config }, profile: this.profile, steps: this.steps, truncated: this.truncated,
+      config: { ...this.config, seeds: { p1: fight.animator.p1.seed, p2: fight.animator.p2.seed } }, profile: this.profile, steps: this.steps, truncated: this.truncated,
       transitions: this.transitions.map(transition => ({ ...transition })),
       inputs: this.inputs.map(entry => ({
         step: entry.step,
@@ -562,7 +564,9 @@ function validateReplay(raw: unknown, fighters: FighterRegistry, arenas: ArenaRe
   const truncated = s.bool(v.truncated, 'truncated');
   if (truncated && steps < MAX_REPLAY_STEPS) throw new ReplayError('Файл боя: отметка ограничения без достигнутого предела.');
   const c = s.object(v.config, 'config'), configScope = scope('Файл боя: конфигурация');
-  configScope.keys(c, ['difficulty', 'training', 'dummy', 'match']);
+  configScope.keys(c, ['difficulty', 'training', 'dummy', 'match', 'seeds']);
+  const seeds = c.seeds === undefined ? undefined : configScope.object(c.seeds, 'seeds');
+  if (seeds) configScope.keys(seeds, ['p1', 'p2']);
   const config: ReplayConfig = {
     difficulty: configScope.oneOf(c.difficulty, DIFFICULTIES, 'difficulty'),
     training: configScope.bool(c.training, 'training'),
@@ -570,6 +574,7 @@ function validateReplay(raw: unknown, fighters: FighterRegistry, arenas: ArenaRe
     // A file before #516 carries no composition: it predates registered lineups
     // and keeps the legacy default pair under the same version and build checks.
     match: c.match === undefined ? legacyMatch() : parseMatchField(c.match, configScope, fighters),
+    ...(seeds ? { seeds: { p1: configScope.int(seeds.p1, 0, 0xffffffff, 'seeds.p1'), p2: configScope.int(seeds.p2, 0, 0xffffffff, 'seeds.p2') } } : {}),
   };
   let catalog: MoveCatalog;
   try {
@@ -624,7 +629,7 @@ export class FightReplayRunner {
     // The recorded lineup rebuilds the session: the same registered fighters sit
     // in the same seats, with their own vitals, policies and wake-up (#516).
     this.session = new FightSession(replay.config.difficulty, replay.config.training, undefined,
-      createMoveCatalog(validateMovesProfile(replay.profile)), replay.config.match, fighters);
+      createMoveCatalog(validateMovesProfile(replay.profile)), replay.config.match, fighters, replay.config.seeds);
     if (replay.config.training) this.session.training.setDummy(replay.config.dummy);
   }
 

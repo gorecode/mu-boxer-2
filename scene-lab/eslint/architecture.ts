@@ -114,7 +114,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/pad-input.ts': 'presentation',
   'fight/render.ts': 'presentation',
   'fight/shot-tracer.ts': 'presentation',
-  'fight/cues.ts': 'presentation',
+  'fight/cues.ts': 'shared',
   'fight/presentation.ts': 'presentation',
   'fight/shell.ts': 'presentation',
   'fight/sprite.ts': 'core',

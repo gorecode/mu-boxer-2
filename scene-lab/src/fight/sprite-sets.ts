@@ -282,16 +282,39 @@ function frame(value: unknown, where: string): SpriteFrame {
   return { width, height, anchorX, anchorY, scale };
 }
 
-/** Parses untrusted manifest JSON: every registered set, frame count and field is required and finite. */
-export function validateSpriteManifest(value: unknown): SpriteManifest {
+// These runtime drawings are exact copies of frames with approved registration.
+const reusedFrames = [
+  ['animatorEdgeReturn', 0, 'animator', 0],
+  ['animatorEdgeReturn', 1, 'animator', 2],
+  ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],
+  ['animatorEdgeReturn', 4, 'animatorClawPounce', 3],
+] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
+
+/** Parses the manifest and binds exact reuse to the source frame's registration. */
+export function validateSpriteManifest(value: unknown, categories: readonly SpriteCategory[] = spriteCategories): SpriteManifest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid('root');
   const raw = value as Record<string, unknown>;
   if (Object.keys(raw).length !== spriteCategories.length || !spriteCategories.every(category => Object.hasOwn(raw, category))) {
     return invalid('sets');
   }
-  return Object.fromEntries(spriteCategories.map(category => {
+  const manifest = Object.fromEntries(spriteCategories.map(category => {
     const frames = raw[category];
     if (!Array.isArray(frames) || frames.length !== spriteSets[category].count) return invalid(`${category}: frames`);
     return [category, frames.map((entry, index) => frame(entry, `${category}[${index}]`))];
   })) as SpriteManifest;
+  bindReusedSpriteFrames(manifest, categories);
+  return manifest;
+}
+
+export function bindReusedSpriteFrames(manifest: SpriteManifest, categories: readonly SpriteCategory[]): void {
+  for (const [set, index, sourceSet, sourceIndex] of reusedFrames) {
+    if (!categories.includes(set)) continue;
+    const drawing = manifest[set][index]!, source = manifest[sourceSet][sourceIndex]!;
+    if (FRAME_FIELDS.some(field => drawing[field] !== source[field])
+      || Boolean(drawing.visibleBounds) !== Boolean(source.visibleBounds)
+      || drawing.visibleBounds?.some((edge, i) => edge !== source.visibleBounds?.[i])) {
+      invalid(`${set}[${index}]: registration differs from reused ${sourceSet}[${sourceIndex}]`);
+    }
+    manifest[set][index] = source;
+  }
 }
