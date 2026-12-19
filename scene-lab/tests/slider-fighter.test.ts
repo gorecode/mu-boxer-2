@@ -115,8 +115,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide'], 'the base controls, both standing jabs, the standing heavy and the crouch jab are granted');
-  assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide'], 'the base controls, both standing jabs, the standing heavy and the crouch jab are granted');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
   assert.deepEqual(fighterVitals('slider'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },

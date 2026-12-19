@@ -1,5 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { commandState } from './commands.ts';
+import { initialScreamState } from './scream.ts';
 import { difficultyProfiles, type Difficulty } from './difficulty.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { initialDashMemory } from './dash-policy.ts';
@@ -107,6 +108,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     shot: initialShotState(),
     folder: initialFolderState(),
     brickToss: initialBrickState(),
+    scream: initialScreamState(),
     dogSummon: initialDogSummonState(),
     cooldowns: initialCooldownState(),
     animator: initialAnimatorMemory(),

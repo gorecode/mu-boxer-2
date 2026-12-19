@@ -509,6 +509,7 @@ export const hud = {
     sliderJabLeft: 'LEFT ROCK-HORNS JAB',
     sliderJabRight: 'RIGHT ROCK-HORNS JAB',
     sliderEncore: 'ENCORE («NA BIS»)',
+    sliderScream: 'NORMIE NIGHTMARE',
     sliderCrouchJab: 'CROUCHING ROCK-HORNS JAB',
     sliderKneeSlide: 'UNDERFOOT KNEE SLIDE',
   },

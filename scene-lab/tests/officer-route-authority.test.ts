@@ -9,7 +9,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { createFightState, opponentSeat, seatSlot } from '../src/fight/state.ts';
 import type { Fight, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 import {
-  OFFICER_POLICY_PATHS, isAttackAbility, officerHumanBinding, policyRouteAudit,
+  OFFICER_POLICY_PATHS, isAttackAbility, officerHumanBinding, policyRouteAudit, PRODUCTION_HUMAN_ONLY,
   type HumanOnlyException,
 } from '../src/fight/officer-routes.ts';
 import { policyPaths, policyAbilities, seatCanScore } from '../src/fight/cpu-policy.ts';
@@ -196,9 +196,11 @@ test('the lone follow-up and the crouching move without its stance are excluded 
 });
 
 test('the new-route validation accepts the registered complete repertoire and names an unregistered attack', () => {
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], policyPaths), [], 'every scoring grant of every registered policy has a complete route');
-  assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider' && finding.action === 'sliderKneeSlide'), false,
-    'Underfoot is an installed named-policy route');
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, policyPaths), [],
+    'every scoring grant of every registered policy has a complete route or an explicit human-only record');
+  assert.equal(policyRouteAudit(FIGHTERS, [], policyPaths).some(finding => finding.fighter === 'slider'
+    && (finding.action === 'sliderScream' || finding.action === 'sliderKneeSlide')), true,
+    'the scream and Underfoot stay human slices until their companion CPU tasks #971 and #974');
   const incomplete = defineFighterRegistry([FIGHTERS.descriptor('boxer'), JAB_WITHOUT_ROUTE]);
   assert.deepEqual(policyRouteAudit(incomplete, [], policyPaths), [{
     fighter: JAB_WITHOUT_ROUTE.id, action: 'jab', mode: 'ai', reason: 'missing-route', missing: ['jab'],

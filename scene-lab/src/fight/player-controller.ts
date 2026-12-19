@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, sliderKneeSlideChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, sliderKneeSlideChord, sliderScreamChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { playMelee, requestMelee, edgeReturnPlan } from './abilities.ts';
@@ -285,6 +285,16 @@ export class PlayerCommandSource {
       if (button === 'light' && (this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight'))) {
         if (grounded && held.down && this.declares(s, 'sliderCrouchJab')) return 'sliderCrouchJab';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
+      }
+      // The Slider's standing Normie Nightmare scream (#970): the shared
+      // relative back → forward taps asked with the Heavy button start the
+      // approved wave before the plain mapping, exactly like the Worker's
+      // dirt flick. The chord consumes its taps, so one sequence starts one
+      // move; a press outside the chord falls through to the plain standing
+      // Encore mapping, and a denied press never reaches the buffer.
+      if (button === 'heavy' && this.declares(s, 'sliderScream')
+        && sliderScreamChord(rt.commands, held, p.facing, s.time, grounded)) {
+        return p.crouch ? null : 'sliderScream';
       }
       // The Slider's standing double-palm Encore (#962): the plain neutral
       // standing Heavy press starts the approved heavy. A press under a held

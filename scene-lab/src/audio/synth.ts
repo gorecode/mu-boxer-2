@@ -98,6 +98,22 @@ export const whistleVoice: VoiceParams = {
   ],
 };
 
+/**
+ * The Slider's one short Normie Nightmare scream (#970): a harsh falling
+ * dual-saw shriek with a breathy top and a low rasp, voiced once at the
+ * release boundary like the summon whistle. It is not an impact voice; the
+ * fight sound switch keeps it silent like every other fight voice, and the
+ * muted windup and release still read through the pose and the wave.
+ */
+export const screamVoice: VoiceParams = {
+  noise: { type: 'highpass', frequency: 2600, q: 1.1, duration: .34, gain: .05 },
+  tones: [
+    { type: 'sawtooth', from: 640, to: 236, ramp: .3, duration: .38, gain: .11, stop: .39 },
+    { type: 'sawtooth', from: 952, to: 356, ramp: .3, duration: .36, gain: .05, delay: .015, stop: .38 },
+    { type: 'triangle', from: 1280, to: 480, ramp: .34, duration: .3, gain: .035, delay: .02, stop: .33 },
+  ],
+};
+
 /** Deterministic fight noise: the LCG seeded at 917 with a linear decay across the samples. */
 export function fightNoiseInto(data: Float32Array, seed = 917): void {
   let value = seed;

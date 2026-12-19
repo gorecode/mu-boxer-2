@@ -36,6 +36,8 @@ const manifest: SpriteManifest = {
   slider: Array.from({ length: 11 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   sliderJabs: Array.from({ length: 5 }, (_, i) => ({ width: 690, height: 920, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),
   sliderEncore: Array.from({ length: 5 }, (_, i) => ({ width: 740, height: 922, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),
+  sliderScream: Array.from({ length: 3 }, (_, i) => ({ width: 690, height: 920, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),
+  sliderScreamCross: [{ width: 1254, height: 1254, anchorX: 583, anchorY: 638, scale: 0.0195 }],
   sliderCrouchJab: Array.from({ length: 4 }, (_, i) => ({ width: 1011 + i, height: 1419, anchorX: 467, anchorY: 1410, scale: 0.34 + i / 100 })),
   sliderKneeSlide: Array.from({ length: 4 }, (_, i) => ({ width: 520 + i, height: 724, anchorX: 307, anchorY: 664, scale: 1.02 })),
   sliderJabReact: [{ width: 281, height: 493, anchorX: 164, anchorY: 495, scale: 1.19 }],

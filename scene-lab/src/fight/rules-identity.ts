@@ -468,11 +468,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * grant on the shared Down + Light convention, so a moment recorded before
  * the change replays under different grants, contacts and command routes and
  * stays rejected.
- * Version 105 is that bump for the Slider's Underfoot knee slide (#973): the
- * registered four-cel clip, low knockdown, side-swap transfer and Back →
- * Forward + Lead Kick chord join the live fight, so a moment recorded before
- * the change replays under different grants, contacts and command routes and
- * stays rejected.
+ * Version 105 is that bump for the Slider's standing Normie Nightmare scream
+ * (#970) and the Underfoot knee slide (#973): the registered three-cel wave
+ * special joins the live fight through the shared back → forward + Heavy
+ * chord with its measured envelopes, the sole wave strike zone, the
+ * release-keyed wave record and its one voice, and the registered four-cel
+ * knee-slide clip, low knockdown, side-swap transfer and Back → Forward +
+ * Lead Kick chord join it, so a moment recorded before the change replays
+ * under different grants, releases, contacts and command routes and stays
+ * rejected.
  * Version 106 is that bump for the named Slider CPU policy's Underfoot start
  * (#974): the same `slider` brain now chooses and starts the registered slide
  * through the shared gate, and the per-seat reuse pause joins the restore
