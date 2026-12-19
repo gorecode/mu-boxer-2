@@ -1,13 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, type KeyboardProfile } from '../src/game/controls.ts';
+import { delayExclusiveSettingsLock, readCommittedSettingsJson } from './settings-storage.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
-const settingsJson = (page: Page) => page.evaluate(() => navigator.locks.request(
-  'mu-boxer.settings', { mode: 'shared' }, () => localStorage.getItem('mu-boxer.settings'),
-));
 
 /** A valid full profile: the standard one with the given actions rebound. */
 const profileWith = (rebound: Partial<Record<keyof KeyboardProfile, string[]>>): KeyboardProfile => {
@@ -20,10 +18,16 @@ const p2With = (rebound: Partial<Record<keyof KeyboardProfile, string[]>>): Keyb
   for (const [action, codes] of Object.entries(rebound)) profile[action as keyof KeyboardProfile] = codes;
   return profile;
 };
-const storedControls = async (page: Page) => JSON.parse((await settingsJson(page))!).controls.keyboard as {
+const storedControls = async (page: Page) => JSON.parse(await readCommittedSettingsJson(page)).controls.keyboard as {
   p1: KeyboardProfile;
   p2: KeyboardProfile;
 };
+
+if (process.env.DELAY_SETTINGS_LOCK === '1') {
+  test.beforeEach(async ({ page }) => {
+    await delayExclusiveSettingsLock(page);
+  });
+}
 
 async function openControls(page: Page, lightCap = 'J'): Promise<void> {
   await page.goto(gameUrl);
@@ -44,7 +48,7 @@ test('capture takes the next new press, cancels, keeps system keys and survives 
   await page.keyboard.press('KeyO');
   await expect(page.locator('#settings-key-p1-light')).toHaveText('O');
   await expect(page.locator('#settings-controls-status')).toContainText('Лёгкий удар — O');
-  expect((await storedControls(page)).p1.light).toEqual(['KeyO']);
+  await expect.poll(async () => (await storedControls(page)).p1.light).toEqual(['KeyO']);
   expect((await storedControls(page)).p1.heavy).toEqual(['KeyK']);
 
   // The opening press and Escape keep their own paths: the capture closes, the screen stays.
@@ -89,20 +93,23 @@ test('conflicts are shown with their holder and need the explicit override', asy
   await page.locator('#settings-key-p1-light').click();
   await page.keyboard.press('Digit1');
   await page.locator('#settings-controls-override').click();
-  expect((await storedControls(page)).p1.light).toEqual(['Digit1']);
-  expect((await storedControls(page)).p2.light).toEqual(['Numpad7']);
+  await expect(page.locator('#settings-key-p1-light')).toHaveText('1');
+  await expect.poll(async () => (await storedControls(page)).p1.light).toEqual(['Digit1']);
+  await expect.poll(async () => (await storedControls(page)).p2.light).toEqual(['Numpad7']);
 
   // Stealing a P2 seat's last key is refused: only the cancel path remains.
   await page.locator('#settings-key-p1-block').click();
   await page.keyboard.press('Digit5');
   await page.locator('#settings-controls-override').click();
-  expect((await storedControls(page)).p2.block).toEqual(['Numpad5']);
+  await expect(page.locator('#settings-key-p1-block')).toHaveText('5');
+  await expect.poll(async () => (await storedControls(page)).p2.block).toEqual(['Numpad5']);
   await page.locator('#settings-key-p1-block').click();
   await page.keyboard.press('Numpad5');
   await expect(page.locator('#settings-controls-conflict')).toContainText('без единой клавиши');
   await expect(page.locator('#settings-controls-override')).toBeHidden();
   await page.locator('#settings-controls-cancel').click();
-  expect((await storedControls(page)).p2.block).toEqual(['Numpad5']);
+  await expect.poll(async () => (await storedControls(page)).p2.block).toEqual(['Numpad5']);
+  expect((await storedControls(page)).p1.light).toEqual(['Digit1']);
 });
 
 test('the seat switcher, per-profile reset and the full reset keep their borders', async ({ page }, info) => {
@@ -110,6 +117,8 @@ test('the seat switcher, per-profile reset and the full reset keep their borders
   await openControls(page);
   await page.locator('#settings-key-p1-light').click();
   await page.keyboard.press('KeyO');
+  await expect(page.locator('#settings-key-p1-light')).toHaveText('O');
+  await expect.poll(async () => (await storedControls(page)).p1.light).toEqual(['KeyO']);
 
   await page.locator('#settings-controls-seat-p2').click();
   await expect(page.locator('#settings-key-p2-light')).toHaveText('Num 7');
@@ -120,7 +129,7 @@ test('the seat switcher, per-profile reset and the full reset keep their borders
 
   await page.locator('#settings-controls-reset').click();
   await expect(page.locator('#settings-key-p2-heavy')).toHaveText('Num 9');
-  expect((await storedControls(page)).p2).toEqual(DEFAULT_KEYBOARD_P2);
+  await expect.poll(async () => (await storedControls(page)).p2).toEqual(DEFAULT_KEYBOARD_P2);
   expect((await storedControls(page)).p1.light).toEqual(['KeyO']);
 
   // RU/EN and NumLock never change a physical code: the cap labels stay stable.
@@ -140,13 +149,15 @@ test('a per-seat reset never hands a shared key back to the other seat', async (
   await page.locator('#settings-key-p1-light').click();
   await page.keyboard.press('Digit1');
   await page.locator('#settings-controls-override').click();
-  expect((await storedControls(page)).p1.light).toEqual(['Digit1']);
-  expect((await storedControls(page)).p2.light).toEqual(['Numpad7']);
+  await expect(page.locator('#settings-key-p1-light')).toHaveText('1');
+  await expect.poll(async () => (await storedControls(page)).p1.light).toEqual(['Digit1']);
+  await expect.poll(async () => (await storedControls(page)).p2.light).toEqual(['Numpad7']);
 
   // Resetting P2 must not reclaim Digit1 behind the explicit handover.
   await page.locator('#settings-controls-seat-p2').click();
   await page.locator('#settings-controls-reset').click();
   await expect(page.locator('#settings-key-p2-light')).toHaveText('Num 7');
+  await expect.poll(async () => (await storedControls(page)).p2.light).toEqual(['Numpad7']);
   const after = await storedControls(page);
   expect(after.p2.light).toEqual(['Numpad7']);
   expect(after.p1.light).toEqual(['Digit1']);
@@ -334,12 +345,13 @@ test('two Settings tabs keep independent P1 remaps after both commits and a relo
   await first.locator('#settings-key-p1-light').click();
   await first.keyboard.press('KeyO');
   await expect(first.locator('#settings-key-p1-light')).toHaveText('O');
-  expect((await storedControls(first)).p1.light).toEqual(['KeyO']);
+  await expect.poll(async () => (await storedControls(first)).p1.light).toEqual(['KeyO']);
   expect((await storedControls(first)).p1.heavy).toEqual(['KeyK']);
 
   await second.locator('#settings-key-p1-heavy').click();
   await second.keyboard.press('KeyY');
   await expect(second.locator('#settings-key-p1-heavy')).toHaveText('Y');
+  await expect.poll(async () => (await storedControls(second)).p1.heavy).toEqual(['KeyY']);
   const stored = await storedControls(second);
   expect(stored.p1.light).toEqual(['KeyO']);
   expect(stored.p1.heavy).toEqual(['KeyY']);
@@ -387,17 +399,38 @@ test('a conflict whose holder changed before commit keeps the holder last usable
   await first.keyboard.press('Digit1');
   await first.locator('#settings-controls-override').click();
   await expect(first.locator('#settings-key-p1-light')).toHaveText('1');
-  expect((await storedControls(first)).p1.light).toEqual(['Digit1']);
-  expect((await storedControls(first)).p2.light).toEqual(['Numpad7']);
+  await expect.poll(async () => (await storedControls(first)).p1.light).toEqual(['Digit1']);
+  await expect.poll(async () => (await storedControls(first)).p2.light).toEqual(['Numpad7']);
 
   await second.locator('#settings-controls-override').click();
   await expect(second.locator('#settings-controls-conflict')).toContainText('без единой клавиши');
   await expect(second.locator('#settings-controls-override')).toBeHidden();
+  await expect.poll(async () => (await storedControls(second)).p1.heavy).toEqual(['KeyK']);
   const stored = await storedControls(second);
   expect(stored.p1.light).toEqual(['Digit1']);
   expect(stored.p1.heavy).toEqual(['KeyK']);
   await first.close();
   await second.close();
+});
+
+test('a delayed settings lock still commits the override before storage and reload', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  await delayExclusiveSettingsLock(page, 400);
+  await openControls(page);
+
+  await page.locator('#settings-key-p1-light').click();
+  await page.keyboard.press('Digit1');
+  await expect(page.locator('#settings-controls-conflict')).toContainText('Игрок 2');
+  await page.locator('#settings-controls-override').click();
+  await expect(page.locator('#settings-key-p1-light')).toHaveText('1');
+  await expect.poll(async () => (await storedControls(page)).p1.light).toEqual(['Digit1']);
+  await expect.poll(async () => (await storedControls(page)).p2.light).toEqual(['Numpad7']);
+
+  await page.reload();
+  await openControls(page, '1');
+  const reloaded = await storedControls(page);
+  expect(reloaded.p1.light).toEqual(['Digit1']);
+  expect(reloaded.p2.light).toEqual(['Numpad7']);
 });
 
 test('a blocked store still applies a remap in memory', async ({ page }, info) => {
