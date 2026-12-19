@@ -14,6 +14,8 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { actorSprite } from '../src/fight/boxer-animation.ts';
 import { registeredClip, SLIDER_POSE_REGISTRATION, poseContactBoxes } from '../src/fight/pose-registration.ts';
 import { spriteSets } from '../src/fight/sprite-sets.ts';
+import { resolveScene, describeInfo } from '../src/animation-viewer/scenarios.ts';
+import { stepIsolatedScene } from '../src/fight/scene-preview.ts';
 
 /**
  * The Slider's crouching rock-horns jab (#964): the registered four-cel clip
@@ -227,11 +229,14 @@ test('recovery honors the held Down and the released stance, and a held Light ne
   assert.equal(held.me.action, null);
   assert.equal(held.me.crouch, true, 'the held Down keeps the crouch after recovery');
   held.round.dispose();
-  // Down released during the recovery stands the fighter back up.
+  // Down released during the clip keeps the crouch until the recovery ends,
+  // then stands the fighter back up.
   const released = branch('p1', FAR);
   step(released, crouchJab());
   for (let i = 0; i < 3; i++) step(released, frame({ down: true }));
   step(released, frame({}));
+  assert.equal(released.me.action?.kind, 'sliderCrouchJab', 'the clip is still live after Down lifts');
+  assert.equal(released.me.crouch, true, 'the live crouch jab keeps the crouch after Down lifts');
   recover(released);
   assert.equal(released.me.crouch, false, 'the released Down stands the fighter up after recovery');
   released.round.dispose();
@@ -297,7 +302,17 @@ test('the live drawing resolves the registered crouch-jab cels and a moment rest
   step(b, crouchJab());
   const windup = actorSprite(b.me, false, 'slider', b.s.time, FIGHTERS);
   assert.equal(windup.category, 'sliderCrouchJab', 'the windup draws the registered crouch-jab set');
-  runUntil(b, () => b.me.action === null, 200);
+  assert.equal(windup.index, 1, 'the windup draws the preparation cel');
+  const seen = new Set<number>([windup.index]);
+  for (let i = 0; i < 80 && b.me.action; i++) {
+    step(b, frame({ down: true }));
+    if (!b.me.action) break;
+    const draw = actorSprite(b.me, false, 'slider', b.s.time, FIGHTERS);
+    assert.equal(draw.category, 'sliderCrouchJab', 'the live clip stays on the crouch-jab set');
+    seen.add(draw.index);
+  }
+  assert.deepEqual([...seen].sort((a, c) => a - c), [1, 2, 3], 'the live clip plays prep, hit and recover');
+  assert.equal(actorSprite(b.me, false, 'slider', b.s.time, FIGHTERS).index, 5, 'the held crouch returns after recovery');
   b.round.dispose();
   const state = createFightState('street', true, { p1: 'slider', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   state.phase = 'fighting'; state.countdown = 0;
@@ -310,4 +325,23 @@ test('the live drawing resolves the registered crouch-jab cels and a moment rest
   const restored = restoreTrainingSnapshot(snapshot);
   assert.equal(restored.player.action?.kind, 'sliderCrouchJab', 'the live crouch jab restores');
   session.dispose();
+});
+
+test('the Animation Viewer holds the crouch through the clip and returns to it', () => {
+  const scene = resolveScene('slider', 'sliderCrouchJab', 'hit', FIGHTERS);
+  const fight = scene.setup();
+  const actor = () => scene.actorSeat === 'p1' ? fight.player : fight.worker;
+  const drawn = new Set<string>();
+  for (let step = 0; step < scene.steps; step++) {
+    stepIsolatedScene(fight, scene, step);
+    const info = describeInfo(scene, fight);
+    if (actor().action?.kind === 'sliderCrouchJab') {
+      assert.equal(actor().crouch, true, `viewer step ${step}: the live clip keeps the crouch`);
+      drawn.add(info.sprite);
+    }
+  }
+  assert.deepEqual([...drawn].sort(), ['sliderCrouchJab-1', 'sliderCrouchJab-2', 'sliderCrouchJab-3'],
+    'the viewer plays the prep, hit and recover cels');
+  assert.equal(actor().crouch, true, 'the held Down returns the viewer to the crouch');
+  assert.equal(describeInfo(scene, fight).sprite, 'slider-5', 'the settled viewer drawing is the kit crouch');
 });

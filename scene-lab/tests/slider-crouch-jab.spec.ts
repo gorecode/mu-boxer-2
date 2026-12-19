@@ -126,22 +126,54 @@ test('the held-Down Light reaches where the standing jabs whiff, lands once and 
   expect(errors).toEqual([]);
 });
 
+async function pauseViewerOnContact(page: Page): Promise<void> {
+  const frame = page.locator('#viewer-canvas');
+  await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
+  if (!(await page.locator('#viewer-settings').evaluate(node => (node as HTMLDetailsElement).open))) {
+    await page.locator('#viewer-settings summary').click();
+  }
+  await page.locator('#viewer-speed').selectOption('0.25');
+  if (await page.locator('#viewer-loop').isChecked()) await page.locator('#viewer-loop').uncheck();
+  await page.locator('#viewer-restart').click();
+  await expect(frame).toHaveAttribute('data-sprite', 'sliderCrouchJab-1', { timeout: 10_000 });
+  if ((await frame.getAttribute('data-playing')) === 'true') await page.locator('#viewer-play').click();
+  await expect(frame).toHaveAttribute('data-playing', 'false');
+  for (let i = 0; i < 8 && (await frame.getAttribute('data-sprite')) !== 'sliderCrouchJab-2'; i++) {
+    await page.locator('#viewer-forward').click();
+  }
+  await expect(frame).toHaveAttribute('data-sprite', 'sliderCrouchJab-2');
+}
+
+async function waitFightCel(page: Page, cel: string, pose: string): Promise<void> {
+  for (let i = 0; i < 80; i++) {
+    if ((await attr(page, 'player-cel')) === cel && (await attr(page, 'player-pose')) === pose) return;
+    await page.clock.runFor(10);
+  }
+  expect(await attr(page, 'player-cel'), `the filmed clip reaches ${cel}`).toBe(cel);
+  expect(await attr(page, 'player-pose'), `the filmed clip draws pose ${pose}`).toBe(pose);
+}
+
 test('the guarded Boxer holds the horn band and the Animation Viewer renders the exact clip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
   mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  const viewer = page.locator('#viewer-canvas');
   // The viewer's hit and whiff outcomes of the same scene stay honest.
   await page.goto(`${origin}/animations.html?char=slider&id=sliderCrouchJab&out=hit`);
   await expect(page.locator('#viewer-scene')).toHaveValue('sliderCrouchJab');
-  await page.waitForTimeout(2500);
-  expect(await page.locator('canvas').count(), 'the viewer canvas renders').toBeGreaterThan(0);
+  await pauseViewerOnContact(page);
+  expect(await viewer.count(), 'the viewer canvas renders').toBe(1);
   await page.screenshot({ path: path.join(shots, 'viewer-crouch-jab-hit.png'), fullPage: false });
+  await page.locator('#viewer-side').click();
+  await expect(viewer).toHaveAttribute('data-side', '-1');
+  await expect(viewer).toHaveAttribute('data-sprite', 'sliderCrouchJab-2');
+  await page.screenshot({ path: path.join(shots, 'viewer-crouch-jab-hit-left.png'), fullPage: false });
 
   await page.goto(`${origin}/animations.html?char=slider&id=sliderCrouchJab&out=whiff`);
   await expect(page.locator('#viewer-scene')).toHaveValue('sliderCrouchJab');
-  await page.waitForTimeout(2500);
+  await pauseViewerOnContact(page);
   await page.screenshot({ path: path.join(shots, 'viewer-crouch-jab-whiff.png'), fullPage: false });
 
   // The same-camera sequence against the actual Boxer with the horn contact
@@ -164,19 +196,28 @@ test('the guarded Boxer holds the horn band and the Animation Viewer renders the
   const before = await hp(page);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(120);
+  await expect(arena(page)).toHaveAttribute('data-player-pose', '5');
+  await page.screenshot({ path: path.join(shots, 'fight-crouch-jab-crouch.png'), fullPage: false });
   await page.keyboard.press('KeyJ');
-  let elapsed = 0;
-  const beats: Array<[string, number]> = [
-    ['crouch', 20], ['prep', 60], ['contact', 110], ['recover', 170], ['settled', 420],
-  ];
-  for (const [name, at] of beats) {
-    await page.clock.runFor(at - elapsed);
-    elapsed = at;
-    await page.screenshot({ path: path.join(shots, `fight-crouch-jab-${name}.png`), fullPage: false });
-  }
+  await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'sliderCrouchJab');
+  await waitFightCel(page, 'windup', '1');
+  await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-player-pose', '1');
+  await page.screenshot({ path: path.join(shots, 'fight-crouch-jab-prep.png'), fullPage: false });
+  await waitFightCel(page, 'active', '2');
+  await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-player-pose', '2');
+  await page.screenshot({ path: path.join(shots, 'fight-crouch-jab-contact.png'), fullPage: false });
+  await waitFightCel(page, 'recovery', '3');
+  await page.clock.runFor(20);
+  await expect(arena(page)).toHaveAttribute('data-player-pose', '3');
+  await page.screenshot({ path: path.join(shots, 'fight-crouch-jab-recover.png'), fullPage: false });
+  await recover(page);
+  await expect(arena(page)).toHaveAttribute('data-player-pose', '5');
+  await page.screenshot({ path: path.join(shots, 'fight-crouch-jab-settled.png'), fullPage: false });
   for (let i = 0; i < 240 && await hp(page) === before; i++) await page.clock.runFor(20);
   expect(await hp(page), 'the filmed chord lands the light damage').toBe(before - 10);
-  await recover(page);
   await page.keyboard.up('KeyS');
   expect(errors).toEqual([]);
 });
