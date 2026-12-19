@@ -369,5 +369,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
 });
 
 test('the sweep integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 109, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 110, 'the current rules identity version is pinned');
 });

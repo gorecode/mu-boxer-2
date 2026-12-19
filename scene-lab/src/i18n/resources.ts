@@ -515,6 +515,7 @@ export const hud = {
     sliderScream: 'КОШМАР НОРМИСЫ',
     sliderCrouchJab: 'ДЖЕБ РОГАМИ ИЗ ПРИСЕДА',
     sliderKneeSlide: 'ПОД КОЛЕНО',
+    sliderManeWindmill: 'ВЕРТУШКА ГРИВОЙ',
     sliderHairWhirl: 'РАСКРУТКА',
   },
   hints: {

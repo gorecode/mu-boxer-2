@@ -213,6 +213,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The Underfoot knee slide (#973) rides the same Back → Forward + Lead Kick
   // chord as the Boxer heel slide.
   sliderKneeSlide: [...BACK_FORWARD, relPress('leadKick')],
+  // The Mane Windmill (#977) rides the same double-forward taps + Heavy chord
+  // as the Boxer long lunge and the Animator Air Wheel.
+  sliderManeWindmill: [...DOUBLE_FORWARD, relPress('heavy')],
   // Hair Whirl (#975) rides Forward → Back + Heavy.
   sliderHairWhirl: [...FORWARD_BACK, relPress('heavy')],
 };

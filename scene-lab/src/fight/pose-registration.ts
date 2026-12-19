@@ -25,7 +25,7 @@ export type PoseContactTable =
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl';
+  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl' | 'sliderManeWindmill';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -374,6 +374,12 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * clip of this same registration: the reused idle, the reach body with the
  * distal lock split off, the pull and the recovered idle keep the handoff's
  * own anchors and the calibrated kit scale. CPU selection stays #976.
+ * The #977 standing Mane Windmill joins as the registered four-cel
+ * `sliderManeWindmill` clip of this same registration: the downward pass, the
+ * backswing, the forward mane lash and the reused kit idle keep the handoff's
+ * own anchors and the calibrated kit scale, each cel binds its own measured
+ * envelope, and the lash cel carries the measured extended-mane strike zone
+ * the runtime move plays three times. CPU selection stays #978.
  */
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
@@ -470,6 +476,15 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 1, set: 'sliderHairWhirl', frame: 1, contact: { table: 'sliderHairWhirl', entry: 1 } },
         { pose: 2, set: 'sliderHairWhirl', frame: 2, contact: { table: 'sliderHairWhirl', entry: 2 } },
         { pose: 3, set: 'sliderHairWhirl', frame: 3, contact: { table: 'sliderHairWhirl', entry: 3 } },
+      ],
+    },
+    sliderManeWindmill: {
+      set: 'sliderManeWindmill',
+      poses: [
+        { pose: 0, set: 'sliderManeWindmill', frame: 0, contact: { table: 'sliderManeWindmill', entry: 0 } },
+        { pose: 1, set: 'sliderManeWindmill', frame: 1, contact: { table: 'sliderManeWindmill', entry: 1 } },
+        { pose: 2, set: 'sliderManeWindmill', frame: 2, contact: { table: 'sliderManeWindmill', entry: 2 } },
+        { pose: 3, set: 'sliderManeWindmill', frame: 3, contact: { table: 'sliderManeWindmill', entry: 3 } },
       ],
     },
   },

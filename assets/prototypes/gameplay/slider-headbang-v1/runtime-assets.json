@@ -1,0 +1,472 @@
+[
+ {
+  "key": "sliderManeWindmill",
+  "index": 0,
+  "id": "slider-mane-windmill-down",
+  "pose": "down",
+  "source": "handoff/fighters/slider/headbang-v1/poses/down.png",
+  "source_revision": "c479d10020bdaad964772bc365b81189dec90be1",
+  "source_sha256": "50e1792ff9424f89d16614c13134c1692018cbad01446b6dd4d59f8becf20ba7",
+  "runtime": "scene-lab/public/art/fight/slider-mane-windmill-0.webp",
+  "runtime_sha256": "6b695885920ff343f822f635664f1ea5c8b446a71e03d0664f0b9a6d91acb391",
+  "decoded_rgba_sha256": "4fb9d8b45be3cc2c4857c886f310dd8cdeb2eb8a7300cf46b76ebba64c9a2e85",
+  "decoded_alpha_sha256": "1acebc1f7f93be7d7a4af22fa7a72327223e42aed91f5f320a7659453ead3fa2",
+  "decoded_opaque_rgba_sha256": "464b8a45fc911bd0032d48adde70667dc91cc498775de8df9f07d6afeb2e85d4",
+  "registration": {
+   "width": 521,
+   "height": 724,
+   "anchorX": 245.7,
+   "anchorY": 711,
+   "scale": 0.874
+  },
+  "provisional_scale": 0.437,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   15,
+   489,
+   724
+  ],
+  "transparent": 229162,
+  "sole_above_anchor": 0.0,
+  "crown": 608.3,
+  "hurt": [
+   {
+    "left": -192.0,
+    "bottom": 0,
+    "right": 184.7,
+    "top": 140
+   },
+   {
+    "left": -157.1,
+    "bottom": 140,
+    "right": 210.0,
+    "top": 320
+   },
+   {
+    "left": -214.7,
+    "bottom": 320,
+    "right": 210.9,
+    "top": 480
+   },
+   {
+    "left": -102.9,
+    "bottom": 480,
+    "right": 212.6,
+    "top": 608.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 212.6,
+    "back": 214.7,
+    "top": 608.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 214.7,
+    "back": 212.6,
+    "top": 608.3,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderManeWindmill",
+  "index": 1,
+  "id": "slider-mane-windmill-back",
+  "pose": "back",
+  "source": "handoff/fighters/slider/headbang-v1/poses/back.png",
+  "source_revision": "c479d10020bdaad964772bc365b81189dec90be1",
+  "source_sha256": "707effe86b54056e3c0a6d5814bf7b239acc7a563be7356d55ce13b1c80b2c57",
+  "runtime": "scene-lab/public/art/fight/slider-mane-windmill-1.webp",
+  "runtime_sha256": "f55ff9ecc36cad6af522eea14c384ec750902ed22a72a5aaf222a0b43fd24718",
+  "decoded_rgba_sha256": "da773c3520c692ffea2265092660d6638ea9df968b43882ed8ed8f81059e4477",
+  "decoded_alpha_sha256": "e62f7f9cf4eee6e63b865e11af5a2eaa57dd952f12a389a8902e770209bfc706",
+  "decoded_opaque_rgba_sha256": "7bb0d36b62457b6a978465b963184c72cc3d8db643786def5cf434bb2676096c",
+  "registration": {
+   "width": 506,
+   "height": 724,
+   "anchorX": 254.5,
+   "anchorY": 711,
+   "scale": 0.866
+  },
+  "provisional_scale": 0.433,
+  "rgba_matches_source": true,
+  "bbox": [
+   3,
+   7,
+   465,
+   724
+  ],
+  "transparent": 191148,
+  "sole_above_anchor": 0.0,
+  "crown": 609.7,
+  "hurt": [
+   {
+    "left": -191.8,
+    "bottom": 0,
+    "right": 182.3,
+    "top": 140
+   },
+   {
+    "left": -154.6,
+    "bottom": 140,
+    "right": 173.6,
+    "top": 320
+   },
+   {
+    "left": -217.8,
+    "bottom": 320,
+    "right": 163.2,
+    "top": 480
+   },
+   {
+    "left": -139.0,
+    "bottom": 480,
+    "right": 165.0,
+    "top": 609.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 182.3,
+    "back": 217.8,
+    "top": 609.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 217.8,
+    "back": 182.3,
+    "top": 609.7,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderManeWindmill",
+  "index": 2,
+  "id": "slider-mane-windmill-whip",
+  "pose": "whip",
+  "source": "handoff/fighters/slider/headbang-v1/poses/whip.png",
+  "source_revision": "c479d10020bdaad964772bc365b81189dec90be1",
+  "source_sha256": "1883eb0dd422d8854277803b29f30a92ee26632da7b1bc58ace3a1abc8a26750",
+  "runtime": "scene-lab/public/art/fight/slider-mane-windmill-2.webp",
+  "runtime_sha256": "3483ae3049af3e7d13daaf18136e9623ff0ec2b21abd990b1613a5156aaeb53c",
+  "decoded_rgba_sha256": "0a091181325cda181e1921088c9fd4160e675e394e6b4d4c23e2223e85916534",
+  "decoded_alpha_sha256": "c88e533c1016a815d697da17a3acb8a0f482bcc3d996c385af36374b4efb00ff",
+  "decoded_opaque_rgba_sha256": "fe4c15f303308a7a0906365b0a94add0fe4da5cf7f8f762d1b8adb6ad04b5a51",
+  "registration": {
+   "width": 762,
+   "height": 724,
+   "anchorX": 251.8,
+   "anchorY": 711,
+   "scale": 0.87
+  },
+  "provisional_scale": 0.435,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   41,
+   728,
+   724
+  ],
+  "transparent": 381177,
+  "sole_above_anchor": 0.0,
+  "crown": 582.9,
+  "hurt": [
+   {
+    "left": -190.4,
+    "bottom": 0,
+    "right": 187.2,
+    "top": 140
+   },
+   {
+    "left": -178.2,
+    "bottom": 140,
+    "right": 372.5,
+    "top": 320
+   },
+   {
+    "left": -218.2,
+    "bottom": 320,
+    "right": 414.3,
+    "top": 480
+   },
+   {
+    "left": -59.0,
+    "bottom": 480,
+    "right": 396.9,
+    "top": 582.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 414.3,
+    "back": 218.2,
+    "top": 582.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 218.2,
+    "back": 414.3,
+    "top": 582.9,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 181.1,
+   "right": 407.3,
+   "bottom": 340.2,
+   "top": 491.6
+  }
+ },
+ {
+  "key": "sliderManeWindmill",
+  "index": 3,
+  "id": "slider-mane-windmill-idle",
+  "pose": "idle",
+  "source": "handoff/fighters/slider/headbang-v1/poses/idle.png",
+  "source_revision": "c479d10020bdaad964772bc365b81189dec90be1",
+  "source_sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+  "runtime": "scene-lab/public/art/fight/slider-mane-windmill-3.webp",
+  "runtime_sha256": "ac38262f2ded76b30ed6510866710e1871146d93c21146f032c8d48f56440a41",
+  "decoded_rgba_sha256": "d5fc814b6adc136701f2f5eb3344f03db79101f4b06352775b826f65d31b90c7",
+  "decoded_alpha_sha256": "6f7163c2ac8b3e6750d8c709a74103785ce7f48db5bb8c4ec52ffbc9b5ed2c74",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 572,
+   "height": 912,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   5,
+   572,
+   912
+  ],
+  "transparent": 289669,
+  "sole_above_anchor": 0.0,
+  "crown": 646.6,
+  "hurt": [
+   {
+    "left": -188.0,
+    "bottom": 0.0,
+    "right": 210.8,
+    "top": 140.0
+   },
+   {
+    "left": -187.4,
+    "bottom": 140.0,
+    "right": 222.4,
+    "top": 320.0
+   },
+   {
+    "left": -187.4,
+    "bottom": 320.0,
+    "right": 220.8,
+    "top": 480.0
+   },
+   {
+    "left": -152.8,
+    "bottom": 480.0,
+    "right": 218.0,
+    "top": 646.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 222.3,
+    "back": 188.1,
+    "top": 646.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 188.1,
+    "back": 222.3,
+    "top": 646.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-mane-windmill-preview",
+  "source": "handoff/fighters/slider/headbang-v1/registration.json",
+  "source_revision": "c479d10020bdaad964772bc365b81189dec90be1",
+  "calibration": {
+   "factor": 2.0,
+   "hairWindow": {
+    "leftSource": 460,
+    "topSource": 420
+   },
+   "lashContact": {
+    "left": 181.1,
+    "bottom": 340.2,
+    "right": 407.3,
+    "top": 491.6
+   },
+   "idleEnvelope": "geometry.slider verbatim"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/headbang-v1/windmill.gif",
+   "slow": "handoff/fighters/slider/headbang-v1/windmill-slow.gif",
+   "frame_review": "handoff/fighters/slider/headbang-v1/poses.jpg",
+   "closeup": "handoff/fighters/slider/headbang-v1/contact.jpg",
+   "game_speed_sha256": "f927216e3dc4a2a4b76beb58d1cb72cb88beb929693d15562b4d9018b09dd38a",
+   "slow_sha256": "c92866eff6eec246b174ae854499d9277a8d4cb958e0e2f7a2fbc286783e0bb0"
+  },
+  "clips": {
+   "sliderManeWindmill": {
+    "label": "the Mane Windmill",
+    "poses": [
+     "down",
+     "back",
+     "whip",
+     "idle"
+    ],
+    "set": "sliderManeWindmill",
+    "indices": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  "previewTimeline": [
+   [
+    "idle",
+    "ready",
+    467,
+    0,
+    false,
+    390
+   ],
+   [
+    "down",
+    "ready",
+    467,
+    0,
+    false,
+    200
+   ],
+   [
+    "back",
+    "ready",
+    467,
+    0,
+    false,
+    100
+   ],
+   [
+    "whip",
+    "recoil",
+    472,
+    1,
+    true,
+    80
+   ],
+   [
+    "whip",
+    "recoil",
+    476,
+    1,
+    false,
+    60
+   ],
+   [
+    "down",
+    "recoil",
+    476,
+    1,
+    false,
+    100
+   ],
+   [
+    "back",
+    "ready",
+    476,
+    1,
+    false,
+    80
+   ],
+   [
+    "whip",
+    "recoil",
+    480,
+    2,
+    true,
+    80
+   ],
+   [
+    "whip",
+    "recoil",
+    482,
+    2,
+    false,
+    40
+   ],
+   [
+    "down",
+    "recoil",
+    482,
+    2,
+    false,
+    90
+   ],
+   [
+    "back",
+    "ready",
+    482,
+    2,
+    false,
+    80
+   ],
+   [
+    "whip",
+    "recoil",
+    487,
+    3,
+    true,
+    80
+   ],
+   [
+    "whip",
+    "recoil",
+    492,
+    3,
+    false,
+    90
+   ],
+   [
+    "down",
+    "recoil",
+    492,
+    3,
+    false,
+    120
+   ],
+   [
+    "idle",
+    "guard",
+    492,
+    3,
+    false,
+    160
+   ],
+   [
+    "idle",
+    "ready",
+    492,
+    3,
+    false,
+    430
+   ]
+  ]
+ }
+]
