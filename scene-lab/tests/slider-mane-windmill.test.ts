@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
  * The Slider's Mane Windmill (#977): grounded standing forward ×2 + Heavy.
  * Three complete headbang cycles with the boots planted; every forward mane
  * lash is its own blockable mid strike with its own window. CPU selection
- * stays #978.
+ * of the same registered action is #978.
  */
 const CLOSE = 240;
 const FAR = 650;

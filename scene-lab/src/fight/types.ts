@@ -455,7 +455,7 @@ export interface SliderPolicyMemory {
   liveExec: number;
   liveChain: number;
   countedExec: number;
-  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | null;
+  lastKind: 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide' | 'sliderScream' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | 'sliderManeWindmill' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the named policy may commit the double-palm Encore again (#962). */
   encorePause: number;
@@ -469,6 +469,8 @@ export interface SliderPolicyMemory {
   whirlPause: number;
   /** Remaining seconds before the named policy may commit Double Plunge again (#980). */
   plungePause: number;
+  /** Remaining seconds before the named policy may commit Mane Windmill again (#978). */
+  windmillPause: number;
 }
 
 export interface AnimatorOutcomeRecord {

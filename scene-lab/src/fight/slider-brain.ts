@@ -13,11 +13,12 @@ import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976, #980). It
+ * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976, #980, #978). It
  * drives either CPU seat through the shared gate with the approved rock-horns
  * jab pair, the standing double-palm Encore, the crouching rock-horns jab, the
  * Underfoot knee slide, the standing Normie Nightmare scream, the Hair Whirl
- * capture, the airborne Double Plunge and the already staged walk, crouch and block. The seat walks into
+ * capture, the airborne Double Plunge, the standing Mane Windmill and the
+ * already staged walk, crouch and block. The seat walks into
  * genuine jab reach, starts the shared hand resolver's current standing single,
  * and sometimes spends the legal second-jab window after a confirmed first hit.
  * After a standing jab the next close-range opportunity enters the held crouch
@@ -52,7 +53,12 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * inside the measured contact, a recovering standing mistake or the shared
  * pair-cadence opening starts the registered jump while the attack pause and
  * the burst budget keep their authored turns and the grounded landing leaves
- * the player's response window open.
+ * the player's response window open. Mane Windmill (#978) is the situational
+ * close-range series: a recovering grounded opening inside the measured mane
+ * reach starts the same three-swing action human input starts, charged as one
+ * committed CPU action. The close jab punish, the idle jab and Encore openers
+ * and the other specials keep their turns, and a finished series charges the
+ * reuse pause so the player's answer window stays open.
  * A blocked or whiffed first never chains. Repeat attempts
  * leave a visible recovery interval, a repeatedly guarded route yields, and a
  * recovering mistake in reach may be punished. Difficulty only changes those
@@ -96,6 +102,12 @@ export const SLIDER_JUMP_CONTACT_GAP = 310;
  * keeps the shared slack inside this genuine horizontal and vertical corridor.
  */
 export const SLIDER_DOUBLE_PLUNGE_CONTACT_GAP = 978;
+/**
+ * Measured clean Mane Windmill contact still lands through this staged gap;
+ * 475 px already misses (#978). The policy keeps the shared slack inside that
+ * genuine mane reach.
+ */
+export const SLIDER_MANE_WINDMILL_CONTACT_GAP = 474;
 const JABS = ['sliderJabLeft', 'sliderJabRight'] as const;
 export type SliderJabKind = (typeof JABS)[number];
 
@@ -113,6 +125,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['sliderKneeJump'],
   ['sliderHairWhirl'],
   ['sliderDoublePlunge'],
+  ['sliderManeWindmill'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
 ];
@@ -133,11 +146,13 @@ export interface SliderPacingProfile {
   readonly whirlYield: number;
   /** Seconds one finished Double Plunge charges before the policy may start it again (#980). */
   readonly plungeYield: number;
+  /** Seconds one finished Mane Windmill charges before the policy may start it again (#978). */
+  readonly windmillYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, SliderPacingProfile>> = {
-  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0, whirlYield: 3.0, plungeYield: 3.0 },
-  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2, whirlYield: 2.2, plungeYield: 2.2 },
+  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0, whirlYield: 3.0, plungeYield: 3.0, windmillYield: 3.0 },
+  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2, whirlYield: 2.2, plungeYield: 2.2, windmillYield: 2.2 },
 };
 
 export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
@@ -158,6 +173,10 @@ export function sliderHairWhirlReach(): number {
 
 export function sliderDoublePlungeReach(): number {
   return SLIDER_DOUBLE_PLUNGE_CONTACT_GAP - CONTACT_SLACK;
+}
+
+export function sliderManeWindmillReach(): number {
+  return SLIDER_MANE_WINDMILL_CONTACT_GAP - CONTACT_SLACK;
 }
 
 export function isSliderJab(kind: string): kind is SliderJabKind {
@@ -248,6 +267,11 @@ export class SliderBrain implements CpuPolicy {
     return sliderDoublePlungeReach();
   }
 
+  /** The genuine Mane Windmill contact reach from the seat's current root (#978). */
+  private windmillReach(): number {
+    return sliderManeWindmillReach();
+  }
+
   /** The scream may start now: granted, standing route and outside its reuse pause (#971). */
   private screamReady(): boolean {
     return this.memory.screamPause <= 0 && this.complete('sliderScream')
@@ -297,6 +321,12 @@ export class SliderBrain implements CpuPolicy {
       && meleeRoute('sliderDoublePlunge')?.stance === 'standing';
   }
 
+  /** Mane Windmill may start now: granted, standing route and outside its reuse pause (#978). */
+  private windmillReady(): boolean {
+    return this.memory.windmillPause <= 0 && this.complete('sliderManeWindmill')
+      && meleeRoute('sliderManeWindmill')?.stance === 'standing';
+  }
+
   /** The shared capture gate still allows a standing grab of the current defender. */
   private whirlCanGrab(): boolean {
     return hairWhirlCanGrab(this.context.state, seatSlot[this.seat], seatSlot[opponentSeat(this.seat)]);
@@ -332,7 +362,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' || kind === 'sliderKneeJump' || kind === 'sliderDoublePlunge' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' || kind === 'sliderKneeJump' || kind === 'sliderDoublePlunge' || kind === 'sliderManeWindmill' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -362,9 +392,9 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' || action.kind === 'sliderDoublePlunge')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' || action.kind === 'sliderDoublePlunge' || action.kind === 'sliderManeWindmill')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' || action.kind === 'sliderDoublePlunge' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' || action.kind === 'sliderDoublePlunge' || action.kind === 'sliderManeWindmill' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       if (action.kind === 'sliderKneeSlide' && action.result === 'hit') memory.slideCrossed = true;
@@ -380,21 +410,23 @@ export class SliderBrain implements CpuPolicy {
     const outcome = memory.lastResult ?? 'whiff';
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
-    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream' || memory.lastKind === 'sliderHairWhirl' || memory.lastKind === 'sliderDoublePlunge') {
-      // The committed heavy, slide, scream, Hair Whirl or Double Plunge ends its
-      // own burst: the readable recovery charges the reuse pause and the plain
-      // pause alike, so the player's answer window stays open and the special
-      // cannot repeat right away. The memory rides restored moments, so a
-      // session continued from a file charges the same pause the uninterrupted
-      // fight would have.
+    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream' || memory.lastKind === 'sliderHairWhirl' || memory.lastKind === 'sliderDoublePlunge' || memory.lastKind === 'sliderManeWindmill') {
+      // The committed heavy, slide, scream, Hair Whirl, Double Plunge or Mane
+      // Windmill ends its own burst: the readable recovery charges the reuse
+      // pause and the plain pause alike, so the player's answer window stays
+      // open and the special cannot repeat right away. The memory rides
+      // restored moments, so a session continued from a file charges the same
+      // pause the uninterrupted fight would have.
       if (memory.lastKind === 'sliderEncore') memory.encorePause = pacing.encoreYield;
       else if (memory.lastKind === 'sliderKneeSlide') memory.slidePause = pacing.encoreYield;
       else if (memory.lastKind === 'sliderScream') memory.screamPause = pacing.screamYield;
       else if (memory.lastKind === 'sliderHairWhirl') memory.whirlPause = pacing.whirlYield;
-      else memory.plungePause = pacing.plungeYield;
+      else if (memory.lastKind === 'sliderDoublePlunge') memory.plungePause = pacing.plungeYield;
+      else memory.windmillPause = pacing.windmillYield;
       memory.attackPause = memory.lastKind === 'sliderScream' ? pacing.screamYield
         : memory.lastKind === 'sliderHairWhirl' ? pacing.whirlYield
         : memory.lastKind === 'sliderDoublePlunge' ? pacing.plungeYield
+        : memory.lastKind === 'sliderManeWindmill' ? pacing.windmillYield
         : pacing.encoreYield;
       memory.burstUsed = 0;
     } else {
@@ -417,6 +449,7 @@ export class SliderBrain implements CpuPolicy {
     this.memory.screamPause = Math.max(0, this.memory.screamPause - dt);
     this.memory.whirlPause = Math.max(0, this.memory.whirlPause - dt);
     this.memory.plungePause = Math.max(0, this.memory.plungePause - dt);
+    this.memory.windmillPause = Math.max(0, this.memory.windmillPause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -459,6 +492,19 @@ export class SliderBrain implements CpuPolicy {
       const kind = lightKindOf(rt.lightHand, false, true);
       if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
     }
+    // Mane Windmill (#978): the situational close-range series claims a
+    // recovering grounded opening inside the measured mane reach. The close
+    // jab punish above keeps its turn, the idle jab and Encore openers stay,
+    // and a crouched, downed, spent or out-of-reach target refuses the start.
+    // The three swings stay one committed action; a finished series charges
+    // the reuse pause so the player's answer window stays open.
+    const windmillReach = this.windmillReach();
+    const facingForWindmill = (p.x - me.x) * me.facing > 0;
+    const windmillPunish = standing && gap <= windmillReach
+      && targetRecovering(this.context, this.seat, windmillReach);
+    if ((canStart || windmillPunish) && standing && facingForWindmill && this.windmillReady()
+      && gap <= windmillReach && windmillPunish
+      && this.start('sliderManeWindmill', 0)) return;
     // Normie Nightmare (#971): the occasional standing wave claims its two
     // triggers while the reuse pause is clear — the long windup catches a
     // grounded advance into the band, and a recovering standing mistake inside
