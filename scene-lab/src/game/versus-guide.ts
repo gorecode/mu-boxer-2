@@ -78,6 +78,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'sliderHairWhirl', group: 'punches', move: 'sliderHairWhirl', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Раскрутка', use: 'Стоячий захват волосами: прядь вытягивается вперёд, смыкается на плечах цели и одним рывком раскручивает её на месте. Волосы возвращаются, а цель остаётся без управления до конца конечного вращения.', limit: 'Только из стойки на земле: вперёд → назад + Heavy. Один стоячий контакт, один рывок, без смены сторон. Блок, промах, присед и прерывание до контакта захват не начинают.' },
+      en: { label: 'Hair Whirl', use: 'A standing hair grab: the lock extends forward, closes around the opponent\'s shoulders and one yank sets them spinning in place. The hair retracts and the opponent stays unable to act until the finite spin ends.', limit: 'Grounded and standing only: Forward → Back + Heavy. One standing contact, one yank and no side exchange. A guard, a whiff, a crouch or an interrupt before contact never starts the grab.' },
+    },
+  },
+  {
     id: 'sliderKnee', group: 'kicks', move: 'sliderKnee', steps: [{ button: 'leadKick' }],
     copy: {
       ru: { label: 'Колено с места', use: 'Стоячее колено на ближней дистанции: короткая подготовка-присед, подъём переднего колена к корпусу цели и опускание обратно в стойку; опорная нога остаётся на месте.', limit: 'Только из стойки на земле по нейтральному передней-ноге; одно колено — один исход на приём. Блок стоя держит его, присед уходит из-под полосы; подготовка и опускание неактивны, промах оставляет короткое восстановление.' },

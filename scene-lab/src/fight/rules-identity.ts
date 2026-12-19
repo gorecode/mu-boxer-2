@@ -488,7 +488,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * mistake inside the measured wave reach, and the per-seat scream reuse pause
  * joins the restore fields, so a moment recorded before the change replays
  * with other policy decisions.
- * Version 108 is that bump for the Slider's standing knee normal (#981): the
+ * Version 108 is that bump for the Slider's Hair Whirl grab (#975): the
+ * registered four-cel clip, distal hair layers, standing Forward → Back +
+ * Heavy chord, one confirmed capture and the bounded defender spin join the
+ * live fight, so a moment recorded before the change replays under different
+ * grants, contacts, restore fields and command routes and stays rejected.
+ * Version 109 is that bump for the Slider's standing knee normal (#981): the
  * registered three-cel clip joins the live fight with its measured envelopes,
  * the one knee contact, the declared standing route and grant on the plain
  * neutral Lead Kick press while the reserved Underfoot chord keeps its
@@ -502,7 +507,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 108;
+export const RULES_IDENTITY_VERSION = 109;
 
 export interface RulesIdentity { version: number; digest: string }
 

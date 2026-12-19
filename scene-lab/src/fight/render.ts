@@ -4,7 +4,7 @@ import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
-import { dogSprites, fighterSprites, fighterAnchor } from './sprite.ts';
+import { dogSprites, fighterSprites, fighterAnchor, hairWhirlSprites } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
 import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
@@ -104,7 +104,10 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   sliderScreamCross: () => 'slider-scream-cross.webp',
   sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
   sliderKneeSlide: index => `slider-knee-slide-${index}.webp`,
+  sliderHairWhirl: index => `slider-hair-whirl-${index}.webp`,
   sliderStandingKnee: index => `slider-standing-knee-${index}.webp`,
+  sliderHairWhirlHair: index => index === 0 ? 'slider-hair-whirl-lock.webp' : 'slider-hair-whirl-curl.webp',
+  sliderHairWhirlSpin: index => `slider-hair-whirl-boxer-${index}.webp`,
   sliderJabReact: () => 'slider-jab-boxer-react.webp',
   animatorHighKick: index => `animator-high-kick-${index}.webp`,
   animatorAirWheel: index => `animator-air-wheel-${index}.webp`,
@@ -796,6 +799,7 @@ export class FightRenderer {
     const plan = arenaSlotPlan(s, this.fighters);
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;
     const dogs = dogSprites(s, this.assets.manifest, this.fighters, this.catalog());
+    const hair = hairWhirlSprites(s, this.assets.manifest);
     // The shepherd's ground shadow stays under every depth layer, like the fighters'.
     for (const dog of dogs) {
       c.save(); c.translate(dog.draw.x, 823); c.scale(1, .17);
@@ -805,6 +809,7 @@ export class FightRenderer {
     }
     // The run-through stays behind the victim; the tug meets the shin in front of it.
     for (const dog of dogs) if (!dog.front) drawSpriteDraw(c, dog.draw, this.assets);
+    for (const lock of hair) if (!lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);
     for (const drawn of plan.order) {
       const progress = flight && flight.victim === drawn.slot ? flight.progress : undefined;
@@ -816,6 +821,7 @@ export class FightRenderer {
       this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel);
     }
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
+    for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
     for (const brick of s.brickToss.active) this.brick(brick);

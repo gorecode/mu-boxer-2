@@ -60,7 +60,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 1300,
@@ -89,7 +90,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -151,7 +153,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 1300,
@@ -180,7 +183,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -241,7 +245,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 1300,
@@ -270,7 +275,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     }
@@ -333,7 +339,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 1300,
@@ -362,7 +369,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -426,7 +434,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 900,
@@ -455,7 +464,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -528,7 +538,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 900,
@@ -557,7 +568,8 @@
       "knockback": 216,
       "reaction": "light",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -636,7 +648,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 918.8295663833542,
@@ -665,7 +678,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -737,7 +751,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 918.8295663833542,
@@ -766,7 +781,8 @@
       "knockback": 264,
       "reaction": "light",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -840,7 +856,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 1004.8266287023541,
@@ -869,7 +886,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -933,7 +951,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 830,
@@ -962,7 +981,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -1036,7 +1056,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 830,
@@ -1065,7 +1086,8 @@
       "knockback": 0,
       "reaction": "light",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -1150,7 +1172,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 885.8823529411761,
@@ -1179,7 +1202,8 @@
       "knockback": 1800,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -1251,7 +1275,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 1043.2703525413222,
@@ -1280,7 +1305,8 @@
       "knockback": 2.7061905473596184,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -1341,7 +1367,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 830,
@@ -1370,7 +1397,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -1431,7 +1459,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 830,
@@ -1460,7 +1489,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     }
@@ -1523,7 +1553,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 998.0491685598431,
@@ -1552,7 +1583,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -1616,7 +1648,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 820,
@@ -1645,7 +1678,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -1714,7 +1748,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 820,
@@ -1743,7 +1778,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -1828,7 +1864,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 820,
@@ -1857,7 +1894,8 @@
       "knockback": 1920,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -1934,7 +1972,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 988.0491685598431,
@@ -1963,7 +2002,8 @@
       "knockback": 0,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     }
@@ -2031,7 +2071,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 988.0491685598431,
@@ -2060,7 +2101,8 @@
      "knockback": 0,
      "reaction": "down",
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -2126,7 +2168,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 1300,
@@ -2155,7 +2198,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -2217,7 +2261,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 1300,
@@ -2246,7 +2291,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -2307,7 +2353,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 1300,
@@ -2336,7 +2383,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     }
@@ -2399,7 +2447,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 1300,
@@ -2428,7 +2477,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -2492,7 +2542,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 900,
@@ -2521,7 +2572,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -2594,7 +2646,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 900,
@@ -2623,7 +2676,8 @@
       "knockback": 216,
       "reaction": "light",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -2702,7 +2756,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 918.8295663833542,
@@ -2731,7 +2786,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -2803,7 +2859,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 918.8295663833542,
@@ -2832,7 +2889,8 @@
       "knockback": 264,
       "reaction": "light",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -2906,7 +2964,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 1004.8266287023541,
@@ -2935,7 +2994,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -2999,7 +3059,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 820,
@@ -3028,7 +3089,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -3097,7 +3159,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 820,
@@ -3126,7 +3189,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -3211,7 +3275,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 820,
@@ -3240,7 +3305,8 @@
       "knockback": 1920,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -3317,7 +3383,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 988.0491685598431,
@@ -3346,7 +3413,8 @@
       "knockback": 0,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     }
@@ -3414,7 +3482,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 988.0491685598431,
@@ -3443,7 +3512,8 @@
      "knockback": 0,
      "reaction": "down",
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }
@@ -3507,7 +3577,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 800,
@@ -3536,7 +3607,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    },
@@ -3598,7 +3670,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 800,
@@ -3632,7 +3705,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -3693,7 +3767,8 @@
       "knockback": -456,
       "reaction": "light",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 800,
@@ -3731,7 +3806,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -3803,7 +3879,8 @@
       "knockback": -1.0227476800855215,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 800,
@@ -3832,7 +3909,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -3893,7 +3971,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 830,
@@ -3927,7 +4006,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -3988,7 +4068,8 @@
       "knockback": -780,
       "reaction": "down",
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 830,
@@ -4026,7 +4107,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": [
       {
@@ -4098,7 +4180,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 800,
@@ -4132,7 +4215,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     },
@@ -4193,7 +4277,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "worker": {
       "x": 830,
@@ -4227,7 +4312,8 @@
       "knockback": 0,
       "reaction": null,
       "lowHurt": false,
-      "sliderJabReact": false
+      "sliderJabReact": false,
+      "hairWhirlSpin": 0
      },
      "events": []
     }
@@ -4290,7 +4376,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "worker": {
      "x": 830,
@@ -4319,7 +4406,8 @@
      "knockback": 0,
      "reaction": null,
      "lowHurt": false,
-     "sliderJabReact": false
+     "sliderJabReact": false,
+     "hairWhirlSpin": 0
     },
     "events": []
    }

@@ -394,14 +394,15 @@ export interface HumanOnlyException {
 }
 
 /**
- * The registered human-only actions of the named policies (#720): every
- * registered scoring grant now carries an installed named-policy route — the
- * Slider's Normie Nightmare scream joined the named `slider` policy (#971) and
- * the Underfoot knee slide (#974) — so the production record is empty. A future
- * human-only attack of a policy-bearing fighter returns here instead of a
- * silent missing-route finding.
+ * The registered human-only actions of the named policies (#720): the Slider's
+ * Normie Nightmare scream and Underfoot knee slide are installed named-policy
+ * routes, and Hair Whirl (#975) ships human-only until #976 wires its CPU
+ * selection. The explicit fighter/action/mode record keeps the route audit
+ * honest instead of a silent missing-route finding.
  */
-export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [];
+export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [
+  { fighter: 'slider', action: 'sliderHairWhirl', mode: 'ai' },
+];
 
 export type PolicyRouteFindingReason = 'missing-route' | 'incomplete-route';
 

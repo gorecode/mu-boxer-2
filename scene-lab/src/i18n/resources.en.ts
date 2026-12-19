@@ -512,6 +512,7 @@ export const hud = {
     sliderScream: 'NORMIE NIGHTMARE',
     sliderCrouchJab: 'CROUCHING ROCK-HORNS JAB',
     sliderKneeSlide: 'UNDERFOOT KNEE SLIDE',
+    sliderHairWhirl: 'HAIR WHIRL',
     sliderKnee: 'STANDING KNEE',
   },
   hints: {

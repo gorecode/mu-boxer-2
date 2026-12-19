@@ -84,7 +84,7 @@ test('every drawing the renderer resolves for a seated fighter stays inside its 
     const drawn = new Set<SpriteCategory>();
     const reset = (): void => {
       Object.assign(f, {
-        walk: null, crouch: false, blocking: false, reaction: null, hurt: 0, lowHurt: false, sliderJabReact: false,
+        walk: null, crouch: false, blocking: false, reaction: null, hurt: 0, lowHurt: false, sliderJabReact: false, hairWhirlSpin: 0,
         hp, y: 0, vy: 0, dash: null, action: null,
       });
     };
@@ -147,7 +147,7 @@ test('the control-family selection keeps the hybrid jab, cross and walk sets of 
 
 test('the opening Story lineup loads no art of the fighters outside the match', () => {
   assert.deepEqual(lineupSpriteCategories({ p1: 'boxer', p2: 'worker' }),
-    ['boxer', 'worker', 'sliderJabReact', 'jab', 'cross', 'walk', 'dirtClod']);
+    ['boxer', 'worker', 'sliderHairWhirlSpin', 'sliderJabReact', 'jab', 'cross', 'walk', 'dirtClod']);
   const scope = lineupSpriteCategories({ p1: 'boxer', p2: 'worker' });
   for (const outsider of ['officer', 'officerLight', 'dog', 'animator', 'animatorBrick', 'storyDummy', 'slider'] as const) {
     assert.ok(!scope.includes(outsider), `${outsider} must stay out of the Boxer–Worker load`);
@@ -156,7 +156,7 @@ test('the opening Story lineup loads no art of the fighters outside the match', 
 
 test('a temporary Story encounter loads the dummy it stages, and nothing else', () => {
   assert.deepEqual(lineupSpriteCategories({ p1: 'boxer', p2: 'story-dummy' }),
-    ['boxer', 'storyDummy', 'sliderJabReact', 'jab', 'cross', 'walk']);
+    ['boxer', 'storyDummy', 'sliderHairWhirlSpin', 'sliderJabReact', 'jab', 'cross', 'walk']);
 });
 
 test('a lineup loads the union of both seats and a mirror matchup deduplicates it', () => {
@@ -180,9 +180,9 @@ test('the scope follows the registration of a custom registry', () => {
   // The fixture declares the Officer set as its base art and the Boxer strip as
   // its walk clip, and registers no poses, so the control-family selection of a
   // boxer seat stays in scope next to the declared art.
-  assert.deepEqual(fighterSpriteCategories(WALKER_ID, registry), ['boxer', 'officer', 'sliderJabReact', 'jab', 'cross', 'walk']);
+  assert.deepEqual(fighterSpriteCategories(WALKER_ID, registry), ['boxer', 'officer', 'sliderHairWhirlSpin', 'sliderJabReact', 'jab', 'cross', 'walk']);
   const lineup = lineupSpriteCategories({ p1: WALKER_ID, p2: 'worker' }, registry);
-  assert.deepEqual(lineup, ['boxer', 'worker', 'officer', 'sliderJabReact', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(lineup, ['boxer', 'worker', 'officer', 'sliderHairWhirlSpin', 'sliderJabReact', 'jab', 'cross', 'walk', 'dirtClod']);
   // A registration is the source: a scope never repeats a set and never leaves the composition.
   assert.equal(new Set(lineup).size, lineup.length);
   for (const category of lineup) assert.ok(spriteSets[category].count > 0, category);
