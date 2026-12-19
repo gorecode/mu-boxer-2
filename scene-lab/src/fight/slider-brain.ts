@@ -42,7 +42,12 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * advance. * The standing knee (#981) is the occasional close answer: on the shared pair
  * cadence the next closest opener starts the registered knee instead of the
  * jab variety, while the crouch-jab preference, the reuse pauses and the
- * burst budget keep their authored turns.
+ * burst budget keep their authored turns. The jumping knee (#982) is the
+ * occasional airborne answer in its own corridor: past the Encore band and
+ * inside the measured contact, a recovering standing mistake or the shared
+ * pair-cadence opening starts the registered jump while the attack pause and
+ * the burst budget keep their authored turns and the grounded landing leaves
+ * the player's response window open.
  * A blocked or whiffed first never chains. Repeat attempts
  * leave a visible recovery interval, a repeatedly guarded route yields, and a
  * recovering mistake in reach may be punished. Difficulty only changes those
@@ -74,6 +79,12 @@ export const SLIDER_SCREAM_CONTACT_GAP = 534;
  * zone, so the close jab opener stays the first answer.
  */
 export const SLIDER_HAIR_WHIRL_CONTACT_GAP = 706;
+/**
+ * Measured clean jumping-knee contact still lands through this staged gap;
+ * 311 px already whiffs (#982). The policy keeps the shared slack inside that
+ * genuine airborne reach.
+ */
+export const SLIDER_JUMP_CONTACT_GAP = 310;
 const JABS = ['sliderJabLeft', 'sliderJabRight'] as const;
 export type SliderJabKind = (typeof JABS)[number];
 
@@ -88,6 +99,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['crouch', 'sliderCrouchJab'],
   ['sliderKneeSlide'],
   ['sliderKnee'],
+  ['sliderKneeJump'],
   ['sliderHairWhirl'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
@@ -193,6 +205,16 @@ export class SliderBrain implements CpuPolicy {
     return this.context.moves.sliderKnee.range - CONTACT_SLACK;
   }
 
+  /** The genuine jumping-knee contact reach, including the committed arc (#982). */
+  private jumpReach(): number {
+    return SLIDER_JUMP_CONTACT_GAP - CONTACT_SLACK;
+  }
+
+  /** The jumping knee may start now: granted and the registered standing route (#982). */
+  private jumpReady(): boolean {
+    return this.complete('sliderKneeJump') && meleeRoute('sliderKneeJump')?.stance === 'standing';
+  }
+
   /** The standing knee may start now: granted and the registered standing route (#981). */
   private kneeReady(): boolean {
     return this.complete('sliderKnee') && meleeRoute('sliderKnee')?.stance === 'standing';
@@ -273,7 +295,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' || kind === 'sliderKneeJump' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -303,9 +325,9 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       if (action.kind === 'sliderKneeSlide' && action.result === 'hit') memory.slideCrossed = true;
@@ -444,6 +466,20 @@ export class SliderBrain implements CpuPolicy {
     // budget bound it, and the punish window may spend it on a recovering
     // target.
     if (canStart && standing && encore && gap > reach && gap <= this.encoreReach() && this.start('sliderEncore', 0)) return;
+    // The jumping knee (#982): past the jab band and inside the measured
+    // airborne contact, a recovering standing mistake or the shared pair
+    // cadence starts the registered jump while the attack pause and the burst
+    // budget keep their authored turns. A downed or crouched defender, a
+    // behind target or a gap past genuine contact refuses the start, and the
+    // grounded landing leaves the player's response window open.
+    const jumpReach = this.jumpReach();
+    const jumpPunish = standing && gap > reach && gap <= jumpReach
+      && targetRecovering(this.context, this.seat, jumpReach);
+    const jumpCadence = isSliderJab(this.memory.lastKind ?? '')
+      && this.memory.confirmedHits > 0 && this.memory.confirmedHits % pacing.pairEvery === 0;
+    if ((canStart || jumpPunish) && standing && facingTarget && this.jumpReady()
+      && gap > reach && gap <= jumpReach && (jumpPunish || jumpCadence)
+      && this.start('sliderKneeJump', 0)) return;
     // Underfoot (#974): close from beyond the Encore band, or punish a
     // recovering target outside jab reach. A downed defender, a spent grant, a
     // reuse pause or a gap past genuine contact refuses the start.
