@@ -1,7 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { comboDamage } from './commands.ts';
 import type { CombatContext } from './context.ts';
-import type { Fight, FightEvent, Fighter, Seat } from './types.ts';
+import type { Fight, FightSignal, Fighter, Seat } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { difficultyProfiles } from './difficulty.ts';
@@ -82,7 +82,7 @@ export class ContactResolver {
     // A fresh hit supersedes a confirmed dirt-clod stun: no stale face source survives another contact.
     s.dirtFlick.faceStun[c.to] = null;
     this.context.fighter(c.from).action.connect(c.strike, c.defended);
-    const event = (type: FightEvent['type'], power: number, coda = false) => s.events.push({
+    const event = (type: FightSignal, power: number, coda = false) => s.events.push({
       type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction, strike: c.strike,
       ...(coda ? { coda: true } : {}),
     });

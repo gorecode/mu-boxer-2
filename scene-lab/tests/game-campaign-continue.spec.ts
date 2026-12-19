@@ -339,12 +339,23 @@ test('two tabs of one profile keep the newer checkpoint and refuse outdated writ
   await expect(older.locator('#continue')).toBeVisible();
   await expect(newer.locator('#continue')).toBeVisible();
 
-  // The newer tab reaches the Worker chapter and commits it.
+  const release = await newer.evaluateHandle(async key => {
+    let finish!: () => void;
+    const wait = new Promise<void>(resolve => { finish = resolve; });
+    await new Promise<void>((resolve, reject) => {
+      void navigator.locks.request(key, () => { resolve(); return wait; }).catch(reject);
+    });
+    return finish;
+  }, campaignStorageKey);
+  const queued = () => newer.evaluate(async key =>
+    (await navigator.locks.query()).pending?.filter(lock => lock.name === key).length, campaignStorageKey);
+
+  // The Worker checkpoint and the other tab's clear both contend for the slot.
   await newer.bringToFront();
   await continueThroughScene(newer, 'prologue');
   await expect(body(newer)).toHaveAttribute('data-stage', 'worker');
-  expect(await storedStage(newer)).toBe('worker');
-  await expect(notice(newer)).toHaveCount(0);
+  await expect.poll(queued).toBe(1);
+  expect(await storedStage(newer)).toBe('prologue');
 
   // The older tab still holds the Prologue view: its confirmed New Game cannot clear the newer checkpoint.
   await older.bringToFront();
@@ -352,6 +363,12 @@ test('two tabs of one profile keep the newer checkpoint and refuse outdated writ
   await expect(older.locator('#confirm-new-game')).toBeVisible();
   await older.locator('#confirm-new-game').click();
   await expect(body(older)).toHaveAttribute('data-screen', 'intro');
+  await expect.poll(queued).toBe(2);
+  expect(await storedStage(newer)).toBe('prologue');
+  await release.evaluate(finish => finish());
+  await release.dispose();
+  await expect.poll(() => storedStage(newer)).toBe('worker');
+  await expect(notice(newer)).toHaveCount(0);
   await expect(notice(older)).toBeVisible();
   await expect(notice(older)).toHaveText('В другой вкладке сохранена более новая глава — эта не записана. После перезагрузки продолжится глава «Рабочий».');
   expect(await storedStage(older)).toBe('worker');

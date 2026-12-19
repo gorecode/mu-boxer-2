@@ -131,6 +131,12 @@ mistake the CPU should still punish. Verify that the fallback closes or
 attacks when appropriate. For Animator opening routes, extend the shared
 `animator-counterplay.test.ts` contract.
 
+For a new round input or decision state that can affect continuation, run the
+actual replay file round trip from a live seeded round or the training restore
+while the affected decision is pending. Compare the resulting actions and
+contacts with the original on the same fixed steps. A host wiring change also
+needs a witness at its real entry point. Record what each test proves.
+
 ## Approved art for a new fighter
 
 When the owner approves the first combat art for a fighter intended for play,

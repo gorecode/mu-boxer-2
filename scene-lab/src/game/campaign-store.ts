@@ -13,7 +13,7 @@ export interface CampaignStorage {
  * - `unchanged`: the slot already held exactly that chapter.
  * - `stale`: another caller holds a newer revision; the slot was left alone.
  * - `failed`: the write or clear threw; the previous checkpoint survives.
- * - `unavailable`: the slot cannot be read.
+ * - `unavailable`: the slot cannot be read or the write lock is unavailable.
  */
 export type CampaignSaveStatus = 'saved' | 'unchanged' | 'stale' | 'failed' | 'unavailable';
 
@@ -28,7 +28,7 @@ export interface CampaignSession {
   /** Chapter a reload resumes now; null when nothing is resumable. */
   read(): StageId | null;
   /** Commits a chapter, or clears the slot, under this caller's place in the order. */
-  write(stage: StageId | null): CampaignSaveResult;
+  write(stage: StageId | null): Promise<CampaignSaveResult>;
 }
 
 function browserStorage(): CampaignStorage | undefined {
@@ -64,14 +64,12 @@ export function loadCampaign(storage: CampaignStorage | undefined): StageId | nu
  * A clear commits `stage: null` through the same record, so a cleared slot
  * keeps its place in the order.
  *
- * Two callers that write from the same revision at the same moment cannot be
- * separated by storage alone: each write re-reads the slot, so the caller whose
- * record is no longer durable reports `stale`, and the other one sees the
- * foreign owner at its own revision on its next operation.
+ * The named Web Lock serializes the whole comparison and commit across tabs.
  */
 export function createCampaignSession(
   storage: CampaignStorage | undefined | (() => CampaignStorage | undefined),
   owner: string = createOwner(),
+  locks: Pick<LockManager, 'request'> | undefined = globalThis.navigator?.locks,
 ): CampaignSession {
   const resolve = (): CampaignStorage | undefined => (typeof storage === 'function' ? storage() : storage);
   /** Revision and owner this caller last observed or committed. */
@@ -92,44 +90,54 @@ export function createCampaignSession(
     return { record };
   }
 
+  function commit(stage: StageId | null): CampaignSaveResult {
+    const slot = resolve();
+    if (!slot) return { status: 'unavailable', stored: known };
+    const observed = read(slot);
+    if (!observed) return { status: 'unavailable', stored: known };
+    const durable = observed.record;
+    const stored = durable?.stage ?? null;
+    const revision = durable?.revision ?? 0;
+    const durableOwner = durable?.owner ?? '';
+    const mine = seen ?? { revision, owner: durableOwner };
+    // The slot already holds exactly this chapter: nothing to commit, whoever wrote it.
+    if (stored === stage) return { status: 'unchanged', stored };
+    // Another caller advanced the slot past this caller's view.
+    if (revision !== mine.revision || durableOwner !== mine.owner) {
+      return { status: 'stale', stored };
+    }
+    const next: CampaignRecord = { version: CAMPAIGN_VERSION, stage, revision: revision + 1, owner };
+    try {
+      slot.setItem(campaignStorageKey, encodeCampaignRecord(next));
+    } catch {
+      return { status: 'failed', stored };
+    }
+    // An older loaded build can still write outside the lock.
+    const verified = read(slot);
+    if (!verified) return { status: 'unavailable', stored: known };
+    const committed = verified.record;
+    if (!committed || committed.revision !== next.revision || committed.owner !== owner) {
+      return { status: 'stale', stored: committed?.stage ?? null };
+    }
+    seen = { revision: next.revision, owner };
+    return { status: 'saved', stored: stage };
+  }
+
   return {
     read() {
       const slot = resolve();
       if (!slot) return null;
       return read(slot)?.record?.stage ?? null;
     },
-
-    write(stage) {
-      const slot = resolve();
-      if (!slot) return { status: 'unavailable', stored: known };
-      const observed = read(slot);
-      if (!observed) return { status: 'unavailable', stored: known };
-      const durable = observed.record;
-      const stored = durable?.stage ?? null;
-      const revision = durable?.revision ?? 0;
-      const durableOwner = durable?.owner ?? '';
-      const mine = seen ?? { revision, owner: durableOwner };
-      // The slot already holds exactly this chapter: nothing to commit, whoever wrote it.
-      if (stored === stage) return { status: 'unchanged', stored };
-      // Another caller advanced the slot past this caller's view.
-      if (revision > mine.revision || (revision === mine.revision && durableOwner !== mine.owner)) {
-        return { status: 'stale', stored };
+    async write(stage) {
+      if (locks) {
+        try {
+          return await locks.request(campaignStorageKey, () => commit(stage));
+        } catch {
+          return { status: 'unavailable', stored: known };
+        }
       }
-      const next: CampaignRecord = { version: CAMPAIGN_VERSION, stage, revision: revision + 1, owner };
-      try {
-        slot.setItem(campaignStorageKey, encodeCampaignRecord(next));
-      } catch {
-        return { status: 'failed', stored };
-      }
-      // A racing caller may have replaced the record before this read.
-      const verified = read(slot);
-      if (!verified) return { status: 'unavailable', stored: known };
-      const committed = verified.record;
-      if (!committed || committed.revision !== next.revision || committed.owner !== owner) {
-        return { status: 'stale', stored: committed?.stage ?? null };
-      }
-      seen = { revision: next.revision, owner };
-      return { status: 'saved', stored: stage };
+      return { status: 'unavailable', stored: known };
     },
   };
 }
@@ -146,7 +154,7 @@ export function readStoredCampaign(): StageId | null {
   return session().read();
 }
 
-export function writeStoredCampaign(stage: StageId | null): CampaignSaveResult {
+export function writeStoredCampaign(stage: StageId | null): Promise<CampaignSaveResult> {
   return session().write(stage);
 }
 

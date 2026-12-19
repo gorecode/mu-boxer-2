@@ -101,7 +101,7 @@ test('a story win records the next chapter before Continue, and a skipped pre-fi
   assert.equal(act(continued, { type: 'fight-continue', token: token(won) }).campaign, 'precinct');
 });
 
-test('resume opens the saved chapter cutscene with a fresh token and a new fight', () => {
+test('resume opens the saved chapter cutscene with a fresh token and a new fight', async () => {
   let state = beginRun();
   state = finishCutscene(state);
   const fight = ready(finishCutscene(state));
@@ -110,7 +110,7 @@ test('resume opens the saved chapter cutscene with a fresh token and a new fight
   assert.equal(won.campaign, 'precinct');
 
   const storage = memoryStorage({ [settingsStorageKey]: '{"version":1,"locale":"en"}' });
-  assert.deepEqual(createCampaignSession(storage, 'tab').write(won.campaign), { status: 'saved', stored: 'precinct' });
+  assert.deepEqual(await createCampaignSession(storage, 'tab').write(won.campaign), { status: 'saved', stored: 'precinct' });
   assert.equal(storage.snapshot()[settingsStorageKey], '{"version":1,"locale":"en"}');
 
   const reloaded = createFlowState();
@@ -216,22 +216,22 @@ test('loss, draw, retry, quit, load failure, pause and stale or non-story action
   assert.equal(during.screen.kind, 'menu');
 });
 
-test('a confirmed new game clears the saved chapter and starts again at the prologue', () => {
+test('a confirmed new game clears the saved chapter and starts again at the prologue', async () => {
   const storage = memoryStorage();
   const session = createCampaignSession(storage, 'tab');
-  session.write('bandit');
+  await session.write('bandit');
   let state = act(createFlowState(), { type: 'resume-chapter', stage: loadCampaign(storage)! });
   assert.equal(state.campaign, 'bandit');
   state = act(act(ready(state), { type: 'quit-to-menu', token: token(state) }), { type: 'new-game' });
   assert.equal(state.campaign, null);
   assert.equal(state.screen.kind, 'intro');
-  assert.deepEqual(session.write(state.campaign), { status: 'saved', stored: null });
+  assert.deepEqual(await session.write(state.campaign), { status: 'saved', stored: null });
   assert.equal(loadCampaign(storage), null);
 
   state = act(act(state, { type: 'intro-ready', token: token(state) }), { type: 'intro-end', token: token(state) });
   assert.equal(state.campaign, 'prologue');
   assert.equal(currentStage(state), 'prologue');
-  assert.deepEqual(session.write(state.campaign), { status: 'saved', stored: 'prologue' });
+  assert.deepEqual(await session.write(state.campaign), { status: 'saved', stored: 'prologue' });
   assert.equal(loadCampaign(storage), 'prologue');
 });
 
@@ -286,7 +286,7 @@ test('campaign records round-trip and reject missing, invalid or unknown data', 
   assert.equal(decodeCampaignRecord('[]'), null);
 });
 
-test('storage failures leave the campaign playable and do not invent a chapter', () => {
+test('storage failures leave the campaign playable and do not invent a chapter', async () => {
   const blocked: CampaignStorage = {
     getItem: () => { throw new Error('blocked'); },
     setItem: () => { throw new Error('blocked'); },
@@ -301,7 +301,7 @@ test('storage failures leave the campaign playable and do not invent a chapter',
   assert.equal(loadCampaign(storage), 'queue');
   const session = createCampaignSession(storage, 'tab');
   // A clear keeps the slot's place in the order, so the key stays with a cleared record.
-  assert.deepEqual(session.write(null), { status: 'saved', stored: null });
+  assert.deepEqual(await session.write(null), { status: 'saved', stored: null });
   assert.equal(loadCampaign(storage), null);
   assert.equal(storage.snapshot()[settingsStorageKey], 'settings');
   assert.deepEqual(decodeCampaignRecord(storage.snapshot()[campaignStorageKey]), {
@@ -312,26 +312,26 @@ test('storage failures leave the campaign playable and do not invent a chapter',
   });
 });
 
-test('a write reports what the slot holds: saved, unchanged, unavailable and failed', () => {
+test('a write reports what the slot holds: saved, unchanged, unavailable and failed', async () => {
   const storage = memoryStorage();
   const session = createCampaignSession(storage, 'tab-a');
-  assert.deepEqual(session.write('worker'), { status: 'saved', stored: 'worker' });
+  assert.deepEqual(await session.write('worker'), { status: 'saved', stored: 'worker' });
   assert.equal(loadCampaign(storage), 'worker');
   // The chapter the slot already holds commits nothing and takes no revision.
-  assert.deepEqual(session.write('worker'), { status: 'unchanged', stored: 'worker' });
+  assert.deepEqual(await session.write('worker'), { status: 'unchanged', stored: 'worker' });
   assert.equal(decodeCampaignRecord(storage.snapshot()[campaignStorageKey])?.revision, 1);
-  assert.deepEqual(session.write('precinct'), { status: 'saved', stored: 'precinct' });
-  assert.deepEqual(session.write(null), { status: 'saved', stored: null });
+  assert.deepEqual(await session.write('precinct'), { status: 'saved', stored: 'precinct' });
+  assert.deepEqual(await session.write(null), { status: 'saved', stored: null });
   assert.equal(session.read(), null);
 
-  assert.deepEqual(createCampaignSession(undefined, 'tab-a').write('worker'), { status: 'unavailable', stored: null });
+  assert.deepEqual(await createCampaignSession(undefined, 'tab-a').write('worker'), { status: 'unavailable', stored: null });
   const blocked: CampaignStorage = {
     getItem: () => { throw new Error('blocked'); },
     setItem: () => { throw new Error('blocked'); },
     removeItem: () => { throw new Error('blocked'); },
   };
-  assert.deepEqual(createCampaignSession(blocked, 'tab-a').write('worker'), { status: 'unavailable', stored: null });
-  assert.deepEqual(createCampaignSession(blocked, 'tab-a').write(null), { status: 'unavailable', stored: null });
+  assert.deepEqual(await createCampaignSession(blocked, 'tab-a').write('worker'), { status: 'unavailable', stored: null });
+  assert.deepEqual(await createCampaignSession(blocked, 'tab-a').write(null), { status: 'unavailable', stored: null });
 
   // A full quota refuses both a write and a clear; the previous checkpoint survives
   // and the next successful write recovers.
@@ -346,40 +346,40 @@ test('a write reports what the slot holds: saved, unchanged, unavailable and fai
     removeItem: quota.removeItem,
   };
   const recovering = createCampaignSession(flaky, 'tab-a');
-  assert.deepEqual(recovering.write('precinct'), { status: 'failed', stored: 'worker' });
+  assert.deepEqual(await recovering.write('precinct'), { status: 'failed', stored: 'worker' });
   assert.equal(loadCampaign(quota), 'worker');
-  assert.deepEqual(recovering.write(null), { status: 'failed', stored: 'worker' });
+  assert.deepEqual(await recovering.write(null), { status: 'failed', stored: 'worker' });
   assert.equal(loadCampaign(quota), 'worker');
   full = false;
-  assert.deepEqual(recovering.write('precinct'), { status: 'saved', stored: 'precinct' });
+  assert.deepEqual(await recovering.write('precinct'), { status: 'saved', stored: 'precinct' });
   assert.equal(loadCampaign(quota), 'precinct');
 });
 
-test('an outdated caller cannot regress, clear or restore a newer slot', () => {
+test('an outdated caller cannot regress, clear or restore a newer slot', async () => {
   const storage = memoryStorage({ [campaignStorageKey]: encodeCampaign('worker') });
   const older = createCampaignSession(storage, 'tab-b');
   const newer = createCampaignSession(storage, 'tab-a');
   // Both callers start from the same revision.
   assert.equal(older.read(), 'worker');
   assert.equal(newer.read(), 'worker');
-  assert.deepEqual(newer.write('animator'), { status: 'saved', stored: 'animator' });
+  assert.deepEqual(await newer.write('animator'), { status: 'saved', stored: 'animator' });
 
   // The delayed older write and an older clear both leave the newer checkpoint alone.
-  assert.deepEqual(older.write('precinct'), { status: 'stale', stored: 'animator' });
-  assert.deepEqual(older.write(null), { status: 'stale', stored: 'animator' });
+  assert.deepEqual(await older.write('precinct'), { status: 'stale', stored: 'animator' });
+  assert.deepEqual(await older.write(null), { status: 'stale', stored: 'animator' });
   // The chapter the slot already holds is not a regression.
-  assert.deepEqual(older.write('animator'), { status: 'unchanged', stored: 'animator' });
+  assert.deepEqual(await older.write('animator'), { status: 'unchanged', stored: 'animator' });
   assert.equal(loadCampaign(storage), 'animator');
 
   // A deliberate clear keeps its place: the outdated caller cannot restore the run.
-  assert.deepEqual(newer.write(null), { status: 'saved', stored: null });
-  assert.deepEqual(older.write('worker'), { status: 'stale', stored: null });
+  assert.deepEqual(await newer.write(null), { status: 'saved', stored: null });
+  assert.deepEqual(await older.write('worker'), { status: 'stale', stored: null });
   assert.equal(loadCampaign(storage), null);
   // The caller that stayed current keeps writing.
-  assert.deepEqual(newer.write('prologue'), { status: 'saved', stored: 'prologue' });
+  assert.deepEqual(await newer.write('prologue'), { status: 'saved', stored: 'prologue' });
 });
 
-test('a write replaced before it is confirmed reports the durable slot', () => {
+test('a write replaced before it is confirmed reports the durable slot', async () => {
   const storage = memoryStorage();
   const session = createCampaignSession(storage, 'tab-a');
   session.read();
@@ -391,38 +391,52 @@ test('a write replaced before it is confirmed reports the durable slot', () => {
     replaced = true;
     commit(key, encodeCampaignRecord({ version: CAMPAIGN_VERSION, stage: 'animator', revision: 1, owner: 'tab-b' }));
   };
-  assert.deepEqual(session.write('precinct'), { status: 'stale', stored: 'animator' });
+  assert.deepEqual(await session.write('precinct'), { status: 'stale', stored: 'animator' });
   assert.equal(loadCampaign(storage), 'animator');
 });
 
-test('two callers that commit from one revision leave the last record durable and the other one stale', () => {
-  const storage = memoryStorage();
+test('competing writes compare the revision after acquiring the shared lock', async () => {
+  const storage = memoryStorage({ [campaignStorageKey]: encodeCampaign('worker') });
   const first = createCampaignSession(storage, 'tab-a');
   const second = createCampaignSession(storage, 'tab-b');
-  first.read();
-  second.read();
-  const commit = storage.setItem;
-  let nested = false;
-  storage.setItem = (key, value) => {
-    // The other caller commits from the same revision before this record lands.
-    if (!nested) {
-      nested = true;
-      second.write('animator');
-    }
-    commit(key, value);
-  };
-  assert.deepEqual(first.write('precinct'), { status: 'saved', stored: 'precinct' });
-  assert.equal(loadCampaign(storage), 'precinct');
-  // The overwritten caller meets the foreign owner at its own revision.
-  assert.deepEqual(second.write('worker'), { status: 'stale', stored: 'precinct' });
-  assert.equal(loadCampaign(storage), 'precinct');
+  assert.equal(first.read(), 'worker');
+  assert.equal(second.read(), 'worker');
+
+  let release!: () => void;
+  let entered!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const acquired = new Promise<void>(resolve => { entered = resolve; });
+  const hold = navigator.locks.request(campaignStorageKey, () => { entered(); return blocked; });
+  await acquired;
+  const newer = second.write('animator');
+  const older = first.write('precinct');
+  assert.equal(loadCampaign(storage), 'worker');
+  release();
+  await hold;
+
+  assert.deepEqual(await Promise.all([newer, older]), [
+    { status: 'saved', stored: 'animator' },
+    { status: 'stale', stored: 'animator' },
+  ]);
+  assert.equal(loadCampaign(storage), 'animator');
+  assert.equal(decodeCampaignRecord(storage.snapshot()[campaignStorageKey])?.revision, 1);
 });
 
-test('a v1 record stays readable and takes the first ordered write', () => {
+test('a refused lock reports the durable chapter without writing', async () => {
+  const storage = memoryStorage({ [campaignStorageKey]: encodeCampaign('worker') });
+  const session = createCampaignSession(storage, 'tab-a', {
+    request: () => Promise.reject(new Error('lock denied')),
+  });
+  assert.equal(session.read(), 'worker');
+  assert.deepEqual(await session.write('precinct'), { status: 'unavailable', stored: 'worker' });
+  assert.equal(loadCampaign(storage), 'worker');
+});
+
+test('a v1 record stays readable and takes the first ordered write', async () => {
   const storage = memoryStorage({ [campaignStorageKey]: encodeCampaign('bandit') });
   const session = createCampaignSession(storage, 'tab-a');
   assert.equal(session.read(), 'bandit');
-  assert.deepEqual(session.write('queue'), { status: 'saved', stored: 'queue' });
+  assert.deepEqual(await session.write('queue'), { status: 'saved', stored: 'queue' });
   assert.deepEqual(decodeCampaignRecord(storage.snapshot()[campaignStorageKey]), {
     version: CAMPAIGN_VERSION,
     stage: 'queue',

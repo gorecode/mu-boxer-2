@@ -5,7 +5,7 @@ import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
 import type { CombatContext, FighterId } from './context.ts';
-import type { Fight, FolderFlight, FolderOutcome, FolderState, FightEvent, Seat } from './types.ts';
+import type { Fight, FolderFlight, FolderOutcome, FolderState, FightSignal, Seat } from './types.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 
 /**
@@ -241,7 +241,7 @@ export class Folders {
     const s = this.context.state, victim = s[contact.victim], m = this.context.moves.folder;
     const ownerSeat = seatOf(contact.owner), victimSeat = seatOf(contact.victim);
     if (s[contact.owner].action?.kind === 'folder') this.context.fighter(contact.owner).action.connect(0, contact.outcome === 'blocked');
-    const emit = (type: FightEvent['type'], power: number) => s.events.push({
+    const emit = (type: FightSignal, power: number) => s.events.push({
       type, target: contact.victim, x: contact.x, y: contact.y, power, attack: 'folder', direction: contact.direction,
     });
     const sequence = seatRuntime(s, victimSeat).sequence;

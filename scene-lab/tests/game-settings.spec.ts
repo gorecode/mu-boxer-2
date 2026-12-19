@@ -9,7 +9,9 @@ const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
 const body = (page: Page) => page.locator('body');
 const duration = (id: string) => scenes.find((scene) => scene.id === id)!.duration;
-const settingsJson = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.settings'));
+const settingsJson = (page: Page) => page.evaluate(() => navigator.locks.request(
+  'mu-boxer.settings', { mode: 'shared' }, () => localStorage.getItem('mu-boxer.settings'),
+));
 const legacyLocale = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.locale'));
 
 async function toMenu(page: Page): Promise<void> {
@@ -288,6 +290,30 @@ test('the difficulty choice persists, localizes and falls back from a broken val
   await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'false');
   expect(JSON.parse((await settingsJson(page))!).locale).toBe('en');
+});
+
+test('two loaded settings tabs preserve different field edits on reload', async ({ context }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop storage route');
+  const first = await context.newPage();
+  const second = await context.newPage();
+  for (const page of [first, second]) {
+    await toMenu(page);
+    await openSettings(page);
+    await expect(page.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#settings-difficulty-street')).toHaveAttribute('aria-pressed', 'true');
+  }
+  await first.bringToFront();
+  await first.locator('#settings-sound').click();
+  await expect.poll(async () => JSON.parse((await settingsJson(first)) ?? '{}')).toMatchObject({ soundEnabled: false });
+  await second.bringToFront();
+  await second.locator('#settings-difficulty-warmup').click();
+  await expect.poll(async () => JSON.parse((await settingsJson(second)) ?? '{}')).toMatchObject({
+    soundEnabled: false, difficulty: 'warmup',
+  });
+  await second.reload();
+  await openSettings(second);
+  await expect(second.locator('#settings-sound')).toHaveAttribute('aria-pressed', 'false');
+  await expect(second.locator('#settings-difficulty-warmup')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the story fight launches with the difficulty chosen in settings', async ({ page }, info) => {

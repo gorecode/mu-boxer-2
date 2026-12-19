@@ -90,13 +90,12 @@ export interface Fighter {
    */
   sliderJabReact: boolean;
 }
-export interface FightEvent {
-  type: 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'projectile' | 'shot' | 'dog' | 'folder' | 'brick';
+export type FightSignal = 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'shot' | 'dog' | 'folder' | 'brick';
+
+interface FightEventData {
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
   /** Present only on the second confirmed hit of a completed Slider jab pair (#948). */
   coda?: boolean;
-  /** Present only on `projectile` events: spawn/contact/expire of one ballistic clod. */
-  projectile?: ProjectileEvent;
   /** Present only on `shot` events: the one release of a seat's magazine (#520). */
   shot?: ShotEvent;
   /** Present only on `dog` events: one step of a seat's shepherd summon (#568). */
@@ -106,12 +105,18 @@ export interface FightEvent {
   /** Present only on `brick` events: the release, contact or expiry of one brick toss (#891). */
   brick?: BrickEvent;
 }
+export type FightEvent = FightEventData & (
+  | { type: FightSignal; projectile?: never }
+  | { type: 'projectile'; projectile: ProjectileEvent }
+);
+
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked' | 'suppressed';
 /** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
-export interface ProjectileEvent {
-  phase: 'spawn' | 'contact' | 'expire'; id: number; owner: 'player' | 'worker';
-  outcome?: DirtFlickOutcome; reason?: 'ground' | 'arena' | 'ttl'; stunRemaining?: number;
-}
+export type ProjectileEvent = { id: number; owner: 'player' | 'worker' } & (
+  | { phase: 'spawn'; outcome?: never; reason?: never; stunRemaining?: never }
+  | { phase: 'contact'; outcome: DirtFlickOutcome; reason?: never; stunRemaining?: number }
+  | { phase: 'expire'; reason: 'ground' | 'arena' | 'ttl'; outcome?: never; stunRemaining?: never }
+);
 /** One flying dirt clod: a stable per-session id, the launch-time facing and the ballistic state. */
 export interface DirtFlick { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; vy: number; age: number }
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
@@ -331,7 +336,19 @@ export interface AnimatorApproach {
  * its round-local state here as well (#932): the resolved offensive attempts of
  * this round and the started executions still awaiting their settled outcome.
  */
+export interface AnimatorCueEpisode {
+  readonly key: string;
+  readonly since: number;
+  decided: boolean;
+  respond: boolean;
+}
+
 export interface AnimatorPolicyMemory {
+  threatEpisode: AnimatorCueEpisode | null;
+  recoverEpisode: AnimatorCueEpisode | null;
+  crouchEpisode: AnimatorCueEpisode | null;
+  episodeDecisions: number;
+  wasActing: boolean;
   lastWasPounce: boolean;
   lastWasBrick: boolean;
   lastBite: 'animatorStandingBite' | 'animatorCrouchingBite' | null;
@@ -360,11 +377,7 @@ export interface AnimatorPolicyMemory {
   hopPause: number;
   /** Consecutive free-control fixed steps; the Air Wheel leaves two free steps first (#885, #923). */
   targetFreeSteps: number;
-  /**
-   * The per-round seed of the weighted offensive decision (#931). The live round
-   * boundary records it; `0` means not yet chosen, so a fresh round draws a new
-   * one while a staged or restored seed is kept and replays its own decisions.
-   */
+  /** The initialized round seed. Zero is also a valid deterministic seed. */
   seed: number;
   /** The deterministic draw state of the selector (#931); the boundary seeds it from `seed` when unset. */
   rngState: number;

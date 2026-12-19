@@ -1,4 +1,4 @@
-import type { Fighter, FightEvent } from '../types.ts';
+import type { Fighter, FightSignal } from '../types.ts';
 import { actionDeadline, edgeReturnHeight, hopBiteHeight, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
@@ -32,7 +32,7 @@ export class ActionComponent {
     // The brick toss (#891): the release window belongs to this execution too.
     if (kind === 'animatorBrickPocket') this.armBrick(options.time ?? 0, exec);
   }
-  advance(dt: number, emit: (type: FightEvent['type']) => void): void {
+  advance(dt: number, emit: (type: FightSignal) => void): void {
     const f = this.state;
     if (!f.action) return;
     // A Warmup story-CPU shot holds the aimed cel before the catalog release (#712).

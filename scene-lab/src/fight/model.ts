@@ -9,7 +9,7 @@ export type * from './types.ts';
 export { moves, type Attack, type Move } from './moves.ts';
 export { difficultyProfiles, type Difficulty } from './difficulty.ts';
 export { endingTiming, idleInput, directionFrame } from './state.ts';
-export { FightSession, sessionOf } from './session.ts';
+export { FightSession, roundSeed, sessionOf } from './session.ts';
 
 /** Compatibility for scripts and fixtures; runtime hosts can own FightSession directly. */
 export function createFight(difficulty: Difficulty = 'street', training = false, catalog?: MoveCatalog): Fight {

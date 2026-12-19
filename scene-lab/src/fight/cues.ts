@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { STEP_SECONDS } from './time.ts';
-import type { DeepReadonly, FightEvent, FightView } from './types.ts';
+import type { DeepReadonly, FightEvent, FightView, ProjectileEvent } from './types.ts';
 
 /**
  * One-shot gameplay cues (#640): the shared path from a combat event to its
@@ -19,6 +19,16 @@ import type { DeepReadonly, FightEvent, FightView } from './types.ts';
  *    fight screen.
  */
 export const SHOT_RELEASE = 'officer.shot.release';
+
+export type DirtFeedback = 'release' | 'miss' | 'face' | 'body' | 'blocked';
+
+export function dirtFeedback(event: Readonly<ProjectileEvent>): DirtFeedback | null {
+  switch (event.phase) {
+    case 'spawn': return 'release';
+    case 'expire': return 'miss';
+    case 'contact': return event.outcome === 'suppressed' ? null : event.outcome;
+  }
+}
 
 /** The aim one release fired along (#522): level for B, descending for the down shot. */
 export interface CueAim {

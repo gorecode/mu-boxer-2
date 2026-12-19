@@ -62,12 +62,24 @@ function freeze(settings: GameSettings): GameSettings {
 function commit(next: GameSettings): void {
   if (settingsEqual(current, next)) return;
   current = freeze(next);
-  try {
-    storage()?.setItem(settingsStorageKey, encodeSettings(next));
-  } catch {
-    /* Private mode or a full quota: the choice stays applied for this page load. */
-  }
   for (const listener of [...listeners]) listener();
+}
+
+function persist(edit: (stored: GameSettings) => GameSettings): void {
+  const write = () => {
+    const slot = storage();
+    if (!slot) return;
+    try {
+      const legacy = readStoredLocale() ?? defaultLocale;
+      const previous = readSettings(slot.getItem(settingsStorageKey), legacy);
+      slot.setItem(settingsStorageKey, encodeSettings(edit(previous)));
+    } catch {
+      /* Private mode or a full quota: the choice stays applied for this page load. */
+    }
+  };
+  const locks = globalThis.navigator?.locks;
+  if (locks) void locks.request(settingsStorageKey, write).catch(() => undefined);
+  else write();
 }
 
 /** Stable snapshot for `useSyncExternalStore`; frozen so consumers cannot mutate it. */
@@ -97,6 +109,7 @@ export function updateSettings(patch: SettingsPatch): void {
   if (settingsEqual(current, next)) return;
   const localeChanged = next.locale !== current.locale;
   commit(next);
+  persist(stored => mergeSettings(stored, patch));
   if (localeChanged) void changeLocale(next.locale);
 }
 
@@ -105,6 +118,7 @@ export function resetSettings(): void {
   const next = defaultSettings();
   const localeChanged = next.locale !== current.locale;
   commit(next);
+  persist(() => next);
   if (localeChanged) void changeLocale(next.locale);
 }
 
@@ -115,4 +129,5 @@ onLocaleChange(() => {
   const locale = supportedLocale(i18n.language);
   if (locale === current.locale) return;
   commit({ ...current, locale });
+  persist(stored => mergeSettings(stored, { locale }));
 });

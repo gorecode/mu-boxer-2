@@ -1,8 +1,13 @@
 import type { Attack, FightEvent } from '../fight/model.ts';
-import type { CharacterId } from '../fight/types.ts';
+import type { CharacterId, FightSignal } from '../fight/types.ts';
+import { dirtFeedback } from '../fight/cues.ts';
 
 /** A fight event as the sound router needs it: no coordinates, optional power and a knockdown flag. */
-export type FightSoundEvent = Omit<FightEvent, 'x' | 'y' | 'power'> & { power?: number; down?: boolean };
+type SoundData<T extends FightEvent['type']> = Omit<Extract<FightEvent, { type: T }>, 'x' | 'y' | 'power'> & {
+  power?: number;
+  down?: boolean;
+};
+export type FightSoundEvent = SoundData<FightSignal> | SoundData<'projectile'>;
 
 /** What produces the sound: the striking limb or the material that is hit. */
 export type SoundMaterial = 'fist' | 'boot' | 'shovel' | 'shaft' | 'glove' | 'wood' | 'body' | 'bell';
@@ -33,13 +38,19 @@ export function attackMaterial(attacker: CharacterId, attack?: Attack): SoundMat
  * For miss/jump/land `target` is the fighter itself; start/finish have their own
  * meaning. The power threshold 17 is the fight sound's.
  */
-export function resolveEventSound(event: FightSoundEvent, cast: SoundCast = legacySoundCast): EventSound {
+export function resolveEventSound(event: SoundData<FightSignal>, cast?: SoundCast): EventSound;
+export function resolveEventSound(event: FightSoundEvent, cast?: SoundCast): EventSound | null;
+export function resolveEventSound(event: FightSoundEvent, cast: SoundCast = legacySoundCast): EventSound | null {
   const { type, target } = event;
   if (type === 'start') return { kind: 'start', material: 'bell', heavy: false };
   if (type === 'finish') return { kind: 'ko', material: 'body', heavy: true };
   if (type === 'jump') return { kind: 'whiff', material: 'body', heavy: false };
   if (type === 'land') return event.down ? { kind: 'fall', material: 'body', heavy: true } : { kind: 'land', material: 'body', heavy: false };
-  if (type === 'projectile') return event.projectile?.phase === 'contact' ? { kind: 'impact', material: 'body', heavy: false } : { kind: 'whiff', material: 'body', heavy: false };
+  if (type === 'projectile') {
+    const feedback = dirtFeedback(event.projectile);
+    if (!feedback) return null;
+    return { kind: feedback === 'release' || feedback === 'miss' ? 'whiff' : 'impact', material: 'body', heavy: false };
+  }
   const attackerSlot: 'player' | 'worker' = type === 'miss' ? target : target === 'player' ? 'worker' : 'player';
   const heavy = (event.power ?? 0) >= 17;
   if (type === 'miss') return { kind: 'whiff', material: attackMaterial(cast[attackerSlot], event.attack), heavy };

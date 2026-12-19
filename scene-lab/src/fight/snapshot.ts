@@ -474,6 +474,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
   // The seats validate against the fighters the file names, not the legacy defaults:
   // the reference state supplies only match-independent bounds (the round seconds).
   const difficulty = s.oneOf(v.difficulty, DIFFICULTIES, 'difficulty');
+  const time = s.num(v.time, 0, 1e7, 'time');
   const model = createFightState('street', true, match, fighters);
   const hero = seatContract(match.p1, fighters), dummy = seatContract(match.p2, fighters);
   const aimHoldMax = (seat: 'p1' | 'p2'): number => shotPressure(difficulty, match.controllers[seat] === 'ai').aimHold;
@@ -534,7 +535,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
   // Files written before #461 carry no leftover-overlap marker: the pair loads as already apart.
   const dashResidual = v.dashResidual === undefined ? false : s.bool(v.dashResidual, 'dashResidual');
   return {
-    difficulty, time: s.num(v.time, 0, 1e7, 'time'), remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
+    difficulty, time, remaining: s.num(v.remaining, 0, model.remaining, 'remaining'),
     hitstop: s.num(v.hitstop, 0, 5, 'hitstop'), aiWait: s.num(v.aiWait, -1e6, 1e6, 'aiWait'), aiTurn: s.int(v.aiTurn, 0, 1e9, 'aiTurn'),
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
     // Files written before #183 carry no series damage or link pause: they load with zero.
@@ -544,7 +545,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     hits: s.int(v.hits, 0, 1e9, 'hits'), blocked: s.int(v.blocked, 0, 1e9, 'blocked'),
     lightHand: s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'), heavyHand: s.oneOf(v.heavyHand, HANDS.heavyHand, 'heavyHand'), comboActive: s.bool(v.comboActive, 'comboActive'),
     // Files written before #52 carry no getup field: they load as the pre-#143 wake-up.
-    training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, s.num(v.time, 0, 1e7, 'time')),
+    training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, time),
     // Files written before #249 carry no seat-p2 field: the AI worker's bookkeeping loads zeroed.
     p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
     // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
@@ -564,7 +565,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     // Files written before the defender-side budget (#818) carry no sequence: the p1 seat loads fresh.
     sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'sequence'), 'sequence'),
     // Files written before #906 carry no Animator repeat-guard memory: both seats load without a guard.
-    animator: parseAnimatorMemory(v.animator),
+    animator: parseAnimatorMemory(v.animator, time),
     // Files written before #949 carry no Slider policy memory: both seats load empty.
     slider: parseSliderMemory(v.slider),
     actionSeq, dashResidual,
@@ -602,13 +603,22 @@ function parseSliderMemory(raw: unknown): Fight['slider'] {
  * attribution and a neutral walk-in, so the old-save behavior stays stable. A
  * malformed selector or feedback field rejects the whole file.
  */
-function parseAnimatorMemory(raw: unknown): Fight['animator'] {
+function parseAnimatorMemory(raw: unknown, time: number): Fight['animator'] {
   if (raw === undefined) return initialAnimatorMemory();
   const s = scope('Снимок: память Аниматора'), a = s.object(raw, 'animator');
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AnimatorPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps', 'seed', 'rngState', 'recentFamilies', 'approach', 'outcomes', 'pending']);
+    s.keys(m, ['lastWasPounce', 'lastWasBrick', 'lastBite', 'lastBiteSetup', 'exchange', 'attackPause', 'burstUsed', 'lastWasAirWheel', 'airWheelPause', 'lastWasEdgeReturn', 'edgeReturnPause', 'lastWasHopDart', 'lastWasHopRise', 'hopPause', 'targetFreeSteps', 'seed', 'rngState', 'recentFamilies', 'approach', 'outcomes', 'pending', 'threatEpisode', 'recoverEpisode', 'crouchEpisode', 'episodeDecisions', 'wasActing']);
+    const episode = (key: 'threatEpisode' | 'recoverEpisode' | 'crouchEpisode') => {
+      if (m[key] === undefined || m[key] === null) return null;
+      const e = s.object(m[key], key);
+      s.keys(e, ['key', 'since', 'decided', 'respond']);
+      const id = typeof e.key === 'string' && e.key.length > 0 && e.key.length <= 32 ? e.key : s.bad(key);
+      const decided = s.bool(e.decided, key), respond = s.bool(e.respond, key);
+      if (respond && !decided) s.bad(key);
+      return { key: id, since: s.num(e.since, 0, time, key), decided, respond };
+    };
     const approach = m.approach === undefined ? null : s.nullable(m.approach, raw => {
       const p = s.object(raw, 'approach');
       s.keys(p, ['id', 'role', 'until', 'adaptive']);
@@ -650,6 +660,11 @@ function parseAnimatorMemory(raw: unknown): Fight['animator'] {
       });
     })();
     return {
+      threatEpisode: episode('threatEpisode'),
+      recoverEpisode: episode('recoverEpisode'),
+      crouchEpisode: episode('crouchEpisode'),
+      episodeDecisions: m.episodeDecisions === undefined ? 0 : s.int(m.episodeDecisions, 0, 1e9, 'episodeDecisions'),
+      wasActing: m.wasActing === undefined ? false : s.bool(m.wasActing, 'wasActing'),
       lastWasPounce: s.bool(m.lastWasPounce, 'lastWasPounce'),
       lastWasBrick: m.lastWasBrick === undefined ? false : s.bool(m.lastWasBrick, 'lastWasBrick'),
       lastBite: m.lastBite === undefined ? null : s.nullable(m.lastBite, value => s.oneOf(value, ['animatorStandingBite', 'animatorCrouchingBite'] as const, 'lastBite')),
@@ -1247,7 +1262,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     cooldowns: copyCooldowns(state.cooldowns),
     // The Animator's repeat guard (#906) rides in the file: the restored seat keeps the choice
     // the uninterrupted session had and never opens a second pounce the original would not start.
-    animator: { p1: { ...state.animator.p1 }, p2: { ...state.animator.p2 } },
+    animator: structuredClone(state.animator),
     slider: { p1: { ...state.slider.p1 }, p2: { ...state.slider.p2 } },
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],

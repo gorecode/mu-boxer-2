@@ -12,7 +12,8 @@ import { SEQUENCE_CONTACTS } from '../src/fight/sequence.ts';
 import type { InputEvent } from '../src/fight/types.ts';
 import type { FightInput } from '../src/fight/control-input.ts';
 
-const fightEvent = (type: FightEvent['type'], target: 'player' | 'worker', power = 0, attack?: FightEvent['attack']): FightEvent =>
+type FightSignalEvent = Exclude<FightEvent, { type: 'projectile' }>;
+const fightEvent = (type: FightSignalEvent['type'], target: 'player' | 'worker', power = 0, attack?: FightEvent['attack']): FightSignalEvent =>
   ({ type, target, power, x: 0, y: 0, ...(attack ? { attack, direction: 1 as const } : {}) });
 
 test('dirt clod events route as a defined thud and quiet phase sounds, not accidental impacts', () => {
@@ -22,10 +23,7 @@ test('dirt clod events route as a defined thud and quiet phase sounds, not accid
     { kind: 'impact', material: 'body', heavy: false });
   assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'contact', id: 1, owner: 'player', outcome: 'blocked' } }),
     { kind: 'impact', material: 'body', heavy: false });
-  // The resolver keeps reading every contact as an impact: the silence for a protected
-  // clod lives in the FightAudio boundary alone (#871).
-  assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'contact', id: 1, owner: 'player', outcome: 'suppressed' } }),
-    { kind: 'impact', material: 'body', heavy: false });
+  assert.equal(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'contact', id: 1, owner: 'player', outcome: 'suppressed' } }), null);
   assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'spawn', id: 1, owner: 'player' } }),
     { kind: 'whiff', material: 'body', heavy: false });
   assert.deepEqual(resolveEventSound({ type: 'projectile', target: 'worker', projectile: { phase: 'expire', id: 1, owner: 'player', reason: 'ttl' } }),
@@ -66,7 +64,7 @@ test('every FightEvent type routes to a sound', () => {
 
 // Frozen fight sound: FightAudio plays exactly these parameters.
 test('baseline reproduces the frozen FightAudio parameters', () => {
-  const voice = (event: FightEvent) => baselinePreset.voice(resolveEventSound(event));
+  const voice = (event: FightSignalEvent) => baselinePreset.voice(resolveEventSound(event));
   assert.deepEqual(voice(fightEvent('hit', 'worker', 8)), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .13, gain: .21 }, tones: [{ type: 'triangle', from: 155, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });
   assert.deepEqual(voice(fightEvent('hit', 'worker', 25)), { noise: { type: 'lowpass', frequency: 650, q: 1, duration: .13, gain: .32 }, tones: [{ type: 'triangle', from: 95, to: 45, ramp: .2, duration: .23, gain: .23, stop: .24 }] });
   assert.deepEqual(voice(fightEvent('block', 'worker', 8)), { noise: { type: 'lowpass', frequency: 3200, q: 1, duration: .08, gain: .12 }, tones: [] });

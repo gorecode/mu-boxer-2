@@ -1,5 +1,5 @@
-import { FightSession } from './session.ts';
-import { createFightState, legacyMatch } from './state.ts';
+import { FightSession, type RoundSeeds } from './session.ts';
+import { legacyMatch } from './state.ts';
 import { humanProfile } from './character.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import type { FightInput } from './control-input.ts';
@@ -30,7 +30,7 @@ export class PvPRound {
   private readonly session: FightSession;
   /** The resolved controller of seat p2; seat p1 is always human. */
   readonly p2Controller: ControllerKind;
-  constructor(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS) {
+  constructor(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS, seed?: RoundSeeds | (() => number)) {
     if (!fighters.has(matchup.p1) || !fighters.has(matchup.p2)) {
       throw new RangeError(`Unknown round composition: ${JSON.stringify(matchup)}`);
     }
@@ -48,7 +48,7 @@ export class PvPRound {
     match.p1 = matchup.p1;
     match.p2 = matchup.p2;
     match.controllers.p2 = controller;
-    this.session = new FightSession('street', false, createFightState('street', false, match, fighters), undefined, undefined, fighters);
+    this.session = new FightSession('street', false, undefined, undefined, match, fighters, seed);
   }
   get state() { return this.session.state; }
   view() { return this.session.state; }
@@ -99,4 +99,6 @@ export class PvPRound {
 }
 
 /** Convenience factory mirroring the ordinary host entry. */
-export function createPvPRound(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS): PvPRound { return new PvPRound(matchup, fighters); }
+export function createPvPRound(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS, seed?: RoundSeeds | (() => number)): PvPRound {
+  return new PvPRound(matchup, fighters, seed);
+}

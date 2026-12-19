@@ -9,7 +9,7 @@ import { copyFightInput, heldInput, idleFightInput, type FightInput } from './co
 import { createFightState, idleInput, identifyLiveExecutions, seatRuntime, stepSeatGetup } from './state.ts';
 import { captureFreeSeats, settleSequences } from './sequence.ts';
 import type { Difficulty } from './difficulty.ts';
-import type { Fight, FightEvent, Input, FightView, MatchConfig, Seat } from './types.ts';
+import type { Fight, FightSignal, Input, FightView, MatchConfig, Seat } from './types.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { InputTraceReport } from './input-latency.ts';
 import { FighterEntity } from './fighter.ts';
@@ -29,6 +29,12 @@ import { DogSummons, startDogSummon } from './dog.ts';
 import { RoundLifecycle } from './round.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
+
+export type RoundSeeds = Readonly<Record<Seat, number>>;
+
+export function roundSeed(random: () => number): number {
+  return (random() * 0x100000000) >>> 0;
+}
 
 /** Owns one simulation and its fixed phase order. State is the serializable DTO shared by its components. */
 export class FightSession {
@@ -68,8 +74,8 @@ export class FightSession {
   private readonly round: RoundLifecycle;
   private disposed = false;
   /** The host's explicit per-round random source (#931); core keeps no unmanaged randomness. */
-  private readonly roundSeed: (() => number) | undefined;
-  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS, roundSeed?: () => number) {
+  private readonly roundSeed: RoundSeeds | (() => number) | undefined;
+  constructor(difficulty: Difficulty = 'street', training = false, state?: Fight, catalog?: MoveCatalog, match?: MatchConfig, fighters: FighterRegistry = FIGHTERS, roundSeed?: RoundSeeds | (() => number)) {
     this.roundSeed = roundSeed;
     this.mutable = state ?? createFightState(difficulty, training, match, fighters);
     this.fighters = fighters;
@@ -146,7 +152,7 @@ export class FightSession {
   private stepCpuP1(dt: number): void {
     this.policyP1?.step(dt);
   }
-  private emit(type: FightEvent['type'], target: FighterId, power = 0): void {
+  private emit(type: FightSignal, target: FighterId, power = 0): void {
     const f = this.mutable[target]; this.mutable.events.push({ type, target, x: f.x, y: f.y, power });
   }
   private alive(): void { if (this.disposed) throw new Error('FightSession is disposed'); }
@@ -320,15 +326,14 @@ export class FightSession {
       s.countdown = Math.max(0, s.countdown - dt);
       if (!s.countdown) {
         s.phase = 'fighting';
-        // The live round boundary records the per-round seed (#931): fresh bouts
-        // take different valid paths through the host's explicit random source.
-        // A seed the memory already carries — a staged or restored moment — is
-        // kept and replays its own decisions; without a source the fresh round
-        // draws deterministically from zero.
-        for (const key of ['p1', 'p2'] as const) {
-          const memory = s.animator[key];
-          if (memory.seed === 0 && this.roundSeed !== undefined) memory.seed = this.roundSeed() >>> 0;
-          if (memory.rngState === 0) memory.rngState = memory.seed;
+        for (const seat of ['p1', 'p2'] as const) {
+          const memory = s.animator[seat];
+          if (this.roundSeed !== undefined) {
+            memory.seed = typeof this.roundSeed === 'function' ? this.roundSeed() >>> 0 : this.roundSeed[seat];
+            memory.rngState = memory.seed;
+          } else if (memory.rngState === 0) {
+            memory.rngState = memory.seed;
+          }
         }
         this.emit('start', 'player');
       }

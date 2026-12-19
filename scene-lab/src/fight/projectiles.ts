@@ -247,7 +247,7 @@ export class Projectiles {
         : clod.y <= 0 ? 'ground'
         : clod.x < combatData.arena.minX - tuning.radius || clod.x > combatData.arena.maxX + tuning.radius ? 'arena' : null;
       if (reason) {
-        this.emit('expire', clod, clod.x, Math.max(0, clod.y), { reason });
+        this.emit(clod.x, Math.max(0, clod.y), { phase: 'expire', id: clod.id, owner: clod.owner, reason });
         s.dirtFlick.active.splice(i, 1);
         this.sweeps.delete(clod.id);
       }
@@ -269,12 +269,9 @@ export class Projectiles {
       vx: facing * tuning.forwardSpeed, vy: tuning.upSpeed, age: 0,
     };
     s.dirtFlick.active.push(clod);
-    this.emit('spawn', clod, clod.x, clod.y);
+    this.emit(clod.x, clod.y, { phase: 'spawn', id: clod.id, owner: clod.owner });
   }
-  private emit(phase: ProjectileEvent['phase'], clod: DirtFlick, x: number, y: number, extra?: Partial<ProjectileEvent>): void {
-    this.context.state.events.push({
-      type: 'projectile', target: clod.owner, x, y, power: 0,
-      projectile: { phase, id: clod.id, owner: clod.owner, ...extra },
-    });
+  private emit(x: number, y: number, projectile: ProjectileEvent): void {
+    this.context.state.events.push({ type: 'projectile', target: projectile.owner, x, y, power: 0, projectile });
   }
 }

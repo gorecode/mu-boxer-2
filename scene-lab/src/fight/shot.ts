@@ -7,7 +7,7 @@ import { startSpecialCooldown } from './cooldowns.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
 import type { CombatContext, FighterId } from './context.ts';
-import type { Fight, FightEvent, Seat, ShotFlight, ShotOutcome } from './types.ts';
+import type { Fight, FightSignal, Seat, ShotFlight, ShotOutcome } from './types.ts';
 import type { Attack } from './moves.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 
@@ -309,7 +309,7 @@ export class Shots {
   apply(contact: ShotContact): void {
     const s = this.context.state, victim = s[contact.victim], move = this.context.moves[contact.kind];
     const ownerSeat = seatOf(contact.owner), victimSeat = seatOf(contact.victim);
-    const emit = (type: FightEvent['type'], power: number) => s.events.push({
+    const emit = (type: FightSignal, power: number) => s.events.push({
       type, target: contact.victim, x: contact.x, y: contact.y, power, attack: contact.kind, direction: contact.direction,
     });
     // The delivering execution keeps the same connected/result identity a melee strike

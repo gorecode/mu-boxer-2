@@ -12,7 +12,7 @@ import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
  */
 const origin = harness.previewBase;
 
-async function openCpuMatch(page: Page): Promise<void> {
+async function openCpuMatch(page: Page, opponent = 'worker', firstAction = false): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
   })));
@@ -34,12 +34,16 @@ async function openCpuMatch(page: Page): Promise<void> {
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await page.locator('#versus-ready-p1').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await chooseCpuOpponent(page, 'worker');
+  await chooseCpuOpponent(page, opponent);
   await confirmArenaStep(page);
   const arena = page.locator('#arena');
   for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
   await expect(arena).toHaveAttribute('data-phase', 'countdown');
-  await page.clock.runFor(3600);
+  if (firstAction) {
+    for (let i = 0; i < 80 && (await arena.getAttribute('data-phase')) === 'countdown'; i++) await page.clock.runFor(50);
+  } else {
+    await page.clock.runFor(3600);
+  }
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   await page.locator('#arena').focus();
 }
@@ -57,6 +61,26 @@ async function toResult(page: Page): Promise<void> {
   await expect(host).toHaveAttribute('data-versus-phase', 'result');
   await expect(page.locator('#versus-result')).toBeVisible();
 }
+
+test('the public Versus CPU fight uses the round seed for its opening', async ({ context }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop Versus route');
+  test.setTimeout(120_000);
+  for (const [seed, opening] of [[0, 'animatorBrickPocket'], [42, 'animatorClawPounce']] as const) {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.addInitScript(seedValue => { Math.random = () => seedValue / 0x100000000; }, seed);
+    await openCpuMatch(page, 'animator', true);
+    await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-animator');
+    const arena = page.locator('#arena');
+    let action = await arena.getAttribute('data-worker-action');
+    for (let frame = 0; frame < 60 && !action; frame++) {
+      await page.clock.runFor(100);
+      action = await arena.getAttribute('data-worker-action');
+    }
+    expect(action).toBe(opening);
+    await page.close();
+  }
+});
 
 test('one keyboard plays «Против CPU» to the result, rematch and a two-players reselect', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'the CPU route is driven on the desktop viewport');
