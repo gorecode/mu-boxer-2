@@ -77,6 +77,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Underfoot', use: 'A standing slide on both kneepads: the leading pad hits low, and a clean hit sends the opponent over the moving Slider to land behind him. Sparks trail from both scraping pads.', limit: 'Grounded and standing only: Back → Forward + Lead Kick. One low contact and one transfer. A low block, a whiff or an interrupt before contact leaves the sides intact. After wake-up the Slider can turn and slide back.' },
     },
   },
+  {
+    id: 'sliderManeWindmill', group: 'punches', move: 'sliderManeWindmill', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Вертушка гривой', use: 'Стоячая серия хедбэнгов: Slider упирается ладонями в бёдра и три раза прокручивает голову, и на каждом переднем взмахе вытянутая грива бьёт вперёд. Наклоны, отмахи и финальный спад неактивны, ботинки стоят на месте.', limit: 'Только из стойки на земле: вперёд ×2 + Heavy. Три отдельных средних контакта — свой взмах, свой блок, свой промах; первый промах или блок не отменяет следующие окна. Хитстун короче шага серии, поэтому попавший взмах не запирает защиту до следующего, а промах всей серии оставляет долгое наказуемое восстановление.' },
+      en: { label: 'Mane Windmill', use: 'A standing headbang series: the Slider braces his hands on his thighs and circles his head three times, and the extended mane lashes forward on every forward swing. The downward passes, the backswings and the final settle stay inactive, and the boots stay planted.', limit: 'Grounded and standing only: forward ×2 + Heavy. Three separate mid strikes — one lash, one block or miss each; a missed or guarded early swing leaves the following windows live. The hitstun stays shorter than the lash spacing, so a landed swing never locks the guard through the next one, and a fully whiffed series leaves a long punishable recovery.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

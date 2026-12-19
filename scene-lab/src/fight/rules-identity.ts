@@ -489,7 +489,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 106;
+export const RULES_IDENTITY_VERSION = 107;
 
 export interface RulesIdentity { version: number; digest: string }
 

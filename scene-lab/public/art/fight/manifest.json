@@ -1740,5 +1740,35 @@
       "anchorY": 985,
       "scale": 0.548
     }
+  ],
+  "sliderManeWindmill": [
+    {
+      "width": 521,
+      "height": 724,
+      "anchorX": 245.7,
+      "anchorY": 711,
+      "scale": 0.874
+    },
+    {
+      "width": 506,
+      "height": 724,
+      "anchorX": 254.5,
+      "anchorY": 711,
+      "scale": 0.866
+    },
+    {
+      "width": 762,
+      "height": 724,
+      "anchorX": 251.8,
+      "anchorY": 711,
+      "scale": 0.87
+    },
+    {
+      "width": 572,
+      "height": 912,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    }
   ]
 }

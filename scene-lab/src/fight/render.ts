@@ -104,6 +104,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   sliderScreamCross: () => 'slider-scream-cross.webp',
   sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
   sliderKneeSlide: index => `slider-knee-slide-${index}.webp`,
+  sliderManeWindmill: index => `slider-mane-windmill-${index}.webp`,
   sliderJabReact: () => 'slider-jab-boxer-react.webp',
   animatorHighKick: index => `animator-high-kick-${index}.webp`,
   animatorAirWheel: index => `animator-air-wheel-${index}.webp`,
