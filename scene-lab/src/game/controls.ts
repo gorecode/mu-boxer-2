@@ -294,6 +294,52 @@ export function applyKeyboardAssignment(
   return patch;
 }
 
+const sameKeyboardHolder = (
+  left: AssignmentConflict | null | undefined,
+  right: AssignmentConflict | null,
+): boolean => {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return left.kind === right.kind && left.seat === right.seat && left.action === right.action;
+};
+
+/** One remap of a single keyboard binding, applied to whatever profiles are current. */
+export interface KeyboardRemap {
+  seat: KeyboardSeat;
+  action: KeyboardAction;
+  code: string;
+  /** Conflict the user approved in this tab, if the capture needed an override. */
+  approved?: AssignmentConflict | null;
+}
+
+export type KeyboardRemapResult =
+  | { ok: true; patch: { keyboard: { p1?: KeyboardProfile; p2?: KeyboardProfile } } }
+  | { ok: false; reason: 'reserved' | 'conflict' | 'holder-changed' | 'empties'; conflict: AssignmentConflict | null };
+
+/**
+ * Applies one remap to the profiles that are current at commit time. A free
+ * code binds immediately. A conflict needs the same holder the user approved;
+ * a changed holder is refused so the override can be reconfirmed. Taking the
+ * holder's last key stays refused.
+ */
+export function applyKeyboardRemap(
+  controls: { keyboard: { p1: KeyboardProfile; p2: KeyboardProfile } },
+  remap: KeyboardRemap,
+): KeyboardRemapResult {
+  if (isReservedCode(remap.code) || !CODE_PATTERN.test(remap.code)) {
+    return { ok: false, reason: 'reserved', conflict: null };
+  }
+  const conflict = assignmentConflict(controls, remap.seat, remap.action, remap.code);
+  if (conflict && !remap.approved) {
+    return { ok: false, reason: conflict.empties ? 'empties' : 'conflict', conflict };
+  }
+  if (conflict && !sameKeyboardHolder(remap.approved, conflict)) {
+    return { ok: false, reason: 'holder-changed', conflict };
+  }
+  if (conflict?.empties) return { ok: false, reason: 'empties', conflict };
+  return { ok: true, patch: applyKeyboardAssignment(controls, remap.seat, remap.action, remap.code) };
+}
+
 const CODE_LABELS: Readonly<Record<string, string>> = {
   ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
   Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'Backspace',
@@ -473,6 +519,32 @@ export function applyPadAssignment(profile: PadProfile, action: PadCombatAction,
   }
   next[action] = [button];
   return next;
+}
+
+/** One remap of a single pad button, applied to the profile that is current at commit. */
+export interface PadRemap {
+  action: PadCombatAction;
+  button: number;
+  approved?: PadAssignmentConflict | null;
+}
+
+export type PadRemapResult =
+  | { ok: true; profile: PadProfile }
+  | { ok: false; reason: 'invalid' | 'conflict' | 'holder-changed'; conflict: PadAssignmentConflict | null };
+
+/**
+ * Applies one pad remap to the seat profile that is current at commit time.
+ * A changed holder is refused so the override can be reconfirmed. Pads still
+ * allow a last-button steal: normalization restores a fallback.
+ */
+export function applyPadRemap(profile: PadProfile, remap: PadRemap): PadRemapResult {
+  if (!isAssignablePadButton(remap.button)) return { ok: false, reason: 'invalid', conflict: null };
+  const conflict = padAssignmentConflict(profile, remap.action, remap.button);
+  if (conflict && !remap.approved) return { ok: false, reason: 'conflict', conflict };
+  if (conflict && remap.approved?.action !== conflict.action) {
+    return { ok: false, reason: 'holder-changed', conflict };
+  }
+  return { ok: true, profile: applyPadAssignment(profile, remap.action, remap.button) };
 }
 
 /** Standard-position names, printed like the layout hint for both families. */

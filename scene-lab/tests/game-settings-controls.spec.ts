@@ -322,3 +322,94 @@ test('the PvP pause settings rebind a live seat and the match survives the apply
   await page.locator('#versus-quit').click();
   await expect(page.locator('#menu')).toBeVisible();
 });
+
+test('two Settings tabs keep independent P1 remaps after both commits and a reload', async ({ context }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  test.setTimeout(120_000);
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await openControls(first);
+  await openControls(second);
+
+  await first.locator('#settings-key-p1-light').click();
+  await first.keyboard.press('KeyO');
+  await expect(first.locator('#settings-key-p1-light')).toHaveText('O');
+  expect((await storedControls(first)).p1.light).toEqual(['KeyO']);
+  expect((await storedControls(first)).p1.heavy).toEqual(['KeyK']);
+
+  await second.locator('#settings-key-p1-heavy').click();
+  await second.keyboard.press('KeyY');
+  await expect(second.locator('#settings-key-p1-heavy')).toHaveText('Y');
+  const stored = await storedControls(second);
+  expect(stored.p1.light).toEqual(['KeyO']);
+  expect(stored.p1.heavy).toEqual(['KeyY']);
+
+  await first.reload();
+  await openControls(first, 'O');
+  await expect(first.locator('#settings-key-p1-heavy')).toHaveText('Y');
+
+  await first.emulateMedia({ reducedMotion: 'reduce' });
+  await first.clock.install({ time: new Date('2026-11-25T09:00:00Z') });
+  await first.goto('./fight.html?renderScale=0.25');
+  await expect(first.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await first.clock.pauseAt(new Date('2026-11-25T10:00:00Z'));
+  await first.locator('#training-mode').check();
+  await first.locator('#start').click();
+  await first.clock.runFor(1800);
+  await expect(first.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+
+  await first.keyboard.press('KeyO');
+  await first.clock.runFor(120);
+  await expect(first.locator('#arena')).toHaveAttribute('data-player-action', 'jab');
+  await first.clock.runFor(2600);
+  await expect(first.locator('#arena')).toHaveAttribute('data-player-action', '');
+  await first.keyboard.press('KeyY');
+  await first.clock.runFor(120);
+  await expect(first.locator('#arena')).toHaveAttribute('data-player-action', 'heavy');
+  await first.close();
+  await second.close();
+});
+
+test('a conflict whose holder changed before commit keeps the holder last usable key', async ({ context }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  const first = await context.newPage();
+  const second = await context.newPage();
+  await openControls(first);
+  await openControls(second);
+
+  // Tab 2 approves stealing Digit1 from P2 Light while that is still the holder.
+  await second.locator('#settings-key-p1-heavy').click();
+  await second.keyboard.press('Digit1');
+  await expect(second.locator('#settings-controls-conflict')).toContainText('Игрок 2');
+  await expect(second.locator('#settings-controls-override')).toBeVisible();
+
+  await first.locator('#settings-key-p1-light').click();
+  await first.keyboard.press('Digit1');
+  await first.locator('#settings-controls-override').click();
+  await expect(first.locator('#settings-key-p1-light')).toHaveText('1');
+  expect((await storedControls(first)).p1.light).toEqual(['Digit1']);
+  expect((await storedControls(first)).p2.light).toEqual(['Numpad7']);
+
+  await second.locator('#settings-controls-override').click();
+  await expect(second.locator('#settings-controls-conflict')).toContainText('без единой клавиши');
+  await expect(second.locator('#settings-controls-override')).toBeHidden();
+  const stored = await storedControls(second);
+  expect(stored.p1.light).toEqual(['Digit1']);
+  expect(stored.p1.heavy).toEqual(['KeyK']);
+  await first.close();
+  await second.close();
+});
+
+test('a blocked store still applies a remap in memory', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop keyboard route');
+  await page.addInitScript(() => {
+    const blocked = (): never => { throw new Error('storage blocked'); };
+    Storage.prototype.getItem = blocked;
+    Storage.prototype.setItem = blocked;
+  });
+  await openControls(page);
+  await page.locator('#settings-key-p1-light').click();
+  await page.keyboard.press('KeyO');
+  await expect(page.locator('#settings-key-p1-light')).toHaveText('O');
+  await expect(page.locator('#settings-controls-status')).toContainText('Лёгкий удар — O');
+});

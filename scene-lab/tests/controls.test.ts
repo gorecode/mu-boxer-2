@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   applyKeyboardAssignment,
+  applyKeyboardRemap,
   applyPadAssignment,
+  applyPadRemap,
   assignmentConflict,
   DEFAULT_KEYBOARD_P1,
   DEFAULT_KEYBOARD_P2,
@@ -268,6 +270,46 @@ describe('assignment conflicts', () => {
     assert.deepEqual(stolen.keyboard.p2!.light, ['Numpad7'], 'the alias leaves the other seat');
     assert.deepEqual(stolen.keyboard.p1!.heavy, ['Digit1']);
   });
+
+  it('a remap applies to the profiles that are current, not a stale full snapshot', () => {
+    const stored = controlsOf(profile({ light: ['KeyO'] }), DEFAULT_KEYBOARD_P2);
+    const remapped = applyKeyboardRemap(stored, { seat: 'p1', action: 'heavy', code: 'KeyY' });
+    assert.equal(remapped.ok, true);
+    if (!remapped.ok) return;
+    assert.deepEqual(remapped.patch.keyboard.p1!.light, ['KeyO'], 'the other tab keeps its independent edit');
+    assert.deepEqual(remapped.patch.keyboard.p1!.heavy, ['KeyY']);
+  });
+
+  it('an approved override is refused when the holder changed, keeping the last usable key', () => {
+    const approved = assignmentConflict(
+      controlsOf(profile({}), DEFAULT_KEYBOARD_P2),
+      'p1',
+      'heavy',
+      'Digit1',
+    );
+    assert.deepEqual(approved, { kind: 'other', seat: 'p2', action: 'light', empties: false });
+    const stored = controlsOf(profile({ light: ['Digit1'] }), profile({ light: ['Numpad7'] }));
+    const refused = applyKeyboardRemap(stored, {
+      seat: 'p1', action: 'heavy', code: 'Digit1', approved,
+    });
+    assert.equal(refused.ok, false);
+    if (refused.ok) return;
+    assert.equal(refused.reason, 'holder-changed');
+    assert.deepEqual(refused.conflict, { kind: 'same', seat: 'p1', action: 'light', empties: true });
+    const lastKey = applyKeyboardRemap(stored, {
+      seat: 'p1', action: 'heavy', code: 'Digit1', approved: refused.conflict,
+    });
+    assert.equal(lastKey.ok, false);
+    if (lastKey.ok) return;
+    assert.equal(lastKey.reason, 'empties');
+  });
+
+  it('reserved codes stay refused at remap time', () => {
+    const refused = applyKeyboardRemap(controlsOf(profile({}), DEFAULT_KEYBOARD_P2), {
+      seat: 'p1', action: 'light', code: 'KeyP',
+    });
+    assert.deepEqual(refused, { ok: false, reason: 'reserved', conflict: null });
+  });
 });
 
 describe('key labels', () => {
@@ -358,6 +400,27 @@ describe('pad profiles', () => {
 
     const within = applyPadAssignment(DEFAULT_PAD_PROFILE, 'block', 5);
     assert.deepEqual(within.block, [5], 'recapturing the alias makes it primary');
+  });
+
+  it('a pad remap keeps independent buttons and refuses a changed holder', () => {
+    const stored = normalizePadProfile({ light: [6] }, DEFAULT_PAD_PROFILE);
+    const remapped = applyPadRemap(stored, {
+      action: 'heavy', button: 7, approved: { action: 'dodge', empties: true },
+    });
+    assert.equal(remapped.ok, true);
+    if (!remapped.ok) return;
+    assert.deepEqual(remapped.profile.light, [6]);
+    assert.deepEqual(remapped.profile.heavy, [7]);
+
+    const approved = padAssignmentConflict(DEFAULT_PAD_PROFILE, 'light', 2);
+    assert.deepEqual(approved, { action: 'heavy', empties: true });
+    const moved = applyPadRemap(normalizePadProfile({ heavy: [3], rearKick: [2] }, DEFAULT_PAD_PROFILE), {
+      action: 'light', button: 2, approved,
+    });
+    assert.equal(moved.ok, false);
+    if (moved.ok) return;
+    assert.equal(moved.reason, 'holder-changed');
+    assert.deepEqual(moved.conflict, { action: 'rearKick', empties: true });
   });
 
   it('buttons print standard-position names from the profile', () => {
