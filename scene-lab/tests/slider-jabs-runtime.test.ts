@@ -82,8 +82,8 @@ function landOpening(b: Branch, other: FightInput = idleFightInput()): FightEven
 }
 
 test('the two jabs are standalone lights with either-order pair recipes and light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 113, 'the live jab grants move the rules identity');
-  assert.deepEqual(FIGHTERS.descriptor('slider').grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge']);
+  assert.equal(RULES_IDENTITY_VERSION, 114, 'the live jab grants move the rules identity');
+  assert.deepEqual(FIGHTERS.descriptor('slider').grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill']);
   assert.deepEqual(combatData.commands.combo.recipes.find(entry => entry.id === 'slider-jab-pair-lr')?.moves, ['sliderJabLeft', 'sliderJabRight']);
   assert.equal(combatData.commands.combo.recipes.some(entry => entry.moves.length > 2 && entry.moves.includes('sliderJabLeft')), false, 'no third link exists');
   assert.equal(moves.sliderJabLeft.damage, 9);
@@ -94,7 +94,9 @@ test('the two jabs are standalone lights with either-order pair recipes and ligh
   assert.equal('advance' in moves.sliderJabRight, false);
   assert.ok(moves.sliderJabLeft.range < 300 && moves.sliderJabRight.range < 300, 'the registered contacts stay short');
   const guide = versusGuideEntries('slider', FIGHTERS);
-  assert.deepEqual(guide.map(entry => entry.move ?? entry.id), ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'block']);
+  assert.deepEqual(guide.map(entry => entry.move ?? entry.id), ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderManeWindmill', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'block']);
+  assert.equal(versusEntryName(guide[0]!, 'ru'), 'ЛЕВЫЙ ДЖЕБ РОГАМИ');
+
   assert.equal(versusEntryName(guide[0]!, 'ru'), 'ЛЕВЫЙ ДЖЕБ РОГАМИ');
   assert.equal(versusEntryName(guide[1]!, 'ru'), 'ПРАВЫЙ ДЖЕБ РОГАМИ');
   assert.equal(guide[0]!.copy.en.label, 'Left Rock-Horns Jab');

@@ -210,6 +210,22 @@ export function sliderScreamChord(state: CommandState, input: Input, facing: num
 }
 
 /**
+ * The Slider's forward → forward Mane Windmill window (#977): the shared
+ * double-forward taps of the Worker's thrust and spin and the Animator's Air
+ * Wheel, asked with the Heavy button from a grounded standing stance. The
+ * chord opens only without a held Back, Down, Up or the guard, so the crouch
+ * keeps its own routes; a resolved chord consumes the taps so one sequence
+ * starts one finite three-lash series — the plain neutral heavy press keeps
+ * the Encore.
+ */
+export function sliderManeWindmillChord(state: CommandState, input: Input, facing: number, now: number, grounded: boolean): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || now - state.forwardDouble > combatData.commands.specialWindow) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The stance a melee route starts from (#716): the held crouch or the stance.
  */
 export type MeleeStance = 'standing' | 'crouched';
@@ -268,6 +284,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderScream: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  sliderManeWindmill: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderCrouchJab: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   sliderKneeSlide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderHairWhirl: { stance: 'standing', entry: 'standalone', transition: 'hold' },

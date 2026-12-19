@@ -26,7 +26,7 @@ export type PoseContactTable =
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
-  | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee';
+  | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -394,6 +394,12 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * airborne knee contact and the landing keep the handoff's own anchors and
  * scales, and the sole contact cel carries the one measured airborne knee
  * zone. The recovery returns to the kit idle.
+ * The #977 standing Mane Windmill joins as the registered four-cel
+ * `sliderManeWindmill` clip of this same registration: the downward pass, the
+ * backswing, the forward mane lash and the reused kit idle keep the handoff's
+ * own anchors and the calibrated kit scale, each cel binds its own measured
+ * envelope, and the lash cel carries the measured extended-mane strike zone
+ * the runtime move plays three times. CPU selection stays #978.
  */
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
@@ -516,6 +522,15 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 1, set: 'sliderJumpingKnee', frame: 1, contact: { table: 'sliderJumpingKnee', entry: 1 } },
         { pose: 2, set: 'sliderJumpingKnee', frame: 2, contact: { table: 'sliderJumpingKnee', entry: 2 } },
         { pose: 3, set: 'sliderJumpingKnee', frame: 3, contact: { table: 'sliderJumpingKnee', entry: 3 } },
+      ],
+    },
+    sliderManeWindmill: {
+      set: 'sliderManeWindmill',
+      poses: [
+        { pose: 0, set: 'sliderManeWindmill', frame: 0, contact: { table: 'sliderManeWindmill', entry: 0 } },
+        { pose: 1, set: 'sliderManeWindmill', frame: 1, contact: { table: 'sliderManeWindmill', entry: 1 } },
+        { pose: 2, set: 'sliderManeWindmill', frame: 2, contact: { table: 'sliderManeWindmill', entry: 2 } },
+        { pose: 3, set: 'sliderManeWindmill', frame: 3, contact: { table: 'sliderManeWindmill', entry: 3 } },
       ],
     },
   },

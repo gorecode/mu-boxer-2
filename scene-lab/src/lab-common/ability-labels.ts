@@ -33,6 +33,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   sliderScream: 'кошмар нормисы (крик)',
   sliderCrouchJab: 'джеб рогами из приседа',
   sliderKneeSlide: 'подкат под колено',
+  sliderManeWindmill: 'вертушка гривой',
   sliderHairWhirl: 'раскрутка волосами',
   sliderDoublePlunge: 'двойной удар сверху',
   sliderKnee: 'колено с места',

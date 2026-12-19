@@ -117,7 +117,7 @@ function recover(b: Branch, other: FightInput = frame()): FightEvent[] {
 }
 
 test('the Double Plunge registers the exact clip, airborne thrust and standing special tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 113, 'Double Plunge moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 114, 'Double Plunge moves the rules identity');
   assert.equal(spriteSets.sliderDoublePlunge.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderDoublePlunge');
   assert.equal(clip.set, 'sliderDoublePlunge');
@@ -318,7 +318,8 @@ test('the grants, guide, viewer and live drawing carry Double Plunge', () => {
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderDoublePlunge'), 'the scoped chart loads the Double Plunge set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge']);
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill']);
+
   assert.equal(FIGHTERS.descriptor('slider').grants.includes('jump'), false, 'ordinary jumping stays unavailable');
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderDoublePlunge'), 'the versus guide names Double Plunge');

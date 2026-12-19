@@ -103,6 +103,12 @@ export const sliderKneeSlideCount = 4;
  * three-cel set.
  */
 export const sliderScreamCount = 3;
+/**
+ * The approved Slider standing Mane Windmill (#977): the downward pass, the
+ * backswing, the forward mane lash and the reused kit idle the finite series
+ * settles into, in its own four-cel set.
+ */
+export const sliderManeWindmillCount = 4;
 /** The approved upside-down black-metal cross of the scream's wave (#970): an independent VFX sprite, not a fighter pose. */
 /** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery, in its own three-cel set. */
 export const sliderStandingKneeCount = 3;
@@ -161,13 +167,13 @@ export const dogTugCount = 5;
  * the `sliderCrouchJab` set's four approved crouching rock-horns jab cels
  * (#964), the `sliderKneeSlide` set's four approved Underfoot knee-slide cels
  * (#973), the `sliderScream` set's three approved Normie Nightmare cels (#970),
- * the `sliderStandingKnee` set's three approved standing-knee cels (#981), the
- * `sliderJumpingKnee` set's four approved jumping-knee cels (#982), the
- * `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
+ * the `sliderManeWindmill` set's four approved Mane Windmill cels (#977),
+ * the `sliderStandingKnee` set's three approved standing-knee cels (#981),
+ * the `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
+ * crouching-kick cels (#842) and the `animatorHighKick` set's five approved
  * `sliderDoublePlunge` set's four approved Double Plunge cels (#979), the
  * `sliderHairWhirlHair` lock and curl layers, the `sliderHairWhirlSpin` Boxer
  * front and back keys, the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
- * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
  * crouch, both guards, hit, fall and ground poses, 17..18 are the summon call
@@ -226,6 +232,8 @@ export const spriteSets = {
   sliderCrouchJab: { count: sliderCrouchJabCount },
   /** The approved Slider standing Normie Nightmare scream (#970): the reused rock-horns inhale, the forward scream release and the reused kit idle at the handoff registrations. */
   sliderScream: { count: sliderScreamCount },
+  /** The approved Slider standing Mane Windmill (#977): the downward pass, the backswing, the forward mane lash and the reused kit idle at the handoff registrations. */
+  sliderManeWindmill: { count: sliderManeWindmillCount },
   /** The approved upside-down black-metal cross of the scream's wave (#970): one VFX sprite, not a fighter pose. */
   sliderScreamCross: { count: sliderScreamCrossCount },
   /** The approved Slider Underfoot knee slide (#973): the drive, the two-kneepad slide, the leading-knee contact and the planted-boot recovery at the calibrated kit registration. */
@@ -348,6 +356,7 @@ const reusedFrames = [
   ['animatorEdgeReturn', 4, 'animatorClawPounce', 3],
   ['sliderScream', 0, 'sliderJabs', 4],
   ['sliderScream', 2, 'slider', 0],
+  ['sliderManeWindmill', 3, 'slider', 0],
   ['sliderHairWhirl', 0, 'slider', 0],
   ['sliderHairWhirl', 3, 'slider', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
