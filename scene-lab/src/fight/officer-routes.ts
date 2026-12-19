@@ -395,10 +395,12 @@ export interface HumanOnlyException {
 
 /**
  * The registered human-only actions of the named policies (#720). The Slider's
- * scream, Underfoot and Hair Whirl are installed named-policy routes, so this
- * production list stays empty until a later grant needs an explicit exception.
+ * scream, Underfoot and Hair Whirl are installed named-policy routes. Double
+ * Plunge is granted for human input while CPU selection stays #980.
  */
-export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [];
+export const PRODUCTION_HUMAN_ONLY: readonly HumanOnlyException[] = [
+  { fighter: 'slider', action: 'sliderDoublePlunge', mode: 'ai' },
+];
 
 export type PolicyRouteFindingReason = 'missing-route' | 'incomplete-route';
 

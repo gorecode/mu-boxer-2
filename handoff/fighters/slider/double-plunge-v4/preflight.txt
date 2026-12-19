@@ -1,0 +1,7 @@
+PASS idle: approved PNG and registration match idle
+PASS reverse-load: approved PNG and registration match reverse-load
+PASS reverse: approved PNG and registration match reverse
+PASS aim: rear-shin = 89.62 world px, expected 85.06..110.49
+PASS aim: front-shin = 95.32 world px, expected 77.24..100.32
+PASS thrust: rear-shin = 102.42 world px, expected 85.06..110.49
+PASS thrust: front-shin = 96.13 world px, expected 77.24..100.32

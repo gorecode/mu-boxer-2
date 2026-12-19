@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, sliderKneeSlideChord, sliderHairWhirlChord, sliderScreamChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, sliderKneeSlideChord, sliderDoublePlungeChord, sliderHairWhirlChord, sliderScreamChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { playMelee, requestMelee, edgeReturnPlan } from './abilities.ts';
@@ -311,14 +311,18 @@ export class PlayerCommandSource {
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain ? 'sliderEncore' : null;
       }
-      // The Slider's Underfoot knee slide (#973): grounded standing Back →
-      // Forward + Lead Kick. Plain Lead Kick answers nothing, so the Worker
-      // sweep mapping never spends the press, and Light/Heavy keep their own
-      // routes. A denied press never reaches the buffer.
-      if (button === 'leadKick' && this.declares(s, 'sliderKneeSlide')) {
-        return grounded && !held.down && !p.crouch && !held.block
-          && sliderKneeSlideChord(rt.commands, held, p.facing, s.time, grounded)
-          ? 'sliderKneeSlide' : null;
+      // The Slider's kick chords: Underfoot keeps Back → Forward + Lead Kick
+      // (#973), and Double Plunge takes Forward → Forward + Lead Kick (#979).
+      // Plain Lead Kick answers nothing, so the Worker sweep mapping never
+      // spends the press, and Light/Heavy keep their own routes. A denied
+      // press never reaches the buffer.
+      if (button === 'leadKick' && (this.declares(s, 'sliderKneeSlide') || this.declares(s, 'sliderDoublePlunge'))) {
+        if (!(grounded && !held.down && !p.crouch && !held.block)) return null;
+        if (this.declares(s, 'sliderKneeSlide')
+          && sliderKneeSlideChord(rt.commands, held, p.facing, s.time, grounded)) return 'sliderKneeSlide';
+        if (this.declares(s, 'sliderDoublePlunge')
+          && sliderDoublePlungeChord(rt.commands, held, p.facing, s.time, grounded)) return 'sliderDoublePlunge';
+        return null;
       }
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
@@ -570,7 +574,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderDoublePlunge'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -646,7 +650,7 @@ export class PlayerCommandSource {
         }
       }
     }
-    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn' || p.action?.kind === 'animatorHopDart' || p.action?.kind === 'animatorHopRise') p.crouch = false;
+    if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn' || p.action?.kind === 'animatorHopDart' || p.action?.kind === 'animatorHopRise' || p.action?.kind === 'sliderDoublePlunge') p.crouch = false;
     if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab') p.crouch = true;
 
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }

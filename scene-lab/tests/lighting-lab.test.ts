@@ -41,6 +41,7 @@ const manifest: SpriteManifest = {
   sliderCrouchJab: Array.from({ length: 4 }, (_, i) => ({ width: 1011 + i, height: 1419, anchorX: 467, anchorY: 1410, scale: 0.34 + i / 100 })),
   sliderKneeSlide: Array.from({ length: 4 }, (_, i) => ({ width: 520 + i, height: 724, anchorX: 307, anchorY: 664, scale: 1.02 })),
   sliderHairWhirl: Array.from({ length: 4 }, () => ({ width: 572, height: 912, anchorX: 263, anchorY: 903, scale: 0.72 })),
+  sliderDoublePlunge: Array.from({ length: 4 }, () => ({ width: 1113, height: 1414, anchorX: 527, anchorY: 1363, scale: 0.492 })),
   sliderHairWhirlHair: Array.from({ length: 2 }, () => ({ width: 1117, height: 887, anchorX: 292, anchorY: 869, scale: 0.78 })),
   sliderHairWhirlSpin: Array.from({ length: 2 }, () => ({ width: 626, height: 999, anchorX: 324, anchorY: 998, scale: 0.59 })),
   sliderJabReact: [{ width: 281, height: 493, anchorX: 164, anchorY: 495, scale: 1.19 }],

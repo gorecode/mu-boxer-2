@@ -107,6 +107,8 @@ export const sliderScreamCount = 3;
 export const sliderScreamCrossCount = 1;
 /** The approved Slider Hair Whirl (#975): reused idle, the reach body, the pull and the recovered idle, in its own four-cel set. */
 export const sliderHairWhirlCount = 4;
+/** The approved Slider Double Plunge (#979): reverse-load, airborne reverse, aim and the two-dagger thrust, in its own four-cel set. */
+export const sliderDoublePlungeCount = 4;
 /** Distal lock and closing curl layered separately from the Hair Whirl body. */
 export const sliderHairWhirlHairCount = 2;
 /** Approved Boxer front and back keys of the Hair Whirl defender spin. */
@@ -156,6 +158,7 @@ export const dogTugCount = 5;
  * (#964), the `sliderKneeSlide` set's four approved Underfoot knee-slide cels
  * (#973), the `sliderScream` set's three approved Normie Nightmare cels (#970),
  * the `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
+ * `sliderDoublePlunge` set's four approved Double Plunge cels (#979), the
  * `sliderHairWhirlHair` lock and curl layers, the `sliderHairWhirlSpin` Boxer
  * front and back keys, the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
@@ -223,6 +226,8 @@ export const spriteSets = {
   sliderKneeSlide: { count: sliderKneeSlideCount },
   /** The approved Slider Hair Whirl (#975): reused idle, reach body, pull and recovered idle at the calibrated kit registration. */
   sliderHairWhirl: { count: sliderHairWhirlCount },
+  /** The approved Slider Double Plunge (#979): reverse-load, airborne reverse, aim and thrust at the calibrated kit registration. */
+  sliderDoublePlunge: { count: sliderDoublePlungeCount },
   /** Distal Hair Whirl lock and closing curl, drawn apart from the Slider body. */
   sliderHairWhirlHair: { count: sliderHairWhirlHairCount },
   /** Approved Boxer front and back keys of the Hair Whirl defender spin. */

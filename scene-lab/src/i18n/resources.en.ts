@@ -513,6 +513,7 @@ export const hud = {
     sliderCrouchJab: 'CROUCHING ROCK-HORNS JAB',
     sliderKneeSlide: 'UNDERFOOT KNEE SLIDE',
     sliderHairWhirl: 'HAIR WHIRL',
+    sliderDoublePlunge: 'DOUBLE PLUNGE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

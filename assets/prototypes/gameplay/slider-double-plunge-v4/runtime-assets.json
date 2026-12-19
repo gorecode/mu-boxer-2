@@ -1,0 +1,370 @@
+[
+ {
+  "key": "sliderDoublePlunge",
+  "index": 0,
+  "id": "slider-double-plunge-reverse-load",
+  "pose": "reverse-load",
+  "source": "handoff/fighters/slider/double-plunge-v4/poses/reverse-load.png",
+  "source_revision": "8b8023cde4be20aa92f01968b11c392707a95079",
+  "source_sha256": "245f416603208a5c51760ac765b6821eb771a498b80e172d6f7ce89a60d33d1d",
+  "runtime": "scene-lab/public/art/fight/slider-double-plunge-0.webp",
+  "runtime_sha256": "d5fbb39d54a082628e8faea0d6f261fc94f455cab289c4f90eaa1e34ffc4af34",
+  "decoded_rgba_sha256": "0862818fc98a9875b820877bacce91cd681142c4ddc78b5176983aa6c221f74f",
+  "decoded_alpha_sha256": "53c766e8367c9e48c5f0d600039b8246aaaeceb8c9e08b75f3cb4f4c2bce4190",
+  "decoded_opaque_rgba_sha256": "872c3bf4287968f902b6714f5bc3a0848d8a9a8d44d3af2ab95f5d54400b7d52",
+  "registration": {
+   "width": 1113,
+   "height": 1414,
+   "anchorX": 527,
+   "anchorY": 1363,
+   "scale": 0.492
+  },
+  "provisional_scale": 0.246,
+  "handoff_anchor": [
+   527,
+   743
+  ],
+  "sole_align": {
+   "handoffAnchorY": 743,
+   "runtimeAnchorY": 1363
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   46,
+   30,
+   1075,
+   1367
+  ],
+  "transparent": 1006942,
+  "sole_above_anchor": 0.0,
+  "crown": 655.8,
+  "hurt": [
+   {
+    "left": -236.7,
+    "bottom": 0,
+    "right": 260.8,
+    "top": 140
+   },
+   {
+    "left": -210.1,
+    "bottom": 140,
+    "right": 269.6,
+    "top": 320
+   },
+   {
+    "left": -207.1,
+    "bottom": 320,
+    "right": 245.5,
+    "top": 480
+   },
+   {
+    "left": -227.3,
+    "bottom": 480,
+    "right": 230.7,
+    "top": 655.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 269.6,
+    "back": 236.7,
+    "top": 655.8,
+    "bottom": 0.0
+   },
+   "facingLeft": {
+    "front": 236.7,
+    "back": 269.6,
+    "top": 655.8,
+    "bottom": 0.0
+   }
+  }
+ },
+ {
+  "key": "sliderDoublePlunge",
+  "index": 1,
+  "id": "slider-double-plunge-reverse",
+  "pose": "reverse",
+  "source": "handoff/fighters/slider/double-plunge-v4/poses/reverse.png",
+  "source_revision": "8b8023cde4be20aa92f01968b11c392707a95079",
+  "source_sha256": "7cb13f967394c6e48f68ae344cb56263b750e24ceb99da47ebb88f35858ce6a6",
+  "runtime": "scene-lab/public/art/fight/slider-double-plunge-1.webp",
+  "runtime_sha256": "7b117ef3b1854effd5882319fd34266ca297ed3b6f63a9a0f56acbdd0df39512",
+  "decoded_rgba_sha256": "7377080044a572c7b2f467f98e93d03bf83752ad45656b220ab68ae0e8166ea7",
+  "decoded_alpha_sha256": "6a2da9d74991be447a34c9a0f940ef5fd1642f45cb67739eb3fb49a7dbd82eb6",
+  "decoded_opaque_rgba_sha256": "3c3ac3fd91a0f395cfe8e626b1439d6947f687150301b3f4bdc9e2b7f4e74184",
+  "registration": {
+   "width": 507,
+   "height": 724,
+   "anchorX": 240,
+   "anchorY": 616,
+   "scale": 0.908
+  },
+  "provisional_scale": 0.454,
+  "handoff_anchor": [
+   240,
+   340
+  ],
+  "sole_align": {
+   "handoffAnchorY": 340,
+   "runtimeAnchorY": 616
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   9,
+   507,
+   708
+  ],
+  "transparent": 221381,
+  "sole_above_anchor": 0.0,
+  "crown": 551.2,
+  "hurt": [
+   {
+    "left": -206.1,
+    "bottom": 0,
+    "right": 238.8,
+    "top": 140
+   },
+   {
+    "left": -217.9,
+    "bottom": 140,
+    "right": 242.4,
+    "top": 320
+   },
+   {
+    "left": -213.4,
+    "bottom": 320,
+    "right": 242.4,
+    "top": 480
+   },
+   {
+    "left": -217.0,
+    "bottom": 480,
+    "right": 242.4,
+    "top": 551.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 242.4,
+    "back": 217.9,
+    "top": 551.2,
+    "bottom": 0.0
+   },
+   "facingLeft": {
+    "front": 217.9,
+    "back": 242.4,
+    "top": 551.2,
+    "bottom": 0.0
+   }
+  }
+ },
+ {
+  "key": "sliderDoublePlunge",
+  "index": 2,
+  "id": "slider-double-plunge-aim",
+  "pose": "aim",
+  "source": "handoff/fighters/slider/double-plunge-v4/poses/aim.png",
+  "source_revision": "8b8023cde4be20aa92f01968b11c392707a95079",
+  "source_sha256": "20dfb1de2cc47ff7599d16625e2179c7aec15862a05a54bea68308841b6a902e",
+  "runtime": "scene-lab/public/art/fight/slider-double-plunge-2.webp",
+  "runtime_sha256": "376add0793063ad20cd41c68712f6dd8431ff3154bf2893e95e85cac0292863d",
+  "decoded_rgba_sha256": "36fe7cb253a8d4d2bf6d7fce6afe7717e21290703320eed628bf1a5c5a260da0",
+  "decoded_alpha_sha256": "3f8b38738db05964b57e1807696da1324a3133002b4f63b5f569ac7b829de98b",
+  "decoded_opaque_rgba_sha256": "ca091c9ff6ed74a429c400dc9c9285824623f2ff4bdb65d86b1f0a22dff1b9d5",
+  "registration": {
+   "width": 1212,
+   "height": 1297,
+   "anchorX": 506,
+   "anchorY": 1211,
+   "scale": 0.504
+  },
+  "provisional_scale": 0.252,
+  "handoff_anchor": [
+   506,
+   637
+  ],
+  "sole_align": {
+   "handoffAnchorY": 637,
+   "runtimeAnchorY": 1211
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   33,
+   1182,
+   1297
+  ],
+  "transparent": 1036245,
+  "sole_above_anchor": 0.0,
+  "crown": 593.7,
+  "hurt": [
+   {
+    "left": -226.3,
+    "bottom": 0,
+    "right": 317.0,
+    "top": 140
+   },
+   {
+    "left": -234.4,
+    "bottom": 140,
+    "right": 330.6,
+    "top": 320
+   },
+   {
+    "left": -255.0,
+    "bottom": 320,
+    "right": 340.7,
+    "top": 480
+   },
+   {
+    "left": -234.4,
+    "bottom": 480,
+    "right": 237.9,
+    "top": 593.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 340.7,
+    "back": 255.0,
+    "top": 593.7,
+    "bottom": 0.0
+   },
+   "facingLeft": {
+    "front": 255.0,
+    "back": 340.7,
+    "top": 593.7,
+    "bottom": 0.0
+   }
+  }
+ },
+ {
+  "key": "sliderDoublePlunge",
+  "index": 3,
+  "id": "slider-double-plunge-thrust",
+  "pose": "thrust",
+  "source": "handoff/fighters/slider/double-plunge-v4/poses/thrust.png",
+  "source_revision": "8b8023cde4be20aa92f01968b11c392707a95079",
+  "source_sha256": "33c5b8cd03b6513144c34c9e98a7731eabf78538810a4c4110d7ed71803f632c",
+  "runtime": "scene-lab/public/art/fight/slider-double-plunge-3.webp",
+  "runtime_sha256": "12805bc1f2720cb8af5cd3820a026071930ff03df86c0f0539833a5d7587f563",
+  "decoded_rgba_sha256": "73902bb92baa68256a88161f3bdaa3ac6045830e32d31a5a59cf2c2e39c3a41b",
+  "decoded_alpha_sha256": "2a68afb05d75bef436b39ed098945b249581364edf09f0d76e75984ba0b89be2",
+  "decoded_opaque_rgba_sha256": "888803e0aafc04e1b1f0d011c1f5bb782acaf9fd0d3ff186fd4415941f37f25b",
+  "registration": {
+   "width": 1295,
+   "height": 1215,
+   "anchorX": 510,
+   "anchorY": 1127,
+   "scale": 0.54
+  },
+  "provisional_scale": 0.27,
+  "handoff_anchor": [
+   510,
+   582
+  ],
+  "sole_align": {
+   "handoffAnchorY": 582,
+   "runtimeAnchorY": 1127
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   48,
+   1263,
+   1215
+  ],
+  "transparent": 1066971,
+  "sole_above_anchor": 0.0,
+  "crown": 582.7,
+  "hurt": [
+   {
+    "left": -231.7,
+    "bottom": 0,
+    "right": 351.0,
+    "top": 140
+   },
+   {
+    "left": -275.4,
+    "bottom": 140,
+    "right": 406.6,
+    "top": 320
+   },
+   {
+    "left": -230.0,
+    "bottom": 320,
+    "right": 351.0,
+    "top": 480
+   },
+   {
+    "left": -232.2,
+    "bottom": 480,
+    "right": 324.5,
+    "top": 582.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 406.6,
+    "back": 275.4,
+    "top": 582.7,
+    "bottom": 0.0
+   },
+   "facingLeft": {
+    "front": 275.4,
+    "back": 406.6,
+    "top": 582.7,
+    "bottom": 0.0
+   }
+  },
+  "contact": {
+   "left": 200.3,
+   "right": 403.9,
+   "bottom": 190.6,
+   "top": 414.7
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-double-plunge-preview",
+  "source": "handoff/fighters/slider/double-plunge-v4/registration.json",
+  "source_revision": "8b8023cde4be20aa92f01968b11c392707a95079",
+  "calibration": {
+   "factor": 2.0,
+   "soleAlign": "lowest-solid-boot",
+   "impactBootClearancePx": 106.1,
+   "thrustContact": {
+    "left": 200.3,
+    "right": 403.9,
+    "bottom": 190.6,
+    "top": 414.7
+   }
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/double-plunge-v4/c-airborne.gif",
+   "slow": "handoff/fighters/slider/double-plunge-v4/c-airborne-slow.gif",
+   "frame_review": "handoff/fighters/slider/double-plunge-v4/beats.jpg",
+   "game_speed_sha256": "9b519cc949ce7d8fce63454b6f985ee8b7fda62d996eb3f9d7fb13d829e97141",
+   "slow_sha256": "79bc906a90e0ff98456208f8f53515e787525976a3aa7e16d92256d33538f0cc"
+  },
+  "clips": {
+   "sliderDoublePlunge": {
+    "label": "the Double Plunge",
+    "poses": [
+     "reverse-load",
+     "reverse",
+     "aim",
+     "thrust"
+    ],
+    "set": "sliderDoublePlunge",
+    "indices": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ }
+]

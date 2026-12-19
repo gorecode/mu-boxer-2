@@ -499,6 +499,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * opening inside the measured hair reach, and the per-seat whirl reuse pause
  * joins the restore fields, so a moment recorded before the change replays
  * with other policy decisions.
+ * Version 110 is that bump for the Slider's Double Plunge special (#979): the
+ * registered four-cel clip, Forward → Forward + Lead Kick chord and authored
+ * airborne arc join the live fight, so a moment recorded before the change
+ * replays under different grants, contacts and command routes and stays
+ * rejected. CPU selection stays #980.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -506,7 +511,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 109;
+export const RULES_IDENTITY_VERSION = 110;
 
 export interface RulesIdentity { version: number; digest: string }
 
