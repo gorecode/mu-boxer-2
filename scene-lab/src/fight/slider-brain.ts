@@ -13,11 +13,11 @@ import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976). It
+ * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976, #980). It
  * drives either CPU seat through the shared gate with the approved rock-horns
  * jab pair, the standing double-palm Encore, the crouching rock-horns jab, the
  * Underfoot knee slide, the standing Normie Nightmare scream, the Hair Whirl
- * capture and the already staged walk, crouch and block. The seat walks into
+ * capture, the airborne Double Plunge and the already staged walk, crouch and block. The seat walks into
  * genuine jab reach, starts the shared hand resolver's current standing single,
  * and sometimes spends the legal second-jab window after a confirmed first hit.
  * After a standing jab the next close-range opportunity enters the held crouch
@@ -39,7 +39,12 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  * (#976): it starts through the shared melee request on a recovery or approach
  * opening inside the measured hair reach, respects the shared capture gate and
  * the defender re-grab lock, and yields while the scream still owns a live
- * advance. * The standing knee (#981) is the occasional close answer: on the shared pair
+ * advance. Double Plunge (#980) is the situational arc-entry: it starts through
+ * the shared melee request on a recovering or retreating opening inside the
+ * measured airborne corridor, past the grounded specials, and refuses a
+ * crouched, advancing, idle or out-of-corridor target so the descending
+ * thrust can still meet and the scream keeps its walk-in. The standing
+ * knee (#981) is the occasional close answer: on the shared pair
  * cadence the next closest opener starts the registered knee instead of the
  * jab variety, while the crouch-jab preference, the reuse pauses and the
  * burst budget keep their authored turns. The jumping knee (#982) is the
@@ -85,6 +90,12 @@ export const SLIDER_HAIR_WHIRL_CONTACT_GAP = 706;
  * genuine airborne reach.
  */
 export const SLIDER_JUMP_CONTACT_GAP = 310;
+/**
+ * Measured clean Double Plunge contact still lands through this staged gap; 980 px
+ * already misses (#980). Catalog range omits the committed arc, so the policy
+ * keeps the shared slack inside this genuine horizontal and vertical corridor.
+ */
+export const SLIDER_DOUBLE_PLUNGE_CONTACT_GAP = 978;
 const JABS = ['sliderJabLeft', 'sliderJabRight'] as const;
 export type SliderJabKind = (typeof JABS)[number];
 
@@ -101,6 +112,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['sliderKnee'],
   ['sliderKneeJump'],
   ['sliderHairWhirl'],
+  ['sliderDoublePlunge'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
 ];
@@ -119,11 +131,13 @@ export interface SliderPacingProfile {
   readonly screamYield: number;
   /** Seconds one finished Hair Whirl charges before the policy may start it again (#976). */
   readonly whirlYield: number;
+  /** Seconds one finished Double Plunge charges before the policy may start it again (#980). */
+  readonly plungeYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, SliderPacingProfile>> = {
-  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0, whirlYield: 3.0 },
-  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2, whirlYield: 2.2 },
+  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0, whirlYield: 3.0, plungeYield: 3.0 },
+  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2, whirlYield: 2.2, plungeYield: 2.2 },
 };
 
 export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
@@ -140,6 +154,10 @@ export function sliderScreamReach(): number {
 
 export function sliderHairWhirlReach(): number {
   return SLIDER_HAIR_WHIRL_CONTACT_GAP - CONTACT_SLACK;
+}
+
+export function sliderDoublePlungeReach(): number {
+  return SLIDER_DOUBLE_PLUNGE_CONTACT_GAP - CONTACT_SLACK;
 }
 
 export function isSliderJab(kind: string): kind is SliderJabKind {
@@ -225,6 +243,11 @@ export class SliderBrain implements CpuPolicy {
     return sliderHairWhirlReach();
   }
 
+  /** The genuine Double Plunge arc contact reach, including the committed travel (#980). */
+  private plungeReach(): number {
+    return sliderDoublePlungeReach();
+  }
+
   /** The scream may start now: granted, standing route and outside its reuse pause (#971). */
   private screamReady(): boolean {
     return this.memory.screamPause <= 0 && this.complete('sliderScream')
@@ -240,6 +263,14 @@ export class SliderBrain implements CpuPolicy {
     const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
     return p.walk !== null && Math.abs(p.velocity) > 1
       && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+  }
+
+  /** The target walks away from this seat right now (#980). */
+  private targetRetreating(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    if (p.hp <= 0 || p.y !== 0 || p.reaction === 'down' || p.reaction === 'getup') return false;
+    const away = Math.sign(p.x - me.x);
+    return away !== 0 && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === away;
   }
 
   /** The crouch jab may start: both the stance grant and the registered clip are owned. */
@@ -258,6 +289,12 @@ export class SliderBrain implements CpuPolicy {
   private whirlReady(): boolean {
     return this.memory.whirlPause <= 0 && this.complete('sliderHairWhirl')
       && meleeRoute('sliderHairWhirl')?.stance === 'standing';
+  }
+
+  /** Double Plunge may start now: granted, standing route and outside its reuse pause (#980). */
+  private plungeReady(): boolean {
+    return this.memory.plungePause <= 0 && this.complete('sliderDoublePlunge')
+      && meleeRoute('sliderDoublePlunge')?.stance === 'standing';
   }
 
   /** The shared capture gate still allows a standing grab of the current defender. */
@@ -295,7 +332,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' || kind === 'sliderKneeJump' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' || kind === 'sliderKneeJump' || kind === 'sliderDoublePlunge' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -325,9 +362,9 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' || action.kind === 'sliderDoublePlunge')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' || action.kind === 'sliderKneeJump' || action.kind === 'sliderDoublePlunge' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       if (action.kind === 'sliderKneeSlide' && action.result === 'hit') memory.slideCrossed = true;
@@ -343,18 +380,21 @@ export class SliderBrain implements CpuPolicy {
     const outcome = memory.lastResult ?? 'whiff';
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
-    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream' || memory.lastKind === 'sliderHairWhirl') {
-      // The committed heavy, slide, scream or Hair Whirl ends its own burst: the
-      // readable recovery charges the reuse pause and the plain pause alike, so
-      // the player's answer window stays open and the special cannot repeat
-      // right away. The memory rides restored moments, so a session continued
-      // from a file charges the same pause the uninterrupted fight would have.
+    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream' || memory.lastKind === 'sliderHairWhirl' || memory.lastKind === 'sliderDoublePlunge') {
+      // The committed heavy, slide, scream, Hair Whirl or Double Plunge ends its
+      // own burst: the readable recovery charges the reuse pause and the plain
+      // pause alike, so the player's answer window stays open and the special
+      // cannot repeat right away. The memory rides restored moments, so a
+      // session continued from a file charges the same pause the uninterrupted
+      // fight would have.
       if (memory.lastKind === 'sliderEncore') memory.encorePause = pacing.encoreYield;
       else if (memory.lastKind === 'sliderKneeSlide') memory.slidePause = pacing.encoreYield;
       else if (memory.lastKind === 'sliderScream') memory.screamPause = pacing.screamYield;
-      else memory.whirlPause = pacing.whirlYield;
+      else if (memory.lastKind === 'sliderHairWhirl') memory.whirlPause = pacing.whirlYield;
+      else memory.plungePause = pacing.plungeYield;
       memory.attackPause = memory.lastKind === 'sliderScream' ? pacing.screamYield
         : memory.lastKind === 'sliderHairWhirl' ? pacing.whirlYield
+        : memory.lastKind === 'sliderDoublePlunge' ? pacing.plungeYield
         : pacing.encoreYield;
       memory.burstUsed = 0;
     } else {
@@ -376,6 +416,7 @@ export class SliderBrain implements CpuPolicy {
     this.memory.slidePause = Math.max(0, this.memory.slidePause - dt);
     this.memory.screamPause = Math.max(0, this.memory.screamPause - dt);
     this.memory.whirlPause = Math.max(0, this.memory.whirlPause - dt);
+    this.memory.plungePause = Math.max(0, this.memory.plungePause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -503,6 +544,21 @@ export class SliderBrain implements CpuPolicy {
     if ((canStart || whirlPunish) && standing && facingTarget && this.whirlReady() && this.whirlCanGrab()
       && gap > reach && gap <= hairReach && (whirlPunish || whirlApproach)
       && this.start('sliderHairWhirl', 0)) return;
+    // Double Plunge (#980): the situational arc-entry closes a far standing
+    // opening inside the measured corridor. Grounded specials keep the closer
+    // bands, a crouched defender ducks the descending mid thrust, and a
+    // closing or idle target keeps the ordinary walk-in, so those openings
+    // refuse the leap. The start claims a recovering mistake or a retreat
+    // that stays inside the measured corridor. A finished arc charges the
+    // reuse pause so the defender's returned turn stays open.
+    const plungeReach = this.plungeReach();
+    const plungePunish = standing && gap > hairReach && gap <= plungeReach
+      && targetRecovering(this.context, this.seat, plungeReach);
+    const plungeRetreat = standing && gap > hairReach && gap <= plungeReach
+      && this.targetRetreating();
+    if ((plungePunish || (canStart && plungeRetreat)) && standing && facingTarget && this.plungeReady()
+      && gap > hairReach && gap <= plungeReach
+      && this.start('sliderDoublePlunge', 0)) return;
     if (gap > reach && this.complete('walk')) {
       const direction = Math.sign(p.x - me.x) || me.facing;
       const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);

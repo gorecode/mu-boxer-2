@@ -699,7 +699,7 @@ const ANIMATOR = {
  * so `facesLeft: false` declares the art facing explicitly: the drawn silhouette
  * faces the model's own direction on both seats and the measured front stays
  * on the contact side. Double Plunge (#979) is the grounded Forward → Forward
- * + Lead Kick airborne special; CPU selection stays #980.
+ * + Lead Kick airborne special; the named slider policy selects it under #980.
  */
 const SLIDER = {
   id: 'slider',

@@ -518,6 +518,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * press, and the named policy gains the corridor answer, so a moment recorded
  * before the change replays under different grants, contacts, command routes
  * and policy decisions and stays rejected.
+ * Version 113 is that bump for the named Slider CPU policy's Double Plunge start
+ * (#980): the same `slider` brain now chooses and starts the registered airborne
+ * special through the shared gate on a recovering or retreating standing
+ * opening inside the measured arc corridor, and the per-seat plunge reuse
+ * pause joins the restore fields, so a moment recorded before the change
+ * replays with other policy decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -525,7 +531,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 112;
+export const RULES_IDENTITY_VERSION = 113;
 
 export interface RulesIdentity { version: number; digest: string }
 
