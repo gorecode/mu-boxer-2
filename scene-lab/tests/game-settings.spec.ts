@@ -4,14 +4,13 @@ import { harness } from '../browser-harness.ts';
 import { installPad, press } from './gamepad-helpers.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
+import { readCommittedSettingsJson } from './settings-storage.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
 const body = (page: Page) => page.locator('body');
 const duration = (id: string) => scenes.find((scene) => scene.id === id)!.duration;
-const settingsJson = (page: Page) => page.evaluate(() => navigator.locks.request(
-  'mu-boxer.settings', { mode: 'shared' }, () => localStorage.getItem('mu-boxer.settings'),
-));
+const settingsJson = (page: Page) => readCommittedSettingsJson(page);
 const legacyLocale = (page: Page) => page.evaluate(() => localStorage.getItem('mu-boxer.locale'));
 
 async function toMenu(page: Page): Promise<void> {
