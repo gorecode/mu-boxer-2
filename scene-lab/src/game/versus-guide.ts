@@ -77,6 +77,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Underfoot', use: 'A standing slide on both kneepads: the leading pad hits low, and a clean hit sends the opponent over the moving Slider to land behind him. Sparks trail from both scraping pads.', limit: 'Grounded and standing only: Back → Forward + Lead Kick. One low contact and one transfer. A low block, a whiff or an interrupt before contact leaves the sides intact. After wake-up the Slider can turn and slide back.' },
     },
   },
+  {
+    id: 'sliderHairWhirl', group: 'punches', move: 'sliderHairWhirl', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Раскрутка', use: 'Стоячий захват волосами: прядь вытягивается вперёд, смыкается на плечах цели и одним рывком раскручивает её на месте. Волосы возвращаются, а цель остаётся без управления до конца конечного вращения.', limit: 'Только из стойки на земле: вперёд → назад + Heavy. Один стоячий контакт, один рывок, без смены сторон. Блок, промах, присед и прерывание до контакта захват не начинают.' },
+      en: { label: 'Hair Whirl', use: 'A standing hair grab: the lock extends forward, closes around the opponent\'s shoulders and one yank sets them spinning in place. The hair retracts and the opponent stays unable to act until the finite spin ends.', limit: 'Grounded and standing only: Forward → Back + Heavy. One standing contact, one yank and no side exchange. A guard, a whiff, a crouch or an interrupt before contact never starts the grab.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

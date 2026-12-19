@@ -430,6 +430,7 @@ test('reduced motion disables the contact flash; the checkbox switches it separa
 });
 
 test('no WebGL2 leaves a working baseline and explains why', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {

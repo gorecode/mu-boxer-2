@@ -29,12 +29,15 @@ function artLog(page: Page): string[] {
 
 /**
  * Sprite files that belong to fighters outside the seated lineup. The comic
- * recoil cel is Boxer art (#948) even though its file name starts with slider-.
+ * recoil cel (#948) and the Hair Whirl spin cels (#975) are Boxer art even
+ * though their file names start with slider-.
  */
 const BOXER_RECOIL = 'slider-jab-boxer-react.webp';
+const BOXER_HAIR_WHIRL_SPIN = ['slider-hair-whirl-boxer-0.webp', 'slider-hair-whirl-boxer-1.webp'] as const;
+const BOXER_SLIDER_ART = new Set<string>([BOXER_RECOIL, ...BOXER_HAIR_WHIRL_SPIN]);
 const OUTSIDER = /^(animator-|officer-|dog-|story-dummy-|slider-)/;
 const outsiders = (names: string[]): string[] =>
-  names.filter(name => name !== BOXER_RECOIL && OUTSIDER.test(name));
+  names.filter(name => !BOXER_SLIDER_ART.has(name) && OUTSIDER.test(name));
 
 async function seed(page: Page, options: { stage?: string; locale?: 'ru' | 'en' } = {}): Promise<void> {
   await page.addInitScript(({ stage, locale }) => {
@@ -100,7 +103,7 @@ test('the opening Story fight starts and lands a hit while every outsider sprite
     await page.route(pattern, route => route.abort());
   }
   await page.route('**/art/fight/slider-*', route => (
-    route.request().url().endsWith(`/${BOXER_RECOIL}`) ? route.continue() : route.abort()
+    [...BOXER_SLIDER_ART].some(name => route.request().url().endsWith(`/${name}`)) ? route.continue() : route.abort()
   ));
   const requests = artLog(page);
   await seed(page, { stage: 'worker' });
@@ -121,6 +124,7 @@ test('the opening Story fight starts and lands a hit while every outsider sprite
   expect(loads('worker-'), 'the Worker base set').toBe(true);
   expect(loads('walk/'), 'the Boxer walk strip').toBe(true);
   expect(loads(BOXER_RECOIL), 'the Boxer comic recoil travels with the Boxer seat').toBe(true);
+  expect(BOXER_HAIR_WHIRL_SPIN.every(name => fightRequests.includes(name)), 'the Boxer Hair Whirl spin cels travel with the Boxer seat').toBe(true);
   expect(outsiders(fightRequests), 'outsider sprite requests').toEqual([]);
 
   // A real hit with ordinary controls: walk in and jab until the opponent's health drops.
@@ -160,7 +164,8 @@ test('a Versus matchup loads both seats, renders the Officer dog and requests no
   expect(loads('dog-'), 'the shepherd').toBe(true);
   expect(loads('boxer-'), 'the Boxer base set').toBe(true);
   expect(loads(BOXER_RECOIL), 'the Boxer comic recoil travels with the Boxer seat').toBe(true);
-  expect(fightRequests.filter(name => name !== BOXER_RECOIL && /^(animator-|story-dummy-|slider-)/.test(name)), 'outsider sprite requests').toEqual([]);
+  expect(BOXER_HAIR_WHIRL_SPIN.every(name => fightRequests.includes(name)), 'the Boxer Hair Whirl spin cels travel with the Boxer seat').toBe(true);
+  expect(fightRequests.filter(name => !BOXER_SLIDER_ART.has(name) && /^(animator-|story-dummy-|slider-)/.test(name)), 'outsider sprite requests').toEqual([]);
 
   // The optional prop sprite: the dog chord on ordinary controls, and the bite it lands.
   await arena(page).focus();
@@ -194,6 +199,7 @@ test('a mirror matchup requests every shared sprite once', async ({ page }, info
   expect(sprites.length).toBeGreaterThan(0);
   expect(sprites.filter((name, at) => sprites.indexOf(name) !== at), 'a shared sprite was requested twice').toEqual([]);
   expect(sprites.filter(name => name === BOXER_RECOIL), 'the mirror still loads the Boxer recoil once').toEqual([BOXER_RECOIL]);
+  expect(BOXER_HAIR_WHIRL_SPIN.map(name => sprites.filter(file => file === name)), 'the mirror still loads each Boxer Hair Whirl spin cel once').toEqual([['slider-hair-whirl-boxer-0.webp'], ['slider-hair-whirl-boxer-1.webp']]);
   expect(outsiders(sprites)).toEqual([]);
 });
 

@@ -213,6 +213,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The Underfoot knee slide (#973) rides the same Back → Forward + Lead Kick
   // chord as the Boxer heel slide.
   sliderKneeSlide: [...BACK_FORWARD, relPress('leadKick')],
+  // Hair Whirl (#975) rides Forward → Back + Heavy.
+  sliderHairWhirl: [...FORWARD_BACK, relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

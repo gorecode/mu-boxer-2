@@ -10,6 +10,7 @@ import { resetFolderState } from './folder.ts';
 import { resetBrickState } from './bricks.ts';
 import { resetScreamState } from './scream.ts';
 import { resetDogSummonState } from './dog.ts';
+import { resetHairWhirlState } from './hair-whirl.ts';
 import { resetCooldownState } from './cooldowns.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
@@ -163,6 +164,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetBrickState(s);
   resetScreamState(s);
   resetDogSummonState(s);
+  resetHairWhirlState(s);
   resetCooldownState(s);
   s.training.firstHit = false; s.training.gap = false;
 }

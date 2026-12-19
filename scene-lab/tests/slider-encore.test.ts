@@ -77,7 +77,7 @@ function runUntil(b: Branch, until: (events: FightEvent[]) => boolean, limit = 2
 }
 
 test('the Encore registers the exact clip, the sole palm-merged contact and the drawn-step advance', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 107, 'the standing heavy moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 108, 'the standing heavy moves the rules identity');
   assert.equal(spriteSets.sliderEncore.count, 5, 'the registered set carries the five approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderEncore');
   assert.equal(clip.set, 'sliderEncore');
@@ -260,7 +260,7 @@ test('the scoped lineup chart and the descriptor grants carry the encore', () =>
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderEncore'), 'the scoped chart loads the encore set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide'], 'the grants scope the jabs, the heavy, the crouch jab, the wave and the knee slide');
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'], 'the grants scope the jabs, the heavy, the crouch jab, the wave, the knee slide and Hair Whirl');
 });
 
 test('the live drawing resolves the registered encore cels and a moment restores the memory', () => {

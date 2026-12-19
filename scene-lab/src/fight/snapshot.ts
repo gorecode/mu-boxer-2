@@ -13,6 +13,7 @@ import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import { createFightState, initialAnimatorMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
+import { initialHairWhirlState } from './hair-whirl.ts';
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
@@ -139,6 +140,11 @@ export interface SnapshotState {
    * before the field loads empty, the state a moment recorded without it had.
    */
   slider: Fight['slider'];
+  /**
+   * Live Hair Whirl capture and re-grab lock (#975); a file written before the
+   * field loads idle, the state a moment recorded without it had.
+   */
+  hairWhirl?: Fight['hairWhirl'];
 }
 /** The stored defender-side sequence budget (#818): accepted contacts, their airborne portion and the hand-back flag. */
 export interface SnapshotSequence { total: number; airborne: number; handback: boolean }
@@ -169,7 +175,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'action', 'dash', 'dashCooldown'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'hairWhirlSpin', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
@@ -177,7 +183,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'hairWhirl'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -362,6 +368,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     lowHurt: v.lowHurt === undefined ? false : s.bool(v.lowHurt, 'lowHurt'),
     // The Slider jab comic-recoil context (#948): a file written before it carries no field and loads without one.
     sliderJabReact: v.sliderJabReact === undefined ? false : s.bool(v.sliderJabReact, 'sliderJabReact'),
+    // The Hair Whirl spin clock (#975): a file written before it carries no field and loads idle.
+    hairWhirlSpin: v.hairWhirlSpin === undefined ? 0 : s.num(v.hairWhirlSpin, 0, 5, 'hairWhirlSpin'),
     action,
   };
   checkVoluntaryState(where, f, seat);
@@ -574,7 +582,34 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     animator: parseAnimatorMemory(v.animator, time),
     // Files written before #949 carry no Slider policy memory: both seats load empty.
     slider: parseSliderMemory(v.slider),
+    // Files written before #975 carry no Hair Whirl field: no grab is live.
+    hairWhirl: parseHairWhirl(v.hairWhirl),
     actionSeq, dashResidual,
+  };
+}
+function parseHairWhirl(raw: unknown): Fight['hairWhirl'] {
+  if (raw === undefined) return initialHairWhirlState();
+  const s = scope('Снимок: захват волос'), v = s.object(raw, 'hairWhirl');
+  s.keys(v, ['live', 'locked']);
+  const lockedRaw = s.object(v.locked, 'locked');
+  s.keys(lockedRaw, ['player', 'worker']);
+  const locked = { player: s.bool(lockedRaw.player, 'player'), worker: s.bool(lockedRaw.worker, 'worker') };
+  if (v.live === null) return { live: null, locked };
+  const liveRaw = s.object(v.live, 'live');
+  s.keys(liveRaw, ['owner', 'target', 'phase', 'time', 'pullFrom', 'pullTo', 'facing']);
+  const owner = s.oneOf(liveRaw.owner, ['player', 'worker'] as const, 'owner');
+  const target = s.oneOf(liveRaw.target, ['player', 'worker'] as const, 'target');
+  if (owner === target) s.bad('target');
+  return {
+    live: {
+      owner, target,
+      phase: s.oneOf(liveRaw.phase, ['pull', 'spin'] as const, 'phase'),
+      time: s.num(liveRaw.time, 0, 5, 'time'),
+      pullFrom: s.num(liveRaw.pullFrom, combatData.arena.minX, combatData.arena.maxX, 'pullFrom'),
+      pullTo: s.num(liveRaw.pullTo, combatData.arena.minX, combatData.arena.maxX, 'pullTo'),
+      facing: s.oneOf(liveRaw.facing, [1, -1] as const, 'facing'),
+    },
+    locked,
   };
 }
 function parseSliderMemory(raw: unknown): Fight['slider'] {
@@ -1252,6 +1287,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
+    hairWhirl: { live: copy.hairWhirl.live ? { ...copy.hairWhirl.live } : null, locked: { ...copy.hairWhirl.locked } },
     sequence: { total: copy.sequence.total, airborne: copy.sequence.airborne, handback: copy.sequence.handback },
   };
   const session = sessionOf(s);
@@ -1317,6 +1353,9 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     // the uninterrupted session had and never opens a second pounce the original would not start.
     animator: structuredClone(state.animator),
     slider: { p1: { ...state.slider.p1 }, p2: { ...state.slider.p2 } },
+    hairWhirl: state.hairWhirl
+      ? { live: state.hairWhirl.live ? { ...state.hairWhirl.live } : null, locked: { ...state.hairWhirl.locked } }
+      : initialHairWhirlState(),
     dashResidual: state.dashResidual ?? false,
     events: [], comboQueue: [], commands: commandState(), held: idleInput(), buffered: null, series: [...state.series],
   };

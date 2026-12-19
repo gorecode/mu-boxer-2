@@ -446,5 +446,9 @@ export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId
     && f.reaction !== 'down' && f.reaction !== 'getup') {
     return { category: 'sliderJabReact', index: 0 };
   }
+  if (id === 'boxer' && f.hairWhirlSpin > 0 && f.hp > 0) {
+    const elapsed = Math.max(0, 0.92 - f.hairWhirlSpin);
+    return { category: 'sliderHairWhirlSpin', index: Math.floor(elapsed / .08) % 2 };
+  }
   return spriteSelection(f, worker, false, catalog);
 }

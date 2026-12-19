@@ -105,6 +105,13 @@ export const sliderKneeSlideCount = 4;
 export const sliderScreamCount = 3;
 /** The approved upside-down black-metal cross of the scream's wave (#970): an independent VFX sprite, not a fighter pose. */
 export const sliderScreamCrossCount = 1;
+/** The approved Slider Hair Whirl (#975): reused idle, the reach body, the pull and the recovered idle, in its own four-cel set. */
+export const sliderHairWhirlCount = 4;
+/** Distal lock and closing curl layered separately from the Hair Whirl body. */
+export const sliderHairWhirlHairCount = 2;
+/** Approved Boxer front and back keys of the Hair Whirl defender spin. */
+export const sliderHairWhirlSpinCount = 2;
+/** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
 export const dogLunge = dogRunCount + 1;
@@ -148,7 +155,10 @@ export const dogTugCount = 5;
  * the `sliderCrouchJab` set's four approved crouching rock-horns jab cels
  * (#964), the `sliderKneeSlide` set's four approved Underfoot knee-slide cels
  * (#973), the `sliderScream` set's three approved Normie Nightmare cels (#970),
- * the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
+ * the `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
+ * `sliderHairWhirlHair` lock and curl layers, the `sliderHairWhirlSpin` Boxer
+ * front and back keys, the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
+ * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
  * crouch, both guards, hit, fall and ground poses, 17..18 are the summon call
@@ -211,6 +221,13 @@ export const spriteSets = {
   sliderScreamCross: { count: sliderScreamCrossCount },
   /** The approved Slider Underfoot knee slide (#973): the drive, the two-kneepad slide, the leading-knee contact and the planted-boot recovery at the calibrated kit registration. */
   sliderKneeSlide: { count: sliderKneeSlideCount },
+  /** The approved Slider Hair Whirl (#975): reused idle, reach body, pull and recovered idle at the calibrated kit registration. */
+  sliderHairWhirl: { count: sliderHairWhirlCount },
+  /** Distal Hair Whirl lock and closing curl, drawn apart from the Slider body. */
+  sliderHairWhirlHair: { count: sliderHairWhirlHairCount },
+  /** Approved Boxer front and back keys of the Hair Whirl defender spin. */
+  sliderHairWhirlSpin: { count: sliderHairWhirlSpinCount },
+  /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
   sliderJabReact: { count: 1 },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
   animatorBrick: { count: animatorBrickCount },
@@ -316,6 +333,8 @@ const reusedFrames = [
   ['animatorEdgeReturn', 4, 'animatorClawPounce', 3],
   ['sliderScream', 0, 'sliderJabs', 4],
   ['sliderScream', 2, 'slider', 0],
+  ['sliderHairWhirl', 0, 'slider', 0],
+  ['sliderHairWhirl', 3, 'slider', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** Parses the manifest and binds exact reuse to the source frame's registration. */

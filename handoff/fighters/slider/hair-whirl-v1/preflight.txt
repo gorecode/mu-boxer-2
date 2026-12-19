@@ -1,0 +1,5 @@
+PASS idle: approved PNG and registration match idle
+PASS reach: ear-to-eye = 19.40 world px, expected 16.60..21.56
+PASS reach: rear-shin = 98.37 world px, expected 85.17..110.62
+PASS pull: ear-to-eye = 19.34 world px, expected 16.60..21.56
+PASS pull: rear-shin = 104.18 world px, expected 85.17..110.62
