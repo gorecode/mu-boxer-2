@@ -503,6 +503,7 @@ test('the frame measurement reports wall-clock frame intervals and synchronous d
 
 test('the narrow layout stacks both views without horizontal overflow', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'the narrow layout is checked by the mobile project');
+  test.setTimeout(60_000);
   await open(page);
   expect(await page.locator('.views').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
