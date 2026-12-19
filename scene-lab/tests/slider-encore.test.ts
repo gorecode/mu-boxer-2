@@ -259,9 +259,7 @@ test('the encore stays out of the jab recipes and both existing jab chains keep 
 test('the scoped lineup chart and the descriptor grants carry the encore', () => {
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderEncore'), 'the scoped chart loads the encore set');
-  assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderManeWindmill'], 'the grants scope the jabs, the heavy, the crouch jab, the wave and the knee slide');
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'], 'the grants scope the jabs, the heavy, the crouch jab, the wave, the knee slide and Hair Whirl');
+  assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderManeWindmill'], 'the grants scope the jabs, the heavy, the crouch jab, the wave and the knee slide');
 });
 
 test('the live drawing resolves the registered encore cels and a moment restores the memory', () => {

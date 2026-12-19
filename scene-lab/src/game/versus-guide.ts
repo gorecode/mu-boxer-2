@@ -82,6 +82,9 @@ const workerEntries: readonly GuideEntry[] = [
     copy: {
       ru: { label: 'Вертушка гривой', use: 'Стоячая серия хедбэнгов: Slider упирается ладонями в бёдра и три раза прокручивает голову, и на каждом переднем взмахе вытянутая грива бьёт вперёд. Наклоны, отмахи и финальный спад неактивны, ботинки стоят на месте.', limit: 'Только из стойки на земле: вперёд ×2 + Heavy. Три отдельных средних контакта — свой взмах, свой блок, свой промах; первый промах или блок не отменяет следующие окна. Хитстун короче шага серии, поэтому попавший взмах не запирает защиту до следующего, а промах всей серии оставляет долгое наказуемое восстановление.' },
       en: { label: 'Mane Windmill', use: 'A standing headbang series: the Slider braces his hands on his thighs and circles his head three times, and the extended mane lashes forward on every forward swing. The downward passes, the backswings and the final settle stay inactive, and the boots stay planted.', limit: 'Grounded and standing only: forward ×2 + Heavy. Three separate mid strikes — one lash, one block or miss each; a missed or guarded early swing leaves the following windows live. The hitstun stays shorter than the lash spacing, so a landed swing never locks the guard through the next one, and a fully whiffed series leaves a long punishable recovery.' },
+    },
+  },
+  {
     id: 'sliderHairWhirl', group: 'punches', move: 'sliderHairWhirl', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'heavy' }],
     copy: {
       ru: { label: 'Раскрутка', use: 'Стоячий захват волосами: прядь вытягивается вперёд, смыкается на плечах цели и одним рывком раскручивает её на месте. Волосы возвращаются, а цель остаётся без управления до конца конечного вращения.', limit: 'Только из стойки на земле: вперёд → назад + Heavy. Один стоячий контакт, один рывок, без смены сторон. Блок, промах, присед и прерывание до контакта захват не начинают.' },

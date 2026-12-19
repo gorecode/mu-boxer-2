@@ -292,8 +292,7 @@ test('the scoped lineup chart, the grants and the guide carry the crouch jab', (
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderCrouchJab'), 'the scoped chart loads the crouch-jab set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderManeWindmill'], 'the grants scope both jabs, the heavy and the crouch jab');
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl'], 'the grants scope both jabs, the heavy, the crouch jab, the wave, the knee slide and Hair Whirl');
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderManeWindmill'], 'the grants scope both jabs, the heavy, the crouch jab, the wave, the knee slide and Hair Whirl');
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderCrouchJab'), 'the versus guide names the crouch jab');
 });
