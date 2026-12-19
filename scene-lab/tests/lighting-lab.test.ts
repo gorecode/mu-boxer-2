@@ -39,6 +39,7 @@ const manifest: SpriteManifest = {
   sliderScream: Array.from({ length: 3 }, (_, i) => ({ width: 690, height: 920, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),
   sliderScreamCross: [{ width: 1254, height: 1254, anchorX: 583, anchorY: 638, scale: 0.0195 }],
   sliderCrouchJab: Array.from({ length: 4 }, (_, i) => ({ width: 1011 + i, height: 1419, anchorX: 467, anchorY: 1410, scale: 0.34 + i / 100 })),
+  sliderKneeSlide: Array.from({ length: 4 }, (_, i) => ({ width: 520 + i, height: 724, anchorX: 307, anchorY: 664, scale: 1.02 })),
   sliderJabReact: [{ width: 281, height: 493, anchorX: 164, anchorY: 495, scale: 1.19 }],
   jab: Array.from({ length: 2 }, () => ({ width: 500, height: 530, anchorX: 164, anchorY: 495, scale: 1.19 })),
   cross: [{ width: 500, height: 530, anchorX: 228, anchorY: 495, scale: 1.19 }],

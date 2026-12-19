@@ -1710,5 +1710,35 @@
       "anchorY": 1410,
       "scale": 0.34
     }
+  ],
+  "sliderKneeSlide": [
+    {
+      "width": 520,
+      "height": 724,
+      "anchorX": 307,
+      "anchorY": 664,
+      "scale": 1.02
+    },
+    {
+      "width": 570,
+      "height": 724,
+      "anchorX": 374,
+      "anchorY": 668,
+      "scale": 1.02
+    },
+    {
+      "width": 530,
+      "height": 724,
+      "anchorX": 275,
+      "anchorY": 666,
+      "scale": 1.02
+    },
+    {
+      "width": 1536,
+      "height": 1024,
+      "anchorX": 884,
+      "anchorY": 985,
+      "scale": 0.548
+    }
   ]
 }

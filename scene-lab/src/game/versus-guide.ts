@@ -70,6 +70,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Normie Nightmare', use: 'A standing scream special: the open-chest rock-horns inhale, then the forward scream with both arms thrown back — three growing sound-wave arcs made of upside-down crosses spread out from the mouth.', limit: 'Grounded and standing only: back → forward + Heavy. One wave resolves one outcome per target: a clean hit staggers the standing defender briefly, a standing guard holds it and a crouch slips under the band. The windup is interrupted by damage, a whiff or a nearby block leaves the punishable recovery, and a second scream cannot loop the same stagger.' },
     },
   },
+  {
+    id: 'sliderKneeSlide', group: 'kicks', move: 'sliderKneeSlide', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Под колено', use: 'Стоячий подкат на обоих наколенниках: ведущая подушка бьёт низко, при чистом попадании цель перелетает через скользящего и падает сзади. Искры идут с обеих скользящих подушек.', limit: 'Только из стойки на земле: назад → вперёд + передняя нога. Один низкий контакт, один перелёт. Низкий блок, промах и прерывание до контакта стороны не меняют. После подъёма можно развернуться и скользить обратно.' },
+      en: { label: 'Underfoot', use: 'A standing slide on both kneepads: the leading pad hits low, and a clean hit sends the opponent over the moving Slider to land behind him. Sparks trail from both scraping pads.', limit: 'Grounded and standing only: Back → Forward + Lead Kick. One low contact and one transfer. A low block, a whiff or an interrupt before contact leaves the sides intact. After wake-up the Slider can turn and slide back.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

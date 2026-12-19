@@ -511,6 +511,7 @@ export const hud = {
     sliderEncore: 'ENCORE («NA BIS»)',
     sliderScream: 'NORMIE NIGHTMARE',
     sliderCrouchJab: 'CROUCHING ROCK-HORNS JAB',
+    sliderKneeSlide: 'UNDERFOOT KNEE SLIDE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

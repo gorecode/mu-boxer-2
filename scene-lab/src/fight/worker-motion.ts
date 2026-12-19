@@ -133,7 +133,11 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const target = action.result === 'block' ? used : slideTravel(action.kind, action.time, moves);
     const other = s[id === 'player' ? 'worker' : 'player'];
     const gap = (other.x - w.x) * w.facing;
-    const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
+    // A connected Underfoot hit lifts the victim: the committed slide keeps its
+    // heading under the flying body. A whiff, a block or a pre-contact interrupt
+    // still stops at the shared body gap so the sides stay intact.
+    const passThrough = action.kind === 'sliderKneeSlide' && action.result === 'hit';
+    const delta = Math.min(Math.max(0, target - used), passThrough ? Number.POSITIVE_INFINITY : Math.max(0, gap - BODY_GAP));
     if (Number.isFinite(delta) && delta > 0) {
       const before = w.x;
       context.fighter(id).motion.move(w.facing * delta / dt, dt);

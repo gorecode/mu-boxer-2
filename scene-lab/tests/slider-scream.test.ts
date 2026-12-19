@@ -402,6 +402,6 @@ test('the scoped lineup chart, the grants and the effect set carry the wave', ()
   assert.ok(categories.includes('sliderScream'), 'the scoped chart loads the scream set');
   assert.ok(categories.includes('sliderScreamCross'), 'the scoped chart loads the cross sprite');
   const grants = FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider'));
-  assert.deepEqual(grants, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream'],
-    'the grants scope both jabs, the heavy, the crouch jab and the wave');
+  assert.deepEqual(grants, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide'],
+    'the grants scope both jabs, the heavy, the crouch jab, the wave and the knee slide');
 });

@@ -32,6 +32,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   sliderEncore: 'на бис (тяжёлый двумя ладонями)',
   sliderScream: 'кошмар нормисы (крик)',
   sliderCrouchJab: 'джеб рогами из приседа',
+  sliderKneeSlide: 'подкат под колено',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

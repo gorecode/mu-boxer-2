@@ -114,9 +114,8 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.equal(RULES_IDENTITY_VERSION, 105, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream'], 'the base controls, both standing jabs, the standing heavy, the crouch jab and the wave are granted');
-  assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide'], 'the base controls, both standing jabs, the standing heavy and the crouch jab are granted');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
   assert.deepEqual(fighterVitals('slider'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
@@ -133,7 +132,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.equal(d.portrait, 'art/fight/slider-0.webp');
   const profile = humanProfile('slider');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'heavy'], 'Light answers the jabs and Heavy answers the double-palm Encore');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'Light answers the jabs, Heavy answers the Encore and Lead Kick answers Underfoot');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');

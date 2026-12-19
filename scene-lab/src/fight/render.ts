@@ -103,6 +103,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   sliderScream: index => `slider-scream-${index}.webp`,
   sliderScreamCross: () => 'slider-scream-cross.webp',
   sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
+  sliderKneeSlide: index => `slider-knee-slide-${index}.webp`,
   sliderJabReact: () => 'slider-jab-boxer-react.webp',
   animatorHighKick: index => `animator-high-kick-${index}.webp`,
   animatorAirWheel: index => `animator-air-wheel-${index}.webp`,
@@ -445,7 +446,7 @@ export class FightRenderer {
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
-    const ground = combatData.arena.ground, index = sprites[0].pose;
+    const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
     if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
       c.save(); c.translate(f.x, combatData.arena.ground); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
       for (let i = 0; i < 7; i++) {
@@ -453,6 +454,28 @@ export class FightRenderer {
         c.beginPath(); c.ellipse(-200 - i * 16, -4 - drift * 3, 10, 3, 0, 0, Math.PI * 2); c.fill();
       }
       c.restore();
+    }
+    // Underfoot sparks (#973): two distinct streams at the grounded knee pads.
+    // Each trail follows the motion opposite the slide and continues across
+    // the scraping cels, including a moving whiff. A pad that lifts, a blocked
+    // stop or an interrupted action ends emission.
+    if (f.action?.kind === 'sliderKneeSlide' && f.action.result !== 'block' && !this.reducedMotion
+      && sprites[0].category === 'sliderKneeSlide') {
+      const pads = drawing === 1
+        ? [{ x: 28.56, y: 4.08 }, { x: 142.8, y: 8.16 }]
+        : drawing === 2
+          ? [{ x: 75.48, y: 3.06 }, { x: 169.32, y: 6.12 }]
+          : [];
+      if (pads.length) {
+        c.save(); c.translate(f.x, combatData.arena.ground); c.scale(f.facing, 1); c.fillStyle = '#f0d7a4'; c.globalAlpha = .42;
+        for (const pad of pads) {
+          for (let i = 0; i < 6; i++) {
+            const drift = (f.action.time * 70 + i * 1.3) % 6;
+            c.beginPath(); c.ellipse(pad.x - 10 - i * 11, -pad.y - drift * 2.2, 7, 2.4, 0, 0, Math.PI * 2); c.fill();
+          }
+        }
+        c.restore();
+      }
     }
     if (f.action && !this.reducedMotion) {
       const m = this.catalog()[f.action.kind], t = f.action.time;

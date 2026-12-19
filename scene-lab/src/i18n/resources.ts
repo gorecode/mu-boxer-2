@@ -514,6 +514,7 @@ export const hud = {
     sliderEncore: 'НА БИС',
     sliderScream: 'КОШМАР НОРМИСЫ',
     sliderCrouchJab: 'ДЖЕБ РОГАМИ ИЗ ПРИСЕДА',
+    sliderKneeSlide: 'ПОД КОЛЕНО',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

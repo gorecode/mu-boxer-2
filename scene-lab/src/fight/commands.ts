@@ -79,6 +79,18 @@ export function heavyCommand(state: CommandState, input: Input, facing: number, 
   }
   return (facing === 1 ? input.left && !input.right : input.right && !input.left) ? 'backfist' : 'heavy';
 }
+/**
+ * The Slider's Underfoot chord (#973): grounded relative Back → Forward + Lead
+ * Kick, the same directional grammar as the Boxer heel slide. A resolved chord
+ * consumes the taps so one sequence starts one slide.
+ */
+export function sliderKneeSlideChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || input.block || input.down || input.up || input.left && input.right) return false;
+  if (back || now - state.backForward > combatData.commands.specialWindow || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = -Infinity;
+  return true;
+}
 export function kickCommand(state: CommandState, input: Input, facing: number, now: number, grounded = true, rear = false): 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' {
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (grounded && input.down && !rear) return back ? 'crouchSweep' : 'crouchKick';
@@ -237,6 +249,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderScream: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderCrouchJab: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  sliderKneeSlide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
