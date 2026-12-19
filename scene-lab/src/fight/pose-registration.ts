@@ -25,7 +25,7 @@ export type PoseContactTable =
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore';
+  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderScream';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -352,6 +352,12 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * binds its own measured envelope — the sole contact cel carries the one
  * palm-merged strike zone both visible palms share. The drawn step's runtime
  * root travel stays for the companion runtime task #962.
+ * The #970 standing Normie Nightmare scream joins as the registered three-cel
+ * `sliderScream` clip of this same registration: the rock-horns inhale windup
+ * re-uses the approved jab coda drawing, the forward scream release keeps its
+ * own pinned source scale and anchor, and the recovery re-uses the kit idle —
+ * the windup and idle keep the kit's registered envelopes verbatim and the
+ * release cel binds its own measured envelope with the sole wave strike zone.
  */
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
@@ -413,6 +419,14 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 2, set: 'sliderEncore', frame: 2, contact: { table: 'sliderEncore', entry: 2 } },
         { pose: 3, set: 'sliderEncore', frame: 3, contact: { table: 'sliderEncore', entry: 3 } },
         { pose: 4, set: 'sliderEncore', frame: 4, contact: { table: 'sliderEncore', entry: 4 } },
+      ],
+    },
+    sliderScream: {
+      set: 'sliderScream',
+      poses: [
+        { pose: 0, set: 'sliderScream', frame: 0, contact: { table: 'sliderScream', entry: 0 } },
+        { pose: 1, set: 'sliderScream', frame: 1, contact: { table: 'sliderScream', entry: 1 } },
+        { pose: 2, set: 'sliderScream', frame: 2, contact: { table: 'sliderScream', entry: 2 } },
       ],
     },
   },

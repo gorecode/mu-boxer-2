@@ -204,6 +204,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   sliderJabRight: [relPress('light')],
   // The standing double-palm Encore (#962) rides its recognizer's plain Heavy press.
   sliderEncore: [relPress('heavy')],
+  // The Normie Nightmare scream (#970) rides the same relative back → forward
+  // taps its recognizer reads, asked with the Heavy button: one cumulative tap
+  // each, exactly like the dirt flick's encoding.
+  sliderScream: [...BACK_FORWARD, relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

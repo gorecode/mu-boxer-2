@@ -462,6 +462,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * reach-band start with its extended memory, so a moment recorded before the
  * change replays under different grants, motion, contacts and policy
  * decisions and stays rejected.
+ * Version 104 is that bump for the Slider's standing Normie Nightmare scream
+ * (#970): the registered three-cel special joins the live fight through the
+ * shared back → forward + Heavy chord with its measured envelopes, the sole
+ * wave strike zone, the release-keyed wave record and its one voice, so a
+ * moment recorded before the change replays under different grants, releases,
+ * contacts and restore fields and stays rejected.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -469,7 +475,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 103;
+export const RULES_IDENTITY_VERSION = 104;
 
 export interface RulesIdentity { version: number; digest: string }
 

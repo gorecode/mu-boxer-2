@@ -4,7 +4,8 @@ import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_R
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
+import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
+import { initialScreamState, MAX_SCREAM_WAVES } from './scream.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
 import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
@@ -15,6 +16,7 @@ import { createFightState, initialAnimatorMemory, initialDogSummonState, initial
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
+import { SCREAM_WAVE_SECONDS } from './scream-wave.ts';
 import { initialShotState } from './shot.ts';
 import { RULES_IDENTITY_VERSION, canonicalRulesText, currentRulesIdentity, momentRulesIdentity, type RulesIdentity } from './rules-identity.ts';
 
@@ -113,6 +115,8 @@ export interface SnapshotState {
    * toss loads idle.
    */
   brickToss?: BrickState;
+  /** Released scream waves still expanding (#970); a file written before the scream loads idle. */
+  scream?: ScreamState;
   /** Live dog summons of each seat (#568); a file written before the dog loads idle. */
   dogSummon: DogSummonState;
   /**
@@ -173,7 +177,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -557,6 +561,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     folder: parseFolder(v.folder, { player: hero, worker: dummy }),
     // Files written before the brick toss (#891) carry no field: no window and no flight are live.
     brickToss: parseBrick(v.brickToss, { player: hero, worker: dummy }),
+    // Files written before the scream (#970) carry no field: no released wave is live.
+    scream: parseScream(v.scream, { player: hero, worker: dummy }),
     // Files written before the dog (#568) carry no field: no dog is live.
     dogSummon: parseDogSummon(v.dogSummon, { player: hero, worker: dummy }, owner =>
       dogCallTiming(difficulty, match.controllers[owner === 'player' ? 'p1' : 'p2'] === 'ai')),
@@ -1053,6 +1059,40 @@ function parseBrick(raw: unknown, seats: { player: SeatContract; worker: SeatCon
   if ((['player', 'worker'] as const).some(owner => pending[owner] && perOwner(owner) > 0 || perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
   return { pending, active };
 }
+/**
+ * The released scream waves (#970): the visual record of each release, keyed
+ * by its execution so a restored moment never voices a second cue. Files
+ * written before the scream carry no field and load idle. Impossible states —
+ * a wave of a seat that does not grant the scream, a duplicate id or
+ * execution, or an age past the wave life — reject the whole file.
+ */
+function parseScream(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): ScreamState {
+  if (raw === undefined) return initialScreamState();
+  const s = scope('Снимок: крик'), d = s.object(raw, 'scream');
+  s.keys(d, ['waves', 'seq']);
+  if (!Array.isArray(d.waves) || d.waves.length > MAX_SCREAM_WAVES) s.bad('waves');
+  const waves = (d.waves as unknown[]).map(entry => {
+    const p = s.object(entry, 'wave'), inner = scope('Снимок: крик: волна');
+    inner.keys(p, ['id', 'owner', 'exec', 'facing', 'x', 'age']);
+    const owner = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (!seats[owner].grants.includes('sliderScream')) {
+      throw new SnapshotError(`Снимок: крик: волна ${owner}: у бойца «${seats[owner].id}» нет способности «sliderScream», поэтому волна невозможна.`);
+    }
+    return {
+      id: inner.int(p.id, 1, 1e9, 'id'), owner, exec: inner.int(p.exec, 1, 1e9, 'exec'),
+      facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'),
+      x: inner.num(p.x, combatData.arena.minX, combatData.arena.maxX, 'x'),
+      age: inner.num(p.age, 0, SCREAM_WAVE_SECONDS, 'age'),
+    } satisfies ScreamWave;
+  });
+  const ids = waves.map(wave => wave.id);
+  if (new Set(ids).size !== ids.length) s.bad('waves');
+  const execs = waves.map(wave => wave.exec);
+  if (new Set(execs).size !== execs.length) s.bad('waves');
+  const seq = s.int(d.seq, 0, 1e9, 'seq');
+  if (seq < Math.max(...ids, 0)) s.bad('seq');
+  return { waves, seq };
+}
 const DOG_PHASES = ['call', 'run', 'snap', 'hold', 'leave'] as const;
 const DOG_OUTCOMES = ['guard', 'bite', 'cleared'] as const;
 /**
@@ -1181,6 +1221,10 @@ const copyBrick = (brick: BrickState): BrickState => ({
   pending: { player: brick.pending.player ? { ...brick.pending.player } : null, worker: brick.pending.worker ? { ...brick.pending.worker } : null },
   active: brick.active.map(flight => ({ ...flight })),
 });
+const copyScream = (scream: ScreamState): ScreamState => ({
+  waves: scream.waves.map(wave => ({ ...wave })),
+  seq: scream.seq,
+});
 const copyCooldowns = (cooldowns: CooldownState): CooldownState => ({
   shot: { ...cooldowns.shot },
   dogSummon: { ...cooldowns.dogSummon },
@@ -1198,7 +1242,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
@@ -1260,6 +1304,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     shot: copyShot(state.shot),
     folder: copyFolder(state.folder),
     brickToss: copyBrick(state.brickToss ?? initialBrickState()),
+    scream: copyScream(state.scream ?? initialScreamState()),
     dogSummon: copyDogSummon(state.dogSummon),
     cooldowns: copyCooldowns(state.cooldowns),
     // The Animator's repeat guard (#906) rides in the file: the restored seat keeps the choice

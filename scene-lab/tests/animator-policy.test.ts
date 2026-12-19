@@ -6,7 +6,7 @@ import { difficultyProfiles } from '../src/fight/difficulty.ts';
 import { AIR_WHEEL_REUSE_SECONDS, ANIMATOR_POLICY_ABILITIES, ANIMATOR_POLICY_PATHS, animatorAirWheelReach } from '../src/fight/animator-brain.ts';
 import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor, type FighterRegistry, type VoluntaryAbility } from '../src/fight/fighters.ts';
 import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
-import { policyRouteAudit } from '../src/fight/officer-routes.ts';
+import { policyRouteAudit, PRODUCTION_HUMAN_ONLY } from '../src/fight/officer-routes.ts';
 import { createPvPRound } from '../src/fight/pvp.ts';
 import { createFightState, idleInput, opponentSeat, seatSlot } from '../src/fight/state.ts';
 import { FightSession, sessionOf } from '../src/fight/session.ts';
@@ -518,7 +518,7 @@ test('the policy declaration covers both seats and the tied round can score', ()
     'the installed route set compiles one path per unique prerequisite chain');
   assert.equal(seatCanScore('animator', 'p1', 'ai', FIGHTERS), true);
   assert.equal(seatCanScore('animator', 'p2', 'ai', FIGHTERS), true);
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], policyPaths), [], 'every scoring grant of every registered policy has a complete route');
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, policyPaths), [], 'every scoring grant of every registered policy has a complete route or an explicit human-only record');
 });
 
 test('an absent required grant falls back without inventing the missing start', () => {
@@ -570,16 +570,16 @@ test('changing the named policy or removing its route fails the reachable-action
     policy === 'animator'
       ? ANIMATOR_POLICY_PATHS.filter(path => !path.includes(removed))
       : policyPaths(policy, seat);
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorCrouchKick')), [{
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, withoutRoute('animatorCrouchKick')), [{
     fighter: 'animator', action: 'animatorCrouchKick', mode: 'ai', reason: 'missing-route', missing: ['animatorCrouchKick'],
   }], 'a removed route is a named reachable-action finding');
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorHighKick')), [{
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, withoutRoute('animatorHighKick')), [{
     fighter: 'animator', action: 'animatorHighKick', mode: 'ai', reason: 'missing-route', missing: ['animatorHighKick'],
   }], 'the standing band route is reachable-action checked the same way');
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorClawPounce')), [{
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, withoutRoute('animatorClawPounce')), [{
     fighter: 'animator', action: 'animatorClawPounce', mode: 'ai', reason: 'missing-route', missing: ['animatorClawPounce'],
   }], 'the pounce route joins the same reachable-action declaration');
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], withoutRoute('animatorAirWheel')), [{
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, withoutRoute('animatorAirWheel')), [{
     fighter: 'animator', action: 'animatorAirWheel', mode: 'ai', reason: 'missing-route', missing: ['animatorAirWheel'],
   }], 'the Air Wheel route joins the same reachable-action declaration');
 });

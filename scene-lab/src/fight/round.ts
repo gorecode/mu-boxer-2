@@ -31,6 +31,8 @@ export class RoundLifecycle {
     this.context.folders.clearForRound();
     // No further brick survives the result (#891).
     this.context.bricks.clearForRound();
+    // No released scream wave survives the result (#970).
+    this.context.screams.clearForRound();
     // The dog leaves at round end; the next round restores the call (#568).
     this.context.dogs.clearForRound();
   }

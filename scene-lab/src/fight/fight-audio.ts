@@ -1,5 +1,5 @@
 import type { FightEvent } from './model.ts';
-import { baselinePreset, renderVoice, resolveEventSound, whistleVoice, type SoundCast } from '../audio/synth.ts';
+import { baselinePreset, renderVoice, resolveEventSound, screamVoice, whistleVoice, type SoundCast } from '../audio/synth.ts';
 import { publicAssetUrl } from './presentation.ts';
 
 const SLIDER_JAB_TAP = 'audio/fight/slider-jab-tap.wav';
@@ -122,6 +122,20 @@ export class FightAudio {
         renderVoice(whistleContext, whistleContext.destination, whistleVoice, whistleContext.currentTime);
       } catch {
         /* A failed whistle must not break the fight frame. */
+      }
+      return;
+    }
+    // The scream's one cue sounds at the release boundary (#970). The model
+    // emits `scream` once per execution; a pause, an interrupted windup or a
+    // restored moment never voices a second one, and the sound switch keeps
+    // the release silent like every other fight voice.
+    if (event.type === 'scream') {
+      const screamContext = this.context;
+      if (this.disposed || !this.requested || !screamContext || screamContext.state !== 'running') return;
+      try {
+        renderVoice(screamContext, screamContext.destination, screamVoice, screamContext.currentTime);
+      } catch {
+        /* A failed scream must not break the fight frame. */
       }
       return;
     }

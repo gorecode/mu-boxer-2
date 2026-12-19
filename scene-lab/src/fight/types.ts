@@ -90,7 +90,7 @@ export interface Fighter {
    */
   sliderJabReact: boolean;
 }
-export type FightSignal = 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'shot' | 'dog' | 'folder' | 'brick';
+export type FightSignal = 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'shot' | 'dog' | 'folder' | 'brick' | 'scream';
 
 interface FightEventData {
   target: 'player' | 'worker'; x: number; y: number; power: number; attack?: Attack; direction?: number; strike?: number;
@@ -284,6 +284,25 @@ export interface CooldownState {
   shot: { player: number; worker: number };
   dogSummon: { player: number; worker: number };
   brickToss: { player: number; worker: number };
+}
+/**
+ * One released scream wave (#970): a stable per-session id, the owning seat, the
+ * execution that released it, the committed release facing and the world root
+ * position the three crescents expand from. The wave is the release's visual
+ * record only — the attack itself resolves through the release cel's strike
+ * zone — and it never re-aims or follows its screamer.
+ */
+export interface ScreamWave { id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1; x: number; age: number }
+/**
+ * Session-owned scream state (#970): the released waves still expanding and
+ * fading, oldest first. The wave lives on the unfrozen fight clock, so pause
+ * and hitstop hold it; a round restart clears it.
+ */
+export interface ScreamState {
+  /** Released waves in release order; the list is bounded and ages out. */
+  waves: ScreamWave[];
+  /** Last issued wave id of this session; derived from the restored state so ids never repeat. */
+  seq: number;
 }
 /**
  * Dirt-flick policy state of the Worker brain (#260): the decision memory rides in the DTO
@@ -495,6 +514,8 @@ export interface Fight {
   folder: FolderState;
   /** Armed brick-release windows and the live flying brick of each seat (#891). */
   brickToss: BrickState;
+  /** Released scream waves still expanding and fading (#970); empty until a seat releases the scream. */
+  scream: ScreamState;
   /** Live dog summons of each seat (#568); idle until a seat owns the call. */
   dogSummon: DogSummonState;
   /** Per-seat readiness of the opt-in shared special cooldowns (#641); every seat starts ready. */

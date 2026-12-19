@@ -92,6 +92,15 @@ export const sliderWalkCount = 4;
 export const sliderJabCount = 5;
 /** The approved Slider standing double-palm Encore (#962): the listening windup, the committed drive, the double-palm contact, the release and the recoil, in its own five-cel set. */
 export const sliderEncoreCount = 5;
+/**
+ * The approved Slider standing Normie Nightmare scream (#970): the rock-horns
+ * inhale windup (the approved jab coda drawing reused), the forward scream
+ * release and the reused kit idle the recovery returns to, in its own
+ * three-cel set.
+ */
+export const sliderScreamCount = 3;
+/** The approved upside-down black-metal cross of the scream's wave (#970): an independent VFX sprite, not a fighter pose. */
+export const sliderScreamCrossCount = 1;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -133,6 +142,7 @@ export const dogTugCount = 5;
  * (#890), the `slider` set's eleven approved Slider base-kit-v2 cels (#944), the
  * `sliderJabs` set's five approved rock-horns jab cels (#947), the
  * `sliderEncore` set's five approved standing double-palm Encore cels (#962),
+ * the `sliderScream` set's three approved Normie Nightmare cels (#970),
  * the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
@@ -189,6 +199,10 @@ export const spriteSets = {
   sliderJabs: { count: sliderJabCount },
   /** The approved Slider standing double-palm Encore (#962): the listening windup, the committed drive, the sole double-palm contact, the release and the recoil at the calibrated kit registration. */
   sliderEncore: { count: sliderEncoreCount },
+  /** The approved Slider standing Normie Nightmare scream (#970): the reused rock-horns inhale, the forward scream release and the reused kit idle at the handoff registrations. */
+  sliderScream: { count: sliderScreamCount },
+  /** The approved upside-down black-metal cross of the scream's wave (#970): one VFX sprite, not a fighter pose. */
+  sliderScreamCross: { count: sliderScreamCrossCount },
   /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
   sliderJabReact: { count: 1 },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
@@ -293,6 +307,8 @@ const reusedFrames = [
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],
   ['animatorEdgeReturn', 4, 'animatorClawPounce', 3],
+  ['sliderScream', 0, 'sliderJabs', 4],
+  ['sliderScream', 2, 'slider', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** Parses the manifest and binds exact reuse to the source frame's registration. */

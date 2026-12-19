@@ -27,7 +27,7 @@ export type VoluntaryAbility =
   | 'poke' | 'sweep' | 'thrust' | 'spin' | 'overhead' | 'shove' | 'lowHigh' | 'dirtFlick' | 'shot' | 'shotDown' | 'folder' | 'baton' | 'batonReturn' | 'batonUpper' | 'batonUpperStand' | 'batonLunge'
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
   | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore';
+  | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderScream';
 
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -170,6 +170,7 @@ const ABILITY_EFFECT_SETS: Readonly<Partial<Record<VoluntaryAbility, SpriteCateg
   animatorBrickPocket: 'animatorBrick',
   sliderJabLeft: 'sliderJabReact',
   sliderJabRight: 'sliderJabReact',
+  sliderScream: 'sliderScreamCross',
 };
 /** The frame sets the shared control-family pose selection can draw (#940). */
 const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteCategory[]>> = {
@@ -180,7 +181,7 @@ const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteC
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore'];
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderScream'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -661,7 +662,14 @@ const ANIMATOR = {
  * in either order. The standing Heavy Punch answers the approved double-palm
  * Encore (#962): the plain neutral standing press starts the registered
  * five-cel heavy through the shared command and ability gates, with its
- * listening windup, committed step and one palm-merged contact. The named
+ * listening windup, committed step and one palm-merged contact. The standing
+ * Normie Nightmare scream (#970) rides the shared back → forward chord with
+ * the Heavy button: the registered three-cel special resolves one finite
+ * forward wave from the measured mouth to its final visible reach — a short
+ * standing stagger on a clean hit, an ordinary standing guard on a block, a
+ * crouch under the band, an interruptible windup and a punishable recovery —
+ * and the release emits the three inverted-cross crescents the wave visualizes.
+ * The named
  * `slider` CPU policy (#949) walks into jab reach, starts both standing
  * singles through the shared hand resolver and sometimes spends the legal
  * second-jab window after a confirmed first hit, and from the Encore's own
@@ -688,7 +696,7 @@ const SLIDER = {
     facesLeft: false,
   },
   commands: ['light', 'heavy'],
-  grants: ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore'],
+  grants: ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderScream'],
   policy: 'slider',
   getup: 'natural',
   publication: { state: 'staged', issue: 943 },

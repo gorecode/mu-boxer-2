@@ -1648,5 +1648,37 @@
       "anchorY": 903,
       "scale": 0.72
     }
+  ],
+  "sliderScream": [
+    {
+      "width": 690,
+      "height": 920,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    },
+    {
+      "width": 993,
+      "height": 1584,
+      "anchorX": 464.23095652173913,
+      "anchorY": 1550.182608695652,
+      "scale": 0.418182
+    },
+    {
+      "width": 572,
+      "height": 912,
+      "anchorX": 263.22,
+      "anchorY": 903,
+      "scale": 0.72
+    }
+  ],
+  "sliderScreamCross": [
+    {
+      "width": 1254,
+      "height": 1254,
+      "anchorX": 583.0,
+      "anchorY": 638.5,
+      "scale": 0.035
+    }
   ]
 }

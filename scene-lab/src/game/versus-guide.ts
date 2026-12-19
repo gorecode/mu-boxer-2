@@ -56,6 +56,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Encore («Na Bis»)', use: 'A standing heavy blow with both palms: a short listening windup, a committed step forward and one simultaneous double-palm contact — the high palm meets the head, the low one the chest; the root travels the drawn step and stays there.', limit: 'Grounded and standing only, on the neutral Heavy press; one zone for both palms — one outcome per attack. A standing guard holds it and a crouch slips under the band; the step stays bounded by the body and the arena wall, and a whiff leaves a long readable recovery.' },
     },
   },
+  {
+    id: 'sliderScream', group: 'punches', move: 'sliderScream', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Кошмар Нормисы', use: 'Стоячий крик-спешиал: открытая грудь с рогами на вдохе, затем крик вперёд с руками, отведёнными назад — от рта расходятся три растущие дуги звука, собранные из перевёрнутых крестов.', limit: 'Только из стойки на земле: назад → вперёд + Heavy. Одна волна — один исход на цель: чистое попадание даёт короткий стоячий шат, блок стоя держит его, присед уходит под полосу. Замах прерывается уроном, промах и ближний блок оставляют наказуемое восстановление, и второй крик не зацикливает тот же шат.' },
+      en: { label: 'Normie Nightmare', use: 'A standing scream special: the open-chest rock-horns inhale, then the forward scream with both arms thrown back — three growing sound-wave arcs made of upside-down crosses spread out from the mouth.', limit: 'Grounded and standing only: back → forward + Heavy. One wave resolves one outcome per target: a clean hit staggers the standing defender briefly, a standing guard holds it and a crouch slips under the band. The windup is interrupted by damage, a whiff or a nearby block leaves the punishable recovery, and a second scream cannot loop the same stagger.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },
