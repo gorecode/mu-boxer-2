@@ -1,5 +1,14 @@
 import { changeLocale, defaultLocale, i18n, onLocaleChange, readStoredLocale } from '../i18n/index.ts';
 import {
+  applyKeyboardRemap,
+  applyPadRemap,
+  type KeyboardRemap,
+  type KeyboardRemapResult,
+  type KeyboardSeat,
+  type PadRemap,
+  type PadRemapResult,
+} from './controls.ts';
+import {
   cloneSettings,
   defaultSettings,
   encodeSettings,
@@ -65,7 +74,7 @@ function commit(next: GameSettings): void {
   for (const listener of [...listeners]) listener();
 }
 
-function persist(edit: (stored: GameSettings) => GameSettings): void {
+function persist(edit: (stored: GameSettings) => GameSettings): Promise<void> {
   const write = () => {
     const slot = storage();
     if (!slot) return;
@@ -78,8 +87,30 @@ function persist(edit: (stored: GameSettings) => GameSettings): void {
     }
   };
   const locks = globalThis.navigator?.locks;
-  if (locks) void locks.request(settingsStorageKey, write).catch(() => undefined);
-  else write();
+  if (locks) return locks.request(settingsStorageKey, write).then(() => undefined).catch(() => undefined);
+  write();
+  return Promise.resolve();
+}
+
+function readStored(): GameSettings | undefined {
+  const slot = storage();
+  if (!slot) return undefined;
+  try {
+    const legacy = readStoredLocale() ?? defaultLocale;
+    return readSettings(slot.getItem(settingsStorageKey), legacy);
+  } catch {
+    return undefined;
+  }
+}
+
+async function withSettingsLock<T>(run: () => T): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return run();
+  try {
+    return await locks.request(settingsStorageKey, run);
+  } catch {
+    return run();
+  }
 }
 
 /** Stable snapshot for `useSyncExternalStore`; frozen so consumers cannot mutate it. */
@@ -109,8 +140,59 @@ export function updateSettings(patch: SettingsPatch): void {
   if (settingsEqual(current, next)) return;
   const localeChanged = next.locale !== current.locale;
   commit(next);
-  persist(stored => mergeSettings(stored, patch));
+  void persist(stored => mergeSettings(stored, patch));
   if (localeChanged) void changeLocale(next.locale);
+}
+
+/**
+ * Rebinds one keyboard action under the settings lock. The stored profiles are
+ * read at commit time, so a concurrent tab cannot restore a stale full layout.
+ * A conflict is applied only when the current holder is the one the user
+ * approved; otherwise the caller reconfirms against the live holder.
+ */
+export async function assignKeyboardBinding(remap: KeyboardRemap): Promise<KeyboardRemapResult> {
+  return withSettingsLock(() => {
+    const stored = readStored();
+    const base = stored ?? current;
+    const result = applyKeyboardRemap(base.controls, remap);
+    if (!result.ok) {
+      if (stored) commit(stored);
+      return result;
+    }
+    const next = mergeSettings(base, { controls: result.patch });
+    commit(next);
+    if (stored) {
+      try {
+        storage()?.setItem(settingsStorageKey, encodeSettings(next));
+      } catch {
+        /* Private mode or a full quota: the choice stays applied for this page load. */
+      }
+    }
+    return result;
+  });
+}
+
+/** Rebinds one pad button of a seat under the same lock and stored-profile rule. */
+export async function assignPadBinding(seat: KeyboardSeat, remap: PadRemap): Promise<PadRemapResult> {
+  return withSettingsLock(() => {
+    const stored = readStored();
+    const base = stored ?? current;
+    const result = applyPadRemap(base.controls.gamepad[seat], remap);
+    if (!result.ok) {
+      if (stored) commit(stored);
+      return result;
+    }
+    const next = mergeSettings(base, { controls: { gamepad: { [seat]: result.profile } } });
+    commit(next);
+    if (stored) {
+      try {
+        storage()?.setItem(settingsStorageKey, encodeSettings(next));
+      } catch {
+        /* Private mode or a full quota: the choice stays applied for this page load. */
+      }
+    }
+    return result;
+  });
 }
 
 /** Restores every default, including the camera choice, and persists the result. */
@@ -118,7 +200,7 @@ export function resetSettings(): void {
   const next = defaultSettings();
   const localeChanged = next.locale !== current.locale;
   commit(next);
-  persist(() => next);
+  void persist(() => next);
   if (localeChanged) void changeLocale(next.locale);
 }
 
@@ -129,5 +211,5 @@ onLocaleChange(() => {
   const locale = supportedLocale(i18n.language);
   if (locale === current.locale) return;
   commit({ ...current, locale });
-  persist(stored => mergeSettings(stored, { locale }));
+  void persist(stored => mergeSettings(stored, { locale }));
 });

@@ -5,6 +5,7 @@ import {
   DEFAULT_PAD_PROFILE, type PadProfile,
 } from '../src/game/controls.ts';
 import { installPad, openGame, type PadWindow } from './gamepad-helpers.ts';
+import { readCommittedSettingsJson } from './settings-storage.ts';
 
 const origin = harness.previewBase;
 const gameUrl = `${origin}/game.html`;
@@ -16,10 +17,7 @@ const padWith = (rebound: Partial<Record<keyof PadProfile, number[]>>): PadProfi
   return profile;
 };
 
-const settingsJson = (page: Page) => page.evaluate(() => navigator.locks.request(
-  'mu-boxer.settings', { mode: 'shared' }, () => localStorage.getItem('mu-boxer.settings'),
-));
-const storedControls = async (page: Page) => JSON.parse((await settingsJson(page))!).controls as {
+const storedControls = async (page: Page) => JSON.parse(await readCommittedSettingsJson(page)).controls as {
   keyboard: { p1: unknown; p2: unknown };
   gamepad: { p1: PadProfile; p2: PadProfile };
 };
@@ -107,6 +105,7 @@ test('a captured button remaps the P2 pad, survives a reload and leaves P1 untou
   await expect(page.locator('#settings-pad-p2-light')).toHaveText('LT');
   await expect(page.locator('#settings-pad-p2-jump')).toHaveText('A/×');
   await expect(page.locator('#settings-controls-status')).toContainText('Лёгкий удар — LT.');
+  await expect.poll(async () => (await storedControls(page)).gamepad.p2.light).toEqual([6]);
   const controls = await storedControls(page);
   expect(controls.gamepad.p2.light).toEqual([6]);
   expect(controls.gamepad.p2.jump).toEqual([0]);
@@ -145,6 +144,7 @@ test('conflicts need the explicit override, Esc cancels and a held button waits 
   await page.locator('#settings-controls-override').click();
   await expect(page.locator('#settings-pad-p2-heavy')).toHaveText('LB');
   await expect(page.locator('#settings-pad-p2-block')).toHaveText('RB');
+  await expect.poll(async () => (await storedControls(page)).gamepad.p2.heavy).toEqual([4]);
   const controls = await storedControls(page);
   expect(controls.gamepad.p2.heavy).toEqual([4]);
   expect(controls.gamepad.p2.block).toEqual([5]);
@@ -169,7 +169,7 @@ test('conflicts need the explicit override, Esc cancels and a held button waits 
   await expect(page.locator('#settings-controls-conflict')).toContainText('Передняя нога');
   await page.locator('#settings-controls-override').click();
   await expect(page.locator('#settings-pad-p2-rearKick')).toHaveText('B/○');
-  expect((await storedControls(page)).gamepad.p2.rearKick).toEqual([1]);
+  await expect.poll(async () => (await storedControls(page)).gamepad.p2.rearKick).toEqual([1]);
 });
 
 test('a lost pad during capture shows an honest status and Esc leaves a clean way out', async ({ page }, info) => {

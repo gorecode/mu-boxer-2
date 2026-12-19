@@ -24,8 +24,8 @@ import { stepIsolatedScene } from '../src/fight/scene-preview.ts';
  * anatomical right arm whose merged horn-tip zone rides the standing torso
  * band, and the recovery back into the held crouch — both supports planted,
  * no forward displacement, the standing jabs and their pair untouched.
- * CPU selection stays #965: the route audit carries the explicit human-only
- * exception until the named policy wires it.
+ * CPU selection is #965: the named `slider` policy starts this same registered
+ * clip through the held-crouch path.
  */
 const CLOSE = 240;
 const FAR = 420;

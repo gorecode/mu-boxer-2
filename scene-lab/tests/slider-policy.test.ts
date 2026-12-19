@@ -73,6 +73,9 @@ test('the named Slider policy declares both seats, both singles, the Encore and 
   assert.deepEqual(policyAbilities('slider', 'p2'), SLIDER_POLICY_ABILITIES);
   for (const ability of JABS) assert.ok(SLIDER_POLICY_ABILITIES.includes(ability), `${ability} is reachable by the policy`);
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderEncore'), 'the standing heavy is reachable by the policy');
+  assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderCrouchJab'), 'the crouching jab is reachable by the policy');
+  assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'crouch>sliderCrouchJab'),
+    'the crouch jab path declares the held-crouch entry');
   assert.equal(seatCanScore('slider', 'p1', 'ai', FIGHTERS), true);
   assert.equal(seatCanScore('slider', 'p2', 'ai', FIGHTERS), true);
   assert.equal(fighterPubliclyPickable('slider'), false);
