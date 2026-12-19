@@ -576,7 +576,7 @@ function parseSliderMemory(raw: unknown): Fight['slider'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): SliderPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'confirmedHits', 'guardedStreak', 'liveExec', 'liveChain', 'countedExec', 'lastKind', 'lastResult']);
+    s.keys(m, ['attackPause', 'burstUsed', 'confirmedHits', 'guardedStreak', 'liveExec', 'liveChain', 'countedExec', 'lastKind', 'lastResult', 'encorePause']);
     return {
       attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
@@ -585,8 +585,10 @@ function parseSliderMemory(raw: unknown): Fight['slider'] {
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
       liveChain: s.int(m.liveChain, 0, 8, 'liveChain'),
       countedExec: s.int(m.countedExec, 0, 1e9, 'countedExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['sliderJabLeft', 'sliderJabRight'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['sliderJabLeft', 'sliderJabRight', 'sliderEncore'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
+      // Files written before #962 carry no Encore reuse pause: the seat loads without one.
+      encorePause: m.encorePause === undefined ? 0 : s.num(m.encorePause, 0, 10, 'encorePause'),
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };

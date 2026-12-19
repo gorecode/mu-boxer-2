@@ -12,14 +12,18 @@ import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949). It drives either CPU seat
- * through the shared gate with the approved rock-horns jab pair and the already
- * staged walk, crouch and block. The seat walks into genuine jab reach, starts
- * the shared hand resolver's current standing single, and sometimes spends the
- * legal second-jab window after a confirmed first hit. A blocked or whiffed
- * first never chains. Repeat attempts leave a visible recovery interval, a
- * repeatedly guarded route yields, and a recovering mistake in reach may be
- * punished. Difficulty only changes those readable timings.
+ * The named CPU policy of the staged Slider (#949, #962). It drives either CPU
+ * seat through the shared gate with the approved rock-horns jab pair, the
+ * standing double-palm Encore and the already staged walk, crouch and block.
+ * The seat walks into genuine jab reach, starts the shared hand resolver's
+ * current standing single, and sometimes spends the legal second-jab window
+ * after a confirmed first hit. From the Encore's own reach band it commits the
+ * heavy occasionally: the reuse pause charges on every finished Encore and its
+ * committed step always ends the burst, so the jab variety, the bounded bursts
+ * and the player's answer windows stay. A blocked or whiffed first never
+ * chains. Repeat attempts leave a visible recovery interval, a repeatedly
+ * guarded route yields, and a recovering mistake in reach may be punished.
+ * Difficulty only changes those readable timings.
  */
 
 const THREAT_MARGIN = 60;
@@ -38,6 +42,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['crouch'],
   ['sliderJabLeft'],
   ['sliderJabRight'],
+  ['sliderEncore'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
 ];
@@ -50,11 +55,13 @@ export interface SliderPacingProfile {
   readonly burstYield: number;
   readonly pairEvery: number;
   readonly guardYieldAfter: number;
+  /** Seconds one committed Encore charges before the policy may start it again (#962). */
+  readonly encoreYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, SliderPacingProfile>> = {
-  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2 },
-  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2 },
+  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4 },
+  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8 },
 };
 
 export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
@@ -99,6 +106,17 @@ export class SliderBrain implements CpuPolicy {
     return Math.min(this.context.moves.sliderJabLeft.range, this.context.moves.sliderJabRight.range) - CONTACT_SLACK;
   }
 
+  /** The genuine Encore contact reach from the seat's current root (#962). */
+  private encoreReach(): number {
+    return this.context.moves.sliderEncore.range - CONTACT_SLACK;
+  }
+
+  /** The Encore may start now: granted, standing route and inside its reuse pause. */
+  private encoreReady(): boolean {
+    return this.memory.encorePause <= 0 && this.complete('sliderEncore')
+      && meleeRoute('sliderEncore')?.stance === 'standing';
+  }
+
   private plant(dt: number): void {
     this.context.fighter(seatSlot[this.seat]).motion.move(0, dt);
   }
@@ -109,7 +127,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -136,15 +154,16 @@ export class SliderBrain implements CpuPolicy {
     return this.start(next, (a.chain ?? 0) + 1);
   }
 
-  /** Records the live jab's contact and, once it ends, charges the readable pause. */
+  /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && isSliderJab(action.kind)) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
-      if (action.result === 'hit' && (action.chain ?? 0) === 0 && memory.countedExec !== (action.exec ?? 0)) {
+      if (action.kind !== 'sliderEncore' && action.result === 'hit' && (action.chain ?? 0) === 0
+        && memory.countedExec !== (action.exec ?? 0)) {
         memory.confirmedHits += 1;
         memory.countedExec = action.exec ?? 0;
       }
@@ -155,9 +174,20 @@ export class SliderBrain implements CpuPolicy {
     const outcome = memory.lastResult ?? 'whiff';
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
-    const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
-    memory.attackPause = yielded ? pacing.burstYield : pacing.neutralGap;
-    if (yielded) memory.burstUsed = 0;
+    if (memory.lastKind === 'sliderEncore') {
+      // The committed double-palm blow ends its own burst: the readable
+      // recovery charges the reuse pause and the plain pause alike, so the
+      // player's answer window stays open and the heavy cannot repeat right
+      // away. The memory rides restored moments, so a session continued from a
+      // file charges the same pause the uninterrupted fight would have.
+      memory.encorePause = pacing.encoreYield;
+      memory.attackPause = pacing.encoreYield;
+      memory.burstUsed = 0;
+    } else {
+      const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
+      memory.attackPause = yielded ? pacing.burstYield : pacing.neutralGap;
+      if (yielded) memory.burstUsed = 0;
+    }
     memory.liveExec = 0;
     memory.liveChain = 0;
     memory.lastResult = outcome;
@@ -168,6 +198,7 @@ export class SliderBrain implements CpuPolicy {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
     const rt = seatRuntime(s, this.seat);
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    this.memory.encorePause = Math.max(0, this.memory.encorePause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -185,13 +216,21 @@ export class SliderBrain implements CpuPolicy {
     const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup';
     if (incomingThreat(this.context, this.seat) && this.complete('block')
       && this.context.abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = false; })) return;
-    const punish = standing && targetRecovering(this.context, this.seat, reach)
+    const encore = this.encoreReady();
+    const attackReach = encore ? Math.max(reach, this.encoreReach()) : reach;
+    const punish = standing && targetRecovering(this.context, this.seat, attackReach)
       && this.memory.attackPause <= difficultyProfiles[s.difficulty].decideEvery;
     const canStart = this.memory.attackPause <= 0 || punish;
     if (canStart && standing && gap <= reach) {
       const kind = lightKindOf(rt.lightHand, false, true);
       if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
     }
+    // The committed double-palm Encore (#962): from its own reach band — the
+    // extra reach past both jabs — the occasional heavy closes the drawn step
+    // itself. Close range keeps the jab variety, the reuse pause and the burst
+    // budget bound it, and the punish window may spend it on a recovering
+    // target.
+    if (canStart && standing && encore && gap > reach && gap <= this.encoreReach() && this.start('sliderEncore', 0)) return;
     if (gap > reach && this.complete('walk')) {
       const direction = Math.sign(p.x - me.x) || me.facing;
       const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);

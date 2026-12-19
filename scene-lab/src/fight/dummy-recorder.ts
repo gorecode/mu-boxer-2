@@ -202,6 +202,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   animatorHopRise: [relDir(REL_DOWN), relPress('rearKick')],
   sliderJabLeft: [relPress('light')],
   sliderJabRight: [relPress('light')],
+  // The standing double-palm Encore (#962) rides its recognizer's plain Heavy press.
+  sliderEncore: [relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

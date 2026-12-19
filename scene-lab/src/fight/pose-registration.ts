@@ -25,7 +25,7 @@ export type PoseContactTable =
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs';
+  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -345,6 +345,13 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * with the calibrated fingertip zones of both contacts in the ledger for the
  * companion runtime task #948. The art slice grants nothing, so no catalog
  * attack, command route or CPU selection names a clip.
+ * The #962 standing double-palm Encore joins as the registered five-cel
+ * `sliderEncore` clip of this same registration: the listening windup, the
+ * committed drive, the sole double-palm contact, the release and the recoil
+ * keep the base kit's own anchor and the calibrated kit scale, and each cel
+ * binds its own measured envelope — the sole contact cel carries the one
+ * palm-merged strike zone both visible palms share. The drawn step's runtime
+ * root travel stays for the companion runtime task #962.
  */
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
@@ -396,6 +403,16 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 2, set: 'sliderJabs', frame: 0, contact: { table: 'sliderJabs', entry: 0 } },
         { pose: 3, set: 'sliderJabs', frame: 1, contact: { table: 'sliderJabs', entry: 1 } },
         { pose: 4, set: 'sliderJabs', frame: 4, contact: { table: 'sliderJabs', entry: 4 } },
+      ],
+    },
+    sliderEncore: {
+      set: 'sliderEncore',
+      poses: [
+        { pose: 0, set: 'sliderEncore', frame: 0, contact: { table: 'sliderEncore', entry: 0 } },
+        { pose: 1, set: 'sliderEncore', frame: 1, contact: { table: 'sliderEncore', entry: 1 } },
+        { pose: 2, set: 'sliderEncore', frame: 2, contact: { table: 'sliderEncore', entry: 2 } },
+        { pose: 3, set: 'sliderEncore', frame: 3, contact: { table: 'sliderEncore', entry: 3 } },
+        { pose: 4, set: 'sliderEncore', frame: 4, contact: { table: 'sliderEncore', entry: 4 } },
       ],
     },
   },

@@ -508,6 +508,7 @@ export const hud = {
     animatorHopRise: 'RISING SNAP BITE',
     sliderJabLeft: 'LEFT ROCK-HORNS JAB',
     sliderJabRight: 'RIGHT ROCK-HORNS JAB',
+    sliderEncore: 'ENCORE («NA BIS»)',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

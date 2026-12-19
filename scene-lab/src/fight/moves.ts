@@ -1,4 +1,4 @@
-import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, WORKER_ATTACK_IDS, type Attack, type HopTuning, type PounceTuning } from './combat-data.ts';
+import { combatData, freeze, ANIMATOR_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type PounceTuning } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
 import { animatorClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import { ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, SLIDER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
@@ -39,7 +39,7 @@ export function poseLimit(kind: Attack): number {
   // refused by the editor/profile validators.
   if (OFFICER_ATTACK_IDS.includes(kind)) return officerClipPoseLimit(kind);
   if (ANIMATOR_ATTACK_IDS.includes(kind)) return animatorClipPoseLimit(kind);
-  if (SLIDER_ATTACK_IDS.includes(kind)) return 1;
+  if (SLIDER_ATTACK_IDS.includes(kind)) return sliderClipPoseLimit(kind);
   return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {

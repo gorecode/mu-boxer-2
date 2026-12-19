@@ -111,11 +111,11 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider' as never), false, 'the public versus roster keeps its released choices');
   assert.equal(fighterPubliclyPickable('slider'), false, 'a staged declaration can never opt itself into the pickers (#876)');
-  assert.equal(RULES_IDENTITY_VERSION, 102, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 103, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
-  assert.deepEqual(d.commands, ['light'], 'the standing rock-horns jabs answer the shared Light button');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight'], 'the base controls and both standing jabs are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore'], 'the base controls, both standing jabs and the standing heavy are granted');
   assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -133,7 +133,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.equal(d.portrait, 'art/fight/slider-0.webp');
   const profile = humanProfile('slider');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light'], 'the shared Light button answers the standing jabs');
+  assert.deepEqual(profile.buttons, ['light', 'heavy'], 'Light answers the jabs and Heavy answers the double-palm Encore');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -331,20 +331,30 @@ test('the staged Slider holds its six base states through the shared controls', 
 
 test('buttons outside the staged kit stay refused on the human seat', () => {
   const f = humanSliderFixture('street', 300);
-  const boxerHp = f.boxer.hp;
-  for (const button of ['heavy', 'leadKick', 'rearKick'] as const) {
-    step(f, frame({}, [press(button)]));
-    for (let i = 0; i < 90; i++) step(f, frame({}, [press(button)]));
-    assert.equal(f.slider.action, null, `${button} starts no action`);
-    assert.equal(f.boxer.hp, boxerHp, `${button} scores nothing`);
+  // The declared Heavy press (#962) starts the approved double-palm Encore from
+  // its own reach; the undeclared kick buttons stay refused with no buffered
+  // request, exactly like the pre-#962 seat's heavy.
+  step(f, frame({}, [press('heavy')]));
+  assert.equal(f.slider.action?.kind, 'sliderEncore', 'the declared Heavy starts the standing Encore');
+  for (let i = 0; i < 120 && f.slider.action; i++) step(f, idleFightInput());
+  assert.equal(f.slider.action, null, 'the Encore recovers to idle');
+  assert.ok(f.boxer.hp < f.boxer.maxHp, 'the double palm scores on the real Boxer');
+  f.session.dispose();
+  const refused = humanSliderFixture('street', 300);
+  const boxerHp = refused.boxer.hp;
+  for (const button of ['leadKick', 'rearKick'] as const) {
+    step(refused, frame({}, [press(button)]));
+    for (let i = 0; i < 90; i++) step(refused, frame({}, [press(button)]));
+    assert.equal(refused.slider.action, null, `${button} starts no action`);
+    assert.equal(refused.boxer.hp, boxerHp, `${button} scores nothing`);
   }
   // Jump and dodge stay unavailable: the held requests answer nothing.
-  step(f, { ...frame(), jump: true });
-  step(f, { ...frame(), dodge: true });
-  for (let i = 0; i < 60; i++) step(f, idleFightInput());
-  assert.equal(f.slider.y, 0, 'no airborne state appears');
-  assert.equal(f.slider.action, null, 'no action appears');
-  f.session.dispose();
+  step(refused, { ...frame(), jump: true });
+  step(refused, { ...frame(), dodge: true });
+  for (let i = 0; i < 60; i++) step(refused, idleFightInput());
+  assert.equal(refused.slider.y, 0, 'no airborne state appears');
+  assert.equal(refused.slider.action, null, 'no action appears');
+  refused.session.dispose();
 });
 
 test('a human Slider seat starts nothing on either difficulty while contacts still process', () => {
@@ -433,7 +443,22 @@ test('the same registered artwork mirrors across both seats and facings', () => 
   const worldMirrored = fighterGeometry(p1.slider, false, undefined, 'slider');
   assert.ok(Math.abs(Math.abs(worldMirrored.hurt[0]!.right - worldMirrored.hurt[0]!.left) - width) < 0.2,
     'the mirrored facing keeps the same measured width');
+  // The Encore clip resolves through the same registration in both seats: the
+  // contact cel keeps its merged palm zone and the world mapping mirrors it.
+  p1.slider.action = { kind: 'sliderEncore', time: 0.35 + 0.07 / 2, connected: false, contacts: [], exec: 1 };
+  const encoreDraw = fighterSprites(p1.slider, false, manifest, p1.s.time, null, false, false, undefined, undefined, undefined, 'slider', FIGHTERS);
+  assert.equal(encoreDraw[0]!.category, 'sliderEncore', 'the p1 seat draws the encore contact cel');
+  assert.equal(encoreDraw[0]!.index, 2, 'the double-hit cel draws at the active window');
+  const encoreWorld = fighterGeometry(p1.slider, false, undefined, 'slider');
+  assert.ok(Math.abs((encoreWorld.hit[0]!.right - p1.slider.x) - 282.8) < 0.2, 'the palm zone maps to the world front');
+  p2.slider.action = { kind: 'sliderEncore', time: 0.35 + 0.07 / 2, connected: false, contacts: [], exec: 2 };
+  const encoreMirrored = fighterSprites(p2.slider, true, manifest, p2.s.time, null, false, false, undefined, undefined, undefined, 'slider', FIGHTERS);
+  assert.equal(encoreMirrored[0]!.facing, -1, 'the p2 seat mirrors the encore contact cel');
+  const encoreMirroredWorld = fighterGeometry(p2.slider, true, undefined, 'slider');
+  assert.ok(Math.abs(Math.abs(encoreMirroredWorld.hit[0]!.right - encoreMirroredWorld.hit[0]!.left)
+    - (encoreWorld.hit[0]!.right - encoreWorld.hit[0]!.left)) < 0.2, 'the mirrored palm zone keeps its width');
   p1.session.dispose();
+  p2.session.dispose();
 });
 
 test('the registered identity round-trips through the training-moment codec', () => {

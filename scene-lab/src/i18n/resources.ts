@@ -511,6 +511,7 @@ export const hud = {
     animatorHopRise: 'УКУС НА ПОДЪЁМЕ',
     sliderJabLeft: 'ЛЕВЫЙ ДЖЕБ РОГАМИ',
     sliderJabRight: 'ПРАВЫЙ ДЖЕБ РОГАМИ',
+    sliderEncore: 'НА БИС',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

@@ -1,0 +1,523 @@
+[
+ {
+  "key": "sliderEncore",
+  "index": 0,
+  "id": "slider-encore-listen2",
+  "pose": "listen2",
+  "source": "handoff/fighters/slider/encore-double-palm/poses/listen2.png",
+  "source_revision": "d57ca5965e9e31cb68f32980420004f8aa4fcd63",
+  "source_sha256": "680c336524b44a35f0698d0346ff077727f4517c94fd55714e7c8d7a33281285",
+  "runtime": "scene-lab/public/art/fight/slider-encore-0.webp",
+  "runtime_sha256": "370592548c131ffba9b91d4ed9eb5af605b97232e7e4d27e03be438a37d03942",
+  "decoded_rgba_sha256": "e6b951590a11f77c6684fce72083a5ce1db4c4ffed09a24f32524bbc4cb7171b",
+  "decoded_alpha_sha256": "8c776a8dfd2da7545c1e6c0229d218bd9ad31ec85e5dc894db85fef340e6aa5a",
+  "decoded_opaque_rgba_sha256": "8e8d1a3aa58b8b397e9f8495a3c23e346ef3afa8c4b50ebd36677db155b20624",
+  "registration": {
+   "width": 740,
+   "height": 922,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   6,
+   2,
+   618,
+   906
+  ],
+  "transparent": 465429,
+  "sole_above_anchor": 0.0,
+  "crown": 648.7,
+  "hurt": [
+   {
+    "left": -185.2,
+    "bottom": 0,
+    "right": 243.9,
+    "top": 140
+   },
+   {
+    "left": -151.4,
+    "bottom": 140,
+    "right": 255.4,
+    "top": 320
+   },
+   {
+    "left": -142.7,
+    "bottom": 320,
+    "right": 231.7,
+    "top": 480
+   },
+   {
+    "left": -160.0,
+    "bottom": 480,
+    "right": 255.4,
+    "top": 648.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 255.4,
+    "back": 185.2,
+    "top": 648.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 185.2,
+    "back": 255.4,
+    "top": 648.7,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderEncore",
+  "index": 1,
+  "id": "slider-encore-double-drive",
+  "pose": "double-drive",
+  "source": "handoff/fighters/slider/encore-double-palm/poses/double-drive.png",
+  "source_revision": "d57ca5965e9e31cb68f32980420004f8aa4fcd63",
+  "source_sha256": "b3948301ffbd3e85c240960afc4de85d5d0dd675c60e1d10f15e7246f2227f2b",
+  "runtime": "scene-lab/public/art/fight/slider-encore-1.webp",
+  "runtime_sha256": "c3a4b77f92abae51abdcb6e3cbd90b13808babd9a4931bde5c45f8649fe2fa5d",
+  "decoded_rgba_sha256": "c1eb7926f715bce2e5a6ae45f0303804ce33458fa4cfdc83ee7db20c90ec1bef",
+  "decoded_alpha_sha256": "3b32d9c7ffcb1112addf8bbd915b787f3d0b713acc01c38a875c6d7ebc48a8cd",
+  "decoded_opaque_rgba_sha256": "dba5393022a4e0affae9251aa2a977d16d651c8a44b5bf10d6b4155064f3b7da",
+  "registration": {
+   "width": 740,
+   "height": 922,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   3,
+   621,
+   908
+  ],
+  "transparent": 452109,
+  "sole_above_anchor": 0.0,
+  "crown": 648.0,
+  "hurt": [
+   {
+    "left": -189.5,
+    "bottom": 0,
+    "right": 227.4,
+    "top": 140
+   },
+   {
+    "left": -154.2,
+    "bottom": 140,
+    "right": 164.7,
+    "top": 320
+   },
+   {
+    "left": -150.6,
+    "bottom": 320,
+    "right": 143.1,
+    "top": 480
+   },
+   {
+    "left": -139.8,
+    "bottom": 480,
+    "right": 257.6,
+    "top": 648.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 257.6,
+    "back": 189.5,
+    "top": 648.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 189.5,
+    "back": 257.6,
+    "top": 648.0,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderEncore",
+  "index": 2,
+  "id": "slider-encore-double-hit",
+  "pose": "double-hit",
+  "source": "handoff/fighters/slider/encore-double-palm/poses/double-hit.png",
+  "source_revision": "d57ca5965e9e31cb68f32980420004f8aa4fcd63",
+  "source_sha256": "02cabe742a926bbaff0062d96642d1cb195a0f8881ee0807c8d6d9a074fa052a",
+  "runtime": "scene-lab/public/art/fight/slider-encore-2.webp",
+  "runtime_sha256": "f051bdb4836ccb7f955cac2e945a9abc763f8b1286d72eb66177dd99d94793fe",
+  "decoded_rgba_sha256": "3b4488c744ca2d4c57abe9a7904dacd487ee02a5b5db3d08f99384651283fa18",
+  "decoded_alpha_sha256": "8e22fe4b349cd9e6b9724aea88292e2d3387334c9ae8c7c0eaf7285d4be2749a",
+  "decoded_opaque_rgba_sha256": "2c0c9fae857dd41bfdf3221d7cd659ee85786ec58e82ef2af0ddcae3f593123e",
+  "registration": {
+   "width": 740,
+   "height": 922,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   2,
+   685,
+   907
+  ],
+  "transparent": 455124,
+  "sole_above_anchor": 0.0,
+  "crown": 648.7,
+  "hurt": [
+   {
+    "left": -189.5,
+    "bottom": 0,
+    "right": 263.4,
+    "top": 140
+   },
+   {
+    "left": -142.7,
+    "bottom": 140,
+    "right": 219.4,
+    "top": 320
+   },
+   {
+    "left": -173.0,
+    "bottom": 320,
+    "right": 296.5,
+    "top": 480
+   },
+   {
+    "left": -8.1,
+    "bottom": 480,
+    "right": 303.7,
+    "top": 648.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 303.7,
+    "back": 189.5,
+    "top": 648.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 189.5,
+    "back": 303.7,
+    "top": 648.7,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 268.4,
+   "right": 282.8,
+   "bottom": 434.9,
+   "top": 520.6,
+   "sourcePoints": [
+    [
+     655,
+     180
+    ],
+    [
+     636,
+     299
+    ]
+   ]
+  }
+ },
+ {
+  "key": "sliderEncore",
+  "index": 3,
+  "id": "slider-encore-double-release",
+  "pose": "double-release",
+  "source": "handoff/fighters/slider/encore-double-palm/poses/double-release.png",
+  "source_revision": "d57ca5965e9e31cb68f32980420004f8aa4fcd63",
+  "source_sha256": "e9369d72c996e63042da8cc43992609e25bf36fa70a6f10120f30ea4a2f26ad5",
+  "runtime": "scene-lab/public/art/fight/slider-encore-3.webp",
+  "runtime_sha256": "231c15a2cc760c471a31584aa50f9686b4954054a4d96d1c85f53d9b31f0132a",
+  "decoded_rgba_sha256": "58c6ea20481517b8e2a2a376c0a4154674c88058b11cfc63918fd466826e7498",
+  "decoded_alpha_sha256": "d9ba4ecc76e367e500c0ac513699dffae2603863dc88a7e93f9d5f852cada50c",
+  "decoded_opaque_rgba_sha256": "7d40cc42ca5ec51c4215489dc37088fd2defd40865ad7a215c256eefc36070e7",
+  "registration": {
+   "width": 740,
+   "height": 922,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   6,
+   7,
+   722,
+   910
+  ],
+  "transparent": 463045,
+  "sole_above_anchor": 0.72,
+  "crown": 645.1,
+  "hurt": [
+   {
+    "left": -185.2,
+    "bottom": 0,
+    "right": 269.8,
+    "top": 140
+   },
+   {
+    "left": -141.3,
+    "bottom": 140,
+    "right": 300.1,
+    "top": 320
+   },
+   {
+    "left": -111.0,
+    "bottom": 320,
+    "right": 288.6,
+    "top": 480
+   },
+   {
+    "left": -29.0,
+    "bottom": 480,
+    "right": 330.3,
+    "top": 645.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 330.3,
+    "back": 185.2,
+    "top": 645.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 185.2,
+    "back": 330.3,
+    "top": 645.1,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderEncore",
+  "index": 4,
+  "id": "slider-encore-double-recover",
+  "pose": "double-recover",
+  "source": "handoff/fighters/slider/encore-double-palm/poses/double-recover.png",
+  "source_revision": "d57ca5965e9e31cb68f32980420004f8aa4fcd63",
+  "source_sha256": "ca5cfbc1cf84757c9a6e08e532e662e8e7719b9537e71b060a8dae4392c0e238",
+  "runtime": "scene-lab/public/art/fight/slider-encore-4.webp",
+  "runtime_sha256": "5a2ba3a453bb83a89d42db6f0e2c0c2a99abfa832582aa8e2babb0a8d13b1ff5",
+  "decoded_rgba_sha256": "3175533b8ce03a4930b825f69412154da6a5bbe2ed052dd654ca91c5ce6db798",
+  "decoded_alpha_sha256": "b7ad872c85eee1300b1e43b67b5beb87614aa06ffa0db33814f214e47930cc68",
+  "decoded_opaque_rgba_sha256": "d39abdb1bf39588d8b7006c4c7dcbcecf3016b19abe8fa507d4e7c541a1d3e84",
+  "registration": {
+   "width": 740,
+   "height": 922,
+   "anchorX": 263.22,
+   "anchorY": 903,
+   "scale": 0.72
+  },
+  "provisional_scale": 0.36,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   680,
+   909
+  ],
+  "transparent": 448895,
+  "sole_above_anchor": 0.0,
+  "crown": 650.2,
+  "hurt": [
+   {
+    "left": -189.5,
+    "bottom": 0,
+    "right": 229.5,
+    "top": 140
+   },
+   {
+    "left": -152.1,
+    "bottom": 140,
+    "right": 198.6,
+    "top": 320
+   },
+   {
+    "left": -177.3,
+    "bottom": 320,
+    "right": 151.8,
+    "top": 480
+   },
+   {
+    "left": -88.7,
+    "bottom": 480,
+    "right": 300.1,
+    "top": 650.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 300.1,
+    "back": 189.5,
+    "top": 650.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 189.5,
+    "back": 300.1,
+    "top": 650.2,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-encore-preview",
+  "source": "handoff/fighters/slider/encore-double-palm/registration.json",
+  "source_revision": "d57ca5965e9e31cb68f32980420004f8aa4fcd63",
+  "calibration": {
+   "factor": 2.0,
+   "provisional_scale": 0.36,
+   "approved": {
+    "left": 268.4,
+    "right": 282.8,
+    "bottom": 434.9,
+    "top": 520.6,
+    "sourcePoints": [
+     [
+      655,
+      180
+     ],
+     [
+      636,
+      299
+     ]
+    ]
+   },
+   "drawnStep": {
+    "listenSoleFront": 173.4,
+    "hitSoleFront": 228.1,
+    "step": 54.7,
+    "advance": [
+     0,
+     27.4,
+     54.7,
+     54.7,
+     54.7
+    ]
+   },
+   "rearSoleFrontSpread": 4.3,
+   "boxerFace": {
+    "left": 10,
+    "bottom": 500,
+    "right": 50,
+    "top": 555
+   }
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/encore-double-palm/encore-double-palette.gif",
+   "slow": "handoff/fighters/slider/encore-double-palm/encore-double-slow.gif",
+   "frame_review": "handoff/fighters/slider/encore-double-palm/frame-review.jpg",
+   "appearance_review": "handoff/fighters/slider/encore-double-palm/appearance-review.jpg",
+   "appearance_check": "handoff/fighters/slider/encore-double-palm/appearance-check.json",
+   "game_speed_sha256": "89f9c95f91672013f6ab5e83e088bfed9b764b7a66c00fb5c0b16412268b9270",
+   "slow_sha256": "3d2a5e624727139ad52c6e1199d0e5ddc2996aafbb2d2bcb5c35b9cdd789639b"
+  },
+  "clips": {
+   "sliderEncore": {
+    "label": "the standing double-palm heavy punch",
+    "poses": [
+     "listen2",
+     "double-drive",
+     "double-hit",
+     "double-release",
+     "double-recover"
+    ],
+    "set": "sliderEncore",
+    "indices": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  "schedule": [
+   {
+    "pose": "idle-a",
+    "ms": 300,
+    "label": "\u0418\u0441\u0445\u043e\u0434\u043d\u0430\u044f \u0441\u0442\u043e\u0439\u043a\u0430",
+    "defender": "idle",
+    "impact": false,
+    "index": null
+   },
+   {
+    "pose": "listen2",
+    "ms": 240,
+    "label": "\u041e\u0436\u0438\u0434\u0430\u043d\u0438\u0435 \u0430\u043f\u043b\u043e\u0434\u0438\u0441\u043c\u0435\u043d\u0442\u043e\u0432",
+    "defender": "idle",
+    "impact": false,
+    "index": 0
+   },
+   {
+    "pose": "double-drive",
+    "ms": 110,
+    "label": "\u041f\u043e\u0434\u0448\u0430\u0433",
+    "defender": "idle",
+    "impact": false,
+    "index": 1
+   },
+   {
+    "pose": "double-hit",
+    "ms": 70,
+    "label": "\u041a\u043e\u043d\u0442\u0430\u043a\u0442 \u043e\u0431\u0435\u0438\u0445 \u043b\u0430\u0434\u043e\u043d\u0435\u0439",
+    "defender": "idle",
+    "impact": true,
+    "index": 2
+   },
+   {
+    "pose": "double-release",
+    "ms": 90,
+    "label": "\u041b\u0430\u0434\u043e\u043d\u0438 \u043e\u0442\u0445\u043e\u0434\u044f\u0442",
+    "defender": "settle",
+    "impact": false,
+    "index": 3
+   },
+   {
+    "pose": "double-recover",
+    "ms": 110,
+    "label": "\u041e\u0442\u0434\u0430\u0447\u0430",
+    "defender": "recoil",
+    "impact": false,
+    "index": 4
+   },
+   {
+    "pose": "double-recover",
+    "ms": 120,
+    "label": "\u0412\u043e\u0437\u0432\u0440\u0430\u0442 \u0432 \u0437\u0430\u0449\u0438\u0442\u0443",
+    "defender": "settle",
+    "impact": false,
+    "index": 4
+   },
+   {
+    "pose": "double-recover",
+    "ms": 300,
+    "label": "\u041a\u043e\u043d\u0435\u0447\u043d\u0430\u044f \u0441\u0442\u043e\u0439\u043a\u0430",
+    "defender": "idle",
+    "impact": false,
+    "index": 4
+   }
+  ],
+  "supports": {
+   "soleRowToleranceWorld": 1,
+   "rearPivotToleranceWorld": 20,
+   "verified": true
+  }
+ }
+]
