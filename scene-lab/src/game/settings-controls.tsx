@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  applyKeyboardAssignment,
-  applyPadAssignment,
-  assignmentConflict,
   DEFAULT_KEYBOARD_P1,
   DEFAULT_KEYBOARD_P2,
   DEFAULT_PAD_PROFILE,
   isReservedCode,
   KEYBOARD_ACTIONS,
   PAD_COMBAT_ACTIONS,
-  padAssignmentConflict,
   padButtonLabel,
   keyLabel,
   type AssignmentConflict,
@@ -23,7 +19,7 @@ import type { PadSnapshot } from '../input/gamepad.ts';
 import { pad, padStatusText } from '../input/gamepad.ts';
 import { armPadCapture, cancelPadCapture, type PadCaptureScope } from '../input/pad-capture.ts';
 import { useGameSettings } from './settings-react.ts';
-import { settings, updateSettings } from './settings-store.ts';
+import { assignKeyboardBinding, assignPadBinding, updateSettings } from './settings-store.ts';
 
 interface Capture { seat: KeyboardSeat; action: KeyboardAction }
 /** A captured code that ran into an existing assignment and waits for the explicit override. */
@@ -93,13 +89,21 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
         setNotice(t('game:settings.controls.reserved', { code: keyLabel(event.code) }));
         return;
       }
-      const conflict = assignmentConflict(snapshot.controls, capture.seat, capture.action, event.code);
+      const captured = capture;
+      const code = event.code;
       setCapture(null);
-      if (conflict) setPending({ ...capture, code: event.code, conflict });
-      else {
-        updateSettings({ controls: applyKeyboardAssignment(snapshot.controls, capture.seat, capture.action, event.code) });
-        setNotice(t('game:settings.controls.saved', { action: t(`game:settings.controls.actions.${capture.action}`), code: keyLabel(event.code) }));
-      }
+      void assignKeyboardBinding({ seat: captured.seat, action: captured.action, code }).then(result => {
+        if (result.ok) {
+          setPending(null);
+          setNotice(t('game:settings.controls.saved', {
+            action: t(`game:settings.controls.actions.${captured.action}`),
+            code: keyLabel(code),
+          }));
+          return;
+        }
+        if (result.conflict) setPending({ ...captured, code, conflict: result.conflict });
+        else setNotice(t('game:settings.controls.reserved', { code: keyLabel(code) }));
+      });
     };
     const swallow = (event: KeyboardEvent): void => {
       event.preventDefault();
@@ -110,7 +114,7 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
       document.removeEventListener('keydown', onKey, { capture: true });
       document.removeEventListener('keyup', swallow, { capture: true });
     };
-  }, [capture, snapshot, t]);
+  }, [capture, t]);
 
   const closePadCapture = (): void => {
     cancelPadCapture();
@@ -180,16 +184,17 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
     const scope: PadCaptureScope = padCapture?.scope === 'seat' ? seat : 'page';
     const armed = armPadCapture(scope, button => {
       setPadArmed(null);
-      const current = settings().controls.gamepad[seat];
-      const conflict = padAssignmentConflict(current, action, button);
-      if (conflict) setPendingPad({ action, button, conflict });
-      else {
-        updateSettings({ controls: { gamepad: { [seat]: applyPadAssignment(current, action, button) } } });
-        setNotice(t('game:settings.controls.padSaved', {
-          action: t(`game:settings.controls.actions.${action}`),
-          button: padButtonLabel(button),
-        }));
-      }
+      void assignPadBinding(seat, { action, button }).then(result => {
+        if (result.ok) {
+          setPendingPad(null);
+          setNotice(t('game:settings.controls.padSaved', {
+            action: t(`game:settings.controls.actions.${action}`),
+            button: padButtonLabel(button),
+          }));
+          return;
+        }
+        if (result.conflict) setPendingPad({ action, button, conflict: result.conflict });
+      });
     });
     setPadArmed(armed ? action : null);
     if (!armed) setNotice(t('game:settings.controls.padBusy'));
@@ -386,18 +391,28 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
             hidden={pending ? pending.conflict.empties : false}
             onClick={() => {
               if (pending) {
-                const { seat: targetSeat, action, code } = pending;
-                setPending(null);
-                updateSettings({ controls: applyKeyboardAssignment(snapshot.controls, targetSeat, action, code) });
-                setNotice(t('game:settings.controls.saved', { action: actionName(action), code: keyLabel(code) }));
+                const { seat: targetSeat, action, code, conflict } = pending;
+                void assignKeyboardBinding({
+                  seat: targetSeat, action, code, approved: conflict,
+                }).then(result => {
+                  if (result.ok) {
+                    setPending(null);
+                    setNotice(t('game:settings.controls.saved', { action: actionName(action), code: keyLabel(code) }));
+                    return;
+                  }
+                  if (result.conflict) setPending({ seat: targetSeat, action, code, conflict: result.conflict });
+                });
                 return;
               }
-              const { action, button } = pendingPad!;
-              setPendingPad(null);
-              updateSettings({
-                controls: { gamepad: { [seat]: applyPadAssignment(settings().controls.gamepad[seat], action, button) } },
+              const { action, button, conflict } = pendingPad!;
+              void assignPadBinding(seat, { action, button, approved: conflict }).then(result => {
+                if (result.ok) {
+                  setPendingPad(null);
+                  setNotice(t('game:settings.controls.padSaved', { action: actionName(action), button: padButtonLabel(button) }));
+                  return;
+                }
+                if (result.conflict) setPendingPad({ action, button, conflict: result.conflict });
               });
-              setNotice(t('game:settings.controls.padSaved', { action: actionName(action), button: padButtonLabel(button) }));
             }}
           >
             {t('game:settings.controls.override')}

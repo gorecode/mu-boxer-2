@@ -117,6 +117,13 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `difficulty: 'street'`,
 - `updateSettings({ locale?, soundEnabled?, difficulty?, dev?, controls? })` —
   применить и сохранить; смена `locale` идёт через существующий `changeLocale`,
   поэтому `mu-boxer.locale` и i18n-подписки продолжают работать без цикла записи.
+- `assignKeyboardBinding({ seat, action, code, approved? })` и
+  `assignPadBinding(seat, { action, button, approved? })` — переназначить одну
+  клавишу или кнопку: под существующим Web Lock читаются текущие сохранённые
+  профили, к ним применяется только эта операция и нужное разрешение конфликта.
+  Если держатель клавиши сменился после одобрения override, запись отклоняется
+  и экран просит подтвердить конфликт заново. Явный сброс профиля по-прежнему
+  идёт через `updateSettings`.
 - `resetSettings()` — вернуть все defaults, включая камеру, клавиши, пад-профили
   и сложность, и сохранить.
 - `useGameSettings()` — React-хук в `settings-react.ts`.
@@ -187,4 +194,6 @@ Defaults: `locale: 'ru'`, `soundEnabled: true`, `difficulty: 'street'`,
 - `tests/game-settings-controls.spec.ts` — раздел «Клавиши»: захват, отмена,
   конфликты с переопределением, reset, новые клавиши в solo и PvP, актуальные
   keycaps справочников, мёртвая старая раскладка; сброс P2 после явной передачи
-  Digit1 не возвращает общую клавишу, PvP разводит Digit1 (P1) и Numpad7 (P2).
+  Digit1 не возвращает общую клавишу, PvP разводит Digit1 (P1) и Numpad7 (P2);
+  две вкладки сохраняют независимые переназначения P1, а смена держателя до
+  коммита не отнимает последнюю клавишу.
