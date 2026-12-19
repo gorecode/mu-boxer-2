@@ -454,6 +454,10 @@ test('no WebGL2 leaves a working baseline and explains why', async ({ page }) =>
 
 test('a shader that fails to compile reports the reason and keeps the baseline', async ({ page, isMobile }) => {
   test.skip(isMobile, 'the shader status does not depend on the layout; checked on the desktop project');
+  // The whole-registry host load grows with every approved set: the 30 s
+  // default timed out on slower CI runners, so the route keeps the 120 s
+  // headroom its sibling whole-registry routes already document.
+  test.setTimeout(120_000);
   await page.goto(`${hostUrl}?shader=broken&auto=1`);
   await expect(page.locator('#host-root #lit')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
   await expect(page.locator('#host-root #lit')).toHaveAttribute('data-gl', 'error');
