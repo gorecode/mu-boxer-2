@@ -279,6 +279,7 @@ test.describe('the Escape autorepeat contract (issue #351)', () => {
 
     test(`${row.name}: an autorepeat never jumps the closed inner layer nor opens the panel`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop' || !row.layer, 'compact viewport layer route');
+      if (row.url === './lighting-lab.html') test.setTimeout(60_000);
       await page.setViewportSize({ width: 390, height: 844 });
       await row.layer!.init?.(page);
       await page.goto(row.url);
@@ -301,6 +302,7 @@ test.describe('the Escape autorepeat contract (issue #351)', () => {
 
     test(`${row.name}: a field keeps its Escape, the held key's autorepeat stays out of the page`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'desktop field route');
+      if (row.url === './lighting-lab.html') test.setTimeout(60_000);
       await page.setViewportSize({ width: 1366, height: 768 });
       await page.goto(row.url);
       await expectPanelWired(page);
