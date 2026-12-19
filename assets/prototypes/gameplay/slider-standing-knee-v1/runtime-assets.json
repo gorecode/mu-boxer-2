@@ -1,0 +1,281 @@
+[
+ {
+  "key": "sliderStandingKnee",
+  "index": 0,
+  "id": "slider-standing-knee-dip",
+  "pose": "dip",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/dip.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "d5d7fcc104e882cefa944c1c55cca81f54d63ee820fb4154b255ddbfe15e8cca",
+  "runtime": "scene-lab/public/art/fight/slider-standing-knee-0.webp",
+  "runtime_sha256": "ea2b0143b20c4401b8e1264b64906440c9e0f6c8764e06f7e0a60deef5812258",
+  "decoded_rgba_sha256": "55e6f4755f5fbe9c858db0cdc21c4c028df26c6657d585fe5e8b4cb861878d74",
+  "decoded_alpha_sha256": "9d5035628e2a7fcd6f4221cb9a5fec11fbf5a1d85b2a7bc828c5de99400d2d82",
+  "decoded_opaque_rgba_sha256": "0dec88bb37f0f54c65d2059147e40432a93390dddfcc8588d2cd614ef585cd35",
+  "registration": {
+   "width": 420,
+   "height": 802,
+   "anchorX": 235,
+   "anchorY": 785,
+   "scale": 0.848
+  },
+  "provisional_scale": 0.424,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   17,
+   420,
+   802
+  ],
+  "transparent": 170593,
+  "sole_above_anchor": 0.0,
+  "crown": 651.3,
+  "hurt": [
+   {
+    "left": -193.3,
+    "bottom": 0,
+    "right": 141.6,
+    "top": 140
+   },
+   {
+    "left": -179.8,
+    "bottom": 140,
+    "right": 138.2,
+    "top": 320
+   },
+   {
+    "left": -181.5,
+    "bottom": 320,
+    "right": 156.9,
+    "top": 480
+   },
+   {
+    "left": -198.4,
+    "bottom": 480,
+    "right": 132.3,
+    "top": 651.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 156.9,
+    "back": 198.4,
+    "top": 651.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 198.4,
+    "back": 156.9,
+    "top": 651.3,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "sliderStandingKnee",
+  "index": 1,
+  "id": "slider-standing-knee-stand-hit",
+  "pose": "stand-hit",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/stand-hit.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "350bf6db75f70be68010fceac69352b892c5262e22f1e76775d2b0c6225a25d6",
+  "runtime": "scene-lab/public/art/fight/slider-standing-knee-1.webp",
+  "runtime_sha256": "324efba0eeea8005b18483bc59ad6a17be738c175b44607bd1d3bd89dc7ad9ef",
+  "decoded_rgba_sha256": "bf77d1cdd0fb87b237dd0cc1268fd012fe8e41ec0443ee089034ff673060ab67",
+  "decoded_alpha_sha256": "550aba1f8f3dce2c98a2e019bd29868b93e282979d645b27c313bb2fa25be7df",
+  "decoded_opaque_rgba_sha256": "49acdddc02e5285651e9ed9cf4abf41cb0449f43a2cc7e26fbf6342a3479cbb5",
+  "registration": {
+   "width": 390,
+   "height": 802,
+   "anchorX": 237,
+   "anchorY": 787,
+   "scale": 0.848
+  },
+  "provisional_scale": 0.424,
+  "rgba_matches_source": true,
+  "bbox": [
+   4,
+   1,
+   390,
+   789
+  ],
+  "transparent": 162915,
+  "sole_above_anchor": 0.848,
+  "crown": 666.5,
+  "hurt": [
+   {
+    "left": -177.2,
+    "bottom": 0,
+    "right": 126.4,
+    "top": 140
+   },
+   {
+    "left": -197.6,
+    "bottom": 140,
+    "right": 129.7,
+    "top": 320
+   },
+   {
+    "left": -191.6,
+    "bottom": 320,
+    "right": 124.7,
+    "top": 480
+   },
+   {
+    "left": -183.2,
+    "bottom": 480,
+    "right": 129.7,
+    "top": 666.5
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 129.7,
+    "back": 197.6,
+    "top": 666.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 197.6,
+    "back": 129.7,
+    "top": 666.5,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 86.5,
+   "right": 117.0,
+   "bottom": 376.5,
+   "top": 424.8,
+   "sourcePoint": [
+    367,
+    314
+   ]
+  }
+ },
+ {
+  "key": "sliderStandingKnee",
+  "index": 2,
+  "id": "slider-standing-knee-stand-down",
+  "pose": "stand-down",
+  "source": "handoff/fighters/slider/knee-normals-v1/poses/stand-down.png",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "source_sha256": "d49768a23f556b57fc4a4b06b08ecb86930811acc57fe6bb47f11f469ea3092d",
+  "runtime": "scene-lab/public/art/fight/slider-standing-knee-2.webp",
+  "runtime_sha256": "3e9c3e75a695a47619381d07ffc3e8c67fc7ac964c029515da1ed8c0bdf1d1eb",
+  "decoded_rgba_sha256": "9f5eac614e2f07cc475cb555e83a34984b0ae2ca93b5f36a680efb479a95db5b",
+  "decoded_alpha_sha256": "2013f859392ed9c51e79d6361f4e74b8026b473df3af50bbb837ea55adfcd491",
+  "decoded_opaque_rgba_sha256": "f454d479ab0862eb42f54fcb4c6b33c921084b1d93359a1c01594813e3c45e01",
+  "registration": {
+   "width": 402,
+   "height": 802,
+   "anchorX": 242,
+   "anchorY": 787,
+   "scale": 0.848
+  },
+  "provisional_scale": 0.424,
+  "rgba_matches_source": true,
+  "bbox": [
+   3,
+   18,
+   402,
+   802
+  ],
+  "transparent": 161917,
+  "sole_above_anchor": 1.696,
+  "crown": 652.1,
+  "hurt": [
+   {
+    "left": -199.3,
+    "bottom": 0,
+    "right": 117.9,
+    "top": 140
+   },
+   {
+    "left": -199.3,
+    "bottom": 140,
+    "right": 135.7,
+    "top": 320
+   },
+   {
+    "left": -182.3,
+    "bottom": 320,
+    "right": 128.9,
+    "top": 480
+   },
+   {
+    "left": -202.7,
+    "bottom": 480,
+    "right": 134.0,
+    "top": 652.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 135.7,
+    "back": 202.7,
+    "top": 652.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 202.7,
+    "back": 135.7,
+    "top": 652.1,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "slider-standing-knee-preview",
+  "source": "handoff/fighters/slider/knee-normals-v1/registration.json",
+  "source_revision": "72dc21655237dff7399b5c96c7d8951f4c98e923",
+  "calibration": {
+   "factor": 2.0,
+   "kneeContact": {
+    "left": 86.5,
+    "right": 117.0,
+    "bottom": 376.5,
+    "top": 424.8,
+    "sourcePoint": [
+     367,
+     314
+    ]
+   },
+   "idleReuse": {
+    "handoff": "poses/idle-a.png",
+    "runtime": "scene-lab/public/art/fight/slider-0.webp"
+   }
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/slider/knee-normals-v1/standing.gif",
+   "slow": "handoff/fighters/slider/knee-normals-v1/standing-slow.gif",
+   "frame_review": "handoff/fighters/slider/knee-normals-v1/frames.jpg",
+   "game_speed_sha256": "067d5dfcc1de7fd41bcc1e44b799e1f861c65c3116fb9b1dc04709c8889d1c17",
+   "slow_sha256": "f70c668afe1e003467ebb9290f0efb49425e7248c4e335df9040d72904725481"
+  },
+  "clips": {
+   "sliderKnee": {
+    "label": "the standing knee normal",
+    "poses": [
+     "dip",
+     "stand-hit",
+     "stand-down"
+    ],
+    "set": "sliderStandingKnee",
+    "indices": [
+     0,
+     1,
+     2
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    2,
+    0
+   ]
+  }
+ }
+]

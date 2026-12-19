@@ -110,6 +110,8 @@ export const sliderScreamCount = 3;
  */
 export const sliderManeWindmillCount = 4;
 /** The approved upside-down black-metal cross of the scream's wave (#970): an independent VFX sprite, not a fighter pose. */
+/** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery, in its own three-cel set. */
+export const sliderStandingKneeCount = 3;
 export const sliderScreamCrossCount = 1;
 /** The approved Slider Hair Whirl (#975): reused idle, the reach body, the pull and the recovered idle, in its own four-cel set. */
 export const sliderHairWhirlCount = 4;
@@ -162,6 +164,7 @@ export const dogTugCount = 5;
  * (#964), the `sliderKneeSlide` set's four approved Underfoot knee-slide cels
  * (#973), the `sliderScream` set's three approved Normie Nightmare cels (#970),
  * the `sliderManeWindmill` set's four approved Mane Windmill cels (#977),
+ * the `sliderStandingKnee` set's three approved standing-knee cels (#981),
  * the `sliderHairWhirl` set's four approved Hair Whirl cels (#975), the
  * `sliderHairWhirlHair` lock and curl layers, the `sliderHairWhirlSpin` Boxer
  * front and back keys, the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
@@ -236,6 +239,8 @@ export const spriteSets = {
   /** Approved Boxer front and back keys of the Hair Whirl defender spin. */
   sliderHairWhirlSpin: { count: sliderHairWhirlSpinCount },
   /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
+  /** The approved Slider standing knee normal (#981): the dip preparation, the raised-knee contact and the stand-down recovery at the calibrated kit registration. */
+  sliderStandingKnee: { count: sliderStandingKneeCount },
   sliderJabReact: { count: 1 },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
   animatorBrick: { count: animatorBrickCount },

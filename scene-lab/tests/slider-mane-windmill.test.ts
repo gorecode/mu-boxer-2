@@ -96,7 +96,7 @@ function windmillHits(events: FightEvent[]): FightEvent[] {
 }
 
 test('the Mane Windmill registers the four-cel clip, three lash windows and the mid tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 110, 'the three-lash windmill moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 111, 'the three-lash windmill moves the rules identity');
   assert.equal(spriteSets.sliderManeWindmill.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderManeWindmill');
   assert.equal(clip.set, 'sliderManeWindmill');
@@ -169,7 +169,7 @@ test('forward ×2 + Heavy starts the windmill on both seats and every plain rout
   plainLight.round.dispose();
   const plainKick = branch('p1', CLOSE);
   step(plainKick, frame({}, [press('leadKick')]));
-  assert.equal(plainKick.me.action, null, 'plain Lead Kick answers nothing');
+  assert.equal(plainKick.me.action?.kind, 'sliderKnee', 'plain Lead Kick keeps the #994 standing knee');
   plainKick.round.dispose();
   for (const [label, held] of [
     ['guarded', { block: true }],

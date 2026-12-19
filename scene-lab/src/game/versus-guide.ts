@@ -91,6 +91,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Hair Whirl', use: 'A standing hair grab: the lock extends forward, closes around the opponent\'s shoulders and one yank sets them spinning in place. The hair retracts and the opponent stays unable to act until the finite spin ends.', limit: 'Grounded and standing only: Forward → Back + Heavy. One standing contact, one yank and no side exchange. A guard, a whiff, a crouch or an interrupt before contact never starts the grab.' },
     },
   },
+  {
+    id: 'sliderKnee', group: 'kicks', move: 'sliderKnee', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Колено с места', use: 'Стоячее колено на ближней дистанции: короткая подготовка-присед, подъём переднего колена к корпусу цели и опускание обратно в стойку; опорная нога остаётся на месте.', limit: 'Только из стойки на земле по нейтральному передней-ноге; одно колено — один исход на приём. Блок стоя держит его, присед уходит из-под полосы; подготовка и опускание неактивны, промах оставляет короткое восстановление.' },
+      en: { label: 'Standing Knee', use: 'A close-range standing knee: a short dip preparation, the front knee raised into the target\'s chest line and a lowering back into the stance while the supporting boot stays planted.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one knee — one outcome per attack. A standing guard holds it and a crouch slips under the band. The preparation and the lowering stay inactive, and a whiff leaves a short recovery.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },
