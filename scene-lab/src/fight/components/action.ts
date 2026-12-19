@@ -1,5 +1,5 @@
 import type { Fighter, FightSignal } from '../types.ts';
-import { actionDeadline, doublePlungeHeight, edgeReturnHeight, hopBiteHeight, hopHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { actionDeadline, doublePlungeHeight, edgeReturnHeight, hopBiteHeight, hopHeight, kneeJumpHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -77,6 +77,15 @@ export class ActionComponent {
     if (f.action.kind === 'animatorAirWheel') {
       const before = f.y;
       f.y = hopHeight(f.action.time, this.moves); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    // The Slider's jumping knee (#982) rides its own arc: the grounded dip
+    // holds the body, the parabola lifts it off at the dip's end and touches
+    // down where the grounded landing cel begins.
+    if (f.action.kind === 'sliderKneeJump') {
+      const before = f.y;
+      f.y = kneeJumpHeight(f.action.time, this.moves); f.vy = 0;
       if (before === 0 && f.y > 0) emit('jump');
       if (before > 0 && f.y === 0) emit('land');
     }

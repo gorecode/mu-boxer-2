@@ -115,7 +115,7 @@ function waitSpinEnd(b: Branch, other: FightInput = frame()): void {
 }
 
 test('the Hair Whirl registers the exact clip, lock hit and standing capture tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 112, 'Hair Whirl moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 113, 'Hair Whirl moves the rules identity');
   assert.equal(spriteSets.sliderHairWhirl.count, 4, 'the registered set carries the four approved cels');
   assert.equal(spriteSets.sliderHairWhirlHair.count, 2, 'the distal lock and closing curl stay separate layers');
   assert.equal(spriteSets.sliderHairWhirlSpin.count, 2, 'the Boxer spin keeps the approved front and back cels');
@@ -378,7 +378,7 @@ test('the grants, guide, viewer and live drawing carry Hair Whirl', () => {
   assert.ok(categories.includes('sliderHairWhirlHair'), 'the scoped chart loads the distal lock layers');
   assert.ok(categories.includes('sliderHairWhirlSpin'), 'the Boxer lineup loads the approved spin cels');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderDoublePlunge']);
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge']);
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderHairWhirl'), 'the versus guide names Hair Whirl');
 
