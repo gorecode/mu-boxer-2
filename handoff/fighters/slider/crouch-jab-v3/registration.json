@@ -1,0 +1,570 @@
+{
+  "status": "owner-selected crouching jab handoff for integration",
+  "projectRevision": "6673aee12520b12ac60128db8e1160c1d7666e79",
+  "publishedStanceSource": "https://github.com/gorecode/mu-boxer-2/blob/65dff3218e3ff4936a3348ec2f954a4c5c10cb28/handoff/fighters/slider/base-kit-v2/poses/crouch.png",
+  "standingAttackSource": "https://github.com/gorecode/mu-boxer-2/blob/ac16df7b39528bf77dab000a3a58b3145bbf0412/handoff/fighters/slider/rock-jabs-v2/poses/right-hit.png",
+  "approved": {
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.17,
+      "anchor": [
+        467.26,
+        1410
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            759.66,
+            223.6
+          ],
+          [
+            796.93,
+            358.33
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            395.6,
+            874.33
+          ],
+          [
+            106.07,
+            1267.06
+          ]
+        ],
+        "upper-arm": [
+          [
+            348,
+            406
+          ],
+          [
+            212,
+            626
+          ]
+        ],
+        "forearm": [
+          [
+            212,
+            626
+          ],
+          [
+            447,
+            708
+          ]
+        ],
+        "palm": [
+          [
+            447,
+            708
+          ],
+          [
+            563,
+            766
+          ]
+        ]
+      },
+      "sha256": "1b6a34d185c0ace328144eb90fc09d5439aeec651250b03689258aeb32a555fa"
+    },
+    "standing-jab": {
+      "file": "poses/standing-jab-reference.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            422,
+            107
+          ],
+          [
+            447,
+            167
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            261,
+            194
+          ],
+          [
+            358,
+            235
+          ]
+        ],
+        "forearm": [
+          [
+            358,
+            235
+          ],
+          [
+            453,
+            211
+          ]
+        ],
+        "palm": [
+          [
+            453,
+            211
+          ],
+          [
+            503,
+            192
+          ]
+        ]
+      },
+      "measuredArm": "near attack",
+      "contactFingertips": [
+        [
+          553,
+          151
+        ],
+        [
+          558,
+          201
+        ]
+      ],
+      "sha256": "094d09764fb4f0bbd04377f44b4cb73329b4c7752ca4040d9ab1c6d0f3228474"
+    }
+  },
+  "frames": {
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.17,
+      "anchor": [
+        467.26,
+        1410
+      ],
+      "reuse": "crouch"
+    },
+    "prep": {
+      "file": "poses/prep.png",
+      "scale": 0.17,
+      "anchor": [
+        467.26,
+        1410
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            761,
+            239
+          ],
+          [
+            812,
+            371
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            397,
+            875
+          ],
+          [
+            109,
+            1267
+          ]
+        ],
+        "upper-arm": [
+          [
+            354,
+            418
+          ],
+          [
+            210,
+            632
+          ]
+        ],
+        "forearm": [
+          [
+            210,
+            632
+          ],
+          [
+            423,
+            591
+          ]
+        ],
+        "palm": [
+          [
+            423,
+            591
+          ],
+          [
+            513,
+            536
+          ]
+        ]
+      }
+    },
+    "hit": {
+      "file": "poses/hit.png",
+      "scale": 0.17,
+      "anchor": [
+        467.26,
+        1410
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            810,
+            257
+          ],
+          [
+            856,
+            395
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            408,
+            894
+          ],
+          [
+            109,
+            1267
+          ]
+        ],
+        "upper-arm": [
+          [
+            465,
+            451
+          ],
+          [
+            745,
+            468
+          ]
+        ],
+        "forearm": [
+          [
+            745,
+            468
+          ],
+          [
+            1038,
+            438
+          ]
+        ],
+        "palm": [
+          [
+            1038,
+            438
+          ],
+          [
+            1140,
+            410
+          ]
+        ]
+      },
+      "contact": [
+        1280,
+        350
+      ]
+    },
+    "recover": {
+      "file": "poses/recover.png",
+      "scale": 0.17,
+      "anchor": [
+        467.26,
+        1410
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            733,
+            251
+          ],
+          [
+            778,
+            375
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            407,
+            879
+          ],
+          [
+            107,
+            1267
+          ]
+        ],
+        "upper-arm": [
+          [
+            329,
+            424
+          ],
+          [
+            203,
+            668
+          ]
+        ],
+        "forearm": [
+          [
+            203,
+            668
+          ],
+          [
+            468,
+            703
+          ]
+        ],
+        "palm": [
+          [
+            468,
+            703
+          ],
+          [
+            572,
+            684
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "eye-to-chin": {
+      "references": [
+        "crouch",
+        "standing-jab"
+      ],
+      "tolerance": 0.13
+    },
+    "near-knee-to-ankle": {
+      "references": [
+        "crouch"
+      ],
+      "tolerance": 0.12
+    },
+    "upper-arm": {
+      "references": [
+        "crouch",
+        "standing-jab"
+      ],
+      "tolerance": 0.2
+    },
+    "forearm": {
+      "references": [
+        "crouch",
+        "standing-jab"
+      ],
+      "tolerance": 0.2
+    },
+    "palm": {
+      "references": [
+        "crouch",
+        "standing-jab"
+      ],
+      "tolerance": 0.2
+    }
+  },
+  "attackArm": "near anatomical right",
+  "motionChecks": [
+    {
+      "from": "crouch",
+      "to": "prep",
+      "regions": {
+        "torso": [
+          420,
+          510,
+          660,
+          690
+        ],
+        "near-knee": [
+          330,
+          825,
+          465,
+          950
+        ],
+        "lead-knee": [
+          830,
+          804,
+          980,
+          935
+        ]
+      }
+    },
+    {
+      "from": "prep",
+      "to": "hit",
+      "regions": {
+        "torso": [
+          420,
+          510,
+          660,
+          690
+        ],
+        "near-knee": [
+          330,
+          825,
+          465,
+          950
+        ],
+        "lead-knee": [
+          830,
+          804,
+          980,
+          935
+        ]
+      }
+    },
+    {
+      "from": "hit",
+      "to": "recover",
+      "regions": {
+        "torso": [
+          420,
+          510,
+          660,
+          690
+        ],
+        "near-knee": [
+          330,
+          825,
+          465,
+          950
+        ],
+        "lead-knee": [
+          830,
+          804,
+          980,
+          935
+        ]
+      }
+    },
+    {
+      "from": "recover",
+      "to": "crouch",
+      "regions": {
+        "torso": [
+          420,
+          510,
+          660,
+          690
+        ],
+        "near-knee": [
+          330,
+          825,
+          465,
+          950
+        ],
+        "lead-knee": [
+          830,
+          804,
+          980,
+          935
+        ]
+      }
+    }
+  ],
+  "previewTimeline": [
+    {
+      "pose": "crouch",
+      "durationMs": 330
+    },
+    {
+      "pose": "prep",
+      "durationMs": 70
+    },
+    {
+      "pose": "hit",
+      "durationMs": 60
+    },
+    {
+      "pose": "recover",
+      "durationMs": 90
+    },
+    {
+      "pose": "crouch",
+      "durationMs": 370
+    }
+  ],
+  "previewStage": {
+    "attackerRoot": [
+      420,
+      437
+    ],
+    "cameraScale": 1.3
+  },
+  "renderedContact": [
+    600,
+    203
+  ],
+  "bootBounds": {
+    "crouch": {
+      "rear": [
+        8,
+        321,
+        1410
+      ],
+      "front": [
+        488,
+        924,
+        1397
+      ]
+    },
+    "prep": {
+      "rear": [
+        8,
+        321,
+        1410
+      ],
+      "front": [
+        490,
+        928,
+        1393
+      ]
+    },
+    "hit": {
+      "rear": [
+        8,
+        324,
+        1410
+      ],
+      "front": [
+        495,
+        933,
+        1396
+      ]
+    },
+    "recover": {
+      "rear": [
+        8,
+        321,
+        1411
+      ],
+      "front": [
+        487,
+        925,
+        1397
+      ]
+    }
+  },
+  "revision": {
+    "changedPose": "hit",
+    "generatedSource": "source/straight.png",
+    "contactBefore": [
+      1110,
+      365
+    ],
+    "contactAfter": [
+      1280,
+      350
+    ],
+    "reachBeforeAfterAtPreviewScale": [
+      109.26580000000001,
+      138.16580000000002
+    ]
+  }
+}
