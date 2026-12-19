@@ -1,0 +1,1364 @@
+{
+  "projectRevision": "bc21b03a9893b58c7116738b0a697d4efba28ae3",
+  "approved": {
+    "near": {
+      "file": "poses/idle-a.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            392.52,
+            92.36
+          ],
+          [
+            401.75,
+            152.39
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            190,
+            196
+          ],
+          [
+            132,
+            291
+          ]
+        ],
+        "forearm": [
+          [
+            132,
+            291
+          ],
+          [
+            224,
+            279
+          ]
+        ],
+        "palm": [
+          [
+            224,
+            279
+          ],
+          [
+            270,
+            252
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    },
+    "far": {
+      "file": "poses/idle-a.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            392.52,
+            92.36
+          ],
+          [
+            401.75,
+            152.39
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            376,
+            252
+          ],
+          [
+            376,
+            355
+          ]
+        ],
+        "forearm": [
+          [
+            376,
+            355
+          ],
+          [
+            451,
+            416
+          ]
+        ],
+        "palm": [
+          [
+            451,
+            416
+          ],
+          [
+            498,
+            440
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    },
+    "jab": {
+      "file": "poses/jab-control.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            422,
+            107
+          ],
+          [
+            447,
+            167
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "upper-arm": [
+          [
+            261,
+            194
+          ],
+          [
+            358,
+            235
+          ]
+        ],
+        "forearm": [
+          [
+            358,
+            235
+          ],
+          [
+            453,
+            211
+          ]
+        ],
+        "palm": [
+          [
+            453,
+            211
+          ],
+          [
+            503,
+            192
+          ]
+        ]
+      },
+      "measuredArm": "near attack",
+      "contactFingertips": [
+        [
+          553,
+          151
+        ],
+        [
+          558,
+          201
+        ]
+      ],
+      "sha256": "094d09764fb4f0bbd04377f44b4cb73329b4c7752ca4040d9ab1c6d0f3228474"
+    }
+  },
+  "checks": {
+    "eye-to-chin": {
+      "references": [
+        "near",
+        "far",
+        "jab"
+      ],
+      "tolerance": 0.16
+    },
+    "near-knee-to-ankle": {
+      "references": [
+        "near",
+        "far"
+      ],
+      "tolerance": 0.08
+    },
+    "upper-arm": {
+      "references": [
+        "near",
+        "far",
+        "jab"
+      ],
+      "tolerance": 0.22
+    },
+    "forearm": {
+      "references": [
+        "near",
+        "far",
+        "jab"
+      ],
+      "tolerance": 0.22
+    },
+    "palm": {
+      "references": [
+        "near",
+        "far",
+        "jab"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "sourcePose": "https://github.com/gorecode/mu-boxer-2/blob/65dff3218e3ff4936a3348ec2f954a4c5c10cb28/handoff/fighters/slider/base-kit-v2/poses/idle-a.png",
+  "sourceJab": "https://github.com/gorecode/mu-boxer-2/blob/ac16df7b39528bf97dab000a3a58b3145bbf0412/handoff/fighters/slider/rock-jabs-v2/poses/right-hit.png",
+  "status": "owner-selected handoff for integration",
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "reuse": "near"
+    },
+    "jab-control": {
+      "file": "poses/jab-control.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "reuse": "jab",
+      "contact": [
+        558,
+        201
+      ]
+    },
+    "listen2": {
+      "file": "poses/listen2.png",
+      "anchor": [
+        263.22,
+        903
+      ],
+      "scale": 0.36,
+      "segments": {
+        "eye-to-chin": [
+          [
+            319,
+            74
+          ],
+          [
+            350,
+            125
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            180,
+            594
+          ],
+          [
+            62,
+            836
+          ]
+        ],
+        "upper-arm": [
+          [
+            169,
+            180
+          ],
+          [
+            63,
+            193
+          ]
+        ],
+        "forearm": [
+          [
+            63,
+            193
+          ],
+          [
+            160,
+            137
+          ]
+        ],
+        "palm": [
+          [
+            160,
+            137
+          ],
+          [
+            213,
+            106
+          ]
+        ]
+      }
+    },
+    "double-drive": {
+      "file": "poses/double-drive.png",
+      "anchor": [
+        263.22,
+        903
+      ],
+      "scale": 0.36,
+      "segments": {
+        "eye-to-chin": [
+          [
+            374,
+            94
+          ],
+          [
+            397,
+            156
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            172,
+            590
+          ],
+          [
+            62,
+            836
+          ]
+        ],
+        "upper-arm": [
+          [
+            169,
+            190
+          ],
+          [
+            77,
+            269
+          ]
+        ],
+        "forearm": [
+          [
+            77,
+            269
+          ],
+          [
+            190,
+            233
+          ]
+        ],
+        "palm": [
+          [
+            190,
+            233
+          ],
+          [
+            223,
+            186
+          ]
+        ]
+      }
+    },
+    "double-hit": {
+      "file": "poses/double-hit.png",
+      "anchor": [
+        263.22,
+        903
+      ],
+      "scale": 0.36,
+      "segments": {
+        "eye-to-chin": [
+          [
+            422,
+            107
+          ],
+          [
+            451,
+            164
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            217,
+            590
+          ],
+          [
+            62,
+            836
+          ]
+        ],
+        "upper-arm": [
+          [
+            365,
+            234
+          ],
+          [
+            477,
+            298
+          ]
+        ],
+        "forearm": [
+          [
+            477,
+            298
+          ],
+          [
+            596,
+            306
+          ]
+        ],
+        "palm": [
+          [
+            596,
+            306
+          ],
+          [
+            625,
+            254
+          ]
+        ]
+      },
+      "handContactPoints": {
+        "high": [
+          655,
+          180
+        ],
+        "low": [
+          636,
+          299
+        ]
+      },
+      "contact": [
+        646,
+        240
+      ],
+      "farArmLandmarks": {
+        "shoulder": [
+          431,
+          213
+        ],
+        "elbow": [
+          519,
+          199
+        ],
+        "wrist": [
+          619,
+          188
+        ],
+        "palm": [
+          640,
+          136
+        ]
+      },
+      "farArmWorldPx": [
+        32.08,
+        36.22,
+        20.19
+      ]
+    },
+    "double-recover": {
+      "file": "poses/double-recover.png",
+      "anchor": [
+        263.22,
+        903
+      ],
+      "scale": 0.36,
+      "segments": {
+        "eye-to-chin": [
+          [
+            419,
+            103
+          ],
+          [
+            446,
+            163
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            194,
+            586
+          ],
+          [
+            62,
+            836
+          ]
+        ],
+        "upper-arm": [
+          [
+            220,
+            200
+          ],
+          [
+            138,
+            301
+          ]
+        ],
+        "forearm": [
+          [
+            138,
+            301
+          ],
+          [
+            239,
+            281
+          ]
+        ],
+        "palm": [
+          [
+            239,
+            281
+          ],
+          [
+            282,
+            241
+          ]
+        ]
+      }
+    },
+    "double-release": {
+      "file": "poses/double-release.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            428,
+            108
+          ],
+          [
+            450,
+            167
+          ]
+        ],
+        "near-knee-to-ankle": [
+          [
+            222,
+            601
+          ],
+          [
+            62,
+            835
+          ]
+        ],
+        "upper-arm": [
+          [
+            298,
+            221
+          ],
+          [
+            309,
+            335
+          ]
+        ],
+        "forearm": [
+          [
+            309,
+            335
+          ],
+          [
+            426,
+            348
+          ]
+        ],
+        "palm": [
+          [
+            426,
+            348
+          ],
+          [
+            463,
+            308
+          ]
+        ]
+      },
+      "farArmLandmarks": {
+        "shoulder": [
+          417,
+          218
+        ],
+        "elbow": [
+          486,
+          245
+        ],
+        "wrist": [
+          540,
+          235
+        ],
+        "palm": [
+          576,
+          190
+        ]
+      }
+    }
+  },
+  "motionChecks": [
+    {
+      "from": "idle-a",
+      "to": "listen2",
+      "regions": {
+        "torso": [
+          230,
+          315,
+          345,
+          400
+        ],
+        "near-knee": [
+          125,
+          530,
+          255,
+          650
+        ],
+        "lead-knee": [
+          360,
+          475,
+          568,
+          625
+        ]
+      }
+    },
+    {
+      "from": "listen2",
+      "to": "double-drive",
+      "regions": {
+        "torso": [
+          230,
+          315,
+          345,
+          400
+        ],
+        "near-knee": [
+          125,
+          530,
+          255,
+          650
+        ],
+        "lead-knee": [
+          360,
+          475,
+          568,
+          625
+        ]
+      }
+    },
+    {
+      "from": "double-drive",
+      "to": "double-hit",
+      "regions": {
+        "torso": [
+          230,
+          315,
+          345,
+          400
+        ],
+        "near-knee": [
+          125,
+          530,
+          255,
+          650
+        ],
+        "lead-knee": [
+          360,
+          475,
+          568,
+          625
+        ]
+      }
+    },
+    {
+      "from": "double-hit",
+      "to": "double-release",
+      "regions": {
+        "torso": [
+          230,
+          315,
+          345,
+          400
+        ],
+        "near-knee": [
+          125,
+          530,
+          255,
+          650
+        ],
+        "lead-knee": [
+          360,
+          475,
+          568,
+          625
+        ]
+      }
+    },
+    {
+      "from": "double-release",
+      "to": "double-recover",
+      "regions": {
+        "torso": [
+          230,
+          315,
+          345,
+          400
+        ],
+        "near-knee": [
+          125,
+          530,
+          255,
+          650
+        ],
+        "lead-knee": [
+          360,
+          475,
+          568,
+          625
+        ]
+      }
+    }
+  ],
+  "rangeWorldPxFromOriginalAnchor": {
+    "longestApprovedJab": 107.2,
+    "b2-hit": 136.0,
+    "double-high": 141.04,
+    "double-low": 134.2
+  },
+  "previewStage": {
+    "rockerStart": [
+      327,
+      437
+    ],
+    "boxerStart": [
+      535,
+      437
+    ],
+    "cameraScale": 1.08,
+    "bootCheckScreenRect": [
+      345,
+      300,
+      610,
+      452
+    ],
+    "upperCheckScreenRect": [
+      390,
+      106,
+      586,
+      278
+    ],
+    "defenderFootAndSizeChecks": [
+      {
+        "pose": "idle",
+        "landmarkSpansWorldPx": {
+          "eye-to-chin": 24.64941378613293,
+          "lead-knee-to-ankle": 93.24930026547118
+        },
+        "frontBoot": [
+          1,
+          0,
+          96,
+          34
+        ],
+        "rearBoot": [
+          50,
+          0,
+          126,
+          42
+        ]
+      },
+      {
+        "pose": "settle",
+        "landmarkSpansWorldPx": {
+          "eye-to-chin": 24.118441077316753,
+          "lead-knee-to-ankle": 91.21129754586326
+        },
+        "frontBoot": [
+          1,
+          0,
+          96,
+          35
+        ],
+        "rearBoot": [
+          47,
+          0,
+          125,
+          41
+        ]
+      },
+      {
+        "pose": "recoil",
+        "landmarkSpansWorldPx": {
+          "eye-to-chin": 23.877587817868037,
+          "lead-knee-to-ankle": 89.80120266455233
+        },
+        "frontBoot": [
+          1,
+          0,
+          98,
+          34
+        ],
+        "rearBoot": [
+          46,
+          0,
+          127,
+          41
+        ]
+      }
+    ],
+    "rockerFootChecks": [
+      [
+        [
+          8,
+          0,
+          138,
+          74
+        ],
+        [
+          106,
+          0,
+          309,
+          65
+        ]
+      ],
+      [
+        [
+          8,
+          0,
+          139,
+          73
+        ],
+        [
+          105,
+          0,
+          309,
+          65
+        ]
+      ],
+      [
+        [
+          8,
+          0,
+          139,
+          74
+        ],
+        [
+          108,
+          0,
+          310,
+          62
+        ]
+      ]
+    ]
+  },
+  "defender": {
+    "idle": {
+      "file": "poses/boxer-idle.png",
+      "anchor": [
+        117,
+        495
+      ],
+      "scale": 0.68,
+      "landmarks": {
+        "eye-to-chin": [
+          [
+            75,
+            62
+          ],
+          [
+            90,
+            95
+          ]
+        ],
+        "lead-knee-to-ankle": [
+          [
+            68,
+            316
+          ],
+          [
+            62,
+            453
+          ]
+        ]
+      }
+    },
+    "settle": {
+      "file": "poses/boxer-settle.png",
+      "anchor": [
+        117,
+        495
+      ],
+      "scale": 0.68,
+      "landmarks": {
+        "eye-to-chin": [
+          [
+            102,
+            61
+          ],
+          [
+            115,
+            94
+          ]
+        ],
+        "lead-knee-to-ankle": [
+          [
+            56,
+            319
+          ],
+          [
+            62,
+            453
+          ]
+        ]
+      }
+    },
+    "recoil": {
+      "file": "poses/boxer-recoil.png",
+      "anchor": [
+        117,
+        495
+      ],
+      "scale": 0.68,
+      "landmarks": {
+        "eye-to-chin": [
+          [
+            148,
+            61
+          ],
+          [
+            160,
+            94
+          ]
+        ],
+        "lead-knee-to-ankle": [
+          [
+            61,
+            321
+          ],
+          [
+            65,
+            453
+          ]
+        ]
+      }
+    }
+  },
+  "previewTimeline": [
+    {
+      "frame": 1,
+      "label": "Исходная стойка",
+      "pose": "idle-a",
+      "defender": "idle",
+      "defenderPushPx": 0,
+      "durationMs": 300,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    },
+    {
+      "frame": 2,
+      "label": "Ожидание аплодисментов",
+      "pose": "listen2",
+      "defender": "idle",
+      "defenderPushPx": 0,
+      "durationMs": 240,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    },
+    {
+      "frame": 3,
+      "label": "Подшаг",
+      "pose": "double-drive",
+      "defender": "idle",
+      "defenderPushPx": 0,
+      "durationMs": 110,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    },
+    {
+      "frame": 4,
+      "label": "Контакт обеих ладоней",
+      "pose": "double-hit",
+      "defender": "idle",
+      "defenderPushPx": 0,
+      "durationMs": 70,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 930,
+      "palmContactPx": {
+        "high": 149,
+        "low": 73
+      }
+    },
+    {
+      "frame": 5,
+      "label": "Ладони отходят",
+      "pose": "double-release",
+      "defender": "settle",
+      "defenderPushPx": 6,
+      "durationMs": 90,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    },
+    {
+      "frame": 6,
+      "label": "Отдача",
+      "pose": "double-recover",
+      "defender": "recoil",
+      "defenderPushPx": 17,
+      "durationMs": 110,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    },
+    {
+      "frame": 7,
+      "label": "Возврат в защиту",
+      "pose": "double-recover",
+      "defender": "settle",
+      "defenderPushPx": 24,
+      "durationMs": 120,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    },
+    {
+      "frame": 8,
+      "label": "Конечная стойка",
+      "pose": "double-recover",
+      "defender": "idle",
+      "defenderPushPx": 24,
+      "durationMs": 300,
+      "bootOverlapPx": 0,
+      "upperOverlapPx": 0,
+      "palmContactPx": {}
+    }
+  ],
+  "appearanceRevision": {
+    "colorMaster": "poses/idle-a.png",
+    "retouchedFrames": [
+      "listen2",
+      "double-drive",
+      "double-hit",
+      "double-recover",
+      "double-release"
+    ],
+    "localWindows": {
+      "listen2": [
+        [
+          [
+            108,
+            0
+          ],
+          [
+            433,
+            0
+          ],
+          [
+            433,
+            167
+          ],
+          [
+            394,
+            215
+          ],
+          [
+            270,
+            237
+          ],
+          [
+            236,
+            211
+          ],
+          [
+            103,
+            203
+          ]
+        ]
+      ],
+      "double-drive": [
+        [
+          [
+            137,
+            0
+          ],
+          [
+            468,
+            0
+          ],
+          [
+            468,
+            166
+          ],
+          [
+            440,
+            202
+          ],
+          [
+            368,
+            215
+          ],
+          [
+            320,
+            240
+          ],
+          [
+            142,
+            258
+          ]
+        ],
+        [
+          [
+            341,
+            227
+          ],
+          [
+            458,
+            224
+          ],
+          [
+            456,
+            353
+          ],
+          [
+            340,
+            361
+          ]
+        ]
+      ],
+      "double-hit": [
+        [
+          [
+            167,
+            0
+          ],
+          [
+            514,
+            0
+          ],
+          [
+            513,
+            153
+          ],
+          [
+            466,
+            211
+          ],
+          [
+            429,
+            222
+          ],
+          [
+            379,
+            213
+          ],
+          [
+            340,
+            265
+          ],
+          [
+            311,
+            323
+          ],
+          [
+            164,
+            335
+          ]
+        ],
+        [
+          [
+            575,
+            75
+          ],
+          [
+            706,
+            59
+          ],
+          [
+            712,
+            339
+          ],
+          [
+            566,
+            338
+          ]
+        ]
+      ],
+      "double-release": [
+        [
+          [
+            145,
+            0
+          ],
+          [
+            512,
+            0
+          ],
+          [
+            512,
+            155
+          ],
+          [
+            477,
+            213
+          ],
+          [
+            427,
+            230
+          ],
+          [
+            401,
+            240
+          ],
+          [
+            343,
+            276
+          ],
+          [
+            315,
+            326
+          ],
+          [
+            151,
+            336
+          ]
+        ],
+        [
+          [
+            527,
+            134
+          ],
+          [
+            648,
+            129
+          ],
+          [
+            660,
+            267
+          ],
+          [
+            524,
+            267
+          ]
+        ],
+        [
+          [
+            405,
+            260
+          ],
+          [
+            532,
+            248
+          ],
+          [
+            543,
+            382
+          ],
+          [
+            404,
+            391
+          ]
+        ]
+      ],
+      "double-recover": [
+        [
+          [
+            163,
+            0
+          ],
+          [
+            506,
+            0
+          ],
+          [
+            505,
+            167
+          ],
+          [
+            464,
+            223
+          ],
+          [
+            404,
+            243
+          ],
+          [
+            342,
+            211
+          ],
+          [
+            322,
+            309
+          ],
+          [
+            222,
+            318
+          ],
+          [
+            201,
+            244
+          ]
+        ],
+        [
+          [
+            349,
+            321
+          ],
+          [
+            500,
+            313
+          ],
+          [
+            506,
+            444
+          ],
+          [
+            347,
+            451
+          ]
+        ]
+      ]
+    }
+  },
+  "sourceReview": {
+    "appearanceEvidence": "appearance-check.json",
+    "beforeAfter": "appearance-review.jpg",
+    "runtimeAttackCels": [
+      "listen2",
+      "double-drive",
+      "double-hit",
+      "double-release",
+      "double-recover"
+    ],
+    "demoOnly": [
+      "jab-control",
+      "boxer-idle",
+      "boxer-settle",
+      "boxer-recoil"
+    ]
+  }
+}

@@ -1,0 +1,473 @@
+{
+  "note": "RGB medians near the 75th-percentile luma of selected visible skin regions in source PNGs. Poses vary in occlusion and light.",
+  "imageColorReferences": {
+    "idle-a": [
+      [
+        375,
+        52,
+        414,
+        86
+      ],
+      [
+        233,
+        250,
+        276,
+        289
+      ],
+      [
+        449,
+        411,
+        497,
+        433
+      ]
+    ],
+    "listen2": [
+      [
+        289,
+        35,
+        334,
+        68
+      ],
+      [
+        183,
+        106,
+        223,
+        142
+      ],
+      [
+        350,
+        352,
+        389,
+        379
+      ]
+    ],
+    "double-drive": [
+      [
+        352,
+        58,
+        397,
+        87
+      ],
+      [
+        190,
+        185,
+        248,
+        235
+      ],
+      [
+        395,
+        280,
+        428,
+        322
+      ]
+    ],
+    "double-hit": [
+      [
+        409,
+        64,
+        454,
+        93
+      ],
+      [
+        602,
+        260,
+        652,
+        308
+      ],
+      [
+        627,
+        127,
+        663,
+        184
+      ]
+    ],
+    "double-release": [
+      [
+        407,
+        65,
+        455,
+        96
+      ],
+      [
+        431,
+        304,
+        475,
+        349
+      ],
+      [
+        549,
+        202,
+        587,
+        244
+      ]
+    ],
+    "double-recover": [
+      [
+        401,
+        58,
+        448,
+        92
+      ],
+      [
+        245,
+        229,
+        290,
+        271
+      ],
+      [
+        407,
+        354,
+        446,
+        388
+      ]
+    ]
+  },
+  "colorByPose": {
+    "idle-a": {
+      "before": {
+        "forehead": {
+          "luma75": 183.2,
+          "rgbAtLuma75": [
+            230,
+            172,
+            153
+          ]
+        },
+        "near-hand": {
+          "luma75": 167.0,
+          "rgbAtLuma75": [
+            229,
+            152,
+            137
+          ]
+        },
+        "far-hand": {
+          "luma75": 178.4,
+          "rgbAtLuma75": [
+            231,
+            166,
+            147
+          ]
+        }
+      },
+      "after": {
+        "forehead": {
+          "luma75": 183.2,
+          "rgbAtLuma75": [
+            230,
+            172,
+            153
+          ]
+        },
+        "near-hand": {
+          "luma75": 167.0,
+          "rgbAtLuma75": [
+            229,
+            152,
+            137
+          ]
+        },
+        "far-hand": {
+          "luma75": 178.4,
+          "rgbAtLuma75": [
+            231,
+            166,
+            147
+          ]
+        }
+      }
+    },
+    "listen2": {
+      "before": {
+        "forehead": {
+          "luma75": 206.4,
+          "rgbAtLuma75": [
+            236,
+            200,
+            186
+          ]
+        },
+        "near-hand": {
+          "luma75": 187.3,
+          "rgbAtLuma75": [
+            229,
+            178,
+            160
+          ]
+        },
+        "far-hand": {
+          "luma75": 168.0,
+          "rgbAtLuma75": [
+            216,
+            157,
+            139
+          ]
+        }
+      },
+      "after": {
+        "forehead": {
+          "luma75": 184.7,
+          "rgbAtLuma75": [
+            230,
+            175,
+            155
+          ]
+        },
+        "near-hand": {
+          "luma75": 165.2,
+          "rgbAtLuma75": [
+            219,
+            153,
+            131
+          ]
+        },
+        "far-hand": {
+          "luma75": 168.0,
+          "rgbAtLuma75": [
+            216,
+            157,
+            139
+          ]
+        }
+      }
+    },
+    "double-drive": {
+      "before": {
+        "forehead": {
+          "luma75": 207.1,
+          "rgbAtLuma75": [
+            244,
+            199,
+            183
+          ]
+        },
+        "near-hand": {
+          "luma75": 174.0,
+          "rgbAtLuma75": [
+            228,
+            162,
+            141
+          ]
+        },
+        "far-hand": {
+          "luma75": 177.9,
+          "rgbAtLuma75": [
+            231,
+            165,
+            146
+          ]
+        }
+      },
+      "after": {
+        "forehead": {
+          "luma75": 184.9,
+          "rgbAtLuma75": [
+            233,
+            173,
+            154
+          ]
+        },
+        "near-hand": {
+          "luma75": 165.7,
+          "rgbAtLuma75": [
+            221,
+            153,
+            134
+          ]
+        },
+        "far-hand": {
+          "luma75": 169.7,
+          "rgbAtLuma75": [
+            223,
+            157,
+            138
+          ]
+        }
+      }
+    },
+    "double-hit": {
+      "before": {
+        "forehead": {
+          "luma75": 217.6,
+          "rgbAtLuma75": [
+            249,
+            210,
+            195
+          ]
+        },
+        "near-hand": {
+          "luma75": 194.6,
+          "rgbAtLuma75": [
+            239,
+            185,
+            168
+          ]
+        },
+        "far-hand": {
+          "luma75": 195.3,
+          "rgbAtLuma75": [
+            239,
+            185,
+            169
+          ]
+        }
+      },
+      "after": {
+        "forehead": {
+          "luma75": 174.0,
+          "rgbAtLuma75": [
+            221,
+            163,
+            146
+          ]
+        },
+        "near-hand": {
+          "luma75": 162.1,
+          "rgbAtLuma75": [
+            214,
+            149,
+            130
+          ]
+        },
+        "far-hand": {
+          "luma75": 160.6,
+          "rgbAtLuma75": [
+            213,
+            149,
+            129
+          ]
+        }
+      }
+    },
+    "double-release": {
+      "before": {
+        "forehead": {
+          "luma75": 208.7,
+          "rgbAtLuma75": [
+            241,
+            201,
+            189
+          ]
+        },
+        "near-hand": {
+          "luma75": 190.1,
+          "rgbAtLuma75": [
+            230,
+            181,
+            164
+          ]
+        },
+        "far-hand": {
+          "luma75": 176.0,
+          "rgbAtLuma75": [
+            223,
+            165,
+            148
+          ]
+        }
+      },
+      "after": {
+        "forehead": {
+          "luma75": 186.5,
+          "rgbAtLuma75": [
+            228,
+            177,
+            160
+          ]
+        },
+        "near-hand": {
+          "luma75": 170.2,
+          "rgbAtLuma75": [
+            217,
+            158,
+            140
+          ]
+        },
+        "far-hand": {
+          "luma75": 162.4,
+          "rgbAtLuma75": [
+            213,
+            150,
+            132
+          ]
+        }
+      }
+    },
+    "double-recover": {
+      "before": {
+        "forehead": {
+          "luma75": 196.8,
+          "rgbAtLuma75": [
+            232,
+            188,
+            174
+          ]
+        },
+        "near-hand": {
+          "luma75": 188.5,
+          "rgbAtLuma75": [
+            229,
+            179,
+            165
+          ]
+        },
+        "far-hand": {
+          "luma75": 172.7,
+          "rgbAtLuma75": [
+            222,
+            161,
+            145
+          ]
+        }
+      },
+      "after": {
+        "forehead": {
+          "luma75": 188.3,
+          "rgbAtLuma75": [
+            239,
+            176,
+            157
+          ]
+        },
+        "near-hand": {
+          "luma75": 158.5,
+          "rgbAtLuma75": [
+            209,
+            146,
+            129
+          ]
+        },
+        "far-hand": {
+          "luma75": 175.9,
+          "rgbAtLuma75": [
+            233,
+            163,
+            142
+          ]
+        }
+      }
+    }
+  },
+  "trailingHairSample": {
+    "double-hit": {
+      "region": [
+        195,
+        207,
+        262,
+        320
+      ],
+      "before": 2833,
+      "after": 0
+    },
+    "double-release": {
+      "region": [
+        175,
+        213,
+        225,
+        323
+      ],
+      "before": 2263,
+      "after": 0
+    }
+  }
+}
