@@ -29,6 +29,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   animatorHopRise: 'укус на подъёме',
   sliderJabLeft: 'левый джеб рогами',
   sliderJabRight: 'правый джеб рогами',
+  sliderEncore: 'на бис (тяжёлый двумя ладонями)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

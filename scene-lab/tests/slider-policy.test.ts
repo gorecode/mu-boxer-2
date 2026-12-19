@@ -65,13 +65,14 @@ function keepAlive(f: Fixture): void {
   f.target.hp = f.target.maxHp;
 }
 
-test('the named Slider policy declares both seats, both singles and both pair orders', () => {
-  assert.deepEqual([...fighterAttackGrants('slider')], [...JABS]);
+test('the named Slider policy declares both seats, both singles, the Encore and both pair orders', () => {
+  assert.deepEqual([...fighterAttackGrants('slider')], [...JABS, 'sliderEncore']);
   assert.deepEqual(policyPaths('slider', 'p1'), SLIDER_POLICY_PATHS);
   assert.deepEqual(policyPaths('slider', 'p2'), SLIDER_POLICY_PATHS);
   assert.deepEqual(policyAbilities('slider', 'p1'), SLIDER_POLICY_ABILITIES);
   assert.deepEqual(policyAbilities('slider', 'p2'), SLIDER_POLICY_ABILITIES);
   for (const ability of JABS) assert.ok(SLIDER_POLICY_ABILITIES.includes(ability), `${ability} is reachable by the policy`);
+  assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderEncore'), 'the standing heavy is reachable by the policy');
   assert.equal(seatCanScore('slider', 'p1', 'ai', FIGHTERS), true);
   assert.equal(seatCanScore('slider', 'p2', 'ai', FIGHTERS), true);
   assert.equal(fighterPubliclyPickable('slider'), false);
@@ -107,22 +108,26 @@ test('the production policy starts each jab and completes a legal pair on both s
   }
 });
 
-test('outside genuine reach the policy walks in before it starts a jab', () => {
+test('outside genuine jab reach the policy walks in before it starts; the Encore band may open from its own reach', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const f = sliderFight(seat, FAR, true, { difficulty: 'street' });
     const startX = f.slider.x;
     let started: string | null = null;
-    const genuine = Math.min(moves.sliderJabLeft.range, moves.sliderJabRight.range) - 18;
+    const encoreReach = moves.sliderEncore.range - 18;
     for (let i = 0; i < 900 && started === null; i++) {
       const gap = Math.abs(f.target.x - f.slider.x);
       stepFight(f);
-      if (gap > genuine) assert.equal(f.slider.action, null, 'no jab starts while the walk is still closing');
+      if (gap > encoreReach) assert.equal(f.slider.action, null, 'no attack starts while the walk is still closing');
       if (f.slider.action) started = f.slider.action.kind;
     }
     assert.ok(Math.abs(f.slider.x - startX) > 40, `${seat}: the CPU closes the staged distance`);
-    assert.ok(started === 'sliderJabLeft' || started === 'sliderJabRight', `${seat}: the walk-in opens with a standing jab`);
-    assert.ok(Math.abs(f.target.x - f.slider.x) <= Math.min(moves.sliderJabLeft.range, moves.sliderJabRight.range),
-      `${seat}: the first jab starts inside the shared catalog reach`);
+    if (started === 'sliderEncore') {
+      assert.ok(Math.abs(f.target.x - f.slider.x) <= encoreReach, `${seat}: the Encore opens inside its own reach band`);
+    } else {
+      assert.ok(started === 'sliderJabLeft' || started === 'sliderJabRight', `${seat}: the walk-in opens with a standing jab`);
+      assert.ok(Math.abs(f.target.x - f.slider.x) <= Math.min(moves.sliderJabLeft.range, moves.sliderJabRight.range),
+        `${seat}: the first jab starts inside the shared catalog reach`);
+    }
     f.session.dispose();
   }
 });
@@ -147,7 +152,7 @@ test('a blocked first hit, a whiff and recovery never chain the second jab', () 
   assert.ok(whiff.slider.action, 'the close policy starts a jab');
   whiff.target.x += 220;
   let hit = false, chainedWhiff = false;
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 80 && whiff.slider.action; i++) {
     stepFight(whiff);
     hit ||= whiff.slider.action?.result === 'hit';
     chainedWhiff ||= (whiff.slider.action?.chain ?? 0) === 1;
@@ -175,6 +180,68 @@ test('a blocked first hit, a whiff and recovery never chain the second jab', () 
   assert.ok(idleSteps * dt >= sliderPacing('street').neutralGap - 1e-6, 'the recovery leaves a usable response interval');
   assert.equal(restarted, true, 'the next jab waits for that interval');
   recover.session.dispose();
+});
+
+test('the named policy commits the standing Encore from its own reach band on both seats', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const f = sliderFight(seat, 310, true, { difficulty: 'street', training: true });
+    const startGap = Math.abs(f.target.x - f.slider.x);
+    let started: string | null = null, scored = false, travel = 0;
+    const startRoot = f.slider.x;
+    for (let i = 0; i < 300; i++) {
+      pinGap(f, startGap);
+      keepAlive(f);
+      stepFight(f);
+      if (!started && f.slider.action) started = f.slider.action.kind;
+      if (started === 'sliderEncore') {
+        travel = Math.max(travel, Math.abs(f.slider.x - startRoot));
+        scored ||= f.target.hp < f.target.maxHp;
+      }
+    }
+    assert.equal(started, 'sliderEncore', `${seat}: the band start commits the double-palm Encore`);
+    assert.ok(travel > 40, `${seat}: the committed step carries the root to the drawn distance`);
+    assert.equal(scored, true, `${seat}: the double palm scores on the standing target`);
+    assert.equal(f.state.slider[seat].encorePause > 0, true, `${seat}: the finished Encore charges the reuse pause`);
+    f.session.dispose();
+  }
+});
+
+test('the finished Encore leaves the readable answer window and cannot repeat inside the reuse pause', () => {
+  const f = sliderFight('p2', 310, true, { difficulty: 'street', training: true });
+  let ended = false, repeat = false, windowSteps = 0, encoreEnds = 0;
+  for (let i = 0; i < 400; i++) {
+    pinGap(f, 310);
+    keepAlive(f);
+    stepFight(f);
+    if (!f.slider.action && f.state.slider.p2.encorePause > 0) {
+      ended = true;
+      windowSteps += 1;
+      encoreEnds = Math.max(encoreEnds, f.state.slider.p2.encorePause);
+    }
+    if (ended && f.slider.action?.kind === 'sliderEncore' && windowSteps * dt < sliderPacing('street').encoreYield - 1e-6) {
+      repeat = true;
+      break;
+    }
+  }
+  assert.equal(ended, true, 'the committed Encore finishes and charges its pause');
+  assert.ok(encoreEnds >= sliderPacing('street').encoreYield - 1e-6, 'the charged pause keeps the full declared length');
+  assert.equal(repeat, false, 'the heavy never repeats inside the reuse pause');
+  f.session.dispose();
+});
+
+test('the Encore band stays a refusal while the target is unavailable to the standing blow', () => {
+  const f = sliderFight('p2', 310, true, { difficulty: 'street', training: true });
+  let started: string | null = null, crouchedSteps = 0;
+  for (let i = 0; i < 240 && started === null; i++) {
+    pinGap(f, 310);
+    keepAlive(f);
+    stepFight(f, idle({ down: true }));
+    crouchedSteps += 1;
+    if (f.slider.action) started = f.slider.action.kind;
+  }
+  assert.equal(started, null, 'a held-crouched target refuses the standing band start');
+  assert.ok(crouchedSteps > 60, 'the policy waits rather than committing into the crouch');
+  f.session.dispose();
 });
 
 test('a sustained witness approaches, scores, yields after repeated guards and punishes a recovering mistake', () => {

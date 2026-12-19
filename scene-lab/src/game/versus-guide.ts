@@ -49,6 +49,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Right Rock-Horns Jab', use: 'A short standing jab with the near right hand across the chest. After a landed left, the second Light press continues with the right; after the left recovers, the same press starts a standalone right jab.', limit: 'Grounded and standing only; one contact and no step. The chain needs the first hand to hit. There is no third strike, and after the pair the hands alternate from the left again.' },
     },
   },
+  {
+    id: 'sliderEncore', group: 'punches', move: 'sliderEncore', steps: [{ button: 'heavy' }],
+    copy: {
+      ru: { label: 'На бис', use: 'Стоячий тяжёлый удар двумя ладонями: короткое слушающее замахивание, подшаг вперёд и одновременный контакт обеих ладоней — верхняя в голову, нижняя в корпус; корень доезжает до нарисованного шага и остаётся на нём.', limit: 'Только из стойки на земле по нейтральному Heavy; одна зона на две ладони — один исход на приём. Блок стоя держит его, присед уходит из-под полосы; шаг ограничен телом и краем арены, промах оставляет долгое читаемое восстановление.' },
+      en: { label: 'Encore («Na Bis»)', use: 'A standing heavy blow with both palms: a short listening windup, a committed step forward and one simultaneous double-palm contact — the high palm meets the head, the low one the chest; the root travels the drawn step and stays there.', limit: 'Grounded and standing only, on the neutral Heavy press; one zone for both palms — one outcome per attack. A standing guard holds it and a crouch slips under the band; the step stays bounded by the body and the arena wall, and a whiff leaves a long readable recovery.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

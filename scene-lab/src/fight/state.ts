@@ -92,9 +92,9 @@ export function initialAnimatorMemory(): Fight['animator'] {
     crouchEpisode: null, episodeDecisions: 0, wasActing: false, lastWasPounce: false, lastWasBrick: false, lastBite: null, lastBiteSetup: null, exchange: 'neutral', attackPause: 0, burstUsed: 0, lastWasAirWheel: false, airWheelPause: 0, lastWasEdgeReturn: false, edgeReturnPause: 0, lastWasHopDart: false, lastWasHopRise: false, hopPause: 0, targetFreeSteps: 0, seed: 0, rngState: 0, recentFamilies: [], approach: null, outcomes: [], pending: [] });
   return { p1: ready(), p2: ready() };
 }
-/** A new round starts without the previous Slider pause, burst, pair count or guarded streak (#949). */
+/** A new round starts without the previous Slider pause, burst, pair count, guarded streak or Encore reuse pause (#949, #962). */
 export function initialSliderMemory(): Fight['slider'] {
-  const ready: SliderPolicyMemory = { attackPause: 0, burstUsed: 0, confirmedHits: 0, guardedStreak: 0, liveExec: 0, liveChain: 0, countedExec: 0, lastKind: null, lastResult: null };
+  const ready: SliderPolicyMemory = { attackPause: 0, burstUsed: 0, confirmedHits: 0, guardedStreak: 0, liveExec: 0, liveChain: 0, countedExec: 0, lastKind: null, lastResult: null, encorePause: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {

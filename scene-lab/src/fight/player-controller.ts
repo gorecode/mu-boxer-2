@@ -281,6 +281,15 @@ export class PlayerCommandSource {
       if (button === 'light' && (this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight'))) {
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
+      // The Slider's standing double-palm Encore (#962): the plain neutral
+      // standing Heavy press starts the approved heavy. A press under a held
+      // direction, the crouch, the guard or the air answers nothing, so the
+      // reserved chords stay refused and a denied press never reaches the
+      // buffer.
+      if (button === 'heavy' && this.declares(s, 'sliderEncore')) {
+        const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+        return grounded && !p.crouch && plain ? 'sliderEncore' : null;
+      }
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
     if (button === 'light') return lightCommand(rt.commands, held, p.facing, s.time, grounded);

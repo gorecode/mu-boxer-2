@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise', 'slider', 'sliderJabs', 'sliderJabReact', 'animatorBrick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise', 'slider', 'sliderJabs', 'sliderEncore', 'sliderJabReact', 'animatorBrick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -27,14 +27,15 @@ test('every move cel and every extra fighter drawing has a registered picture', 
   for (const kind of ATTACK_IDS) {
     const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind);
     const category = slider ? 'slider' : animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
-    const clipCategory = slider ? 'sliderJabs'
+    const clipCategory = kind === 'sliderEncore' ? 'sliderEncore'
+      : slider ? 'sliderJabs'
       : officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer'
       : animator ? animatorClipSets[kind as keyof typeof animatorClipSets] ?? 'animator' : category;
-    assert.equal(poseLimit(kind), slider ? 1 : officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
-    assert.equal(poseLimit(kind), slider ? 1 : spriteSets[clipCategory].count - 1, kind);
+    assert.equal(poseLimit(kind), kind === 'sliderEncore' ? spriteSets.sliderEncore.count - 1 : slider ? 1 : officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
+    assert.equal(poseLimit(kind), kind === 'sliderEncore' ? spriteSets.sliderEncore.count - 1 : slider ? 1 : spriteSets[clipCategory].count - 1, kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
-      const drawing = slider ? (kind === 'sliderJabRight' ? cel.pose + 2 : cel.pose) : cel.pose;
+      const drawing = kind === 'sliderJabRight' ? cel.pose + 2 : cel.pose;
       assert.ok(manifest[clipCategory][drawing], `${kind}: pose ${cel.pose} has no drawing`);
     }
   }

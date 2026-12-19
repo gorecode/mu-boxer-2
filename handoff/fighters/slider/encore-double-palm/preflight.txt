@@ -1,0 +1,42 @@
+PASS idle-a: approved PNG and registration match near
+PASS jab-control: approved PNG and registration match jab
+PASS listen2: eye-to-chin = 21.49 world px, expected 18.37..27.14
+PASS listen2: near-knee-to-ankle = 96.92 world px, expected 89.95..105.60
+PASS listen2: upper-arm = 38.45 world px, expected 28.92..48.89
+PASS listen2: forearm = 40.32 world px, expected 26.05..43.03
+PASS listen2: palm = 22.10 world px, expected 15.58..22.72
+PASS double-drive: eye-to-chin = 23.81 world px, expected 18.37..27.14
+PASS double-drive: near-knee-to-ankle = 97.01 world px, expected 89.95..105.60
+PASS double-drive: upper-arm = 43.66 world px, expected 28.92..48.89
+PASS double-drive: forearm = 42.69 world px, expected 26.05..43.03
+PASS double-drive: palm = 20.67 world px, expected 15.58..22.72
+PASS double-hit: eye-to-chin = 23.02 world px, expected 18.37..27.14
+PASS double-hit: near-knee-to-ankle = 104.67 world px, expected 89.95..105.60
+PASS double-hit: upper-arm = 46.44 world px, expected 28.92..48.89
+PASS double-hit: forearm = 42.94 world px, expected 26.05..43.03
+PASS double-hit: palm = 21.43 world px, expected 15.58..22.72
+PASS double-recover: eye-to-chin = 23.69 world px, expected 18.37..27.14
+PASS double-recover: near-knee-to-ankle = 101.77 world px, expected 89.95..105.60
+PASS double-recover: upper-arm = 46.83 world px, expected 28.92..48.89
+PASS double-recover: forearm = 37.07 world px, expected 26.05..43.03
+PASS double-recover: palm = 21.14 world px, expected 15.58..22.72
+PASS double-release: eye-to-chin = 22.67 world px, expected 18.37..27.14
+PASS double-release: near-knee-to-ankle = 102.05 world px, expected 89.95..105.60
+PASS double-release: upper-arm = 41.23 world px, expected 28.92..48.89
+PASS double-release: forearm = 42.38 world px, expected 26.05..43.03
+PASS double-release: palm = 19.62 world px, expected 15.58..22.72
+PASS idle-a -> listen2: torso: visible pixels differ
+PASS idle-a -> listen2: near-knee: visible pixels differ
+PASS idle-a -> listen2: lead-knee: visible pixels differ
+PASS listen2 -> double-drive: torso: visible pixels differ
+PASS listen2 -> double-drive: near-knee: visible pixels differ
+PASS listen2 -> double-drive: lead-knee: visible pixels differ
+PASS double-drive -> double-hit: torso: visible pixels differ
+PASS double-drive -> double-hit: near-knee: visible pixels differ
+PASS double-drive -> double-hit: lead-knee: visible pixels differ
+PASS double-hit -> double-release: torso: visible pixels differ
+PASS double-hit -> double-release: near-knee: visible pixels differ
+PASS double-hit -> double-release: lead-knee: visible pixels differ
+PASS double-release -> double-recover: torso: visible pixels differ
+PASS double-release -> double-recover: near-knee: visible pixels differ
+PASS double-release -> double-recover: lead-knee: visible pixels differ

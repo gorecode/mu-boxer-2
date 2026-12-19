@@ -217,6 +217,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   animatorHopRise: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
   sliderJabLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */

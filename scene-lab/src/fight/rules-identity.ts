@@ -455,6 +455,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * identity now walks, guards and scores with the approved jab pair under its
  * own brain, and the per-seat decision memory joins the restore fields, so a
  * moment recorded before the change replays with other policy decisions.
+ * Version 103 is that bump for the Slider's standing double-palm Encore
+ * (#962): the registered five-cel heavy joins the live fight with its measured
+ * envelopes, one palm-merged contact, its committed-step advance and the
+ * declared Heavy route and grant, and the named policy gains the reuse-paused
+ * reach-band start with its extended memory, so a moment recorded before the
+ * change replays under different grants, motion, contacts and policy
+ * decisions and stays rejected.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -462,7 +469,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 102;
+export const RULES_IDENTITY_VERSION = 103;
 
 export interface RulesIdentity { version: number; digest: string }
 
