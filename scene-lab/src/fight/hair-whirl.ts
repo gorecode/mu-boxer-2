@@ -5,7 +5,7 @@ import { seatRuntime } from './state.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Fight, HairWhirlState, Seat } from './types.ts';
 
-/** Hair Whirl capture clocks stay on the unfrozen fight clock; CPU selection is #976. */
+/** Hair Whirl capture clocks stay on the unfrozen fight clock; the named Slider policy selects the grab (#976). */
 export const HAIR_WHIRL_PULL = 0.18;
 export const HAIR_WHIRL_SPIN = 0.92;
 export const HAIR_WHIRL_PULL_PX = 42;

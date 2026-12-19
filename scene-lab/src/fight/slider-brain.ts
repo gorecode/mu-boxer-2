@@ -6,35 +6,40 @@ import { comboWindup, continuesRecipe, lightKindOf, maxChain, meleeRoute } from 
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import { difficultyProfiles, type Difficulty } from './difficulty.ts';
+import { hairWhirlCanGrab } from './hair-whirl.ts';
 import type { Attack } from './moves.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971). It
+ * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976). It
  * drives either CPU seat through the shared gate with the approved rock-horns
  * jab pair, the standing double-palm Encore, the crouching rock-horns jab, the
- * Underfoot knee slide, the standing Normie Nightmare scream and the already
- * staged walk, crouch and block. The seat walks into genuine jab reach, starts
- * the shared hand resolver's current standing single, and sometimes spends the
- * legal second-jab window after a confirmed first hit. After a standing jab the
- * next close-range opportunity enters the held crouch through the gate and
- * starts the registered crouch jab; an already crouched seat uses that same
- * clip as its close answer. The opener stays a standing jab, so the standing
- * left/right progression remains available. From the Encore's own reach band it
- * commits the heavy occasionally: the reuse pause charges on every finished
- * Encore and its committed step always ends the burst, so the jab variety, the
- * bounded bursts and the player's answer windows stay. Underfoot closes from
- * beyond that Encore band, punishes a recovering target outside jab reach, and
- * later competes with the other authored answers after an exchange or a
- * successful crossover. The scream is the occasional standing wave (#971): its
- * long windup catches a grounded advance into the band and a recovering
- * standing mistake inside the genuine wave reach is a punish, while a downed
- * or crouched defender, a spent grant, the reuse pause charged on every
- * finished scream, or a gap past genuine contact refuses the start — the jab,
- * Encore and Underfoot answers keep their turns and the player's legal windows.
- * The standing knee (#981) is the occasional close answer: on the shared pair
+ * Underfoot knee slide, the standing Normie Nightmare scream, the Hair Whirl
+ * capture and the already staged walk, crouch and block. The seat walks into
+ * genuine jab reach, starts the shared hand resolver's current standing single,
+ * and sometimes spends the legal second-jab window after a confirmed first hit.
+ * After a standing jab the next close-range opportunity enters the held crouch
+ * through the gate and starts the registered crouch jab; an already crouched
+ * seat uses that same clip as its close answer. The opener stays a standing
+ * jab, so the standing left/right progression remains available. From the
+ * Encore's own reach band it commits the heavy occasionally: the reuse pause
+ * charges on every finished Encore and its committed step always ends the
+ * burst, so the jab variety, the bounded bursts and the player's answer windows
+ * stay. Underfoot closes from beyond that Encore band, punishes a recovering
+ * target outside jab reach, and later competes with the other authored answers
+ * after an exchange or a successful crossover. The scream is the occasional
+ * standing wave (#971): its long windup catches a grounded advance into the
+ * band and a recovering standing mistake inside the genuine wave reach is a
+ * punish, while a downed or crouched defender, a spent grant, the reuse pause
+ * charged on every finished scream, or a gap past genuine contact refuses the
+ * start — the jab, Encore and Underfoot answers keep their turns and the
+ * player's legal windows. Hair Whirl is the situational mid-range capture
+ * (#976): it starts through the shared melee request on a recovery or approach
+ * opening inside the measured hair reach, respects the shared capture gate and
+ * the defender re-grab lock, and yields while the scream still owns a live
+ * advance. * The standing knee (#981) is the occasional close answer: on the shared pair
  * cadence the next closest opener starts the registered knee instead of the
  * jab variety, while the crouch-jab preference, the reuse pauses and the
  * burst budget keep their authored turns.
@@ -62,6 +67,13 @@ export const SLIDER_SLIDE_CONTACT_GAP = 526;
  * wave reach.
  */
 export const SLIDER_SCREAM_CONTACT_GAP = 534;
+/**
+ * Measured clean Hair Whirl contact still lands through this staged gap; 707 px
+ * already misses (#976). The policy keeps the shared slack inside that genuine
+ * hair reach. Contact also needs a standing gap past the lock's inner dead
+ * zone, so the close jab opener stays the first answer.
+ */
+export const SLIDER_HAIR_WHIRL_CONTACT_GAP = 706;
 const JABS = ['sliderJabLeft', 'sliderJabRight'] as const;
 export type SliderJabKind = (typeof JABS)[number];
 
@@ -76,6 +88,7 @@ export const SLIDER_POLICY_PATHS: readonly PolicyPath[] = [
   ['crouch', 'sliderCrouchJab'],
   ['sliderKneeSlide'],
   ['sliderKnee'],
+  ['sliderHairWhirl'],
   ['sliderJabLeft', 'sliderJabRight'],
   ['sliderJabRight', 'sliderJabLeft'],
 ];
@@ -92,11 +105,13 @@ export interface SliderPacingProfile {
   readonly encoreYield: number;
   /** Seconds one finished scream charges before the policy may start it again (#971). */
   readonly screamYield: number;
+  /** Seconds one finished Hair Whirl charges before the policy may start it again (#976). */
+  readonly whirlYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, SliderPacingProfile>> = {
-  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0 },
-  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2 },
+  warmup: { neutralGap: 0.42, burstMax: 2, burstYield: 0.55, pairEvery: 5, guardYieldAfter: 2, encoreYield: 2.4, screamYield: 3.0, whirlYield: 3.0 },
+  street: { neutralGap: 0.24, burstMax: 3, burstYield: 0.32, pairEvery: 3, guardYieldAfter: 2, encoreYield: 1.8, screamYield: 2.2, whirlYield: 2.2 },
 };
 
 export function sliderPacing(difficulty: Difficulty): SliderPacingProfile {
@@ -109,6 +124,10 @@ export function sliderSlideReach(): number {
 
 export function sliderScreamReach(): number {
   return SLIDER_SCREAM_CONTACT_GAP - CONTACT_SLACK;
+}
+
+export function sliderHairWhirlReach(): number {
+  return SLIDER_HAIR_WHIRL_CONTACT_GAP - CONTACT_SLACK;
 }
 
 export function isSliderJab(kind: string): kind is SliderJabKind {
@@ -179,6 +198,11 @@ export class SliderBrain implements CpuPolicy {
     return this.complete('sliderKnee') && meleeRoute('sliderKnee')?.stance === 'standing';
   }
 
+  /** The genuine Hair Whirl lock contact reach from the seat's current root (#976). */
+  private hairWhirlReach(): number {
+    return sliderHairWhirlReach();
+  }
+
   /** The scream may start now: granted, standing route and outside its reuse pause (#971). */
   private screamReady(): boolean {
     return this.memory.screamPause <= 0 && this.complete('sliderScream')
@@ -208,6 +232,23 @@ export class SliderBrain implements CpuPolicy {
       && meleeRoute('sliderKneeSlide')?.stance === 'standing';
   }
 
+  /** Hair Whirl may start now: granted, standing route and outside its reuse pause (#976). */
+  private whirlReady(): boolean {
+    return this.memory.whirlPause <= 0 && this.complete('sliderHairWhirl')
+      && meleeRoute('sliderHairWhirl')?.stance === 'standing';
+  }
+
+  /** The shared capture gate still allows a standing grab of the current defender. */
+  private whirlCanGrab(): boolean {
+    return hairWhirlCanGrab(this.context.state, seatSlot[this.seat], seatSlot[opponentSeat(this.seat)]);
+  }
+
+  /** The defender is still inside the bounded capture, spin or re-grab lock. */
+  private defenderCaptured(): boolean {
+    const s = this.context.state, target = seatSlot[opponentSeat(this.seat)];
+    return s.hairWhirl.live !== null || s[target].hairWhirlSpin > 0 || s.hairWhirl.locked[target];
+  }
+
   /** Enters the held crouch through the shared gate: one visible stance step before the clip. */
   private enterCrouch(dt: number): boolean {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
@@ -232,7 +273,7 @@ export class SliderBrain implements CpuPolicy {
     if (!requestMelee(this.context, this.seat, kind, { chain, time })) return false;
     const started = this.context.state[seatSlot[this.seat]].action;
     const memory = this.memory;
-    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderKnee' ? kind : memory.lastKind;
+    memory.lastKind = isSliderJab(kind) || kind === 'sliderEncore' || kind === 'sliderCrouchJab' || kind === 'sliderKneeSlide' || kind === 'sliderScream' || kind === 'sliderHairWhirl' || kind === 'sliderKnee' ? kind : memory.lastKind;
     memory.lastResult = null;
     memory.liveExec = started?.exec ?? 0;
     memory.liveChain = started?.chain ?? chain;
@@ -262,9 +303,9 @@ export class SliderBrain implements CpuPolicy {
   /** Records the live jab's or Encore's contact and, once it ends, charges the readable pause. */
   private observeAction(): boolean {
     const me = this.context.state[seatSlot[this.seat]], memory = this.memory, action = me.action;
-    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderKnee')) {
+    if (action && (isSliderJab(action.kind) || action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee')) {
       memory.liveExec = action.exec ?? memory.liveExec;
-      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderKnee' ? 0 : action.chain ?? 0;
+      memory.liveChain = action.kind === 'sliderEncore' || action.kind === 'sliderCrouchJab' || action.kind === 'sliderKneeSlide' || action.kind === 'sliderScream' || action.kind === 'sliderHairWhirl' || action.kind === 'sliderKnee' ? 0 : action.chain ?? 0;
       memory.lastKind = action.kind;
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       if (action.kind === 'sliderKneeSlide' && action.result === 'hit') memory.slideCrossed = true;
@@ -280,16 +321,19 @@ export class SliderBrain implements CpuPolicy {
     const outcome = memory.lastResult ?? 'whiff';
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
-    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream') {
-      // The committed heavy, slide or scream ends its own burst: the readable
-      // recovery charges the reuse pause and the plain pause alike, so the
-      // player's answer window stays open and the special cannot repeat right
-      // away. The memory rides restored moments, so a session continued from a
-      // file charges the same pause the uninterrupted fight would have.
+    if (memory.lastKind === 'sliderEncore' || memory.lastKind === 'sliderKneeSlide' || memory.lastKind === 'sliderScream' || memory.lastKind === 'sliderHairWhirl') {
+      // The committed heavy, slide, scream or Hair Whirl ends its own burst: the
+      // readable recovery charges the reuse pause and the plain pause alike, so
+      // the player's answer window stays open and the special cannot repeat
+      // right away. The memory rides restored moments, so a session continued
+      // from a file charges the same pause the uninterrupted fight would have.
       if (memory.lastKind === 'sliderEncore') memory.encorePause = pacing.encoreYield;
       else if (memory.lastKind === 'sliderKneeSlide') memory.slidePause = pacing.encoreYield;
-      else memory.screamPause = pacing.screamYield;
-      memory.attackPause = memory.lastKind === 'sliderScream' ? pacing.screamYield : pacing.encoreYield;
+      else if (memory.lastKind === 'sliderScream') memory.screamPause = pacing.screamYield;
+      else memory.whirlPause = pacing.whirlYield;
+      memory.attackPause = memory.lastKind === 'sliderScream' ? pacing.screamYield
+        : memory.lastKind === 'sliderHairWhirl' ? pacing.whirlYield
+        : pacing.encoreYield;
       memory.burstUsed = 0;
     } else {
       const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
@@ -309,6 +353,7 @@ export class SliderBrain implements CpuPolicy {
     this.memory.encorePause = Math.max(0, this.memory.encorePause - dt);
     this.memory.slidePause = Math.max(0, this.memory.slidePause - dt);
     this.memory.screamPause = Math.max(0, this.memory.screamPause - dt);
+    this.memory.whirlPause = Math.max(0, this.memory.whirlPause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -320,6 +365,10 @@ export class SliderBrain implements CpuPolicy {
     // The finishing step charges the pause; later idle steps spend it, so the
     // readable recovery interval keeps the full declared length.
     if (!charged && this.memory.attackPause > 0) this.memory.attackPause = Math.max(0, this.memory.attackPause - dt);
+    if (this.defenderCaptured()) {
+      this.plant(dt);
+      return;
+    }
     const gap = Math.abs(p.x - me.x);
     const reach = this.jabReach();
     const standing = p.hp > 0 && p.y === 0 && !p.crouch && p.reaction !== 'down' && p.reaction !== 'getup';
@@ -404,6 +453,20 @@ export class SliderBrain implements CpuPolicy {
     if ((canStart || slidePunish) && groundedTarget && facingTarget && this.slideReady()
       && gap <= slideReach && (slideCloser || slidePunish)
       && this.start('sliderKneeSlide', 0)) return;
+    // Hair Whirl (#976): the situational mid-range capture claims a recovering
+    // standing mistake or an approach opening inside the measured hair reach.
+    // The close jab band stays the opener, the scream keeps a live advance
+    // while that wave is ready, and the shared capture gate refuses a crouched,
+    // downed, already grabbed or re-grab-locked defender. A finished grab
+    // charges the reuse pause so the defender's returned turn stays open.
+    const hairReach = this.hairWhirlReach();
+    const whirlPunish = standing && gap > reach && gap <= hairReach
+      && targetRecovering(this.context, this.seat, hairReach);
+    const screamOwnsAdvance = this.screamReady() && this.targetAdvancing();
+    const whirlApproach = this.targetAdvancing() && !screamOwnsAdvance;
+    if ((canStart || whirlPunish) && standing && facingTarget && this.whirlReady() && this.whirlCanGrab()
+      && gap > reach && gap <= hairReach && (whirlPunish || whirlApproach)
+      && this.start('sliderHairWhirl', 0)) return;
     if (gap > reach && this.complete('walk')) {
       const direction = Math.sign(p.x - me.x) || me.facing;
       const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);

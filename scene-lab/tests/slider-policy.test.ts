@@ -74,7 +74,7 @@ test('the named Slider policy declares both seats, both singles, the Encore, Und
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderEncore'), 'the standing heavy is reachable by the policy');
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderCrouchJab'), 'the crouching jab is reachable by the policy');
   assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderKneeSlide'), 'the Underfoot slide is reachable by the policy');
-  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderHairWhirl'), false, 'Hair Whirl stays human-only until the companion CPU task');
+  assert.ok(SLIDER_POLICY_ABILITIES.includes('sliderHairWhirl'), 'Hair Whirl is reachable by the policy');
   assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'crouch>sliderCrouchJab'),
     'the crouch jab path declares the held-crouch entry');
   assert.ok(SLIDER_POLICY_PATHS.some(path => path.join('>') === 'sliderKneeSlide'),

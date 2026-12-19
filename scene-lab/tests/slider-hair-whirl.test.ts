@@ -115,7 +115,7 @@ function waitSpinEnd(b: Branch, other: FightInput = frame()): void {
 }
 
 test('the Hair Whirl registers the exact clip, lock hit and standing capture tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 109, 'Hair Whirl moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 110, 'Hair Whirl moves the rules identity');
   assert.equal(spriteSets.sliderHairWhirl.count, 4, 'the registered set carries the four approved cels');
   assert.equal(spriteSets.sliderHairWhirlHair.count, 2, 'the distal lock and closing curl stay separate layers');
   assert.equal(spriteSets.sliderHairWhirlSpin.count, 2, 'the Boxer spin keeps the approved front and back cels');
@@ -368,23 +368,8 @@ test('KO, retry and a restored moment clear or continue the grab with the live c
   reset.dispose();
 });
 
-test('the named Slider policy does not select Hair Whirl', () => {
-  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderHairWhirl'), false);
-  const round = createPvPRound({ p1: 'boxer', p2: 'slider', p2Controller: 'ai' });
-  round.start();
-  const s = round.state as unknown as Fight;
-  for (let i = 0; i < 200 && s.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
-  assert.equal(s.phase, 'fighting');
-  s.player.x = 430; s.player.facing = 1;
-  s.worker.x = 430 + CLOSE; s.worker.facing = -1;
-  let started = false;
-  for (let i = 0; i < 480; i++) {
-    round.stepCpuRound(idleFightInput());
-    started ||= s.worker.action?.kind === 'sliderHairWhirl';
-    s.player.hp = s.player.maxHp;
-  }
-  assert.equal(started, false, 'the production Slider policy never starts Hair Whirl');
-  round.dispose();
+test('the named Slider policy declares Hair Whirl', () => {
+  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderHairWhirl'), true);
 });
 
 test('the grants, guide, viewer and live drawing carry Hair Whirl', () => {
