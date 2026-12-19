@@ -311,17 +311,22 @@ export class PlayerCommandSource {
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain ? 'sliderEncore' : null;
       }
-      // The Slider's kick chords: Underfoot keeps Back → Forward + Lead Kick
-      // (#973), and Double Plunge takes Forward → Forward + Lead Kick (#979).
-      // Plain Lead Kick answers nothing, so the Worker sweep mapping never
-      // spends the press, and Light/Heavy keep their own routes. A denied
-      // press never reaches the buffer.
-      if (button === 'leadKick' && (this.declares(s, 'sliderKneeSlide') || this.declares(s, 'sliderDoublePlunge'))) {
+      // The Slider's Lead Kick routes (#973, #979, #981): grounded standing
+      // Back → Forward + Lead Kick starts Underfoot; Forward → Forward + Lead
+      // Kick starts Double Plunge; the plain neutral standing press starts the
+      // standing knee. A press under a held direction, the crouch, the guard
+      // or the air answers nothing, so the reserved chords keep their
+      // precedence and a denied press never reaches the buffer.
+      if (button === 'leadKick' && (this.declares(s, 'sliderKneeSlide') || this.declares(s, 'sliderDoublePlunge') || this.declares(s, 'sliderKnee'))) {
         if (!(grounded && !held.down && !p.crouch && !held.block)) return null;
         if (this.declares(s, 'sliderKneeSlide')
           && sliderKneeSlideChord(rt.commands, held, p.facing, s.time, grounded)) return 'sliderKneeSlide';
         if (this.declares(s, 'sliderDoublePlunge')
           && sliderDoublePlungeChord(rt.commands, held, p.facing, s.time, grounded)) return 'sliderDoublePlunge';
+        if (this.declares(s, 'sliderKnee')) {
+          const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+          return plain ? 'sliderKnee' : null;
+        }
         return null;
       }
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
@@ -574,7 +579,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderDoublePlunge'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderDoublePlunge'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);

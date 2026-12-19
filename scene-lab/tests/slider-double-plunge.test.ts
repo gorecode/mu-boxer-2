@@ -117,7 +117,7 @@ function recover(b: Branch, other: FightInput = frame()): FightEvent[] {
 }
 
 test('the Double Plunge registers the exact clip, airborne thrust and standing special tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 110, 'Double Plunge moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 111, 'Double Plunge moves the rules identity');
   assert.equal(spriteSets.sliderDoublePlunge.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderDoublePlunge');
   assert.equal(clip.set, 'sliderDoublePlunge');
@@ -174,7 +174,7 @@ test('Forward → Forward + Lead Kick starts Double Plunge on both seats and kee
   heavy.round.dispose();
   const plain = branch('p1', CLOSE);
   step(plain, frame({}, [press('leadKick')]));
-  assert.equal(plain.me.action, null, 'plain Lead Kick answers nothing');
+  assert.equal(plain.me.action?.kind, 'sliderKnee', 'plain Lead Kick starts the standing knee');
   plain.round.dispose();
   for (const [label, sample] of [
     ['guarded', frame({ block: true }, [press('leadKick')])],
@@ -318,7 +318,7 @@ test('the grants, guide, viewer and live drawing carry Double Plunge', () => {
   const categories = lineupSpriteCategories({ p1: 'slider', p2: 'boxer' }, FIGHTERS);
   assert.ok(categories.includes('sliderDoublePlunge'), 'the scoped chart loads the Double Plunge set');
   assert.deepEqual(FIGHTERS.descriptor('slider').grants.filter(grant => grant.startsWith('slider')),
-    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderDoublePlunge']);
+    ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderDoublePlunge']);
   assert.equal(FIGHTERS.descriptor('slider').grants.includes('jump'), false, 'ordinary jumping stays unavailable');
   const guide = versusGuideEntries('slider', FIGHTERS).map(entry => entry.move ?? entry.id);
   assert.ok(guide.includes('sliderDoublePlunge'), 'the versus guide names Double Plunge');
