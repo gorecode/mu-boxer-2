@@ -1,0 +1,131 @@
+{
+  "approved": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa",
+      "segments": {
+        "ear-to-eye": [
+          [
+            330,
+            128
+          ],
+          [
+            389,
+            96
+          ]
+        ],
+        "rear-shin": [
+          [
+            180,
+            591
+          ],
+          [
+            62,
+            836
+          ]
+        ]
+      }
+    },
+    "windup": {
+      "file": "poses/windup.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "sha256": "cc34bfe2632591d446da0523022b1971dac7e6ab6391268696aaac41133e79c9"
+    }
+  },
+  "frames": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "reuse": "idle"
+    },
+    "windup": {
+      "file": "poses/windup.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "reuse": "windup"
+    },
+    "a": {
+      "file": "poses/a.png",
+      "scale": 0.20909090909090908,
+      "anchor": [
+        464.23095652173913,
+        1550.182608695652
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            759,
+            236
+          ],
+          [
+            843,
+            174
+          ]
+        ],
+        "rear-shin": [
+          [
+            319,
+            991
+          ],
+          [
+            118,
+            1430
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "ear-to-eye": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    },
+    "rear-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    }
+  },
+  "contactHeels": {
+    "a": [
+      [
+        135,
+        1538
+      ],
+      [
+        729,
+        1478
+      ]
+    ]
+  },
+  "idleHeels": [
+    [
+      72,
+      896
+    ],
+    [
+      417,
+      861
+    ]
+  ],
+  "variant": "A \u00b7 sound-wave arcs built from inverted cross particles"
+}

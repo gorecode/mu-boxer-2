@@ -1,0 +1,4 @@
+PASS idle: approved PNG and registration match idle
+PASS windup: approved PNG and registration match windup
+PASS a: ear-to-eye = 21.83 world px, expected 21.02..27.30
+PASS a: rear-shin = 100.95 world px, expected 85.17..110.62
