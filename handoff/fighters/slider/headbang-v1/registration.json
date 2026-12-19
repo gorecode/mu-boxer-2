@@ -1,0 +1,310 @@
+{
+  "approved": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "front-shin": [
+          [
+            455,
+            560
+          ],
+          [
+            366,
+            790
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    }
+  },
+  "frames": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            180.1,
+            591.09
+          ],
+          [
+            62.34,
+            835.83
+          ]
+        ],
+        "front-shin": [
+          [
+            455,
+            560
+          ],
+          [
+            366,
+            790
+          ]
+        ]
+      },
+      "reuse": "idle"
+    },
+    "down": {
+      "file": "poses/down.png",
+      "scale": 0.437,
+      "anchor": [
+        245.7,
+        711
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            161,
+            474
+          ],
+          [
+            73,
+            661
+          ]
+        ],
+        "front-shin": [
+          [
+            395,
+            481
+          ],
+          [
+            343,
+            663
+          ]
+        ]
+      }
+    },
+    "back": {
+      "file": "poses/back.png",
+      "scale": 0.433,
+      "anchor": [
+        254.5,
+        711
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            176,
+            474
+          ],
+          [
+            80,
+            659
+          ]
+        ],
+        "front-shin": [
+          [
+            420,
+            478
+          ],
+          [
+            353,
+            660
+          ]
+        ]
+      }
+    },
+    "whip": {
+      "file": "poses/whip.png",
+      "scale": 0.435,
+      "anchor": [
+        251.8,
+        711
+      ],
+      "segments": {
+        "rear-shin": [
+          [
+            163,
+            477
+          ],
+          [
+            77,
+            660
+          ]
+        ],
+        "front-shin": [
+          [
+            405,
+            477
+          ],
+          [
+            353,
+            663
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "rear-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    },
+    "front-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    }
+  },
+  "previewTimeline": [
+    [
+      "idle",
+      "ready",
+      467,
+      0,
+      false,
+      390
+    ],
+    [
+      "down",
+      "ready",
+      467,
+      0,
+      false,
+      200
+    ],
+    [
+      "back",
+      "ready",
+      467,
+      0,
+      false,
+      100
+    ],
+    [
+      "whip",
+      "recoil",
+      472,
+      1,
+      true,
+      80
+    ],
+    [
+      "whip",
+      "recoil",
+      476,
+      1,
+      false,
+      60
+    ],
+    [
+      "down",
+      "recoil",
+      476,
+      1,
+      false,
+      100
+    ],
+    [
+      "back",
+      "ready",
+      476,
+      1,
+      false,
+      80
+    ],
+    [
+      "whip",
+      "recoil",
+      480,
+      2,
+      true,
+      80
+    ],
+    [
+      "whip",
+      "recoil",
+      482,
+      2,
+      false,
+      40
+    ],
+    [
+      "down",
+      "recoil",
+      482,
+      2,
+      false,
+      90
+    ],
+    [
+      "back",
+      "ready",
+      482,
+      2,
+      false,
+      80
+    ],
+    [
+      "whip",
+      "recoil",
+      487,
+      3,
+      true,
+      80
+    ],
+    [
+      "whip",
+      "recoil",
+      492,
+      3,
+      false,
+      90
+    ],
+    [
+      "down",
+      "recoil",
+      492,
+      3,
+      false,
+      120
+    ],
+    [
+      "idle",
+      "guard",
+      492,
+      3,
+      false,
+      160
+    ],
+    [
+      "idle",
+      "ready",
+      492,
+      3,
+      false,
+      430
+    ]
+  ],
+  "previewColumns": [
+    "sliderPose",
+    "defenderPose",
+    "defenderX",
+    "confirmedHitCount",
+    "newHit",
+    "delayMs"
+  ]
+}

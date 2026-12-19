@@ -1,0 +1,7 @@
+PASS idle: approved PNG and registration match idle
+PASS down: rear-shin = 90.32 world px, expected 85.06..110.49
+PASS down: front-shin = 82.72 world px, expected 77.24..100.32
+PASS back: rear-shin = 90.25 world px, expected 85.06..110.49
+PASS back: front-shin = 83.98 world px, expected 77.24..100.32
+PASS whip: rear-shin = 87.96 world px, expected 85.06..110.49
+PASS whip: front-shin = 84.01 world px, expected 77.24..100.32
