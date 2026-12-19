@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 /**
  * The Slider's Underfoot knee slide (#973): grounded standing Back → Forward +
  * Lead Kick. One low contact, one airborne transfer behind the moving Slider,
- * and a fresh mirrored chord after wake-up. CPU selection stays #974.
+ * and a fresh mirrored chord after wake-up. Named-policy selection is #974.
  */
 const CLOSE = 240;
 const FAR = 900;
@@ -109,7 +109,7 @@ function order(b: Branch): number {
 }
 
 test('the knee slide registers the exact clip, two scrape pads and the low knockdown tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 105, 'the Underfoot slide moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 106, 'the Underfoot slide and its CPU start move the rules identity');
   assert.equal(spriteSets.sliderKneeSlide.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeSlide');
   assert.equal(clip.set, 'sliderKneeSlide');
@@ -334,19 +334,8 @@ test('a retry or restored moment clears or continues the transfer with the live 
   reset.dispose();
 });
 
-test('the named Slider policy does not start Underfoot', () => {
-  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderKneeSlide'), false);
-  const match = { p1: 'boxer' as const, p2: 'slider' as const, controllers: { p1: 'human' as const, p2: 'ai' as const } };
-  const state = createFightState('street', true, match, FIGHTERS);
-  state.phase = 'fighting'; state.countdown = 0;
-  state.player.x = 560; state.player.facing = 1;
-  state.worker.x = 800; state.worker.facing = -1;
-  const session = new FightSession('street', true, state, undefined, undefined, FIGHTERS);
-  for (let i = 0; i < 720; i++) {
-    session.stepFrame(idleFightInput());
-    assert.notEqual(state.worker.action?.kind, 'sliderKneeSlide', 'the production policy never starts Underfoot');
-  }
-  session.dispose();
+test('the named Slider policy declares Underfoot', () => {
+  assert.equal(SLIDER_POLICY_ABILITIES.includes('sliderKneeSlide'), true);
 });
 
 test('the grants, guide, viewer and live drawing carry the knee slide', () => {
