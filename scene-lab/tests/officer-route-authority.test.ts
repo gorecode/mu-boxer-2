@@ -196,7 +196,11 @@ test('the lone follow-up and the crouching move without its stance are excluded 
 });
 
 test('the new-route validation accepts the registered complete repertoire and names an unregistered attack', () => {
-  assert.deepEqual(policyRouteAudit(FIGHTERS, [], policyPaths), [], 'every scoring grant of every registered policy has a complete route');
+  // The Slider's crouching rock-horns jab (#964) ships human-only until #965
+  // wires the named CPU selection; the explicit exception keeps the audit
+  // scoped to the routes a policy really owns.
+  const crouchJabPendingCpu: readonly HumanOnlyException[] = [{ fighter: 'slider', action: 'sliderCrouchJab', mode: 'ai' }];
+  assert.deepEqual(policyRouteAudit(FIGHTERS, crouchJabPendingCpu, policyPaths), [], 'every scoring grant of every registered policy has a complete route');
   const incomplete = defineFighterRegistry([FIGHTERS.descriptor('boxer'), JAB_WITHOUT_ROUTE]);
   assert.deepEqual(policyRouteAudit(incomplete, [], policyPaths), [{
     fighter: JAB_WITHOUT_ROUTE.id, action: 'jab', mode: 'ai', reason: 'missing-route', missing: ['jab'],

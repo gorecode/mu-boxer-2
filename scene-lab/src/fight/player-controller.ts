@@ -275,10 +275,15 @@ export class PlayerCommandSource {
           && animatorAirWheelChord(rt.commands, held, p.facing, s.time, grounded)) return 'animatorAirWheel';
         return 'sweep';
       }
-      // The Slider's standing Light jabs (#948) ride the shared semantic Light
-      // button. A crouched, guarded or airborne press answers nothing, so the
-      // reserved chords stay refused and a denied press never spends the hand.
+      // The Slider's Light routes: the held-Down press starts the approved
+      // crouching rock-horns jab (#964) through the shared crouched route, the
+      // same Down + Light convention the Animator's crouching bite answers,
+      // and it owns the held crouch through its recovery; the plain standing
+      // press keeps the two approved jabs (#948). A guarded or airborne press
+      // answers nothing, so the reserved chords stay refused and a denied
+      // press never spends the hand or the crouch intent.
       if (button === 'light' && (this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight'))) {
+        if (grounded && held.down && this.declares(s, 'sliderCrouchJab')) return 'sliderCrouchJab';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
       // The Slider's standing double-palm Encore (#962): the plain neutral
@@ -540,7 +545,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
@@ -617,7 +622,7 @@ export class PlayerCommandSource {
       }
     }
     if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn' || p.action?.kind === 'animatorHopDart' || p.action?.kind === 'animatorHopRise') p.crouch = false;
-    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite') p.crouch = true;
+    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab') p.crouch = true;
 
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }
     if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {

@@ -509,6 +509,7 @@ export const hud = {
     sliderJabLeft: 'LEFT ROCK-HORNS JAB',
     sliderJabRight: 'RIGHT ROCK-HORNS JAB',
     sliderEncore: 'ENCORE («NA BIS»)',
+    sliderCrouchJab: 'CROUCHING ROCK-HORNS JAB',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

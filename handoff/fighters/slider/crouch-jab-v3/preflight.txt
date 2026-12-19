@@ -1,0 +1,28 @@
+PASS crouch: approved PNG and registration match crouch
+PASS prep: eye-to-chin = 24.06 world px, expected 20.36..26.85
+PASS prep: near-knee-to-ankle = 82.69 world px, expected 72.99..92.90
+PASS prep: upper-arm = 43.85 world px, expected 30.33..52.76
+PASS prep: forearm = 36.87 world px, expected 28.22..50.77
+PASS prep: palm = 17.93 world px, expected 15.40..26.46
+PASS hit: eye-to-chin = 24.73 world px, expected 20.36..26.85
+PASS hit: near-knee-to-ankle = 81.27 world px, expected 72.99..92.90
+PASS hit: upper-arm = 47.69 world px, expected 30.33..52.76
+PASS hit: forearm = 50.07 world px, expected 28.22..50.77
+PASS hit: palm = 17.98 world px, expected 15.40..26.46
+PASS recover: eye-to-chin = 22.43 world px, expected 20.36..26.85
+PASS recover: near-knee-to-ankle = 83.38 world px, expected 72.99..92.90
+PASS recover: upper-arm = 46.68 world px, expected 30.33..52.76
+PASS recover: forearm = 45.44 world px, expected 28.22..50.77
+PASS recover: palm = 17.97 world px, expected 15.40..26.46
+PASS crouch -> prep: torso: visible pixels differ
+PASS crouch -> prep: near-knee: visible pixels differ
+PASS crouch -> prep: lead-knee: visible pixels differ
+PASS prep -> hit: torso: visible pixels differ
+PASS prep -> hit: near-knee: visible pixels differ
+PASS prep -> hit: lead-knee: visible pixels differ
+PASS hit -> recover: torso: visible pixels differ
+PASS hit -> recover: near-knee: visible pixels differ
+PASS hit -> recover: lead-knee: visible pixels differ
+PASS recover -> crouch: torso: visible pixels differ
+PASS recover -> crouch: near-knee: visible pixels differ
+PASS recover -> crouch: lead-knee: visible pixels differ

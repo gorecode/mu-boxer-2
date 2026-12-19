@@ -92,6 +92,8 @@ export const sliderWalkCount = 4;
 export const sliderJabCount = 5;
 /** The approved Slider standing double-palm Encore (#962): the listening windup, the committed drive, the double-palm contact, the release and the recoil, in its own five-cel set. */
 export const sliderEncoreCount = 5;
+/** The approved Slider crouching rock-horns jab (#964): the reused kit crouch, the preparation, the straight rock-horns contact and the recovery, in its own four-cel set. */
+export const sliderCrouchJabCount = 4;
 /** The approved shepherd set (#569): ten B-sprint cels, the planted landing, the lunge and five tug grips. */
 export const dogRunCount = 10;
 export const dogLanding = dogRunCount;
@@ -133,7 +135,8 @@ export const dogTugCount = 5;
  * (#890), the `slider` set's eleven approved Slider base-kit-v2 cels (#944), the
  * `sliderJabs` set's five approved rock-horns jab cels (#947), the
  * `sliderEncore` set's five approved standing double-palm Encore cels (#962),
- * the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
+ * the `sliderCrouchJab` set's four approved crouching rock-horns jab cels
+ * (#964), the `sliderJabReact` set's one approved Boxer comic-recoil drawing (#947) and the
  * remaining sets are extra fighter drawings or standalone VFX sprites that no
  * pose geometry follows. Worker poses 21..26 are the approved walk A «Ровный
  * шаг» cycle; Officer poses 2..7 are walk C, 8..10 are shot B, 11..16 are the
@@ -189,6 +192,8 @@ export const spriteSets = {
   sliderJabs: { count: sliderJabCount },
   /** The approved Slider standing double-palm Encore (#962): the listening windup, the committed drive, the sole double-palm contact, the release and the recoil at the calibrated kit registration. */
   sliderEncore: { count: sliderEncoreCount },
+  /** The approved Slider crouching rock-horns jab (#964): the reused kit crouch, the preparation, the straight rock-horns contact and the recovery at the kit's crouch registration. */
+  sliderCrouchJab: { count: sliderCrouchJabCount },
   /** The approved Boxer-only comic recoil of the Slider's rock-horns contacts (#947): one Boxer drawing, not a Slider pose. */
   sliderJabReact: { count: 1 },
   /** The approved chipped masonry brick prop of the brick toss (#890): one projectile sprite, not a fighter pose. */
