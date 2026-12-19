@@ -1,6 +1,7 @@
 import type { CombatContext } from './context.ts';
 import { endingTiming, idleInput } from './state.ts';
 import { freshSequence } from './sequence.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -41,6 +42,7 @@ export class RoundLifecycle {
     for (const [name, f] of [['player', s.player], ['worker', s.worker]] as const) {
       const ready = this.context.fighter(name).step(dt);
       if (ready && f.action?.kind === 'heelSlide') this.context.fighter(name).motion.slide(dt);
+      if (ready && f.action?.kind === 'sliderKneeSlide') advanceWorkerTravel(this.context, name, dt);
       if (f.hp === 0) f.reaction = 'down';
     }
     s.hitstop = Math.max(s.player.stop, s.worker.stop);

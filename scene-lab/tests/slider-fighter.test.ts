@@ -111,11 +111,11 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider' as never), false, 'the public versus roster keeps its released choices');
   assert.equal(fighterPubliclyPickable('slider'), false, 'a staged declaration can never opt itself into the pickers (#876)');
-  assert.equal(RULES_IDENTITY_VERSION, 104, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 105, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'staged', issue: 943 }, 'the declaration names the #943 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab'], 'the base controls, both standing jabs, the standing heavy and the crouch jab are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the standing jabs answer Light and the double-palm Encore answers Heavy (#962)');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderKneeSlide'], 'the base controls, both standing jabs, the standing heavy and the crouch jab are granted');
   assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Slider takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -133,7 +133,7 @@ test('the staged Slider registers once with its promotion issue and the base con
   assert.equal(d.portrait, 'art/fight/slider-0.webp');
   const profile = humanProfile('slider');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'heavy'], 'Light answers the jabs and Heavy answers the double-palm Encore');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'Light answers the jabs, Heavy answers the Encore and Lead Kick answers Underfoot');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
