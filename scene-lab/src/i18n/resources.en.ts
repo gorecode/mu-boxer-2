@@ -515,6 +515,7 @@ export const hud = {
     sliderHairWhirl: 'HAIR WHIRL',
     sliderDoublePlunge: 'DOUBLE PLUNGE',
     sliderKnee: 'STANDING KNEE',
+    sliderKneeJump: 'JUMPING KNEE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
