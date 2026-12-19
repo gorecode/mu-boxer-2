@@ -1,0 +1,9 @@
+PASS idle: approved PNG and registration match idle
+PASS drive: ear-to-eye = 23.36 world px, expected 21.02..27.30
+PASS drive: rear-shin = 91.90 world px, expected 85.17..110.62
+PASS slide: ear-to-eye = 22.24 world px, expected 21.02..27.30
+PASS slide: rear-shin = 97.94 world px, expected 85.17..110.62
+PASS contact: ear-to-eye = 21.70 world px, expected 21.02..27.30
+PASS contact: rear-shin = 98.99 world px, expected 85.17..110.62
+PASS recover: ear-to-eye = 25.30 world px, expected 21.02..27.30
+PASS recover: rear-shin = 97.28 world px, expected 85.17..110.62

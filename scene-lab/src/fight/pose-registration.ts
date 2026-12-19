@@ -25,7 +25,7 @@ export type PoseContactTable =
   | 'officerRearKick' | 'officerCrouchPunch'
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
-  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab';
+  | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderKneeSlide';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -359,6 +359,11 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * kit scale, and the sole contact cel carries the one merged horn-tip strike
  * zone both visible horns share. The Down + Light route and the grants stay
  * for the runtime task #964; CPU selection stays #965.
+ * The #973 Underfoot knee slide joins as the registered four-cel
+ * `sliderKneeSlide` clip of this same registration: the drive, the
+ * two-kneepad slide, the leading-knee contact and the planted-boot recovery
+ * keep the handoff's own anchors and the calibrated kit scale, and each cel
+ * binds its own measured envelope. CPU selection stays #974.
  */
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
@@ -429,6 +434,15 @@ export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
         { pose: 1, set: 'sliderCrouchJab', frame: 1, contact: { table: 'sliderCrouchJab', entry: 1 } },
         { pose: 2, set: 'sliderCrouchJab', frame: 2, contact: { table: 'sliderCrouchJab', entry: 2 } },
         { pose: 3, set: 'sliderCrouchJab', frame: 3, contact: { table: 'sliderCrouchJab', entry: 3 } },
+      ],
+    },
+    sliderKneeSlide: {
+      set: 'sliderKneeSlide',
+      poses: [
+        { pose: 0, set: 'sliderKneeSlide', frame: 0, contact: { table: 'sliderKneeSlide', entry: 0 } },
+        { pose: 1, set: 'sliderKneeSlide', frame: 1, contact: { table: 'sliderKneeSlide', entry: 1 } },
+        { pose: 2, set: 'sliderKneeSlide', frame: 2, contact: { table: 'sliderKneeSlide', entry: 2 } },
+        { pose: 3, set: 'sliderKneeSlide', frame: 3, contact: { table: 'sliderKneeSlide', entry: 3 } },
       ],
     },
   },

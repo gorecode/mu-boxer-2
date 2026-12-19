@@ -2,7 +2,7 @@ import { combatData } from './combat-data.ts';
 import { comboDamage } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { Fight, FightSignal, Fighter, Seat } from './types.ts';
-import { strikeAt, strikeMove, heelSlideOffset, type Attack } from './moves.ts';
+import { strikeAt, strikeMove, heelSlideOffset, slideTravel, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
@@ -145,17 +145,21 @@ export class ContactResolver {
     const pairCoda = continuation && (c.kind === 'sliderJabLeft' || c.kind === 'sliderJabRight')
       && a.y === 0 && b.y === 0;
     event('hit', damage, pairCoda);
-    if (c.kind === 'heelSlide' && !plan.terminal) this.startTransfer(s, c.from, c.to, c.direction);
+    if ((c.kind === 'heelSlide' || c.kind === 'sliderKneeSlide') && !plan.terminal) this.startTransfer(s, c.from, c.to, c.direction, c.kind);
     const downed = plan.terminal || m.reaction === 'down';
     const knockdown = victim.getup.policy !== null && downed && b.hp > 0;
     victim.getup.state = knockdown ? { phase: b.y > 0 ? 'airborne' : 'down', armed: false, landing: b.y > 0 ? null : s.time, deadline: null, progress: 0 } : null;
   }
   /** Clearance behind the attacker, the arc peak and the composition band the renderer keeps a downed body inside. */
-  private startTransfer(s: Fight, from: 'player' | 'worker', to: 'player' | 'worker', direction: 1 | -1): void {
+  private startTransfer(s: Fight, from: 'player' | 'worker', to: 'player' | 'worker', direction: 1 | -1, kind: Attack = 'heelSlide'): void {
     if (s.transfer) return;
     const a = s[from], b = s[to];
-    const total = this.context.moves.heelSlide.windup + this.context.moves.heelSlide.active + this.context.moves.heelSlide.recovery;
-    const remaining = heelSlideOffset(total, this.context.moves) - heelSlideOffset(a.action?.kind === 'heelSlide' ? a.action.time : total, this.context.moves);
+    const move = this.context.moves[kind];
+    const total = move.windup + move.active + move.recovery;
+    const at = a.action?.kind === kind ? a.action.time : total;
+    const remaining = kind === 'sliderKneeSlide'
+      ? slideTravel(kind, total, this.context.moves) - slideTravel(kind, at, this.context.moves)
+      : heelSlideOffset(total, this.context.moves) - heelSlideOffset(at, this.context.moves);
     const finalX = clamp(a.x + direction * remaining, combatData.arena.minX, combatData.arena.maxX);
     const raw = finalX - direction * TRANSFER.clearance;
     const endX = clamp(raw, TRANSFER.low, TRANSFER.high);

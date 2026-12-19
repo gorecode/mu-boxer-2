@@ -254,6 +254,10 @@ export const TOUCH_BUTTON_KEYS = {
     light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
     leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
   },
+  slider: {
+    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
+    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
+  },
 } as const satisfies Record<CharacterId, Record<GuideButton, string>>;
 
 /** The label-key row of one fighter; the shared core answers for an id without its own row. */

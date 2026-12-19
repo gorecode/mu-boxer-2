@@ -63,6 +63,13 @@ const workerEntries: readonly GuideEntry[] = [
       en: { label: 'Crouching Rock-Horns Jab', use: 'From the crouch the right arm throws a straight rock-horns jab: both supports stay planted and the horns pass through the target\'s chest line before the recovery settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Light press; one horn contact and no step. A standing guard holds it, while a crouched target below the horn line ducks under it. The windup and the recovery stay inactive, and the crouch is never released.' },
     },
   },
+  {
+    id: 'sliderKneeSlide', group: 'kicks', move: 'sliderKneeSlide', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Под колено', use: 'Стоячий подкат на обоих наколенниках: ведущая подушка бьёт низко, при чистом попадании цель перелетает через скользящего и падает сзади. Искры идут с обеих скользящих подушек.', limit: 'Только из стойки на земле: назад → вперёд + передняя нога. Один низкий контакт, один перелёт. Низкий блок, промах и прерывание до контакта стороны не меняют. После подъёма можно развернуться и скользить обратно.' },
+      en: { label: 'Underfoot', use: 'A standing slide on both kneepads: the leading pad hits low, and a clean hit sends the opponent over the moving Slider to land behind him. Sparks trail from both scraping pads.', limit: 'Grounded and standing only: Back → Forward + Lead Kick. One low contact and one transfer. A low block, a whiff or an interrupt before contact leaves the sides intact. After wake-up the Slider can turn and slide back.' },
+    },
+  },
   { id: 'lightLeft', group: 'punches', move: 'lightLeft', steps: [{ button: 'light' }], copy: blank('lightLeft') },
   { id: 'lightRight', group: 'punches', move: 'lightRight', steps: [{ button: 'light' }, { button: 'light' }], copy: blank('lightRight') },
   { id: 'officerLeadKick', group: 'punches', move: 'officerLeadKick', steps: [{ button: 'leadKick' }], copy: blank('officerLeadKick') },

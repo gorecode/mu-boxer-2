@@ -1,0 +1,638 @@
+{
+  "approved": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            330,
+            128
+          ],
+          [
+            389,
+            96
+          ]
+        ],
+        "rear-shin": [
+          [
+            180,
+            591
+          ],
+          [
+            62,
+            836
+          ]
+        ]
+      },
+      "sha256": "fc2af337794381bab97ffdaaa71d5435745875b246a9e0039e69cd69253173fa"
+    }
+  },
+  "frames": {
+    "idle": {
+      "file": "poses/idle.png",
+      "scale": 0.36,
+      "anchor": [
+        263.22,
+        903
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            330,
+            128
+          ],
+          [
+            389,
+            96
+          ]
+        ],
+        "rear-shin": [
+          [
+            180,
+            591
+          ],
+          [
+            62,
+            836
+          ]
+        ]
+      },
+      "reuse": "idle"
+    },
+    "drive": {
+      "file": "poses/drive.png",
+      "scale": 0.51,
+      "anchor": [
+        307,
+        664
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            384,
+            147
+          ],
+          [
+            421,
+            120
+          ]
+        ],
+        "rear-shin": [
+          [
+            223,
+            505
+          ],
+          [
+            78,
+            612
+          ]
+        ]
+      }
+    },
+    "slide": {
+      "file": "poses/slide.png",
+      "scale": 0.51,
+      "anchor": [
+        374,
+        668
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            230,
+            213
+          ],
+          [
+            256,
+            178
+          ]
+        ],
+        "rear-shin": [
+          [
+            409,
+            616
+          ],
+          [
+            217,
+            612
+          ]
+        ]
+      }
+    },
+    "contact": {
+      "file": "poses/contact.png",
+      "scale": 0.51,
+      "anchor": [
+        275,
+        666
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            425,
+            287
+          ],
+          [
+            464,
+            270
+          ]
+        ],
+        "rear-shin": [
+          [
+            354,
+            616
+          ],
+          [
+            160,
+            610
+          ]
+        ]
+      }
+    },
+    "recover": {
+      "file": "poses/recover.png",
+      "scale": 0.274,
+      "anchor": [
+        884,
+        985
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            1177,
+            183
+          ],
+          [
+            1265,
+            155
+          ]
+        ],
+        "rear-shin": [
+          [
+            700,
+            914
+          ],
+          [
+            345,
+            910
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "ear-to-eye": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    },
+    "rear-shin": {
+      "references": [
+        "idle"
+      ],
+      "tolerance": 0.13
+    }
+  },
+  "viewerZoom": 0.91,
+  "floor": 428,
+  "contactPads": {
+    "slide": [
+      [
+        402,
+        664
+      ],
+      [
+        514,
+        660
+      ]
+    ],
+    "contact": [
+      [
+        349,
+        663
+      ],
+      [
+        441,
+        660
+      ]
+    ],
+    "recover": [
+      [
+        696,
+        982
+      ]
+    ]
+  },
+  "roundTripTimeline": [
+    [
+      1,
+      "idle",
+      215,
+      1,
+      0,
+      0,
+      625,
+      0,
+      0,
+      true,
+      200
+    ],
+    [
+      1,
+      "drive",
+      237,
+      1,
+      0,
+      0,
+      625,
+      0,
+      0,
+      true,
+      80
+    ],
+    [
+      1,
+      "slide",
+      267,
+      1,
+      1,
+      0,
+      625,
+      0,
+      0,
+      true,
+      50
+    ],
+    [
+      1,
+      "slide",
+      309,
+      1,
+      2,
+      0,
+      625,
+      0,
+      0,
+      true,
+      40
+    ],
+    [
+      1,
+      "slide",
+      357,
+      1,
+      3,
+      0,
+      625,
+      0,
+      0,
+      true,
+      40
+    ],
+    [
+      1,
+      "slide",
+      402,
+      1,
+      4,
+      0,
+      625,
+      0,
+      0,
+      true,
+      40
+    ],
+    [
+      1,
+      "contact",
+      451,
+      1,
+      5,
+      6,
+      622,
+      0,
+      0,
+      true,
+      80
+    ],
+    [
+      1,
+      "slide",
+      477,
+      1,
+      6,
+      7,
+      590,
+      72,
+      16,
+      true,
+      50
+    ],
+    [
+      1,
+      "slide",
+      514,
+      1,
+      7,
+      7,
+      526,
+      168,
+      39,
+      true,
+      50
+    ],
+    [
+      1,
+      "slide",
+      550,
+      1,
+      8,
+      7,
+      448,
+      190,
+      67,
+      true,
+      50
+    ],
+    [
+      1,
+      "slide",
+      577,
+      1,
+      9,
+      7,
+      371,
+      146,
+      106,
+      true,
+      50
+    ],
+    [
+      1,
+      "recover",
+      602,
+      1,
+      1,
+      7,
+      302,
+      66,
+      139,
+      true,
+      60
+    ],
+    [
+      1,
+      "recover",
+      620,
+      1,
+      0,
+      7,
+      244,
+      27,
+      166,
+      true,
+      50
+    ],
+    [
+      1,
+      "idle",
+      625,
+      -1,
+      0,
+      11,
+      215,
+      0,
+      0,
+      false,
+      300
+    ],
+    [
+      1,
+      "idle",
+      625,
+      -1,
+      0,
+      5,
+      215,
+      0,
+      0,
+      false,
+      90
+    ],
+    [
+      -1,
+      "idle",
+      215,
+      1,
+      0,
+      0,
+      625,
+      0,
+      0,
+      true,
+      200
+    ],
+    [
+      -1,
+      "drive",
+      237,
+      1,
+      0,
+      0,
+      625,
+      0,
+      0,
+      true,
+      80
+    ],
+    [
+      -1,
+      "slide",
+      267,
+      1,
+      1,
+      0,
+      625,
+      0,
+      0,
+      true,
+      50
+    ],
+    [
+      -1,
+      "slide",
+      309,
+      1,
+      2,
+      0,
+      625,
+      0,
+      0,
+      true,
+      40
+    ],
+    [
+      -1,
+      "slide",
+      357,
+      1,
+      3,
+      0,
+      625,
+      0,
+      0,
+      true,
+      40
+    ],
+    [
+      -1,
+      "slide",
+      402,
+      1,
+      4,
+      0,
+      625,
+      0,
+      0,
+      true,
+      40
+    ],
+    [
+      -1,
+      "contact",
+      451,
+      1,
+      5,
+      6,
+      622,
+      0,
+      0,
+      true,
+      80
+    ],
+    [
+      -1,
+      "slide",
+      477,
+      1,
+      6,
+      7,
+      590,
+      72,
+      16,
+      true,
+      50
+    ],
+    [
+      -1,
+      "slide",
+      514,
+      1,
+      7,
+      7,
+      526,
+      168,
+      39,
+      true,
+      50
+    ],
+    [
+      -1,
+      "slide",
+      550,
+      1,
+      8,
+      7,
+      448,
+      190,
+      67,
+      true,
+      50
+    ],
+    [
+      -1,
+      "slide",
+      577,
+      1,
+      9,
+      7,
+      371,
+      146,
+      106,
+      true,
+      50
+    ],
+    [
+      -1,
+      "recover",
+      602,
+      1,
+      1,
+      7,
+      302,
+      66,
+      139,
+      true,
+      60
+    ],
+    [
+      -1,
+      "recover",
+      620,
+      1,
+      0,
+      7,
+      244,
+      27,
+      166,
+      true,
+      50
+    ],
+    [
+      -1,
+      "idle",
+      625,
+      -1,
+      0,
+      11,
+      215,
+      0,
+      0,
+      false,
+      300
+    ],
+    [
+      -1,
+      "idle",
+      625,
+      -1,
+      0,
+      5,
+      215,
+      0,
+      0,
+      false,
+      90
+    ]
+  ],
+  "roundTripTimelineColumns": [
+    "worldDirection",
+    "sliderPose",
+    "sliderAxisX",
+    "sliderFacingRelative",
+    "sparkPhase",
+    "boxerPose",
+    "boxerAxisX",
+    "boxerLift",
+    "boxerRotation",
+    "boxerFacesArrival",
+    "delayMs"
+  ],
+  "ownerRevision": "Successful slide sends the opponent over the Slider to the opposite side. Sparks emit from the grounded knee pads."
+}
