@@ -430,6 +430,11 @@ test('reduced motion disables the contact flash; the checkbox switches it separa
 });
 
 test('no WebGL2 leaves a working baseline and explains why', async ({ page }) => {
+  // The whole-registry baseline load grows with every approved set (the Mane
+  // Windmill #977 adds the four-cel set): the 30 s default timed out on slower
+  // CI runners, so the route keeps the 120 s headroom its sibling routes
+  // already document.
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
