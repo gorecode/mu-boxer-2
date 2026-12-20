@@ -446,6 +446,9 @@ class DeliveryTest(unittest.TestCase):
             self.assertEqual(start.call_args.kwargs['env']['GIT_LFS_SKIP_SMUDGE'], '1')
             prompt = ' '.join(process.communicate.call_args.args[0].split())
             self.assertIn('Use English for all report text and follow-up tasks, including titles and bodies', prompt)
+            self.assertIn('Check every staging handoff even if its manifest predates the audit window', prompt)
+            self.assertIn('Release pending', prompt)
+            self.assertIn('Keep it out of new issue findings', prompt)
 
     def test_range_review_requires_independent_entries(self):
         items = [{'kind': 'pr', 'pr': 99, 'issue': 98, 'head': HEAD}]
@@ -462,6 +465,8 @@ class DeliveryTest(unittest.TestCase):
             prompt = ' '.join(process.communicate.call_args.args[0].split())
             self.assertIn('Never reuse one item', prompt)
             self.assertIn('one entry per listed item', prompt)
+            self.assertIn('Release pending', prompt)
+            self.assertIn('null for a direct item', prompt)
 
 
 REAL_DELIVER = audit.deliver
@@ -524,6 +529,42 @@ class AuditScratchTest(unittest.TestCase):
         self.assertFalse(scratch_paths[0].exists())
         self.assertTrue((directory / 'report-schema.json').exists())
         self.assertTrue((directory / 'transcript-tail.log').exists())
+
+    def test_range_schema_supports_complete_direct_and_blocked_pr_entries(self):
+        items = [audit.normalize_item(PR_A), {'kind': 'direct', 'head': DIRECT}]
+        entries = [
+            pr_entry(HEAD, PR_A['pr'], complete=False, blocked='Build unavailable'),
+            dict(direct_entry(DIRECT), pr=None, blocked=None),
+        ]
+
+        def reviewer(scratch, schema, output, prompt, lock):
+            def check_closed_object(node):
+                self.assertIs(node['additionalProperties'], False)
+                self.assertCountEqual(node['required'], node['properties'])
+
+            envelope = json.loads(schema.read_text())
+            entry = envelope['properties']['entries']['items']
+            for node in (envelope, entry, entry['properties']['findings']['items']):
+                check_closed_object(node)
+            self.assertEqual(entry['properties']['pr']['type'], ['integer', 'null'])
+            self.assertEqual(entry['properties']['blocked']['type'], ['string', 'null'])
+            self.assertEqual(set(entries[0]), set(entry['required']))
+            self.assertEqual(set(entries[1]), set(entry['required']))
+            output.write_text(json.dumps({'entries': entries}))
+
+        with patch.object(audit, 'run_codex', side_effect=reviewer):
+            report = audit.review_range({'base': BASE, 'head': DIRECT}, items, self.directory, 3)
+        reports, errors = audit.apply_range(report, items)
+        self.assertEqual(errors, {})
+        self.assertEqual(reports[('pr', PR_A['pr'], HEAD)]['blocked'], 'Build unavailable')
+        self.assertTrue(reports[('direct', DIRECT)]['complete'])
+
+        entries[0]['blocked'] = None
+        entries[1]['pr'] = PR_A['pr']
+        reports, errors = audit.apply_range(report | {'entries': entries}, items)
+        self.assertEqual(reports, {})
+        self.assertIn('blocked reason', errors[('pr', PR_A['pr'], HEAD)])
+        self.assertIn('cannot name a PR', errors[('direct', DIRECT)])
 
     def test_unexpected_git_or_object_storage_is_preserved(self):
         for storage_path in ('source/.git/lfs', 'alternate/objects'):

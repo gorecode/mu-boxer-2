@@ -225,6 +225,8 @@ def validate_entry(entry, item):
         raise ValueError('Entry kind does not match the work item')
     if item['kind'] == 'pr' and entry.get('pr') != item['pr']:
         raise ValueError('Entry PR does not match the work item')
+    if item['kind'] == 'direct' and entry.get('pr') is not None:
+        raise ValueError('Direct entry cannot name a PR')
     if entry.get('revision') != item['head']:
         raise ValueError(f"Entry revision {entry.get('revision')!r} does not match the work item")
     findings = validate_findings(entry.get('findings'))
@@ -399,27 +401,27 @@ stores. Keep builds and server output in scratch. Stop your servers before
 returning. Do not post to GitHub or run workers. The launcher handles delivery.
 Use English for all report text and follow-up tasks, including titles and bodies.
 Return JSON only with one entry per listed item.
-Each entry has kind, revision, complete, browser, technical and findings, plus
-pr for a PR item and blocked when the item is not complete. Set revision to that
-item's exact full merge SHA. Set complete=true only after that item's technical
-and applicable player checks. For complete items browser must state the actual
-player check, or why browser coverage does not apply, and technical must state
-the technical checks. If blocked, set complete=false and state the reason.
+Include every field on each entry. Set pr to the listed PR number or null for a
+direct item. Set revision to the item's exact full merge SHA. Set complete=true
+only after that item's technical and applicable player checks. For complete
+items set blocked to null, describe the actual player check or why it does not
+apply in browser, and state the technical checks in technical. If blocked, set
+complete=false and give a nonempty reason in blocked.
 Findings may be empty; assign each finding a stable ASCII slug in key.
 """
     output = directory / 'candidate.json'
     schema = directory / 'report-schema.json'
     text_field = {'type': 'string'}
     entry_properties = {
-        'kind': {'enum': ['pr', 'direct']}, 'pr': {'type': 'integer'},
+        'kind': {'enum': ['pr', 'direct']}, 'pr': {'type': ['integer', 'null']},
         'revision': text_field, 'complete': {'type': 'boolean'},
-        'blocked': text_field, 'browser': text_field, 'technical': text_field,
+        'blocked': {'type': ['string', 'null']}, 'browser': text_field, 'technical': text_field,
         'findings': findings_schema(),
     }
     write_json(schema, {'type': 'object', 'properties': {
         'entries': {'type': 'array', 'items': {
             'type': 'object', 'properties': entry_properties,
-            'required': ['kind', 'revision', 'complete', 'browser', 'technical', 'findings'],
+            'required': list(entry_properties),
             'additionalProperties': False,
         }},
     }, 'required': ['entries'], 'additionalProperties': False})

@@ -42,18 +42,35 @@ snapshot, plan its four short smoke routes once, then select scoped regressions.
 For a published-range item, select its affected routes. Record scenario IDs,
 build, setup, inputs, visible expectations and observed outcomes in the report.
 
-When a fighter's approved handoff or promotion changes in scope, verify the
-handoff once for that fighter on the current snapshot or at the end of the
-published range. Use the [fighter handoff contract](../../../docs/FIGHTER_CREATION.md#approved-fighter-handoff)
-and the linked issue. Confirm it covers the same fighter's release across the
-intended game and DEV routes, names an accountable owner and next step, and
-stays open until that integration merges. A blocked issue
-with known prerequisites can satisfy a stand milestone. An explicit
-preview-only handoff has an owner decision link. Check a newer merge if the
-issue closed after the tested revision. Record a missing, unrelated or
-prematurely closed handoff as one systemic finding and link an existing fix
-when available. For a promotion, record the affected public routes and exact
-tested revision. Confirm publication against the Pages revision separately.
+On each current-main snapshot, inspect the playable fighter manifests in
+`handoff/fighters/`. Check every staging handoff even if its manifest predates
+the audit window. In a published range, check a fighter once at its latest
+affected work item. Bind game evidence to the revision under test. Use the
+[fighter handoff contract](../../../docs/FIGHTER_CREATION.md#approved-fighter-handoff)
+and its linked issue. Confirm the issue covers the same fighter's intended
+game and DEV routes and names the owner. An explicit preview-only handoff
+requires an owner decision link.
+
+Check each linked promotion's recorded prerequisites and owner decisions.
+Verify their GitHub status and whether required merges are in the tested
+revision. Record the disposition in the report:
+
+- **Blocked** with a specific unmet prerequisite or pending owner decision.
+  A scoped DEV milestone can pass. An uncertain dependency or unreadable
+  issue is **Incomplete**.
+- **Release pending** when the prerequisites are met, the promotion issue is
+  open and the fighter is still staged. Run R12 from the public menu and
+  record the missing roster or Story integration. Put the result in
+  `defects.md` for snapshots and in the technical summary in both modes so
+  the receipt surfaces it. Name the owner, link the existing promotion
+  issue and state the owner's next action in the report. Keep it out of new
+  issue findings.
+- **Released** after checking the actual affected public routes on the
+  tested revision. Verify Pages publication separately. Check a newer
+  merge if the promotion issue closed after the tested revision.
+
+Record a missing, unrelated or prematurely closed handoff as one systemic
+finding. Link any existing correction.
 
 Verify Pages' release manifest before using Pages. Reuse an exact CI package
 or build the scoped SHA once in isolated scratch when the published SHA differs.
