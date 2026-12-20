@@ -749,6 +749,9 @@
   .game-fight #guard-state,
   .game-fight #player-technique,
   .game-fight .touch-controls { grid-column: 2; min-width: 0; min-height: 0; }
+  /* The keycap strip is a keyboard affordance; the short landscape serves the touch panel (#1008). */
+  .game-fight .controls-hint,
+  .game-fight .controls-hint-open { display: none; }
   .game-fight .toolbar { grid-row: 1; height: 32px; min-height: 0; flex-wrap: nowrap; gap: 6px; overflow: hidden; border-bottom: 0; }
   .game-fight .fight-stage-label { padding: 2px 6px; font-size: 11px; line-height: 1.15; }
   .game-fight .toolbar .toolbar-actions { flex-wrap: nowrap; gap: 10px; }

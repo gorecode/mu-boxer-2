@@ -223,6 +223,38 @@ test('the touch technique panel is owned per fighter so practice follows the dri
   }
 });
 
+test('the first-fight controls hint is an opt-in toolbar strip bound to the live profile (#1008)', () => {
+  // Hosts that do not opt in carry no hint markup at all.
+  for (const [name, markup] of [['fight', fight], ['practice', practice], ['game', game]] as const) {
+    assert.ok(!markup.includes('controls-hint'), `${name} shell stays without the hint`);
+  }
+  const hinted = fightShell({ ...fightHost(), intro: '', controlsHint: true });
+  const hintedIds = new Set(ids(hinted));
+  for (const id of ['controls-hint', 'controls-hint-close', 'controls-hint-open']) {
+    assert.ok(hintedIds.has(id), `the hinted shell renders #${id}`);
+  }
+  // Every keycap letter is a live-profile binding, not a shipped default;
+  // Escape stays a reserved literal and never carries a binding key.
+  for (const key of ['left', 'right', 'light', 'block']) {
+    assert.match(hinted, new RegExp(`<kbd data-hint-key="${key}">`), `hint keycap ${key}`);
+  }
+  assert.ok(!hinted.includes('data-hint-key="esc"'), 'Escape keeps no hint binding');
+  // The strip starts hidden: the fight app unhides it while the fight runs,
+  // and the reopen chip starts hidden behind it.
+  assert.match(hinted, /id="controls-hint"[^>]*hidden/, 'the hint strip starts hidden');
+  assert.match(hinted, /id="controls-hint-open"[^>]*hidden/, 'the reopen chip starts hidden');
+  // Both locales name the words, the aria label, the dismissal and the chip.
+  for (const [locale, hud] of [['ru', hudRu], ['en', hudEn]] as const) {
+    for (const key of ['aria', 'move', 'hit', 'block', 'guide', 'dismiss', 'reopen']) {
+      assert.ok(hud.controlsHint[key as keyof typeof hud.controlsHint], `${locale} controlsHint names ${key}`);
+    }
+  }
+  for (const match of hinted.matchAll(/data-i18n="(hud:controlsHint\.[a-zA-Z]+)"/g)) {
+    const key = match[1].split('.')[1] as keyof typeof hudRu.controlsHint;
+    assert.ok(hudRu.controlsHint[key] && hudEn.controlsHint[key], `hint key ${key} exists in both locales`);
+  }
+});
+
 test('touch keycap hints resolve through the live profile placeholders (#305)', () => {
   // Every hinted label ends in one placeholder naming the semantic action the
   // resolver (#297) prints; no default keycap letter survives in the string.

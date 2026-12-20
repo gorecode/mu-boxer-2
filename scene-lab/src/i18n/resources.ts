@@ -451,6 +451,15 @@ export const hud = {
     fullscreen: 'НА ВЕСЬ ЭКРАН ↗',
     fullscreenError: 'Полный экран недоступен в этом браузере.',
   },
+  controlsHint: {
+    aria: 'Управление в бою',
+    move: 'движение',
+    hit: 'удар',
+    block: 'блок',
+    guide: 'пауза и приёмы',
+    dismiss: 'Скрыть подсказку',
+    reopen: 'УПРАВЛЕНИЕ',
+  },
   technique: {
     template: 'ПРИЁМ: {{name}}',
     heavyRight: 'ПРАВЫЙ БОКОВОЙ',
