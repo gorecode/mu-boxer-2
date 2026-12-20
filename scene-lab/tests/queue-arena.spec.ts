@@ -114,17 +114,27 @@ async function compareWorldToPlate(page: Page, plate: string, worldX: number, wo
 
 const distance = (a: Pixel, b: Pixel): number => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
 
+function sampleInFrame(screen: { x: number; y: number }): boolean {
+  return screen.x >= 12 && screen.x <= 1588 && screen.y >= 12 && screen.y <= 888;
+}
+
 async function expectQueueBackground(page: Page, label: string): Promise<void> {
   const floor = await compareWorldToPlate(page, QUEUE_PLATE, 800, 860);
   const yardFloor = await compareWorldToPlate(page, YARD_PLATE, 800, 860);
-  expect(distance(floor.live, floor.plate), `${label}: floor matches the approved queue plate`).toBeLessThan(35);
-  expect(distance(floor.live, floor.plate), `${label}: queue plate is closer than the courtyard`)
-    .toBeLessThan(distance(floor.live, yardFloor.plate));
+  if (sampleInFrame(floor.screen)) {
+    expect(distance(floor.live, floor.plate), `${label}: floor matches the approved queue plate`).toBeLessThan(35);
+    expect(distance(floor.live, floor.plate), `${label}: queue plate is closer than the courtyard`)
+      .toBeLessThan(distance(floor.live, yardFloor.plate));
+  }
 
   const foregroundLeft = await compareWorldToPlate(page, QUEUE_PLATE, 360, 875);
-  expect(distance(foregroundLeft.live, foregroundLeft.plate), `${label}: clear foreground floor left matches`).toBeLessThan(55);
+  if (sampleInFrame(foregroundLeft.screen)) {
+    expect(distance(foregroundLeft.live, foregroundLeft.plate), `${label}: clear foreground floor left matches`).toBeLessThan(55);
+  }
   const foregroundRight = await compareWorldToPlate(page, QUEUE_PLATE, 1240, 875);
-  expect(distance(foregroundRight.live, foregroundRight.plate), `${label}: clear foreground floor right matches`).toBeLessThan(55);
+  if (sampleInFrame(foregroundRight.screen)) {
+    expect(distance(foregroundRight.live, foregroundRight.plate), `${label}: clear foreground floor right matches`).toBeLessThan(55);
+  }
 
   const indicator = await compareWorldToPlate(page, QUEUE_PLATE, 832, 272);
   const indicatorYard = await compareWorldToPlate(page, YARD_PLATE, 832, 272);
@@ -398,6 +408,10 @@ test('the production Versus arena step offers mfc-queue for any lineup in RU and
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
   await expect.poll(async () => {
     const sample = await compareWorldToPlate(page, QUEUE_PLATE, 800, 860);
+    if (!sampleInFrame(sample.screen)) {
+      const indicator = await compareWorldToPlate(page, QUEUE_PLATE, 832, 272);
+      return distance(indicator.live, indicator.plate) < 35;
+    }
     return distance(sample.live, sample.plate) < 35;
   }, { timeout: 30_000 }).toBe(true);
   expect(requests).toContain(QUEUE_PLATE);
@@ -443,6 +457,10 @@ test('the production Versus arena step offers mfc-queue for any lineup in RU and
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
   await expect.poll(async () => {
     const sample = await compareWorldToPlate(page, QUEUE_PLATE, 800, 860);
+    if (!sampleInFrame(sample.screen)) {
+      const indicator = await compareWorldToPlate(page, QUEUE_PLATE, 832, 272);
+      return distance(indicator.live, indicator.plate) < 35;
+    }
     return distance(sample.live, sample.plate) < 35;
   }, { timeout: 30_000 }).toBe(true);
   expect(requests).not.toContain(YARD_PLATE);

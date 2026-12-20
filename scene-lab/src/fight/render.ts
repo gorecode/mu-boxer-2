@@ -790,6 +790,10 @@ export class FightRenderer {
     c.setTransform(this.raster, 0, 0, this.raster, 0, 0);
     c.clearRect(0, 0, logicalArena.width, logicalArena.height); c.save();
     if (shakeX || shakeY) c.translate(shakeX, shakeY);
+    // A downward HUD pan shifts the camera plate and would otherwise leave the
+    // canvas top empty. Keep an unpanned plate under the transformed scene so
+    // that band stays painted while the HUD covers it.
+    c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
     c.save();
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);

@@ -177,6 +177,14 @@ function hudSafeTop(framing?: CameraFraming): number {
   return inset > 0 ? inset + HUD_MARGIN : 0;
 }
 
+function hudTopRange(extent: Extent, scale: number, safeTop: number): { minTop: number; maxTop: number } | null {
+  const spanY = ARENA.height / scale;
+  // Keep grounded feet inside the window. A downward pan may enter the HUD band.
+  const minTop = Math.max(extent.bottom - spanY, -safeTop / scale);
+  const maxTop = Math.min(extent.top - safeTop / scale, Math.max(0, ARENA.height - spanY));
+  return minTop <= maxTop + 1e-9 ? { minTop, maxTop } : null;
+}
+
 function fitScale(extent: Extent, maxZoom: number, framing?: CameraFraming): number {
   const zoom = Number.isFinite(maxZoom) ? Math.max(1, maxZoom) : 1;
   const width = Math.max(1, extent.right - extent.left), height = Math.max(1, extent.bottom - extent.top);
@@ -184,29 +192,27 @@ function fitScale(extent: Extent, maxZoom: number, framing?: CameraFraming): num
   if (safeTop <= 0) {
     return clamp(Math.min(zoom, ARENA.width / width, ARENA.height / height), 1, zoom);
   }
-  // Fit the drawn height into the canvas below the HUD. Extra zoom with top 0
-  // can push grounded heads down, but only until the feet reach the window.
-  const usable = Math.max(1, ARENA.height - safeTop);
-  const feetFit = ARENA.height / Math.max(1, extent.bottom);
-  const heightFit = usable / height;
-  return clamp(Math.min(zoom, ARENA.width / width, feetFit, heightFit), 1, zoom);
+  // Choose the largest zoom whose vertical pan can keep drawn heads below the
+  // HUD while grounded feet stay in frame.
+  const cap = clamp(Math.min(zoom, ARENA.width / width), 1, zoom);
+  for (let milli = Math.round(cap * 1000); milli >= 1000; milli -= 1) {
+    const scale = milli / 1000;
+    if (hudTopRange(extent, scale, safeTop)) return scale;
+  }
+  return 1;
 }
 
 function placeTop(candidate: number, scale: number, extent: Extent, framing?: CameraFraming): number {
   const spanY = ARENA.height / scale;
   const safeTop = hudSafeTop(framing);
   if (safeTop <= 0) return axis(candidate, spanY, ARENA.height, extent.top, extent.bottom);
-  // Prefer the unpanned top: any upward pan lifts the drawn head toward the HUD.
-  // If zoom is already capped by the feet, a downward pan (negative top) drops
-  // the head below the HUD. Keep that pan inside the HUD band so the uncovered
-  // canvas stays hidden, and keep grounded feet inside the window.
-  const minTopForFeet = extent.bottom - spanY;
-  const maxTopForHead = extent.top - safeTop / scale;
-  const minTopUnderHud = -safeTop / scale;
-  let top = 0;
-  if (minTopForFeet > top) top = minTopForFeet;
-  if (top > maxTopForHead) top = maxTopForHead;
-  return clamp(top, Math.max(minTopForFeet, minTopUnderHud), Math.max(0, ARENA.height - spanY));
+  const range = hudTopRange(extent, scale, safeTop);
+  if (!range) {
+    const minTop = Math.max(extent.bottom - spanY, -safeTop / scale);
+    return clamp(Math.min(0, extent.top - safeTop / scale), minTop, Math.max(minTop, 0));
+  }
+  // Prefer the unpanned top when it already clears the HUD and keeps the feet.
+  return clamp(0, range.minTop, range.maxTop);
 }
 
 export function constrainCamera(candidate: CameraState, fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom, framing?: CameraFraming): CameraState {

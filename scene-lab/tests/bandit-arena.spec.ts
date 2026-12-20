@@ -114,17 +114,27 @@ async function compareWorldToPlate(page: Page, plate: string, worldX: number, wo
 
 const distance = (a: Pixel, b: Pixel): number => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
 
+function sampleInFrame(screen: { x: number; y: number }): boolean {
+  return screen.x >= 12 && screen.x <= 1588 && screen.y >= 12 && screen.y <= 888;
+}
+
 async function expectBanditBackground(page: Page, label: string, options: { phoneVisible?: boolean } = {}): Promise<void> {
   const floor = await compareWorldToPlate(page, BANDIT_PLATE, 800, 860);
   const yardFloor = await compareWorldToPlate(page, YARD_PLATE, 800, 860);
-  expect(distance(floor.live, floor.plate), `${label}: floor matches the approved manager's office plate`).toBeLessThan(35);
-  expect(distance(floor.live, floor.plate), `${label}: manager's office plate is closer than the courtyard`)
-    .toBeLessThan(distance(floor.live, yardFloor.plate));
+  if (sampleInFrame(floor.screen)) {
+    expect(distance(floor.live, floor.plate), `${label}: floor matches the approved manager's office plate`).toBeLessThan(35);
+    expect(distance(floor.live, floor.plate), `${label}: manager's office plate is closer than the courtyard`)
+      .toBeLessThan(distance(floor.live, yardFloor.plate));
+  }
 
   const foregroundLeft = await compareWorldToPlate(page, BANDIT_PLATE, 360, 875);
-  expect(distance(foregroundLeft.live, foregroundLeft.plate), `${label}: clear foreground floor left matches`).toBeLessThan(55);
+  if (sampleInFrame(foregroundLeft.screen)) {
+    expect(distance(foregroundLeft.live, foregroundLeft.plate), `${label}: clear foreground floor left matches`).toBeLessThan(55);
+  }
   const foregroundRight = await compareWorldToPlate(page, BANDIT_PLATE, 1240, 875);
-  expect(distance(foregroundRight.live, foregroundRight.plate), `${label}: clear foreground floor right matches`).toBeLessThan(55);
+  if (sampleInFrame(foregroundRight.screen)) {
+    expect(distance(foregroundRight.live, foregroundRight.plate), `${label}: clear foreground floor right matches`).toBeLessThan(55);
+  }
 
   const window = await compareWorldToPlate(page, BANDIT_PLATE, 690, 150);
   const windowYard = await compareWorldToPlate(page, YARD_PLATE, 690, 150);
@@ -422,6 +432,10 @@ test("the production Versus arena step offers mfc-manager-office for any lineup 
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect.poll(async () => {
     const sample = await compareWorldToPlate(page, BANDIT_PLATE, 800, 860);
+    if (!sampleInFrame(sample.screen)) {
+      const window = await compareWorldToPlate(page, BANDIT_PLATE, 690, 150);
+      return distance(window.live, window.plate) < 35;
+    }
     return distance(sample.live, sample.plate) < 35;
   }, { timeout: 30_000 }).toBe(true);
   expect(requests).toContain(BANDIT_PLATE);
@@ -468,6 +482,10 @@ test("the production Versus arena step offers mfc-manager-office for any lineup 
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect.poll(async () => {
     const sample = await compareWorldToPlate(page, BANDIT_PLATE, 800, 860);
+    if (!sampleInFrame(sample.screen)) {
+      const window = await compareWorldToPlate(page, BANDIT_PLATE, 690, 150);
+      return distance(window.live, window.plate) < 35;
+    }
     return distance(sample.live, sample.plate) < 35;
   }, { timeout: 30_000 }).toBe(true);
   expect(requests).not.toContain(YARD_PLATE);

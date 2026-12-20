@@ -109,6 +109,7 @@ async function clearance(page: Page, plate: string, seat: 'player' | 'worker'): 
     const plateCtx = plateCanvas.getContext('2d')!;
     const raster = canvas.width / 1600;
     plateCtx.setTransform(raster, 0, 0, raster, 0, 0);
+    plateCtx.drawImage(image, 0, 0, 1600, 900);
     plateCtx.translate(-left * scale, -top * scale);
     plateCtx.scale(scale, scale);
     plateCtx.drawImage(image, 0, 0, 1600, 900);
@@ -167,6 +168,22 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${name}.png`) });
 }
 
+async function expectArenaPlateCover(page: Page, label: string): Promise<void> {
+  const pixel = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
+    const sx = canvas.width / 1600, sy = canvas.height / 900;
+    const data = canvas.getContext('2d')?.getImageData(Math.round(8 * sx), Math.round(8 * sy), 1, 1).data;
+    return data ? { r: data[0]!, g: data[1]!, b: data[2]!, a: data[3]! } : null;
+  });
+  expect(pixel, `${label}: canvas top stays painted`).not.toBeNull();
+  expect(pixel!.a, `${label}: canvas top stays opaque`).toBe(255);
+  // An uncovered clear plus the corner vignette lands near rgb(9, 6, 14).
+  // A dark Underpass corner can still sit near 75, so reject only that empty band.
+  const emptyVignette = pixel!.r < 20 && pixel!.g < 20 && pixel!.b < 40;
+  expect(emptyVignette, `${label}: downward pan keeps the arena plate on the canvas`).toBe(false);
+  expect(pixel!.r + pixel!.g + pixel!.b, `${label}: canvas top is not the cleared vignette`).toBeGreaterThan(50);
+}
+
 async function walkTowardSlider(page: Page): Promise<void> {
   await page.keyboard.down('KeyD');
   await page.clock.runFor(80);
@@ -185,6 +202,7 @@ test('Story Underpass keeps Slider heads and cues below the HUD at 1366×768 and
     const idle = await clearance(page, 'underpass.webp', 'worker');
     expectHeadClear(idle, `${tag} idle`);
     expect((await camera(page)).enabled).toBe('on');
+    await expectArenaPlateCover(page, `${tag} idle`);
     await capture(page, info, `after-idle-${tag}-ru`);
 
     await walkTowardSlider(page);
@@ -203,6 +221,7 @@ test('Story Underpass keeps Slider heads and cues below the HUD at 1366×768 and
     const scream = await clearance(page, 'underpass.webp', 'worker');
     expect(scream.workerAction).toBe('sliderScream');
     expectHeadClear(scream, `${tag} scream windup`);
+    await expectArenaPlateCover(page, `${tag} scream windup`);
     await capture(page, info, `after-scream-${tag}-ru`);
 
     await page.keyboard.press('r');

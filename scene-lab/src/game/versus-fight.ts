@@ -592,6 +592,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.viewScale = projection.scale.toFixed(3);
     canvas.dataset.viewX = projection.x.toFixed(1);
     canvas.dataset.viewY = projection.y.toFixed(1);
+    canvas.dataset.camera = camera.active ? 'on' : 'off';
+    canvas.dataset.cameraScale = projection.scale.toFixed(4);
+    canvas.dataset.cameraLeft = (-projection.x / projection.scale).toFixed(2);
+    canvas.dataset.cameraTop = (-projection.y / projection.scale).toFixed(2);
     // The same diagnostic contract the solo fight host keeps; tests read seat positions and states.
     canvas.dataset.playerX = view.player.x.toFixed(1);
     canvas.dataset.playerY = view.player.y.toFixed(1);
