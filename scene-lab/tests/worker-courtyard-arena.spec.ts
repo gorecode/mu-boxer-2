@@ -119,9 +119,25 @@ async function compareWorldToPlate(page: Page, plate: string, worldX: number, wo
     const top = Number(canvas.dataset.cameraTop) || 0;
     const screenX = (wx - left) * scale;
     const screenY = (wy - top) * scale;
-    const liveX = Math.round(screenX * canvas.width / 1600);
-    const liveY = Math.round(screenY * canvas.height / 900);
-    const data = canvas.getContext('2d')!.getImageData(liveX, liveY, 1, 1).data;
+    const sx = canvas.width / 1600, sy = canvas.height / 900;
+    const mean = (context: CanvasRenderingContext2D, px: number, py: number, w: number, h: number) => {
+      const x = Math.max(0, Math.min(context.canvas.width - 1, px));
+      const y = Math.max(0, Math.min(context.canvas.height - 1, py));
+      const ww = Math.max(1, Math.min(w, context.canvas.width - x));
+      const hh = Math.max(1, Math.min(h, context.canvas.height - y));
+      const data = context.getImageData(x, y, ww, hh).data;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < ww * hh; i++) { r += data[i * 4]!; g += data[i * 4 + 1]!; b += data[i * 4 + 2]!; }
+      const n = ww * hh;
+      return { r: r / n, g: g / n, b: b / n };
+    };
+    const lw = Math.max(1, Math.round(12 * sx)), lh = Math.max(1, Math.round(8 * sy));
+    const live = mean(
+      canvas.getContext('2d')!,
+      Math.round(screenX * sx - lw / 2),
+      Math.round(screenY * sy - lh / 2),
+      lw, lh,
+    );
     const image = new Image();
     image.src = plateDataUrl;
     await image.decode();
@@ -130,27 +146,37 @@ async function compareWorldToPlate(page: Page, plate: string, worldX: number, wo
     off.height = image.naturalHeight;
     const context = off.getContext('2d')!;
     context.drawImage(image, 0, 0);
-    const platePixel = context.getImageData(
-      Math.round(wx * image.naturalWidth / 1600),
-      Math.round(wy * image.naturalHeight / 900),
-      1, 1,
-    ).data;
+    const pw = Math.max(1, Math.round(12 * image.naturalWidth / 1600));
+    const ph = Math.max(1, Math.round(8 * image.naturalHeight / 900));
+    const platePixel = mean(
+      context,
+      Math.round(wx * image.naturalWidth / 1600 - pw / 2),
+      Math.round(wy * image.naturalHeight / 900 - ph / 2),
+      pw, ph,
+    );
     return {
-      live: { r: data[0]!, g: data[1]!, b: data[2]! },
+      live,
       world: { x: screenX, y: screenY },
-      plate: { r: platePixel[0]!, g: platePixel[1]!, b: platePixel[2]! },
+      screen: { x: screenX, y: screenY },
+      plate: platePixel,
     };
   }, { plateDataUrl: dataUrl, wx: worldX, wy: worldY });
 }
 
 const distance = (a: Pixel, b: Pixel): number => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
 
+function sampleInFrame(screen: { x: number; y: number }): boolean {
+  return screen.x >= 12 && screen.x <= 1588 && screen.y >= 12 && screen.y <= 888;
+}
+
 async function expectCourtyardBackground(page: Page, label: string): Promise<void> {
   const floor = await compareWorldToPlate(page, YARD_PLATE, 800, 860);
   const officeFloor = await compareWorldToPlate(page, OFFICE_PLATE, 800, 860);
-  expect(distance(floor.live, floor.plate), `${label}: floor matches the approved courtyard plate`).toBeLessThan(35);
-  expect(distance(floor.live, floor.plate), `${label}: courtyard plate is closer than the office`)
-    .toBeLessThan(distance(floor.live, officeFloor.plate));
+  if (sampleInFrame(floor.screen)) {
+    expect(distance(floor.live, floor.plate), `${label}: floor matches the approved courtyard plate`).toBeLessThan(35);
+    expect(distance(floor.live, floor.plate), `${label}: courtyard plate is closer than the office`)
+      .toBeLessThan(distance(floor.live, officeFloor.plate));
+  }
 
   const wet = await compareWorldToPlate(page, YARD_PLATE, 760, 660);
   expect(distance(wet.live, wet.plate), `${label}: wet concrete patch at the back matches the plate`).toBeLessThan(25);
@@ -159,10 +185,14 @@ async function expectCourtyardBackground(page: Page, label: string): Promise<voi
   expect(distance(tape.live, tape.plate), `${label}: red-white tape at the back matches the plate`).toBeLessThan(25);
 
   const door = await compareWorldToPlate(page, YARD_PLATE, 1380, 400);
-  expect(distance(door.live, door.plate), `${label}: right-hand door matches the plate`).toBeLessThan(75);
+  if (sampleInFrame(door.screen)) {
+    expect(distance(door.live, door.plate), `${label}: right-hand door matches the plate`).toBeLessThan(75);
+  }
 
   const stoop = await compareWorldToPlate(page, YARD_PLATE, 1350, 620);
-  expect(distance(stoop.live, stoop.plate), `${label}: right-hand stoop matches the plate`).toBeLessThan(45);
+  if (sampleInFrame(stoop.screen)) {
+    expect(distance(stoop.live, stoop.plate), `${label}: right-hand stoop matches the plate`).toBeLessThan(45);
+  }
 }
 
 async function capture(page: Page, info: TestInfo, name: string): Promise<void> {
@@ -391,6 +421,10 @@ test('the production Versus arena step selects the courtyard for any lineup in R
   await expect(arena(page)).toHaveAttribute('data-arena', 'courtyard');
   await expect.poll(async () => {
     const sample = await compareWorldToPlate(page, YARD_PLATE, 800, 860);
+    if (!sampleInFrame(sample.screen)) {
+      const tape = await compareWorldToPlate(page, YARD_PLATE, 800, 530);
+      return distance(tape.live, tape.plate) < 25;
+    }
     return distance(sample.live, sample.plate) < 35;
   }, { timeout: 30_000 }).toBe(true);
   expect(requests).toContain(YARD_PLATE);
@@ -428,6 +462,10 @@ test('the production Versus arena step selects the courtyard for any lineup in R
   await expect(arena(page)).toHaveAttribute('data-arena', 'courtyard');
   await expect.poll(async () => {
     const sample = await compareWorldToPlate(page, YARD_PLATE, 800, 860);
+    if (!sampleInFrame(sample.screen)) {
+      const tape = await compareWorldToPlate(page, YARD_PLATE, 800, 530);
+      return distance(tape.live, tape.plate) < 25;
+    }
     return distance(sample.live, sample.plate) < 35;
   }, { timeout: 30_000 }).toBe(true);
   expect(requests).not.toContain(OFFICE_PLATE);

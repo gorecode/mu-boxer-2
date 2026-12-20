@@ -7,7 +7,7 @@ import { TAP_SLOP_PX, TechniqueTaps } from '../input/tap-gesture.ts';
 import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type PairDeviceId } from '../input/pair-seats.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
-import { FightCamera } from '../fight/camera.ts';
+import { FightCamera, fightCameraFraming, hudCanvasInset } from '../fight/camera.ts';
 import { idleFallbackDrawData } from '../fight/boxer-animation.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
@@ -16,6 +16,7 @@ import type { ArenaId, ArenaRegistry } from '../fight/arenas.ts';
 import { endingTiming, roundSeed, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
+import { moves as baselineMoves } from '../fight/moves.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
@@ -147,6 +148,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let match: VersusMatchState = createVersusMatch(opened);
   let round: PvPRound | undefined;
   let renderer: FightRenderer | undefined;
+  let assets: Awaited<ReturnType<typeof loadAssets>> | undefined;
+  const syncCameraFraming = (view: FightView): void => {
+    if (!assets) { camera.setFraming(undefined); return; }
+    camera.setFraming(fightCameraFraming(
+      view, assets.manifest, hudCanvasInset(canvas, page.querySelector('.hud')),
+      reducedMotion, baselineMoves, matchup.fighters,
+    ));
+  };
   let launchId: number | null = null;
   const reported = new Set<VersusRoundStage>();
   let paused = false;
@@ -583,6 +592,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.viewScale = projection.scale.toFixed(3);
     canvas.dataset.viewX = projection.x.toFixed(1);
     canvas.dataset.viewY = projection.y.toFixed(1);
+    canvas.dataset.camera = camera.active ? 'on' : 'off';
+    canvas.dataset.cameraScale = projection.scale.toFixed(4);
+    canvas.dataset.cameraLeft = (-projection.x / projection.scale).toFixed(2);
+    canvas.dataset.cameraTop = (-projection.y / projection.scale).toFixed(2);
     // The same diagnostic contract the solo fight host keeps; tests read seat positions and states.
     canvas.dataset.playerX = view.player.x.toFixed(1);
     canvas.dataset.playerY = view.player.y.toFixed(1);
@@ -707,6 +720,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     pair.clear();
     pauseTouchGates.clear();
     pauseTaps.retire();
+    syncCameraFraming(round.state);
     camera.reset(round.state);
     driver.reset();
     paused = false;
@@ -829,7 +843,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         const keep = tick();
         return keep;
       });
-      if (round && !paused) camera.update(round.state, dt);
+      if (round && !paused) { syncCameraFraming(round.state); camera.update(round.state, dt); }
     }
     if (renderer && round) {
       renderer.update(dt);
@@ -989,12 +1003,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const start = query<HTMLButtonElement>('start');
     if (start) start.textContent = i18n.t('hud:load.art');
     try {
-      const assets = await loadAssets({
+      const loaded = await loadAssets({
         signal: request.signal, arena: opened.arena, arenas: opened.arenas,
         lineup: opened.lineup, fighters: opened.fighters,
       });
       if (closed || generation !== loadGeneration) return;
-      renderer = new FightRenderer(canvas, assets, reducedMotion, undefined, supportedRasterScale(options.renderScale), matchup.fighters);
+      assets = loaded;
+      renderer = new FightRenderer(canvas, loaded, reducedMotion, undefined, supportedRasterScale(options.renderScale), matchup.fighters);
       canvas.dataset.arena = opened.arena;
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       if (status) status.hidden = true;

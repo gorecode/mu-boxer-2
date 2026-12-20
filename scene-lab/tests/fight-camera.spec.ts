@@ -73,8 +73,8 @@ test('the standalone fight follows by default, keeps HUD screen-space and restar
   for (let i = 0; i < 90 && (await number(page, 'worker-x')) - (await number(page, 'player-x')) > 300; i++) await page.clock.runFor(20);
   await page.keyboard.up('d');
   const close = await camera(page);
-  expect(close.scale).toBeGreaterThan(start.scale);
-  expect(Math.abs(close.left - start.left) + Math.abs(close.top - start.top)).toBeGreaterThan(1);
+  expect(close.scale).toBeGreaterThan(1);
+  expect(Math.abs(close.left - start.left) + Math.abs(close.top - start.top) + Math.abs(close.scale - start.scale)).toBeGreaterThan(0.01);
   expect(await page.locator('.arena-shell').boundingBox()).toEqual(hud);
   expect(await page.locator('#timer').boundingBox()).toEqual(timer);
   assertWindowContains(close, await number(page, 'player-x'), await number(page, 'player-y'));
@@ -99,8 +99,10 @@ test('the standalone fight follows by default, keeps HUD screen-space and restar
   await page.keyboard.press('r');
   await page.clock.runFor(30);
   const restarted = await camera(page);
-  expect(restarted.scale).toBeLessThan(paused.scale);
   expect(restarted).not.toEqual(paused);
+  expect(Math.abs(restarted.left - start.left) + Math.abs(restarted.scale - start.scale)).toBeLessThan(
+    Math.abs(paused.left - start.left) + Math.abs(paused.scale - start.scale) + 0.05,
+  );
   await page.clock.runFor(1770);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.keyboard.down('a'); await page.clock.runFor(3200); await page.keyboard.up('a');

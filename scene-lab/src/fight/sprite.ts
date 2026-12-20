@@ -34,6 +34,38 @@ export interface SpriteDraw {
   hurt: boolean;
 }
 
+/** Axis-aligned world box of one drawing after the same transform `drawSpriteDraw` applies. */
+export interface SpriteWorldBounds { left: number; right: number; top: number; bottom: number }
+
+/**
+ * World envelope of one drawn sprite. Registered `visibleBounds` hug the opaque
+ * silhouette; otherwise the full frame is used. Camera framing reads this box
+ * so a tall pose is not approximated by the standing 640 px proxy.
+ */
+export function spriteDrawBounds(s: SpriteDraw): SpriteWorldBounds {
+  const frame = s.frame;
+  const box = frame.visibleBounds ?? [0, 0, frame.width, frame.height];
+  const corners: Array<readonly [number, number]> = [
+    [box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]],
+  ];
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  const cos = Math.cos(s.rotation), sin = Math.sin(s.rotation);
+  for (const [ix, iy] of corners) {
+    let x = (ix - frame.anchorX) * frame.scale;
+    let y = (iy - frame.anchorY + s.breath) * frame.scale;
+    y += 220;
+    const rx = x * cos - y * sin, ry = x * sin + y * cos;
+    x = (rx + s.offsetX) * s.facing * s.squash;
+    y = ry - 220;
+    x += s.x; y += s.y;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+  }
+  return { left, right, top, bottom };
+}
+
 function base(worker: boolean, category: SpriteCategory, index: number, pose: number, frame: SpriteFrame, x: number, y: number, facing: number, hurt: boolean): SpriteDraw {
   return { category, index, pose, frame, x, y, facing, squash: 1, offsetX: 0, rotation: 0, breath: 0, alpha: 1, hurt };
 }

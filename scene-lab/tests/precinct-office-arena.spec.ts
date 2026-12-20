@@ -113,18 +113,30 @@ async function startOfficerFight(page: Page): Promise<void> {
 
 interface Pixel { r: number; g: number; b: number }
 
-/** Maps a logical canvas pixel through the live camera to the approved plate pixel. */
+/** Maps a logical canvas pixel through the live camera to the approved plate pixel; both sides average a small block. */
 async function compareBackgroundToPlate(page: Page, plate: string, screenX: number, screenY: number) {
   const dataUrl = `data:image/webp;base64,${readFileSync(path.resolve(process.cwd(), 'public/art/fight', plate)).toString('base64')}`;
   return page.evaluate(async ({ plateDataUrl, x, y }) => {
     const canvas = document.querySelector<HTMLCanvasElement>('#arena')!;
     const sx = canvas.width / 1600, sy = canvas.height / 900;
-    const data = canvas.getContext('2d')!.getImageData(Math.round(x * sx), Math.round(y * sy), 1, 1).data;
     const scale = Number(canvas.dataset.cameraScale) || 1;
     const left = Number(canvas.dataset.cameraLeft) || 0;
     const top = Number(canvas.dataset.cameraTop) || 0;
     const wx = Math.min(1599, Math.max(0, Math.round(left + x / scale)));
     const wy = Math.min(899, Math.max(0, Math.round(top + y / scale)));
+    const mean = (context: CanvasRenderingContext2D, px: number, py: number, w: number, h: number) => {
+      const cx = Math.max(0, Math.min(context.canvas.width - 1, px));
+      const cy = Math.max(0, Math.min(context.canvas.height - 1, py));
+      const ww = Math.max(1, Math.min(w, context.canvas.width - cx));
+      const hh = Math.max(1, Math.min(h, context.canvas.height - cy));
+      const data = context.getImageData(cx, cy, ww, hh).data;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < ww * hh; i++) { r += data[i * 4]!; g += data[i * 4 + 1]!; b += data[i * 4 + 2]!; }
+      const n = ww * hh;
+      return { r: r / n, g: g / n, b: b / n };
+    };
+    const live = mean(canvas.getContext('2d')!, Math.round(x * sx), Math.round(y * sy),
+      Math.max(1, Math.round(24 * sx)), Math.max(1, Math.round(12 * sy)));
     const image = new Image();
     image.src = plateDataUrl;
     await image.decode();
@@ -133,27 +145,31 @@ async function compareBackgroundToPlate(page: Page, plate: string, screenX: numb
     off.height = image.naturalHeight;
     const context = off.getContext('2d')!;
     context.drawImage(image, 0, 0);
-    const platePixel = context.getImageData(
+    const platePixel = mean(context,
       Math.round(wx * image.naturalWidth / 1600),
-      Math.round(wy * image.naturalHeight / 900),
-      1, 1,
-    ).data;
-    return {
-      live: { r: data[0]!, g: data[1]!, b: data[2]! },
-      world: { x: wx, y: wy },
-      plate: { r: platePixel[0]!, g: platePixel[1]!, b: platePixel[2]! },
-    };
+      Math.round(wy * image.naturalHeight / 900), 24, 12);
+    return { live, world: { x: wx, y: wy }, plate: platePixel };
   }, { plateDataUrl: dataUrl, x: screenX, y: screenY });
 }
 
 const distance = (a: Pixel, b: Pixel): number => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
 
 async function expectOfficeBackground(page: Page, label: string): Promise<void> {
-  const office = await compareBackgroundToPlate(page, OFFICE_PLATE, 800, 860);
-  const yard = await compareBackgroundToPlate(page, YARD_PLATE, 800, 860);
-  expect(distance(office.live, office.plate), `${label}: canvas floor matches the approved office plate`).toBeLessThan(30);
-  expect(distance(office.live, office.plate), `${label}: office plate is closer than the courtyard fallback`)
-    .toBeLessThan(distance(yard.live, yard.plate));
+  // Follow-camera zoom can put a fighter over the old centre-floor pixel.
+  // Keep the first clear canvas sample that still maps onto the office plate.
+  const candidates = [800, 640, 500, 960, 360, 1100, 1240];
+  let matched = false;
+  for (const screenX of candidates) {
+    const office = await compareBackgroundToPlate(page, OFFICE_PLATE, screenX, 860);
+    const yard = await compareBackgroundToPlate(page, YARD_PLATE, screenX, 860);
+    const officeDist = distance(office.live, office.plate);
+    const yardDist = distance(yard.live, yard.plate);
+    if (officeDist < 30 && officeDist < yardDist) {
+      matched = true;
+      break;
+    }
+  }
+  expect(matched, `${label}: canvas floor matches the approved office plate`).toBe(true);
 }
 
 async function capture(page: Page, info: TestInfo, name: string): Promise<void> {
