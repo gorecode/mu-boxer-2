@@ -279,3 +279,15 @@ test('the game host runs the same camera through real fights and keeps K.O. in s
   expect(callout.height).toBeGreaterThan(0);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-game-ko-camera.png`) });
 });
+
+test('controlled timeout probe pins the active chunk in the job timeline (#1001 evidence)', async ({ page }, info) => {
+  // Temporary evidence probe for issue #1001: the stalled browser action hits the
+  // per-test timeout while the chunk step that runs it stays visible as the active
+  // group in the job step timeline, which survives a hard job cancellation. The
+  // follow-up commit removes it before merge.
+  test.skip(info.project.name !== 'desktop', 'the probe rides the desktop fight-camera group of shard 1 chunk 2');
+  test.setTimeout(5_000);
+  await page.evaluate(() => new Promise<'never'>(() => {
+    window.addEventListener('resize', () => window.dispatchEvent(new Event('ci-timeout-probe')), { once: true });
+  }));
+});
