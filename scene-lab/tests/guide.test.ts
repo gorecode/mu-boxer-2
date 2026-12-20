@@ -180,6 +180,12 @@ test('the guide preview frames every move at every phase', () => {
   assert.ok(seen.get('heelSlide')!.flight, 'heel slide keeps the flying victim in the preview');
 });
 
+test('a Slider preview seats the Slider rather than the default Boxer', () => {
+  const preview = new MovePreview(previewScene('sliderJabLeft', 'slider'));
+  assert.equal(preview.state.match.p1, 'slider');
+  assert.equal(preview.state.player.action?.kind, 'sliderJabLeft');
+});
+
 test('every recipe executes through the real recognizer on both sides', () => {
   for (const entry of guideEntries) {
     if (!entry.move) continue;

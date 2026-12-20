@@ -2,6 +2,8 @@ import { createFight, idleInput, sessionOf, type Fight } from './model.ts';
 import { moves, type Attack } from './moves.ts';
 import { combatData } from './combat-data.ts';
 import { dashTravelSeconds } from './dash.ts';
+import { FIGHTERS, fighterIds } from './fighters.ts';
+import type { CharacterId } from './types.ts';
 import {
   contactDistance, PREVIEW_ACTOR_X, PREVIEW_TAIL_SECONDS, previewSteps, ScenePlayback,
   type IsolatedScene,
@@ -14,16 +16,32 @@ import {
  */
 export type PreviewScene = IsolatedScene;
 
+/** Seat the fighter who actually owns the previewed grant. */
+function previewOwner(move: Attack | undefined, character?: CharacterId): CharacterId {
+  if (character) return character;
+  if (!move) return 'boxer';
+  for (const id of fighterIds()) {
+    if ((FIGHTERS.descriptor(id).grants as readonly string[]).includes(move)) return id as CharacterId;
+  }
+  return 'boxer';
+}
+
+function seatPreview(fight: Fight, character: CharacterId): void {
+  fight.match.p1 = character;
+}
+
 /** Contact scene of one move: both fighters face each other at the move's reach. */
-function attackScene(move: Attack): PreviewScene {
+function attackScene(move: Attack, character?: CharacterId): PreviewScene {
   const kind = moves[move];
   const distance = contactDistance(move);
+  const owner = previewOwner(move, character);
   return {
     steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),
     input: () => idleInput(),
     setup(): Fight {
       const fight = createFight('street', true);
       fight.phase = 'fighting';
+      seatPreview(fight, owner);
       fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
       fight.worker.x = Math.min(1385, PREVIEW_ACTOR_X + distance); fight.worker.facing = -1;
       fight.player.action = { kind: move, time: 0, connected: false };
@@ -32,13 +50,14 @@ function attackScene(move: Attack): PreviewScene {
   };
 }
 
-function blockScene(): PreviewScene {
+function blockScene(character?: CharacterId): PreviewScene {
   return {
     steps: previewSteps(1.2),
     input: () => ({ ...idleInput(), block: true }),
     setup(): Fight {
       const fight = createFight('street', true);
       fight.phase = 'fighting';
+      seatPreview(fight, character ?? 'boxer');
       fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
       fight.worker.x = 900; fight.worker.facing = -1;
       return fight;
@@ -116,7 +135,7 @@ function dogSummonScene(): PreviewScene {
 }
 
 /** The dash scene (#441): one press of «dodge» toward a close opponent, then the whole three-phase dash. */
-function dashScene(): PreviewScene {
+function dashScene(character?: CharacterId): PreviewScene {
   const tuning = combatData.dash;
   const distance = 180;
   const press = previewSteps(.15);
@@ -126,6 +145,7 @@ function dashScene(): PreviewScene {
     setup(): Fight {
       const fight = createFight('street', true);
       fight.phase = 'fighting';
+      seatPreview(fight, character ?? 'boxer');
       fight.player.x = PREVIEW_ACTOR_X; fight.player.facing = 1;
       fight.worker.x = PREVIEW_ACTOR_X + distance; fight.worker.facing = -1;
       return fight;
@@ -329,9 +349,9 @@ function officerCrouchPunchScene(): PreviewScene {
 }
 
 /** A move preview, the standing-block preview, the dash preview or an Officer shot, baton, both uppercuts, the closing lunge, crouch-kick, standing- and rear-kick or crouch-punch scene; the series card previews a jab. */
-export function previewScene(id: string): PreviewScene {
-  if (id === 'block') return blockScene();
-  if (id === 'dash') return dashScene();
+export function previewScene(id: string, character?: CharacterId): PreviewScene {
+  if (id === 'block') return blockScene(character);
+  if (id === 'dash') return dashScene(character);
   if (id === 'shot') return shotScene();
   if (id === 'shotDown') return shotDownScene();
   if (id === 'dogSummon') return dogSummonScene();
@@ -343,7 +363,7 @@ export function previewScene(id: string): PreviewScene {
   if (id === 'officerLeadKick') return officerLeadKickScene();
   if (id === 'officerRearKick') return officerRearKickScene();
   if (id === 'officerCrouchPunch') return officerCrouchPunchScene();
-  return attackScene(id === 'series' ? 'jab' : id as Attack);
+  return attackScene(id === 'series' ? 'jab' : id as Attack, character);
 }
 
 /** Looping playback over one scene; the guide drops leftover time at the loop start. */

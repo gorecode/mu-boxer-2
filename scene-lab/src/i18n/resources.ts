@@ -359,6 +359,7 @@ export const hud = {
   guide: {
     eyebrow: 'СПРАВОЧНИК',
     title: 'ПРИЁМЫ БОКСЁРА',
+    titleNamed: 'ПРИЁМЫ: {{name}}',
     back: 'Назад к паузе',
     or: 'или',
     previewLabel: 'Превью',

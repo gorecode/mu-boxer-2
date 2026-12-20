@@ -472,6 +472,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     root, signal, reducedMotion,
     assets: () => assets,
     facing: () => fight.player.facing,
+    character: () => fight.match.p1,
+    fighters,
     onToggle: () => update(),
   });
 
