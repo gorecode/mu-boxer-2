@@ -168,6 +168,17 @@ test('Underfoot is refused out of range, without the grant, while spent, or whil
   }
   far.session.dispose();
 
+  const beyond = sliderFight('p2', 529, true, { difficulty: 'street', training: true });
+  beyond.slider.facing = 1; beyond.target.facing = -1;
+  for (let i = 0; i < 240; i++) {
+    pinBoth(beyond, 400, 529);
+    keepAlive(beyond);
+    stepFight(beyond);
+    assert.ok(Math.abs(beyond.target.x - beyond.slider.x) > sliderSlideReach(), '529 px stays outside the policy start reach');
+    assert.notEqual(beyond.slider.action?.kind, 'sliderKneeSlide', 'the named policy refuses Underfoot just beyond the recalibrated reach');
+  }
+  beyond.session.dispose();
+
   const missing = sliderFight('p2', CLOSER, true, { difficulty: 'street', training: true, registry: withoutSlide(), sliderId: 'slider-no-slide' });
   for (let i = 0; i < 480; i++) {
     pinGap(missing, CLOSER);
