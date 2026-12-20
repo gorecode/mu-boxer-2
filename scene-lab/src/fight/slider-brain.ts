@@ -13,52 +13,44 @@ import type { Seat, SliderPolicyMemory } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976, #980, #978). It
- * drives either CPU seat through the shared gate with the approved rock-horns
+ * The named CPU policy of the staged Slider (#949, #962, #965, #974, #971, #976, #980, #978, #1006).
+ * It drives either CPU seat through the shared gate with the approved rock-horns
  * jab pair, the standing double-palm Encore, the crouching rock-horns jab, the
  * Underfoot knee slide, the standing Normie Nightmare scream, the Hair Whirl
  * capture, the airborne Double Plunge, the standing Mane Windmill and the
- * already staged walk, crouch and block. The seat walks into
- * genuine jab reach, starts the shared hand resolver's current standing single,
- * and sometimes spends the legal second-jab window after a confirmed first hit.
- * After a standing jab the next close-range opportunity enters the held crouch
- * through the gate and starts the registered crouch jab; an already crouched
- * seat uses that same clip as its close answer. The opener stays a standing
- * jab, so the standing left/right progression remains available. From the
- * Encore's own reach band it commits the heavy occasionally: the reuse pause
- * charges on every finished Encore and its committed step always ends the
- * burst, so the jab variety, the bounded bursts and the player's answer windows
- * stay. Underfoot closes from beyond that Encore band, punishes a recovering
- * target outside jab reach, and later competes with the other authored answers
- * after an exchange or a successful crossover. The scream is the occasional
- * standing wave (#971): its long windup catches a grounded advance into the
- * band and a recovering standing mistake inside the genuine wave reach is a
- * punish, while a downed or crouched defender, a spent grant, the reuse pause
- * charged on every finished scream, or a gap past genuine contact refuses the
- * start — the jab, Encore and Underfoot answers keep their turns and the
- * player's legal windows. Hair Whirl is the situational mid-range capture
- * (#976): it starts through the shared melee request on a recovery or approach
- * opening inside the measured hair reach, respects the shared capture gate and
- * the defender re-grab lock, and yields while the scream still owns a live
- * advance. Double Plunge (#980) is the situational arc-entry: it starts through
- * the shared melee request on a recovering or retreating opening inside the
- * measured airborne corridor, past the grounded specials, and refuses a
- * crouched, advancing, idle or out-of-corridor target so the descending
- * thrust can still meet and the scream keeps its walk-in. The standing
- * knee (#981) is the occasional close answer: on the shared pair
- * cadence the next closest opener starts the registered knee instead of the
- * jab variety, while the crouch-jab preference, the reuse pauses and the
- * burst budget keep their authored turns. The jumping knee (#982) is the
- * occasional airborne answer in its own corridor: past the Encore band and
- * inside the measured contact, a recovering standing mistake or the shared
- * pair-cadence opening starts the registered jump while the attack pause and
- * the burst budget keep their authored turns and the grounded landing leaves
- * the player's response window open. Mane Windmill (#978) is the situational
- * close-range series: a recovering grounded opening inside the measured mane
- * reach starts the same three-swing action human input starts, charged as one
- * committed CPU action. The close jab punish, the idle jab and Encore openers
- * and the other specials keep their turns, and a finished series charges the
- * reuse pause so the player's answer window stays open.
+ * already staged walk, crouch and block. The opener priority (#1006) ranks the
+ * legal, tactically useful starts: Underfoot first wherever the grounded
+ * target sits inside the genuine slide corridor, then the signature
+ * techniques — the Encore, the scream, Mane Windmill, Hair Whirl and Double
+ * Plunge — then the ordinary jabs and knees as the close fallback. A slide
+ * spent on its reuse pause or missing its grant yields at once to a signature
+ * or an ordinary attack, and a target outside every credible option keeps the
+ * normal spacing response. The seat walks into genuine attack reach and
+ * sometimes spends the legal second-jab window after a confirmed first hit;
+ * after a standing jab the next close-range opportunity enters the held crouch
+ * through the gate and starts the registered crouch jab, and an already
+ * crouched seat uses that same clip as its close answer. From the Encore's own
+ * reach band it commits the heavy occasionally: the reuse pause charges on
+ * every finished Encore and its committed step always ends the burst. The
+ * scream is the occasional standing wave (#971): its long windup catches a
+ * grounded advance into the band and a recovering standing mistake inside the
+ * genuine wave reach is a punish, while a downed or crouched defender, a spent
+ * grant, the reuse pause charged on every finished scream, or a gap past
+ * genuine contact refuses the start. Hair Whirl is the situational mid-range
+ * capture (#976): it starts through the shared melee request on a recovery or
+ * approach opening inside the measured hair reach, respects the shared capture
+ * gate and the defender re-grab lock, and yields while the scream still owns a
+ * live advance. Double Plunge (#980) is the situational arc-entry: it starts
+ * through the shared melee request on a recovering or retreating opening
+ * inside the measured airborne corridor, past the grounded specials, and
+ * refuses a crouched, advancing, idle or out-of-corridor target. The standing
+ * knee (#981) is the occasional close answer on the shared pair cadence, and
+ * the jumping knee (#982) the occasional airborne answer in its own corridor,
+ * both with the reuse pauses and the burst budget keeping their authored
+ * turns. Mane Windmill (#978) is the situational close-range series: a
+ * recovering grounded opening inside the measured mane reach starts the same
+ * three-swing action human input starts, charged as one committed CPU action
+ * when the slide cannot take the window.
  * A blocked or whiffed first never chains. Repeat attempts
  * leave a visible recovery interval, a repeatedly guarded route yields, and a
  * recovering mistake in reach may be punished. Difficulty only changes those
@@ -73,8 +65,9 @@ const THREAT_MARGIN = 60;
  */
 const CONTACT_SLACK = 18;
 /**
- * Measured clean Underfoot contact still lands through this staged gap; 528 px
- * already whiffs. The policy keeps the shared slack inside that genuine reach.
+ * Measured clean Underfoot contact still lands through 528 px after the longer
+ * lead-in and glide (#1005); 529 px already whiffs. The policy keeps the shared
+ * slack inside that genuine reach.
  */
 export const SLIDER_SLIDE_CONTACT_GAP = 526;
 /**
@@ -87,7 +80,7 @@ export const SLIDER_SCREAM_CONTACT_GAP = 534;
  * Measured clean Hair Whirl contact still lands through this staged gap; 707 px
  * already misses (#976). The policy keeps the shared slack inside that genuine
  * hair reach. Contact also needs a standing gap past the lock's inner dead
- * zone, so the close jab opener stays the first answer.
+ * zone, so the corridor refuses a point-blank grab.
  */
 export const SLIDER_HAIR_WHIRL_CONTACT_GAP = 706;
 /**
@@ -486,23 +479,41 @@ export class SliderBrain implements CpuPolicy {
         && this.memory.lastKind !== 'sliderCrouchJab' && this.start('sliderCrouchJab', 0)) return;
       me.crouch = false;
     }
+    const facingTarget = (p.x - me.x) * me.facing > 0;
+    const groundedTarget = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup';
+    const slideReach = this.slideReach();
+    // Underfoot (#974) is the first offensive choice (#1006): a grounded
+    // target anywhere inside the genuine slide corridor opens with the
+    // committed low, and a recovering mistake beyond jab reach stays its
+    // punish. The reuse pause charged on every finished slide, a spent grant,
+    // a downed or airborne target, or a gap past the measured contact refuse
+    // the start, and the refused opener yields at once to the signature
+    // techniques and the ordinary close answers below. Prioritization never
+    // repeats the slide through a punish window: the punish trigger keeps its
+    // own reach bound and the charged pause bounds every clean hit.
+    const slidePunish = groundedTarget && gap > reach && gap <= slideReach
+      && targetRecovering(this.context, this.seat, slideReach);
+    if ((canStart || slidePunish) && groundedTarget && facingTarget && this.slideReady()
+      && gap <= slideReach && this.start('sliderKneeSlide', 0)) return;
     // A recovering mistake stays a standing punish: the crouch jab is a close
-    // variety after a standing jab, not a slower answer inside the punish window.
+    // variety after a standing jab, not a slower answer inside the punish
+    // window. The fast close single answers behind Underfoot and ahead of the
+    // slower signature techniques when the slide cannot start.
     if (punish && standing && gap <= reach) {
       const kind = lightKindOf(rt.lightHand, false, true);
       if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
     }
     // Mane Windmill (#978): the situational close-range series claims a
     // recovering grounded opening inside the measured mane reach. The close
-    // jab punish above keeps its turn, the idle jab and Encore openers stay,
-    // and a crouched, downed, spent or out-of-reach target refuses the start.
-    // The three swings stay one committed action; a finished series charges
-    // the reuse pause so the player's answer window stays open.
+    // jab punish above keeps its turn, and a crouched, downed, spent or
+    // out-of-reach target refuses the start. The whole mane band sits inside
+    // Underfoot's corridor, so the series takes the window when the slide
+    // cannot start. The three swings stay one committed action; a finished
+    // series charges the reuse pause so the player's answer window stays open.
     const windmillReach = this.windmillReach();
-    const facingForWindmill = (p.x - me.x) * me.facing > 0;
     const windmillPunish = standing && gap <= windmillReach
       && targetRecovering(this.context, this.seat, windmillReach);
-    if ((canStart || windmillPunish) && standing && facingForWindmill && this.windmillReady()
+    if ((canStart || windmillPunish) && standing && facingTarget && this.windmillReady()
       && gap <= windmillReach && windmillPunish
       && this.start('sliderManeWindmill', 0)) return;
     // Normie Nightmare (#971): the occasional standing wave claims its two
@@ -510,78 +521,30 @@ export class SliderBrain implements CpuPolicy {
     // grounded advance into the band, and a recovering standing mistake inside
     // the genuine wave reach is a punish. The pause charged on every finished
     // scream bounds the option, so it cannot repeat every turn; while it runs
-    // the Encore, Underfoot and jab answers below keep their turns and the
+    // the Encore, jab and knee answers keep their turns and the
     // player's legal windows stay open. A downed or crouched defender, a spent
     // grant, a target behind the seat, or a gap past genuine contact refuses
-    // the start.
+    // the start. The band entry sits outside Underfoot's slide corridor, so a
+    // fresh walk-in meets the wave exactly where the slide cannot reach.
     const screamReach = this.screamReach();
-    const facingTarget = (p.x - me.x) * me.facing > 0;
     const screamPunish = standing && targetRecovering(this.context, this.seat, screamReach);
     if ((canStart || screamPunish) && standing && facingTarget && this.screamReady()
       && gap > reach && gap <= screamReach
       && (screamPunish || this.targetAdvancing())
       && this.start('sliderScream', 0)) return;
-    // After a crouch jab, Encore, or a missed/blocked slide, Underfoot competes
-    // outside jab reach. A successful crossover still lets the jab variety
-    // answer first; the later return slide may then start from the close band.
-    const groundedTarget = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup';
-    const slideReach = this.slideReach();
-    const slideCompete = this.memory.lastKind === 'sliderCrouchJab' || this.memory.lastKind === 'sliderEncore'
-      || (this.memory.lastKind === 'sliderKneeSlide' && this.memory.lastResult !== 'hit');
-    const closeReturn = this.memory.slideCrossed && gap <= reach;
-    if (canStart && groundedTarget && facingTarget && this.slideReady() && gap <= slideReach && slideCompete
-      && (gap > reach || closeReturn)
-      && this.start('sliderKneeSlide', 0)) return;
-    if (canStart && standing && gap <= reach) {
-      // The standing knee (#981) is the occasional closest answer: on the same
-      // pair cadence the follow-up links spend, the next closest opener starts
-      // the registered knee instead of the jab variety. After the knee — or an
-      // unarmed cadence — the authored crouch-jab preference and the jab
-      // progression keep their turns, and the burst budget still bounds the
-      // whole exchange.
-      const kneeCadence = isSliderJab(this.memory.lastKind ?? '')
-        && this.memory.confirmedHits > 0 && this.memory.confirmedHits % pacing.pairEvery === 0;
-      if (kneeCadence && gap <= this.kneeReach() && this.kneeReady() && this.start('sliderKnee', 0)) return;
-      const favorCrouchJab = isSliderJab(this.memory.lastKind ?? '') && crouchJab && gap <= crouchReach;
-      if (favorCrouchJab && this.enterCrouch(dt)) return;
-      const kind = lightKindOf(rt.lightHand, false, true);
-      if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
-    }
     // The committed double-palm Encore (#962): from its own reach band — the
     // extra reach past both jabs — the occasional heavy closes the drawn step
-    // itself. Close range keeps the jab variety, the reuse pause and the burst
-    // budget bound it, and the punish window may spend it on a recovering
-    // target.
+    // itself. The slide owns the overlapping corridor while it is ready, so
+    // the band start waits for a spent Underfoot; close range keeps the jab
+    // variety, the reuse pause and the burst budget bound it, and the punish
+    // window may spend it on a recovering target.
     if (canStart && standing && encore && gap > reach && gap <= this.encoreReach() && this.start('sliderEncore', 0)) return;
-    // The jumping knee (#982): past the jab band and inside the measured
-    // airborne contact, a recovering standing mistake or the shared pair
-    // cadence starts the registered jump while the attack pause and the burst
-    // budget keep their authored turns. A downed or crouched defender, a
-    // behind target or a gap past genuine contact refuses the start, and the
-    // grounded landing leaves the player's response window open.
-    const jumpReach = this.jumpReach();
-    const jumpPunish = standing && gap > reach && gap <= jumpReach
-      && targetRecovering(this.context, this.seat, jumpReach);
-    const jumpCadence = isSliderJab(this.memory.lastKind ?? '')
-      && this.memory.confirmedHits > 0 && this.memory.confirmedHits % pacing.pairEvery === 0;
-    if ((canStart || jumpPunish) && standing && facingTarget && this.jumpReady()
-      && gap > reach && gap <= jumpReach && (jumpPunish || jumpCadence)
-      && this.start('sliderKneeJump', 0)) return;
-    // Underfoot (#974): close from beyond the Encore band, or punish a
-    // recovering target outside jab reach. A downed defender, a spent grant, a
-    // reuse pause or a gap past genuine contact refuses the start.
-    const slidePunish = groundedTarget && gap > reach && gap <= slideReach
-      && targetRecovering(this.context, this.seat, slideReach);
-    const slideCloser = gap > this.encoreReach() && gap <= slideReach;
-    if ((canStart || slidePunish) && groundedTarget && facingTarget && this.slideReady()
-      && gap <= slideReach && (slideCloser || slidePunish)
-      && this.start('sliderKneeSlide', 0)) return;
     // Hair Whirl (#976): the situational mid-range capture claims a recovering
     // standing mistake or an approach opening inside the measured hair reach.
-    // The close jab band stays the opener, the scream keeps a live advance
-    // while that wave is ready, and the shared capture gate refuses a crouched,
-    // downed, already grabbed or re-grab-locked defender. A finished grab
-    // charges the reuse pause so the defender's returned turn stays open.
+    // The scream keeps a live advance while that wave is ready, and the shared
+    // capture gate refuses a crouched, downed, already grabbed or re-grab-
+    // locked defender. A finished grab charges the reuse pause so the
+    // defender's returned turn stays open.
     const hairReach = this.hairWhirlReach();
     const whirlPunish = standing && gap > reach && gap <= hairReach
       && targetRecovering(this.context, this.seat, hairReach);
@@ -605,6 +568,30 @@ export class SliderBrain implements CpuPolicy {
     if ((plungePunish || (canStart && plungeRetreat)) && standing && facingTarget && this.plungeReady()
       && gap > hairReach && gap <= plungeReach
       && this.start('sliderDoublePlunge', 0)) return;
+    // The ordinary close fallback (#1006): behind Underfoot and every
+    // signature technique, the standing knee takes the armed pair cadence,
+    // the crouch-jab preference keeps its authored turn after a jab, and the
+    // jab progression answers the closest band. The jumping knee follows as
+    // the occasional airborne answer in its own corridor. None of these
+    // opens through a low guard, a charged reuse pause or a knockdown: the
+    // shared pauses and the burst budget bound the whole exchange.
+    if (canStart && standing && gap <= reach) {
+      const kneeCadence = isSliderJab(this.memory.lastKind ?? '')
+        && this.memory.confirmedHits > 0 && this.memory.confirmedHits % pacing.pairEvery === 0;
+      if (kneeCadence && gap <= this.kneeReach() && this.kneeReady() && this.start('sliderKnee', 0)) return;
+      const favorCrouchJab = isSliderJab(this.memory.lastKind ?? '') && crouchJab && gap <= crouchReach;
+      if (favorCrouchJab && this.enterCrouch(dt)) return;
+      const kind = lightKindOf(rt.lightHand, false, true);
+      if (isSliderJab(kind) && this.complete(kind) && meleeRoute(kind)?.stance === 'standing' && this.start(kind, 0)) return;
+    }
+    const jumpReach = this.jumpReach();
+    const jumpPunish = standing && gap > reach && gap <= jumpReach
+      && targetRecovering(this.context, this.seat, jumpReach);
+    const jumpCadence = isSliderJab(this.memory.lastKind ?? '')
+      && this.memory.confirmedHits > 0 && this.memory.confirmedHits % pacing.pairEvery === 0;
+    if ((canStart || jumpPunish) && standing && facingTarget && this.jumpReady()
+      && gap > reach && gap <= jumpReach && (jumpPunish || jumpCadence)
+      && this.start('sliderKneeJump', 0)) return;
     if (gap > reach && this.complete('walk')) {
       const direction = Math.sign(p.x - me.x) || me.facing;
       const walk = direction * characterWalkSpeed(s.match[this.seat], this.context.fighters);

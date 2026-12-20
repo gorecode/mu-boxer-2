@@ -107,24 +107,24 @@ test('the stand lineup picker stages the staged Slider and the named CPU answers
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'slider');
 
-  // The named CPU policy (#949) answers on the stand: the seat closes the
-  // staged distance on the approved walk and a standing jab reaches the Boxer.
-  // The countdown already lets that walk start, so the opening pose is live
-  // movement rather than the idle cel.
+  // The named CPU policy (#949, #1006) answers on the stand: the seat closes
+  // the staged distance on the approved walk and its first choice Underfoot
+  // reaches the Boxer through the committed low. The countdown already lets
+  // that walk start, so the opening pose is live movement rather than the
+  // idle cel.
   const spawnX = 1170;
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
   let sawWalk = Number(await attr(page, 'worker-x')) < spawnX;
-  let sawJab = false;
-  for (let i = 0; i < 80 && !sawJab; i++) {
+  let sawSlide = false;
+  for (let i = 0; i < 160 && !sawSlide; i++) {
     await page.clock.runFor(50);
     sawWalk ||= Number(await attr(page, 'worker-x')) < spawnX;
-    const action = await attr(page, 'worker-action');
-    sawJab = action === 'sliderJabLeft' || action === 'sliderJabRight';
+    sawSlide = (await attr(page, 'worker-action')) === 'sliderKneeSlide';
   }
   expect(sawWalk, 'the named CPU closes the distance on the walk').toBe(true);
-  expect(sawJab, 'the named CPU starts a registered rock-horns jab').toBe(true);
+  expect(sawSlide, 'the named CPU opens with Underfoot, the first offensive choice').toBe(true);
   await page.clock.runFor(400);
-  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the CPU jab can score').toBeLessThan(boxerHp0);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the CPU opener can score').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });
 
@@ -507,5 +507,39 @@ test('the Story Underpass enters with the released Slider opponent', async ({ pa
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
   await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots, 'after-story-slider-underpass-1366x768-ru.png') });
+  expect(errors).toEqual([]);
+});
+
+test('the Story Underpass CPU opens its offense with Underfoot against a walk-in', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'story host route on the desktop project');
+  test.setTimeout(180_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date('2026-12-18T09:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-12-18T09:00:00Z'));
+  await page.goto(`${devBase}/tests/fixtures/slider-underpass.html`);
+  await expect(page.locator('#arena')).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await page.clock.runFor(1800);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('#arena').focus();
+  const read = (): Promise<{ player: number; worker: number; action: string }> => page.evaluate(() => {
+    const api = (window as unknown as { sliderUnderpass: { arenaData: (name: string) => string } }).sliderUnderpass;
+    return {
+      player: Number(api.arenaData('player-x')),
+      worker: Number(api.arenaData('worker-x')),
+      action: api.arenaData('worker-action'),
+    };
+  });
+  const first = await read();
+  const key = first.worker > first.player ? 'KeyD' : 'KeyA';
+  // The human walks in from the staged spawn gap; the production policy
+  // claims the grounded approach with its first offensive choice (#1006).
+  await page.keyboard.down(key);
+  let started = false;
+  for (let i = 0; i < 400 && !started; i++) {
+    await page.clock.runFor(30);
+    started = (await read()).action === 'sliderKneeSlide';
+  }
+  await page.keyboard.up(key);
+  expect(started, 'the Underpass CPU opens the walk-in with Underfoot, not the jab variety').toBe(true);
   expect(errors).toEqual([]);
 });

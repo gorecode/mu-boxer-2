@@ -109,7 +109,7 @@ function order(b: Branch): number {
 }
 
 test('the knee slide registers the exact clip, two scrape pads and the low knockdown tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 114, 'the Underfoot slide and its CPU start move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 116, 'the Underfoot slide and its CPU start move the rules identity');
   assert.equal(spriteSets.sliderKneeSlide.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeSlide');
   assert.equal(clip.set, 'sliderKneeSlide');
@@ -123,10 +123,14 @@ test('the knee slide registers the exact clip, two scrape pads and the low knock
   assert.equal(move.damage, DAMAGE);
   assert.equal(move.level, 'low');
   assert.equal(move.reaction, 'down');
-  assert.deepEqual(move.slide, { distance: 362, cels: [0, 1, 2, 3] });
+  assert.deepEqual(move.slide, { distance: 362, cels: [0, 1, 2, 3, 4] });
+  assert.equal(move.windup, 0.15, 'the drive keeps a 150 ms pre-contact lead-in');
+  assert.equal(move.active, 0.252, 'the scrape and leading-knee contact keep a short single-hit window');
   assert.equal(move.cels.filter(cel => cel.phase === 'active').length, 2, 'the scrape and the leading-knee contact are the active cels');
   assert.ok(move.cels[1]!.hit.length === 1 && move.cels[2]!.hit.length === 1, 'each active cel carries the leading pad');
-  assert.equal(move.cels[0]!.hit.length + move.cels[3]!.hit.length + move.cels[4]!.hit.length, 0, 'drive, settle and recovery stay inactive');
+  assert.equal(move.cels[0]!.hit.length + move.cels[3]!.hit.length + move.cels[4]!.hit.length + move.cels[5]!.hit.length, 0, 'drive, settle and recovery stay inactive');
+  assert.deepEqual(move.cels.map(cel => cel.pose), [0, 1, 2, 1, 2, 3], 'the longer glide reuses the approved slide and contact drawings');
+  assert.ok(slideTravel('sliderKneeSlide', 0.65) === 362, 'declared travel ends at 650 ms');
   assert.ok(slideTravel('sliderKneeSlide', move.windup + move.active + move.recovery) === 362);
   const ledger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/slider-knee-slide-v2/runtime-assets.json', import.meta.url), 'utf8')) as Array<{ key: string; index: number; pads: Array<{ x: number; y: number }> }>;
   const slide = ledger.find(entry => entry.key === 'sliderKneeSlide' && entry.index === 1)!;
@@ -373,6 +377,52 @@ test('the grants, guide, viewer and live drawing carry the knee slide', () => {
     if (actor().action?.kind === 'sliderKneeSlide') drawn.add(info.sprite);
   }
   assert.ok([...drawn].some(sprite => sprite.startsWith('sliderKneeSlide-')), 'the viewer plays the registered clip');
+});
+
+test('the longer lead-in and glide keep one contact, mirrored timing and the previous reach', () => {
+  const dt = 1 / 120;
+  const before = { startup: 0.08, firstHit: 0.08333333333333333, travelEnd: 0.53, recover: 0.83, reach: 527 };
+  assert.ok(moves.sliderKneeSlide.windup > before.startup, 'the readable lead-in is longer than the 80 ms baseline');
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat, CLOSE);
+    const startX = b.me.x;
+    startSlide(b);
+    assert.equal(b.me.action?.kind, 'sliderKneeSlide');
+    let firstActive: number | null = null, firstHit: number | null = null, lastTravel: number | null = null;
+    let hits = 0, movedInWindup = false;
+    for (let i = 0; i < 180; i++) {
+      const events = step(b, frame());
+      const action = b.me.action;
+      if (action?.kind === 'sliderKneeSlide') {
+        if (action.time < moves.sliderKneeSlide.windup && (action.slide ?? 0) > 1) movedInWindup = true;
+        if (action.time + 1e-9 >= moves.sliderKneeSlide.windup && firstActive === null) firstActive = action.time;
+        if ((action.slide ?? 0) >= 361.9 && lastTravel === null) lastTravel = action.time;
+      }
+      hits += events.filter(event => event.type === 'hit' && event.attack === 'sliderKneeSlide').length;
+      if (hits && firstHit === null) firstHit = action?.time ?? firstActive;
+      if (!b.me.action && i > 20) break;
+    }
+    recover(b);
+    assert.equal(movedInWindup, true, `${seat}: the drive already travels during the lead-in`);
+    assert.ok(firstActive !== null && firstActive + 1e-9 >= 0.15, `${seat}: first possible contact waits for the 150 ms lead-in`);
+    assert.ok(firstHit !== null && firstHit > before.firstHit, `${seat}: the close hit lands later than the 80 ms baseline`);
+    assert.equal(hits, 1, `${seat}: the longer glide still deals one contact`);
+    assert.ok(lastTravel !== null && lastTravel + dt >= 0.65 && lastTravel < 0.67, `${seat}: travel ends near 650 ms`);
+    assert.ok(Math.abs(b.me.x - startX) <= 362 + 1e-6, `${seat}: unconstrained travel stays inside the 362-unit budget`);
+    b.round.dispose();
+  }
+
+  const reachHits = (gap: number) => {
+    const b = branch('p1', gap);
+    startSlide(b);
+    const events = runUntil(b, list => list.some(event => event.type === 'hit' || event.type === 'miss') || b.me.action === null, 240);
+    const hit = events.some(event => event.type === 'hit' && event.attack === 'sliderKneeSlide');
+    b.round.dispose();
+    return hit;
+  };
+  assert.equal(reachHits(528), true, 'the recalibrated slide still connects at 528 px');
+  assert.equal(reachHits(529), false, '529 px is just beyond the recalibrated reach');
+  assert.equal(reachHits(before.reach), true, 'the previous 527 px contact still lands');
 });
 
 test('the Boxer heel-slide transfer contract stays covered', () => {

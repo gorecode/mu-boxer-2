@@ -1,9 +1,13 @@
 import { i18n } from '../i18n/index.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
+import type { PairDeviceId } from '../input/pair-seats.ts';
 import { createMenuKeyboard } from '../game/menu-nav.ts';
+import { versusCommand, versusGuideEntries, versusRecipeLabels } from '../game/versus-guide.ts';
 import { typingTarget } from './device-input.ts';
 import { FightRenderer, loadSpriteImages, loadedSpriteCategories, type Assets } from './render.ts';
-import { lineupSpriteCategories } from './fighters.ts';
+import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
+import { fighterTouchInputs } from './shell.ts';
+import { fighterDisplayName } from './presentation.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
 import type { CharacterId } from './types.ts';
 import { MovePreview, previewScene, type PreviewScene } from './move-preview.ts';
@@ -37,8 +41,12 @@ export interface GuideOptions {
   reducedMotion: boolean;
   /** Assets of the already loaded arena; the preview never loads or renders anything of its own. */
   assets: () => Assets | undefined;
-  /** Live side of the boxer; arrows in recipes follow it. */
+  /** Live side of the controlled fighter; arrows in recipes follow it. */
   facing: () => 1 | -1;
+  /** Fighter the human currently drives; the catalog follows that seat's grants. */
+  character: () => CharacterId;
+  /** Registry the live match resolved; defaults to the shipped fighters. */
+  fighters?: FighterRegistry;
   /** Called after show/hide so the host can sync the pause card outside its frame loop. */
   onToggle?: () => void;
 }
@@ -87,9 +95,38 @@ function operator(text: string, kind: 'and' | 'then' | 'or'): HTMLSpanElement {
   return span;
 }
 
+const pairDevice = (device: GuideDevice): PairDeviceId =>
+  device === 'pad' ? { kind: 'pad', uid: 0 } : device === 'touch' ? { kind: 'touch' } : { kind: 'keys', group: 'keys-p1' };
+
+function entryLabel(entry: GuideEntry): string {
+  const copy = guideCopy(entry, i18n.language);
+  if (entry.move && (!copy.use || copy.label === entry.id || copy.label === entry.move)) {
+    return i18n.t(`hud:moves.${entry.move}`);
+  }
+  return copy.label;
+}
+
+/** Direct Shot / Dog panel buttons replace the keyboard chord on touch. */
+function directTouchCommand(entry: GuideEntry, device: GuideDevice, facing: 1 | -1, character: CharacterId, registry: FighterRegistry): string | null {
+  if (device !== 'touch') return null;
+  const inputs = fighterTouchInputs(character, registry);
+  if ((entry.move === 'shot' || entry.move === 'shotDown' || entry.id === 'dogSummon') &&
+    (entry.move ? inputs.includes(entry.move) : inputs.includes('dogSummon'))) {
+    return versusCommand(entry, pairDevice(device), 'p1', facing, character, registry);
+  }
+  return null;
+}
+
 /** Keycaps for buttons and directions; step separators stay outside the caps so "then" is not another arrow key. */
-function commandNodes(entry: GuideEntry, device: GuideDevice, facing: 1 | -1): Node[] {
-  const labels = deviceLabels(device, facing);
+function commandNodes(entry: GuideEntry, device: GuideDevice, facing: 1 | -1, character: CharacterId, registry: FighterRegistry): Node[] {
+  const direct = directTouchCommand(entry, device, facing, character, registry);
+  if (direct) {
+    const key = document.createElement('kbd');
+    key.className = 'guide-key';
+    key.textContent = direct;
+    return [key];
+  }
+  const labels = versusRecipeLabels(pairDevice(device), 'p1', facing, character, registry);
   const nodes: Node[] = [];
   entry.steps.forEach((step, index) => {
     if (index > 0) nodes.push(operator(entry.alternatives ? ` ${i18n.t('hud:guide.or')} ` : ' → ', entry.alternatives ? 'or' : 'then'));
@@ -108,13 +145,8 @@ function commandNodes(entry: GuideEntry, device: GuideDevice, facing: 1 | -1): N
   return nodes;
 }
 
-function fillCommand(element: HTMLElement, entry: GuideEntry, device: GuideDevice, facing: 1 | -1): void {
-  element.replaceChildren(...commandNodes(entry, device, facing));
-}
-
-/** The approved scene a card previews: the move itself, the lead jab for a series, standing block for defense. */
-function previewFor(entry: GuideEntry): PreviewScene {
-  return previewScene(entry.move ?? entry.preview ?? entry.id);
+function fillCommand(element: HTMLElement, entry: GuideEntry, device: GuideDevice, facing: 1 | -1, character: CharacterId, registry: FighterRegistry): void {
+  element.replaceChildren(...commandNodes(entry, device, facing, character, registry));
 }
 
 export function createGuide(options: GuideOptions): GuideHandle {
@@ -146,8 +178,14 @@ export function createGuide(options: GuideOptions): GuideHandle {
   const movePos = query('guide-move-pos');
   const catalogToggle = query<HTMLButtonElement>('guide-catalog');
 
+  const registry = options.fighters ?? FIGHTERS;
+  const character = (): CharacterId => options.character();
+  const catalog = (): readonly GuideEntry[] => versusGuideEntries(character(), registry);
+  const visibleGroups = (): GuideGroup[] => GROUPS.filter(group => catalog().some(entry => entry.group === group));
+  const titleEl = card.querySelector<HTMLElement>('h2');
+
   let isOpen = false;
-  let selected: GuideEntry = guideEntries[0];
+  let selected: GuideEntry = catalog()[0] ?? guideEntries[0];
   /** Pane of the compact sheet; the wide spread shows both and ignores this. */
   let view: 'catalog' | 'detail' = 'catalog';
   let off: HTMLCanvasElement | null = null;
@@ -222,11 +260,29 @@ export function createGuide(options: GuideOptions): GuideHandle {
   }
 
   function entriesIn(group: GuideGroup): GuideEntry[] {
-    return guideEntries.filter(entry => entry.group === group);
+    return catalog().filter(entry => entry.group === group);
+  }
+
+  function syncSelected(): void {
+    const entries = catalog();
+    if (!entries.length) return;
+    if (!entries.some(entry => entry.id === selected.id)) selected = entries[0]!;
+  }
+
+  function previewFor(entry: GuideEntry): PreviewScene {
+    return previewScene(entry.move ?? entry.preview ?? entry.id, character());
+  }
+
+  function renderTitle(): void {
+    if (!titleEl) return;
+    const id = character();
+    titleEl.textContent = id === 'boxer'
+      ? i18n.t('hud:guide.title')
+      : i18n.t('hud:guide.titleNamed', { name: fighterDisplayName(id, registry) });
   }
 
   function renderGroups(): void {
-    groupBar.replaceChildren(...GROUPS.map(group => {
+    groupBar.replaceChildren(...visibleGroups().map(group => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'guide-tab';
@@ -244,6 +300,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
   function renderList(): void {
     const device = activeGuideDevice();
     const facing = options.facing();
+    const id = character();
     moveList.replaceChildren(...entriesIn(selected.group).map(entry => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -256,10 +313,10 @@ export function createGuide(options: GuideOptions): GuideHandle {
       marker.setAttribute('aria-hidden', 'true');
       const name = document.createElement('span');
       name.className = 'guide-item-name';
-      name.textContent = guideCopy(entry, i18n.language).label;
+      name.textContent = entryLabel(entry);
       const command = document.createElement('span');
       command.className = 'guide-item-command';
-      fillCommand(command, entry, device, facing);
+      fillCommand(command, entry, device, facing, id, registry);
       button.append(marker, name, command);
       button.addEventListener('click', () => pick(entry), { signal: options.signal });
       return button;
@@ -274,8 +331,9 @@ export function createGuide(options: GuideOptions): GuideHandle {
     panel.dataset.group = selected.group;
     panel.dataset.device = device;
     panel.dataset.facing = String(facing);
-    if (nameEl) nameEl.textContent = copy.label;
-    if (commandEl) fillCommand(commandEl, selected, device, facing);
+    panel.dataset.character = character();
+    if (nameEl) nameEl.textContent = entryLabel(selected);
+    if (commandEl) fillCommand(commandEl, selected, device, facing, character(), registry);
     if (useEl) useEl.textContent = copy.use;
     if (riskEl) riskEl.textContent = copy.limit;
     if (deviceEl) deviceEl.textContent = i18n.t(`hud:guide.device.${device}`);
@@ -440,6 +498,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
         previewBroken();
       }
     }
+    renderTitle();
     renderGroups();
     renderList();
     renderDetail();
@@ -515,6 +574,8 @@ export function createGuide(options: GuideOptions): GuideHandle {
   }
 
   function render(): void {
+    syncSelected();
+    renderTitle();
     renderGroups();
     renderList();
     renderDetail();
@@ -527,6 +588,7 @@ export function createGuide(options: GuideOptions): GuideHandle {
     panel.hidden = false;
     keyboard.reset();
     setView('catalog');
+    syncSelected();
     select(selected);
     options.onToggle?.();
   }
@@ -595,7 +657,10 @@ export function createGuide(options: GuideOptions): GuideHandle {
       const active = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement)
         ? document.activeElement : null;
       const token = active ? { id: active.dataset.id ?? '', group: active.dataset.group ?? '', domId: active.id } : null;
-      render();
+      const previous = selected.id;
+      syncSelected();
+      if (selected.id !== previous) select(selected, 'keep');
+      else render();
       fitPreviewBudget();
       revealPreview(false);
       if (!token) return;

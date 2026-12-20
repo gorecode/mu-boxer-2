@@ -131,6 +131,25 @@ test('the production policy starts Mane Windmill on a recovering opening and fin
       if (f.slider.action !== null || f.state.actionSeq !== 0) {
         throw new Error('a hand-staged start cannot satisfy the production-policy witness');
       }
+      // The spend run (#1006): the priority gives the recovering opening to
+      // Underfoot first, so the witness spends the slide with a stepped-out
+      // whiff and observes the charged pause yield the next opening to the
+      // committed series.
+      let slideStarted = false, slideSpent = false;
+      for (let i = 0; i < 120 && !slideStarted; i++) {
+        pinBoth(f, 400, BAND);
+        keepAlive(f);
+        stepFight(f);
+        slideStarted = actionOf(f.slider)?.kind === 'sliderKneeSlide';
+      }
+      assert.equal(slideStarted, true, `${seat} ${onLeft}: the priority starts Underfoot on the first recovering opening`);
+      f.target.x += f.slider.facing === 1 ? 280 : -280;
+      for (let i = 0; i < 240 && !slideSpent; i++) {
+        keepAlive(f);
+        stepFight(f);
+        slideSpent = !f.slider.action && f.state.slider[f.seat].slidePause > 0;
+      }
+      assert.equal(slideSpent, true, `${seat} ${onLeft}: the stepped-out slide whiffs and charges its reuse pause`);
       let started = false, startGap = NaN, lashes = 0, recovered = false, nextChoice = false;
       const strikes = new Set<number>();
       for (let i = 0; i < 2400 && !nextChoice; i++) {
@@ -142,6 +161,7 @@ test('the production policy starts Mane Windmill on a recovering opening and fin
           started = true;
           startGap = Math.abs(f.target.x - f.slider.x);
           assert.equal(recovering(f.target), true, `${seat} ${onLeft}: the series starts on the live recovery window`);
+          assert.ok(f.state.slider[f.seat].slidePause > 0, `${seat} ${onLeft}: the spent slide yields the window to the signature`);
         }
         if (started && action?.kind === 'sliderManeWindmill') {
           for (const hit of windmillHits(events)) {
@@ -163,18 +183,9 @@ test('the production policy starts Mane Windmill on a recovering opening and fin
   }
 });
 
-test('Mane Windmill is refused out of range, without the grant, while crouched, and the close opener stays a jab', () => {
-  const close = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
-  let opener: string | null = null;
-  for (let i = 0; i < 120 && opener === null; i++) {
-    pinGap(close, CLOSE);
-    keepAlive(close);
-    stepFight(close);
-    opener = close.slider.action?.kind ?? null;
-  }
-  assert.ok(opener === 'sliderJabLeft' || opener === 'sliderJabRight', 'the close opener stays a standing jab');
-  close.session.dispose();
-
+test('Mane Windmill is refused out of range, without the grant, and while crouched', () => {
+  // The overlapping mane band opens with Underfoot under the priority
+  // (#1006), so the series refusals carry this witness.
   const idleBand = sliderFight('p2', BAND, true, { difficulty: 'street', training: true });
   for (let i = 0; i < 240; i++) {
     pinBoth(idleBand, 400, BAND);
@@ -219,7 +230,10 @@ test('Mane Windmill is refused out of range, without the grant, while crouched, 
 test('Warmup and Street mix Mane Windmill with the other authored moves and leave a response window after block and miss', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const pacing = sliderPacing(difficulty);
+    // The priority gives recovering openings to Underfoot while it is ready,
+    // so every windmill witness below runs on a spent slide (#1006).
     const f = sliderFight('p2', BAND, true, { difficulty, training: true });
+    f.state.slider.p2.slidePause = 99;
     const started = new Set<string>();
     let sawWindmill = false, recovered = false, idleAfterWindmill = 0, playerActed = false;
     for (let i = 0; i < 9600; i++) {
@@ -250,6 +264,7 @@ test('Warmup and Street mix Mane Windmill with the other authored moves and leav
     f.session.dispose();
 
     const blocked = sliderFight('p2', BAND, true, { difficulty, training: true });
+    blocked.state.slider.p2.slidePause = 99;
     let windmillStarted = false, sawBlock = false, recoveredBlock = false, idleFor = 0, restarted = false;
     for (let i = 0; i < 2400; i++) {
       if (!windmillStarted) pinBoth(blocked, 400, BAND);
@@ -271,6 +286,7 @@ test('Warmup and Street mix Mane Windmill with the other authored moves and leav
     blocked.session.dispose();
 
     const whiff = sliderFight('p2', BAND, true, { difficulty, training: true });
+    whiff.state.slider.p2.slidePause = 99;
     let startedWhiff = false, recoveredWhiff = false, idleWhiff = 0;
     for (let i = 0; i < 1200 && !startedWhiff; i++) {
       pinBoth(whiff, 400, BAND);
@@ -298,6 +314,7 @@ test('Warmup and Street mix Mane Windmill with the other authored moves and leav
 
 test('an interrupted windup ends the series and the recovered seat makes its next legal choice', () => {
   const f = sliderFight('p2', BAND, true, { difficulty: 'street', training: true });
+  f.state.slider.p2.slidePause = 99;
   let started = false, interrupted = false, recovered = false, nextChoice = false, countered = false;
   for (let i = 0; i < 1200 && !nextChoice; i++) {
     keepAlive(f);
@@ -329,6 +346,9 @@ test('Versus against CPU, active Practice and the DEV Slider seats inherit the n
   const versus = round.state as unknown as Fight;
   for (let i = 0; i < 200 && versus.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
   versus.player.x = 400; versus.worker.x = 400 + BAND;
+  // The priority gives recovering openings to Underfoot while it is ready,
+  // so the inheritance witnesses run on a spent slide (#1006).
+  versus.slider.p2.slidePause = 99;
   let versusStarted = false;
   for (let i = 0; i < 1200 && !versusStarted; i++) {
     versus.worker.x = 400 + BAND; versus.player.x = 400;
@@ -345,6 +365,7 @@ test('Versus against CPU, active Practice and the DEV Slider seats inherit the n
 
   const practice = prepareFreePractice({ player: 'boxer', dummy: 'slider' }, 'cpu');
   practice.player.x = 400; practice.worker.x = 400 + BAND;
+  practice.slider.p2.slidePause = 99;
   const practiceSession = new FightSession('street', true, practice, undefined, undefined, FIGHTERS);
   let practiceStarted = false;
   for (let i = 0; i < 1200 && !practiceStarted; i++) {
@@ -363,6 +384,7 @@ test('Versus against CPU, active Practice and the DEV Slider seats inherit the n
   assert.equal(FIGHTERS.descriptor('slider').policy, 'slider', 'the DEV Slider seat names the production policy');
   for (const seat of ['p1', 'p2'] as const) {
     const dev = sliderFight(seat, BAND, true, { difficulty: 'street' });
+    dev.state.slider[seat].slidePause = 99;
     let devStarted = false;
     for (let i = 0; i < 1200 && !devStarted; i++) {
       pinBoth(dev, 400, BAND);

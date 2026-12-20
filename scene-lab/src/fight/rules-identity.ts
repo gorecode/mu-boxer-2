@@ -524,6 +524,22 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * opening inside the measured arc corridor, and the per-seat plunge reuse
  * pause joins the restore fields, so a moment recorded before the change
  * replays with other policy decisions.
+ * Version 114 is that bump for the Slider's standing Mane Windmill three-lash
+ * special (#977): the registered clip joins the live fight with its measured
+ * envelopes, the one extended-mane strike zone and the declared Heavy route,
+ * and the named policy gains the three-lash series with its reuse pause, so a
+ * moment recorded before the change replays under different grants, contacts
+ * and policy decisions and stays rejected.
+ * Version 115 is that bump for the Underfoot lead-in and glide (#1005): the
+ * registered slide keeps its approved cels, 362-unit travel and low contact,
+ * but the drive now lasts 150 ms, declared travel ends at 650 ms and the
+ * recover finishes at 950 ms, so a moment recorded before the change replays
+ * with other contacts, travel and recovery and stays rejected.
+ * Version 116 is that bump for the Slider CPU's opener priority (#1006): the
+ * same `slider` brain now opens with Underfoot anywhere inside the genuine
+ * slide corridor, lets the signature techniques answer before the ordinary
+ * jabs and knees, and keeps the reuse pauses as the only repeat bounds, so a
+ * moment recorded before the change replays with other policy decisions.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -531,7 +547,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 114;
+export const RULES_IDENTITY_VERSION = 116;
 
 export interface RulesIdentity { version: number; digest: string }
 

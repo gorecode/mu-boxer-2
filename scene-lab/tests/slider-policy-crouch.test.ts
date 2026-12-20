@@ -72,6 +72,21 @@ function keepAlive(f: Fixture): void {
   f.target.hp = f.target.maxHp;
 }
 
+/**
+ * Stage every reuse pause charged: Underfoot and the signature techniques are
+ * spent, so these witnesses observe the ordinary close fallback the opener
+ * priority yields to (#1006).
+ */
+function spendUpperTiers(f: Fixture): void {
+  const memory = f.state.slider[f.seat];
+  memory.encorePause = 99;
+  memory.slidePause = 99;
+  memory.screamPause = 99;
+  memory.whirlPause = 99;
+  memory.plungePause = 99;
+  memory.windmillPause = 99;
+}
+
 function currentAction(f: Fixture): Fighter['action'] {
   return f.slider.action;
 }
@@ -95,6 +110,7 @@ test('the production policy enters crouch and starts the registered crouch jab o
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
         const f = sliderFight(seat, CLOSE, onLeft, { difficulty, training: true });
+        spendUpperTiers(f);
         if (currentAction(f) !== null || f.state.actionSeq !== 0) {
           throw new Error('a hand-staged start cannot satisfy the production-policy witness');
         }
@@ -162,6 +178,7 @@ test('a missing crouch or crouch-jab grant never invents the stance or the clip'
   for (const [grant, id] of [['crouch', 'slider-no-crouch'], ['sliderCrouchJab', 'slider-no-crouch-jab']] as const) {
     const registry = withoutGrant(grant, id);
     const f = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true, registry, sliderId: id });
+    spendUpperTiers(f);
     let crouched = false, started = false, standing = false;
     for (let i = 0; i < 900; i++) {
       pinGap(f, CLOSE);
@@ -180,6 +197,7 @@ test('a missing crouch or crouch-jab grant never invents the stance or the clip'
 
 test('a standing request cannot start the crouched clip, and the policy recovers to a legal stance', () => {
   const f = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
+  spendUpperTiers(f);
   const gate = new AbilityGate(undefined, FIGHTERS);
   assert.equal(f.slider.crouch, false);
   assert.equal(gate.allows(f.state, 'p2', 'sliderCrouchJab'), false, 'the crouched route refuses a standing start');
@@ -209,6 +227,7 @@ test('a standing request cannot start the crouched clip, and the policy recovers
 test('Warmup and Street keep the crouch jab available without collapsing the standing routes or response windows', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = sliderFight('p2', CLOSE, true, { difficulty, training: true });
+    spendUpperTiers(f);
     const started = new Set<string>();
     const idleGaps: number[] = [];
     let idleFor = 0, seenAction = false;
@@ -239,6 +258,11 @@ test('Versus against CPU, active Practice and the DEV Slider seat inherit the na
   const versus = round.state as unknown as Fight;
   for (let i = 0; i < 200 && versus.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
   versus.player.x = 430; versus.worker.x = 430 + CLOSE;
+  // The priority gives the close band to Underfoot while it is ready, so the
+  // inheritance witnesses run on spent upper tiers (#1006).
+  for (const pause of ['encorePause', 'slidePause', 'screamPause', 'whirlPause', 'plungePause', 'windmillPause'] as const) {
+    versus.slider.p2[pause] = 99;
+  }
   let versusCrouchJab = false;
   for (let i = 0; i < 2400 && !versusCrouchJab; i++) {
     versus.player.x = versus.worker.x - CLOSE;
@@ -251,6 +275,9 @@ test('Versus against CPU, active Practice and the DEV Slider seat inherit the na
 
   const practice = prepareFreePractice({ player: 'boxer', dummy: 'slider' }, 'cpu');
   practice.player.x = 430; practice.worker.x = 430 + CLOSE;
+  for (const pause of ['encorePause', 'slidePause', 'screamPause', 'whirlPause', 'plungePause', 'windmillPause'] as const) {
+    practice.slider.p2[pause] = 99;
+  }
   const practiceSession = new FightSession('street', true, practice, undefined, undefined, FIGHTERS);
   let practiceCrouchJab = false;
   for (let i = 0; i < 2400 && !practiceCrouchJab; i++) {
@@ -263,6 +290,7 @@ test('Versus against CPU, active Practice and the DEV Slider seat inherit the na
   practiceSession.dispose();
 
   const dev = sliderFight('p2', CLOSE, true, { difficulty: 'street' });
+  spendUpperTiers(dev);
   assert.equal(FIGHTERS.descriptor('slider').policy, 'slider', 'the DEV Slider seat names the production policy');
   let devCrouchJab = false;
   for (let i = 0; i < 2400 && !devCrouchJab; i++) {
