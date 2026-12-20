@@ -279,3 +279,4 @@ test('the game host runs the same camera through real fights and keeps K.O. in s
   expect(callout.height).toBeGreaterThan(0);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath(`${info.project.name}-game-ko-camera.png`) });
 });
+

@@ -3,6 +3,7 @@
 scene-lab/release/
 **/playwright-report/
 **/test-results/
+scene-lab/artifacts/
 **/.perf/
 **/.lighting/
 **/.DS_Store

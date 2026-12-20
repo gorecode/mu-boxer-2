@@ -9,6 +9,7 @@ import {
   defaultTimingsPath,
   formatPartitionSummary,
   loadPlaywrightList,
+  mergeChunkResults,
   parsePlaywrightList,
   parseShardSelection,
   partitionBrowserShards,
@@ -16,10 +17,12 @@ import {
   readTimingManifestText,
   sceneLabRoot,
   selectShard,
+  splitShardChunks,
   testId,
   type ListedTest,
   type TimingManifest,
 } from '../scripts/ci/browser-shards.ts';
+import { collectBrowserTestResults, type BrowserTestResults } from '../scripts/ci/browser-report.ts';
 
 const desktopFight = testId('desktop', 'fight.spec.ts', 'standalone fight loads real art');
 const mobileFight = testId('mobile', 'fight.spec.ts', 'standalone fight loads real art');
@@ -201,8 +204,7 @@ test('an unparsed list line and a mismatched total fail', () => {
   assert.throws(() => parsePlaywrightList(`${sampleList.replace('Total: 4', 'Total: 3')}`), /Total says 3/);
 });
 
-test('the checked-in timings cover the current playwright list without dropping a test', () => {
-  const manifest = readTimingManifest(JSON.parse(readFileSync(defaultTimingsPath, 'utf8')));
+test('the checked-in timings cover the current playwright list without dropping a test', () => {  const manifest = readTimingManifest(JSON.parse(readFileSync(defaultTimingsPath, 'utf8')));
   assert.equal(manifest.version, 1);
   assert.ok(manifest.fallbackMs > 0);
   assert.ok(Object.keys(manifest.tests).length > 100);
@@ -227,4 +229,111 @@ test('the checked-in timings cover the current playwright list without dropping 
   assert.match(summary, new RegExp(`shards ${CI_SHARDS}, workers ${CI_WORKERS}, tests ${listed.length}`));
   const root = path.relative(sceneLabRoot, defaultTimingsPath);
   assert.match(root, /browser-timings\.json$/);
+});
+
+function chunkFixtureResults(input: {
+  chunkIds: string[];
+  status?: number;
+  wallMs?: number;
+}): BrowserTestResults {
+  const samples = input.chunkIds.map(id => {
+    const separator = id.indexOf('] ');
+    const project = id.slice(1, separator);
+    const rest = id.slice(separator + 2);
+    const file = rest.slice(0, rest.indexOf(' \u203a '));
+    return { project, file, title: rest.slice(file.length + 3) };
+  });
+  return collectBrowserTestResults(
+    {
+      stats: { duration: input.wallMs ?? 4000 },
+      suites: [{
+        title: 'root',
+        specs: samples.map(sample => ({
+          title: sample.title,
+          file: sample.file,
+          tests: [{
+            projectName: sample.project,
+            status: 'expected',
+            expectedStatus: 'passed',
+            results: [{ retry: 0, status: 'passed', duration: 1000, workerIndex: 0, parallelIndex: 0 }],
+          }],
+        })),
+      }],
+    },
+    {
+      shard: 1,
+      shards: CI_SHARDS,
+      workers: CI_WORKERS,
+      expectedTestIds: input.chunkIds,
+      fallbackTests: 0,
+      staleTimingIds: [],
+      status: input.status ?? 0,
+    },
+  );
+}
+
+test('chunk splitting tiles a shard deterministically and keeps every test exactly once', () => {
+  const files = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', 'd.spec.ts', 'e.spec.ts', 'f.spec.ts'];
+  const tests = files.flatMap(file => [listed('desktop', file, 'hit'), listed('mobile', file, 'hit')]);
+  const timings = Object.fromEntries(tests.map((item, index) => [item.id, (index + 1) * 10_000]));
+  const options = { tests, manifest: manifest(timings), shards: 2, workers: CI_WORKERS, requiredProjects: ['desktop', 'mobile'] };
+  const partition = partitionBrowserShards(options);
+  const assignment = selectShard(partition, 1);
+  const chunks = splitShardChunks({ tests, assignment, manifest: manifest(timings), chunks: 3, workers: CI_WORKERS });
+  assert.equal(chunks.length, 3);
+  assert.deepEqual(chunks.map(chunk => chunk.chunk), [1, 2, 3]);
+  assert.deepEqual(chunks.flatMap(chunk => chunk.testIds).sort(), [...assignment.testIds].sort());
+  assert.equal(new Set(chunks.flatMap(chunk => chunk.testIds)).size, assignment.testIds.length, 'chunks do not overlap');
+  assert.deepEqual(splitShardChunks({ tests, assignment, manifest: manifest(timings), chunks: 3, workers: CI_WORKERS }), chunks, 'the same inputs produce the same chunks');
+  for (const chunk of chunks) {
+    assert.ok(Object.values(chunk.filesByProject).every(files => files.length > 0), 'every chunk keeps its file list');
+    assert.ok(chunk.estimatedWallMs > 0);
+  }
+  const single = splitShardChunks({ tests, assignment, manifest: manifest(timings), chunks: 1, workers: CI_WORKERS });
+  assert.deepEqual(single[0]?.testIds.sort(), [...assignment.testIds].sort());
+  assert.ok(Object.values(single[0]?.filesByProject ?? {}).every(files => files.length > 0));
+  assert.throws(
+    () => splitShardChunks({ tests: [listed('desktop', 'a.spec.ts', 'hit')], assignment: { shard: 1, testIds: [testId('desktop', 'a.spec.ts', 'hit')], filesByProject: { desktop: ['a.spec.ts'] }, estimatedTestMs: 1, estimatedWallMs: 1 }, manifest: manifest({}), chunks: 4, workers: CI_WORKERS }),
+    /not enough project files/,
+  );
+  assert.throws(
+    () => splitShardChunks({ tests, assignment, manifest: manifest(timings), chunks: 0, workers: CI_WORKERS }),
+    /chunks must be a positive integer/,
+  );
+});
+
+test('merged chunk results restore the full shard contract', () => {
+  const files = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', 'd.spec.ts'];
+  const tests = files.flatMap(file => [listed('desktop', file, 'hit'), listed('mobile', file, 'hit')]);
+  const timings = Object.fromEntries(tests.map(item => [item.id, 10_000]));
+  const partition = partitionBrowserShards({ tests, manifest: manifest(timings), shards: 2, workers: CI_WORKERS, requiredProjects: ['desktop', 'mobile'] });
+  const assignment = selectShard(partition, 1);
+  const chunks = splitShardChunks({ tests, assignment, manifest: manifest(timings), chunks: 2, workers: CI_WORKERS });
+  const results = chunks.map(chunk => chunkFixtureResults({ chunkIds: chunk.testIds, wallMs: 30_000 }));
+  const merged = mergeChunkResults({ partition, assignment, chunks, files: results });
+  assert.deepEqual(merged.plan.expectedTestIds.sort(), [...assignment.testIds].sort());
+  assert.equal(merged.summary.missing, 0);
+  assert.equal(merged.summary.extra, 0);
+  assert.equal(merged.summary.failed, 0);
+  assert.equal(merged.summary.passed, assignment.testIds.length);
+  assert.equal(merged.summary.wallMs, 60_000, 'the merged wall adds the sequential chunk walls');
+  assert.equal(merged.run.shard, 1);
+  assert.equal(merged.run.shards, partition.shards);
+  assert.equal(merged.run.workers, CI_WORKERS);
+  const failed = mergeChunkResults({
+    partition,
+    assignment,
+    chunks,
+    files: [results[0]!, chunkFixtureResults({ chunkIds: chunks[1]!.testIds, status: 1 })],
+  });
+  assert.equal(failed.summary.status, 1, 'a failed chunk keeps the merged status failed');
+  assert.throws(
+    () => mergeChunkResults({ partition, assignment, chunks, files: [results[0]!, results[0]!] }),
+    /duplicate test ids/,
+    'a repeated chunk cannot silently masquerade as the missing chunk',
+  );
+  assert.throws(
+    () => mergeChunkResults({ partition, assignment, chunks, files: [results[0]!] }),
+    /expected 2 chunk result files/,
+  );
 });
