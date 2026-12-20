@@ -113,6 +113,7 @@ async function expectHintClear(page: Page): Promise<void> {
 }
 
 test('the natural path shows the live bindings before the first windup and the keys act (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25 });
   await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
@@ -154,7 +155,8 @@ test('the natural path shows the live bindings before the first windup and the k
   await page.screenshot({ path: info.outputPath('hint-block-spin-1366x768-ru.png') });
 });
 
-test('the skipped cutscene path presents the same bindings in time (#1008)', async ({ page }) => {
+test('the skipped cutscene path presents the same bindings in time (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25 }, true);
   await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
@@ -164,7 +166,8 @@ test('the skipped cutscene path presents the same bindings in time (#1008)', asy
   await expectHintClear(page);
 });
 
-test('a remapped key rewrites the hint and the displayed action follows it (#1008)', async ({ page }) => {
+test('a remapped key rewrites the hint and the displayed action follows it (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25, settings: reboundSettings() }, true);
   await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
@@ -190,7 +193,8 @@ test('a remapped key rewrites the hint and the displayed action follows it (#100
   await page.keyboard.up('KeyO');
 });
 
-test('the hint reads English words under the en locale (#1008)', async ({ page }) => {
+test('the hint reads English words under the en locale (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25, settings: reboundSettings('en') }, true);
   await expect(hint(page)).toBeVisible();
@@ -202,6 +206,7 @@ test('the hint reads English words under the en locale (#1008)', async ({ page }
 });
 
 test('a dismissal lasts the session, the fight never stops and the reopen chip restores it (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25 }, true);
   await page.clock.runFor(1800);
@@ -227,7 +232,8 @@ test('a dismissal lasts the session, the fight never stops and the reopen chip r
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 });
 
-test('a retry launch shows the bindings again (#1008)', async ({ page }) => {
+test('a retry launch shows the bindings again (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25 }, true);
   await page.clock.runFor(1800);
@@ -249,6 +255,7 @@ test('a retry launch shows the bindings again (#1008)', async ({ page }) => {
 });
 
 test('the strip serves the short laptop window and yields to the touch panel at the 200% zoom equivalent (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the keycap strip is a desktop affordance');
   test.setTimeout(180_000);
   await reachFight(page, { renderScale: 0.25 }, true);
   // Short laptop (13" windowed): the keycap strip stays visible and clear.
@@ -265,4 +272,17 @@ test('the strip serves the short laptop window and yields to the touch panel at 
   await expect(page.locator('[data-input=light]')).toContainText('УДАР');
   await expect(page.locator('[data-input=block]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('hint-zoom200-683x384-ru.png') });
+});
+
+test('a coarse pointer keeps the touch panel and never the keyboard strip (#1008)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'coarse-pointer route');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await reachFight(page, { renderScale: 0.25 }, true);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  await expect(hint(page)).toBeHidden();
+  await expect(reopen(page)).toBeHidden();
+  await expect(page.locator('[data-input=light]')).toBeVisible();
+  await expect(page.locator('[data-input=light]')).toContainText('УДАР');
+  await expect(page.locator('[data-input=block]')).toContainText('БЛОК');
 });
