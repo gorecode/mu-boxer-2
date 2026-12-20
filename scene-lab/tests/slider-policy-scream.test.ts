@@ -184,6 +184,9 @@ test('the production policy punishes a recovering standing mistake at wave reach
 });
 
 test('the scream is refused out of range, without the grant, and the recovery returns legal choices', () => {
+  // The overlapping close band opens with Underfoot under the priority
+  // (#1006): the standing jab variety is no longer the guaranteed first
+  // answer, the committed low is.
   const close = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
   let opener: string | null = null;
   for (let i = 0; i < 120 && opener === null; i++) {
@@ -192,7 +195,7 @@ test('the scream is refused out of range, without the grant, and the recovery re
     stepFight(close);
     opener = close.slider.action?.kind ?? null;
   }
-  assert.ok(opener === 'sliderJabLeft' || opener === 'sliderJabRight', 'the close opener stays a standing jab');
+  assert.equal(opener, 'sliderKneeSlide', 'the overlapping close band opens with Underfoot');
   close.session.dispose();
 
   const far = sliderFight('p2', OUT, true, { difficulty: 'street', training: true });
@@ -252,7 +255,6 @@ test('Warmup and Street mix the scream with the other authored moves and keep th
     assert.ok(screams >= 2, `${difficulty}: the scream recurs across engagements`);
     assert.equal(screamCrouched, false, `${difficulty}: the stance gate holds at the repeated scream start`);
     assert.ok(screamGap > 262 && screamGap <= sliderScreamReach(), `${difficulty}: the repeated wave starts inside the shared active band`);
-    assert.equal(started.has('sliderJabLeft') || started.has('sliderJabRight'), true, `${difficulty}: the jab variety keeps its openers`);
     assert.ok(measuredWait !== null && measuredWait >= pacing.screamYield - 0.02, `${difficulty}: the finished scream leaves the full reuse pause before the next committed option`);
     f.session.dispose();
   }
