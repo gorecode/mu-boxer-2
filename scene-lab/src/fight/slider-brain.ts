@@ -73,8 +73,9 @@ const THREAT_MARGIN = 60;
  */
 const CONTACT_SLACK = 18;
 /**
- * Measured clean Underfoot contact still lands through this staged gap; 528 px
- * already whiffs. The policy keeps the shared slack inside that genuine reach.
+ * Measured clean Underfoot contact still lands through 528 px after the longer
+ * lead-in and glide (#1005); 529 px already whiffs. The policy keeps the shared
+ * slack inside that genuine reach.
  */
 export const SLIDER_SLIDE_CONTACT_GAP = 526;
 /**
