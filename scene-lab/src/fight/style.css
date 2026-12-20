@@ -243,6 +243,16 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   margin: 4px -8px 0; padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 0px));
   background: #180f1bee; backdrop-filter: blur(3px);
 }
+.practice-page .pause-actions button.primary { min-width: 0; }
+/* The 200% zoom extreme (160x284 CSS px): a wrapped row cannot fit under the
+   natural row, so the row caps its share of the screen and scrolls its own
+   overflow instead of starving the setup area. */
+@media (max-width: 240px) {
+  .practice-page .pause-actions {
+    max-height: 45vh; max-height: 45dvh;
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+}
 
 .practice-page .practice-card {
   display: flex; flex-direction: column; gap: 10px;

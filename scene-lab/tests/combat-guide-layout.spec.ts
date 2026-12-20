@@ -215,7 +215,10 @@ async function expectGuideRowsRead(page: Page, shell: 'practice' | 'versus', sta
   expect(count, `${state}: the guide lists rows`).toBeGreaterThan(0);
   for (let index = 0; index < count; index++) {
     const target = rows.nth(index);
-    await target.scrollIntoViewIfNeeded();
+    // The reader brings the row fully into the pause card's scroll area; a
+    // minimal bring-partially-into-view can leave it straddling the edge on
+    // the 200% zoom viewport (#1009's reserved action row).
+    await target.evaluate(item => item.scrollIntoView({ block: 'center' }));
     const fit = await target.evaluate(item => {
       const card = item.closest<HTMLElement>('#pause-card')!;
       const row = item.getBoundingClientRect();
