@@ -359,6 +359,7 @@ export const hud = {
   guide: {
     eyebrow: 'MOVE LIST',
     title: 'BOXER MOVES',
+    titleNamed: 'MOVES: {{name}}',
     back: 'Back to pause',
     or: 'or',
     previewLabel: 'Preview',

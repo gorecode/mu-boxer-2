@@ -226,7 +226,7 @@ test('a failed required sprite offers recovery, and the restored resource retrie
   expect(errors).toEqual([]);
 });
 
-test('the pause guide fetches the art of a fighter outside the match when it previews one', async ({ page }, info) => {
+test('the Story pause guide stays on the Boxer catalog and does not fetch Officer art', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'pause guide route');
   test.setTimeout(240_000);
   const errors: string[] = [];
@@ -244,11 +244,12 @@ test('the pause guide fetches the art of a fighter outside the match when it pre
   await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
   await page.locator('#pause-guide').click();
   await expect(page.locator('#guide-card')).toBeVisible();
-  // The shot card stages the Officer, who sits in no seat of this fight.
-  await page.locator('#guide-groups button[data-group="shot"]').click();
-  await page.locator('#guide-list button[data-id="shot"]').click();
+  await expect(page.locator('#guide-groups button[data-group="shot"]')).toHaveCount(0);
+  await expect(page.locator('#guide-groups button[data-group="dog"]')).toHaveCount(0);
+  await page.locator('#guide-groups button[data-group="punches"]').click();
+  await page.locator('#guide-list button[data-id="overhand"]').click();
   await expect(page.locator('#guide-preview')).toHaveAttribute('data-preview', 'live', { timeout: 60_000 });
   await expect(page.locator('#guide-preview-note')).toBeHidden();
-  expect(requests.slice(beforeGuide).some(name => name.startsWith('officer-')), 'the guide fetched the Officer art').toBe(true);
+  expect(outsiders(requests.slice(beforeGuide)), 'the Boxer guide stays on seated art').toEqual([]);
   expect(errors).toEqual([]);
 });
