@@ -461,7 +461,7 @@ export interface SliderPolicyMemory {
   encorePause: number;
   /** Remaining seconds before the named policy may commit Underfoot again (#974). */
   slidePause: number;
-  /** A successful Underfoot crossover is waiting for a later return slide (#974). */
+  /** A successful Underfoot crossover is recorded for the later return slide (#974, #1006). */
   slideCrossed: boolean;
   /** Remaining seconds before the named policy may commit the scream again (#971). */
   screamPause: number;

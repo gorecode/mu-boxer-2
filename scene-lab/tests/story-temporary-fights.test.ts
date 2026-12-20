@@ -120,15 +120,15 @@ test('the released Slider chapter stages the real Slider fight without the tempo
   for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
   assert.equal(s.phase, 'fighting');
   const startX = s.worker.x;
-  let jabStarted = false, jabHit = false;
-  for (let i = 0; i < 6000 && !jabHit; i++) {
+  let slideStarted = false, slideHit = false;
+  for (let i = 0; i < 6000 && !slideHit; i++) {
     session.stepFrame(idleFightInput());
-    jabStarted ||= s.worker.action?.kind === 'sliderJabLeft' || s.worker.action?.kind === 'sliderJabRight';
-    jabHit ||= s.events.some(event => event.type === 'hit' && (event.attack === 'sliderJabLeft' || event.attack === 'sliderJabRight'));
+    slideStarted ||= s.worker.action?.kind === 'sliderKneeSlide';
+    slideHit ||= s.events.some(event => event.type === 'hit' && event.attack === 'sliderKneeSlide');
   }
-  assert.equal(jabStarted, true, 'the Story Slider starts a named-policy jab');
+  assert.equal(slideStarted, true, 'the Story Slider opens the walk-in with Underfoot, the named policy first choice (#1006)');
   assert.ok(s.worker.x < startX, 'the engagement closes the spawn gap');
-  assert.equal(jabHit, true, 'the Story jab reaches the idle Boxer');
+  assert.equal(slideHit, true, 'the Story slide reaches the idle Boxer');
   session.dispose();
 });
 

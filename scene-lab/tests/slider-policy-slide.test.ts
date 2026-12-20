@@ -136,18 +136,27 @@ test('the production policy starts Underfoot from a valid approach, crosses over
   }
 });
 
-test('the close opener stays a standing jab, and Underfoot is refused out of range, without the grant, or while the defender is down', () => {
-  const close = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
-  let opener: string | null = null;
-  for (let i = 0; i < 120 && opener === null; i++) {
-    pinGap(close, CLOSE);
-    keepAlive(close);
-    stepFight(close);
-    opener = close.slider.action?.kind ?? null;
+test('Underfoot is the first choice among overlapping legal options on both seats, facings and difficulties', () => {
+  for (const difficulty of ['warmup', 'street'] as const) {
+    for (const seat of ['p1', 'p2'] as const) {
+      for (const onLeft of [true, false]) {
+        const close = sliderFight(seat, CLOSE, onLeft, { difficulty, training: true });
+        let opener: string | null = null;
+        for (let i = 0; i < 120 && opener === null; i++) {
+          pinGap(close, CLOSE);
+          keepAlive(close);
+          stepFight(close);
+          opener = close.slider.action?.kind ?? null;
+        }
+        assert.equal(opener, 'sliderKneeSlide',
+          `${difficulty} ${seat} ${onLeft}: the overlapping legal bands open with Underfoot, ahead of the jab variety and every signature technique`);
+        close.session.dispose();
+      }
+    }
   }
-  assert.ok(opener === 'sliderJabLeft' || opener === 'sliderJabRight', 'the close opener stays a standing jab');
-  close.session.dispose();
+});
 
+test('Underfoot is refused out of range, without the grant, while spent, or while the defender is down', () => {
   const far = sliderFight('p2', FAR, true, { difficulty: 'street', training: true });
   far.slider.facing = 1; far.target.facing = -1;
   for (let i = 0; i < 240; i++) {
@@ -168,6 +177,35 @@ test('the close opener stays a standing jab, and Underfoot is refused out of ran
   }
   missing.session.dispose();
 
+  // The spent slide: the reuse pause charged on a finished slide refuses the
+  // opener, and the seat yields to the ordinary close answers instead of
+  // repeating the committed low.
+  const spent = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
+  spent.state.slider.p2.slidePause = 99;
+  let fallback: string | null = null;
+  for (let i = 0; i < 480 && fallback === null; i++) {
+    pinGap(spent, CLOSE);
+    keepAlive(spent);
+    stepFight(spent);
+    assert.notEqual(spent.slider.action?.kind, 'sliderKneeSlide', 'a charged reuse pause never starts Underfoot');
+    fallback = spent.slider.action?.kind ?? null;
+  }
+  assert.ok(fallback === 'sliderJabLeft' || fallback === 'sliderJabRight' || fallback === 'sliderCrouchJab',
+    `the spent slide yields to an ordinary close attack, got ${fallback}`);
+  spent.session.dispose();
+
+  // The airborne target sits outside every grounded opener: the corridor
+  // refuses the committed low until the defender is back on the floor.
+  const air = sliderFight('p2', CLOSER, true, { difficulty: 'street', training: true });
+  for (let i = 0; i < 240; i++) {
+    pinGap(air, CLOSER);
+    keepAlive(air);
+    air.target.y = 120;
+    stepFight(air);
+    assert.notEqual(air.slider.action?.kind, 'sliderKneeSlide', 'an airborne target never starts Underfoot');
+  }
+  air.session.dispose();
+
   const down = sliderFight('p2', CLOSER, true, { difficulty: 'street', training: true });
   let sawSlide = false, sawDown = false, slidWhileDown = false;
   for (let i = 0; i < 2400; i++) {
@@ -186,30 +224,54 @@ test('the close opener stays a standing jab, and Underfoot is refused out of ran
   down.session.dispose();
 });
 
-test('Warmup and Street keep Underfoot among the other authored options and leave a response window after block, miss and wake-up', () => {
+test('Warmup and Street exchange by tier: Underfoot opens, the scream claims a walk-in, and the recorded starts and outcomes stay legal', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
-    const f = sliderFight('p2', CLOSER, true, { difficulty, training: true });
+    const f = sliderFight('p2', FAR, true, { difficulty, training: true });
+    const tierOf = (kind: string): number => kind === 'sliderKneeSlide' ? 1
+      : kind === 'sliderEncore' || kind === 'sliderScream' || kind === 'sliderManeWindmill'
+        || kind === 'sliderHairWhirl' || kind === 'sliderDoublePlunge' ? 2
+      : kind === 'sliderJabLeft' || kind === 'sliderJabRight' || kind === 'sliderCrouchJab'
+        || kind === 'sliderKnee' || kind === 'sliderKneeJump' ? 3 : 0;
     const started = new Set<string>();
-    const facings = new Set<number>();
-    let sawSlide = false, idleAfterSlide = 0, sawIdleAfterSlide = false;
-    for (let i = 0; i < 9600; i++) {
+    const tiers = new Set<number>();
+    let hits = 0, engagements = 0, idleAfterSlide = 0;
+    // One walk-in engagement at a time: seed the human beyond every band,
+    // watch the production policy start exactly one opener, let it finish,
+    // then reseed the next walk-in while that opener's reuse pause still
+    // runs — so consecutive engagements meet a spent prior tier, like real
+    // continuous exchanges do.
+    let phase: 'seeded' | 'live' | 'cooling' = 'seeded';
+    let coolingFor = 0;
+    f.target.x = f.slider.x + (f.slider.facing === 1 ? FAR : -FAR);
+    f.target.facing = f.slider.facing === 1 ? -1 : 1;
+    for (let i = 0; i < 12000 && !(engagements >= 5 && tiers.has(1) && tiers.has(2)); i++) {
       keepAlive(f);
-      stepFight(f);
-      if (f.slider.action) {
+      if (phase === 'seeded' && f.slider.action) {
+        phase = 'live';
         started.add(f.slider.action.kind);
-        facings.add(f.slider.facing);
-        if (f.slider.action.kind === 'sliderKneeSlide') sawSlide = true;
-      } else if (sawSlide) {
-        idleAfterSlide += dt;
-        sawIdleAfterSlide = true;
+        tiers.add(tierOf(f.slider.action.kind));
+      } else if (phase === 'live' && !f.slider.action) {
+        phase = 'cooling';
+        coolingFor = 0;
+      } else if (phase === 'cooling') {
+        coolingFor += dt;
+        if (coolingFor >= 0.3) {
+          f.target.x = f.slider.x + (f.slider.facing === 1 ? FAR : -FAR);
+          f.target.facing = f.slider.facing === 1 ? -1 : 1;
+          phase = 'seeded';
+          engagements += 1;
+        }
       }
-      if (sawSlide && started.has('sliderJabLeft') && started.has('sliderEncore') && facings.size === 2 && sawIdleAfterSlide) break;
+      const walkIn = f.target.x > f.slider.x;
+      const events = stepFight(f, idle(walkIn ? { left: true } : { right: true }));
+      hits += events.filter(event => event.type === 'hit'
+        && (f.seat === 'p2' ? event.target === 'player' : event.target === 'worker')).length;
+      if (phase !== 'live') idleAfterSlide += dt;
     }
-    assert.equal(sawSlide, true, `${difficulty}: Underfoot occurs`);
-    assert.equal(started.has('sliderJabLeft') || started.has('sliderJabRight'), true, `${difficulty}: a standing jab remains available`);
-    assert.equal(started.has('sliderEncore') || started.has('sliderCrouchJab'), true, `${difficulty}: another authored option remains available`);
-    assert.equal(facings.size, 2, `${difficulty}: a successful exchange changes facing`);
-    assert.ok(idleAfterSlide >= sliderPacing(difficulty).neutralGap - 0.02, `${difficulty}: the finished slide leaves a readable pause`);
+    assert.equal(tiers.has(1), true, `${difficulty}: Underfoot opens a corridor engagement (recorded starts: ${[...started].join(', ')})`);
+    assert.equal(tiers.has(2), true, `${difficulty}: a signature technique takes a walk-in or a spent-slide opening (recorded starts: ${[...started].join(', ')})`);
+    assert.ok(hits >= 2, `${difficulty}: the exchanges resolve real contacts (${hits})`);
+    assert.ok(idleAfterSlide >= sliderPacing(difficulty).neutralGap - 0.02, `${difficulty}: the finished openers leave a readable pause`);
     f.session.dispose();
 
     const blocked = sliderFight('p2', CLOSER, true, { difficulty, training: true });
