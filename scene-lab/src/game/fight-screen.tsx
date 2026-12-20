@@ -5,7 +5,7 @@ import { fightHost, fightShell } from '../fight/shell.ts';
 import type { Difficulty } from '../fight/difficulty.ts';
 import type { FighterRegistry } from '../fight/fighters.ts';
 import { ARENAS, type ArenaRegistry } from '../fight/arenas.ts';
-import { fightOpponent, stageArena, stageById, temporaryEncounter, type Stage } from './route.ts';
+import { fightOpponent, firstFightStage, stageArena, stageById, temporaryEncounter, type Stage } from './route.ts';
 import type { FlowAction, FightScreen as FightState } from './flow.ts';
 import { i18n } from '../i18n/index.ts';
 import '../fight/style.css';
@@ -17,11 +17,18 @@ import '../fight/style.css';
  * lesson harness DOM code never enters the game runtime graph. The stage's
  * fighter rides in `opponent`; the app resolves the seat labels through the
  * descriptor registry, so no host-side character branch remains (#511).
+ * The story's first mandatory fight adds the controls hint (#1008); later
+ * stages keep the toolbar's reopen chip route instead of a fresh strip.
  */
-function fightView(stageLabel?: string): HTMLElement {
+function fightView(stageLabel?: string, controlsHint = false): HTMLElement {
   const view = document.createElement('main');
   view.className = 'fight-page';
-  view.innerHTML = fightShell({ ...fightHost(), intro: '', ...(stageLabel ? { stageLabel } : {}) });
+  view.innerHTML = fightShell({
+    ...fightHost(),
+    intro: '',
+    ...(stageLabel ? { stageLabel } : {}),
+    ...(controlsHint ? { controlsHint: true } : {}),
+  });
   return view;
 }
 
@@ -67,6 +74,9 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   const encounter = stageAtLaunch.encounter!;
   const storyOpponent = encounter.opponent;
   const temporary = temporaryEncounter(stageAtLaunch);
+  // The controls hint teaches the live bindings on the story's first fight
+  // only (#1008); every other launch keeps the unobtrusive reopen chip.
+  const controlsHint = stageAtLaunch.id === firstFightStage;
   // Story binds the authored encounter's arena once for this presentation.
   const authoredArena = stageArena(stageAtLaunch);
   if (!authoredArena) throw new Error(`Stage ${stageAtLaunch.id} has no encounter arena`);
@@ -87,7 +97,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
   useEffect(() => {
     const node = host.current;
     if (!node) return;
-    node.replaceChildren(fightView(temporary ? temporaryOpponentLabel() : undefined));
+    node.replaceChildren(fightView(temporary ? temporaryOpponentLabel() : undefined, controlsHint));
     const root = node.querySelector<HTMLElement>('.fight-page')!;
     const app = createFightApp({
       root,
@@ -97,6 +107,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       arenas,
       arenaMode: 'story',
       artScope: 'lineup',
+      controlsHint,
       difficulty: difficultyAtLaunch.current,
       soundEnabled: soundAtLaunch.current,
       showHitboxes: hitboxesAtLaunch.current,
@@ -119,7 +130,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       fight.current = undefined;
       app.close();
     };
-  }, [token, stageAtLaunch.id, opponent, temporary, fighters, arena.id, arenas]);
+  }, [token, stageAtLaunch.id, opponent, temporary, fighters, arena.id, arenas, controlsHint]);
 
   useEffect(() => {
     fight.current?.setSound(soundEnabled);

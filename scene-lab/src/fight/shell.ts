@@ -5,7 +5,7 @@
  */
 import { combatData } from './combat-data.ts';
 import { i18n } from '../i18n/index.ts';
-import { keyboardButtonLabels } from '../game/controls.ts';
+import { DEFAULT_KEYBOARD_P1, keyboardButtonLabels, keyLabel } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive } from './presentation.ts';
@@ -36,6 +36,13 @@ export interface FightShellOptions {
   loadQuit?: boolean;
   /** Optional persistent stage notice in the toolbar (temporary Story opponent label). */
   stageLabel?: string;
+  /**
+   * Opt-in first-fight controls hint (#1008) in the toolbar's free side: the
+   * live walk, hit and block keycaps with the pause-guide route. Only the
+   * game host's first Story fight passes it; the page hosts keep their own
+   * intro cards and the practice page its lesson card.
+   */
+  controlsHint?: boolean;
 }
 
 const playerStartHp = combatData.fighters.player.hp;
@@ -103,6 +110,16 @@ const PAUSE_LINEUP = `<button id="pause-lineup" class="text-button" hidden data-
 /** Story and standalone-page hosts unhide the pause menu exit (#318, #319); the practice page stays without it. */
 const PAUSE_QUIT = `<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause.toMenu">В главное меню</button>`;
 const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
+/**
+ * Compact first-fight controls hint (#1008): the two walk keys, the light hit
+ * and block of the live solo profile, the Escape route to the pause move
+ * guide, and a close control. Keycap letters stay bound to `data-hint-key`,
+ * so `applyControlsHint` rewrites them from the saved profile; the words and
+ * names carry `data-i18n` keys for the DOM translator. The fight app unhides
+ * the strip while the fight runs and flips it to the reopen chip after a
+ * dismissal.
+ */
+const CONTROLS_HINT = `<div class="controls-hint" id="controls-hint" role="note" data-i18n-aria="hud:controlsHint.aria" aria-label="Управление в бою" hidden><span class="controls-hint-row"><span class="controls-hint-item"><kbd data-hint-key="left">A</kbd><kbd data-hint-key="right">D</kbd><span data-i18n="hud:controlsHint.move">движение</span></span><span class="controls-hint-item"><kbd data-hint-key="light">J</kbd><span data-i18n="hud:controlsHint.hit">удар</span></span><span class="controls-hint-item"><kbd data-hint-key="block">L</kbd><span data-i18n="hud:controlsHint.block">блок</span></span><span class="controls-hint-item"><kbd>Esc</kbd><span data-i18n="hud:controlsHint.guide">пауза и приёмы</span></span></span><button type="button" id="controls-hint-close" class="controls-hint-close" data-i18n-aria="hud:controlsHint.dismiss" aria-label="Скрыть подсказку">×</button></div><button type="button" id="controls-hint-open" class="controls-hint-open" data-i18n="hud:controlsHint.reopen" hidden>УПРАВЛЕНИЕ</button>`;
 
 /** Difficulty select; only the standalone fight page owns it. */
 export const difficultySelect = `<div class="selection"><label for="difficulty" data-i18n="hud:difficulty.label">Сложность</label><select id="difficulty"><option value="street" data-i18n="hud:difficulty.street">Улица</option><option value="warmup" data-i18n="hud:difficulty.warmup">Разминка</option></select></div>`;
@@ -145,7 +162,7 @@ export function fightShell(options: FightShellOptions): string {
     GUARD_STATE,
     PAD_STATUS,
     PLAYER_TECHNIQUE,
-    `  <div class="toolbar"><span id="state-label" class="toolbar-notice" role="status" aria-live="polite" hidden></span>${options.stageLabel ?? ''}<div class="toolbar-actions">${options.toolbarLead ?? ''}${TOOLBAR_BASE}</div></div>`,
+    `  <div class="toolbar"><span id="state-label" class="toolbar-notice" role="status" aria-live="polite" hidden></span>${options.stageLabel ?? ''}${options.controlsHint ? CONTROLS_HINT : ''}<div class="toolbar-actions">${options.toolbarLead ?? ''}${TOOLBAR_BASE}</div></div>`,
     ...(options.beforeTouch ? [options.beforeTouch] : []),
     `${TOUCH_CONTROLS_HEAD}${TOUCH_CONTROLS_TAIL}`,
   ];
@@ -282,6 +299,23 @@ export function applyTouchKeyHints(root: ParentNode): void {
   for (const button of root.querySelectorAll<HTMLElement>('button[data-i18n^="hud:touch."]')) {
     button.dataset.i18nParams = JSON.stringify(keycaps);
     button.textContent = i18n.t(button.dataset.i18n!, keycaps);
+  }
+}
+
+/**
+ * Binds the first-fight hint keycaps (#1008) to the live solo keyboard
+ * profile: the primary code of each hinted semantic action, read fresh like
+ * the touch keycaps (#305), so a remap made from the pause settings rewrites
+ * the visible letters at once. Escape stays literal — a reserved system key
+ * never remaps.
+ */
+export function applyControlsHint(root: ParentNode): void {
+  const profile = settings().controls.keyboard.p1;
+  const label = (action: 'left' | 'right' | 'light' | 'block'): string =>
+    keyLabel(profile[action][0] ?? DEFAULT_KEYBOARD_P1[action][0]!);
+  for (const kbd of root.querySelectorAll<HTMLElement>('[data-hint-key]')) {
+    const action = kbd.dataset.hintKey;
+    if (action === 'left' || action === 'right' || action === 'light' || action === 'block') kbd.textContent = label(action);
   }
 }
 

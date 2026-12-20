@@ -449,6 +449,15 @@ export const hud = {
     fullscreen: 'FULLSCREEN ↗',
     fullscreenError: 'Fullscreen is unavailable in this browser.',
   },
+  controlsHint: {
+    aria: 'Fight controls',
+    move: 'move',
+    hit: 'hit',
+    block: 'block',
+    guide: 'pause & moves',
+    dismiss: 'Hide the hint',
+    reopen: 'CONTROLS',
+  },
   technique: {
     template: 'MOVE: {{name}}',
     heavyRight: 'RIGHT HOOK',
