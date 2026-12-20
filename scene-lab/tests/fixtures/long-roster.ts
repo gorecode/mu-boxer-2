@@ -2,13 +2,13 @@ import { FIGHTERS, defineFighterRegistry, type FighterDescriptor, type FighterRe
 import { i18n } from '../../src/i18n/index.ts';
 
 /**
- * Test-only longer fighter registry (#900): the four shipped pickable fighters
+ * Test-only longer fighter registry (#900): the five shipped pickable fighters
  * plus four more declared through the same validated path, so the roster strip
  * has to navigate a list longer than the shipped one. The extras reuse the
  * shipped descriptors' art, control and grants under their own ids and names;
  * no production page imports this module.
  */
-const SHIPPED = ['boxer', 'worker', 'officer', 'animator'] as const;
+const SHIPPED = ['boxer', 'worker', 'officer', 'animator', 'slider'] as const;
 const EXTRA = ['fixture-extra-one', 'fixture-extra-two', 'fixture-extra-three', 'fixture-extra-four'] as const;
 
 const EXTRA_NAMES: Record<(typeof EXTRA)[number], { ru: string; en: string }> = {

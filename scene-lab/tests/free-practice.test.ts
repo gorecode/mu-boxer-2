@@ -385,6 +385,30 @@ test('the released Animator trains in every practice role: swiping trainee, guar
   sessionOf(g.fight).dispose();
 });
 
+test('the released Slider trains in every practice role: jabbing trainee, guarded and CPU dummy (#943)', () => {
+  const t = free('slider', 'worker', 'idle');
+  walkIntoRange(t);
+  step(t, { light: true });
+  assert.ok(t.fight.player.action?.kind === 'sliderJabLeft' || t.fight.player.action?.kind === 'sliderJabRight',
+    'the Slider trainee starts its own jab');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  sessionOf(t.fight).dispose();
+  const ai = free('boxer', 'slider', 'cpu');
+  assert.equal(dummyRecipeSupported('cpu', 'slider'), true, 'the named policy backs the cpu recipe');
+  assert.equal(until(ai, x => x.fight.worker.action !== null, {}, 6000), true, 'the Slider dummy plays its own policy');
+  assert.ok(fighterAttackGrants('slider').includes(ai.fight.worker.action?.kind as never),
+    'the policy starts only its registered kit');
+  sessionOf(ai.fight).dispose();
+  const g = free('boxer', 'slider', 'guard');
+  assert.equal(dummyRecipeSupported('guard', 'slider'), true);
+  walkIntoRange(g);
+  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { light: true }, 600), true,
+    'the supported guard recipe holds the Slider\'s own standing guard');
+  assert.equal(g.fight.worker.blocking, true);
+  assert.equal(g.fight.worker.hp, g.fight.worker.maxHp, 'a guarded jab never costs health');
+  sessionOf(g.fight).dispose();
+});
+
 test('a registered fighter without a bespoke AI still holds the supported dummy recipes', () => {
   // A test registry: a shield-bearer with block and crouch but no named policy —
   // the guard and after-hit recipes must work exactly as for the Boxer dummy.

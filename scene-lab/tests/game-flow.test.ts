@@ -66,7 +66,7 @@ function precinctFight(): FlowState {
   return finishCutscene(cutscene);
 }
 
-test('route is the approved ordered chain with three real fights and four temporary story-dummy fights', () => {
+test('route is the approved ordered chain with four real fights and three temporary story-dummy fights', () => {
   assert.deepEqual(stages.map((stage) => stage.id), [
     'prologue', 'worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit', 'epilogue',
   ]);
@@ -85,7 +85,7 @@ test('route is the approved ordered chain with three real fights and four tempor
     worker: { opponent: 'Рабочий', character: 'worker', arena: 'courtyard', temporary: false },
     precinct: { opponent: 'Участковый', character: 'officer', arena: 'precinct-office', temporary: false },
     animator: { opponent: 'Аниматор', character: 'animator', arena: 'shopfront', temporary: false },
-    slider: { opponent: 'Неформал', character: 'story-dummy', arena: 'underpass', temporary: true },
+    slider: { opponent: 'Неформал', character: 'slider', arena: 'underpass', temporary: false },
     service: { opponent: 'Анжелика', character: 'story-dummy', arena: 'dressing-room', temporary: true },
     queue: { opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
     bandit: { opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true },
@@ -341,7 +341,6 @@ test('the Officer fight continues into the Animator chapter only from its win re
 
 test('each temporary Story encounter enters its authored dummy fight from cutscene end and skip', () => {
   const expected = {
-    slider: { opponent: 'Неформал', arena: 'underpass', next: 'service' },
     service: { opponent: 'Анжелика', arena: 'dressing-room', next: 'queue' },
     queue: { opponent: 'Бабка', arena: 'mfc-queue', next: 'bandit' },
     bandit: { opponent: 'Бандит', arena: 'mfc-manager-office', next: 'epilogue' },
@@ -379,7 +378,7 @@ test('each temporary Story encounter enters its authored dummy fight from cutsce
 });
 
 test('temporary Story fights retry loss and draw on the same identity and arena, and reject stale tokens', () => {
-  for (const stage of ['slider', 'service', 'queue', 'bandit'] as const) {
+  for (const stage of ['service', 'queue', 'bandit'] as const) {
     for (const outcome of ['loss', 'draw'] as const) {
       let state = act(createFlowState(), { type: 'resume-chapter', stage });
       const cutsceneToken = token(state);
@@ -689,6 +688,14 @@ test('skipping a chapter cutscene opens its fight, and skipping the finale opens
   assert.equal(fightOpponent(stageById('animator')), 'animator', 'the Animator chapter is a real fight (#858)');
   assert.equal(temporaryEncounter(stageById('animator')), false);
   assert.equal(animatorFight.screen.kind === 'fight' && animatorFight.screen.result, null);
+  const sliderState = reach('slider');
+  const sliderFight = act(sliderState, { type: 'scene-skip', token: token(sliderState) });
+  assert.equal(sliderFight.screen.kind, 'fight');
+  assert.equal(currentStage(sliderFight), 'slider');
+  assert.equal(fightArena(currentStage(sliderFight)!), 'underpass');
+  assert.equal(fightOpponent(stageById('slider')), 'slider', 'the Slider chapter is a real fight (#943)');
+  assert.equal(temporaryEncounter(stageById('slider')), false);
+  assert.equal(sliderFight.screen.kind === 'fight' && sliderFight.screen.result, null);
   const finale = reach('epilogue');
   assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
 });
@@ -704,7 +711,7 @@ test('every temporary Story fight exits to the menu, and the next entry restarts
     return state;
   };
 
-  for (const id of ['slider', 'service', 'queue', 'bandit'] as const) {
+  for (const id of ['service', 'queue', 'bandit'] as const) {
     let state = ready(reachFight(id));
     const launch = token(state);
     assert.equal(state.screen.kind, 'fight');

@@ -107,11 +107,11 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, t
       await expect(arena(page)).toHaveAttribute('data-phase', 'win');
       await expect(arena(page)).not.toHaveAttribute('data-worker-ammo', '6');
       await press(page, 0);
-    } else if (stage === 'animator') {
-      // The released Animator chapter is a real fight (#858): the pad Boxer
-      // beats the named CPU through the shared win route.
+    } else if (stage === 'animator' || stage === 'slider') {
+      // The released Animator (#858) and Slider (#943) chapters are real fights:
+      // the pad Boxer beats the named CPU through the shared win route.
       await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-      await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'animator');
+      await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', stage);
       await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
       await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
       await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });

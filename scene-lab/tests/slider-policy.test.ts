@@ -84,8 +84,8 @@ test('the named Slider policy declares both seats, both singles, the Encore, Und
     'the Underfoot path is a standing standalone start');
   assert.equal(seatCanScore('slider', 'p1', 'ai', FIGHTERS), true);
   assert.equal(seatCanScore('slider', 'p2', 'ai', FIGHTERS), true);
-  assert.equal(fighterPubliclyPickable('slider'), false);
-  assert.equal(fighterRoster().includes('slider'), false);
+  assert.equal(fighterPubliclyPickable('slider'), true);
+  assert.equal(fighterRoster().includes('slider'), true);
   assert.ok(sliderPacing('warmup').neutralGap > sliderPacing('street').neutralGap, 'Warmup leaves the longer readable pause');
 });
 

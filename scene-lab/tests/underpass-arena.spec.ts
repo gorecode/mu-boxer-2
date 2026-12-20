@@ -4,7 +4,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { scenes } from '../src/scenes.ts';
-import { winPassiveWithKeys } from './gamepad-helpers.ts';
+import { winSliderFight } from './gamepad-helpers.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 
@@ -142,25 +142,27 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   }
 }
 
-async function expectTemporaryFight(page: Page): Promise<void> {
+async function expectSliderFight(page: Page): Promise<void> {
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'slider');
   await expect(body(page)).toHaveAttribute('data-arena', 'underpass');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'underpass');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'slider');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Неформал');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('.worker-hud strong')).toHaveText('НЕФОРМАЛ');
+  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'underpass');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'slider');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
-test('production Slider natural cutscene end starts the temporary fight on underpass and continues to service', async ({ page }, info) => {
+test('production Slider natural cutscene end starts the real Slider fight on underpass and continues to service', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -173,9 +175,9 @@ test('production Slider natural cutscene end starts the temporary fight on under
   await expect(body(page)).toHaveAttribute('data-stage', 'slider');
   await page.clock.runFor(duration('slider') + 500);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expectTemporaryFight(page);
+  await expectSliderFight(page);
   expect(requests).toContain(UNDERPASS_PLATE);
-  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+  await winSliderFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();
@@ -186,9 +188,9 @@ test('production Slider natural cutscene end starts the temporary fight on under
   expect(errors).toEqual([]);
 });
 
-test('production Slider cutscene skip starts the temporary fight on underpass and continues to service', async ({ page }, info) => {
+test('production Slider cutscene skip starts the real Slider fight on underpass, Retry retains it, and a win continues to service', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -200,9 +202,22 @@ test('production Slider cutscene skip starts the temporary fight on underpass an
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expectTemporaryFight(page);
+  await expectSliderFight(page);
   expect(requests).toContain(UNDERPASS_PLATE);
-  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+
+  for (let seconds = 0; seconds < combatData.round.seconds
+    && await arena(page).getAttribute('data-phase') === 'fighting'; seconds += 2) await page.clock.runFor(2000);
+  await page.clock.runFor(3000);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
+  await expect(body(page)).toHaveAttribute('data-result', 'loss');
+  const lossToken = Number(await body(page).getAttribute('data-token'));
+  await page.locator('#restart').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'fight');
+  await expect(body(page)).toHaveAttribute('data-stage', 'slider');
+  expect(Number(await body(page).getAttribute('data-token'))).toBe(lossToken + 1);
+  await expectSliderFight(page);
+
+  await winSliderFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();

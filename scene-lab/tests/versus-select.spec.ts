@@ -110,7 +110,7 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
@@ -310,6 +310,44 @@ test('the released Animator takes each human seat and the CPU pick through the r
   await chooseCpuOpponent(page, 'animator');
   await confirmArenaStep(page);
   await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Аниматор');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+});
+
+test('the released Slider takes each human seat and the CPU pick through the real select (#943)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-slider').click();
+  await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-card-slider .versus-select-marks')).toContainText('P1');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Неформал против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'human');
+
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p2').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
+  await page.locator('#versus-card-slider').click();
+  await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-slider .versus-select-marks')).toContainText('P2');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-ready-p1').click();
+  await chooseCpuOpponent(page, 'slider');
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Неформал');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 });
 

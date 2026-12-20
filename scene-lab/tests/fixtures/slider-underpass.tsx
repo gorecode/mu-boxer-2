@@ -9,12 +9,11 @@ import type { FlowAction, FightScreen as FightState } from '../../src/game/flow.
 import { stageById } from '../../src/game/route.ts';
 
 /**
- * The #944 Underpass placeholder host: the real `FightScreen` the game page
+ * The #943 Underpass Story host: the real `FightScreen` the game page
  * mounts, given the shipped `slider` story stage exactly as authored. The
- * staged Slider (#944) must not replace the chapter's opponent: the encounter
- * keeps its temporary story-dummy stand-in until #943 promotes the identity,
- * and this host stages the shipped entry without any local upgrade so the
- * route data itself is the witness.
+ * released Slider stages as the chapter opponent, and this host stages the
+ * shipped entry without any local upgrade so the route data itself is the
+ * witness.
  */
 
 i18n.changeLanguage('ru');
