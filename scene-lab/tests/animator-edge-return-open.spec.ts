@@ -52,17 +52,14 @@ async function openFreeAnimator(page: Page): Promise<void> {
   await setup.locator('[data-player=animator]').click();
   for (let i = 0; i < 400 && await attr(page, 'free-player') !== 'animator'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-player', 'animator');
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await setup.locator('[data-dummy=boxer]').click();
   for (let i = 0; i < 400 && await attr(page, 'free-dummy') !== 'boxer'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await setup.locator('[data-mode=idle]').click();
   for (let i = 0; i < 400 && await attr(page, 'free-dummy-mode') !== 'idle'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'idle');
-  await page.keyboard.press('Escape');
   const resume = page.locator('#resume');
   if (await resume.isVisible()) await resume.click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });

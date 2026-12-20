@@ -597,14 +597,15 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(page.locator('#worker-hp')).toHaveText(workerHpBefore!);
 
   // The pause keeps the setup: composition, behavior and the neutral-AI note.
-  // Every applied change rebuilds the session and resumes, like a lesson switch.
+  // One visit applies every change (#1009): a setup selection rebuilds the
+  // session back into the same pause, and the row resumes when asked.
   const setup = page.locator('#practice-free-setup');
   await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await setup.locator('[data-mode=cpu]').click();
   await runTo(() => freeAttr('dummy-mode'), 'cpu');
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'cpu');
-  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
   await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
   await expect(page.locator('#practice-free-ai-note')).toBeHidden();
   await setup.locator('[data-dummy=boxer]').click();
@@ -617,7 +618,6 @@ test('free practice: the dummy session lives on the same page, pauses into setup
   await expect(leftName).toHaveText('БОКСЁР');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Боксёра');
   await expect(page.locator('#worker-guard')).toHaveAttribute('aria-label', 'Защита Боксёра');
-  await page.keyboard.press('Escape');
   await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
   await expect(setup.locator('[data-mode=cpu]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#practice-free-ai-note')).toBeVisible();
@@ -627,7 +627,6 @@ test('free practice: the dummy session lives on the same page, pauses into setup
 
   // The guide shows the controlled fighter's real commands with the live device labels,
   // and re-localizes on reopen after the page language changes.
-  await page.keyboard.press('Escape');
   await page.locator('#practice-free-guide').click();
   const guideList = page.locator('#practice-free-guide-list');
   await expect(guideList).toBeVisible();
@@ -707,10 +706,18 @@ test('free practice: the HUD follows every seat across compositions, sides and t
     for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
   };
   const freeAttr = async (key: string) => attr(page, `free-${key}`);
+  /** One setup selection: the rebuild returns into the same pause (#1009), then the exercise resumes. */
   const pickSeat = async (group: 'player' | 'dummy', value: string, key: string): Promise<void> => {
-    await page.keyboard.press('Escape');
+    if ((await attr(page, 'phase')) !== 'paused') {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#practice-free-setup')).toBeVisible();
+    }
     await page.locator(`#practice-free-setup button[data-${group}=${value}]`).click();
     await runTo(() => freeAttr(key), value);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
+    await page.clock.runFor(50);
   };
   await page.setViewportSize({ width: 320, height: 568 });
   await open(page);
@@ -721,7 +728,7 @@ test('free practice: the HUD follows every seat across compositions, sides and t
   await runTo(() => attr(page, 'practice-mode'), 'free');
   await pickSeat('player', 'worker', 'player');
   await pickSeat('dummy', 'worker', 'dummy');
-  // A setup change rebuilds and resumes at once; the pause card closes itself.
+  // A setup selection keeps the pause open until the row's resume (#1009).
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(leftName).toHaveText('РАБОЧИЙ');
   await expect(rightName).toHaveText('РАБОЧИЙ');
@@ -930,12 +937,16 @@ test('free practice: a bottom technique acts with the arena fully visible at pho
   await tapBottomMove('backfist', 'backfist', 'free-bottom-backfist-390x844-ru.png');
 
   // Composition change: the driven Worker answers its own bottom macro the same way.
+  // The kept-open setup (#1009): the selection stays in the pause, one resume
+  // returns to the live exchange.
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-setup button[data-player=worker]').click();
   await runTo(() => freeAttr('player'), 'worker');
   await page.clock.runFor(50);
   await expect(arena(page)).toHaveAttribute('data-free-player', 'worker');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
   await tapBottomMove('dirtFlick', 'dirtFlick', 'free-bottom-dirtflick-390x844-ru.png');
   // Directions and block stay reachable next to the scrolled panel, and the pause too.
   for (const input of ['left', 'right', 'block']) {
@@ -959,13 +970,14 @@ test('free practice: a bottom technique acts with the arena fully visible at pho
 
   // Back at the reported size, a fixed lesson keeps the same screen contract.
   // The heel-swap exercise stages the Boxer trainee: switch back first (#513).
+  // The setup stays open after the kept-pause selection (#1009); the picker
+  // route starts the lesson from it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(60);
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-setup button[data-player=boxer]').click();
   await runTo(() => freeAttr('player'), 'boxer');
   await page.clock.runFor(50);
-  await page.keyboard.press('Escape');
   await page.locator('#practice-pause-picker button[data-practice-lesson=heelSwap]').click();
   await runTo(() => attr(page, 'lesson-scenario'), 'heelSwap');
   await page.clock.runFor(50);
@@ -1023,12 +1035,16 @@ test('free practice: the arena stays on screen when a bottom move acts on a touc
   await tapBottomMove('backfist', 'backfist', 'free-bottom-backfist-1024x768-ru.png');
 
   // Composition change: the driven Worker answers its own bottom macro.
+  // The kept-open setup (#1009): the selection stays in the pause, one resume
+  // returns to the live exchange.
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-setup button[data-player=worker]').click();
   await runTo(() => freeAttr('player'), 'worker');
   await page.clock.runFor(50);
   await expect(arena(page)).toHaveAttribute('data-free-player', 'worker');
-  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
   await tapBottomMove('dirtFlick', 'dirtFlick', 'free-bottom-dirtflick-1024x768-ru.png');
 
   // Live rotation of the same session: portrait and back stay one screen.
@@ -1052,11 +1068,12 @@ test('free practice: the arena stays on screen when a bottom move acts on a touc
 
   // A fixed lesson keeps its working layout on the wide touch screen.
   // The heel-swap exercise stages the Boxer trainee: switch back first (#513).
+  // The setup stays open after the kept-pause selection (#1009); the picker
+  // route starts the lesson from it.
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-setup button[data-player=boxer]').click();
   await runTo(() => freeAttr('player'), 'boxer');
   await page.clock.runFor(50);
-  await page.keyboard.press('Escape');
   await page.locator('#practice-pause-picker button[data-practice-lesson=heelSwap]').click();
   await runTo(() => attr(page, 'lesson-scenario'), 'heelSwap');
   await page.clock.runFor(50);
@@ -1227,7 +1244,11 @@ test('free practice: the touch panel follows the driven fighter and its real ars
     await page.locator(`#practice-free-setup button[data-${group}=${value}]`).click();
     await runTo(() => attr(page, `free-${group}`), value);
     await page.clock.runFor(50);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    // The kept-open setup (#1009): the selection stays in the pause; the panel
+    // checks continue on the resumed exchange.
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
   };
 
   // The source state: a Boxer lesson shows the Boxer panel and no Worker macros.
@@ -1320,16 +1341,17 @@ test('free practice: the released Animator stages as trainee and partner with it
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
   // The Animator takes both seats through the picker buttons; every applied
-  // change rebuilds the session on the paused boundary and resumes.
+  // change rebuilds the session back into the same pause (#1009), the row
+  // resumes when asked.
   const setup = page.locator('#practice-free-setup');
   await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await setup.locator('[data-player=animator]').click();
   await runTo(() => freeAttr('player'), 'animator');
-  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
   await setup.locator('[data-dummy=animator]').click();
   await runTo(() => freeAttr('dummy'), 'animator');
-  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'animator');
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'animator');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('АНИМАТОР');
@@ -1340,7 +1362,6 @@ test('free practice: the released Animator stages as trainee and partner with it
   // The named policy backs the CPU recipe: the neutral-AI note stays hidden.
   await setup.locator('[data-mode=cpu]').click();
   await runTo(() => freeAttr('dummy-mode'), 'cpu');
-  await page.keyboard.press('Escape');
   await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
   await expect(page.locator('#practice-free-ai-note')).toBeHidden();
   await page.locator('#resume').click();
@@ -1385,10 +1406,10 @@ test('free practice: the released Slider stages as trainee and partner with its 
   await expect(setup).toBeVisible();
   await setup.locator('[data-player=slider]').click();
   await runTo(() => freeAttr('player'), 'slider');
-  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
   await setup.locator('[data-dummy=slider]').click();
   await runTo(() => freeAttr('dummy'), 'slider');
-  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'slider');
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'slider');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('НЕФОРМАЛ');
@@ -1398,7 +1419,6 @@ test('free practice: the released Slider stages as trainee and partner with its 
 
   await setup.locator('[data-mode=cpu]').click();
   await runTo(() => freeAttr('dummy-mode'), 'cpu');
-  await page.keyboard.press('Escape');
   await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
   await expect(page.locator('#practice-free-ai-note')).toBeHidden();
   await page.locator('#resume').click();

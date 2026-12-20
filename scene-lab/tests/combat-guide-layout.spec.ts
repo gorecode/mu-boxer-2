@@ -178,6 +178,10 @@ async function openFreeOfficer(page: Page, locale: 'ru' | 'en'): Promise<void> {
   await page.locator('#pause').tap();
   await page.locator('#practice-free-setup [data-player=officer]').tap();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'officer', { timeout: 20_000 });
+  // The kept-open setup (#1009): the selection stays in the pause; the helper's
+  // postcondition is a running session, so one explicit resume follows.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').tap();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.clock.runFor(600);
 }
@@ -211,7 +215,10 @@ async function expectGuideRowsRead(page: Page, shell: 'practice' | 'versus', sta
   expect(count, `${state}: the guide lists rows`).toBeGreaterThan(0);
   for (let index = 0; index < count; index++) {
     const target = rows.nth(index);
-    await target.scrollIntoViewIfNeeded();
+    // The reader brings the row fully into the pause card's scroll area; a
+    // minimal bring-partially-into-view can leave it straddling the edge on
+    // the 200% zoom viewport (#1009's reserved action row).
+    await target.evaluate(item => item.scrollIntoView({ block: 'center' }));
     const fit = await target.evaluate(item => {
       const card = item.closest<HTMLElement>('#pause-card')!;
       const row = item.getBoundingClientRect();

@@ -57,17 +57,14 @@ async function openFreeAnimator(page: Page, input: 'click' | 'tap'): Promise<voi
   await press(setup.locator('[data-player=animator]'));
   for (let i = 0; i < 400 && await attr(page, 'free-player') !== 'animator'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-player', 'animator');
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await press(setup.locator('[data-dummy=boxer]'));
   for (let i = 0; i < 400 && await attr(page, 'free-dummy') !== 'boxer'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await press(setup.locator('[data-mode=idle]'));
   for (let i = 0; i < 400 && await attr(page, 'free-dummy-mode') !== 'idle'; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'idle');
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   // The shared controls guide names the real Up + Light recipe for the Animator.
   await press(setup.locator('#practice-free-guide'));

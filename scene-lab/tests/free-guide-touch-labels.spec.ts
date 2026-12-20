@@ -38,6 +38,11 @@ async function openFreeOfficer(page: Page, locale: 'ru' | 'en', press: Press): P
   await expect(setup).toBeVisible();
   await press(setup.locator('[data-player=officer]'));
   await expect(arena(page)).toHaveAttribute('data-free-player', 'officer', { timeout: 20_000 });
+  // The kept-open setup (#1009): the helper leaves a running session, so one
+  // explicit resume follows the selection that now stays in the pause.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await press(page.locator('#resume'));
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
 /** Opens the move list from the pause card. */
