@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DEFAULT_KEYBOARD_P1,
@@ -63,6 +63,7 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
   const [pendingPad, setPendingPad] = useState<PendingPad | null>(null);
   const [padLive, setPadLive] = useState<PadSnapshot | null>(null);
   const [notice, setNotice] = useState('');
+  const decisionsRef = useRef<HTMLDivElement | null>(null);
 
   const profile = snapshot.controls.keyboard[seat];
   const padProfile = snapshot.controls.gamepad[seat];
@@ -161,6 +162,40 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [padArmed, padCapture, seat]);
+
+  // A pending decision is the only active input: the panel scrolls it into
+  // view on short screens, focus leaves the old binding for the first valid
+  // decision, and Escape cancels the decision before any screen-level path.
+  // A resize while pending reflows the panel, so the reveal re-runs and the
+  // decisions never stay behind the fold.
+  useEffect(() => {
+    if (!pending && !pendingPad) return;
+    const reveal = (): void => {
+      const row = decisionsRef.current;
+      row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const override = row?.querySelector<HTMLButtonElement>('#settings-controls-override');
+      const target = override && !override.hidden
+        ? override
+        : row?.querySelector<HTMLButtonElement>('#settings-controls-cancel');
+      if (target && !row?.contains(document.activeElement)) target.focus();
+    };
+    reveal();
+    window.addEventListener('resize', reveal);
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) {
+        setPending(null);
+        setPendingPad(null);
+      }
+    };
+    document.addEventListener('keydown', onKey, { capture: true });
+    return () => {
+      window.removeEventListener('resize', reveal);
+      document.removeEventListener('keydown', onKey, { capture: true });
+    };
+  }, [pending, pendingPad]);
 
   const arm = (action: KeyboardAction): void => {
     setNotice('');
@@ -383,7 +418,7 @@ export function SettingsControlsPanel({ seat, onSeatChange, padCapture }: {
       )}
       <p className="game-settings-error" id="settings-controls-conflict" role="alert">{conflictText()}</p>
       {(pending || pendingPad) && (
-        <div className="game-settings-keys-actions">
+        <div className="game-settings-keys-actions" id="settings-controls-decisions" ref={decisionsRef}>
           <button
             id="settings-controls-override"
             type="button"
