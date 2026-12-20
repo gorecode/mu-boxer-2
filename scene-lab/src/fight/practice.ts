@@ -375,6 +375,26 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   freeGuideList.hidden = true;
   freeSetup.append(freeGuideToggle, freeGuideName, freeGuideList);
   pauseCard?.insertBefore(freeSetup, pausePicker);
+  // One visible way out (#1009): the pause card splits into a scrolling setup
+  // area and a reserved action row, so resume and the exits stay reachable
+  // while the long setup scrolls and no control ever sits under the row. The
+  // buttons keep their ids and their relative order, so the routes and the pad
+  // walk over the overlay stay the same.
+  const pauseCardNode = get('pause-card');
+  if (pauseCardNode) {
+    const pauseScroll = document.createElement('div');
+    pauseScroll.className = 'pause-scroll';
+    const pauseActions = document.createElement('div');
+    pauseActions.className = 'pause-actions';
+    for (const id of ['resume', 'pause-guide', 'pause-restart', 'pause-lineup']) {
+      const button = get(id);
+      if (button) pauseActions.append(button);
+    }
+    for (const child of [...pauseCardNode.children]) {
+      if (child !== pauseActions) pauseScroll.append(child);
+    }
+    pauseCardNode.replaceChildren(pauseScroll, pauseActions);
+  }
   function syncFreeSetup(): void {
     const free = chosen() === 'free';
     freeSetup.hidden = !free;
@@ -559,7 +579,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     // The staged pair decides which exercises exist: rebuild the picker first,
     // so an ineligible value resolves to the free route before the switch (#513).
     options();
-    requestChoice();
+    requestChoice(true);
   };
   // Quick exchange boundaries of the free session: the marks and the opposite side.
   const freeActions = document.createElement('div');
@@ -758,7 +778,13 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     if (card) card.scrollTop = 0;
     window.scrollTo({ top: 0, left: 0 });
   };
-  const requestChoice = (): void => {
+  /**
+   * Requests the chosen practice mode. `fromSetup` marks a selection made in the
+   * pause's free setup (#1009): the rebuild then returns into the same pause
+   * instead of starting the exchange, so one visit stages trainee, partner and
+   * dummy behavior together and the fight returns only by an explicit resume.
+   */
+  const requestChoice = (fromSetup = false): void => {
     const choice = chosen();
     // The picker highlight follows the live selection, not the init state.
     syncPicker();
@@ -770,6 +796,18 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     if (canvas.dataset.loaded !== 'true' || fight.phase === 'menu') { pendingChoice = undefined; show(fight); return; }
     if (fight.phase === 'paused' || trainingBoundary(fight)) {
       pendingChoice = undefined;
+      if (fromSetup && fight.phase === 'paused') {
+        // The kept-open setup (#1009): the pressed control and the setup scroll
+        // survive the rebuild, so repeated settings stay in one usable visit.
+        const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const scroller = pauseCard?.querySelector<HTMLElement>('.pause-scroll');
+        const scroll = scroller?.scrollTop ?? 0;
+        host.startLesson();
+        host.pause();
+        if (scroller) scroller.scrollTop = scroll;
+        focus?.focus({ preventScroll: true });
+        return;
+      }
       host.startLesson();
       return;
     }

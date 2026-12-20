@@ -154,7 +154,8 @@ test('the free practice list names the dash for the controlled fighter and follo
   await page.locator('#practice-free-guide').click();
   await page.locator('#practice-free-setup [data-player=worker]').click();
   await expect(page.locator('#arena')).toHaveAttribute('data-free-player', 'worker', { timeout: 10_000 });
-  await page.keyboard.press('Escape');
+  // The kept-open setup (#1009): the rebuild returns into the same pause with
+  // the list closed, so the guide reopens without another pause toggle.
   await page.locator('#practice-free-guide').click();
   await expect(list).toContainText('Рывок со сменой сторон');
   await expect(list).toContainText('ТЫЧОК');

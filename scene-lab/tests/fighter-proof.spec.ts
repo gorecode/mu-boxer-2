@@ -117,10 +117,12 @@ test('the practice harness discovers the scout in its registry-derived seat pick
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
   expect(options).toEqual(['boxer', 'worker', 'officer', 'scout']);
   await page.locator('#practice-free-setup [data-player="scout"]').click();
+  // The kept-open setup (#1009): the selection rebuilds into the same pause.
   await expect(arena).toHaveAttribute('data-free-player', 'scout');
+  await expect(arena).toHaveAttribute('data-phase', 'paused');
   await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('РАЗВЕДЧИК');
-  await page.keyboard.press('Escape');
-  for (let i = 0; i < 300 && await arena.getAttribute('data-phase') !== 'fighting'; i++) await page.waitForTimeout(20);
+  await page.locator('#resume').click();
+  await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
   await expect(page.locator('#arena')).toHaveAttribute('data-player-character', 'scout');
   await page.screenshot({ path: path.join(shots, 'proof-practice-scout-trainee-1366x768-ru.png') });
   expect(errors.join('\n'), 'no page errors').toBe('');

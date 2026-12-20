@@ -226,12 +226,23 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   background: #180f1bd9; backdrop-filter: blur(3px); pointer-events: auto;
 }
 .practice-page .pause-card {
-  pointer-events: auto; width: 100%; max-height: calc(100dvh - 24px);
-  overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 12px;
+  pointer-events: auto; width: 100%;
+  max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+  display: flex; flex-direction: column; overflow: hidden; padding: 4px 8px 0;
 }
 .practice-page .pause-card :is(button, a) { min-height: 44px; }
 .practice-page .pause-card .text-button { display: flex; align-items: center; justify-content: center; }
 .practice-page .pause-card button.primary { min-width: 200px; }
+/* The setup scrolls in its own area between the title and the reserved action
+   row (#1009): nothing ever sits under the row, and keyboard focus scrolling
+   stays inside the scroll area instead of landing behind an overlay. */
+.practice-page .pause-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.practice-page .pause-actions {
+  flex: 0 0 auto; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  margin: 4px -8px 0; padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: #180f1bee; backdrop-filter: blur(3px);
+}
 
 .practice-page .practice-card {
   display: flex; flex-direction: column; gap: 10px;

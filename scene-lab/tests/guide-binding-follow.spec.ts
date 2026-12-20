@@ -32,6 +32,11 @@ async function openFreeOfficer(page: Page): Promise<void> {
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   await page.locator('#practice-free-setup [data-player=officer]').click();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'officer', { timeout: 20_000 });
+  // The kept-open setup (#1009): the helper leaves a running session, so one
+  // explicit resume follows the selection that now stays in the pause.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
 /** Pauses, then makes sure the move list is open: a rebuild keeps it open. */
@@ -116,6 +121,11 @@ test('a lineup change and a side change re-render the rows without stale labels'
   // Another lineup with the list open: the reopened rows answer the new fighter.
   await page.locator('#practice-free-setup [data-player=worker]').click();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'worker', { timeout: 20_000 });
+  // The kept-open setup (#1009): the selection stays in the pause; the resume
+  // then runs the rebuilt session for the stationary-frame check below.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   // While the rebuilt session runs with the list still attached, a stationary
   // frame rebuilds no rows: the rendered text is the token.
   await page.evaluate(() => document.querySelector('.practice-free-guide-item')?.setAttribute('data-stay', '1'));
@@ -130,6 +140,9 @@ test('a lineup change and a side change re-render the rows without stale labels'
   // Back to the Officer: the shot row returns with the left-side arrows.
   await page.locator('#practice-free-setup [data-player=officer]').click();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'officer', { timeout: 20_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await openGuide(page);
   await expect(shotRow(page)).toHaveText(/← › → \+ J$/);
 

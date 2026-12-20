@@ -27,11 +27,20 @@ async function openFree(page: Page): Promise<void> {
 }
 
 const setup = (page: Page) => page.locator('#practice-free-setup');
+/** Applies one setup selection; the rebuild returns into the same pause (#1009), then the exercise resumes. */
 const pick = async (page: Page, group: 'player' | 'dummy' | 'mode', value: string): Promise<void> => {
-  await page.keyboard.press('Escape');
-  await expect(setup(page)).toBeVisible();
+  if ((await attr(page, 'phase')) !== 'paused') {
+    await page.keyboard.press('Escape');
+    await expect(setup(page)).toBeVisible();
+  }
   await setup(page).locator(`[data-${group}=${value}]`).click();
   await runUntil(page, () => attr(page, group === 'mode' ? 'free-dummy-mode' : `free-${group}`), value);
+  await page.clock.runFor(50);
+  // The kept-open setup: the selection never dismisses the pause by itself.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(setup(page)).toBeVisible();
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 10_000 });
   await page.clock.runFor(50);
 };
 const leftName = (page: Page) => page.locator('.fighter-hud.player-hud strong');
@@ -128,15 +137,14 @@ test('the Officer dummy stays quiet in idle, holds his own guard and walks under
   await setup(page).locator('[data-mode=guard]').click();
   await page.clock.runFor(100);
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'guard');
-  // Each staged change rebuilds the session and closes the pause: reopen for the next step.
-  await page.locator('#pause').click();
+  // The kept-open setup (#1009): the guard choice stays pressed after the
+  // rebuild and the dummy swap happens in the same visit, without reopening.
   await expect(setup(page)).toBeVisible();
+  await expect(setup(page).locator('[data-mode=guard]')).toHaveAttribute('aria-pressed', 'true');
   await setup(page).locator('[data-dummy=worker]').click();
   await page.clock.runFor(100);
   await expect(arena(page)).toHaveAttribute('data-free-dummy', 'worker');
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'guard');
-  await page.locator('#pause').click();
-  await expect(setup(page)).toBeVisible();
   await expect(setup(page).locator('[data-mode=guard]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#resume').click();
 

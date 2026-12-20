@@ -61,17 +61,14 @@ async function openFree(page: Page, input: 'click' | 'tap', player: 'boxer' | 'a
   await tap(setup.locator(`[data-player=${player}]`));
   for (let i = 0; i < 400 && await attr(page, 'free-player') !== player; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute(`data-free-player`, player);
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await tap(setup.locator(`[data-dummy=${dummy}]`));
   for (let i = 0; i < 400 && await attr(page, 'free-dummy') !== dummy; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-dummy', dummy);
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   await tap(setup.locator(`[data-mode=${mode}]`));
   for (let i = 0; i < 400 && await attr(page, 'free-dummy-mode') !== mode; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', mode);
-  await page.keyboard.press('Escape');
   await expect(setup).toBeVisible();
   const resume = page.locator('#resume');
   if (await resume.isVisible()) await tap(resume);

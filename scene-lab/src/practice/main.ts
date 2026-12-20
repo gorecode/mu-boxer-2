@@ -66,9 +66,12 @@ const app = createFightApp({
 
 // The pause layer covers the whole page, so the pause card keeps the same exits
 // the masthead and the lesson card offer: picker, resume and exit stay
-// reachable inside it on every viewport, by pointer and touch alike. The fight
-// entry repeats the home action (#319); the menu entry's exit is already home.
+// reachable inside it on every viewport, by pointer and touch alike. The exits
+// join the card's one action row (#1009), so they ride the card's bottom edge
+// while the long setup scrolls. The fight entry repeats the home action (#319);
+// the menu entry's exit is already home.
 const pauseCard = page.querySelector<HTMLElement>('#pause-card');
+const pauseActionRow = pauseCard?.querySelector<HTMLElement>('.pause-actions') ?? pauseCard;
 if (pauseCard && !pauseCard.querySelector('[data-practice-exit]')) {
   const exit = document.createElement('a');
   exit.className = 'text-button';
@@ -76,7 +79,7 @@ if (pauseCard && !pauseCard.querySelector('[data-practice-exit]')) {
   exit.dataset.practiceExit = '';
   exit.setAttribute('data-i18n', exitKey);
   exit.textContent = i18n.t(exitKey);
-  pauseCard.append(exit);
+  pauseActionRow?.append(exit);
 }
 if (pauseCard && home && !pauseCard.querySelector('[data-practice-home]')) {
   const homeExit = document.createElement('a');
@@ -85,5 +88,5 @@ if (pauseCard && home && !pauseCard.querySelector('[data-practice-home]')) {
   homeExit.dataset.practiceHome = '';
   homeExit.setAttribute('data-i18n', home.labelKey);
   homeExit.textContent = i18n.t(home.labelKey);
-  pauseCard.append(homeExit);
+  pauseActionRow?.append(homeExit);
 }

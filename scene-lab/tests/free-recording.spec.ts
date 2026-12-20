@@ -635,16 +635,22 @@ test.describe('touch route at a phone viewport', () => {
     await openFree(page);
     const visible = (input: string) => page.locator(`[data-input=${input}]`).isVisible().then(v => v ? 'visible' : 'hidden');
 
-    // The mixed pair: the driven Worker against a Boxer dummy.
+    // The mixed pair: the driven Worker against a Boxer dummy. One visit stages
+    // both seats (#1009): the selections keep the pause open, the recorder's
+    // own actions resume the fight as before.
     await page.keyboard.press('Escape');
     await page.locator('#practice-free-setup [data-player=worker]').click();
     await runUntil(page, () => attr(page, 'free-player'), 'worker');
     await expect(arena(page)).toHaveAttribute('data-free-player', 'worker');
-    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-    await page.keyboard.press('Escape');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    await expect(page.locator('#practice-free-setup [data-dummy=boxer]')).toBeVisible();
     await page.locator('#practice-free-setup [data-dummy=boxer]').click();
     await runUntil(page, () => attr(page, 'free-dummy'), 'boxer');
     await expect(arena(page)).toHaveAttribute('data-free-dummy', 'boxer');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await page.clock.runFor(50);
     await runUntil(page, () => visible('thrust'), 'visible');
     await expect(page.locator('[data-input=heelSlide]')).toBeHidden();
     await expect(page.locator('[data-input=leadKick]')).toHaveText('ПОДСЕЧКА · N');

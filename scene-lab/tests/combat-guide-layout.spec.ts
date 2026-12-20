@@ -178,6 +178,10 @@ async function openFreeOfficer(page: Page, locale: 'ru' | 'en'): Promise<void> {
   await page.locator('#pause').tap();
   await page.locator('#practice-free-setup [data-player=officer]').tap();
   await expect(arena(page)).toHaveAttribute('data-free-player', 'officer', { timeout: 20_000 });
+  // The kept-open setup (#1009): the selection stays in the pause; the helper's
+  // postcondition is a running session, so one explicit resume follows.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').tap();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await page.clock.runFor(600);
 }

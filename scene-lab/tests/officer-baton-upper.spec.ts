@@ -302,6 +302,10 @@ test('the Officer practice seat stages the crouching launcher and its guide row'
   await page.keyboard.press('Escape');
   await page.locator('#practice-free-setup button[data-player=officer]').click();
   for (let i = 0; i < 100 && (await attr(page, 'free-player')) !== 'officer'; i++) await page.clock.runFor(20);
+  // The kept-open setup (#1009): the selection stays in the pause; one resume
+  // returns to the running session the guide inspection continues from.
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'officer');
   await page.keyboard.press('Escape');
