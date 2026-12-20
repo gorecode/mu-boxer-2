@@ -12,16 +12,16 @@ import { harness } from '../browser-harness.ts';
  * airborne falling cel and settles the grounded pose near the boundary wall,
  * and undeclared buttons start nothing. The Animation Viewer stages the
  * identity through the selector and a direct link, the Camera, Lighting and
- * Get-up labs stage the registry lineup, the public pickers keep the staged
- * identity out, the Story Underpass still enters with its expected passive
- * placeholder, and the decoded runtime images match the pinned handoff
- * sources. The named CPU policy (#949) walks and scores on the stand. The
- * evidence is the real Canvas, reviewed by eye from the saved shots in
- * docs/design/issue-944/.
+ * Get-up labs stage the registry lineup, the public pickers offer the released
+ * identity, the Story Underpass enters with the released Slider opponent, and
+ * the decoded runtime images match the pinned handoff sources. The named CPU
+ * policy (#949) walks and scores on the stand. The evidence is the real Canvas,
+ * reviewed by eye from the saved shots in docs/design/issue-944/.
  */
 const origin = harness.previewBase;
 const devBase = harness.devBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-944');
+const releaseShots = path.resolve(process.cwd(), '../docs/verification/issue-943');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -86,7 +86,10 @@ async function walkTo(page: Page, stop: number, key: string): Promise<void> {
   await page.keyboard.up(key);
 }
 
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
+test.beforeAll(() => {
+  mkdirSync(shots, { recursive: true });
+  mkdirSync(releaseShots, { recursive: true });
+});
 
 test('the stand lineup picker stages the staged Slider and the named CPU answers on the walk', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
@@ -453,7 +456,7 @@ test('the Get-up lab stages the registry lineup with the staged identity', async
   expect(errors).toEqual([]);
 });
 
-test('the public pickers keep the staged identity out of Versus and Free Practice', async ({ page }, info) => {
+test('the public pickers offer the released Slider in Versus and Free Practice', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -464,8 +467,8 @@ test('the public pickers keep the staged identity out of Versus and Free Practic
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster keeps its released fighters').toHaveCount(4);
-  await expect(page.locator('#versus-card-slider')).toHaveCount(0);
+  await expect(cards, 'the public versus roster gains the released Slider').toHaveCount(5);
+  await expect(page.locator('#versus-card-slider')).toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
   const arenaEl = page.locator('#arena');
@@ -479,11 +482,11 @@ test('the public pickers keep the staged identity out of Versus and Free Practic
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker keeps the staged identity out').toEqual(['boxer', 'worker', 'officer', 'animator']);
+  expect(players, 'the free-practice picker gains the released Slider in declaration order').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider']);
   expect(errors).toEqual([]);
 });
 
-test('the Story Underpass still enters with the expected passive placeholder', async ({ page }, info) => {
+test('the Story Underpass enters with the released Slider opponent', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'story host route on the desktop project');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -495,14 +498,14 @@ test('the Story Underpass still enters with the expected passive placeholder', a
     const api = (window as unknown as { sliderUnderpass: { stage: () => { id: string; character: string | null; arena: string | null; temporary: boolean } } }).sliderUnderpass;
     return api.stage();
   });
-  expect(stage, 'the shipped route keeps its temporary stand-in for #943').toEqual({
-    id: 'slider', character: 'story-dummy', arena: 'underpass', temporary: true,
+  expect(stage, 'the shipped route stages the released Slider (#943)').toEqual({
+    id: 'slider', character: 'slider', arena: 'underpass', temporary: false,
   });
-  await expect(page.locator('.worker-hud strong')).toHaveText('МАНЕКЕН');
+  await expect(page.locator('.worker-hud strong')).toHaveText('НЕФОРМАЛ');
   await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'underpass');
-  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'slider');
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-underpass-placeholder-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots, 'after-story-slider-underpass-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

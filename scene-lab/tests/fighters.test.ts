@@ -47,7 +47,7 @@ const seatFrame = (held: Partial<DirectionFrame> = {}, events: InputEvent[] = []
 
 test('the registry is the one declaration of identity, vitals, art and capabilities', () => {
   assert.deepEqual(FIGHTERS.ids, ['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider']);
-  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator'], 'the released Animator joins the rosters; the campaign Officer and the story dummy stay out (#858)');
+  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator', 'slider'], 'the released Slider joins the rosters; the campaign Officer and the story dummy stay out (#943)');
   assert.deepEqual(CHARACTER_IDS, fighterRoster(), 'the roster adapter derives from the registry');
   assert.equal(FIGHTERS.descriptor('officer').vitals, 'worker', 'the Officer borrows the provisional catalog vitals');
   assert.equal(characterHp('officer'), combatData.fighters.worker.hp);
@@ -74,7 +74,7 @@ test('the registry is the one declaration of identity, vitals, art and capabilit
 test('the derived adapters agree with the declarations', () => {
   assert.equal(hasAiProfile('worker'), true);
   assert.equal(hasAiProfile('officer'), true, 'the campaign policy is a named one');
-  assert.equal(hasAiProfile('slider'), true, 'the staged Slider names its own CPU policy');
+  assert.equal(hasAiProfile('slider'), true, 'the released Slider names its own CPU policy');
   assert.equal(hasAiProfile('boxer'), false, 'no named policy: the CPU seat runs the neutral default');
   const boxer = humanProfile('boxer'), worker = humanProfile('worker'), officer = humanProfile('officer');
   assert.equal(boxer.control, 'boxer');

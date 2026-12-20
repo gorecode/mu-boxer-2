@@ -522,7 +522,8 @@ test('production CPU chooser updates the centre arena, shows CPU labels and laun
   await expect(page.locator('.versus-select-portrait-p2 .versus-select-status')).toHaveText('Выбирает');
 
   // CPU pick directions serve the device-free seat; its label and marker follow.
-  // One backward press wraps past the released Animator to the Officer.
+  // Backward presses wrap past the released Slider and Animator to the Officer.
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');

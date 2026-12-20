@@ -214,6 +214,14 @@ export async function winPassiveWithKeys(page: Page, onHurt?: () => Promise<void
 }
 
 /**
+ * Wins the released Slider Story fight (#943) with the same keyboard pressure
+ * route used against the named Animator CPU.
+ */
+export async function winSliderFight(page: Page): Promise<void> {
+  await winAnimatorFight(page);
+}
+
+/**
  * Wins the released Animator Story fight (#858) with real keyboard input: the
  * named CPU closes, guards live threats and attacks on its own cadence, so the
  * Boxer holds the facing guard between sampled jabs until the guard chips

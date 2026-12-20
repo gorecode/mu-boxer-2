@@ -109,21 +109,21 @@ test('arrow traversal reveals the human seats, wraps and survives a rotation', a
   await seat.focus();
   const focusBefore = await focusedId(page);
   const still = await pageScroll(page);
-  for (const character of ['worker', 'officer', 'animator', 'boxer']) {
+  for (const character of ['worker', 'officer', 'animator', 'slider', 'boxer']) {
     await page.keyboard.press('KeyD');
     await expect(seat).toHaveAttribute('data-character', character);
     await expectRevealed(page, 'p1', character);
   }
   await page.keyboard.press('KeyA');
-  await expect(seat).toHaveAttribute('data-character', 'animator');
-  await expectRevealed(page, 'p1', 'animator');
+  await expect(seat).toHaveAttribute('data-character', 'slider');
+  await expectRevealed(page, 'p1', 'slider');
   expect(await focusedId(page)).toBe(focusBefore);
   expect(await pageScroll(page)).toEqual(still);
 
   // The second seat answers through its keyboard group; the strip follows the same way.
   const p2 = page.locator('#versus-seat-p2');
   await p2.focus();
-  for (const character of ['worker', 'officer', 'animator']) {
+  for (const character of ['worker', 'officer', 'animator', 'slider']) {
     await page.keyboard.press('ArrowRight');
     await expect(p2).toHaveAttribute('data-character', character);
     await expectRevealed(page, 'p2', character);
@@ -165,9 +165,11 @@ test('the CPU pick follows the keys across the strip and keeps the answer focuse
   await page.keyboard.press('KeyD');
   await expectRevealed(page, 'p2', 'animator');
   await page.keyboard.press('KeyD');
+  await expectRevealed(page, 'p2', 'slider');
+  await page.keyboard.press('KeyD');
   await expectRevealed(page, 'p2', 'boxer');
   await page.keyboard.press('KeyA');
-  await expectRevealed(page, 'p2', 'animator');
+  await expectRevealed(page, 'p2', 'slider');
   expect(await focusedId(page)).toBe('versus-ready-p2');
   expect(await pageScroll(page)).toEqual(still);
 });
@@ -197,7 +199,7 @@ test('an emulated pad drives the CPU pick reveal and wraps without the mouse', a
 
   const focusBefore = await focusedId(page);
   const still = await pageScroll(page);
-  for (const character of ['worker', 'officer', 'animator', 'boxer']) {
+  for (const character of ['worker', 'officer', 'animator', 'slider', 'boxer']) {
     await padPress(page, 15);
     await expectRevealed(page, 'p2', character);
     expect(await focusedId(page)).toBe(focusBefore);

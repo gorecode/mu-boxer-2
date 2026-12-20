@@ -10,10 +10,9 @@ import { FightSession } from '../src/fight/session.ts';
 import type { DirectionFrame, Fight, InputEvent, PressButton } from '../src/fight/types.ts';
 import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from '../src/game/route.ts';
 
-const TEMPORARY_STAGES = ['slider', 'service', 'queue', 'bandit'] as const;
+const TEMPORARY_STAGES = ['service', 'queue', 'bandit'] as const;
 
 const AUTHORED: Record<(typeof TEMPORARY_STAGES)[number], { opponent: string; arena: string }> = {
-  slider: { opponent: 'Неформал', arena: 'underpass' },
   service: { opponent: 'Анжелика', arena: 'dressing-room' },
   queue: { opponent: 'Бабка', arena: 'mfc-queue' },
   bandit: { opponent: 'Бандит', arena: 'mfc-manager-office' },
@@ -38,7 +37,7 @@ function sessionFor(id: StageId): { session: FightSession; s: Fight } {
   return { session, s };
 }
 
-test('the four remaining temporary Story stages author their narrative name, story-dummy identity and arena', () => {
+test('the three remaining temporary Story stages author their narrative name, story-dummy identity and arena', () => {
   for (const id of TEMPORARY_STAGES) {
     const stage = stageById(id);
     const encounter = stage.encounter;
@@ -98,6 +97,38 @@ test('the released Animator chapter stages the real Animator fight without the t
   assert.ok(s.worker.x < startX, 'the engagement closes the spawn gap');
   assert.ok(maxY > 376, 'the pounce rises above the old v2 jump envelope');
   assert.equal(pounceHit, true, 'the Story pounce reaches the idle Boxer');
+  session.dispose();
+});
+
+test('the released Slider chapter stages the real Slider fight without the temporary label (#943)', () => {
+  const stage = stageById('slider');
+  assert.equal(stage.encounter?.kind, 'fight');
+  assert.deepEqual(stage.encounter, { kind: 'fight', opponent: 'Неформал', character: 'slider', arena: 'underpass' });
+  assert.equal(FIGHTERS.descriptor(stage.encounter!.character).id, 'slider');
+  assert.equal(FIGHTERS.descriptor('slider').policy, 'slider', 'the Story CPU seat runs the named Slider policy');
+  assert.equal(stageArena(stage), 'underpass');
+  assert.equal(ARENAS.resolveFor('story', stage.encounter!.arena).id, 'underpass');
+  assert.equal(temporaryEncounter(stage), false);
+  assert.equal(stage.next, 'service', 'a real victory still advances to the Service chapter');
+  const s = createFightState('street', false, {
+    p1: 'boxer', p2: stage.encounter!.character, controllers: { p1: 'human', p2: 'ai' },
+  });
+  const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+  session.start();
+  assert.equal(s.player.maxHp, 200);
+  assert.equal(s.worker.maxHp, combatData.fighters.dummy.hp, 'the Story Slider keeps the declared dummy-slot vitals');
+  for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
+  assert.equal(s.phase, 'fighting');
+  const startX = s.worker.x;
+  let jabStarted = false, jabHit = false;
+  for (let i = 0; i < 6000 && !jabHit; i++) {
+    session.stepFrame(idleFightInput());
+    jabStarted ||= s.worker.action?.kind === 'sliderJabLeft' || s.worker.action?.kind === 'sliderJabRight';
+    jabHit ||= s.events.some(event => event.type === 'hit' && (event.attack === 'sliderJabLeft' || event.attack === 'sliderJabRight'));
+  }
+  assert.equal(jabStarted, true, 'the Story Slider starts a named-policy jab');
+  assert.ok(s.worker.x < startX, 'the engagement closes the spawn gap');
+  assert.equal(jabHit, true, 'the Story jab reaches the idle Boxer');
   session.dispose();
 });
 

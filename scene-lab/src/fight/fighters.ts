@@ -631,83 +631,72 @@ const ANIMATOR = {
 } as const satisfies FighterDescriptor;
 
 /**
- * The Slider (Неформал) (#944): the owner-approved base kit v2 staged as the
- * distinct identity slider on the fight stand, pending the #943 promotion.
- * The eleven approved drawings (handoff fighters/slider/base-kit-v2, pinned at
- * 65dff32) are the whole art: the stance-A idle holds the fighting stance on
- * one measured standing envelope, the four ordered walking cels play forward
- * on advance and rewind on retreat over a 150 px stride, the crouch and both
- * rock-horns guards ride the shared crouch and guard controls as declared
- * state poses, and the dedicated hurt, the airborne falling and the grounded
- * side pose answer ordinary contact through the shared reaction, knockdown
- * and ending paths. Every drawing keeps the handoff's own anchor and scale,
- * so the approved floor alignment and the preflight-checked apparent scale
- * ride the frames unchanged. The reasonable base controls are enabled in DEV:
- * the walk, crouch and block grants answer the shared human controls, while
- * no command button is answered and jump and every offensive ability stay
- * unavailable — a declared button would start no action, and no stored action
- * can name an attack this seat does not own. No policy names the generic
- * neutral default, so a CPU seat starts nothing while the passive components
- * keep processing damage, knockdown and the round result. Health lives in the
- * catalog's `dummy` slot like the staged Animator: a short path to KO keeps
- * the fall and grounded poses inspectable, and the slot's walk speed drives
- * the declared cycle. The identity stays staged ahead of its release:
- * `publication` names the #943 promotion issue, the derived pickability keeps
- * it out of the public versus and free-practice pickers and the campaign
- * rosters, and `roster: false` records that explicitly, while the stand's
- * lineup selector, the Animation Viewer, the Camera, Lighting and Get-up labs
- * and every other DEV surface that stages the whole registry still discover
- * it through its id. The public Story chapter `slider` keeps its passive
- * placeholder until #943 stages this identity as the real opponent. The
- * standing rock-horns jabs (#948) answer the shared Light button and chain
- * in either order. The standing Heavy Punch answers the approved double-palm
- * Encore (#962): the plain neutral standing press starts the registered
- * five-cel heavy through the shared command and ability gates, with its
- * listening windup, committed step and one palm-merged contact. The standing
- * Normie Nightmare scream (#970) rides the shared back → forward chord with
- * the Heavy button: the registered three-cel special resolves one finite
- * forward wave from the measured mouth to its final visible reach — a short
- * standing stagger on a clean hit, an ordinary standing guard on a block, a
- * crouch under the band, an interruptible windup and a punishable recovery —
- * and the release emits the three inverted-cross crescents the wave visualizes.
- * The standing Mane Windmill (#977) rides the shared double-forward chord with
- * the Heavy button: the registered four-cel special plays three complete
- * headbang cycles with the boots planted, each forward mane lash resolving one
+ * The Slider (Неформал) (#943): the owner-approved base kit v2 released as the
+ * distinct identity slider. The eleven approved drawings (handoff
+ * fighters/slider/base-kit-v2, pinned at 65dff32) stay the base art: the
+ * stance-A idle holds the fighting stance on one measured standing envelope,
+ * the four ordered walking cels play forward on advance and rewind on retreat
+ * over a 150 px stride, the crouch and both rock-horns guards ride the shared
+ * crouch and guard controls as declared state poses, and the dedicated hurt,
+ * the airborne falling and the grounded side pose answer ordinary contact
+ * through the shared reaction, knockdown and ending paths. Every drawing
+ * keeps the handoff's own anchor and scale, so the approved floor alignment
+ * and the preflight-checked apparent scale ride the frames unchanged. Jumping
+ * stays outside the initial kit. Health stays in the catalog's `dummy` slot:
+ * the promotion issue does not change vitals, and the slot's walk speed
+ * drives the declared cycle. `publication` is released and `roster: true`, so
+ * the public versus select, free-practice seats and campaign rosters offer
+ * the identity like every other released fighter, while the stand's lineup
+ * selector, the Animation Viewer, the Camera, Lighting and Get-up labs and
+ * every other DEV surface that stages the whole registry keep discovering it
+ * through the same declaration. The Slider chapter stages this descriptor as
+ * the real Story opponent on the Underpass. The standing rock-horns jabs
+ * (#948) answer the shared Light button and chain in either order. The
+ * standing Heavy Punch answers the approved double-palm Encore (#962): the
+ * plain neutral standing press starts the registered five-cel heavy through
+ * the shared command and ability gates, with its listening windup, committed
+ * step and one palm-merged contact. The standing Normie Nightmare scream
+ * (#970) rides the shared back → forward chord with the Heavy button: the
+ * registered three-cel special resolves one finite forward wave from the
+ * measured mouth to its final visible reach — a short standing stagger on a
+ * clean hit, an ordinary standing guard on a block, a crouch under the band,
+ * an interruptible windup and a punishable recovery — and the release emits
+ * the three inverted-cross crescents the wave visualizes. The standing Mane
+ * Windmill (#977) rides the shared double-forward chord with the Heavy
+ * button: the registered four-cel special plays three complete headbang
+ * cycles with the boots planted, each forward mane lash resolving one
  * blockable mid strike of its own — three hit, block or miss outcomes per
  * execution through the shared multi-strike contract — while the downward
  * passes, the backswings and the long settle stay inactive. The named
  * `slider` policy (#978) commits that same three-swing action as a
- * situational close-range punish of a recovering grounded opponent.
- * The named
+ * situational close-range punish of a recovering grounded opponent. The named
  * `slider` CPU policy (#949) walks into jab reach, starts both standing
  * singles through the shared hand resolver and sometimes spends the legal
  * second-jab window after a confirmed first hit, and from the Encore's own
- * reach band it occasionally commits the heavy under its reuse pause,
- * without promoting the identity into the public pickers or the Story route.
- * The held-Down Light answers the approved crouching rock-horns jab (#964):
- * the shared crouched route starts the registered four-cel clip from the
- * crouch through the shared command and ability gates, with the held crouch
- * kept through the recovery; CPU selection of the crouch jab stays #965. The
- * plain neutral standing Lead Kick answers the approved standing knee
- * normal (#981): the shared standing route starts the registered three-cel
- * clip — the dip preparation, the one raised-knee contact on the drawn
- * drawing's measured zone and the stand-down recovery — in place, through
- * the same command and ability gates, while the reserved Back → Forward
- * Underfoot chord keeps its precedence on the same button. A press under a
- * held direction, the crouch, the guard or the air answers nothing. The
- * plain neutral standing Rear Kick answers the approved jumping knee normal
- * (#982): the shared standing route starts the registered airborne clip — the
- * dip preparation, the takeoff, the one airborne knee contact on the drawn
- * drawing's measured zone and the grounded landing recovery — on its own
- * short forward arc through the same command and ability gates, without
- * expanding the general jump grant, while the standing knee's Lead Kick
- * binding and the reserved directional chords keep their own commands.
- * The kit draws
- * right-facing — the opposite of the worker family's left-facing source art —
- * so `facesLeft: false` declares the art facing explicitly: the drawn silhouette
- * faces the model's own direction on both seats and the measured front stays
- * on the contact side. Double Plunge (#979) is the grounded Forward → Forward
- * + Lead Kick airborne special; the named slider policy selects it under #980.
+ * reach band it occasionally commits the heavy under its reuse pause. The
+ * held-Down Light answers the approved crouching rock-horns jab (#964): the
+ * shared crouched route starts the registered four-cel clip from the crouch
+ * through the shared command and ability gates, with the held crouch kept
+ * through the recovery. The plain neutral standing Lead Kick answers the
+ * approved standing knee normal (#981): the shared standing route starts the
+ * registered three-cel clip — the dip preparation, the one raised-knee
+ * contact on the drawn drawing's measured zone and the stand-down recovery —
+ * in place, through the same command and ability gates, while the reserved
+ * Back → Forward Underfoot chord keeps its precedence on the same button. A
+ * press under a held direction, the crouch, the guard or the air answers
+ * nothing. The plain neutral standing Rear Kick answers the approved jumping
+ * knee normal (#982): the shared standing route starts the registered
+ * airborne clip — the dip preparation, the takeoff, the one airborne knee
+ * contact on the drawn drawing's measured zone and the grounded landing
+ * recovery — on its own short forward arc through the same command and
+ * ability gates, without expanding the general jump grant, while the
+ * standing knee's Lead Kick binding and the reserved directional chords keep
+ * their own commands. The kit draws right-facing — the opposite of the
+ * worker family's left-facing source art — so `facesLeft: false` declares
+ * the art facing explicitly: the drawn silhouette faces the model's own
+ * direction on both seats and the measured front stays on the contact side.
+ * Double Plunge (#979) is the grounded Forward → Forward + Lead Kick
+ * airborne special; the named slider policy selects it under #980.
  */
 const SLIDER = {
   id: 'slider',
@@ -727,8 +716,8 @@ const SLIDER = {
   grants: ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill'],
   policy: 'slider',
   getup: 'natural',
-  publication: { state: 'staged', issue: 943 },
-  roster: false,
+  publication: { state: 'released' },
+  roster: true,
   name: { key: 'slider' },
   portrait: 'art/fight/slider-0.webp',
 } as const satisfies FighterDescriptor;
