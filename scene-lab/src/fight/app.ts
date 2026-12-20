@@ -11,7 +11,7 @@ import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
-import { applyArenaCanvasName, applyHudFighters, applyTouchKeyHints } from './shell.ts';
+import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints } from './shell.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
 import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
@@ -82,6 +82,13 @@ export interface FightAppOptions {
    * passes it; the game and practice hosts keep their own exits.
    */
   lineupSelect?: boolean;
+  /**
+   * Opt-in first-fight controls hint (#1008): the shell's compact strip of the
+   * live walk, hit and block keycaps with the pause-guide route, shown while
+   * the fight runs and re-openable after a dismissal. Only the game host's
+   * first Story fight passes it; the page hosts keep their own intro cards.
+   */
+  controlsHint?: boolean;
   /**
    * The descriptor registry both seats, the labels, the touch panel and every
    * drawing resolve by (#517). Absent keeps the built-in registry; a host with
@@ -462,6 +469,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // The touch keycap hints ride every settings commit (#305): a keyboard
     // rebind, a locale switch and the reset all reach the visible buttons.
     applyTouchKeyHints(rootElement);
+    applyControlsHint(rootElement);
     const next = settings().controls.keyboard.p1;
     if (next === boundProfile || keyboardProfilesEqual(boundProfile, next)) return;
     boundProfile = next;
@@ -541,6 +549,23 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
   };
   showSound();
+  // The first-fight hint (#1008): a dismissal lasts the session, so the strip
+  // cannot interrupt a fight the player has already read; a fresh launch — a
+  // retry included — mounts a new app and shows the live bindings again.
+  const hintEnabled = options.controlsHint ?? false;
+  let hintDismissed = false;
+  if (hintEnabled) {
+    query<HTMLButtonElement>('controls-hint-close')?.addEventListener('click', () => {
+      hintDismissed = true;
+      canvas.focus({ preventScroll: true });
+      update();
+    }, { signal });
+    query<HTMLButtonElement>('controls-hint-open')?.addEventListener('click', () => {
+      hintDismissed = false;
+      canvas.focus({ preventScroll: true });
+      update();
+    }, { signal });
+  }
   function clearInput(): void {
     device.clear();
     session.clearInput();
@@ -869,6 +894,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.bool('result-card', 'hidden', !ended);
     hud.bool('pause', 'disabled', !['fighting', 'countdown', 'ending', 'paused'].includes(phase));
     hud.firstText('pause', phase === 'paused' ? i18n.t('hud:toolbar.resume') : i18n.t('hud:toolbar.pause'));
+    // The first-fight hint (#1008) rides the toolbar row: visible from the
+    // countdown through a pause review, hidden at the menu and the result card.
+    const hintWindow = hintEnabled && (phase === 'countdown' || phase === 'fighting' || phase === 'paused');
+    hud.bool('controls-hint', 'hidden', !hintWindow || hintDismissed);
+    hud.bool('controls-hint-open', 'hidden', !hintWindow || !hintDismissed);
     let callout = '';
     let calloutMode = '';
     if (phase === 'countdown') callout = fight.countdown > .55
@@ -1075,6 +1105,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // The touch keycaps bind before the translator runs, so the placeholder
   // labels never render raw and a locale switch keeps them (#305).
   applyTouchKeyHints(rootElement);
+  applyControlsHint(rootElement);
   applyLineupPresentation();
   applyDomTranslations(rootElement);
   syncLangButtons();

@@ -77,6 +77,9 @@ export const stages: readonly (Stage & { encounter: AuthoredStoryEncounter | nul
 
 export const firstStageId: StageId = 'prologue';
 
+/** The first authored stage with a real fight — the story's mandatory first exchange (#1008). */
+export const firstFightStage: StageId = stages.find(stage => stage.encounter !== null)!.id;
+
 const byId = new Map(stages.map((stage) => [stage.id, stage]));
 
 export function isStageId(value: string | null | undefined): value is StageId {
