@@ -21,7 +21,6 @@ import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight
  * injection is refused as evidence.
  */
 const dt = 1 / 120;
-const CLOSE = 230;
 const ARC = 760;
 const OUT = 1000;
 
@@ -65,11 +64,6 @@ function stepFight(f: Fixture, sample: FightInput = idle()): readonly FightEvent
   if (f.seat === 'p2') f.session.stepFrame(sample);
   else f.session.stepRound({ p1: idleFightInput(), p2: sample });
   return [...(f.state.events as FightEvent[])];
-}
-
-function pinGap(f: Fixture, gap: number): void {
-  f.target.x = f.slider.x + (f.slider.facing === 1 ? gap : -gap);
-  f.target.facing = f.slider.facing === 1 ? -1 : 1;
 }
 
 function pinBoth(f: Fixture, leftX: number, gap: number): void {
@@ -184,18 +178,9 @@ test('a default-spawn walk-in still belongs to the scream, not Double Plunge', (
   }
 });
 
-test('Double Plunge is refused out of range, without the grant, while crouched or advancing, and the close opener stays a jab', () => {
-  const close = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
-  let opener: string | null = null;
-  for (let i = 0; i < 120 && opener === null; i++) {
-    pinGap(close, CLOSE);
-    keepAlive(close);
-    stepFight(close);
-    opener = close.slider.action?.kind ?? null;
-  }
-  assert.ok(opener === 'sliderJabLeft' || opener === 'sliderJabRight', 'the close opener stays a standing jab');
-  close.session.dispose();
-
+test('Double Plunge is refused out of range, without the grant, and while crouched or advancing', () => {
+  // The overlapping close band opens with Underfoot under the priority
+  // (#1006), so the leap's own refusals carry this witness.
   const idleFar = sliderFight('p2', ARC, true, { difficulty: 'street', training: true });
   for (let i = 0; i < 360; i++) {
     pinBoth(idleFar, 400, ARC);

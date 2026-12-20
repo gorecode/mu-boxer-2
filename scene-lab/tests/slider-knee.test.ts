@@ -93,7 +93,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[] 
 }
 
 test('the standing knee registers the exact clip, the measured knee contact and the normal tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 115, 'the standing knee moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 116, 'the standing knee moves the rules identity');
   assert.equal(spriteSets.sliderStandingKnee.count, 3, 'the registered set carries the three approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKnee');
   assert.equal(clip.set, 'sliderStandingKnee');
@@ -385,6 +385,9 @@ test('the policy starts the knee as the close answer on the armed cadence, the j
     state.slider.p1.confirmedHits = confirmedHits;
     state.slider.p1.attackPause = 0;
     state.slider.p1.liveExec = 0;
+    // The priority gives the close band to Underfoot while it is ready, so
+    // the cadence witnesses run on a spent slide (#1006).
+    state.slider.p1.slidePause = 99;
     const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
     return { state, session };
   };

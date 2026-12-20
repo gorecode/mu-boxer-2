@@ -19,7 +19,6 @@ import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight
  * refused as evidence.
  */
 const dt = 1 / 120;
-const CLOSE = 230;
 const MID = 600;
 const OUT = 760;
 
@@ -63,11 +62,6 @@ function stepFight(f: Fixture, sample: FightInput = idle()): readonly FightEvent
   if (f.seat === 'p2') f.session.stepFrame(sample);
   else f.session.stepRound({ p1: idleFightInput(), p2: sample });
   return [...(f.state.events as FightEvent[])];
-}
-
-function pinGap(f: Fixture, gap: number): void {
-  f.target.x = f.slider.x + (f.slider.facing === 1 ? gap : -gap);
-  f.target.facing = f.slider.facing === 1 ? -1 : 1;
 }
 
 function pinBoth(f: Fixture, leftX: number, gap: number): void {
@@ -149,18 +143,9 @@ test('the production policy starts Hair Whirl on a recovering opening and observ
   }
 });
 
-test('Hair Whirl is refused out of range, without the grant, while protected, and the close opener stays a jab', () => {
-  const close = sliderFight('p2', CLOSE, true, { difficulty: 'street', training: true });
-  let opener: string | null = null;
-  for (let i = 0; i < 120 && opener === null; i++) {
-    pinGap(close, CLOSE);
-    keepAlive(close);
-    stepFight(close);
-    opener = close.slider.action?.kind ?? null;
-  }
-  assert.ok(opener === 'sliderJabLeft' || opener === 'sliderJabRight', 'the close opener stays a standing jab');
-  close.session.dispose();
-
+test('Hair Whirl is refused out of range, without the grant, and while protected', () => {
+  // The overlapping close band opens with Underfoot under the priority
+  // (#1006), so the capture's own refusals carry this witness.
   const far = sliderFight('p2', OUT, true, { difficulty: 'street', training: true });
   let pressedFar = false;
   for (let i = 0; i < 360; i++) {

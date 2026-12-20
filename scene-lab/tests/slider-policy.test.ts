@@ -65,6 +65,21 @@ function keepAlive(f: Fixture): void {
   f.target.hp = f.target.maxHp;
 }
 
+/**
+ * Stage every reuse pause charged: Underfoot and the signature techniques are
+ * spent, so the witnesses below observe the ordinary close fallback the
+ * priority yields to (#1006).
+ */
+function spendUpperTiers(f: Fixture, seconds = 99): void {
+  const memory = f.state.slider[f.seat];
+  memory.encorePause = seconds;
+  memory.slidePause = seconds;
+  memory.screamPause = seconds;
+  memory.whirlPause = seconds;
+  memory.plungePause = seconds;
+  memory.windmillPause = seconds;
+}
+
 test('the named Slider policy declares both seats, both singles, the Encore, Underfoot and both pair orders', () => {
   assert.deepEqual([...fighterAttackGrants('slider')], ['sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill']);
 
@@ -94,6 +109,7 @@ test('the production policy starts each jab and completes a legal pair on both s
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
         const f = sliderFight(seat, CLOSE, onLeft, { difficulty, training: true });
+        spendUpperTiers(f);
         const started = new Set<string>();
         let pair: string | null = null;
         for (let i = 0; i < 3600 && pair === null; i++) {
@@ -146,6 +162,7 @@ test('outside genuine jab reach the policy walks in before it starts; the Encore
 
 test('a blocked first hit, a whiff and recovery never chain the second jab', () => {
   const blocked = sliderFight('p2', CLOSE);
+  spendUpperTiers(blocked);
   let first: string | null = null, chained = false, sawBlock = false;
   for (let i = 0; i < 240; i++) {
     pinGap(blocked, CLOSE);
@@ -160,6 +177,7 @@ test('a blocked first hit, a whiff and recovery never chain the second jab', () 
   blocked.session.dispose();
 
   const whiff = sliderFight('p2', CLOSE);
+  spendUpperTiers(whiff);
   for (let i = 0; i < 80 && !whiff.slider.action; i++) stepFight(whiff);
   assert.ok(whiff.slider.action, 'the close policy starts a jab');
   whiff.target.x += 220;
@@ -175,6 +193,7 @@ test('a blocked first hit, a whiff and recovery never chain the second jab', () 
   whiff.session.dispose();
 
   const recover = sliderFight('p2', CLOSE, true, { training: true });
+  spendUpperTiers(recover);
   let started = false, sawIdle = false, idleSteps = 0, restarted = false;
   for (let i = 0; i < 240; i++) {
     pinGap(recover, CLOSE);
@@ -196,7 +215,11 @@ test('a blocked first hit, a whiff and recovery never chain the second jab', () 
 
 test('the named policy commits the standing Encore from its own reach band on both seats', () => {
   for (const seat of ['p1', 'p2'] as const) {
+    // The overlap contract (#1006): Underfoot owns the shared corridor while
+    // it is ready, so the band start is witnessed on a spent slide — the
+    // yield the priority promises to the signature techniques.
     const f = sliderFight(seat, 310, true, { difficulty: 'street', training: true });
+    f.state.slider[seat].slidePause = 99;
     const startGap = Math.abs(f.target.x - f.slider.x);
     let started: string | null = null, scored = false, travel = 0;
     const startRoot = f.slider.x;
@@ -220,6 +243,7 @@ test('the named policy commits the standing Encore from its own reach band on bo
 
 test('the finished Encore leaves the readable answer window and cannot repeat inside the reuse pause', () => {
   const f = sliderFight('p2', 310, true, { difficulty: 'street', training: true });
+  f.state.slider.p2.slidePause = 99;
   let ended = false, repeat = false, windowSteps = 0, encoreEnds = 0;
   for (let i = 0; i < 400; i++) {
     pinGap(f, 310);
@@ -243,6 +267,7 @@ test('the finished Encore leaves the readable answer window and cannot repeat in
 
 test('the Encore band stays a refusal while the target is unavailable to the standing blow', () => {
   const f = sliderFight('p2', 310, true, { difficulty: 'street', training: true });
+  f.state.slider.p2.slidePause = 99;
   let started: string | null = null, crouchedSteps = 0;
   for (let i = 0; i < 240 && started === null; i++) {
     pinGap(f, 310);
@@ -287,7 +312,10 @@ test('a sustained witness approaches, scores, yields after repeated guards and p
     for (let i = 0; i < 2400; i++) {
       pinGap(guarded, CLOSE);
       keepAlive(guarded);
-      stepFight(guarded, idle({ block: true }));
+      // The low guard is the legal answer to the opener priority: the held
+      // crouching guard blocks the committed low repeatedly and the charged
+      // reuse pause yields longer than the ordinary pause.
+      stepFight(guarded, idle({ down: true, block: true }));
       blocks += guarded.state.events.filter(event => event.type === 'block').length;
       if (guarded.slider.action && guarded.slider.action.time < dt * 1.5) {
         if (lastStart >= 0) startIdles.push(guardIdle);
@@ -350,7 +378,7 @@ test('Versus against CPU and active Practice run the same named policy', () => {
     round.stepCpuRound(idleFightInput());
     versusStarted = versus.worker.action?.kind ?? null;
   }
-  assert.ok(versusStarted === 'sliderJabLeft' || versusStarted === 'sliderJabRight', 'Versus CPU starts a registered jab');
+  assert.ok(versusStarted === 'sliderKneeSlide', 'Versus CPU opens with the named policy first choice, Underfoot');
   round.dispose();
 
   const practice = prepareFreePractice({ player: 'boxer', dummy: 'slider' }, 'cpu');
@@ -361,6 +389,6 @@ test('Versus against CPU and active Practice run the same named policy', () => {
     practiceSession.stepFrame(idleFightInput());
     practiceStarted = practice.worker.action?.kind ?? null;
   }
-  assert.ok(practiceStarted === 'sliderJabLeft' || practiceStarted === 'sliderJabRight', 'active Practice CPU starts a registered jab');
+  assert.equal(practiceStarted, 'sliderKneeSlide', 'active Practice CPU opens with Underfoot too');
   practiceSession.dispose();
 });
