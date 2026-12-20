@@ -383,12 +383,21 @@ test('one shard owns typecheck, lint and unit tests while every shard builds the
   const verify = singleStepByRun(steps, 'npm run check');
   const build = singleStepByRun(steps, 'npm run build');
   const browser = singleStepByName(steps, 'Browser shard');
+  const chunks = [1, 2, 3].map(number => singleStepByName(steps, `Browser shard 1 (chunk ${number}/3)`));
+  const merged = singleStepByName(steps, 'Merge browser shard 1 evidence');
 
   assert.equal(verify.props.get('if'), 'matrix.shard == 1');
   assert.equal(build.props.get('if'), 'matrix.shard != 1');
-  assert.equal(browser.props.get('if'), undefined);
+  assert.equal(browser.props.get('if'), 'matrix.shard != 1');
+  for (const chunk of chunks) assert.equal(chunk.props.get('if'), 'matrix.shard == 1');
+  assert.equal(merged.props.get('if'), 'matrix.shard == 1');
   assert.ok(install.index < verify.index && verify.index < browser.index);
   assert.ok(build.index < browser.index);
+  // The chunk steps replace the whole-shard gate on shard 1 and their merged
+  // evidence still precedes the release staging.
+  assert.ok(browser.index < chunks[0]!.index, 'the chunk steps follow the whole-shard gate');
+  assert.ok(chunks[0]!.index < chunks[1]!.index && chunks[1]!.index < chunks[2]!.index, 'the chunk steps run in order');
+  assert.ok(chunks[2]!.index < merged.index, 'the merged evidence is written after every chunk');
 
   const checkParts = (packageJson.scripts?.check ?? '').split(' && ');
   for (const gate of ['npm run typecheck', 'npm run lint', 'npm test', 'npm run build']) {
@@ -398,12 +407,28 @@ test('one shard owns typecheck, lint and unit tests while every shard builds the
 });
 
 test('every shard runs the same browser gate on the configured worker count', () => {
-  const browser = singleStepByName(jobSteps(jobBlock('check')), 'Browser shard');
+  const steps = jobSteps(jobBlock('check'));
+  const browser = singleStepByName(steps, 'Browser shard');
   assert.equal(
     browser.props.get('run'),
     `node scripts/ci/browser-shards.ts run --shard \${{ matrix.shard }} --shards ${CI_SHARDS} --workers ${CI_WORKERS}`,
   );
   assert.doesNotMatch(browser.props.get('run') ?? '', /--last-failed|--grep|--project/);
+  // Shard 1 replaces the single gate with three chunk gates over the same shard
+  // plan, and merges their evidence back into one version 2 shard report.
+  const chunks = [1, 2, 3].map(number => singleStepByName(steps, `Browser shard 1 (chunk ${number}/3)`));
+  for (const [index, chunk] of chunks.entries()) {
+    assert.equal(
+      chunk.props.get('run'),
+      `node scripts/ci/browser-shards.ts run --shard 1 --shards ${CI_SHARDS} --workers ${CI_WORKERS} --chunks 3 --chunk ${index + 1}`,
+    );
+    assert.doesNotMatch(chunk.props.get('run') ?? '', /--last-failed|--grep|--project/);
+  }
+  const merged = singleStepByName(steps, 'Merge browser shard 1 evidence');
+  assert.equal(
+    merged.props.get('run'),
+    `node scripts/ci/browser-shards.ts report --shard 1 --shards ${CI_SHARDS} --workers ${CI_WORKERS} --chunks 3`,
+  );
 });
 
 test('the workflow matrix, planner and verdict require the same shard count', () => {
@@ -426,7 +451,7 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   assert.ok(traces, 'failing shards still upload their traces');
   assert.equal(traces.props.get('uses'), 'actions/upload-artifact@v4');
   assert.match(traces.raw, /name: browser-test-results-\$\{\{ matrix\.shard \}\}/);
-  assert.match(traces.raw, /path: scene-lab\/test-results/);
+  assert.match(traces.raw, /path: \|\n {12}scene-lab\/test-results\n {12}scene-lab\/artifacts\/browser-chunks/, 'the upload keeps the traces and the shard 1 chunk evidence');
 
   const report = steps.find(step => step.props.get('if') === 'always()');
   assert.ok(report, 'every shard still uploads its report');
@@ -451,6 +476,7 @@ test('Pages publishes the packaged release bundle of the same head from shard 1 
 test('shard 1 stages the release package and smokes it after the browser gate', () => {
   const steps = jobSteps(jobBlock('check'));
   const browser = singleStepByName(steps, 'Browser shard');
+  const merged = singleStepByName(steps, 'Merge browser shard 1 evidence');
   const pack = singleStepByName(steps, 'Package release Pages bundle');
   const smoke = singleStepByName(steps, 'Release staging browser smoke');
   const upload = steps.find(step => step.props.get('uses') === 'actions/upload-pages-artifact@v4');
@@ -461,6 +487,7 @@ test('shard 1 stages the release package and smokes it after the browser gate', 
   assert.equal(smoke.props.get('if'), 'matrix.shard == 1');
   assert.equal(smoke.props.get('run'), 'npm run release:smoke');
   assert.ok(browser.index < pack.index, 'the full browser gate runs before staging');
+  assert.ok(merged.index < pack.index, 'the merged shard 1 evidence is complete before staging');
   assert.ok(pack.index < smoke.index, 'the smoke runs on the staged package');
   assert.ok(smoke.index < upload.index, 'only the smoked package is uploaded');
 });

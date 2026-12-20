@@ -3,13 +3,16 @@
 // that is missing from the timing map still runs, with fallbackMs; the map
 // cannot drop a listed test.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   appendStepSummary,
   collectBrowserTestResults,
+  readBrowserTestResults,
+  readBrowserTestResultsText,
+  summarize,
   testId,
   writeBrowserTestResults,
   type BrowserTestResults,
@@ -37,6 +40,17 @@ export type TimingManifest = {
 
 export type ShardAssignment = {
   shard: number;
+  testIds: string[];
+  filesByProject: Record<string, string[]>;
+  estimatedTestMs: number;
+  estimatedWallMs: number;
+};
+
+/** One sequential workflow step of a shard. The union of all chunks is the shard. */
+export type ShardChunk = {
+  shard: number;
+  chunk: number;
+  chunks: number;
   testIds: string[];
   filesByProject: Record<string, string[]>;
   estimatedTestMs: number;
@@ -223,6 +237,84 @@ export function selectShard(partition: Partition, shard: number): ShardAssignmen
   return assignment;
 }
 
+/** Groups one shard's listed tests by project and file, heaviest first, with timing-map weights. */
+export function shardGroups(input: {
+  tests: ListedTest[];
+  assignment: ShardAssignment;
+  manifest: TimingManifest;
+}): Array<{ project: string; file: string; testIds: string[]; ms: number }> {
+  const { tests, assignment, manifest } = input;
+  const shardIds = new Set(assignment.testIds);
+  const groups = new Map<string, { project: string; file: string; testIds: string[]; ms: number }>();
+  for (const test of tests) {
+    if (!shardIds.has(test.id)) continue;
+    const ms = Object.hasOwn(manifest.tests, test.id) ? manifest.tests[test.id] ?? 0 : manifest.fallbackMs;
+    const key = `${test.project}\0${test.file}`;
+    const group = groups.get(key) ?? { project: test.project, file: test.file, testIds: [], ms: 0 };
+    group.testIds.push(test.id);
+    group.ms += ms;
+    groups.set(key, group);
+  }
+  if (groups.size === 0) throw new Error('the shard has no listed tests');
+  return [...groups.values()]
+    .map(group => ({ ...group, testIds: group.testIds.sort() }))
+    .sort((a, b) => b.ms - a.ms || a.project.localeCompare(b.project) || a.file.localeCompare(b.file));
+}
+
+/** Splits a shard into balanced sequential chunks with the same packing rule the shards use. */
+export function splitShardChunks(input: {
+  tests: ListedTest[];
+  assignment: ShardAssignment;
+  manifest: TimingManifest;
+  chunks: number;
+  workers: number;
+}): ShardChunk[] {
+  const { tests, assignment, manifest, chunks, workers } = input;
+  if (!Number.isInteger(chunks) || chunks < 1) throw new Error('chunks must be a positive integer');
+  const groups = shardGroups({ tests, assignment, manifest });
+  if (groups.length < chunks) throw new Error(`not enough project files (${groups.length}) to fill ${chunks} chunks`);
+  const states = Array.from({ length: chunks }, () => ({ loads: Array<number>(workers).fill(0), groups: [] as typeof groups }));
+  for (const group of groups) {
+    let best = 0;
+    let bestLoads = place(states[0]?.loads ?? [], group.ms);
+    let bestSpan = span(bestLoads);
+    for (let index = 1; index < chunks; index += 1) {
+      const loads = place(states[index]?.loads ?? [], group.ms);
+      const nextSpan = span(loads);
+      const currentSpan = span(states[index]?.loads ?? []);
+      if (nextSpan < bestSpan || (nextSpan === bestSpan && currentSpan < span(states[best]?.loads ?? []))) {
+        best = index;
+        bestLoads = loads;
+        bestSpan = nextSpan;
+      }
+    }
+    const chosen = states[best];
+    if (!chosen) throw new Error(`chunk ${best + 1} is missing`);
+    chosen.loads = bestLoads;
+    chosen.groups.push(group);
+  }
+  return states.map((state, index) => {
+    const filesByProject: Record<string, string[]> = {};
+    for (const group of state.groups) {
+      const files = filesByProject[group.project] ?? [];
+      files.push(group.file);
+      filesByProject[group.project] = files;
+    }
+    for (const name of Object.keys(filesByProject)) filesByProject[name]?.sort();
+    const testIds = state.groups.flatMap(group => group.testIds).sort();
+    if (testIds.length === 0) throw new Error(`chunk ${index + 1} has no tests`);
+    return {
+      shard: assignment.shard,
+      chunk: index + 1,
+      chunks,
+      testIds,
+      filesByProject,
+      estimatedTestMs: state.groups.reduce((sum, group) => sum + group.ms, 0),
+      estimatedWallMs: span(state.loads),
+    };
+  });
+}
+
 export function formatPartitionSummary(partition: Partition): string {
   const testCount = partition.assignments.reduce((sum, assignment) => sum + assignment.testIds.length, 0);
   const lines = [
@@ -324,6 +416,128 @@ function writeReport(root: string, report: Record<string, unknown>): void {
   writeFileSync(path.join(dir, 'browser-shard-report.json'), `${JSON.stringify(report, null, 2)}\n`);
 }
 
+function writeChunkEvidence(root: string, results: BrowserTestResults, chunk: ShardChunk, status: number, resultsError: string | undefined): void {
+  // Playwright cleans its own output directory when the next chunk starts, so
+  // the chunk evidence lives outside test-results and survives every chunk.
+  const dir = chunkEvidenceDir(root);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, chunkResultsFile(chunk)), `${JSON.stringify(results, null, 2)}\n`);
+  if (resultsError) {
+    appendFileSync(path.join(dir, `browser-shard-${chunk.shard}-chunk-${chunk.chunk}-error.txt`), `${resultsError}\n`);
+  }
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) {
+    const lines = [
+      `### Browser shard ${chunk.shard}/${chunk.chunks} — chunk ${chunk.chunk}/${chunk.chunks}`,
+      `- result: ${status === 0 ? 'passed' : `failed (exit ${status})`}${resultsError ? ` — ${resultsError}` : ''}`,
+      `- planned: ${chunk.testIds.length} tests, estimated ${Math.round(chunk.estimatedTestMs / 1000)}s test / ${Math.round(chunk.estimatedWallMs / 1000)}s wall`,
+      `- files: ${Object.entries(chunk.filesByProject).map(([project, files]) => `${project}: ${files.join(', ')}`).join(' | ')}`,
+      '',
+    ];
+    appendFileSync(summary, lines.join('\n'));
+  }
+}
+
+function chunkResultsFile(chunk: ShardChunk): string {
+  return `browser-shard-${chunk.shard}-chunk-${chunk.chunk}-results.json`;
+}
+
+function chunkEvidenceDir(root: string): string {
+  return path.join(root, 'artifacts', 'browser-chunks');
+}
+
+export function mergeChunkResults(input: {
+  partition: Partition;
+  assignment: ShardAssignment;
+  chunks: ShardChunk[];
+  files: Array<BrowserTestResults>;
+}): BrowserTestResults {
+  const { partition, assignment, chunks, files } = input;
+  if (files.length !== chunks.length) throw new Error(`expected ${chunks.length} chunk result files, found ${files.length}`);
+  const status = files.reduce((max, file) => Math.max(max, file.summary.status), 0);
+  const tests = files.flatMap(file => file.tests).sort((a, b) => a.id.localeCompare(b.id));
+  const ids = new Set(tests.map(test => test.id));
+  if (ids.size !== tests.length) throw new Error('chunk results contain duplicate test ids');
+  const expectedSet = new Set(assignment.testIds);
+  const missingTestIds = assignment.testIds.filter(id => !ids.has(id)).sort();
+  const extraTestIds = [...ids].filter(id => !expectedSet.has(id)).sort();
+  const generatedAt = files.reduce((latest, file) => (file.generatedAt > latest ? file.generatedAt : latest), files[0]?.generatedAt ?? '');
+  const merged: BrowserTestResults = {
+    version: 2,
+    kind: 'browser-test-results',
+    generatedAt,
+    run: { ...files[0]?.run, shard: assignment.shard, shards: partition.shards, workers: partition.workers },
+    plan: {
+      expectedTests: assignment.testIds.length,
+      expectedTestIds: [...assignment.testIds].sort(),
+      fallbackTests: assignment.testIds.filter(id => partition.fallbackTestIds.includes(id)).length,
+      staleTimings: partition.staleTimingIds.length,
+      staleTimingIds: [...partition.staleTimingIds].sort(),
+    },
+    summary: summarize(tests, { durationMs: files.reduce((sum, file) => sum + file.summary.wallMs, 0) }, status, missingTestIds.length, extraTestIds.length),
+    tests,
+    missingTestIds,
+    extraTestIds,
+  };
+  return readBrowserTestResults(JSON.parse(JSON.stringify(merged)));
+}
+
+function runReport(args: { shard: number | 'all'; shards: number; workers: number; chunks: number }, partition: Partition, manifest: TimingManifest, listed: ListedTest[]): void {
+  if (typeof args.shard !== 'number') throw new Error('report executes one shard');
+  const { shard } = args;
+  const assignment = selectShard(partition, shard);
+  const chunks = splitShardChunks({ tests: listed, assignment, manifest, chunks: args.chunks, workers: args.workers });
+  const files = chunks.map((chunk) => {
+    const file = path.join(chunkEvidenceDir(sceneLabRoot), chunkResultsFile(chunk));
+    if (!existsSync(file)) throw new Error(`chunk ${chunk.chunk} evidence is missing: ${path.relative(sceneLabRoot, file)} was not written`);
+    const results = readBrowserTestResultsText(readFileSync(file, 'utf8'));
+    if (results.run.shard !== args.shard || results.run.shards !== args.shards || results.run.workers !== args.workers) {
+      throw new Error(`chunk ${chunk.chunk} evidence ran with shard ${results.run.shard}/${results.run.shards} on ${results.run.workers} workers`);
+    }
+    const mismatch = sameTests(chunk.testIds, results.tests.map(test => ({ id: test.id, project: test.project, file: test.file, title: test.title })));
+    if (mismatch) throw new Error(`chunk ${chunk.chunk} evidence does not match its plan: ${mismatch}`);
+    return results;
+  });
+  const merged = mergeChunkResults({ partition, assignment, chunks, files });
+  const fallbackTests = assignment.testIds.filter(id => partition.fallbackTestIds.includes(id)).length;
+  writeReport(sceneLabRoot, {
+    version: 2,
+    generatedAt: merged.generatedAt,
+    sha: merged.run.sha,
+    runId: merged.run.runId,
+    runAttempt: merged.run.runAttempt,
+    job: merged.run.job,
+    shard: assignment.shard,
+    shards: partition.shards,
+    workers: partition.workers,
+    tests: assignment.testIds.length,
+    planTests: listed.length,
+    estimatedTestMs: assignment.estimatedTestMs,
+    estimatedWallMs: assignment.estimatedWallMs,
+    filesByProject: assignment.filesByProject,
+    fallbackTests,
+    staleTimings: partition.staleTimingIds.length,
+    status: merged.summary.status,
+    resultsError: null,
+    summary: merged.summary,
+    actual: {
+      durationMs: merged.summary.wallMs,
+      expected: merged.summary.passed,
+      unexpected: merged.summary.failed,
+      flaky: merged.summary.flaky,
+      skipped: merged.summary.skipped,
+      retries: merged.summary.retries,
+      testMs: merged.summary.testMs,
+    },
+    chunks: args.chunks,
+  });
+  writeBrowserTestResults(sceneLabRoot, merged);
+  appendStepSummary(merged);
+  if (merged.summary.status !== 0 || merged.missingTestIds.length > 0 || merged.extraTestIds.length > 0) {
+    process.exit(1);
+  }
+}
+
 function main(): void {
   const args = parseCli(process.argv.slice(2));
   const manifest = readTimingManifestText(readFileSync(defaultTimingsPath, 'utf8'));
@@ -336,27 +550,38 @@ function main(): void {
     requiredProjects: REQUIRED_PROJECTS,
   });
   console.log(formatPartitionSummary(partition));
+  if (args.command === 'report') {
+    if (typeof args.shard !== 'number' || args.chunks === undefined) throw new Error('report needs --shard N and --chunks N');
+    runReport({ shard: args.shard, shards: args.shards, workers: args.workers, chunks: args.chunks }, partition, manifest, listed);
+    return;
+  }
   const shardNumbers = args.shard === 'all' ? partition.assignments.map(assignment => assignment.shard) : [args.shard];
   if (args.command === 'run' && shardNumbers.length !== 1) throw new Error('run executes one shard');
   for (const shard of shardNumbers) {
     const assignment = selectShard(partition, shard);
+    const chunks = args.chunks === undefined
+      ? undefined
+      : splitShardChunks({ tests: listed, assignment, manifest, chunks: args.chunks, workers: args.workers });
+    const chunk = chunks?.find(candidate => candidate.chunk === args.chunk);
+    if (args.chunks !== undefined && !chunk) throw new Error(`chunk ${args.chunk} is outside 1..${args.chunks}`);
+    const target = chunk ?? assignment;
     const scratch = mkdtempSync(path.join(tmpdir(), 'browser-shard-'));
     const selectionPath = path.join(scratch, 'selection.json');
-    writeFileSync(selectionPath, JSON.stringify(assignment.filesByProject));
+    writeFileSync(selectionPath, JSON.stringify(target.filesByProject));
     const env = { ...process.env, BROWSER_SHARD_SELECTION: selectionPath };
-    const fallbackTests = assignment.testIds.filter(id => partition.fallbackTestIds.includes(id)).length;
+    const fallbackTests = target.testIds.filter(id => partition.fallbackTestIds.includes(id)).length;
     let results: BrowserTestResults | undefined;
     let resultsError: string | undefined;
     let status = 0;
     try {
       const filtered = playwrightList(sceneLabRoot, ['--config=browser-shard.config.ts'], env);
-      const mismatch = sameTests(assignment.testIds, filtered);
+      const mismatch = sameTests(target.testIds, filtered);
       if (mismatch) {
         status = 1;
-        throw new Error(`shard ${shard} file filter does not match the plan: ${mismatch}`);
+        throw new Error(`${chunk ? `shard ${shard} chunk ${chunk.chunk}` : `shard ${shard}`} file filter does not match the plan: ${mismatch}`);
       }
       if (args.command === 'plan') continue;
-      const resultsPath = path.join(sceneLabRoot, 'test-results', 'browser-shard-results.json');
+      const resultsPath = path.join(sceneLabRoot, 'test-results', chunk ? `browser-shard-results-chunk-${chunk.chunk}.json` : 'browser-shard-results.json');
       const run = runPlaywright(sceneLabRoot, ['test', '--config=browser-shard.config.ts', '--workers=2', '--reporter=list', '--reporter=json'], {
         ...env,
         PLAYWRIGHT_JSON_OUTPUT_FILE: resultsPath,
@@ -367,7 +592,7 @@ function main(): void {
           shard,
           shards: partition.shards,
           workers: partition.workers,
-          expectedTestIds: assignment.testIds,
+          expectedTestIds: target.testIds,
           fallbackTests,
           staleTimingIds: partition.staleTimingIds,
           status,
@@ -383,38 +608,70 @@ function main(): void {
     } finally {
       rmSync(scratch, { recursive: true, force: true });
       if (args.command === 'run') {
-        writeReport(sceneLabRoot, {
-          version: 2,
-          generatedAt: new Date().toISOString(),
-          sha: process.env.GITHUB_SHA ?? null,
-          runId: process.env.GITHUB_RUN_ID ?? null,
-          runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
-          job: process.env.GITHUB_JOB ?? null,
-          shard,
-          shards: partition.shards,
-          workers: partition.workers,
-          tests: assignment.testIds.length,
-          planTests: listed.length,
-          estimatedTestMs: assignment.estimatedTestMs,
-          estimatedWallMs: assignment.estimatedWallMs,
-          filesByProject: assignment.filesByProject,
-          fallbackTests,
-          staleTimings: partition.staleTimingIds.length,
-          status,
-          resultsError: resultsError ?? null,
-          summary: results?.summary ?? null,
-          actual: results ? {
-            durationMs: results.summary.wallMs,
-            expected: results.summary.passed,
-            unexpected: results.summary.failed,
-            flaky: results.summary.flaky,
-            skipped: results.summary.skipped,
-            retries: results.summary.retries,
-            testMs: results.summary.testMs,
-          } : null,
-        });
-        if (results) {
+        if (results && chunk) {
+          writeChunkEvidence(sceneLabRoot, results, chunk, status, resultsError);
+        } else if (chunk) {
+          writeChunkEvidence(sceneLabRoot, {
+            version: 2,
+            kind: 'browser-test-results',
+            generatedAt: new Date().toISOString(),
+            run: {
+              sha: process.env.GITHUB_SHA ?? null,
+              runId: process.env.GITHUB_RUN_ID ?? null,
+              runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+              job: process.env.GITHUB_JOB ?? null,
+              shard,
+              shards: partition.shards,
+              workers: partition.workers,
+            },
+            plan: {
+              expectedTests: target.testIds.length,
+              expectedTestIds: [...target.testIds].sort(),
+              fallbackTests,
+              staleTimings: partition.staleTimingIds.length,
+              staleTimingIds: [...partition.staleTimingIds].sort(),
+            },
+            summary: summarize([], { durationMs: 0 }, status, target.testIds.length, 0),
+            tests: [],
+            missingTestIds: [...target.testIds].sort(),
+            extraTestIds: [],
+          }, chunk, status, resultsError);
+        } else {
+          writeReport(sceneLabRoot, {
+            version: 2,
+            generatedAt: new Date().toISOString(),
+            sha: process.env.GITHUB_SHA ?? null,
+            runId: process.env.GITHUB_RUN_ID ?? null,
+            runAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+            job: process.env.GITHUB_JOB ?? null,
+            shard,
+            shards: partition.shards,
+            workers: partition.workers,
+            tests: assignment.testIds.length,
+            planTests: listed.length,
+            estimatedTestMs: assignment.estimatedTestMs,
+            estimatedWallMs: assignment.estimatedWallMs,
+            filesByProject: assignment.filesByProject,
+            fallbackTests,
+            staleTimings: partition.staleTimingIds.length,
+            status,
+            resultsError: resultsError ?? null,
+            summary: results?.summary ?? null,
+            actual: results ? {
+              durationMs: results.summary.wallMs,
+              expected: results.summary.passed,
+              unexpected: results.summary.failed,
+              flaky: results.summary.flaky,
+              skipped: results.summary.skipped,
+              retries: results.summary.retries,
+              testMs: results.summary.testMs,
+            } : null,
+          });
+        }
+        if (results && !chunk) {
           writeBrowserTestResults(sceneLabRoot, results);
+          appendStepSummary(results);
+        } else if (results && chunk) {
           appendStepSummary(results);
         } else {
           appendMissingResultsSummary(shard, partition.shards, status, resultsError);
@@ -431,14 +688,23 @@ function appendMissingResultsSummary(shard: number, shards: number, status: numb
   appendFileSync(file, `### Browser shard ${shard}/${shards}\n- result: failed (exit ${status})\n- per-test results unavailable: ${error ?? 'playwright json report was not written'}\n\n`);
 }
 
-function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'all'; shards: number; workers: number } {
+function parseCli(argv: string[]): {
+  command: 'plan' | 'run' | 'report';
+  shard: number | 'all';
+  shards: number;
+  workers: number;
+  chunks?: number;
+  chunk?: number;
+} {
   const [command, ...rest] = argv;
-  if (command !== 'plan' && command !== 'run') {
-    throw new Error(`usage: browser-shards.ts <plan|run> (--shard N | --all) --shards ${CI_SHARDS} --workers ${CI_WORKERS}`);
+  if (command !== 'plan' && command !== 'run' && command !== 'report') {
+    throw new Error(`usage: browser-shards.ts <plan|run|report> (--shard N | --all) --shards ${CI_SHARDS} --workers ${CI_WORKERS} [--chunks N --chunk K]`);
   }
   let shard: number | 'all' | undefined;
   let shards: number | undefined;
   let workers: number | undefined;
+  let chunks: number | undefined;
+  let chunk: number | undefined;
   for (let index = 0; index < rest.length; index += 1) {
     const flag = rest[index];
     if (flag === '--all') {
@@ -451,16 +717,30 @@ function parseCli(argv: string[]): { command: 'plan' | 'run'; shard: number | 'a
     if (flag === '--shard') shard = Number(value);
     else if (flag === '--shards') shards = Number(value);
     else if (flag === '--workers') workers = Number(value);
+    else if (flag === '--chunks') chunks = Number(value);
+    else if (flag === '--chunk') chunk = Number(value);
     else throw new Error(`unknown argument ${flag}`);
   }
   if (shards !== CI_SHARDS) throw new Error(`CI keeps ${CI_SHARDS} shards`);
   if (workers !== CI_WORKERS) throw new Error(`CI keeps ${CI_WORKERS} workers`);
   if (shard === undefined) throw new Error('pass --shard N or --all');
+  if (chunks !== undefined && (!Number.isInteger(chunks) || chunks < 1)) throw new Error('chunks must be a positive integer');
+  if (chunk !== undefined && chunks === undefined) throw new Error('--chunk needs --chunks');
+  if (chunk !== undefined && chunks !== undefined && (!Number.isInteger(chunk) || chunk < 1 || chunk > chunks)) {
+    throw new Error(`chunk ${chunk} is outside 1..${chunks}`);
+  }
+  if (command === 'report') {
+    if (chunks === undefined) throw new Error('report needs --chunks N');
+    if (shard === 'all') throw new Error('report executes one shard');
+    if (!Number.isInteger(shard) || shard < 1 || shard > shards) throw new Error(`shard ${shard} is outside 1..${shards}`);
+    return { command, shard, shards, workers, chunks };
+  }
+  if (command === 'run' && shard === 'all' && chunks !== undefined) throw new Error('chunked runs execute one shard');
   if (command === 'run' && shard === 'all') throw new Error('run executes one shard');
   if (shard !== 'all' && (!Number.isInteger(shard) || shard < 1 || shard > shards)) {
     throw new Error(`shard ${shard} is outside 1..${shards}`);
   }
-  return { command, shard, shards, workers };
+  return { command, shard, shards, workers, chunks, chunk };
 }
 
 const entry = process.argv[1];
