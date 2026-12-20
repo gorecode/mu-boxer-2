@@ -1,4 +1,4 @@
-import { FightCamera } from './camera.ts';
+import { FightCamera, fightCameraFraming, hudCanvasInset } from './camera.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
@@ -421,6 +421,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const camera = new FightCamera({ enabled: options.cameraEnabled ?? true, reducedMotion });
+  const syncCameraFraming = (): void => {
+    if (!assets) { camera.setFraming(undefined); return; }
+    camera.setFraming(fightCameraFraming(
+      session.view(), assets.manifest, hudCanvasInset(canvas, rootElement.querySelector('.hud')),
+      reducedMotion, session.moves, fighters,
+    ));
+  };
   // The registered pair both seats run (#511): the stand's selector launches
   // any registered pair through one lineup; the story host keeps its p2
   // option and the practice host the Worker contract.
@@ -612,6 +619,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (practice) { session.dispose(); session = sessionOf(practice.prepare()); }
     fight = session.state;
     camera.setBaseline(page && (trainingMode?.checked ?? false));
+    syncCameraFraming();
     camera.reset(fight);
     if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
     renderer?.clear();
@@ -943,6 +951,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       renderer.seatMarkers = lineup.p1 === lineup.p2;
       // The applied raster is observable so a test that asked for the reduced mode never silently gets the full one.
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
+      syncCameraFraming();
+      camera.reset(fight);
       renderer.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       if (startButton) {
         const startKey = options.startLabelKey ?? (page ? 'hud:load.startPage' : 'hud:load.reload');
@@ -999,6 +1009,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     renderer?.events(session.view().events, session.view());
     for (const event of fight.events) audio.event(event, { player: fight.match.p1, worker: fight.match.p2 });
     renderer?.update(dt);
+    syncCameraFraming();
     camera.update(fight, dt);
     return fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending';
   }
@@ -1024,7 +1035,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
         applyLineupPresentation();
         if (renderer) renderer.seatMarkers = lineup.p1 === lineup.p2;
         options.onLineupChange?.(lineup);
-        clearInput(); driver.reset(); lastPhase = undefined; camera.reset(fight); renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
+        clearInput(); driver.reset(); lastPhase = undefined; syncCameraFraming(); camera.reset(fight); renderer?.clear(); update(); renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
       },
     }, signal)
     : noTraining;

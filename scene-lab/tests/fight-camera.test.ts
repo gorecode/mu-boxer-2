@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   ARENA, FightCamera, cameraExtent, defaultCameraSettings, fitCamera, identityCamera, updateCamera, visibleWorld,
+  type CameraFraming,
 } from '../src/fight/camera.ts';
 import { createFight } from '../src/fight/model.ts';
 import { FightSession } from '../src/fight/session.ts';
@@ -145,4 +146,40 @@ test('non-finite settings and clocks keep the existing safe contract', () => {
   assertWindowInsideArena(zero);
   const instant = updateCamera(start, fight, { maxZoom: 1.16, inertia: 0 }, STEP);
   assert.deepEqual(instant, fitCamera(fight, 1.16));
+});
+
+test('a constrained usable viewport relaxes zoom so drawn heads stay below the HUD band', () => {
+  const fight = createFight();
+  fight.player.x = 430; fight.worker.x = 1170;
+  const framing: CameraFraming = {
+    hudInset: 176,
+    player: { left: 300, right: 560, top: 231, bottom: 824 },
+    worker: { left: 980, right: 1360, top: 154, bottom: 832 },
+  };
+  const unconstrained = fitCamera(fight, defaultCameraSettings().maxZoom);
+  const fitted = fitCamera(fight, defaultCameraSettings().maxZoom, framing);
+  assert.ok(unconstrained.scale > 1.1);
+  assert.ok(fitted.scale < unconstrained.scale);
+  const headScreen = (framing.worker!.top - fitted.top) * fitted.scale;
+  const identityHead = framing.worker!.top;
+  const safeTop = framing.hudInset + 8;
+  // Extra zoom with an unpanned top pushes a grounded head down the canvas.
+  // If zoom is feet-capped, a downward pan keeps the head below the HUD band.
+  assert.ok(headScreen + 1e-6 >= identityHead);
+  assert.ok(headScreen + 1e-6 >= safeTop);
+  const feetScreen = (framing.worker!.bottom - fitted.top) * fitted.scale;
+  assert.ok(feetScreen <= ARENA.height + 1e-6);
+  assert.ok(fitted.top <= unconstrained.top + 1e-6);
+  assert.ok(fitted.top + 1e-6 >= -safeTop / fitted.scale);
+  const visible = visibleWorld(fitted);
+  assert.ok(visible.left >= -1e-6 && visible.right <= ARENA.width + 1e-6);
+  assert.ok(visible.bottom <= ARENA.height + 1e-6);
+
+  const camera = new FightCamera();
+  camera.setFraming(framing);
+  camera.reset(fight);
+  assert.deepEqual(camera.snapshot, fitted);
+  camera.setFraming(undefined);
+  camera.reset(fight);
+  assert.deepEqual(camera.snapshot, unconstrained);
 });
