@@ -226,6 +226,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The jumping knee normal (#982) rides its recognizer's plain neutral Rear
   // Kick press.
   sliderKneeJump: [relPress('rearKick')],
+  // The near-hand light palm (#1027) rides its recognizer's plain neutral
+  // Light press.
+  grandmaNearPalm: [relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

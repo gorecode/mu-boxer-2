@@ -291,6 +291,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   sliderDoublePlunge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderKnee: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderKneeJump: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaNearPalm: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
@@ -313,13 +314,21 @@ export function animatorAirWheelChord(state: CommandState, input: Input, facing:
 
 /** The two hand slots of the light alternation; the catalog kind that draws each one is per fighter. */
 export type LightHand = 'jab' | 'cross';
-/** The hand a light kind belongs to: the Boxer's, Officer's and Animator's left/right pairs share one state. */
+/** The hand a light kind belongs to: the Boxer's, Officer's, Animator's, Slider's and Grandma's near/far pairs share one state. */
 export function lightHandOf(kind: Attack): LightHand | null {
-  return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' ? 'jab'
+  return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' || kind === 'grandmaNearPalm' ? 'jab'
     : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' ? 'cross' : null;
 }
-/** The catalog kind of one light hand: the Officer and Slider own approved left/right pairs, the Boxer the jab/cross. */
-export function lightKindOf(hand: LightHand, officer: boolean, slider = false): Attack {
+/**
+ * The catalog kind of one light hand: the Officer and Slider own approved
+ * left/right pairs, the Boxer the jab/cross, and Grandma the near-hand palm
+ * (#1027). Only the near hand is installed so far — the alternation's far
+ * side has no catalog kind yet (#1028) — so both slots resolve to the
+ * eligible installed palm and the installed side repeats until the far grant
+ * exists.
+ */
+export function lightKindOf(hand: LightHand, officer: boolean, slider = false, grandma = false): Attack {
+  if (grandma) return 'grandmaNearPalm';
   if (slider) return hand === 'jab' ? 'sliderJabLeft' : 'sliderJabRight';
   return officer ? hand === 'jab' ? 'lightLeft' : 'lightRight' : hand;
 }

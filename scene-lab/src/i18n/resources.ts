@@ -533,6 +533,7 @@ export const hud = {
     sliderDoublePlunge: 'ДВОЙНОЙ УДАР СВЕРХУ',
     sliderKnee: 'КОЛЕНО С МЕСТА',
     sliderKneeJump: 'КОЛЕНО В ПРЫЖКЕ',
+    grandmaNearPalm: 'ТИШЕ (БЛИЖНЯЯ ЛАДОНЬ)',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

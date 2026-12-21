@@ -88,6 +88,8 @@ export const animatorHopRiseCount = 4;
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
 export const grandmaWalkCount = 4;
+/** The approved Grandma near-hand light palm (#1027): the reused idle cel plus the open preparation and the crossed near-sleeve contact, in its own three-cel set. */
+export const grandmaNearPalmCount = 3;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
@@ -188,7 +190,10 @@ export const dogTugCount = 5;
  * 19..22 the crouching kick. Slider poses 1..4 are the four ordered walking
  * cels and 5..10 the crouch, both guards, hurt, falling and grounded poses.
  * Grandma poses 0..1 are the two idle cels, 2..5 the four walking cels and
- * 6..11 the crouch, both guards, hurt, falling and grounded poses.
+ * 6..11 the crouch, both guards, hurt, falling and grounded poses. The
+ * `grandmaNearPalm` set's three cels are the reused idle-a drawing plus the
+ * open preparation and the crossed near-sleeve contact of the pinned attack
+ * package (#1027).
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -230,6 +235,8 @@ export const spriteSets = {
   animatorHopRise: { count: animatorHopRiseCount },
   /** The approved Grandma base kit v1 (#1021): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   grandma: { count: grandmaCount },
+  /** The approved Grandma near-hand light palm (#1027): the reused idle cel, the open preparation and the near-sleeve contact at the pinned handoff anchors. */
+  grandmaNearPalm: { count: grandmaNearPalmCount },
   /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
@@ -358,6 +365,7 @@ function frame(value: unknown, where: string): SpriteFrame {
 
 // These runtime drawings are exact copies of frames with approved registration.
 const reusedFrames = [
+  ['grandmaNearPalm', 0, 'grandma', 0],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],
