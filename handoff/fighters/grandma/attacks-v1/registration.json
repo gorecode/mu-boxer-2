@@ -1,0 +1,2363 @@
+{
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.25,
+      "anchor": [
+        425,
+        1357
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            541,
+            146
+          ],
+          [
+            585,
+            246
+          ]
+        ],
+        "face-width": [
+          [
+            433,
+            184
+          ],
+          [
+            601,
+            180
+          ]
+        ]
+      },
+      "reuse": "design-master",
+      "sha256": "1c9521416f9035d7d8c9f4c27a9878d0c715e9b84c8f65a594be0c0d7eeb229a"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.322,
+      "anchor": [
+        287,
+        836
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            473,
+            131
+          ],
+          [
+            514,
+            209
+          ]
+        ],
+        "face-width": [
+          [
+            381,
+            168
+          ],
+          [
+            535,
+            163
+          ]
+        ]
+      },
+      "sha256": "1ce0a5e05881f5cafbadcb47d4719198efca1f3450322972c7d0845db6a20dbd"
+    },
+    "guard-high": {
+      "file": "poses/guard-high.png",
+      "scale": 0.463,
+      "anchor": [
+        191,
+        714
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            251,
+            107
+          ],
+          [
+            279,
+            169
+          ]
+        ],
+        "face-width": [
+          [
+            205,
+            138
+          ],
+          [
+            290,
+            138
+          ]
+        ]
+      },
+      "sha256": "fae0cdd1f5fc93c77abf7e8d03ad4b71190467627dbad425654858616ea27856"
+    },
+    "guard-low": {
+      "file": "poses/guard-low.png",
+      "scale": 0.471,
+      "anchor": [
+        230,
+        580
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            316,
+            143
+          ],
+          [
+            339,
+            196
+          ]
+        ],
+        "face-width": [
+          [
+            252,
+            161
+          ],
+          [
+            345,
+            174
+          ]
+        ]
+      },
+      "sha256": "0b0bf288100f690a13c856c93d7abc442892e4ab28a10324a72b4f08a1fbb9ab"
+    },
+    "hurt": {
+      "file": "poses/hurt.png",
+      "scale": 0.472,
+      "anchor": [
+        256,
+        707
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            183,
+            95
+          ],
+          [
+            222,
+            152
+          ]
+        ],
+        "face-width": [
+          [
+            135,
+            124
+          ],
+          [
+            230,
+            123
+          ]
+        ]
+      },
+      "sha256": "08bce1ad91702ab0e2b71b6f920394297e989fceee0b00c133642fda1616f3ce"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.25,
+      "anchor": [
+        425,
+        1357
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            541,
+            146
+          ],
+          [
+            585,
+            246
+          ]
+        ],
+        "face-width": [
+          [
+            433,
+            184
+          ],
+          [
+            601,
+            180
+          ]
+        ]
+      },
+      "reuse": "idle-a"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.322,
+      "anchor": [
+        287,
+        836
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            473,
+            131
+          ],
+          [
+            514,
+            209
+          ]
+        ],
+        "face-width": [
+          [
+            381,
+            168
+          ],
+          [
+            535,
+            163
+          ]
+        ]
+      },
+      "reuse": "crouch"
+    },
+    "guard-high": {
+      "file": "poses/guard-high.png",
+      "scale": 0.463,
+      "anchor": [
+        191,
+        714
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            251,
+            107
+          ],
+          [
+            279,
+            169
+          ]
+        ],
+        "face-width": [
+          [
+            205,
+            138
+          ],
+          [
+            290,
+            138
+          ]
+        ]
+      },
+      "reuse": "guard-high"
+    },
+    "guard-low": {
+      "file": "poses/guard-low.png",
+      "scale": 0.471,
+      "anchor": [
+        230,
+        580
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            316,
+            143
+          ],
+          [
+            339,
+            196
+          ]
+        ],
+        "face-width": [
+          [
+            252,
+            161
+          ],
+          [
+            345,
+            174
+          ]
+        ]
+      },
+      "reuse": "guard-low"
+    },
+    "hurt": {
+      "file": "poses/hurt.png",
+      "scale": 0.472,
+      "anchor": [
+        256,
+        707
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            183,
+            95
+          ],
+          [
+            222,
+            152
+          ]
+        ],
+        "face-width": [
+          [
+            135,
+            124
+          ],
+          [
+            230,
+            123
+          ]
+        ]
+      },
+      "reuse": "hurt"
+    },
+    "open": {
+      "file": "poses/open.png",
+      "scale": 0.476,
+      "anchor": [
+        233.462,
+        698
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            332,
+            93
+          ],
+          [
+            351,
+            146
+          ]
+        ],
+        "face-width": [
+          [
+            260,
+            123
+          ],
+          [
+            359,
+            105
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        86.48
+      ],
+      "stanceReference": "idle-a"
+    },
+    "far-palm": {
+      "file": "poses/far-palm.png",
+      "scale": 0.476,
+      "anchor": [
+        225.462,
+        698
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            343,
+            93
+          ],
+          [
+            361,
+            145
+          ]
+        ],
+        "face-width": [
+          [
+            272,
+            122
+          ],
+          [
+            369,
+            103
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        85.55
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        455,
+        180
+      ]
+    },
+    "near-palm": {
+      "file": "poses/near-palm.png",
+      "scale": 0.207,
+      "anchor": [
+        508.488,
+        1604
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            618,
+            183
+          ],
+          [
+            669,
+            317
+          ]
+        ],
+        "face-width": [
+          [
+            457,
+            234
+          ],
+          [
+            684,
+            238
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        79.18
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        912,
+        332
+      ]
+    },
+    "double-palm": {
+      "file": "poses/double-palm.png",
+      "scale": 0.467,
+      "anchor": [
+        214.458,
+        678
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            364,
+            91
+          ],
+          [
+            388,
+            155
+          ]
+        ],
+        "face-width": [
+          [
+            293,
+            117
+          ],
+          [
+            398,
+            111
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        91.06
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        528,
+        247
+      ]
+    },
+    "low-open": {
+      "file": "poses/low-open.png",
+      "scale": 0.383,
+      "anchor": [
+        259.336,
+        701
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            483,
+            95
+          ],
+          [
+            507,
+            157
+          ]
+        ],
+        "face-width": [
+          [
+            409,
+            131
+          ],
+          [
+            513,
+            114
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        82.65
+      ],
+      "stanceReference": "crouch"
+    },
+    "low-palm": {
+      "file": "poses/low-palm.png",
+      "scale": 0.383,
+      "anchor": [
+        250.836,
+        700
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            440,
+            103
+          ],
+          [
+            473,
+            156
+          ]
+        ],
+        "face-width": [
+          [
+            357,
+            130
+          ],
+          [
+            484,
+            119
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        81.9
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        663,
+        327
+      ]
+    },
+    "low-rise": {
+      "file": "poses/low-rise.png",
+      "scale": 0.181,
+      "anchor": [
+        458.583,
+        1422
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            686,
+            218
+          ],
+          [
+            736,
+            372
+          ]
+        ],
+        "face-width": [
+          [
+            455,
+            305
+          ],
+          [
+            751,
+            291
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        63.53
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        943,
+        258
+      ]
+    },
+    "kick-open": {
+      "file": "poses/kick-open.png",
+      "scale": 0.476,
+      "anchor": [
+        238.462,
+        693
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            296,
+            102
+          ],
+          [
+            321,
+            147
+          ]
+        ],
+        "face-width": [
+          [
+            211,
+            131
+          ],
+          [
+            331,
+            110
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        73.95
+      ],
+      "stanceReference": "idle-a"
+    },
+    "scuff": {
+      "file": "poses/scuff.png",
+      "scale": 0.476,
+      "anchor": [
+        244.462,
+        693
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            261,
+            92
+          ],
+          [
+            296,
+            142
+          ]
+        ],
+        "face-width": [
+          [
+            174,
+            123
+          ],
+          [
+            294,
+            108
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        82.92
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        431,
+        627
+      ]
+    },
+    "boot": {
+      "file": "poses/boot.png",
+      "scale": 0.475,
+      "anchor": [
+        247.789,
+        688
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            293,
+            96
+          ],
+          [
+            312,
+            151
+          ]
+        ],
+        "face-width": [
+          [
+            215,
+            126
+          ],
+          [
+            319,
+            119
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        470,
+        466
+      ]
+    },
+    "low-kick-open": {
+      "file": "poses/low-kick-open.png",
+      "scale": 0.384,
+      "anchor": [
+        282.49,
+        701
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            475,
+            108
+          ],
+          [
+            492,
+            167
+          ]
+        ],
+        "face-width": [
+          [
+            377,
+            137
+          ],
+          [
+            494,
+            127
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        65.15
+      ],
+      "stanceReference": "crouch"
+    },
+    "low-nudge": {
+      "file": "poses/low-nudge.png",
+      "scale": 0.381,
+      "anchor": [
+        282.033,
+        700
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            414,
+            103
+          ],
+          [
+            444,
+            163
+          ]
+        ],
+        "face-width": [
+          [
+            325,
+            133
+          ],
+          [
+            448,
+            126
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        622,
+        589
+      ]
+    },
+    "low-sweep": {
+      "file": "poses/low-sweep.png",
+      "scale": 0.209,
+      "anchor": [
+        488.926,
+        1236
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            770,
+            257
+          ],
+          [
+            816,
+            384
+          ]
+        ],
+        "face-width": [
+          [
+            549,
+            336
+          ],
+          [
+            821,
+            313
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        74.45
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        918,
+        1116
+      ]
+    },
+    "call": {
+      "file": "poses/call.png",
+      "scale": 0.438,
+      "anchor": [
+        252.95,
+        759
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            295,
+            100
+          ],
+          [
+            321,
+            163
+          ]
+        ],
+        "face-width": [
+          [
+            211,
+            136
+          ],
+          [
+            331,
+            124
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        73.17
+      ],
+      "stanceReference": "idle-a"
+    },
+    "point": {
+      "file": "poses/point.png",
+      "scale": 0.438,
+      "anchor": [
+        247.95,
+        757
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            310,
+            99
+          ],
+          [
+            334,
+            160
+          ]
+        ],
+        "face-width": [
+          [
+            227,
+            138
+          ],
+          [
+            344,
+            120
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        79.0
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        525,
+        196
+      ]
+    },
+    "stop": {
+      "file": "poses/stop.png",
+      "scale": 0.438,
+      "anchor": [
+        308.95,
+        758
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            386,
+            108
+          ],
+          [
+            410,
+            165
+          ]
+        ],
+        "face-width": [
+          [
+            300,
+            138
+          ],
+          [
+            419,
+            129
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        97.23
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        659,
+        167
+      ]
+    }
+  },
+  "checks": {
+    "eye-to-chin": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.17
+    },
+    "face-width": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.17
+    }
+  },
+  "moves": [
+    [
+      "near-palm",
+      "\u0422\u0438\u0448\u0435",
+      "idle-a",
+      "open",
+      "near-palm",
+      [
+        60,
+        70,
+        80,
+        80
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "far-palm",
+      "\u042f \u0441\u043a\u0430\u0437\u0430\u043b\u0430",
+      "idle-a",
+      "open",
+      "far-palm",
+      [
+        70,
+        70,
+        70,
+        90
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "double-palm",
+      "\u042f \u0437\u0430\u043d\u0438\u043c\u0430\u043b\u0430",
+      "idle-a",
+      "open",
+      "double-palm",
+      [
+        140,
+        100,
+        100,
+        120
+      ],
+      6,
+      "hit"
+    ],
+    [
+      "scuff",
+      "\u0417\u0430 \u0447\u0435\u0440\u0442\u0443",
+      "idle-a",
+      "kick-open",
+      "scuff",
+      [
+        80,
+        80,
+        90,
+        90
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "boot",
+      "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u0435 \u043f\u0440\u043e\u0445\u043e\u0434",
+      "idle-a",
+      "kick-open",
+      "boot",
+      [
+        130,
+        90,
+        100,
+        130
+      ],
+      5,
+      "hit"
+    ],
+    [
+      "low-palm",
+      "\u041f\u043e\u0434\u0432\u0438\u043d\u044c\u0442\u0435\u0441\u044c",
+      "crouch",
+      "low-open",
+      "low-palm",
+      [
+        70,
+        70,
+        80,
+        90
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "low-rise",
+      "\u041a\u0442\u043e \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439?",
+      "crouch",
+      "low-open",
+      "low-rise",
+      [
+        120,
+        90,
+        90,
+        120
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "low-nudge",
+      "\u041d\u043e\u0433\u0443 \u0443\u0431\u0435\u0440\u0438\u0442\u0435",
+      "crouch",
+      "low-kick-open",
+      "low-nudge",
+      [
+        70,
+        70,
+        90,
+        100
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "low-sweep",
+      "\u0412 \u0445\u0432\u043e\u0441\u0442",
+      "crouch",
+      "low-kick-open",
+      "low-sweep",
+      [
+        140,
+        90,
+        100,
+        140
+      ],
+      24,
+      "hit"
+    ],
+    [
+      "ticket",
+      "\u0422\u0430\u043b\u043e\u043d \u2116111",
+      "idle-a",
+      "call",
+      "point",
+      [
+        160,
+        70,
+        100,
+        130
+      ],
+      0,
+      "ticket"
+    ],
+    [
+      "queue",
+      "\u0417\u0434\u0435\u0441\u044c \u043e\u0447\u0435\u0440\u0435\u0434\u044c",
+      "idle-a",
+      "call",
+      "stop",
+      [
+        180,
+        90,
+        110,
+        160
+      ],
+      0,
+      "queue"
+    ]
+  ],
+  "timelines": {
+    "near-palm": [
+      [
+        "idle-a",
+        278,
+        319,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "open",
+        278,
+        319,
+        "wait",
+        "none",
+        null,
+        60,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "near-palm",
+        278,
+        319,
+        "wait",
+        "flash",
+        [
+          333,
+          194
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "near-palm",
+        278,
+        333,
+        "hurt",
+        "none",
+        null,
+        80,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "open",
+        278,
+        339,
+        "wait",
+        "none",
+        null,
+        80,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        278,
+        339,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "far-palm": [
+      [
+        "idle-a",
+        278,
+        327,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "open",
+        278,
+        327,
+        "wait",
+        "none",
+        null,
+        70,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "far-palm",
+        278,
+        327,
+        "wait",
+        "flash",
+        [
+          349,
+          205
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "far-palm",
+        278,
+        341,
+        "hurt",
+        "none",
+        null,
+        70,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "open",
+        278,
+        347,
+        "wait",
+        "none",
+        null,
+        90,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        278,
+        347,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "double-palm": [
+      [
+        "idle-a",
+        278,
+        333,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "open",
+        284,
+        333,
+        "wait",
+        "none",
+        null,
+        140,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "double-palm",
+        284,
+        333,
+        "wait",
+        "flash",
+        [
+          379,
+          234
+        ],
+        100,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "double-palm",
+        284,
+        347,
+        "hurt",
+        "none",
+        null,
+        100,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "open",
+        284,
+        353,
+        "wait",
+        "none",
+        null,
+        120,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        284,
+        353,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "scuff": [
+      [
+        "idle-a",
+        278,
+        323,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "kick-open",
+        278,
+        323,
+        "wait",
+        "none",
+        null,
+        80,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "scuff",
+        278,
+        323,
+        "wait",
+        "flash",
+        [
+          335,
+          345
+        ],
+        80,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "scuff",
+        278,
+        337,
+        "hurt",
+        "none",
+        null,
+        90,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "kick-open",
+        278,
+        343,
+        "wait",
+        "none",
+        null,
+        90,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        278,
+        343,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "boot": [
+      [
+        "idle-a",
+        278,
+        331,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "kick-open",
+        283,
+        331,
+        "wait",
+        "none",
+        null,
+        130,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "boot",
+        283,
+        331,
+        "wait",
+        "flash",
+        [
+          351,
+          297
+        ],
+        90,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "boot",
+        283,
+        345,
+        "hurt",
+        "none",
+        null,
+        100,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "kick-open",
+        283,
+        351,
+        "wait",
+        "none",
+        null,
+        130,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        283,
+        351,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-palm": [
+      [
+        "crouch",
+        278,
+        360,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-open",
+        278,
+        360,
+        "wait",
+        "none",
+        null,
+        70,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-palm",
+        278,
+        360,
+        "wait",
+        "flash",
+        [
+          381,
+          272
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-palm",
+        278,
+        374,
+        "hurt",
+        "none",
+        null,
+        80,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-open",
+        278,
+        380,
+        "wait",
+        "none",
+        null,
+        90,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        278,
+        380,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-rise": [
+      [
+        "crouch",
+        278,
+        319,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-open",
+        278,
+        319,
+        "wait",
+        "none",
+        null,
+        120,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-rise",
+        278,
+        319,
+        "wait",
+        "flash",
+        [
+          335,
+          228
+        ],
+        90,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-rise",
+        278,
+        333,
+        "hurt",
+        "none",
+        null,
+        90,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-open",
+        278,
+        339,
+        "wait",
+        "none",
+        null,
+        120,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        278,
+        339,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-nudge": [
+      [
+        "crouch",
+        278,
+        343,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-kick-open",
+        278,
+        343,
+        "wait",
+        "none",
+        null,
+        70,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-nudge",
+        278,
+        343,
+        "wait",
+        "flash",
+        [
+          362,
+          338
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-nudge",
+        278,
+        357,
+        "hurt",
+        "none",
+        null,
+        90,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-kick-open",
+        278,
+        363,
+        "wait",
+        "none",
+        null,
+        100,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        278,
+        363,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-sweep": [
+      [
+        "crouch",
+        278,
+        360,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-kick-open",
+        284,
+        360,
+        "wait",
+        "none",
+        null,
+        140,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-sweep",
+        302,
+        360,
+        "wait",
+        "flash",
+        [
+          361,
+          349
+        ],
+        90,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-sweep",
+        302,
+        374,
+        "hurt",
+        "none",
+        null,
+        100,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-kick-open",
+        302,
+        380,
+        "wait",
+        "none",
+        null,
+        140,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        302,
+        380,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "ticket": [
+      [
+        "idle-a",
+        278,
+        490,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "call",
+        278,
+        490,
+        "wait",
+        "none",
+        null,
+        160,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "point",
+        278,
+        490,
+        "wait",
+        "ticket",
+        [
+          376,
+          209
+        ],
+        70,
+        "\u0422\u0430\u043b\u043e\u043d \u043f\u043e\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f"
+      ],
+      [
+        "point",
+        278,
+        490,
+        "wait",
+        "ticket",
+        [
+          450,
+          219
+        ],
+        60,
+        "\u041f\u043e\u043b\u0451\u0442"
+      ],
+      [
+        "call",
+        278,
+        490,
+        "wait",
+        "ticket",
+        [
+          523,
+          225
+        ],
+        60,
+        "\u041f\u043e\u043b\u0451\u0442"
+      ],
+      [
+        "call",
+        278,
+        498,
+        "hurt",
+        "flash",
+        [
+          544,
+          225
+        ],
+        100,
+        "\u041f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u0435"
+      ],
+      [
+        "idle-a",
+        278,
+        511,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ]
+    ],
+    "queue": [
+      [
+        "idle-a",
+        278,
+        382,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "call",
+        278,
+        382,
+        "wait",
+        "line",
+        [
+          410,
+          0
+        ],
+        180,
+        "\u0420\u0430\u0437\u043c\u0435\u0442\u043a\u0430"
+      ],
+      [
+        "stop",
+        278,
+        382,
+        "wait",
+        "wall",
+        [
+          410,
+          28
+        ],
+        90,
+        "\u0413\u0440\u0430\u043d\u0438\u0446\u0430"
+      ],
+      [
+        "stop",
+        278,
+        403,
+        "hurt",
+        "wall",
+        [
+          410,
+          85
+        ],
+        110,
+        "\u041e\u0442\u0442\u0435\u0441\u043d\u0435\u043d\u0438\u0435"
+      ],
+      [
+        "call",
+        278,
+        410,
+        "wait",
+        "line",
+        [
+          410,
+          0
+        ],
+        160,
+        "\u0418\u0441\u0447\u0435\u0437\u043d\u043e\u0432\u0435\u043d\u0438\u0435"
+      ],
+      [
+        "idle-a",
+        278,
+        410,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ]
+    ]
+  },
+  "decodedGifs": {
+    "near-palm.gif": {
+      "frames": 6,
+      "ms": 1080
+    },
+    "near-palm-slow.gif": {
+      "frames": 6,
+      "ms": 4320
+    },
+    "far-palm.gif": {
+      "frames": 6,
+      "ms": 1090
+    },
+    "far-palm-slow.gif": {
+      "frames": 6,
+      "ms": 4360
+    },
+    "double-palm.gif": {
+      "frames": 6,
+      "ms": 1250
+    },
+    "double-palm-slow.gif": {
+      "frames": 6,
+      "ms": 5000
+    },
+    "scuff.gif": {
+      "frames": 6,
+      "ms": 1130
+    },
+    "scuff-slow.gif": {
+      "frames": 6,
+      "ms": 4520
+    },
+    "boot.gif": {
+      "frames": 6,
+      "ms": 1240
+    },
+    "boot-slow.gif": {
+      "frames": 6,
+      "ms": 4960
+    },
+    "low-palm.gif": {
+      "frames": 6,
+      "ms": 1100
+    },
+    "low-palm-slow.gif": {
+      "frames": 6,
+      "ms": 4400
+    },
+    "low-rise.gif": {
+      "frames": 6,
+      "ms": 1210
+    },
+    "low-rise-slow.gif": {
+      "frames": 6,
+      "ms": 4840
+    },
+    "low-nudge.gif": {
+      "frames": 6,
+      "ms": 1120
+    },
+    "low-nudge-slow.gif": {
+      "frames": 6,
+      "ms": 4480
+    },
+    "low-sweep.gif": {
+      "frames": 6,
+      "ms": 1260
+    },
+    "low-sweep-slow.gif": {
+      "frames": 6,
+      "ms": 5040
+    },
+    "ticket.gif": {
+      "frames": 7,
+      "ms": 1240
+    },
+    "ticket-slow.gif": {
+      "frames": 7,
+      "ms": 4960
+    },
+    "queue.gif": {
+      "frames": 6,
+      "ms": 1330
+    },
+    "queue-slow.gif": {
+      "frames": 6,
+      "ms": 5320
+    }
+  },
+  "paletteSamples": {
+    "open": {
+      "coat": {
+        "sample": [
+          265,
+          488
+        ],
+        "rgb": [
+          137,
+          81,
+          76
+        ],
+        "hueDeg": 4.92
+      },
+      "skin": {
+        "sample": [
+          328,
+          128
+        ],
+        "rgb": [
+          203,
+          144,
+          129
+        ],
+        "hueDeg": 12.16
+      }
+    },
+    "far-palm": {
+      "coat": {
+        "sample": [
+          267,
+          461
+        ],
+        "rgb": [
+          149,
+          87,
+          81
+        ],
+        "hueDeg": 5.29
+      },
+      "skin": {
+        "sample": [
+          330,
+          128
+        ],
+        "rgb": [
+          205,
+          147,
+          133
+        ],
+        "hueDeg": 11.67
+      }
+    },
+    "near-palm": {
+      "coat": {
+        "sample": [
+          322,
+          825
+        ],
+        "rgb": [
+          92,
+          56,
+          51
+        ],
+        "hueDeg": 7.32
+      },
+      "skin": {
+        "sample": [
+          600,
+          267
+        ],
+        "rgb": [
+          191,
+          132,
+          117
+        ],
+        "hueDeg": 12.16
+      }
+    },
+    "double-palm": {
+      "coat": {
+        "sample": [
+          283,
+          494
+        ],
+        "rgb": [
+          133,
+          78,
+          72
+        ],
+        "hueDeg": 5.9
+      },
+      "skin": {
+        "sample": [
+          344,
+          128
+        ],
+        "rgb": [
+          198,
+          137,
+          121
+        ],
+        "hueDeg": 12.47
+      }
+    },
+    "low-open": {
+      "coat": {
+        "sample": [
+          307,
+          500
+        ],
+        "rgb": [
+          143,
+          80,
+          73
+        ],
+        "hueDeg": 6.0
+      },
+      "skin": {
+        "sample": [
+          475,
+          137
+        ],
+        "rgb": [
+          130,
+          86,
+          79
+        ],
+        "hueDeg": 8.24
+      }
+    },
+    "low-palm": {
+      "coat": {
+        "sample": [
+          309,
+          497
+        ],
+        "rgb": [
+          123,
+          68,
+          64
+        ],
+        "hueDeg": 4.07
+      },
+      "skin": {
+        "sample": [
+          436,
+          135
+        ],
+        "rgb": [
+          113,
+          75,
+          68
+        ],
+        "hueDeg": 9.33
+      }
+    },
+    "low-rise": {
+      "coat": {
+        "sample": [
+          446,
+          1023
+        ],
+        "rgb": [
+          124,
+          69,
+          63
+        ],
+        "hueDeg": 5.9
+      },
+      "skin": {
+        "sample": [
+          691,
+          319
+        ],
+        "rgb": [
+          217,
+          147,
+          124
+        ],
+        "hueDeg": 14.84
+      }
+    },
+    "kick-open": {
+      "coat": {
+        "sample": [
+          201,
+          439
+        ],
+        "rgb": [
+          119,
+          71,
+          68
+        ],
+        "hueDeg": 3.53
+      },
+      "skin": {
+        "sample": [
+          288,
+          134
+        ],
+        "rgb": [
+          198,
+          141,
+          128
+        ],
+        "hueDeg": 11.14
+      }
+    },
+    "scuff": {
+      "coat": {
+        "sample": [
+          226,
+          482
+        ],
+        "rgb": [
+          139,
+          83,
+          76
+        ],
+        "hueDeg": 6.67
+      },
+      "skin": {
+        "sample": [
+          270,
+          125
+        ],
+        "rgb": [
+          206,
+          147,
+          133
+        ],
+        "hueDeg": 11.51
+      }
+    },
+    "boot": {
+      "coat": {
+        "sample": [
+          190,
+          480
+        ],
+        "rgb": [
+          119,
+          73,
+          68
+        ],
+        "hueDeg": 5.88
+      },
+      "skin": {
+        "sample": [
+          282,
+          128
+        ],
+        "rgb": [
+          204,
+          144,
+          129
+        ],
+        "hueDeg": 12.0
+      }
+    },
+    "low-kick-open": {
+      "coat": {
+        "sample": [
+          244,
+          524
+        ],
+        "rgb": [
+          137,
+          75,
+          69
+        ],
+        "hueDeg": 5.29
+      },
+      "skin": {
+        "sample": [
+          461,
+          142
+        ],
+        "rgb": [
+          88,
+          57,
+          52
+        ],
+        "hueDeg": 8.33
+      }
+    },
+    "low-nudge": {
+      "coat": {
+        "sample": [
+          324,
+          503
+        ],
+        "rgb": [
+          140,
+          76,
+          69
+        ],
+        "hueDeg": 5.92
+      },
+      "skin": {
+        "sample": [
+          401,
+          137
+        ],
+        "rgb": [
+          82,
+          54,
+          50
+        ],
+        "hueDeg": 7.5
+      }
+    },
+    "low-sweep": {
+      "coat": {
+        "sample": [
+          494,
+          807
+        ],
+        "rgb": [
+          58,
+          37,
+          32
+        ],
+        "hueDeg": 11.54
+      },
+      "skin": {
+        "sample": [
+          751,
+          330
+        ],
+        "rgb": [
+          179,
+          120,
+          106
+        ],
+        "hueDeg": 11.51
+      }
+    },
+    "call": {
+      "coat": {
+        "sample": [
+          203,
+          471
+        ],
+        "rgb": [
+          106,
+          65,
+          61
+        ],
+        "hueDeg": 5.33
+      },
+      "skin": {
+        "sample": [
+          300,
+          146
+        ],
+        "rgb": [
+          201,
+          139,
+          124
+        ],
+        "hueDeg": 11.69
+      }
+    },
+    "point": {
+      "coat": {
+        "sample": [
+          240,
+          517
+        ],
+        "rgb": [
+          128,
+          77,
+          72
+        ],
+        "hueDeg": 5.36
+      },
+      "skin": {
+        "sample": [
+          311,
+          146
+        ],
+        "rgb": [
+          200,
+          141,
+          129
+        ],
+        "hueDeg": 10.14
+      }
+    },
+    "stop": {
+      "coat": {
+        "sample": [
+          323,
+          484
+        ],
+        "rgb": [
+          122,
+          74,
+          68
+        ],
+        "hueDeg": 6.67
+      },
+      "skin": {
+        "sample": [
+          383,
+          147
+        ],
+        "rgb": [
+          204,
+          143,
+          129
+        ],
+        "hueDeg": 11.2
+      }
+    }
+  },
+  "scene": {
+    "camera": 0.65,
+    "floorY": 365,
+    "size": [
+      720,
+      416
+    ]
+  }
+}
