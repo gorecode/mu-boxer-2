@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaScuff';
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -409,13 +409,15 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * the crouch, both guards, the dedicated hurt, the falling and the
  * grounded/KO poses each bind their measured state envelope in
  * `grandmaStates`. Every drawing keeps the handoff's own anchor and scale.
- * The #1027 standing near-hand light palm joins as the registered three-cel
- * `grandmaNearPalm` clip of this same registration: the reused approved
+ * The #1027 standing near-hand light palm and the #1029 standing heavy
+ * double-palm join as the registered three-cel `grandmaNearPalm` and
+ * `grandmaDoublePalm` clips of this same registration: the reused approved
  * idle-a cel keeps the base kit's standing envelope verbatim, and the open
- * preparation and the crossed near-sleeve contact register at their pinned
+ * preparation and the contact drawings register at their pinned
  * attack-package anchors and scales, each bound to its own measured
- * silhouette bands. The sole contact cel carries the one calibrated palm
- * strike zone; the windup and the return stay inactive.
+ * silhouette bands. The sole contact cel carries the one calibrated strike
+ * zone — the crossed near sleeve for the light, the together-opening palm
+ * pair for the heavy; the windup and the return stay inactive.
  * The #1028 far-hand light palm joins as the registered two-cel
  * `grandmaFarPalm` clip of this same registration: the open-hands preparation
  * and the far-palm contact keep the kit's own anchors and the standing kit
@@ -445,6 +447,7 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   clips: {
     grandmaNearPalm: clipSet('grandmaNearPalm'),
     grandmaFarPalm: clipSet('grandmaFarPalm'),
+    grandmaDoublePalm: clipSet('grandmaDoublePalm'),
     grandmaScuff: clipSet('grandmaScuff'),
   },
 };

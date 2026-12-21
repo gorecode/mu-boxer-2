@@ -92,7 +92,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 }
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 120, 'the staged Grandma kit moves the rules identity again');
+  assert.equal(RULES_IDENTITY_VERSION, 121, 'the staged Grandma kit moves the rules identity again');
   assert.equal(spriteSets.grandmaNearPalm.count, 3, 'the registered set carries the reused idle, the open and the contact');
   const clip = registeredClip(GRANDMA_POSE_REGISTRATION, 'grandmaNearPalm');
   assert.equal(clip.set, 'grandmaNearPalm');
@@ -172,11 +172,11 @@ test('the approved cels are certified against the pinned attack package, checksu
 
 test('the staged descriptor answers the standing Light and the standing Lead Kick through the shared routes', () => {
   const d = FIGHTERS.descriptor('grandma');
-  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the palms declare the Light button and the scuff declares the Lead Kick button');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the palms declare the standing Light and Heavy buttons and the scuff declares the Lead Kick');
   assert.ok(d.grants.includes('grandmaNearPalm'));
   assert.equal(fighterPubliclyPickable('grandma'), false, 'the staged identity stays out of the public pickers until #1020');
   const profile = humanProfile('grandma');
-  assert.deepEqual(profile.buttons, ['light', 'leadKick']);
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'the three palms and the Lead Kick scuff answer');
   const route = versusGuideEntries('grandma', FIGHTERS).filter(entry => entry.move === 'grandmaNearPalm');
   assert.equal(route.length, 1, 'the seat guide lists exactly the near-hand palm');
   assert.equal(route[0]!.steps.length, 1, 'the guide route is the plain Light press');
@@ -200,18 +200,25 @@ test('the plain standing Light starts the palm in both seats and both facings', 
 
 test('every other stance and button stays refused, and a refused press never reaches the buffer', () => {
   const b = branch('p1', MID);
-  // The held crouch and the guard refuse the standing press.
-  for (const held of [{ down: true }, { block: true }] as const) {
-    step(b, frame(held, [press('light')]));
-    assert.equal(b.me.action, null, `${JSON.stringify(held)}: the standing press answers nothing`);
-    assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
+  // The held crouch and the guard refuse both standing palms.
+  for (const button of ['light', 'heavy'] as const) {
+    for (const held of [{ down: true }, { block: true }] as const) {
+      step(b, frame(held, [press(button)]));
+      assert.equal(b.me.action, null, `${button} under ${JSON.stringify(held)}: the standing press answers nothing`);
+      assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
+    }
   }
-  // The undeclared buttons refuse before recognition; the now-declared Lead
-  // Kick (#1030) answers its own standing route with the scuff instead.
-  for (const button of ['heavy', 'rearKick'] as const) {
+  // The undeclared buttons refuse before recognition.
+  for (const button of ['rearKick'] as const) {
     step(b, frame({}, [press(button)]));
     assert.equal(b.me.action, null, `${button} starts no action`);
   }
+  // The plain standing Heavy starts the committed double palm (#1029); a press
+  // under a held direction was refused above without buffering.
+  step(b, frame({}, [press('heavy')]));
+  assert.equal(b.me.action?.kind, 'grandmaDoublePalm', 'the neutral standing Heavy starts the double palm');
+  for (let i = 0; i < 300 && b.me.action !== null; i++) step(b, idleFightInput());
+  // The declared Lead Kick (#1030) answers its own standing route with the scuff.
   step(b, frame({}, [press('leadKick')]));
   assert.equal(b.me.action?.kind, 'grandmaScuff', 'the declared Lead Kick press starts the standing scuff');
   drain(b);

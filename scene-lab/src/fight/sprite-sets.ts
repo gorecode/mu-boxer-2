@@ -94,6 +94,8 @@ export const grandmaNearPalmCount = 3;
 export const grandmaFarPalmCount = 2;
 /** The approved Grandma standing lead-kick scuff (#1030): the kick-open preparation and the scuff contact, in its own two-cel set. */
 export const grandmaScuffCount = 2;
+/** The approved Grandma standing heavy double-palm (#1029): the reused idle cel plus the shared open preparation and the both-palms contact, in its own three-cel set. */
+export const grandmaDoublePalmCount = 3;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
@@ -197,7 +199,9 @@ export const dogTugCount = 5;
  * 6..11 the crouch, both guards, hurt, falling and grounded poses. The
  * `grandmaNearPalm` set's three cels are the reused idle-a drawing plus the
  * open preparation and the crossed near-sleeve contact of the pinned attack
- * package (#1027).
+ * package (#1027), and the `grandmaDoublePalm` set's three cels are the same
+ * idle-a reuse plus the shared open preparation and the both-palms contact of
+ * the standing heavy (#1029).
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -243,6 +247,8 @@ export const spriteSets = {
   grandmaNearPalm: { count: grandmaNearPalmCount },
   /** The approved Grandma far-hand light palm (#1028): the open-hands preparation and the far-palm contact at the kit's standing registration. */
   grandmaFarPalm: { count: grandmaFarPalmCount },
+  /** The approved Grandma standing heavy double-palm (#1029): the reused idle cel, the shared open preparation and the both-palms contact at the pinned handoff anchors. */
+  grandmaDoublePalm: { count: grandmaDoublePalmCount },
   /** The approved Grandma standing lead-kick scuff (#1030): the kick-open preparation and the scuff contact at the kit's standing registration. */
   grandmaScuff: { count: grandmaScuffCount },
   /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
@@ -328,6 +334,7 @@ export function animatorClipPoseLimit(kind: string): number {
 export const grandmaClipSets = {
   grandmaNearPalm: 'grandmaNearPalm',
   grandmaFarPalm: 'grandmaFarPalm',
+  grandmaDoublePalm: 'grandmaDoublePalm',
   grandmaScuff: 'grandmaScuff',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
@@ -385,6 +392,7 @@ function frame(value: unknown, where: string): SpriteFrame {
 // These runtime drawings are exact copies of frames with approved registration.
 const reusedFrames = [
   ['grandmaNearPalm', 0, 'grandma', 0],
+  ['grandmaDoublePalm', 0, 'grandma', 0],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],

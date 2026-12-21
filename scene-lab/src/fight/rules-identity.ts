@@ -548,12 +548,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * until #1020.
  * Version 118 is that bump for the staged Grandma's near-hand light palm
  * (#1027): the staged identity gains the declared Light command, the
+ * Version 118 is that bump for the staged Grandma's near-hand light palm
+ * (#1027): the staged identity gains the declared Light command, the
  * `grandmaNearPalm` grant with its registered clip and measured envelopes.
  * Version 119 is the combined catalog after the far-hand light palm (#1028)
- * joins that same grant: both standing Light palms share the one alternation,
- * so a moment recorded under either single-palm build replays under a
- * different Grandma catalog and stays rejected.
- * Version 120 is that bump for the staged Grandma's standing lead-kick scuff
+ * joins that same grant: both standing Light palms share the one alternation.
+ * Version 120 is the same bump for the standing heavy double-palm (#1029):
+ * the staged identity gains the declared Heavy command and the
+ * `grandmaDoublePalm` grant with its registered clip, measured envelopes and
+ * the small committed advance, so a moment recorded under either single-palm
+ * build replays under a different Grandma catalog and stays rejected.
+ * Version 121 is that bump for the staged Grandma's standing lead-kick scuff
  * (#1030): the staged identity gains the declared Lead Kick command and the
  * `grandmaScuff` grant with its registered clip, measured envelopes and one
  * low contact, so a moment recorded before the change replays under a
@@ -566,7 +571,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 120;
+export const RULES_IDENTITY_VERSION = 121;
 
 export interface RulesIdentity { version: number; digest: string }
 
