@@ -168,6 +168,7 @@ jobs:
     permissions:
       contents: read
       checks: read
+      actions: read
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
     steps:
@@ -200,17 +201,35 @@ jobs:
             *) base="$(git rev-parse HEAD^1)" ;;
           esac
           echo "base=$base" >> "$GITHUB_OUTPUT"
-      - name: Wait for the mandatory check runs to complete
+      - name: Resolve the mandatory check run endpoint
+        id: checks
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          case "$EVENT_NAME" in
+            push|workflow_dispatch)
+              suite_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .check_suite_id)"
+              if ! [[ "$suite_id" =~ ^[1-9][0-9]*$ ]]; then
+                echo "::error::Release workflow $GITHUB_RUN_ID has no valid check suite ID"
+                exit 1
+              fi
+              path="check-suites/$suite_id"
+              ;;
+            *) path="commits/$CHECK_SHA" ;;
+          esac
+          echo "endpoint=repos/$GITHUB_REPOSITORY/$path/check-runs" >> "$GITHUB_OUTPUT"
+      - name: Wait for the mandatory check runs to complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          CHECKS_ENDPOINT: ${{ steps.checks.outputs.endpoint }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
         run: |
           deadline=$((SECONDS + 600))
           while :; do
-            gh api --slurp --paginate \
-              "repos/${{ github.repository }}/commits/${CHECK_SHA}/check-runs" > check-runs.json
+            gh api --slurp --paginate "$CHECKS_ENDPOINT" > check-runs.json
             pending="$(python3 scripts/verdict/verdict.py pending-names \
               --mode "$EVENT_NAME" --evidence-dir evidence \
               --check-runs check-runs.json \

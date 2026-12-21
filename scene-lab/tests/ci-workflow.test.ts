@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { CI_SHARDS, CI_WORKERS } from '../scripts/ci/browser-shards.ts';
 
@@ -664,4 +667,60 @@ test('permissions stay minimal', () => {
   assert.match(deploy, /^ {6}pages: write$/m);
   assert.match(deploy, /^ {6}id-token: write$/m);
   assert.doesNotMatch(workflow, /self-hosted|secrets\.[A-Z_]+.*token/i);
+});
+
+function resolveChecksEndpoint(eventName: string, runId: string, suiteId: string) {
+  const step = singleStepByName(jobSteps(jobBlock('verdict')), 'Resolve the mandatory check run endpoint');
+  const script = step.raw.split('\n        run: |\n')[1];
+  assert.ok(script);
+  const directory = mkdtempSync(join(tmpdir(), 'boxer-check-endpoint-'));
+  const output = join(directory, 'output');
+  try {
+    const result = spawnSync('bash', ['-e', '-s'], {
+      encoding: 'utf8',
+      input: `
+gh() {
+  [[ "$*" == "api repos/test/boxer/actions/runs/$EXPECTED_RUN_ID --jq .check_suite_id" ]] || return 42
+  printf '%s\\n' "$MOCK_SUITE_ID"
+}
+${script}`,
+      env: {
+        EVENT_NAME: eventName,
+        CHECK_SHA: 'same-sha',
+        GITHUB_REPOSITORY: 'test/boxer',
+        GITHUB_RUN_ID: runId,
+        GITHUB_OUTPUT: output,
+        EXPECTED_RUN_ID: runId,
+        MOCK_SUITE_ID: suiteId,
+      },
+    });
+    return { ...result, endpoint: existsSync(output) ? readFileSync(output, 'utf8').trim() : '' };
+  } finally {
+    rmSync(output, { force: true });
+    rmdirSync(directory);
+  }
+}
+
+test('release runs for the same SHA select their own GitHub check suites', () => {
+  for (const [event, runId, suiteId] of [['push', '400', '501'], ['workflow_dispatch', '401', '502']] as const) {
+    const result = resolveChecksEndpoint(event, runId, suiteId);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.endpoint, `endpoint=repos/test/boxer/check-suites/${suiteId}/check-runs`);
+  }
+  const wait = singleStepByName(jobSteps(jobBlock('verdict')), 'Wait for the mandatory check runs to complete');
+  assert.match(wait.raw, /CHECKS_ENDPOINT: \$\{\{ steps\.checks\.outputs\.endpoint \}\}/);
+  assert.match(wait.raw, /gh api --slurp --paginate "\$CHECKS_ENDPOINT"/);
+});
+
+test('release verification fails closed without a suite and candidate checks still use the commit', () => {
+  const release = resolveChecksEndpoint('workflow_dispatch', '401', 'null');
+  assert.equal(release.status, 1, release.stderr);
+  assert.match(release.stdout, /has no valid check suite ID/);
+  assert.equal(release.endpoint, '');
+
+  for (const event of ['pull_request', 'merge_group']) {
+    const candidate = resolveChecksEndpoint(event, '402', '');
+    assert.equal(candidate.status, 0, candidate.stderr);
+    assert.equal(candidate.endpoint, 'endpoint=repos/test/boxer/commits/same-sha/check-runs');
+  }
 });
