@@ -179,6 +179,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaScuff', group: 'kicks', move: 'grandmaScuff', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'За черту', use: 'Короткий носок по полу: поднятая стопа проходит низко вперёд у самой земли, опорная нога и корень остаются на месте, возврат поднимает подготовку и отпускает носок обратно в стойку.', limit: 'Только с земли из стойки по нейтральному передней-ноге; один носок — один исход на приём, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон.' },
+      en: { label: 'Behind the Line', use: 'A short shoe scuff near the floor: the lifted foot sweeps low forward at floor level, the supporting foot and the root stay planted, and the return lifts the preparation and lowers the shoe back into the stance.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one scuff, one resolution per move, with no step and no links. Only a crouching guard holds the low band, and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Укус стоя', use: 'Аниматор раскрывает пасть и смыкает её на корпусе стоящей цели: короткий укус в верхнюю часть тела без шага.', limit: 'Только с земли из стойки по нейтральному Light; один контакт на смыкание, присевший уходит из-под укуса, стоячий блок держит его. Подготовка и возврат не наносят урон.' },

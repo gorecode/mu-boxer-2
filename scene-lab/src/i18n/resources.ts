@@ -536,6 +536,7 @@ export const hud = {
     grandmaFarPalm: 'ДАЛЬНЯЯ ЛАДОНЬ',
     grandmaNearPalm: 'БЛИЖНЯЯ ЛАДОНЬ',
     grandmaDoublePalm: 'Я ЗАНИМАЛА (ДВЕ ЛАДОНИ)',
+    grandmaScuff: 'ЗА ЧЕРТУ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

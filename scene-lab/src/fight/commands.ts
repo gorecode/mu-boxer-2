@@ -283,6 +283,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   sliderJabLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   grandmaFarPalm: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaScuff: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderScream: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderManeWindmill: { stance: 'standing', entry: 'standalone', transition: 'hold' },

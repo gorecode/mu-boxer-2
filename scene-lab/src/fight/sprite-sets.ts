@@ -92,6 +92,8 @@ export const grandmaWalkCount = 4;
 export const grandmaNearPalmCount = 3;
 /** The approved Grandma far-hand light palm (#1028): the open-hands preparation and the far-palm contact, in its own two-cel set. */
 export const grandmaFarPalmCount = 2;
+/** The approved Grandma standing lead-kick scuff (#1030): the kick-open preparation and the scuff contact, in its own two-cel set. */
+export const grandmaScuffCount = 2;
 /** The approved Grandma standing heavy double-palm (#1029): the reused idle cel plus the shared open preparation and the both-palms contact, in its own three-cel set. */
 export const grandmaDoublePalmCount = 3;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
@@ -247,6 +249,8 @@ export const spriteSets = {
   grandmaFarPalm: { count: grandmaFarPalmCount },
   /** The approved Grandma standing heavy double-palm (#1029): the reused idle cel, the shared open preparation and the both-palms contact at the pinned handoff anchors. */
   grandmaDoublePalm: { count: grandmaDoublePalmCount },
+  /** The approved Grandma standing lead-kick scuff (#1030): the kick-open preparation and the scuff contact at the kit's standing registration. */
+  grandmaScuff: { count: grandmaScuffCount },
   /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
@@ -326,11 +330,12 @@ export function animatorClipPoseLimit(kind: string): number {
   const set = (animatorClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'animator';
   return spriteSets[set].count - 1;
 }
-/** Registered Grandma clips drawn outside the base `grandma` set; the far palm (#1028) opens the separately drawn attack kit. */
+/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028) and the lead-kick scuff (#1030) form the separately drawn attack kit. */
 export const grandmaClipSets = {
   grandmaNearPalm: 'grandmaNearPalm',
   grandmaFarPalm: 'grandmaFarPalm',
   grandmaDoublePalm: 'grandmaDoublePalm',
+  grandmaScuff: 'grandmaScuff',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {

@@ -2075,5 +2075,21 @@
       "anchorY": 698,
       "scale": 0.476
     }
+  ],
+  "grandmaScuff": [
+    {
+      "width": 422,
+      "height": 699,
+      "anchorX": 238.462,
+      "anchorY": 693,
+      "scale": 0.476
+    },
+    {
+      "width": 450,
+      "height": 699,
+      "anchorX": 244.462,
+      "anchorY": 693,
+      "scale": 0.476
+    }
   ]
 }
