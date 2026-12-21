@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm';
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaScuff';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -422,6 +422,13 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * scale, each cel binds its own measured envelope on the kit's standing band
  * edges, and the contact cel carries the measured palm zone the runtime move
  * plays once. The two palms share the one light-side alternation.
+ * The #1030 standing lead-kick scuff joins as the registered two-cel
+ * `grandmaScuff` clip of this same registration: the kick-open preparation and
+ * the scuff contact keep the kit's own anchors and the standing kit scale,
+ * each cel binds its own measured envelope on the kit's standing band edges,
+ * and the contact cel carries the measured low shoe zone the runtime move
+ * plays once. The kicked shoe extends the drawing while the root and the other
+ * shoe stay the planted floor support.
  */
 export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
@@ -438,6 +445,7 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   clips: {
     grandmaNearPalm: clipSet('grandmaNearPalm'),
     grandmaFarPalm: clipSet('grandmaFarPalm'),
+    grandmaScuff: clipSet('grandmaScuff'),
   },
 };
 

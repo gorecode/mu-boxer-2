@@ -108,11 +108,11 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('grandma'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('grandma'), false, 'a staged declaration stays out of the pickers (#876, #1021)');
-  assert.equal(RULES_IDENTITY_VERSION, 119, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 120, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1020 }, 'the staged fighter names the #1020 promotion issue');
-  assert.deepEqual(d.commands, ['light'], 'the standing Light palms declare the light button');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm'], 'the base grants plus both standing palms');
+  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the standing palms declare the light button and the scuff declares the lead kick');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaScuff'], 'the base grants plus both standing palms and the lead-kick scuff');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Grandma takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -131,7 +131,7 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.equal(d.portrait, 'art/fight/grandma-0.webp');
   const profile = humanProfile('grandma');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light'], 'only the standing Light button answers');
+  assert.deepEqual(profile.buttons, ['light', 'leadKick'], 'the standing Light palms and the Lead Kick scuff answer');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -327,10 +327,13 @@ test('buttons outside the staged kit stay refused on the human seat', () => {
   step(refused, frame({}, [press('light')]));
   assert.equal(refused.grandma.action?.kind, 'grandmaNearPalm', 'the declared Light starts the near-hand palm');
   for (let i = 0; i < 240 && refused.grandma.action !== null; i++) step(refused);
-  for (const button of ['heavy', 'leadKick', 'rearKick'] as const) {
+  for (const button of ['heavy', 'rearKick'] as const) {
     step(refused, frame({}, [press(button)]));
     assert.equal(refused.grandma.action, null, `${button} starts no action`);
   }
+  step(refused, frame({}, [press('leadKick')]));
+  assert.equal(refused.grandma.action?.kind, 'grandmaScuff', 'the declared Lead Kick starts the standing scuff');
+  for (let i = 0; i < 240 && refused.grandma.action !== null; i++) step(refused);
   step(refused, { ...frame(), jump: true });
   step(refused, { ...frame(), dodge: true });
   for (let i = 0; i < 60; i++) step(refused, idleFightInput());

@@ -1,0 +1,204 @@
+[
+ {
+  "key": "grandmaScuff",
+  "index": 0,
+  "id": "grandma-scuff-kick-open",
+  "pose": "kick-open",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/kick-open.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "0d244724eaa042e7cc52c3a4813942d7f76615ac3cf7c29078f80c97947acce6",
+  "runtime": "scene-lab/public/art/fight/grandma-scuff-0.webp",
+  "runtime_sha256": "d164bf9b310b5994d64140e1a5b8f59001c7d6111e574a0b41632f2ef9debf5f",
+  "decoded_rgba_sha256": "56a06f5499d0b947f2610ba8f786989d57a25222501d5cac1a28ee6f755ccc93",
+  "decoded_alpha_sha256": "83891e281937a6fd66d2fe3c589ea60ab46ddb4f23d68885303b6ae3bd2bace9",
+  "decoded_opaque_rgba_sha256": "5aef38c8269442fd9b0c56fa42eeb80753e27551257292f88954f035b5b1532d",
+  "registration": {
+   "width": 422,
+   "height": 699,
+   "anchorX": 238.462,
+   "anchorY": 693,
+   "scale": 0.476
+  },
+  "provisional_scale": 0.476,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   3,
+   420,
+   699
+  ],
+  "transparent": 111349,
+  "sole_above_anchor": 0.476,
+  "crown": 328.4,
+  "hurt": [
+   {
+    "left": -113.5,
+    "bottom": 0,
+    "right": 69.8,
+    "top": 83.7
+   },
+   {
+    "left": -106.8,
+    "bottom": 83.7,
+    "right": 86.4,
+    "top": 168.9
+   },
+   {
+    "left": -99.2,
+    "bottom": 168.9,
+    "right": 85.5,
+    "top": 254.1
+   },
+   {
+    "left": -102.1,
+    "bottom": 254.1,
+    "right": 77.4,
+    "top": 328.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 86.4,
+    "back": 113.5,
+    "top": 328.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 113.5,
+    "back": 86.4,
+    "top": 328.4,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaScuff",
+  "index": 1,
+  "id": "grandma-scuff-scuff",
+  "pose": "scuff",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/scuff.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "cc6b472ee84a31b0c19657a16e4979a00be3f72fa0d180bcc714f68535376012",
+  "runtime": "scene-lab/public/art/fight/grandma-scuff-1.webp",
+  "runtime_sha256": "df080cfe9abd785d404a520e3bd00a346e2d8588e10181a9960f69b236fcd03a",
+  "decoded_rgba_sha256": "06bdea2ce9418e917feeda119a2930bb69ad5a5f2cd608f01548c6d77ca761ee",
+  "decoded_alpha_sha256": "4557e01cc59919859dc11f020722c4cfad1fbd22c7592c813f0c47170fd75363",
+  "decoded_opaque_rgba_sha256": "7fe6abf59b3812d4136c402b4c1cc816fbc35f1d686b58a12d9333f049dbd1ad",
+  "registration": {
+   "width": 450,
+   "height": 699,
+   "anchorX": 244.462,
+   "anchorY": 693,
+   "scale": 0.476
+  },
+  "provisional_scale": 0.476,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   1,
+   449,
+   698
+  ],
+  "transparent": 138918,
+  "sole_above_anchor": 0.476,
+  "crown": 329.4,
+  "hurt": [
+   {
+    "left": -116.4,
+    "bottom": 0,
+    "right": 97.4,
+    "top": 83.7
+   },
+   {
+    "left": -109.7,
+    "bottom": 83.7,
+    "right": 60.7,
+    "top": 168.9
+   },
+   {
+    "left": -108.7,
+    "bottom": 168.9,
+    "right": 95.5,
+    "top": 254.1
+   },
+   {
+    "left": -79.2,
+    "bottom": 254.1,
+    "right": 59.3,
+    "top": 329.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 97.4,
+    "back": 116.4,
+    "top": 329.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 116.4,
+    "back": 97.4,
+    "top": 329.4,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 75.5,
+   "right": 95.0,
+   "bottom": 17.6,
+   "top": 38.6,
+   "sourcePoint": [
+    431,
+    627
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-scuff-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "scuffContact": {
+    "left": 75.5,
+    "right": 95.0,
+    "bottom": 17.6,
+    "top": 38.6,
+    "sourcePoint": [
+     431,
+     627
+    ]
+   },
+   "stanceReference": "idle-a",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/scuff.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/scuff-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/scuff.jpg",
+   "game_speed_sha256": "033a156525a7cf6cade8eecfffcbb0b06b2f71488c5b62f0552f5ee8d2a5c2d9",
+   "slow_sha256": "46632b08899ada62d43e08f7fbcddfa621b6e0e83d143031e4c590a9bc8ce5ea"
+  },
+  "clips": {
+   "grandmaScuff": {
+    "label": "the standing lead-kick scuff",
+    "poses": [
+     "kick-open",
+     "scuff"
+    ],
+    "set": "grandmaScuff",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]

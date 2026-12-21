@@ -532,6 +532,7 @@ export const hud = {
     sliderKneeJump: 'JUMPING KNEE',
     grandmaFarPalm: 'FAR PALM',
     grandmaNearPalm: 'NEAR PALM',
+    grandmaScuff: 'BEHIND THE LINE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

@@ -291,6 +291,14 @@ export class PlayerCommandSource {
       if (button === 'light' && (this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm'))) {
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
+      // Grandma's standing Lead Kick route (#1030): the plain neutral
+      // grounded standing press starts the approved Behind the Line scuff.
+      // The held crouch keeps its own stance (no crouching kick exists), the
+      // guard and the air keep their refusals, and a denied press never
+      // reaches the buffer.
+      if (button === 'leadKick' && this.declares(s, 'grandmaScuff')) {
+        return grounded && !held.down && !p.crouch && !held.block ? 'grandmaScuff' : null;
+      }
       // The Slider's standing Mane Windmill (#977): the shared double-forward
       // taps asked with the Heavy button start the approved three-lash series
       // before the plain mapping, exactly like the Animator's Air Wheel chord.
