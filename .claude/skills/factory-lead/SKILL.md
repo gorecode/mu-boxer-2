@@ -47,6 +47,9 @@ records awaiting assignment and `swarm-lead` when the operator assigns the lead.
 Include the observed failures and links, the affected handoff or shared check,
 the assignment status, and a measurable prevention criterion.
 Keep the issue out of `task`. Link any separately delegated implementation.
+For an operator-requested assignment audit, use the issue history and the
+operator's actual instructions to verify ownership. Reclassify confirmed
+unassigned open records to `design` and preserve their evidence and links.
 For an active handoff from a worker, give it an explicit stop instruction and
 preserve the current branch and PR as evidence or work in progress.
 
