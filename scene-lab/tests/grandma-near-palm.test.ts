@@ -92,7 +92,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 }
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 118, 'the staged Grandma kit moves the rules identity again');
+  assert.equal(RULES_IDENTITY_VERSION, 119, 'the staged Grandma kit moves the rules identity again');
   assert.equal(spriteSets.grandmaNearPalm.count, 3, 'the registered set carries the reused idle, the open and the contact');
   const clip = registeredClip(GRANDMA_POSE_REGISTRATION, 'grandmaNearPalm');
   assert.equal(clip.set, 'grandmaNearPalm');
@@ -215,26 +215,30 @@ test('every other stance and button stays refused, and a refused press never rea
   b.round.dispose();
 });
 
-test('the installed near side repeats, and a refused press never advances the selection', () => {
+test('the near palm alternates with the granted far palm, and a refused press never advances the selection', () => {
   const b = branch('p1', CLOSE);
-  // Two isolated presses land two contacts: the installed side repeats while
-  // the far-hand grant is absent (#1028). A real player walks back in after
-  // the push, so the fixture re-closes the same gap between repeats.
+  // The first isolated press takes the near slot; the shared hand alternation
+  // flips at every actual start (#1027, #1028), so the next press answers with
+  // the far palm and the third returns to the near one. A real player walks
+  // back in after the push, so the fixture re-closes the same gap between
+  // repeats.
+  const expected = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaNearPalm'];
   let hits = 0;
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < expected.length; round++) {
     b.other.x = b.me.x + b.me.facing * CLOSE;
     step(b, lightPress());
-    assert.equal(b.me.action?.kind, 'grandmaNearPalm', `press ${round + 1} starts the installed near palm again`);
+    assert.equal(b.me.action?.kind, expected[round], `press ${round + 1} starts the alternation's ${expected[round]} palm`);
     const events = drain(b);
     hits += events.filter(event => event.type === 'hit').length;
     for (let i = 0; i < 10; i++) step(b, idleFightInput());
   }
-  assert.equal(hits, 2, 'both repeats resolve their own contact');
+  assert.equal(hits, 3, 'every repeat resolves its own contact');
   // A press inside the recovery is refused without consuming the selection:
-  // the very next press still starts the palm.
+  // the very next press still starts the palm the alternation offers (the far
+  // slot after the odd number of starts above).
   b.other.x = b.me.x + b.me.facing * CLOSE;
   step(b, lightPress());
-  assert.equal(b.me.action?.kind, 'grandmaNearPalm');
+  assert.equal(b.me.action?.kind, 'grandmaFarPalm');
   const events = drain(b);
   assert.ok(events.some(event => event.type === 'hit'), 'the recovery-refused press never costs the next contact');
   b.round.dispose();

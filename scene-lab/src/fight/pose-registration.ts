@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm';
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -416,6 +416,12 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * attack-package anchors and scales, each bound to its own measured
  * silhouette bands. The sole contact cel carries the one calibrated palm
  * strike zone; the windup and the return stay inactive.
+ * The #1028 far-hand light palm joins as the registered two-cel
+ * `grandmaFarPalm` clip of this same registration: the open-hands preparation
+ * and the far-palm contact keep the kit's own anchors and the standing kit
+ * scale, each cel binds its own measured envelope on the kit's standing band
+ * edges, and the contact cel carries the measured palm zone the runtime move
+ * plays once. The two palms share the one light-side alternation.
  */
 export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
@@ -431,6 +437,7 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   ],
   clips: {
     grandmaNearPalm: clipSet('grandmaNearPalm'),
+    grandmaFarPalm: clipSet('grandmaFarPalm'),
   },
 };
 

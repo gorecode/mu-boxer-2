@@ -165,6 +165,13 @@ const workerEntries: readonly GuideEntry[] = [
   { id: 'animatorLightLeft', group: 'punches', move: 'animatorLightLeft', steps: [{ button: 'heavy' }], copy: blank('animatorLightLeft') },
   { id: 'animatorLightRight', group: 'punches', move: 'animatorLightRight', steps: [{ button: 'heavy' }, { button: 'heavy' }], copy: blank('animatorLightRight') },
   {
+    id: 'grandmaFarPalm', group: 'punches', move: 'grandmaFarPalm', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Я сказала', use: 'Стоячая ладонь дальней руки: противоположное плечо подаётся вперёд, раскрытая ладонь читается в силуэте, ближняя рука остаётся у пальто, обе опоры стоят на месте.', limit: 'Только с земли из стойки по нейтральному Light; одна ладонь — один исход на приём, без шага и связки. Блок стоя держит удар, подготовка и возврат не наносят урон.' },
+      en: { label: 'I Said So', use: 'A standing far-hand palm: the opposite shoulder feeds forward, the open palm reads in silhouette, the near hand stays by the coat, and both supports stay planted.', limit: 'Grounded and standing only, on the neutral Light press; one palm, one resolution per move, with no step and no links. A standing guard holds it and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Укус стоя', use: 'Аниматор раскрывает пасть и смыкает её на корпусе стоящей цели: короткий укус в верхнюю часть тела без шага.', limit: 'Только с земли из стойки по нейтральному Light; один контакт на смыкание, присевший уходит из-под укуса, стоячий блок держит его. Подготовка и возврат не наносят урон.' },

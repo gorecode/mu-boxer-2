@@ -1,6 +1,6 @@
-import { combatData, freeze, ANIMATOR_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, grandmaClipPoseLimit, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
+import { combatData, freeze, ANIMATOR_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { animatorClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { animatorClipPoseLimit, grandmaClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import { ANIMATOR_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, SLIDER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
