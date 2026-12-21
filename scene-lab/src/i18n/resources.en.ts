@@ -530,6 +530,7 @@ export const hud = {
     sliderDoublePlunge: 'DOUBLE PLUNGE',
     sliderKnee: 'STANDING KNEE',
     sliderKneeJump: 'JUMPING KNEE',
+    grandmaFarPalm: 'FAR PALM',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

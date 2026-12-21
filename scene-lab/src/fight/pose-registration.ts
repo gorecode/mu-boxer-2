@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk';
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaFarPalm';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -409,7 +409,13 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * the crouch, both guards, the dedicated hurt, the falling and the
  * grounded/KO poses each bind their measured state envelope in
  * `grandmaStates`. Every drawing keeps the handoff's own anchor and scale.
- * The kit grants no attacks, so the registration names no clips.
+ * The #1028 far-hand light palm joins as the registered two-cel
+ * `grandmaFarPalm` clip of this same registration: the open-hands preparation
+ * and the far-palm contact keep the kit's own anchors and the standing kit
+ * scale, each cel binds its own measured envelope on the kit's standing band
+ * edges, and the contact cel carries the measured palm zone the runtime move
+ * plays once. The near-hand sibling stays for its own task #1027, so the
+ * registration names exactly one palm clip today.
  */
 export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
@@ -423,7 +429,9 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
       pose: 6 + index, set: 'grandma', frame: 6 + index, contact: { table: 'grandmaStates', entry: 6 + index },
     })),
   ],
-  clips: {},
+  clips: {
+    grandmaFarPalm: clipSet('grandmaFarPalm'),
+  },
 };
 
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {

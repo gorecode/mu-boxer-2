@@ -282,6 +282,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   animatorHopRise: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
   sliderJabLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaFarPalm: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderScream: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderManeWindmill: { stance: 'standing', entry: 'standalone', transition: 'hold' },
@@ -313,10 +314,10 @@ export function animatorAirWheelChord(state: CommandState, input: Input, facing:
 
 /** The two hand slots of the light alternation; the catalog kind that draws each one is per fighter. */
 export type LightHand = 'jab' | 'cross';
-/** The hand a light kind belongs to: the Boxer's, Officer's and Animator's left/right pairs share one state. */
+/** The hand a light kind belongs to: the Boxer's, Officer's and Animator's left/right pairs share one state, and the Grandma far palm takes the far-hand cross slot (#1028) until the near-hand sibling #1027 joins the jab slot. */
 export function lightHandOf(kind: Attack): LightHand | null {
   return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' ? 'jab'
-    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' ? 'cross' : null;
+    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' || kind === 'grandmaFarPalm' ? 'cross' : null;
 }
 /** The catalog kind of one light hand: the Officer and Slider own approved left/right pairs, the Boxer the jab/cross. */
 export function lightKindOf(hand: LightHand, officer: boolean, slider = false): Attack {

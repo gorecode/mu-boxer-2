@@ -88,6 +88,8 @@ export const animatorHopRiseCount = 4;
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
 export const grandmaWalkCount = 4;
+/** The approved Grandma far-hand light palm (#1028): the open-hands preparation and the far-palm contact, in its own two-cel set. */
+export const grandmaFarPalmCount = 2;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
@@ -230,6 +232,8 @@ export const spriteSets = {
   animatorHopRise: { count: animatorHopRiseCount },
   /** The approved Grandma base kit v1 (#1021): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   grandma: { count: grandmaCount },
+  /** The approved Grandma far-hand light palm (#1028): the open-hands preparation and the far-palm contact at the kit's standing registration. */
+  grandmaFarPalm: { count: grandmaFarPalmCount },
   /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
@@ -307,6 +311,15 @@ export const animatorClipSets = {
 /** Highest drawing index a registered Animator clip draws: its own frame set, else the base `animator` set. */
 export function animatorClipPoseLimit(kind: string): number {
   const set = (animatorClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'animator';
+  return spriteSets[set].count - 1;
+}
+/** Registered Grandma clips drawn outside the base `grandma` set; the far palm (#1028) opens the separately drawn attack kit. */
+export const grandmaClipSets = {
+  grandmaFarPalm: 'grandmaFarPalm',
+} as const satisfies Readonly<Record<string, SpriteCategory>>;
+/** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
+export function grandmaClipPoseLimit(kind: string): number {
+  const set = (grandmaClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'grandma';
   return spriteSets[set].count - 1;
 }
 /** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */

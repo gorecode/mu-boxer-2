@@ -2013,5 +2013,21 @@
       "anchorY": 737,
       "scale": 0.858
     }
+  ],
+  "grandmaFarPalm": [
+    {
+      "width": 468,
+      "height": 704,
+      "anchorX": 233.462,
+      "anchorY": 698,
+      "scale": 0.476
+    },
+    {
+      "width": 477,
+      "height": 704,
+      "anchorX": 225.462,
+      "anchorY": 698,
+      "scale": 0.476
+    }
   ]
 }

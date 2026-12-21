@@ -1,0 +1,262 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { harness } from '../browser-harness.ts';
+
+/**
+ * The far-hand light palm on the real DEV surfaces (#1028): the stand stages
+ * Grandma in either seat, the plain neutral Light press starts the registered
+ * palm by keyboard — including a remapped key — and the real training dummy
+ * witnesses a clean hit, a held standing guard and a far whiff at the gameplay
+ * camera. The palms repeat while the near-hand sibling (#1027) is not granted,
+ * a refused press starts nothing, Retry carries no stale action or duplicate
+ * damage, the stand's move list names the palm with its Light command, and the
+ * Animation Viewer lists the exact scene. Public pickers, the Story queue and
+ * CPU selection stay their own tasks (#1020, #1026).
+ */
+const origin = harness.previewBase;
+const shots = path.resolve(process.cwd(), '../docs/verification/issue-1028');
+test.use({ video: 'off' });
+
+const arena = (page: Page) => page.locator('#arena');
+const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
+const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
+const hpNow = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
+  Number(await page.locator(`#${seat}-health`).getAttribute('aria-valuenow'));
+
+const settings = (page: Page, light: string[] = ['KeyJ']): Promise<void> => page.addInitScript(({ light }) => {
+  localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
+    dev: { showHitboxes: false, combatCameraEnabled: false },
+    controls: { keyboard: { p1: { light } } },
+  }));
+}, { light });
+
+async function load(page: Page, lineup: { p1?: string; p2?: string } = {}, light: string[] = ['KeyJ']): Promise<void> {
+  await settings(page, light);
+  await page.clock.install({ time: new Date('2026-12-21T09:00:00Z') });
+  await page.goto(`${origin}/fight.html`);
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
+  if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
+  await page.clock.pauseAt(new Date('2026-12-21T10:00:00Z'));
+}
+
+async function launch(page: Page): Promise<void> {
+  await page.locator('#start').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await arena(page).focus();
+}
+
+async function setDummy(page: Page, value: 'idle' | 'guard'): Promise<void> {
+  await page.locator('#training-panel').evaluate((element, value) => {
+    (element as HTMLDetailsElement).open = true;
+    const select = document.querySelector<HTMLSelectElement>('#training-dummy')!;
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+  }, value);
+}
+
+async function walkTo(page: Page, key: string, stop: number, closer = true): Promise<void> {
+  await page.keyboard.down(key);
+  for (let i = 0; i < 600 && (closer ? await gap(page) > stop : await gap(page) < stop); i++) await page.clock.runFor(40);
+  await page.keyboard.up(key);
+  await page.clock.runFor(200);
+}
+
+async function tapLight(page: Page, code = 'KeyJ'): Promise<void> {
+  await page.keyboard.down(code);
+  await page.clock.runFor(30);
+  await page.keyboard.up(code);
+}
+
+async function actionBecomes(page: Page, seat: 'player' | 'worker', value: string | null): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    if (await attr(page, `${seat}-action`) === (value ?? '')) return;
+    await page.clock.runFor(20);
+  }
+  expect(await attr(page, `${seat}-action`)).toBe(value ?? '');
+}
+
+async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
+  for (let i = 0; i < 90; i++) {
+    if (await attr(page, `${seat}-cel`) === phase) {
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      return;
+    }
+    await page.clock.runFor(6);
+  }
+  throw new Error(`the ${phase} cel never showed for the shot ${name}`);
+}
+
+test.beforeAll(() => {
+  mkdirSync(shots, { recursive: true });
+});
+
+test('the plain Light press lands the palm on the standing dummy at the gameplay camera', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await setDummy(page, 'idle');
+  await walkTo(page, 'KeyD', 160);
+  expect(await gap(page), 'the walk stops inside the palm reach').toBeLessThan(180);
+
+  const hp0 = await hpNow(page, 'worker');
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  await celShot(page, 'player', 'active', 'far-palm-contact-p1-1366x768-ru.png');
+  expect(await attr(page, 'player-cel')).toBe('active');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'player-action'), 'the palm completes into the idle').toBe('');
+  expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the light damage').toBe(hp0 - 9);
+  expect(errors).toEqual([]);
+});
+
+test('the mirrored seat answers the same press and mirrors the palm at the camera', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'boxer', p2: 'grandma' });
+  await launch(page);
+  await setDummy(page, 'idle');
+  await walkTo(page, 'ArrowLeft', 160);
+  expect(await gap(page), 'the mirrored walk stops inside the palm reach').toBeLessThan(180);
+
+  const hp0 = await hpNow(page, 'player');
+  await tapLight(page, 'Digit1');
+  await actionBecomes(page, 'worker', 'grandmaFarPalm');
+  await celShot(page, 'worker', 'active', 'far-palm-contact-p2-1366x768-ru.png');
+  for (let i = 0; i < 120 && await attr(page, 'worker-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'worker-action'), 'the mirrored palm completes').toBe('');
+  expect(await hpNow(page, 'player'), 'the mirrored clean hit takes the same light damage').toBe(hp0 - 9);
+  expect(errors).toEqual([]);
+});
+
+test('the held standing guard holds the palm without health damage, and a far press whiffs', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await setDummy(page, 'guard');
+  await walkTo(page, 'KeyD', 160);
+  const hp0 = await hpNow(page, 'worker');
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await hpNow(page, 'worker'), 'the held guard keeps the health').toBe(hp0);
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-palm-block-p1-1366x768-ru.png') });
+
+  await setDummy(page, 'idle');
+  await page.clock.runFor(600);
+  const farHp = await hpNow(page, 'worker');
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'player-action'), 'the whiff completes its ordinary recovery').toBe('');
+  expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-palm-whiff-p1-1366x768-ru.png') });
+  expect(errors).toEqual([]);
+});
+
+test('the installed palm repeats, a refused press starts nothing and the remapped key answers', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await setDummy(page, 'idle');
+  await walkTo(page, 'KeyD', 160);
+  // The crouch-held press answers nothing.
+  await page.keyboard.down('KeyS');
+  await tapLight(page);
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-action'), 'the held crouch refuses the standing palm').toBe('');
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(200);
+  // The eligible installed side repeats on the next isolated press.
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'player-pose'), 'the repeats settle back into the idle stance').toBe('0');
+  expect(errors).toEqual([]);
+});
+
+test('the remapped Light key starts the palm and the old key refuses', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'grandma', p2: 'boxer' }, ['KeyI']);
+  await launch(page);
+  await setDummy(page, 'idle');
+  await walkTo(page, 'KeyD', 160);
+  const hp0 = await hpNow(page, 'worker');
+  await tapLight(page, 'KeyJ');
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-action'), 'the old binding answers nothing after the remap').toBe('');
+  await tapLight(page, 'KeyI');
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await hpNow(page, 'worker'), 'the remapped press lands the same palm').toBe(hp0 - 9);
+  expect(errors).toEqual([]);
+});
+
+test('Retry relaunches without a stale action and scores the palm exactly once again', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await setDummy(page, 'idle');
+  await walkTo(page, 'KeyD', 160);
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await hpNow(page, 'worker')).toBeLessThan(90);
+
+  await page.keyboard.press('Escape');
+  await page.locator('#pause-restart').click();
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await arena(page).focus();
+  expect(await attr(page, 'player-action'), 'the rebuilt round carries no stale action').toBe('');
+  expect(await hpNow(page, 'worker'), 'the rebuilt round restores the dummy health').toBe(90);
+  await walkTo(page, 'KeyD', 160);
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaFarPalm');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await hpNow(page, 'worker'), 'the retry lands the palm exactly once').toBe(90 - 9);
+  expect(errors).toEqual([]);
+});
+
+test('the stand move list names the palm with its Light command and the viewer lists the scene', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard and viewer routes on the desktop project');
+  test.setTimeout(120_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#pause-guide').click();
+  const guide = page.locator('#guide-list');
+  const palmRow = guide.locator('.guide-item').filter({ hasText: 'Я сказала' });
+  await expect(palmRow).toHaveCount(1);
+  await expect(palmRow).toContainText('J');
+  await page.keyboard.press('Escape');
+
+  await page.goto(`${origin}/animations.html?char=grandma&id=grandmaFarPalm`);
+  const frame = page.locator('#viewer-canvas');
+  await expect(frame).toHaveAttribute('data-scene', 'grandma:grandmaFarPalm');
+  await expect(frame).toHaveAttribute('data-sprite', /grandma-far-palm-\d/);
+  const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
+    options.map(option => (option as HTMLOptionElement).value));
+  expect(scenes, 'the viewer lists the far palm scene').toContain('grandmaFarPalm');
+  await page.waitForTimeout(300);
+  await frame.screenshot({ path: path.join(shots, 'far-palm-viewer-1366x768-ru.png') });
+  expect(errors).toEqual([]);
+});
