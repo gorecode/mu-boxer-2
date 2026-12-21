@@ -36,16 +36,18 @@ interface HeadClearance {
   workerY: number;
 }
 
-async function openStory(page: Page, options: { cameraEnabled?: boolean; reducedMotion?: boolean } = {}): Promise<void> {
+async function openStory(page: Page, options: {
+  cameraEnabled?: boolean; reducedMotion?: boolean; difficulty?: 'warmup' | 'street';
+} = {}): Promise<void> {
   const cameraEnabled = options.cameraEnabled ?? true;
   if (options.reducedMotion) await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript(({ cameraEnabled }) => {
+  await page.addInitScript(({ cameraEnabled, difficulty }) => {
     localStorage.setItem('mu-boxer.settings', JSON.stringify({
-      version: 1, locale: 'ru', difficulty: 'warmup', soundEnabled: false,
+      version: 1, locale: 'ru', difficulty, soundEnabled: false,
       dev: { showHitboxes: false, combatCameraEnabled: cameraEnabled },
     }));
     localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'slider' }));
-  }, { cameraEnabled });
+  }, { cameraEnabled, difficulty: options.difficulty ?? 'warmup' });
   await page.clock.install({ time: new Date('2026-12-20T09:00:00Z') });
   await page.goto(`${origin}/game.html?renderScale=1`);
   await page.clock.pauseAt(new Date('2026-12-20T10:00:00Z'));
@@ -234,6 +236,58 @@ test('Story Underpass keeps Slider heads and cues below the HUD at 1366×768 and
     await capture(page, info, `after-retry-${tag}-ru`);
   }
   expect(errors).toEqual([]);
+});
+
+test('Story Underpass camera stays smooth through the scream, slide and knockdown recovery', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop Story framing');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => { Math.random = () => .5; });
+  await openStory(page, { difficulty: 'street' });
+  const actions = new Set<string>();
+  const reactions = new Set<string>();
+  let maxZoomStep = 0, maxScreenStep = 0;
+  const screenPoint = (view: CameraRead) => [(800 - view.left) * view.scale, (450 - view.top) * view.scale] as const;
+  let view = await camera(page);
+  const start = view;
+
+  await page.keyboard.down('KeyD');
+  for (let frame = 0; frame < 360; frame++) {
+    if (frame === 42) {
+      await page.keyboard.up('KeyD');
+      await page.keyboard.down('KeyL');
+    }
+    if (frame === 92) {
+      await page.keyboard.up('KeyL');
+      await page.keyboard.down('KeyS');
+    }
+    if (frame === 125) await page.keyboard.up('KeyS');
+    if ([149, 206, 282].includes(frame)) await page.keyboard.press('KeyJ');
+    if (frame === 220) await page.keyboard.down('KeyA');
+    if (frame === 275) await page.keyboard.up('KeyA');
+    await page.clock.runFor(16);
+    const sample = await arena(page).evaluate((canvas: HTMLCanvasElement) => ({
+      enabled: canvas.dataset.camera ?? '',
+      scale: Number(canvas.dataset.cameraScale),
+      left: Number(canvas.dataset.cameraLeft),
+      top: Number(canvas.dataset.cameraTop),
+      action: canvas.dataset.workerAction ?? '',
+      reaction: canvas.dataset.playerReaction ?? '',
+    }));
+    actions.add(sample.action);
+    reactions.add(sample.reaction);
+    const [x0, y0] = screenPoint(view);
+    const [x1, y1] = screenPoint(sample);
+    maxScreenStep = Math.max(maxScreenStep, Math.hypot(x1 - x0, y1 - y0));
+    maxZoomStep = Math.max(maxZoomStep, Math.abs(view.scale - sample.scale));
+    view = sample;
+  }
+  expect([...actions]).toEqual(expect.arrayContaining(['sliderScream', 'sliderKneeSlide']));
+  expect(reactions.has('down')).toBe(true);
+  expect(reactions.has('getup')).toBe(true);
+  expect(view.enabled).toBe('on');
+  expect(Math.abs(view.top - start.top) + Math.abs(view.left - start.left)).toBeGreaterThan(1);
+  expect(maxZoomStep, 'maximum zoom change per frame').toBeLessThan(.025);
+  expect(maxScreenStep, 'maximum movement of the arena midpoint in logical pixels').toBeLessThan(24);
 });
 
 test('camera-off and reduced motion keep the identity view with Slider heads in frame', async ({ page }, info) => {

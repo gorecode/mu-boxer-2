@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
+import { registeredPose } from './pose-registration.ts';
 import type { ViewTransform } from './render.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
 import { fighterSprites, spriteDrawBounds, type SpriteManifest } from './sprite.ts';
@@ -21,14 +22,20 @@ const GROUND_EXTENT = ARENA.ground + 52;
 export interface CameraSettings { maxZoom: number; inertia: number }
 export interface CameraState { scale: number; left: number; top: number }
 export interface Extent { left: number; right: number; top: number; bottom: number }
+/** The whole draw fits the canvas, with an additional HUD limit for active silhouettes and cues. */
+interface FramingExtent extends Extent { hudTop?: number }
 /** Live host framing: drawn envelopes plus the HUD band in logical canvas pixels. */
 export interface CameraFraming {
   hudInset: number;
   player: Extent | null;
   worker: Extent | null;
+  /** Highest grounded idle drawing in the lineup, independent of the current cel. */
+  standingTop?: number;
   cues?: readonly Extent[];
 }
 const HUD_MARGIN = 8;
+const TRACKING_MARGIN = 32;
+const FOOT_ROOM = 40;
 /** Read-only fighter fields the camera needs; both `Fight` and the host's live view satisfy it. */
 export interface CameraFighter { readonly x: number; readonly y: number; readonly hp: number; readonly reaction: string | null; readonly action?: { readonly kind: string; readonly time: number } | null }
 export interface CameraFight { readonly player: CameraFighter; readonly worker: CameraFighter }
@@ -86,7 +93,7 @@ function framedFighterExtent(f: CameraFighter, drawn: Extent | null | undefined)
   };
 }
 
-function framingExtent(s: CameraFight, framing: CameraFraming): Extent {
+function framingExtent(s: CameraFight, framing: CameraFraming): FramingExtent {
   const a = framedFighterExtent(s.player, framing.player);
   const b = framedFighterExtent(s.worker, framing.worker);
   let extent: Extent;
@@ -98,11 +105,20 @@ function framingExtent(s: CameraFight, framing: CameraFraming): Extent {
   } else if (a === null) extent = b!;
   else if (b === null) extent = a;
   else extent = mergeExtents(a, b);
-  for (const cue of framing.cues ?? []) extent = mergeExtents(extent, cue);
-  return extent;
+  // A launched victim still fits the whole canvas. Its flight does not pull
+  // the active fighters and their cues down when it passes behind the HUD.
+  let hudTop = Math.min(
+    a && !(s.player.reaction === 'down' && s.player.y > 0) ? a.top : ARENA.ground,
+    b && !(s.worker.reaction === 'down' && s.worker.y > 0) ? b.top : ARENA.ground,
+  );
+  for (const cue of framing.cues ?? []) {
+    extent = mergeExtents(extent, cue);
+    hudTop = Math.min(hudTop, cue.top);
+  }
+  return { ...extent, hudTop };
 }
 
-function activeExtent(fight: CameraFight, framing?: CameraFraming): Extent {
+function activeExtent(fight: CameraFight, framing?: CameraFraming): FramingExtent {
   return framing ? framingExtent(fight, framing) : fightExtent(fight);
 }
 
@@ -132,6 +148,20 @@ function seatEnvelope(
   return bounds;
 }
 
+function standingTop(fight: FightView, manifest: SpriteManifest, fighters: FighterRegistry): number {
+  let top = ARENA.ground;
+  for (const [slot, character] of [['player', fight.match.p1], ['worker', fight.match.p2]] as const) {
+    if (edgeFlightOff(fight[slot])) continue;
+    const art = fighters.descriptor(character).art;
+    for (const pose of art.idle.poses) {
+      const binding = art.poses ? registeredPose(art.poses, pose) : null;
+      const frame = manifest[binding?.set ?? art.spriteSet]?.[binding?.frame ?? pose];
+      if (frame) top = Math.min(top, ARENA.ground + ((frame.visibleBounds?.[1] ?? 0) - frame.anchorY) * frame.scale);
+    }
+  }
+  return top;
+}
+
 /** Drawn fighter envelopes and live scream-wave cues for the real fight host. */
 export function fightCameraFraming(
   fight: FightView, manifest: SpriteManifest, hudInset: number,
@@ -150,6 +180,7 @@ export function fightCameraFraming(
     hudInset: Number.isFinite(hudInset) ? Math.max(0, hudInset) : 0,
     player: seatEnvelope(fight, 'player', manifest, reducedMotion, catalog, fighters),
     worker: seatEnvelope(fight, 'worker', manifest, reducedMotion, catalog, fighters),
+    standingTop: standingTop(fight, manifest, fighters),
     cues,
   };
 }
@@ -177,49 +208,36 @@ function hudSafeTop(framing?: CameraFraming): number {
   return inset > 0 ? inset + HUD_MARGIN : 0;
 }
 
-function hudTopRange(extent: Extent, scale: number, safeTop: number): { minTop: number; maxTop: number } | null {
-  const spanY = ARENA.height / scale;
-  // Keep grounded feet inside the window. A downward pan may enter the HUD band.
-  const minTop = Math.max(extent.bottom - spanY, -safeTop / scale);
-  const maxTop = Math.min(extent.top - safeTop / scale, Math.max(0, ARENA.height - spanY));
-  return minTop <= maxTop + 1e-9 ? { minTop, maxTop } : null;
-}
-
-function fitScale(extent: Extent, maxZoom: number, framing?: CameraFraming): number {
+function fitScale(extent: FramingExtent, maxZoom: number, framing?: CameraFraming): number {
   const zoom = Number.isFinite(maxZoom) ? Math.max(1, maxZoom) : 1;
   const width = Math.max(1, extent.right - extent.left), height = Math.max(1, extent.bottom - extent.top);
   const safeTop = hudSafeTop(framing);
   if (safeTop <= 0) {
     return clamp(Math.min(zoom, ARENA.width / width, ARENA.height / height), 1, zoom);
   }
-  // Choose the largest zoom whose vertical pan can keep drawn heads below the
-  // HUD while grounded feet stay in frame.
-  const cap = clamp(Math.min(zoom, ARENA.width / width), 1, zoom);
-  for (let milli = Math.round(cap * 1000); milli >= 1000; milli -= 1) {
-    const scale = milli / 1000;
-    if (hudTopRange(extent, scale, safeTop)) return scale;
-  }
-  return 1;
+  const hudTop = extent.hudTop ?? extent.top;
+  if (hudTop < 0 || extent.bottom > ARENA.height) return 1;
+  const hudHeight = Math.max(1, extent.bottom - hudTop);
+  // The portion of the window above the plate can only enter the HUD band.
+  const topLimit = extent.top < 0 ? safeTop / -extent.top : Infinity;
+  return clamp(Math.min(zoom, ARENA.width / width, ARENA.height / height, (ARENA.height - safeTop) / hudHeight, topLimit), 1, zoom);
 }
 
-function placeTop(candidate: number, scale: number, extent: Extent, framing?: CameraFraming): number {
+function placeTop(candidate: number, scale: number, extent: FramingExtent, framing?: CameraFraming): number {
   const spanY = ARENA.height / scale;
   const safeTop = hudSafeTop(framing);
   if (safeTop <= 0) return axis(candidate, spanY, ARENA.height, extent.top, extent.bottom);
-  const range = hudTopRange(extent, scale, safeTop);
-  if (!range) {
-    const minTop = Math.max(extent.bottom - spanY, -safeTop / scale);
-    return clamp(Math.min(0, extent.top - safeTop / scale), minTop, Math.max(minTop, 0));
-  }
-  // Prefer the unpanned top when it already clears the HUD and keeps the feet.
-  return clamp(0, range.minTop, range.maxTop);
+  const earliest = -safeTop / scale;
+  const latest = ARENA.height - spanY;
+  const feetTop = clamp(extent.bottom - spanY, earliest, latest);
+  const headTop = clamp(Math.min(extent.top, (extent.hudTop ?? extent.top) - safeTop / scale), earliest, latest);
+  // When the limits cross, no window can fit the full pose. The interval
+  // between them has the same total overflow, so retain the nearest pan.
+  return clamp(candidate, Math.min(feetTop, headTop), Math.max(feetTop, headTop));
 }
 
-export function constrainCamera(candidate: CameraState, fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom, framing?: CameraFraming): CameraState {
-  const extent = activeExtent(fight, framing);
-  const scale = framing
-    ? clamp(candidate.scale, 1, fitScale(extent, maxZoom, framing))
-    : clamp(candidate.scale, 1, Math.max(1, Math.min(Number.isFinite(maxZoom) ? maxZoom : 1, Math.min(ARENA.width / Math.max(1, extent.right - extent.left), ARENA.height / Math.max(1, extent.bottom - extent.top)))));
+function constrainToExtent(candidate: CameraState, extent: FramingExtent, maxZoom: number, framing?: CameraFraming): CameraState {
+  const scale = clamp(candidate.scale, 1, fitScale(extent, maxZoom, framing));
   const spanX = ARENA.width / scale;
   return {
     scale,
@@ -228,31 +246,56 @@ export function constrainCamera(candidate: CameraState, fight: CameraFight, maxZ
   };
 }
 
-export function fitCamera(fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom, framing?: CameraFraming): CameraState {
-  const extent = activeExtent(fight, framing);
-  const scale = fitScale(extent, maxZoom, framing);
-  const spanX = ARENA.width / scale, spanY = ARENA.height / scale;
-  const centerX = (extent.left + extent.right) / 2, centerY = (extent.top + extent.bottom) / 2;
+export function constrainCamera(candidate: CameraState, fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom, framing?: CameraFraming): CameraState {
+  return constrainToExtent(candidate, activeExtent(fight, framing), maxZoom, framing);
+}
+
+function trackingTarget(extent: FramingExtent, maxZoom: number, framing?: CameraFraming): CameraState {
+  const hud = hudSafeTop(framing) > 0;
+  const idleTop = framing?.standingTop ?? extent.top;
+  // Tall silhouettes need more room for their next drawing. Scale the extra
+  // reserve by standing height so it doesn't consume the zoom of shorter fighters.
+  const reserve = clamp((ARENA.ground - idleTop - (STANDING_HEIGHT - MARGIN)) / MARGIN, 0, 1);
+  const hudTop = Math.min(extent.hudTop ?? extent.top, idleTop);
+  const composition = hud ? {
+    ...extent,
+    left: extent.left - reserve * TRACKING_MARGIN,
+    right: extent.right + reserve * TRACKING_MARGIN,
+    hudTop: hudTop - reserve * MARGIN,
+    bottom: Math.max(extent.bottom, ARENA.ground + reserve * FOOT_ROOM),
+  } : extent;
+  const scale = fitScale(composition, maxZoom, framing);
+  const centerX = (composition.left + composition.right) / 2;
+  const centerY = (composition.top + composition.bottom) / 2;
   return {
     scale,
-    left: axis(centerX - spanX / 2, spanX, ARENA.width, extent.left, extent.right),
-    top: placeTop(centerY - spanY / 2, scale, extent, framing),
+    left: axis(centerX - ARENA.width / scale / 2, ARENA.width / scale, ARENA.width, composition.left, composition.right),
+    top: placeTop(hud ? 0 : centerY - ARENA.height / scale / 2, scale, composition, framing),
   };
+}
+
+export function fitCamera(fight: CameraFight, maxZoom = defaultCameraSettings().maxZoom, framing?: CameraFraming): CameraState {
+  const extent = activeExtent(fight, framing);
+  return constrainToExtent(trackingTarget(extent, maxZoom, framing), extent, maxZoom, framing);
 }
 
 export const identityCamera = (): CameraState => ({ scale: 1, left: 0, top: 0 });
 
 export function updateCamera(state: CameraState, fight: CameraFight, settings: CameraSettings, dt: number, reducedMotion = false, framing?: CameraFraming): CameraState {
   if (reducedMotion) return identityCamera();
-  const target = fitCamera(fight, settings.maxZoom, framing);
-  if (!Number.isFinite(settings.inertia) || settings.inertia <= 0) return target;
-  if (!Number.isFinite(dt) || dt <= 0) return constrainCamera(state, fight, settings.maxZoom, framing);
+  const extent = activeExtent(fight, framing);
+  if (!Number.isFinite(settings.inertia) || settings.inertia <= 0) {
+    return constrainToExtent(trackingTarget(extent, settings.maxZoom, framing), extent, settings.maxZoom, framing);
+  }
+  if (!Number.isFinite(dt) || dt <= 0) return constrainToExtent(state, extent, settings.maxZoom, framing);
+  const target = trackingTarget(extent, settings.maxZoom, framing);
   const alpha = 1 - Math.exp(-dt / settings.inertia);
-  return constrainCamera({
-    scale: target.scale,
+  return constrainToExtent({
+    // The catalog-only camera lab fits zoom immediately so it can compare raw bounds.
+    scale: framing ? state.scale + (target.scale - state.scale) * alpha : target.scale,
     left: state.left + (target.left - state.left) * alpha,
     top: state.top + (target.top - state.top) * alpha,
-  }, fight, settings.maxZoom, framing);
+  }, extent, settings.maxZoom, framing);
 }
 
 export function cameraView(state: CameraState): ViewTransform {
