@@ -1,0 +1,204 @@
+[
+ {
+  "key": "grandmaFarPalm",
+  "index": 0,
+  "id": "grandma-far-palm-open",
+  "pose": "open",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/open.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "bfdeef71ab9c29b50056a89f278948463007164e4abc3804fee8eb4effe6499b",
+  "runtime": "scene-lab/public/art/fight/grandma-far-palm-0.webp",
+  "runtime_sha256": "1f82f7fb68f97220887b614374a0448fea5972a744995190bf5e426684be606b",
+  "decoded_rgba_sha256": "565c0838aa75296c523705e535e95a6b73c1c3cd3e097e2596a9e53976e27f12",
+  "decoded_alpha_sha256": "94c934837ae51cbce83d72f7329d7e45a03e192d49857c2462b994e2feb095d1",
+  "decoded_opaque_rgba_sha256": "5cf922a19e4aa43cf4e6c5f8bddb2844104f99bc4cbb326af00a53e49fa3fe42",
+  "registration": {
+   "width": 468,
+   "height": 704,
+   "anchorX": 233.462,
+   "anchorY": 698,
+   "scale": 0.476
+  },
+  "provisional_scale": 0.476,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   3,
+   468,
+   702
+  ],
+  "transparent": 133867,
+  "sole_above_anchor": 0.476,
+  "crown": 330.8,
+  "hurt": [
+   {
+    "left": -111.1,
+    "bottom": 0,
+    "right": 95.0,
+    "top": 83.7
+   },
+   {
+    "left": -110.7,
+    "bottom": 83.7,
+    "right": 111.2,
+    "top": 168.9
+   },
+   {
+    "left": -100.2,
+    "bottom": 168.9,
+    "right": 111.2,
+    "top": 254.1
+   },
+   {
+    "left": -110.7,
+    "bottom": 254.1,
+    "right": 111.6,
+    "top": 330.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 111.6,
+    "back": 111.1,
+    "top": 330.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 111.1,
+    "back": 111.6,
+    "top": 330.8,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaFarPalm",
+  "index": 1,
+  "id": "grandma-far-palm-far-palm",
+  "pose": "far-palm",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/far-palm.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "099f1d177b0a2fc3ad2acb71d91a56f047c66eba461b38e4e8295cd7f45d3fc6",
+  "runtime": "scene-lab/public/art/fight/grandma-far-palm-1.webp",
+  "runtime_sha256": "b5577020f1ac646b29cf3ef1316d42ce98b9790c15a7fcaaac4bcf7f3db3a599",
+  "decoded_rgba_sha256": "78054649f76ee2d61cf283e7c37a4fa9447593e371ccbbb72359500801996fcb",
+  "decoded_alpha_sha256": "511672230003c9cabffa9c58fa92ab45d3dc61f21c27774d37c8261d35a4e5a1",
+  "decoded_opaque_rgba_sha256": "debef64821d50d227b6fc3591cdbaff9d098dd736baf440300bac5a992c8be55",
+  "registration": {
+   "width": 477,
+   "height": 704,
+   "anchorX": 225.462,
+   "anchorY": 698,
+   "scale": 0.476
+  },
+  "provisional_scale": 0.476,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   477,
+   704
+  ],
+  "transparent": 134893,
+  "sole_above_anchor": 0.476,
+  "crown": 332.2,
+  "hurt": [
+   {
+    "left": -107.3,
+    "bottom": 0,
+    "right": 119.7,
+    "top": 83.7
+   },
+   {
+    "left": -107.3,
+    "bottom": 83.7,
+    "right": 119.3,
+    "top": 168.9
+   },
+   {
+    "left": -107.3,
+    "bottom": 168.9,
+    "right": 119.7,
+    "top": 254.1
+   },
+   {
+    "left": -107.3,
+    "bottom": 254.1,
+    "right": 119.7,
+    "top": 332.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 119.7,
+    "back": 107.3,
+    "top": 332.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 107.3,
+    "back": 119.7,
+    "top": 332.2,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 95.9,
+   "right": 116.9,
+   "bottom": 232.8,
+   "top": 249.9,
+   "sourcePoint": [
+    455,
+    180
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-far-palm-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "palmContact": {
+    "left": 95.9,
+    "right": 116.9,
+    "bottom": 232.8,
+    "top": 249.9,
+    "sourcePoint": [
+     455,
+     180
+    ]
+   },
+   "stanceReference": "idle-a",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/far-palm.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/far-palm-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/far-palm.jpg",
+   "game_speed_sha256": "6e515a5da20400264faff0457026ddac8969599a2305c819f06cab0238499993",
+   "slow_sha256": "00cf47bb0fc8d84809b9269a644e46e2f881126670e58ae42793c6b8c76f5a0a"
+  },
+  "clips": {
+   "grandmaFarPalm": {
+    "label": "the far-hand light palm",
+    "poses": [
+     "open",
+     "far-palm"
+    ],
+    "set": "grandmaFarPalm",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]

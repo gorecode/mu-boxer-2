@@ -282,6 +282,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   animatorHopRise: { stance: 'crouched', entry: 'standalone', transition: 'rise' },
   sliderJabLeft: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderJabRight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaFarPalm: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderEncore: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderScream: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   sliderManeWindmill: { stance: 'standing', entry: 'standalone', transition: 'hold' },
@@ -318,18 +319,12 @@ export type LightHand = 'jab' | 'cross';
 /** The hand a light kind belongs to: the Boxer's, Officer's, Animator's, Slider's and Grandma's near/far pairs share one state. */
 export function lightHandOf(kind: Attack): LightHand | null {
   return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' || kind === 'grandmaNearPalm' ? 'jab'
-    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' ? 'cross' : null;
+    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' || kind === 'grandmaFarPalm' ? 'cross' : null;
 }
 /**
- * The catalog kind of one light hand: the Officer and Slider own approved
- * left/right pairs, the Boxer the jab/cross, and Grandma the near-hand palm
- * (#1027). Only the near hand is installed so far — the alternation's far
- * side has no catalog kind yet (#1028) — so both slots resolve to the
- * eligible installed palm and the installed side repeats until the far grant
- * exists.
- */
+/** The catalog kind of one light hand: the Officer and Slider own approved left/right pairs, the Boxer the jab/cross, and Grandma the approved near/far palm pair (#1027, #1028). */
 export function lightKindOf(hand: LightHand, officer: boolean, slider = false, grandma = false): Attack {
-  if (grandma) return 'grandmaNearPalm';
+  if (grandma) return hand === 'jab' ? 'grandmaNearPalm' : 'grandmaFarPalm';
   if (slider) return hand === 'jab' ? 'sliderJabLeft' : 'sliderJabRight';
   return officer ? hand === 'jab' ? 'lightLeft' : 'lightRight' : hand;
 }

@@ -108,11 +108,11 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('grandma'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('grandma'), false, 'a staged declaration stays out of the pickers (#876, #1021)');
-  assert.equal(RULES_IDENTITY_VERSION, 119, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 120, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1020 }, 'the staged fighter names the #1020 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy'], 'the two palms declare the standing Light and Heavy buttons');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaDoublePalm'], 'walk, crouch, both blocks and both palms are the grants');
+  assert.deepEqual(d.commands, ['light', 'heavy'], 'the three palms declare the standing Light and Heavy buttons');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm'], 'the base grants plus all three standing palms');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Grandma takes the shared natural rise');
   assert.equal(d.roster, false);
