@@ -83,6 +83,31 @@ async function tapLight(page: Page, code = 'KeyJ'): Promise<void> {
   await page.keyboard.up(code);
 }
 
+/** Retreats past the near palm's reach while staying inside the far palm's own reach band. */
+async function retreatPastNear(page: Page): Promise<void> {
+  await page.keyboard.down('KeyA');
+  for (let i = 0; i < 200 && await gap(page) < 176; i++) await page.clock.runFor(40);
+  await page.keyboard.up('KeyA');
+  await page.clock.runFor(150);
+  expect(await gap(page), 'the stance sits in the far-only band').toBeGreaterThan(172);
+}
+
+/** Taps the Light key until the far palm takes the press; the shared alternation hands the odd slots to the near palm. */
+async function tapFar(page: Page, code = 'KeyJ'): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await tapLight(page, code);
+    for (let i = 0; i < 20; i++) {
+      const action = await attr(page, 'player-action');
+      if (action === 'grandmaFarPalm') return;
+      if (action !== '') break;
+      await page.clock.runFor(20);
+    }
+    await actionBecomes(page, 'player', null);
+    await page.clock.runFor(150);
+  }
+  throw new Error('the far palm never took a press');
+}
+
 async function actionBecomes(page: Page, seat: 'player' | 'worker', value: string | null): Promise<void> {
   for (let i = 0; i < 60; i++) {
     if (await attr(page, `${seat}-action`) === (value ?? '')) return;
@@ -117,7 +142,16 @@ test('the plain Light press lands the palm on the standing dummy at the gameplay
   expect(await gap(page), 'the walk stops inside the palm reach').toBeLessThan(180);
 
   const hp0 = await hpNow(page, 'worker');
+  // The shared alternation hands the first press of a fresh round to the near
+  // palm: it spends that slot from the far-only band, where the near palm
+  // whiffs harmlessly and the far palm answers the next press alone.
+  await retreatPastNear(page);
   await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaNearPalm');
+  await actionBecomes(page, 'player', null);
+  expect(await hpNow(page, 'worker'), 'the spent near slot whiffs from the far band').toBe(hp0);
+  await walkTo(page, 'KeyD', 160);
+  await tapFar(page);
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   await celShot(page, 'player', 'active', 'far-palm-contact-p1-1366x768-ru.png');
   expect(await attr(page, 'player-cel')).toBe('active');
@@ -164,7 +198,7 @@ test('the held standing guard holds the palm without health damage, and a far pr
   await setDummy(page, 'guard');
   await walkTo(page, 'KeyD', 160);
   const hp0 = await hpNow(page, 'worker');
-  await tapLight(page);
+  await tapFar(page);
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the held guard keeps the health').toBe(hp0);
@@ -179,7 +213,7 @@ test('the held standing guard holds the palm without health damage, and a far pr
   await page.clock.runFor(200);
   expect(await gap(page), 'the retreat clears the palm reach').toBeGreaterThan(250);
   const farHp = await hpNow(page, 'worker');
-  await tapLight(page);
+  await tapFar(page);
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   await celShot(page, 'player', 'active', 'far-palm-pose-p1-1366x768-ru.png');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
@@ -205,11 +239,12 @@ test('the installed palm repeats, a refused press starts nothing and the remappe
   expect(await attr(page, 'player-action'), 'the held crouch refuses the standing palm').toBe('');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
-  // The eligible installed side repeats on the next isolated press.
+  // The shared alternation hands the next two presses to the near and the far palm.
   await tapLight(page);
-  await actionBecomes(page, 'player', 'grandmaFarPalm');
-  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
-  await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaNearPalm');
+  await actionBecomes(page, 'player', null);
+  await page.clock.runFor(200);
+  await tapFar(page);
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(['0', '1'], 'the repeats settle back into the idle stance').toContain(await attr(page, 'player-pose'));
@@ -228,7 +263,13 @@ test('the remapped Light key starts the palm and the old key refuses', async ({ 
   await tapLight(page, 'KeyJ');
   await page.clock.runFor(120);
   expect(await attr(page, 'player-action'), 'the old binding answers nothing after the remap').toBe('');
+  await retreatPastNear(page);
   await tapLight(page, 'KeyI');
+  await actionBecomes(page, 'player', 'grandmaNearPalm');
+  await actionBecomes(page, 'player', null);
+  expect(await hpNow(page, 'worker'), 'the remapped near press whiffs from the far band').toBe(hp0);
+  await walkTo(page, 'KeyD', 160);
+  await tapFar(page, 'KeyI');
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the remapped press lands the same palm').toBe(hp0 - 9);
@@ -243,10 +284,15 @@ test('Retry relaunches without a stale action and scores the palm exactly once a
   await launch(page);
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 160);
+  await retreatPastNear(page);
   await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaNearPalm');
+  await actionBecomes(page, 'player', null);
+  await walkTo(page, 'KeyD', 160);
+  await tapFar(page);
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
-  expect(await hpNow(page, 'worker')).toBeLessThan(200);
+  expect(await hpNow(page, 'worker')).toBe(200 - 9);
 
   await page.keyboard.press('Escape');
   await page.locator('#pause-restart').click();
@@ -256,7 +302,12 @@ test('Retry relaunches without a stale action and scores the palm exactly once a
   expect(await attr(page, 'player-action'), 'the rebuilt round carries no stale action').toBe('');
   expect(await hpNow(page, 'worker'), 'the rebuilt round restores the dummy health').toBe(200);
   await walkTo(page, 'KeyD', 160);
+  await retreatPastNear(page);
   await tapLight(page);
+  await actionBecomes(page, 'player', 'grandmaNearPalm');
+  await actionBecomes(page, 'player', null);
+  await walkTo(page, 'KeyD', 160);
+  await tapFar(page);
   await actionBecomes(page, 'player', 'grandmaFarPalm');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the retry lands the palm exactly once').toBe(200 - 9);

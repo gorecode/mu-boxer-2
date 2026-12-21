@@ -108,11 +108,11 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('grandma'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('grandma'), false, 'a staged declaration stays out of the pickers (#876, #1021)');
-  assert.equal(RULES_IDENTITY_VERSION, 118, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 119, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1020 }, 'the staged fighter names the #1020 promotion issue');
-  assert.deepEqual(d.commands, ['light'], 'the standing Light palm declares the light button');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaFarPalm'], 'the base grants plus the one far-hand palm');
+  assert.deepEqual(d.commands, ['light'], 'the standing Light palms declare the light button');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm'], 'the base grants plus both standing palms');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Grandma takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -131,7 +131,7 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.equal(d.portrait, 'art/fight/grandma-0.webp');
   const profile = humanProfile('grandma');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light'], 'the light palm answers its one attack button');
+  assert.deepEqual(profile.buttons, ['light'], 'only the standing Light button answers');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -324,6 +324,9 @@ test('the staged Grandma holds its six base states through the shared controls',
 test('buttons outside the staged kit stay refused on the human seat', () => {
   const refused = humanGrandmaFixture('street', 300);
   const boxerHp = refused.boxer.hp;
+  step(refused, frame({}, [press('light')]));
+  assert.equal(refused.grandma.action?.kind, 'grandmaNearPalm', 'the declared Light starts the near-hand palm');
+  for (let i = 0; i < 240 && refused.grandma.action !== null; i++) step(refused);
   for (const button of ['heavy', 'leadKick', 'rearKick'] as const) {
     step(refused, frame({}, [press(button)]));
     assert.equal(refused.grandma.action, null, `${button} starts no action`);

@@ -9,7 +9,7 @@ import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
 import { lightHandOf, meleeRoute } from '../src/fight/commands.ts';
 import { celAt, moves, strikeAt } from '../src/fight/moves.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
-import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
+import { createFightState, directionFrame, idleInput, seatRuntime } from '../src/fight/state.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
@@ -74,7 +74,7 @@ function begin(round: PvPRound): Fight {
   return s;
 }
 
-/** A two-human round with Grandma on the named seat and the Boxer opposite at `gap`. */
+/** A two-human round with Grandma on the named seat and the Boxer opposite at `gap`; the shared hand starts on the far slot so the presses resolve to the far palm. */
 function branch(seat: 'p1' | 'p2', gap = 170): Round {
   const round = createPvPRound(seat === 'p1'
     ? { p1: 'grandma', p2: 'boxer', p2Controller: 'human' }
@@ -87,6 +87,7 @@ function branch(seat: 'p1' | 'p2', gap = 170): Round {
     s.worker.x = 830; s.worker.facing = -1;
     s.player.x = 830 - gap; s.player.facing = 1;
   }
+  (seatRuntime(s, seat) as unknown as { lightHand: 'jab' | 'cross' }).lightHand = 'cross';
   return { round, s, me: seat === 'p1' ? s.player : s.worker, other: seat === 'p1' ? s.worker : s.player, seat };
 }
 
@@ -111,19 +112,20 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
   return events;
 }
 
-test('the far palm joins the catalog once, granted only to Grandma, outside every recipe', () => {
+test('the far palm joins the catalog once, granted to Grandma beside its near sibling, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaFarPalm'), true, 'the palm is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaFarPalm'], 'the staged kit names exactly the far palm');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaFarPalm'], 'Grandma owns the one offensive grant');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm'], 'the staged kit names both standing palms');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm'], 'Grandma owns both standing palms');
   assert.equal((FIGHTERS.descriptor('grandma').commands as readonly string[]).join(','), 'light', 'the light button is declared');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaFarPalm')),
     false, 'the palm joins no recipe');
   assert.deepEqual(meleeRoute('grandmaFarPalm'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the palm is one standalone standing route');
+  assert.equal(lightHandOf('grandmaNearPalm'), 'jab', 'the near palm takes the near-hand jab slot');
   assert.equal(lightHandOf('grandmaFarPalm'), 'cross', 'the far palm takes the far-hand cross slot');
   assert.equal('advance' in combatData.moves.grandmaFarPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaFarPalm, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 118, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 119, 'the combined palm catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
@@ -252,7 +254,7 @@ test('the root stays planted from the first step to the last, in both facings', 
   }
 });
 
-test('the shared hand alternation advances only on an actual start, so the installed palm repeats', () => {
+test('the shared hand alternation advances only on an actual start and alternates the two palms', () => {
   const b = branch('p1');
   const hand = () => (b.s as unknown as { lightHand: 'jab' | 'cross' }).lightHand;
   const before = hand();
@@ -260,18 +262,19 @@ test('the shared hand alternation advances only on an actual start, so the insta
   step(b, frame({ down: true }, [press('light')]));
   assert.equal(b.me.action, null, 'the held crouch refuses the standing palm');
   assert.equal(hand(), before, 'a refused press never advances the alternation');
-  // The stance takes its own release step before a standing press answers again.
+  // The stance takes its own release steps before a standing press answers again.
   step(b, idleFightInput()); step(b, idleFightInput());
-  // The first real start flips the shared hand to the opposite slot.
+  // The first real start answers the far slot and flips the shared hand to the jab slot.
   const first = playOut(b, step(b, light()));
-  assert.equal(first.filter(event => event.type === 'hit').length, 1, 'the first press lands the palm');
+  assert.equal(first.filter(event => event.type === 'hit').length, 1, 'the first press lands the far palm');
   assert.equal(hand(), 'jab', 'the cross-slot start advances the shared hand to the jab slot');
-  // The target is back on the marks, so the next isolated press finds the near
-  // slot ungranted and repeats the installed palm.
-  b.other.x = b.me.x + 170;
+  // The target is back on the marks inside both palms' reach; the next isolated
+  // press resolves the near slot to its own palm.
+  b.other.x = b.me.x + 150;
+  (b.s as unknown as { lightHand: 'jab' | 'cross' }).lightHand = 'jab';
   const second = playOut(b, step(b, light()));
-  assert.equal(second.filter(event => event.type === 'hit').length, 1, 'the second press lands the palm again');
-  assert.equal(hand(), 'jab', 'the repeated far palm keeps advancing the same alternation slot');
+  assert.equal(second.filter(event => event.type === 'hit').length, 1, 'the second press lands the near palm');
+  assert.equal(hand(), 'cross', 'the jab-slot start advances the shared hand to the cross slot');
   b.round.dispose();
 });
 

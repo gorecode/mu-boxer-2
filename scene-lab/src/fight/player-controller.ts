@@ -110,24 +110,15 @@ export class PlayerCommandSource {
     const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
     const animatorSwipes = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const sliderJabs = this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight');
-    const grandmaPalms = this.declares(s, 'grandmaFarPalm');
+    const grandmaPalms = this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
     const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
-    let base = requested === 'light'
-      ? lightKindOf(nextHand, officerLights, sliderJabs)
+    const base = requested === 'light'
+      ? lightKindOf(nextHand, officerLights, sliderJabs, grandmaPalms)
       : animatorSwipes && requested === 'heavy' ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : sliderJabs && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', false, true)
       : requested;
-    // The Grandma palm (#1028): the one installed far-hand palm answers every
-    // standing Light press, and the shared hand alternation still advances at
-    // each actual start — the eligible installed side repeats until the
-    // near-hand sibling (#1027) joins the other slot.
-    if (grandmaPalms && requested === 'light') base = 'grandmaFarPalm';
-    // The Officer's second plain Heavy continues the landed single with the
-    // approved cross-body return (#655). Only a live first baton inside the
-    // ordinary hit-confirm corridor maps, so a block, a whiff or a press after
-    // recovery falls back to the standalone single.
     const kind = base === 'baton' && this.batonReturnReady(s) ? 'batonReturn' : base;
     if (kind === 'jump' || kind === 'dodge') {
       if (rt.buffered) this.replaceTrace(this.bufferedTrace);
@@ -292,6 +283,14 @@ export class PlayerCommandSource {
         if (grounded && held.down && this.declares(s, 'sliderCrouchJab')) return 'sliderCrouchJab';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
+      // Grandma's standing Light route (#1027, #1028): the plain neutral
+      // grounded standing press resolves through the shared hand alternation
+      // across the near and far palms; the held crouch, the guard and the air
+      // keep their own refusals, so a denied press never reaches the buffer or
+      // the hand.
+      if (button === 'light' && (this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm'))) {
+        return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
+      }
       // The Slider's standing Mane Windmill (#977): the shared double-forward
       // taps asked with the Heavy button start the approved three-lash series
       // before the plain mapping, exactly like the Animator's Air Wheel chord.
@@ -354,14 +353,6 @@ export class PlayerCommandSource {
       if (button === 'rearKick' && this.declares(s, 'sliderKneeJump')) {
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain ? 'sliderKneeJump' : null;
-      }
-      // Grandma's standing Light palm (#1028): the plain neutral grounded
-      // standing press answers through the shared hand alternation. A press
-      // under a held direction, the crouch, the guard or the air answers
-      // nothing, so a denied press never reaches the buffer and never spends
-      // the hand alternation.
-      if (button === 'light' && this.declares(s, 'grandmaFarPalm')) {
-        return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
       return workerCommand(rt.commands, held, p.facing, s.time, grounded, button);
     }
