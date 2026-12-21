@@ -531,6 +531,7 @@ export const hud = {
     sliderKnee: 'STANDING KNEE',
     sliderKneeJump: 'JUMPING KNEE',
     grandmaNearPalm: 'QUIET (NEAR PALM)',
+    grandmaDoublePalm: 'I WAS HERE FIRST (DOUBLE PALM)',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

@@ -1687,6 +1687,29 @@
       "scale": 0.207
     }
   ],
+  "grandmaDoublePalm": [
+    {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425.0,
+      "anchorY": 1357.0,
+      "scale": 0.25
+    },
+    {
+      "width": 468,
+      "height": 704,
+      "anchorX": 233.462,
+      "anchorY": 698.0,
+      "scale": 0.476
+    },
+    {
+      "width": 554,
+      "height": 684,
+      "anchorX": 214.458,
+      "anchorY": 678.0,
+      "scale": 0.467
+    }
+  ],
   "sliderJabs": [
     {
       "width": 690,

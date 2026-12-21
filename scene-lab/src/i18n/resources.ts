@@ -534,6 +534,7 @@ export const hud = {
     sliderKnee: 'КОЛЕНО С МЕСТА',
     sliderKneeJump: 'КОЛЕНО В ПРЫЖКЕ',
     grandmaNearPalm: 'ТИШЕ (БЛИЖНЯЯ ЛАДОНЬ)',
+    grandmaDoublePalm: 'Я ЗАНИМАЛА (ДВЕ ЛАДОНИ)',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
