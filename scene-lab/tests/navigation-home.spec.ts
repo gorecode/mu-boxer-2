@@ -63,6 +63,9 @@ test.describe('wordmark Home', () => {
   for (const entry of entries) {
     test(`${entry.name}: the wordmark opens the game menu`, async ({ page }, info) => {
       test.skip(info.project.name === 'mobile', 'desktop route matrix; touch and keyboard are separate tests');
+      // The lighting lab builds normal maps for every registered drawing before
+      // the page is interactive; the other lab Home exits already use 120 s.
+      if (entry.name === 'lighting lab') test.setTimeout(120_000);
       await openEntry(page, entry);
       if (entry.name === 'replay') {
         await page.locator('#replay-file').setInputFiles(localReplayFixture());

@@ -1,7 +1,7 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import {
-  ANIMATOR_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
+  ANIMATOR_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
   validatePoseRegistration, type PoseRegistration,
 } from './pose-registration.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
@@ -94,7 +94,7 @@ export interface FighterDescriptor {
   /** Which existing human control path the seat rides: command recognizer and movement branch. */
   readonly control: 'boxer' | 'worker';
   /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
-  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider';
+  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' | 'grandma';
   /** Approved art references: base set, idle clip, optional walk clip, optional state poses and the reaction fallback. */
   readonly art: {
     /** The base sprite set that owns pose indices and pose hurt geometry. */
@@ -188,7 +188,7 @@ const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'b
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
-const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator', 'slider'];
+const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator', 'slider', 'grandma'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
 const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'hurtLow', 'falling', 'down'];
 
@@ -723,11 +723,55 @@ const SLIDER = {
 } as const satisfies FighterDescriptor;
 
 /**
+ * Grandma (#1021): the owner-approved base kit staged as a distinct defensive
+ * fighter on the DEV fight stand. The twelve approved drawings (handoff
+ * fighters/grandma/base-v1, pinned at 293eca0) stay the base art: the two idle
+ * cels breathe as a 500 ms then 360 ms loop on one shared standing envelope,
+ * the four ordered walking cels play forward on advance and rewind on retreat
+ * over a 160 px stride, the crouch and both guards ride the shared crouch and
+ * guard controls as declared state poses, and the dedicated hurt, the airborne
+ * falling and the grounded/KO pose answer ordinary contact through the shared
+ * reaction, knockdown and ending paths. Every drawing keeps the handoff's own
+ * anchor and scale. Jump and every offensive grant stay absent. Health lives
+ * in the catalog's `dummy` slot. `publication` is staged against promotion
+ * issue #1020, so the public versus select, free-practice seats and campaign
+ * rosters keep their existing choices, while the stand's lineup selector, the
+ * Animation Viewer and every other DEV surface that stages the whole registry
+ * keep discovering the identity. The Story `queue` chapter keeps the public
+ * story-dummy placeholder until #1020. The kit draws right-facing, so
+ * `facesLeft: false` declares the art facing explicitly. No named CPU policy
+ * is declared: a generic CPU seat stays passive.
+ */
+const GRANDMA = {
+  id: 'grandma',
+  vitals: 'dummy',
+  control: 'worker',
+  geometry: 'grandma',
+  art: {
+    spriteSet: 'grandma',
+    idle: { poses: [0, 1], durationsMs: [500, 360] },
+    walk: { poses: [2, 3, 4, 5], stride: 160 },
+    reactions: 'idle',
+    states: { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
+    poses: GRANDMA_POSE_REGISTRATION,
+    facesLeft: false,
+  },
+  commands: [],
+  grants: ['walk', 'crouch', 'block'],
+  policy: undefined,
+  getup: 'natural',
+  publication: { state: 'staged', issue: 1020 },
+  roster: false,
+  name: { key: 'grandma' },
+  portrait: 'art/fight/grandma-0.webp',
+} as const satisfies FighterDescriptor;
+
+/**
  * The authored production declarations, kept as literal types so the static
  * Story authoring contract derives from exactly this list (#876): the registry
  * is built from these entries and nothing else.
  */
-const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR, SLIDER] as const;
+const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR, SLIDER, GRANDMA] as const;
 
 type AuthoredFighter = (typeof FIGHTER_DECLARATIONS)[number];
 
@@ -836,7 +880,7 @@ export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHT
 }
 
 /** The hurt/face geometry family of the character. */
-export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' {
+export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' | 'grandma' {
   return source.descriptor(id).geometry;
 }
 

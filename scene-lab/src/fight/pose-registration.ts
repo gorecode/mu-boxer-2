@@ -26,7 +26,8 @@ export type PoseContactTable =
   | 'storyDummy' | 'storyDummyStates'
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
-  | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill';
+  | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk';
 
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -63,7 +64,7 @@ export class PoseRegistrationError extends Error {}
 type ContactSource = readonly (readonly Box[])[] | Readonly<Partial<Record<number, readonly Box[]>>>;
 const contactSource = (table: PoseContactTable): ContactSource => combatData.geometry[table] as ContactSource;
 /** The measured whole-silhouette envelopes: one flat table per fighter's rest pose. */
-const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator', 'slider'];
+const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator', 'slider', 'grandma'];
 const entryBoxes = (source: ContactSource, entry: number): readonly Box[] | undefined =>
   (source as Readonly<Record<number, readonly Box[] | undefined>>)[entry];
 const entryValid = (source: ContactSource, entry: number): boolean => {
@@ -401,6 +402,30 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * envelope, and the lash cel carries the measured extended-mane strike zone
  * the runtime move plays three times. CPU selection stays #978.
  */
+/**
+ * The approved Grandma base kit v1 (#1021): the two idle cels share the
+ * measured standing envelope of the flat `grandma` table, each of the four
+ * ordered walking cels binds its own measured envelope in `grandmaWalk`, and
+ * the crouch, both guards, the dedicated hurt, the falling and the
+ * grounded/KO poses each bind their measured state envelope in
+ * `grandmaStates`. Every drawing keeps the handoff's own anchor and scale.
+ * The kit grants no attacks, so the registration names no clips.
+ */
+export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
+  baseSet: 'grandma',
+  base: [
+    { pose: 0, set: 'grandma', frame: 0, contact: { table: 'grandma' } },
+    { pose: 1, set: 'grandma', frame: 1, contact: { table: 'grandma' } },
+    ...Array.from({ length: 4 }, (_, index): PoseBinding => ({
+      pose: 2 + index, set: 'grandma', frame: 2 + index, contact: { table: 'grandmaWalk', entry: index },
+    })),
+    ...Array.from({ length: 6 }, (_, index): PoseBinding => ({
+      pose: 6 + index, set: 'grandma', frame: 6 + index, contact: { table: 'grandmaStates', entry: 6 + index },
+    })),
+  ],
+  clips: {},
+};
+
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'slider',
   base: [

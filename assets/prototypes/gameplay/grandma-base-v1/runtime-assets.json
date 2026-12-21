@@ -1,0 +1,560 @@
+[
+  {
+    "key": "grandma",
+    "index": 0,
+    "id": "grandma-idle-a",
+    "source": "handoff/fighters/grandma/base-v1/poses/idle-a.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "1c9521416f9035d7d8c9f4c27a9878d0c715e9b84c8f65a594be0c0d7eeb229a",
+    "runtime": "scene-lab/public/art/fight/grandma-0.webp",
+    "runtime_sha256": "4924953bc6135f5c725f52bcc74b41bd963d0e6df3a232f5244d39944020591e",
+    "registration": {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425.0,
+      "anchorY": 1357.0,
+      "scale": 0.25
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      817,
+      1364
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -105.2,
+        "bottom": 0.0,
+        "right": 94.8,
+        "top": 83.7
+      },
+      {
+        "left": -101.0,
+        "bottom": 83.7,
+        "right": 96.8,
+        "top": 168.9
+      },
+      {
+        "left": -106.0,
+        "bottom": 168.9,
+        "right": 98.0,
+        "top": 254.1
+      },
+      {
+        "left": -106.0,
+        "bottom": 254.1,
+        "right": 93.2,
+        "top": 339.2
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 1,
+    "id": "grandma-idle-b",
+    "source": "handoff/fighters/grandma/base-v1/poses/idle-b.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "008a6e59dd6b6efc9400c16221297c5c5d9bb918c39bc0b69fd023d48540c2b7",
+    "runtime": "scene-lab/public/art/fight/grandma-1.webp",
+    "runtime_sha256": "2451bffc39f8cd6ed03b0fe5d6a9f2ce589c4b350e8c136d8817fddd0f06dff7",
+    "registration": {
+      "width": 811,
+      "height": 1369,
+      "anchorX": 424.0,
+      "anchorY": 1361.0,
+      "scale": 0.25
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      5,
+      0,
+      811,
+      1368
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -104.8,
+        "bottom": 0.0,
+        "right": 91.2,
+        "top": 83.9
+      },
+      {
+        "left": -100.2,
+        "bottom": 83.9,
+        "right": 95.5,
+        "top": 169.4
+      },
+      {
+        "left": -91.5,
+        "bottom": 169.4,
+        "right": 96.2,
+        "top": 254.8
+      },
+      {
+        "left": -98.0,
+        "bottom": 254.8,
+        "right": 96.8,
+        "top": 340.2
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 2,
+    "id": "grandma-walk-1",
+    "source": "handoff/fighters/grandma/base-v1/poses/walk-1.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "4a28b73d531c735bbd3c22cc8547996ceb788eeb3a38e40c21dda35706101eee",
+    "runtime": "scene-lab/public/art/fight/grandma-2.webp",
+    "runtime_sha256": "c9e27f3ebd9850a558b449acd7035fa72726d460d9b2c0f4dda01c98a6f3de78",
+    "registration": {
+      "width": 466,
+      "height": 713,
+      "anchorX": 223.0,
+      "anchorY": 706.0,
+      "scale": 0.476
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      3,
+      0,
+      465,
+      713
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -104.7,
+        "bottom": 0.0,
+        "right": 114.2,
+        "top": 81.9
+      },
+      {
+        "left": -102.8,
+        "bottom": 81.9,
+        "right": 110.4,
+        "top": 166.6
+      },
+      {
+        "left": -100.9,
+        "bottom": 166.6,
+        "right": 115.2,
+        "top": 251.3
+      },
+      {
+        "left": -50.9,
+        "bottom": 251.3,
+        "right": 99.0,
+        "top": 336.1
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 3,
+    "id": "grandma-walk-2",
+    "source": "handoff/fighters/grandma/base-v1/poses/walk-2.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "81f54f09f2971bbe0dcde2e7dca5d9bc5dbbc57776cf0a8e3896b9991fce0d48",
+    "runtime": "scene-lab/public/art/fight/grandma-3.webp",
+    "runtime_sha256": "120e22ad32479c391def3ee036876e58c91a4935065ad826b62266a1a7f9df47",
+    "registration": {
+      "width": 437,
+      "height": 712,
+      "anchorX": 209.0,
+      "anchorY": 705.0,
+      "scale": 0.476
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      4,
+      437,
+      712
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -99.5,
+        "bottom": 0.0,
+        "right": 108.5,
+        "top": 81.3
+      },
+      {
+        "left": -98.5,
+        "bottom": 81.3,
+        "right": 108.1,
+        "top": 165.4
+      },
+      {
+        "left": -94.7,
+        "bottom": 165.4,
+        "right": 101.9,
+        "top": 249.5
+      },
+      {
+        "left": -42.4,
+        "bottom": 249.5,
+        "right": 73.3,
+        "top": 333.7
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 4,
+    "id": "grandma-walk-3",
+    "source": "handoff/fighters/grandma/base-v1/poses/walk-3.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "f74a8716333a22d87c1eb1c68a50f8daa574d390fd0b82d8eb1d19ca19042e86",
+    "runtime": "scene-lab/public/art/fight/grandma-4.webp",
+    "runtime_sha256": "fd14ea4305c755d8b40a5662951ca07889ed2c77a2e257008527dcc374942102",
+    "registration": {
+      "width": 453,
+      "height": 708,
+      "anchorX": 246.0,
+      "anchorY": 701.0,
+      "scale": 0.476
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      4,
+      453,
+      708
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -115.2,
+        "bottom": 0.0,
+        "right": 98.5,
+        "top": 80.8
+      },
+      {
+        "left": -106.1,
+        "bottom": 80.8,
+        "right": 91.9,
+        "top": 164.5
+      },
+      {
+        "left": -116.6,
+        "bottom": 164.5,
+        "right": 90.9,
+        "top": 248.1
+      },
+      {
+        "left": -116.6,
+        "bottom": 248.1,
+        "right": 93.8,
+        "top": 331.8
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 5,
+    "id": "grandma-walk-4",
+    "source": "handoff/fighters/grandma/base-v1/poses/walk-4.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "82701ca3f21c58f88a723403970246118a9c85a1c87b09081df1f70118738030",
+    "runtime": "scene-lab/public/art/fight/grandma-5.webp",
+    "runtime_sha256": "6e60f985b7ded568cdefcdfa42550e6224854c5ac3a4eb38328695a18f354dcf",
+    "registration": {
+      "width": 808,
+      "height": 1360,
+      "anchorX": 447.0,
+      "anchorY": 1353.0,
+      "scale": 0.25
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      808,
+      1360
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -111.0,
+        "bottom": 0.0,
+        "right": 90.2,
+        "top": 83.4
+      },
+      {
+        "left": -107.2,
+        "bottom": 83.4,
+        "right": 90.2,
+        "top": 168.4
+      },
+      {
+        "left": -111.8,
+        "bottom": 168.4,
+        "right": 83.5,
+        "top": 253.3
+      },
+      {
+        "left": -108.0,
+        "bottom": 253.3,
+        "right": 84.8,
+        "top": 338.2
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 6,
+    "id": "grandma-crouch",
+    "source": "handoff/fighters/grandma/base-v1/poses/crouch.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "1ce0a5e05881f5cafbadcb47d4719198efca1f3450322972c7d0845db6a20dbd",
+    "runtime": "scene-lab/public/art/fight/grandma-6.webp",
+    "runtime_sha256": "b635ef5b88e87791453fc472108b3f9fa23319f05bca530d0bdc219d312abf43",
+    "registration": {
+      "width": 565,
+      "height": 843,
+      "anchorX": 287.0,
+      "anchorY": 836.0,
+      "scale": 0.322
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      564,
+      843
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -91.8,
+        "bottom": 0.0,
+        "right": 89.2,
+        "top": 133.6
+      },
+      {
+        "left": -92.1,
+        "bottom": 133.6,
+        "right": 87.3,
+        "top": 269.2
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 7,
+    "id": "grandma-guard-high",
+    "source": "handoff/fighters/grandma/base-v1/poses/guard-high.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "fae0cdd1f5fc93c77abf7e8d03ad4b71190467627dbad425654858616ea27856",
+    "runtime": "scene-lab/public/art/fight/grandma-7.webp",
+    "runtime_sha256": "b44fce029eac834a01877e746f735e30109c57ccaf884ae33741d460184c008d",
+    "registration": {
+      "width": 408,
+      "height": 721,
+      "anchorX": 191.0,
+      "anchorY": 714.0,
+      "scale": 0.463
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      405,
+      721
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -88.4,
+        "bottom": 0.0,
+        "right": 90.7,
+        "top": 80.6
+      },
+      {
+        "left": -84.3,
+        "bottom": 80.6,
+        "right": 82.9,
+        "top": 163.9
+      },
+      {
+        "left": -65.3,
+        "bottom": 163.9,
+        "right": 96.8,
+        "top": 247.2
+      },
+      {
+        "left": -58.3,
+        "bottom": 247.2,
+        "right": 99.1,
+        "top": 330.6
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 8,
+    "id": "grandma-guard-low",
+    "source": "handoff/fighters/grandma/base-v1/poses/guard-low.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "0b0bf288100f690a13c856c93d7abc442892e4ab28a10324a72b4f08a1fbb9ab",
+    "runtime": "scene-lab/public/art/fight/grandma-8.webp",
+    "runtime_sha256": "a310b0f9b52a6ce38bfe04c52b7c0a78dd0f548a963760763651ec1433388176",
+    "registration": {
+      "width": 448,
+      "height": 587,
+      "anchorX": 230.0,
+      "anchorY": 580.0,
+      "scale": 0.471
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      3,
+      446,
+      587
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -107.9,
+        "bottom": 0.0,
+        "right": 97.0,
+        "top": 134.5
+      },
+      {
+        "left": -107.9,
+        "bottom": 134.5,
+        "right": 101.7,
+        "top": 271.8
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 9,
+    "id": "grandma-hurt",
+    "source": "handoff/fighters/grandma/base-v1/poses/hurt.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "08bce1ad91702ab0e2b71b6f920394297e989fceee0b00c133642fda1616f3ce",
+    "runtime": "scene-lab/public/art/fight/grandma-9.webp",
+    "runtime_sha256": "d19595a193d7a02041c1cc6d44e2534a45629b8b8ab406e96b725ad54e47a894",
+    "registration": {
+      "width": 495,
+      "height": 714,
+      "anchorX": 256.0,
+      "anchorY": 707.0,
+      "scale": 0.472
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      4,
+      494,
+      714
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -118.0,
+        "bottom": 0.0,
+        "right": 111.4,
+        "top": 80.8
+      },
+      {
+        "left": -118.0,
+        "bottom": 80.8,
+        "right": 112.3,
+        "top": 164.5
+      },
+      {
+        "left": -102.0,
+        "bottom": 164.5,
+        "right": 93.5,
+        "top": 248.2
+      },
+      {
+        "left": -120.8,
+        "bottom": 248.2,
+        "right": 112.3,
+        "top": 331.8
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 10,
+    "id": "grandma-fall",
+    "source": "handoff/fighters/grandma/base-v1/poses/fall.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "1e15cd724903e24848c207a3a227b517793efc601a6e145565d28bc7c4b54d6e",
+    "runtime": "scene-lab/public/art/fight/grandma-10.webp",
+    "runtime_sha256": "e160a4ad1428a1b92c5f986f84ee1ad98674aaa276a25217e13509a19727ab39",
+    "registration": {
+      "width": 735,
+      "height": 720,
+      "anchorX": 400.0,
+      "anchorY": 715.0,
+      "scale": 0.473
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      734,
+      720
+    ],
+    "sole_above_anchor": -4.0,
+    "envelope": [
+      {
+        "left": -189.2,
+        "bottom": 0.0,
+        "right": 158.0,
+        "top": 168.2
+      },
+      {
+        "left": -188.7,
+        "bottom": 168.2,
+        "right": 158.0,
+        "top": 338.2
+      }
+    ]
+  },
+  {
+    "key": "grandma",
+    "index": 11,
+    "id": "grandma-down",
+    "source": "handoff/fighters/grandma/base-v1/poses/down.png",
+    "source_revision": "293eca0656f9644bb8298990d439b2dc4effdb6e",
+    "source_sha256": "d1fd4c4df1aacba82d121b922db3f0cc7a00aa703765be681fc3b5468458b583",
+    "runtime": "scene-lab/public/art/fight/grandma-11.webp",
+    "runtime_sha256": "bd8093fbd483f043b09be6e5e04a8b58aa2607791b3ec97fe0eb41e08e577bcf",
+    "registration": {
+      "width": 1030,
+      "height": 360,
+      "anchorX": 451.0,
+      "anchorY": 353.0,
+      "scale": 0.316
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      3,
+      0,
+      1030,
+      357
+    ],
+    "sole_above_anchor": -3.0,
+    "envelope": [
+      {
+        "left": -141.6,
+        "bottom": 0.0,
+        "right": 183.0,
+        "top": 111.5
+      }
+    ]
+  }
+]

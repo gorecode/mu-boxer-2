@@ -95,7 +95,7 @@ function settle(f: Fixture): FightEvent[] {
 }
 
 test('the released Animator registers as a selectable identity with combat vitals', () => {
-  assert.deepEqual([...fighterIds()].slice(-2), ['animator', 'slider'], 'the Animator registers after the shipped fighters and the released Slider closes the list (#943)');
+  assert.deepEqual([...fighterIds()].filter(id => id === 'animator' || id === 'slider'), ['animator', 'slider'], 'the Animator registers after the shipped fighters and the released Slider follows (#943)');
   assert.deepEqual(fighterRoster().filter(id => id === 'animator'), ['animator'], 'the release joins the player-facing rosters (#858)');
   assert.ok(VERSUS_ROSTER.includes('animator' as never), 'the release joins the public versus roster');
   const d = FIGHTERS.descriptor('animator');

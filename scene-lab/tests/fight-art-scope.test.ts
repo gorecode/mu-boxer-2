@@ -149,7 +149,7 @@ test('the opening Story lineup loads no art of the fighters outside the match', 
   assert.deepEqual(lineupSpriteCategories({ p1: 'boxer', p2: 'worker' }),
     ['boxer', 'worker', 'sliderHairWhirlSpin', 'sliderJabReact', 'jab', 'cross', 'walk', 'dirtClod']);
   const scope = lineupSpriteCategories({ p1: 'boxer', p2: 'worker' });
-  for (const outsider of ['officer', 'officerLight', 'dog', 'animator', 'animatorBrick', 'storyDummy', 'slider'] as const) {
+  for (const outsider of ['officer', 'officerLight', 'dog', 'animator', 'animatorBrick', 'storyDummy', 'slider', 'grandma'] as const) {
     assert.ok(!scope.includes(outsider), `${outsider} must stay out of the Boxer–Worker load`);
   }
 });
