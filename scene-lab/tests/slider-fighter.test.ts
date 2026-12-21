@@ -107,11 +107,11 @@ function settle(f: Fixture): FightEvent[] {
 }
 
 test('the released Slider registers once with the approved kit and public pickers', () => {
-  assert.deepEqual([...fighterIds()].slice(-1), ['slider'], 'the Slider registers once, after the shipped fighters');
+  assert.deepEqual([...fighterIds()].filter(id => id === 'slider'), ['slider'], 'the Slider registers once');
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), ['slider'], 'the released identity joins the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider'), true, 'the public versus roster offers the released Slider');
   assert.equal(fighterPubliclyPickable('slider'), true, 'a released declaration reaches the pickers (#876, #943)');
-  assert.equal(RULES_IDENTITY_VERSION, 116, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 117, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('slider');
   assert.deepEqual(d.publication, { state: 'released' }, 'the #943 promotion releases the identity');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the standing jabs answer Light, the double-palm Encore answers Heavy (#962), the standing knee answers Lead Kick (#981) and the jumping knee answers Rear Kick (#982)');

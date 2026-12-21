@@ -12,7 +12,7 @@ never the reverse.
 
 ## Registry entry points (`src/fight/fighters.ts`)
 
-- `FIGHTERS` — the one built-in registry (`boxer`, `worker`, `officer`, `story-dummy`, `animator`, `slider`).
+- `FIGHTERS` — the one built-in registry (`boxer`, `worker`, `officer`, `story-dummy`, `animator`, `slider`, `grandma`).
 - `defineFighterRegistry(descriptors)` — validated, frozen registry for tests
   and tools; duplicate ids, missing data, invalid numbers and unknown
   references throw `FighterDescriptorError`; lookups of unknown ids throw

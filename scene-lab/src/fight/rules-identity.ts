@@ -540,6 +540,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * slide corridor, lets the signature techniques answer before the ordinary
  * jabs and knees, and keeps the reuse pauses as the only repeat bounds, so a
  * moment recorded before the change replays with other policy decisions.
+ * Version 117 is that bump for the staged Grandma base kit (#1021): the
+ * registered identity joins the shared registry with walk, crouch and both
+ * guards, dedicated hurt/fall/down cels and dummy vitals, so a moment recorded
+ * before the change replays under a different fighter catalog and stays
+ * rejected. Public pickers and the Story queue placeholder stay unchanged
+ * until #1020.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -547,7 +553,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 116;
+export const RULES_IDENTITY_VERSION = 117;
 
 export interface RulesIdentity { version: number; digest: string }
 
