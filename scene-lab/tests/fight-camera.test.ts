@@ -220,6 +220,20 @@ test('camera holds standing headroom through a crouch and keeps the following up
   assert.ok((standing.worker!.top - after.top) * after.scale >= standing.hudInset + 8);
 });
 
+test('a deep HUD still allows the shorter fighters to zoom when their actual drawings fit', () => {
+  const fight = closePair();
+  const framing: CameraFraming = {
+    hudInset: 250,
+    standingTop: 231,
+    player: { left: 235, right: 569, top: 231, bottom: 818 },
+    worker: { left: 999, right: 1331, top: 254, bottom: 821 },
+  };
+  const settled = fitCamera(fight, defaultCameraSettings().maxZoom, framing);
+  assert.ok(settled.scale > 1.05);
+  assert.ok((framing.standingTop! - settled.top) * settled.scale >= framing.hudInset + 8 - 1e-6);
+  assert.ok((framing.worker!.bottom - settled.top) * settled.scale <= ARENA.height + 1e-6);
+});
+
 test('the camera fits a launched defender in the canvas and keeps the attacker under the HUD', () => {
   const fight = closePair();
   fight.player.reaction = 'down';

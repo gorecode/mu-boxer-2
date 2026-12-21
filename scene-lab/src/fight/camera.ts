@@ -252,14 +252,17 @@ export function constrainCamera(candidate: CameraState, fight: CameraFight, maxZ
 
 function trackingTarget(extent: FramingExtent, maxZoom: number, framing?: CameraFraming): CameraState {
   const hud = hudSafeTop(framing) > 0;
-  // Leave space for the next drawing. In particular, keep the standing
-  // headroom through a crouch or knockdown so rising does not trigger a snap.
+  const idleTop = framing?.standingTop ?? extent.top;
+  // Tall silhouettes need more room for their next drawing. Scale the extra
+  // reserve by standing height so it doesn't consume the zoom of shorter fighters.
+  const reserve = clamp((ARENA.ground - idleTop - (STANDING_HEIGHT - MARGIN)) / MARGIN, 0, 1);
+  const hudTop = Math.min(extent.hudTop ?? extent.top, idleTop);
   const composition = hud ? {
     ...extent,
-    left: extent.left - TRACKING_MARGIN,
-    right: extent.right + TRACKING_MARGIN,
-    hudTop: Math.min(extent.hudTop ?? extent.top, framing?.standingTop ?? extent.top) - MARGIN,
-    bottom: Math.max(extent.bottom, ARENA.ground + FOOT_ROOM),
+    left: extent.left - reserve * TRACKING_MARGIN,
+    right: extent.right + reserve * TRACKING_MARGIN,
+    hudTop: hudTop - reserve * MARGIN,
+    bottom: Math.max(extent.bottom, ARENA.ground + reserve * FOOT_ROOM),
   } : extent;
   const scale = fitScale(composition, maxZoom, framing);
   const centerX = (composition.left + composition.right) / 2;
