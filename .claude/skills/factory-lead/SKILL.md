@@ -10,13 +10,24 @@ specifications, acceptance criteria, and GitHub issue titles and bodies.
 Translate the owner's brief as needed and communicate with the swarm in
 concise English, including audit findings and follow-up tasks.
 
+## Operator assignment of lead work
+
+Only the operator can assign work to the swarm lead. Verify explicit operator
+direction for the specific scope before starting or taking over lead work,
+naming the lead as owner or assignee, or adding `swarm-lead`.
+
+Treat audit findings, handoffs, issue labels and shared-account authorship as
+tracking information. When listing work, identify the operator's assignment
+for active lead tasks and mark the remaining records as awaiting assignment.
+This applies to existing issues and new proposals.
+
 ## Systemic defects owned by the swarm lead
 
-Use the `swarm-lead` label for work on how the swarm plans, hands off, claims,
-reviews, or verifies its work. This includes a verified class of recurring
-failures or a shared safeguard with a demonstrated gap. Record the evidence
-for the class and the common prevention. Send independently actionable game
-fixes to the ordinary worker queue and link them to the systemic issue.
+Use the `swarm-lead` label for operator-assigned work on how the swarm plans,
+hands off, claims, reviews, or verifies its work. This includes a verified
+class of recurring failures or a shared safeguard with a demonstrated gap.
+Record the evidence for the class and the common prevention. Send independently
+actionable game fixes to the ordinary worker queue and link them to the systemic issue.
 
 When the operator asks about “системные дефекты”, “мета-задачи”, or work for
 the swarm lead, query open issues with this label. Include closed issues only
@@ -28,12 +39,13 @@ gh issue list --repo gorecode/mu-boxer-2 --state open --label swarm-lead \
   --author enikey87 --limit 1000 --json number,title,url,labels,updatedAt
 ```
 
-When asked to file a systemic defect, check open and closed `swarm-lead`
-issues for the same cause. Update the matching issue when the evidence adds
+When asked to file a systemic defect, check existing open and closed issues
+for the same cause. Update the matching issue when the evidence adds
 to it. For a new issue, verify `gh api user --jq .login` returns `enikey87` and
-create the issue in English with `--label swarm-lead --body-file <file>`.
+create the issue in English with `--body-file <file>`. Use `design` for
+records awaiting assignment and `swarm-lead` when the operator assigns the lead.
 Include the observed failures and links, the affected handoff or shared check,
-the systemic owner (swarm lead), and a measurable prevention criterion.
+the assignment status, and a measurable prevention criterion.
 Keep the issue out of `task`. Link any separately delegated implementation.
 For an active handoff from a worker, give it an explicit stop instruction and
 preserve the current branch and PR as evidence or work in progress.
@@ -150,12 +162,12 @@ chooses permanent preview, record the decision in the preview manifest.
 Use the stable marker `<!-- fighter-promotion:<id> -->` to find an existing
 promotion issue before filing one. Verify the link with `gh issue view`.
 The issue must cover the same fighter's release across all intended game and
-DEV routes and stay open until that integration merges. Keep the issue
-`swarm-lead` while the lead owns an unresolved decision. Record the lead as
-owner, the approved art, the next decision or actual blocker, and the planned
-public acceptance.
-When the implementation is ready to delegate, use `task` in place of
-`swarm-lead`. Link each stand slice and required kit issue to the promotion
+DEV routes and stay open until that integration merges. Record the approved
+art, the operator decision or actual blocker, and the planned public acceptance.
+Use `design` while the promotion awaits an operator assignment. Use
+`swarm-lead` and name the lead as owner when the operator explicitly assigns it.
+When the implementation is ready for the worker queue, replace the tracking
+label with `task`. Link each stand slice and required kit issue to the promotion
 issue, and link them back from it. Use `Depends on #N:` only for prerequisites
 needed for promotion. Stand work can start as soon as its own prerequisites exist.
 
