@@ -288,7 +288,8 @@ export function updateCamera(state: CameraState, fight: CameraFight, settings: C
   const target = trackingTarget(extent, settings.maxZoom, framing);
   const alpha = 1 - Math.exp(-dt / settings.inertia);
   return constrainToExtent({
-    scale: state.scale + (target.scale - state.scale) * alpha,
+    // The catalog-only camera lab fits zoom immediately so it can compare raw bounds.
+    scale: framing ? state.scale + (target.scale - state.scale) * alpha : target.scale,
     left: state.left + (target.left - state.left) * alpha,
     top: state.top + (target.top - state.top) * alpha,
   }, extent, settings.maxZoom, framing);
