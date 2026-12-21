@@ -34,6 +34,7 @@ const manifest: SpriteManifest = {
   animatorHopRise: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   animatorBrick: [{ width: 432, height: 360, anchorX: 216, anchorY: 180, scale: 0.173 }],
   grandma: Array.from({ length: 12 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  grandmaNearPalm: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   slider: Array.from({ length: 11 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   sliderJabs: Array.from({ length: 5 }, (_, i) => ({ width: 690, height: 920, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),
   sliderEncore: Array.from({ length: 5 }, (_, i) => ({ width: 740, height: 922, anchorX: 263, anchorY: 903, scale: 0.72 + i / 100 })),

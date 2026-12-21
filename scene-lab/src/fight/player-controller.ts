@@ -110,10 +110,11 @@ export class PlayerCommandSource {
     const officerLights = this.declares(s, 'lightLeft') || this.declares(s, 'lightRight');
     const animatorSwipes = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const sliderJabs = this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight');
+    const grandmaPalm = this.declares(s, 'grandmaNearPalm');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
     const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? lightKindOf(nextHand, officerLights, sliderJabs)
+      ? lightKindOf(nextHand, officerLights, sliderJabs, grandmaPalm)
       : animatorSwipes && requested === 'heavy' ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : sliderJabs && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', false, true)
@@ -284,6 +285,14 @@ export class PlayerCommandSource {
       // press never spends the hand or the crouch intent.
       if (button === 'light' && (this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight'))) {
         if (grounded && held.down && this.declares(s, 'sliderCrouchJab')) return 'sliderCrouchJab';
+        return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
+      }
+      // Grandma's standing Light route (#1027): the plain neutral grounded
+      // standing press resolves through the shared hand alternation to the
+      // installed near-hand palm; the held crouch, the guard and the air keep
+      // their own refusals, so a denied press never reaches the buffer or the
+      // hand.
+      if (button === 'light' && this.declares(s, 'grandmaNearPalm')) {
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
       // The Slider's standing Mane Windmill (#977): the shared double-forward

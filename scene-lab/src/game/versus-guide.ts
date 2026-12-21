@@ -36,6 +36,13 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  */
 const workerEntries: readonly GuideEntry[] = [
   {
+    id: 'grandmaNearPalm', group: 'punches', move: 'grandmaNearPalm', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Тише', use: 'Стоячий лёгкий шлапок ближней рукой: рукав проходит поперёк перед пальто на самой близкой дистанции, дальняя рука остаётся внизу, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока дальняя ладонь не установлена, установленная ближняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Quiet', use: 'A standing light palm with the near hand: the sleeve crosses in front of the coat at point-blank range while the far hand stays low and the root stays planted.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Until the far-hand palm is installed, the eligible near side repeats; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
     id: 'sliderJabLeft', group: 'punches', move: 'sliderJabLeft', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Левый джеб рогами', use: 'Стоячий короткий джеб дальней левой рукой: корпус чуть поворачивается, контакт приходится в голову на ближней дистанции.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Следующее изолированное нажатие чередует руку. Блок, промах и прерывание связку не начинают.' },

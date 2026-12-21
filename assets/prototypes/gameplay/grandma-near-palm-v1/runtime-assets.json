@@ -1,0 +1,168 @@
+[
+  {
+    "key": "grandmaNearPalm",
+    "index": 0,
+    "id": "grandma-near-palm-idle-a",
+    "source": "handoff/fighters/grandma/attacks-v1/poses/idle-a.png",
+    "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+    "source_sha256": "1c9521416f9035d7d8c9f4c27a9878d0c715e9b84c8f65a594be0c0d7eeb229a",
+    "runtime": "scene-lab/public/art/fight/grandma-near-palm-0.webp",
+    "runtime_sha256": "6f40194ed8a947567a82a6a24cbd1cc5deea4e1fc2d799e98bc8a99e403767a9",
+    "registration": {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425.0,
+      "anchorY": 1357.0,
+      "scale": 0.25
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      817,
+      1364
+    ],
+    "sole_above_anchor": -6.0,
+    "envelope": [
+      {
+        "left": -105.2,
+        "bottom": 0.0,
+        "right": 94.8,
+        "top": 83.7
+      },
+      {
+        "left": -101.0,
+        "bottom": 83.7,
+        "right": 96.8,
+        "top": 168.9
+      },
+      {
+        "left": -106.0,
+        "bottom": 168.9,
+        "right": 98.0,
+        "top": 254.1
+      },
+      {
+        "left": -106.0,
+        "bottom": 254.1,
+        "right": 93.2,
+        "top": 339.2
+      }
+    ],
+    "reuse": "the exact approved idle-a drawing of the #1021 base kit"
+  },
+  {
+    "key": "grandmaNearPalm",
+    "index": 1,
+    "id": "grandma-near-palm-open",
+    "source": "handoff/fighters/grandma/attacks-v1/poses/open.png",
+    "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+    "source_sha256": "bfdeef71ab9c29b50056a89f278948463007164e4abc3804fee8eb4effe6499b",
+    "runtime": "scene-lab/public/art/fight/grandma-near-palm-1.webp",
+    "runtime_sha256": "1f82f7fb68f97220887b614374a0448fea5972a744995190bf5e426684be606b",
+    "registration": {
+      "width": 468,
+      "height": 704,
+      "anchorX": 233.462,
+      "anchorY": 698.0,
+      "scale": 0.476
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      3,
+      468,
+      702
+    ],
+    "sole_above_anchor": -3.0,
+    "envelope": [
+      {
+        "left": -111.1,
+        "bottom": 0.0,
+        "right": 95.0,
+        "top": 81.6
+      },
+      {
+        "left": -111.1,
+        "bottom": 81.6,
+        "right": 111.2,
+        "top": 164.7
+      },
+      {
+        "left": -100.2,
+        "bottom": 164.7,
+        "right": 111.2,
+        "top": 247.8
+      },
+      {
+        "left": -110.7,
+        "bottom": 247.8,
+        "right": 111.6,
+        "top": 330.8
+      }
+    ]
+  },
+  {
+    "key": "grandmaNearPalm",
+    "index": 2,
+    "id": "grandma-near-palm-contact",
+    "source": "handoff/fighters/grandma/attacks-v1/poses/near-palm.png",
+    "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+    "source_sha256": "89438f3fbad1131519ab41d21e559fb0e778ae116743a1c22b46c278e6a2fe6f",
+    "runtime": "scene-lab/public/art/fight/grandma-near-palm-2.webp",
+    "runtime_sha256": "d4433cd77dac0463eac230960c7554124e73d1c24106fdb8a5cd7e6ddbcb9939",
+    "registration": {
+      "width": 948,
+      "height": 1610,
+      "anchorX": 508.488,
+      "anchorY": 1604.0,
+      "scale": 0.207
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      947,
+      1607
+    ],
+    "sole_above_anchor": -2.0,
+    "envelope": [
+      {
+        "left": -105.3,
+        "bottom": 0.0,
+        "right": 90.8,
+        "top": 82.7
+      },
+      {
+        "left": -100.5,
+        "bottom": 82.7,
+        "right": 87.5,
+        "top": 165.8
+      },
+      {
+        "left": -100.9,
+        "bottom": 165.8,
+        "right": 87.9,
+        "top": 248.9
+      },
+      {
+        "left": -99.3,
+        "bottom": 248.9,
+        "right": 90.6,
+        "top": 332.0
+      }
+    ],
+    "contact_scene": {
+      "x": 83.5,
+      "height": 263.3
+    },
+    "hit": [
+      {
+        "left": 30.0,
+        "bottom": 240.0,
+        "right": 106.0,
+        "top": 290.0
+      }
+    ]
+  }
+]

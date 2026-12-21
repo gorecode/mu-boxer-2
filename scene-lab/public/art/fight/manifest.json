@@ -1664,6 +1664,29 @@
       ]
     }
   ],
+  "grandmaNearPalm": [
+    {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425.0,
+      "anchorY": 1357.0,
+      "scale": 0.25
+    },
+    {
+      "width": 468,
+      "height": 704,
+      "anchorX": 233.462,
+      "anchorY": 698.0,
+      "scale": 0.476
+    },
+    {
+      "width": 948,
+      "height": 1610,
+      "anchorX": 508.488,
+      "anchorY": 1604.0,
+      "scale": 0.207
+    }
+  ],
   "sliderJabs": [
     {
       "width": 690,

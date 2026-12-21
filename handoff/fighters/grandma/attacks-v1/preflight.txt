@@ -1,0 +1,37 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS crouch: approved PNG and registration match crouch
+PASS guard-high: approved PNG and registration match guard-high
+PASS guard-low: approved PNG and registration match guard-low
+PASS hurt: approved PNG and registration match hurt
+PASS open: eye-to-chin = 26.80 world px, expected 22.67..33.20
+PASS open: face-width = 47.90 world px, expected 34.87..58.05
+PASS far-palm: eye-to-chin = 26.19 world px, expected 22.67..33.20
+PASS far-palm: face-width = 47.05 world px, expected 34.87..58.05
+PASS near-palm: eye-to-chin = 29.68 world px, expected 22.67..33.20
+PASS near-palm: face-width = 47.00 world px, expected 34.87..58.05
+PASS double-palm: eye-to-chin = 31.92 world px, expected 22.67..33.20
+PASS double-palm: face-width = 49.11 world px, expected 34.87..58.05
+PASS low-open: eye-to-chin = 25.46 world px, expected 22.67..33.20
+PASS low-open: face-width = 40.36 world px, expected 34.87..58.05
+PASS low-palm: eye-to-chin = 23.91 world px, expected 22.67..33.20
+PASS low-palm: face-width = 48.82 world px, expected 34.87..58.05
+PASS low-rise: eye-to-chin = 29.31 world px, expected 22.67..33.20
+PASS low-rise: face-width = 53.64 world px, expected 34.87..58.05
+PASS kick-open: eye-to-chin = 24.50 world px, expected 22.67..33.20
+PASS kick-open: face-width = 57.99 world px, expected 34.87..58.05
+PASS scuff: eye-to-chin = 29.05 world px, expected 22.67..33.20
+PASS scuff: face-width = 57.56 world px, expected 34.87..58.05
+PASS boot: eye-to-chin = 27.64 world px, expected 22.67..33.20
+PASS boot: face-width = 49.51 world px, expected 34.87..58.05
+PASS low-kick-open: eye-to-chin = 23.58 world px, expected 22.67..33.20
+PASS low-kick-open: face-width = 45.09 world px, expected 34.87..58.05
+PASS low-nudge: eye-to-chin = 25.56 world px, expected 22.67..33.20
+PASS low-nudge: face-width = 46.94 world px, expected 34.87..58.05
+PASS low-sweep: eye-to-chin = 28.23 world px, expected 22.67..33.20
+PASS low-sweep: face-width = 57.05 world px, expected 34.87..58.05
+PASS call: eye-to-chin = 29.85 world px, expected 22.67..33.20
+PASS call: face-width = 52.82 world px, expected 34.87..58.05
+PASS point: eye-to-chin = 28.71 world px, expected 22.67..33.20
+PASS point: face-width = 51.85 world px, expected 34.87..58.05
+PASS stop: eye-to-chin = 27.09 world px, expected 22.67..33.20
+PASS stop: face-width = 52.27 world px, expected 34.87..58.05

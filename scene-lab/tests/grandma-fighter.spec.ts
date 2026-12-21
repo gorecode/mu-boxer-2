@@ -163,7 +163,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['KeyJ', 'KeyK', 'KeyN', 'KeyM', 'KeyU', 'Space']) {
+  for (const key of ['KeyK', 'KeyN', 'KeyM', 'KeyU', 'Space']) {
     await page.keyboard.press(key);
     await page.clock.runFor(400);
     expect(await attr(page, 'player-action'), `${key} starts no action`).toBe('');

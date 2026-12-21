@@ -115,7 +115,7 @@ function waitSpinEnd(b: Branch, other: FightInput = frame()): void {
 }
 
 test('the Hair Whirl registers the exact clip, lock hit and standing capture tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 117, 'Hair Whirl moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 118, 'Hair Whirl moves the rules identity');
   assert.equal(spriteSets.sliderHairWhirl.count, 4, 'the registered set carries the four approved cels');
   assert.equal(spriteSets.sliderHairWhirlHair.count, 2, 'the distal lock and closing curl stay separate layers');
   assert.equal(spriteSets.sliderHairWhirlSpin.count, 2, 'the Boxer spin keeps the approved front and back cels');
