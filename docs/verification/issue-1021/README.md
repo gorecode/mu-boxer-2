@@ -23,3 +23,10 @@ Compared with the pinned sheet: the low square silhouette, round spectacles,
 beret and patched coat stay intact; feet sit on the arena floor in grounded
 states; Grandma remains shorter than Boxer; idle continuity holds across both
 facings. Public Versus and Free Practice pickers stay closed until #1020.
+
+On the published Pages build `be8739424065f187a235878b0941675384b55df0`, the
+Grandma Animation Viewer entry rendered `grandma-0`. The Versus roster and
+Free Practice picker offered the five released fighters. Continuing the
+Story queue checkpoint launched the temporary `story-dummy` fight. The
+[promotion record #1020](https://github.com/gorecode/mu-boxer-2/issues/1020)
+still lists approved attacks and a named production CPU policy as prerequisites.

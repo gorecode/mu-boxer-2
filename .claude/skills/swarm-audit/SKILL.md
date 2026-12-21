@@ -101,9 +101,12 @@ scratch cleanup. Link an open fix for the same confirmed cause. Check closed
 issues for prior fixes and treat recurrence as a regression with fresh evidence.
 Group manifestations of one cause across fighters, locales or modes.
 
-The lead returns each distinct, confirmed, actionable new defect in
-`findings`. Provide a stable cause-based `key`, English title, observation, fix
-and acceptance. Use `queue: task` for a worker fix and `queue: swarm-lead` only
-for a systemic coordination or safeguard defect. Keep uncertain observations,
-unexercised assertions and environment failures in the report. The existing
-launcher publishes the issues and records the receipt after a completed audit.
+Return each distinct, confirmed, actionable worker fix in `findings` with
+`queue: task`, a stable cause-based `key`, English title, observation, fix and
+acceptance. Record systemic coordination and safeguard findings in the report
+for the operator, with the evidence and any existing issue link. Only the
+operator can assign lead work under
+[factory-lead](../factory-lead/SKILL.md#operator-assignment-of-lead-work).
+Keep uncertain observations, unexercised assertions and environment failures in
+the report. The existing launcher publishes worker issues and records the
+receipt after a completed audit.
