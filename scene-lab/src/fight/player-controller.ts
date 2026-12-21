@@ -291,6 +291,15 @@ export class PlayerCommandSource {
       if (button === 'light' && (this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm'))) {
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
+      // Grandma's standing Heavy route (#1029): the plain neutral grounded
+      // standing press starts the approved double-palm. A press under a held
+      // direction, the crouch, the guard or the air answers nothing, so a
+      // denied press never reaches the buffer, and the resolved kind keeps the
+      // Light hand alternation and the heavy-hand selector untouched.
+      if (button === 'heavy' && this.declares(s, 'grandmaDoublePalm')) {
+        const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+        return grounded && !p.crouch && plain ? 'grandmaDoublePalm' : null;
+      }
       // The Slider's standing Mane Windmill (#977): the shared double-forward
       // taps asked with the Heavy button start the approved three-lash series
       // before the plain mapping, exactly like the Animator's Air Wheel chord.

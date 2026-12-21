@@ -36,6 +36,13 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  */
 const workerEntries: readonly GuideEntry[] = [
   {
+    id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
+    copy: {
+      ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },
+      en: { label: 'I Was Here First', use: 'A standing heavy with both palms opening together: the body leans in with a small committed weight shift while the far palm reaches past the near one.', limit: 'Grounded and standing only, on the neutral Heavy press; both palms are one contact, block or whiff. The long preparation and return commit longer than the light palm; Heavy never moves the light-hand selection.' },
+    },
+  },
+  {
     id: 'grandmaNearPalm', group: 'punches', move: 'grandmaNearPalm', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Тише', use: 'Стоячий лёгкий шлапок ближней рукой: рукав проходит поперёк перед пальто на самой близкой дистанции, дальняя рука остаётся внизу, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока дальняя ладонь не установлена, установленная ближняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
