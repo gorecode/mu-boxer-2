@@ -515,6 +515,9 @@ test('the lesson example pauses the live exchange, plays through the same checke
   await page.keyboard.press('j');
   await expect(page.locator('#practice-steps li').first()).toHaveAttribute('data-state', 'done', { timeout: 15_000 });
   await page.locator('#fight-lang-en').click();
+  // The contact credits the step while the jab is still active. Wait for a
+  // fresh command to be legal before checking the localized verdict.
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
   await page.keyboard.press('k');
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command', { timeout: 10_000 });
   await expect(page.locator('#practice-reason')).toContainText('WRONG COMMAND');

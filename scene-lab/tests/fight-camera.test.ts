@@ -183,3 +183,74 @@ test('a constrained usable viewport relaxes zoom so drawn heads stay below the H
   camera.reset(fight);
   assert.deepEqual(camera.snapshot, unconstrained);
 });
+
+test('HUD framing eases both zoom and vertical pan before settling at the new fit', () => {
+  const fight = closePair();
+  const settings = defaultCameraSettings();
+  const framing: CameraFraming = {
+    hudInset: 120,
+    player: { left: 530, right: 790, top: 240, bottom: 810 },
+    worker: { left: 700, right: 960, top: 220, bottom: 820 },
+  };
+  const target = fitCamera(fight, settings.maxZoom, framing);
+  const start = { scale: 1, left: 0, top: -30 };
+  const first = updateCamera(start, fight, settings, STEP, false, framing);
+  assert.ok(first.scale > start.scale && first.scale < target.scale);
+  assert.ok(first.top > start.top && first.top < target.top);
+  let state = first;
+  for (let i = 0; i < 480; i++) state = updateCamera(state, fight, settings, STEP, false, framing);
+  close(state.scale, target.scale);
+  close(state.left, target.left);
+  close(state.top, target.top);
+});
+
+test('camera holds standing headroom through a crouch and keeps the following upright pose clear', () => {
+  const fight = closePair();
+  const settings = defaultCameraSettings();
+  const standing: CameraFraming = {
+    hudInset: 176,
+    standingTop: 164,
+    player: { left: 380, right: 700, top: 230, bottom: 820 },
+    worker: { left: 800, right: 1290, top: 164, bottom: 824 },
+  };
+  const crouched = { ...standing, worker: { ...standing.worker!, top: 370 } };
+  const before = fitCamera(fight, settings.maxZoom, crouched);
+  const after = updateCamera(before, fight, settings, STEP, false, standing);
+  assert.deepEqual(after, before);
+  assert.ok((standing.worker!.top - after.top) * after.scale >= standing.hudInset + 8);
+});
+
+test('a deep HUD still allows the shorter fighters to zoom when their actual drawings fit', () => {
+  const fight = closePair();
+  const framing: CameraFraming = {
+    hudInset: 250,
+    standingTop: 231,
+    player: { left: 235, right: 569, top: 231, bottom: 818 },
+    worker: { left: 999, right: 1331, top: 254, bottom: 821 },
+  };
+  const settled = fitCamera(fight, defaultCameraSettings().maxZoom, framing);
+  assert.ok(settled.scale > 1.05);
+  assert.ok((framing.standingTop! - settled.top) * settled.scale >= framing.hudInset + 8 - 1e-6);
+  assert.ok((framing.worker!.bottom - settled.top) * settled.scale <= ARENA.height + 1e-6);
+});
+
+test('the camera fits a launched defender in the canvas and keeps the attacker under the HUD', () => {
+  const fight = closePair();
+  fight.player.reaction = 'down';
+  fight.player.y = 200;
+  const framing: CameraFraming = {
+    hudInset: 176,
+    standingTop: 164,
+    player: { left: 380, right: 700, top: 110, bottom: 600 },
+    worker: { left: 800, right: 1290, top: 170, bottom: 850 },
+    cues: [{ left: 700, right: 750, top: 155, bottom: 205 }],
+  };
+  const start = { scale: 1, left: 0, top: -32 };
+  const next = updateCamera(start, fight, defaultCameraSettings(), STEP, false, framing);
+  const screenY = (y: number): number => (y - next.top) * next.scale;
+  assert.ok(Math.abs(next.top - start.top) < 3);
+  assert.ok(screenY(framing.player!.top) >= 0);
+  assert.ok(screenY(framing.worker!.top) >= framing.hudInset + 8);
+  assert.ok(screenY(framing.cues![0]!.top) >= framing.hudInset + 8);
+  assert.ok(screenY(framing.worker!.bottom) <= ARENA.height);
+});
