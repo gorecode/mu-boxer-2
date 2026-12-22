@@ -657,6 +657,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * crouching-Lead-Kick build replays under a different Bandit catalog and
  * stays rejected. The named CPU proof stays #1050 and the public release stays
  * #1042.
+ * Version 136 is that bump for the named Bandit CPU policy (#1050): the staged
+ * identity now names its own `bandit` brain, walks, guards and scores with the
+ * complete grounded normal kit under the seeded opening draw and response
+ * pacing, and the per-seat decision memory joins the restore fields, so a
+ * moment recorded before the change replays with other policy decisions. The
+ * public release stays #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
@@ -676,8 +682,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * contact, so a moment recorded before the change replays under a different
  * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
  * public release (#1020) stay their own tasks.
+ * Version 137 is the combined catalog where the named Bandit CPU policy
+ * (#1050) and the staged Grandma's Ticket No. 111 special (#1036) meet: the
+ * staged Bandit names its own brain with per-seat decision memory and the
+ * staged Grandma gains the ticket grant and projectile, so a moment recorded
+ * under either single change replays under a different catalog and stays
+ * rejected.
  */
-export const RULES_IDENTITY_VERSION = 136;
+export const RULES_IDENTITY_VERSION = 137;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -864,9 +864,29 @@ const SLIDER = {
  * knees stay bent and both soles stay on the crouch ground line, and the same
  * registration returns through low-hand-load and crouch while the stance
  * stays held until the recovery ends; the neutral standing Heavy keeps its
- * own `banditHeavyDrop` route. Every other button, the jump and all
- * directional chords stay absent, and the generic CPU seat still starts
- * nothing (#1050).
+ * own `banditHeavyDrop` route. The #1058 crouching Lead Kick joins as the
+ * held-Down Lead Kick route from the ground with the approved
+ * `banditLowShoe` clip from the same package — the reused crouch opens, the
+ * low-kick-load preparation stays inactive, the working shoe meets one
+ * calibrated blockable low near the floor while the supporting foot stays on
+ * the crouch ground line, and the same registration returns through
+ * low-kick-load and crouch while the stance stays held until the recovery
+ * ends; the neutral standing Lead Kick keeps its own `banditShoeNudge` route.
+ * The #1059 crouching Rear Kick sweep joins as the held-Down Rear Kick route
+ * from the ground with the approved `banditLowSweep` clip from the same
+ * package — the reused crouch opens, the low-kick-load preparation stays
+ * inactive, the working leg sweeps one calibrated blockable low near the
+ * floor for the ordinary knockdown and wake-up while the measured 4 -> 16 px
+ * whole-body advance stays bounded by body separation and the arena wall, and
+ * the same registration returns through low-kick-load and crouch while the
+ * stance stays held until the recovery ends; the neutral standing Rear Kick
+ * keeps its own `banditShoePress` route. Every other button, the jump and all
+ * directional chords stay absent. The named `bandit` CPU policy (#1050) drives
+ * either CPU seat through the shared gate with the complete grounded normal
+ * kit: the closing straights through the shared hand alternation, the downward
+ * heavy, both standing kicks and the crouching straight, rising heavy, low kick
+ * and sweep, paced by the seeded opening draw and the readable recovery
+ * windows. Public pickers, Story and Versus release stay #1042.
  */
 const BANDIT = {
   id: 'bandit',
@@ -884,7 +904,7 @@ const BANDIT = {
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
   grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
-  policy: undefined,
+  policy: 'bandit',
   getup: 'natural',
   publication: { state: 'staged', issue: 1042 },
   roster: false,

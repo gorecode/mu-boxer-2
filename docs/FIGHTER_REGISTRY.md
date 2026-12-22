@@ -102,7 +102,7 @@ fighter is a complete contract with empty commands and grants.
 ## Policy resolver (`src/fight/cpu-policy.ts`)
 
 `CpuPolicy` is the narrow AI contract; `createCpuPolicy(key, context, seat)`
-builds the named brain (`worker`, `officer`, `animator`, `slider`) for one seat and throws
+builds the named brain (`worker`, `officer`, `animator`, `slider`, `bandit`) for one seat and throws
 `UnknownCpuPolicyError` for every key the table does not declare, including
 inherited names like `constructor` or `__proto__` (the table is an own-key
 `Map`). Each table entry declares the seats its brain drives: `officer` reads
