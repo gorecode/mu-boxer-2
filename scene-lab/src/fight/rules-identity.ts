@@ -614,20 +614,34 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * so a moment recorded under the downward-heavy build replays under a
  * different Bandit catalog and stays rejected. The named CPU proof stays
  * #1050 and the public release stays #1042.
+ * Version 131 is the combined catalog after the staged Bandit's standing Rear
+ * Kick (#1055) joins: the staged identity gains the declared Rear Kick
+ * command with the `banditShoePress` grant, its registered clip, measured
+ * envelopes, one blockable mid contact at the higher mid band, the committed
+ * kick timing and the staged 5 px follow-through, so a moment recorded under
+ * the Lead Kick build replays under a different Bandit catalog and stays
+ * rejected. The named CPU proof stays #1050 and the public release stays #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
- * Version 130 is that bump for the staged Grandma's Ticket No. 111 special
- * (#1036): the staged identity gains the `grandmaTicket` grant on the
+ * Version 132 is that bump for the staged Grandma's Ticket No. 111
+ * special (#1036): the staged identity gains the `grandmaTicket` grant on the
+ * relative Back → Forward + Light chord with its registered clip, measured
+ * envelopes and the flying ticket projectile that carries the one blockable
+ * contact, so a moment recorded before the change replays under a different
+ * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
+ * public release (#1020) stay their own tasks.
+ * Version 132 is that bump for the staged Grandma's Ticket No. 111
+ * special (#1036): the staged identity gains the `grandmaTicket` grant on the
  * relative Back → Forward + Light chord with its registered clip, measured
  * envelopes and the flying ticket projectile that carries the one blockable
  * contact, so a moment recorded before the change replays under a different
  * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
  * public release (#1020) stay their own tasks.
  */
-export const RULES_IDENTITY_VERSION = 130;
+export const RULES_IDENTITY_VERSION = 133;
 
 export interface RulesIdentity { version: number; digest: string }
 
