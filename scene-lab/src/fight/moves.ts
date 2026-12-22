@@ -1,7 +1,7 @@
-import { combatData, freeze, ANIMATOR_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
+import { combatData, freeze, ANIMATOR_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
-import { animatorClipPoseLimit, grandmaClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
-import { ANIMATOR_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, SLIDER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
+import { animatorClipPoseLimit, banditClipPoseLimit, grandmaClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
+import { ANIMATOR_POSE_REGISTRATION, BANDIT_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, SLIDER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';
 import type { DeepReadonly } from './types.ts';
 export type { Attack } from './combat-data.ts';
 export const workerAttacks: readonly Attack[] = WORKER_ATTACK_IDS;
@@ -42,6 +42,7 @@ export function poseLimit(kind: Attack): number {
   if (ANIMATOR_ATTACK_IDS.includes(kind)) return animatorClipPoseLimit(kind);
   if (SLIDER_ATTACK_IDS.includes(kind)) return sliderClipPoseLimit(kind);
   if (GRANDMA_ATTACK_IDS.includes(kind)) return grandmaClipPoseLimit(kind);
+  if (BANDIT_ATTACK_IDS.includes(kind)) return banditClipPoseLimit(kind);
   return fighterPoseLimit(workerAttacks.includes(kind));
 }
 export function boxValid(b: Box): boolean {
@@ -408,6 +409,7 @@ function hurtForPose(kind: string, pose: number): readonly Box[] {
   if (ANIMATOR_ATTACK_IDS.includes(kind as Attack)) return poseContactBoxes(registeredClipPose(ANIMATOR_POSE_REGISTRATION, kind, pose).contact);
   if (SLIDER_ATTACK_IDS.includes(kind as Attack)) return poseContactBoxes(registeredClipPose(SLIDER_POSE_REGISTRATION, kind, pose).contact);
   if (GRANDMA_ATTACK_IDS.includes(kind as Attack)) return poseContactBoxes(registeredClipPose(GRANDMA_POSE_REGISTRATION, kind, pose).contact);
+  if (BANDIT_ATTACK_IDS.includes(kind as Attack)) return poseContactBoxes(registeredClipPose(BANDIT_POSE_REGISTRATION, kind, pose).contact);
   const worker = workerAttacks.includes(kind as Attack);
   return (worker ? workerHurtByPose : boxerHurtByPose)[pose] ?? (!worker && pose === 5 ? crouching : standing);
 }

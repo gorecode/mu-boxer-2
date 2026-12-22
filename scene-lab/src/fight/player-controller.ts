@@ -111,10 +111,11 @@ export class PlayerCommandSource {
     const animatorSwipes = this.declares(s, 'animatorLightLeft') || this.declares(s, 'animatorLightRight');
     const sliderJabs = this.declares(s, 'sliderJabLeft') || this.declares(s, 'sliderJabRight');
     const grandmaPalms = this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm');
+    const banditStraights = this.declares(s, 'banditNearStraight');
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
     const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? lightKindOf(nextHand, officerLights, sliderJabs, grandmaPalms)
+      ? lightKindOf(nextHand, officerLights, sliderJabs, grandmaPalms, banditStraights)
       : animatorSwipes && requested === 'heavy' ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : sliderJabs && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', false, true)
@@ -293,6 +294,15 @@ export class PlayerCommandSource {
       // denied press never reaches the buffer or the hand.
       if (button === 'light' && (this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm'))) {
         if (grounded && held.down && this.declares(s, 'grandmaLowPalm')) return 'grandmaLowPalm';
+        return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
+      }
+      // Bandit's standing Light route (#1051): the plain neutral grounded
+      // standing press resolves through the shared hand alternation to the
+      // approved near-hand short straight; the held crouch, the guard and the
+      // air keep their own refusals, so a denied press never reaches the
+      // buffer or the hand. Until the far-hand straight (#1052) is granted,
+      // both slots resolve to the installed near side.
+      if (button === 'light' && this.declares(s, 'banditNearStraight')) {
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
       // Grandma's standing Heavy route (#1029): the plain neutral grounded
@@ -633,7 +643,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaLowPalm'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaLowPalm', 'banditNearStraight'].includes(requested)) {
         const a = p.action;
         const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);

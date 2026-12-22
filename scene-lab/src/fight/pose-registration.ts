@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm'
-  | 'bandit' | 'banditStates' | 'banditWalk';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
@@ -473,8 +473,14 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
  * ordered walking cels binds its own measured envelope in `banditWalk`, and
  * the crouch, both guards, the dedicated hurt, the falling and the
  * grounded/KO poses each bind their measured state envelope in `banditStates`.
- * Every drawing keeps the handoff's own anchor and scale. The kit grants no
- * attacks, so the registration names no clips.
+ * Every drawing keeps the handoff's own anchor and scale. The #1051 standing
+ * near-hand light straight joins as the registered three-cel
+ * `banditNearStraight` clip of this same registration: the reused approved
+ * idle-a cel keeps the base kit's standing envelope verbatim, and the hand-load
+ * preparation and the near-straight contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured
+ * silhouette bands. The sole contact cel carries the one calibrated near-sleeve
+ * mid zone; the windup and the return stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',
@@ -488,7 +494,9 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
       pose: 6 + index, set: 'bandit', frame: 6 + index, contact: { table: 'banditStates', entry: 6 + index },
     })),
   ],
-  clips: {},
+  clips: {
+    banditNearStraight: clipSet('banditNearStraight'),
+  },
 };
 
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {
