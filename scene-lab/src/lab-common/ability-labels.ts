@@ -49,6 +49,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   grandmaTicket: 'талон №111 (бросок талона)',
   banditNearStraight: 'короткий прямой (ближней рукой)',
   banditFarStraight: 'ответный прямой (дальней рукой)',
+  banditHeavyDrop: 'сверху вниз (тяжёлый удар сверху вниз)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

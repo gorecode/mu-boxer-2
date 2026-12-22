@@ -50,6 +50,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditHeavyDrop', group: 'punches', move: 'banditHeavyDrop', steps: [{ button: 'heavy' }],
+    copy: {
+      ru: { label: 'Сверху вниз', use: 'Стоячий тяжёлый удар сверху вниз: плечи наклоняются за ударом, опорная нога остаётся на месте, рабочая рука опускается на средней высоте и пробивает один блокируемый средний контакт.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких прямых, небольшой довод ограничен телом и краем арены; Heavy не двигает выбор стороны лёгкой руки.' },
+      en: { label: 'Heavy Drop', use: 'A standing downward heavy: the shoulders tilt through the strike while the planted partner foot stays on the ground and the working arm drops at mid height for one blockable mid contact.', limit: 'Grounded and standing only, on the neutral Heavy press; one contact and no chain. The long preparation and recovery commit longer than the light straights, the small follow-through stays bounded by the body and the arena wall, and Heavy never moves the light-hand selection.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

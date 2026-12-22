@@ -115,11 +115,11 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('bandit'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'a staged declaration stays out of the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 129, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 130, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
-  assert.deepEqual(d.commands, ['light'], 'the declared Light button answers the staged near- and far-hand straights');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight'], 'the base controls and the staged near- and far-hand straights are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy'], 'the declared Light and Heavy buttons answer the staged straights and the downward heavy');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop'], 'the base controls and the staged straights and downward heavy are granted');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -138,7 +138,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.equal(d.portrait, 'art/fight/bandit-0.webp');
   const profile = humanProfile('bandit');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light'], 'the declared Light button answers the staged near-hand straight');
+  assert.deepEqual(profile.buttons, ['light', 'heavy'], 'the declared Light and Heavy buttons answer the staged attacks');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -148,8 +148,8 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['banditNearStraight', 'banditFarStraight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-    'the viewer exposes the base states and the staged near- and far-hand straights');
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    'the viewer exposes the base states and the staged attacks');
 });
 
 test('the pose registration binds every approved drawing to its measured envelope', () => {
@@ -177,6 +177,9 @@ test('the pose registration binds every approved drawing to its measured envelop
   const farClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditFarStraight');
   assert.equal(farClip.set, 'banditFarStraight', 'the staged far-hand straight owns its registered three-cel clip');
   assert.deepEqual(farClip.poses.map(binding => binding.frame), [0, 1, 2], 'the far clip binds the reused idle, hand-load and far-straight');
+  const heavyClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditHeavyDrop');
+  assert.equal(heavyClip.set, 'banditHeavyDrop', 'the staged downward heavy owns its registered three-cel clip');
+  assert.deepEqual(heavyClip.poses.map(binding => binding.frame), [0, 1, 2], 'the heavy clip binds the reused idle, hand-load and heavy-drop');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {
@@ -351,7 +354,7 @@ test('the staged Bandit holds its base states through the shared controls', () =
 test('buttons outside the staged kit stay refused on the human seat', () => {
   const refused = humanBanditFixture('street', 500);
   const boxerHp = refused.boxer.hp;
-  for (const button of ['heavy', 'leadKick', 'rearKick'] as const) {
+  for (const button of ['leadKick', 'rearKick'] as const) {
     step(refused, frame({}, [press(button)]));
     assert.equal(refused.bandit.action, null, `${button} starts no action`);
     for (let i = 0; i < 30; i++) step(refused, idleFightInput());

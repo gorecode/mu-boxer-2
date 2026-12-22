@@ -28,7 +28,7 @@ export type VoluntaryAbility =
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
   | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | 'sliderManeWindmill'
-  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket' | 'banditNearStraight' | 'banditFarStraight';
+  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop';
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */export class FighterDescriptorError extends Error {}
 /** A seat, consumer or lookup asked for a character no registry declares. */
 export class UnknownFighterError extends Error {}
@@ -181,7 +181,7 @@ const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteC
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'banditNearStraight', 'banditFarStraight'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowRise', 'grandmaTicket', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];/** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
@@ -779,6 +779,8 @@ const SLIDER = {
  * releases. Every other button, the jump and all directional specials stay
  * absent, so the human slice answers only those routes. Real CPU selection
  * stays #1026; public release stays #1020.
+ * through the normal keyboard, pad and touch routes. Real CPU selection stays
+ * #1026; public release stays #1020.
  */const GRANDMA = {
   id: 'grandma',
   vitals: 'dummy',
@@ -823,13 +825,19 @@ const SLIDER = {
  * placeholder until #1042. The kit draws right-facing, so `facesLeft: false`
  * declares the art facing explicitly. The #1051 standing near-hand light
  * straight joins as its first catalog attack and the #1052 standing far-hand
- * light straight as its second: the declared Light button resolves through
- * the shared hand alternation and standing melee route to the approved
+ * light straight as its second, and the #1053 standing downward heavy joins
+ * as its first Heavy: the declared Light button resolves through the shared
+ * hand alternation and standing melee route to the approved
  * `banditNearStraight` and `banditFarStraight` clips from the pinned normals
- * package (handoff fighters/bandit/normals-v1, pinned at 69755112) — the
- * reused idle-a opens, the hand-load preparation stays inactive, the working
- * sleeve meets one calibrated mid contact, and the same registration returns
- * through hand-load and idle-a. Every other button, the jump and all
+ * package (handoff fighters/bandit/normals-v1, pinned at 69755112), and the
+ * declared Heavy button answers the plain neutral standing press with the
+ * approved `banditHeavyDrop` clip from that package — the reused idle-a
+ * opens, the hand-load preparation stays inactive, the working sleeve or
+ * lowered arm meets one calibrated mid contact, and the same registration
+ * returns through hand-load and idle-a. The downward heavy commits the
+ * longer startup and recovery, carries the authored shoulder tilt and
+ * planted partner foot, spends the 5 px authored follow-through and never
+ * touches the Light hand alternation. Every other button, the jump and all
  * directional chords stay absent, and the generic CPU seat still starts
  * nothing (#1050).
  */
@@ -847,8 +855,8 @@ const BANDIT = {
     poses: BANDIT_POSE_REGISTRATION,
     facesLeft: false,
   },
-  commands: ['light'],
-  grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight'],
+  commands: ['light', 'heavy'],
+  grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop'],
   policy: undefined,
   getup: 'natural',
   publication: { state: 'staged', issue: 1042 },
