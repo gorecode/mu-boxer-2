@@ -1,0 +1,23 @@
+PASS idle-a: approved PNG and registration match design-master
+PASS idle-b: eye-to-chin = 32.39 world px, expected 25.91..38.87
+PASS idle-b: face-width = 45.37 world px, expected 36.29..54.44
+PASS crouch: eye-to-chin = 37.69 world px, expected 25.91..38.87
+PASS crouch: face-width = 49.22 world px, expected 36.29..54.44
+PASS walk-1: eye-to-chin = 33.47 world px, expected 25.91..38.87
+PASS walk-1: face-width = 42.67 world px, expected 36.29..54.44
+PASS walk-2: eye-to-chin = 30.43 world px, expected 25.91..38.87
+PASS walk-2: face-width = 43.22 world px, expected 36.29..54.44
+PASS walk-3: eye-to-chin = 34.62 world px, expected 25.91..38.87
+PASS walk-3: face-width = 45.23 world px, expected 36.29..54.44
+PASS walk-4: eye-to-chin = 31.05 world px, expected 25.91..38.87
+PASS walk-4: face-width = 43.25 world px, expected 36.29..54.44
+PASS guard-high: eye-to-chin = 34.68 world px, expected 25.91..38.87
+PASS guard-high: face-width = 52.73 world px, expected 36.29..54.44
+PASS guard-low: eye-to-chin = 27.48 world px, expected 25.91..38.87
+PASS guard-low: face-width = 49.62 world px, expected 36.29..54.44
+PASS hurt: eye-to-chin = 38.16 world px, expected 25.91..38.87
+PASS hurt: face-width = 49.52 world px, expected 36.29..54.44
+PASS fall: eye-to-chin = 35.85 world px, expected 25.91..38.87
+PASS fall: face-width = 54.32 world px, expected 36.29..54.44
+PASS down: eye-to-chin = 32.73 world px, expected 25.91..38.87
+PASS down: face-width = 53.69 world px, expected 36.29..54.44
