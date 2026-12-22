@@ -2092,6 +2092,22 @@
       "scale": 0.476
     }
   ],
+  "grandmaBoot": [
+    {
+      "width": 422,
+      "height": 699,
+      "anchorX": 238.462,
+      "anchorY": 693,
+      "scale": 0.476
+    },
+    {
+      "width": 492,
+      "height": 694,
+      "anchorX": 247.789,
+      "anchorY": 688,
+      "scale": 0.475
+    }
+  ],
   "grandmaLowPalm": [
     {
       "width": 562,

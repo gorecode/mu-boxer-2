@@ -562,14 +562,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * (#1030): the staged identity gains the declared Lead Kick command and the
  * `grandmaScuff` grant with its registered clip, measured envelopes and one
  * low contact, so a moment recorded before the change replays under a
- * different Grandma catalog and stays rejected. The named CPU proof (#1026)
- * and the public release (#1020) stay their own tasks.
- * Version 122 is that bump for the staged Grandma's crouching light palm
- * (#1032): the staged identity gains the `grandmaLowPalm` grant on the shared
- * crouched route with its registered clip, measured envelopes and one mid
- * contact, so a moment recorded before the change replays under a different
- * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
- * public release (#1020) stay their own tasks.
+ * different Grandma catalog and stays rejected.
+ * Version 122 was the separate bump on each single-move main: the standing
+ * rear-kick boot (#1031) on one and the crouching light palm (#1032) on the
+ * other. Version 123 is the combined catalog where both joins landed together:
+ * the staged identity gains the declared Rear Kick command with the
+ * `grandmaBoot` grant and keeps the `grandmaLowPalm` grant on the shared
+ * crouched route, each with its registered clip, measured envelopes and one
+ * mid contact, so a moment recorded under either single-move build replays
+ * under a different Grandma catalog and stays rejected. The named CPU proof
+ * (#1026) and the public release (#1020) stay their own tasks.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -577,7 +579,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 122;
+export const RULES_IDENTITY_VERSION = 123;
 
 export interface RulesIdentity { version: number; digest: string }
 
