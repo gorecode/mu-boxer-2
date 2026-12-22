@@ -71,6 +71,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditLowStraight', group: 'punches', move: 'banditLowStraight', steps: [{ hold: ['down'], button: 'light' }],
+    copy: {
+      ru: { label: 'Прямой из приседа', use: 'Прямой из приседа: дальняя рука выходит из согнутого корпуса вперёд на средней высоте, ближний кулак остаётся у пояса, обе опоры стоят на месте, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячее чередование лёгких рук не сдвигается.' },
+      en: { label: 'Crouching Straight', use: 'A crouching straight: the far arm extends forward from the bent body at mid height while the near fist stays by the belt, both supports stay planted, and the return settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Light press; one contact and no step or chain. Either guard holds the mid band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the standing Light hand alternation stays untouched.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },
