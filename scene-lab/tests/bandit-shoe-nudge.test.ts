@@ -129,10 +129,10 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the short kick joins the catalog, the standing Lead Kick route and the measured light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 130, 'the standing Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 131, 'the standing Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditShoeNudge'), true, 'the short kick is a catalog attack');
-  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge'], 'the staged kit names both straights, the downward heavy and the standing Lead Kick');
-  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge'], 'Bandit owns both straights, the downward heavy and the standing Lead Kick');
+  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'], 'the staged kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(meleeRoute('banditShoeNudge'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the short kick is one standalone standing route');
   assert.equal(lightHandOf('banditShoeNudge'), null, 'the kick is no light hand and never moves the light selector');
@@ -255,11 +255,11 @@ test('the active zone follows the visible shoe contact at low-body height in the
 
 test('the staged descriptor answers the standing Lead Kick and the Animation Viewer and guide list the short kick', () => {
   const d = FIGHTERS.descriptor('bandit');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'], 'the base controls and the staged attacks are granted');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
   const profile = humanProfile('bandit');
-  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is the third declared attack command');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Rear Kick button is the fourth declared attack command');
   assert.equal(profile.jump, false);
   assert.equal(profile.dodge, false);
   const route = versusGuideEntries('bandit', FIGHTERS).filter(entry => entry.move === 'banditShoeNudge');

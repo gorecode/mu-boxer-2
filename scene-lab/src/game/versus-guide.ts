@@ -64,6 +64,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditShoePress', group: 'kicks', move: 'banditShoePress', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Тяжёлый удар ногой', use: 'Стоячий тяжёлый удар ногой: поднятое колено и высокий силуэт ботинка выносят носок вперёд на средней высоте, опорная нога остаётся на земле, корпус подаётся за ударом, и один блокируемый средний контакт.', limit: 'Только из стойки на земле по нейтральному Rear Kick; один контакт, без связки. Долгая подготовка и возврат отличают его от короткого Lead Kick, небольшой довод ограничен телом и краем арены; присед, блок и воздух отвечают отказом.' },
+      en: { label: 'Heavy Kick', use: 'A standing heavy kick: the raised knee and high shoe silhouette drive the toe forward at mid height while the supporting sole stays grounded and the torso engages for one blockable mid contact.', limit: 'Grounded and standing only, on the neutral Rear Kick press; one contact and no chain. The long preparation and recovery distinguish it from the short Lead Kick, the small follow-through stays bounded by the body and the arena wall, and a crouch, guard or airborne press is refused.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

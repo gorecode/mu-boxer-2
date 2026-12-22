@@ -1,0 +1,236 @@
+[
+ {
+  "key": "banditShoePress",
+  "index": 0,
+  "id": "bandit-shoe-press-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/bandit/normals-v1/poses/idle-a.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+  "runtime": "scene-lab/public/art/fight/bandit-shoe-press-0.webp",
+  "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+  "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+  "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 810,
+   "height": 1525,
+   "anchorX": 420,
+   "anchorY": 1518,
+   "scale": 0.245
+  },
+  "provisional_scale": 0.245,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   4,
+   809,
+   1525
+  ],
+  "transparent": 431414,
+  "sole_above_anchor": 0.245,
+  "crown": 370.9,
+  "hurt": [
+   {
+    "left": -98.0,
+    "bottom": 0.0,
+    "right": 89.4,
+    "top": 91.6
+   },
+   {
+    "left": -102.9,
+    "bottom": 91.6,
+    "right": 92.9,
+    "top": 184.7
+   },
+   {
+    "left": -102.4,
+    "bottom": 184.7,
+    "right": 95.3,
+    "top": 277.8
+   },
+   {
+    "left": -91.6,
+    "bottom": 277.8,
+    "right": 93.3,
+    "top": 370.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 95.3,
+    "back": 102.9,
+    "top": 370.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 102.9,
+    "back": 95.3,
+    "top": 370.9,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditShoePress",
+  "index": 1,
+  "id": "bandit-shoe-press-kick-load",
+  "pose": "kick-load",
+  "source": "handoff/fighters/bandit/normals-v1/poses/kick-load.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "75adc01c28c4fc20c8494cd66e190559ef0a7f8371bf5eb7bee8ed256373cc43",
+  "runtime": "scene-lab/public/art/fight/bandit-shoe-press-1.webp",
+  "runtime_sha256": "46bf4a46696b2ae3895eb1528020ea0c64e94ddbe4a6328a2ad88abdb5026187",
+  "decoded_rgba_sha256": "1a41d1025aea3eaded18a2c564c4c120b968edb29a1522626f60e7db03c976e5",
+  "decoded_alpha_sha256": "c06454feb9bf64d2085bc406e60174925e9c63d599eaece479c55c9704d4297c",
+  "decoded_opaque_rgba_sha256": "5342c9175921157d65852689d1bcf6ed3092891e0d6827e7436cbecd119ed12d",
+  "registration": {
+   "width": 399,
+   "height": 689,
+   "anchorX": 234.365,
+   "anchorY": 683,
+   "scale": 0.52
+  },
+  "provisional_scale": 0.52,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   3,
+   396,
+   686
+  ],
+  "transparent": 88223,
+  "sole_above_anchor": 0.52,
+  "crown": 353.6,
+  "hurt": [
+   {
+    "left": -101.1,
+    "bottom": 0.0,
+    "right": 84.1,
+    "top": 91.6
+   },
+   {
+    "left": -121.3,
+    "bottom": 91.6,
+    "right": 74.7,
+    "top": 184.7
+   },
+   {
+    "left": -117.2,
+    "bottom": 184.7,
+    "right": 82.0,
+    "top": 277.8
+   },
+   {
+    "left": -98.5,
+    "bottom": 277.8,
+    "right": 49.7,
+    "top": 353.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 84.1,
+    "back": 121.3,
+    "top": 353.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 121.3,
+    "back": 84.1,
+    "top": 353.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditShoePress",
+  "index": 2,
+  "id": "bandit-shoe-press-shoe-press",
+  "pose": "shoe-press",
+  "source": "handoff/fighters/bandit/normals-v1/poses/shoe-press.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "2bace0dcb56dd39bb9a92de713b393dc6196a4cb044986e2a8c1522f9cd7f093",
+  "runtime": "scene-lab/public/art/fight/bandit-shoe-press-2.webp",
+  "runtime_sha256": "28cb5be0c009a8cd9b464257a0724d40f8d104885b99784df2dccc759646894e",
+  "decoded_rgba_sha256": "0ca32e1be58ed91eb0a364b3fb944e73a2c38c58ba62ee2f5c2491912ec03050",
+  "decoded_alpha_sha256": "02c6bbd542ea0693628a8e54e2ae2a436c76855212fa48e42a45dc4f2666cff5",
+  "decoded_opaque_rgba_sha256": "7cb47a1d6fc779aa28416ce7acb81293ccd2206d11c36e89d6da7c2a6abe1a81",
+  "registration": {
+   "width": 572,
+   "height": 706,
+   "anchorX": 292.332,
+   "anchorY": 700,
+   "scale": 0.52
+  },
+  "provisional_scale": 0.52,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   0,
+   572,
+   705
+  ],
+  "transparent": 228437,
+  "sole_above_anchor": 0.52,
+  "crown": 364.0,
+  "hurt": [
+   {
+    "left": -139.5,
+    "bottom": 0.0,
+    "right": 145.4,
+    "top": 91.6
+   },
+   {
+    "left": -140.6,
+    "bottom": 91.6,
+    "right": 143.9,
+    "top": 184.7
+   },
+   {
+    "left": -151.0,
+    "bottom": 184.7,
+    "right": 145.4,
+    "top": 277.8
+   },
+   {
+    "left": -144.7,
+    "bottom": 277.8,
+    "right": 132.9,
+    "top": 364.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 145.4,
+    "back": 151.0,
+    "top": 364.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 151.0,
+    "back": 145.4,
+    "top": 364.0,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 134.5,
+   "height": 173.2
+  },
+  "shoe_box": {
+   "left": 119.9,
+   "right": 142.3,
+   "bottom": 158.1,
+   "top": 180.4
+  },
+  "hit": [
+   {
+    "left": 119.9,
+    "bottom": 158.1,
+    "right": 142.3,
+    "top": 180.4
+   }
+  ]
+ }
+]
