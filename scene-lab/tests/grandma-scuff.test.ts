@@ -113,8 +113,8 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the scuff joins the catalog once, granted to Grandma on the declared Lead Kick button, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaScuff'), true, 'the scuff is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff'], 'the staged kit names the three palms and the scuff');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff'], 'Grandma owns the three palms and the scuff');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaLowPalm'], 'the staged kit names the three palms, the scuff and the crouching palm');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaLowPalm'], 'Grandma owns the three palms, the scuff and the crouching palm');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is declared beside the palms');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaScuff')),
     false, 'the scuff joins no recipe');
@@ -122,7 +122,7 @@ test('the scuff joins the catalog once, granted to Grandma on the declared Lead 
     'the scuff is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaScuff, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaScuff, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 121, 'the lead-kick catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 122, 'the lead-kick catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

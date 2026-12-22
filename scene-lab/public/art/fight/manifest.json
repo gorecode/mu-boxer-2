@@ -2091,5 +2091,21 @@
       "anchorY": 693,
       "scale": 0.476
     }
+  ],
+  "grandmaLowPalm": [
+    {
+      "width": 562,
+      "height": 707,
+      "anchorX": 259.336,
+      "anchorY": 701,
+      "scale": 0.383
+    },
+    {
+      "width": 704,
+      "height": 706,
+      "anchorX": 250.836,
+      "anchorY": 700,
+      "scale": 0.383
+    }
   ]
 }

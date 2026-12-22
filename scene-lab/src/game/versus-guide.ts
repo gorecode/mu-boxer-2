@@ -186,6 +186,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaLowPalm', group: 'punches', move: 'grandmaLowPalm', steps: [{ hold: ['down'], button: 'light' }],
+    copy: {
+      ru: { label: 'Подвиньтесь', use: 'Короткая ладонь из приседа: бабушка подаётся вперёд из приседа и выталкивает раскрытую ладонь на высоте колена цели, обе опоры стоят на месте, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Одна ладонь — один исход на приём, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон.' },
+      en: { label: 'Move Over', use: 'A short crouching palm: Grandma feeds forward out of the crouch and shoves the open palm at the target\'s knee height, both supports stay planted, and the recovery settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Light press; one palm, one resolution per move, with no step and no links. Either guard holds the mid band, the crouch never releases before the recovery ends, and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Укус стоя', use: 'Аниматор раскрывает пасть и смыкает её на корпусе стоящей цели: короткий укус в верхнюю часть тела без шага.', limit: 'Только с земли из стойки по нейтральному Light; один контакт на смыкание, присевший уходит из-под укуса, стоячий блок держит его. Подготовка и возврат не наносят урон.' },
