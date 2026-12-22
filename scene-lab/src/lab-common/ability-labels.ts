@@ -54,6 +54,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   banditLowStraight: 'прямой из приседа (вниз + Light)',
   banditLowRising: 'снизу вверх (вниз + Heavy)',
   banditLowShoe: 'низкий удар ногой (вниз + Lead Kick)',
+  banditLowSweep: 'подсечка (вниз + Rear Kick)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',
