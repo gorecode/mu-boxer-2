@@ -233,6 +233,75 @@ git lfs pull
 Путь helper специфичен для VPS; на другой машине используйте системное хранилище
 по корневому README. Не читайте/не выводите ответ helper или файл пароля.
 
+## Scheduled swarm task dispatch
+
+Use `scripts/factory/swarm_dispatch.py` from an operator-approved checkout of
+`main` to run a deterministic queue check. The Paseo job uses **script** mode,
+runs once every two minutes, and uses history-only notifications. Keep one
+job and one state directory for the worker pool. The scheduled publication
+audit is a separate job.
+
+The script filters open owner-authored tasks, looks up dependencies in batches,
+and reads the existing Git task refs and their first-parent claim markers. A
+non-draft PR with pending checks waits for those checks. Fresh foreign leases
+and tasks with unresolved dependencies stay ineligible. An idle OpenCode
+session receives one task number and its stable worker marker. This is a hint.
+The worker checks the full issue instructions and uses the existing atomic
+claim or adopt push before changing anything. It completes one `agent-task`
+iteration, then returns. The script does the next queue check. Give the
+dispatcher dedicated sessions with no enrolled legacy loop or subagents.
+
+On the designated host, create the private configuration outside the checkout:
+
+```json
+{
+  "workers": [
+    {"name":"glm-flash","marker":"glm-flash-abc123","session":"ses_example123"},
+    {"name":"glm-flash-2","marker":"glm-flash-2-def456","session":"ses_example456"}
+  ]
+}
+```
+
+Use the actual idle OpenCode session IDs and stable unique markers. Create
+each session in its worker base checkout with the operator-selected model
+and normal worker permissions. Use OpenCode's existing local service.
+Before enabling the job, have the old loops finish and hand off their
+current tasks, then stop those loops. Preserve any owned worktree and record
+its marker for resumption. An old and a scheduled loop must never run with
+the same marker or write to the same worktree.
+
+```sh
+python3 scripts/factory/swarm_dispatch.py \
+  --config ~/projects/mu-boxer-workers/ops/dispatch/config.json \
+  --state-dir ~/projects/mu-boxer-workers/ops/dispatch \
+  --observe
+```
+
+Observe mode reports a proposed dispatch without sending it. Configure Paseo
+to run the same command without `--observe` in the approved checkout.
+Ensure `gh`, `git` and `opencode` are on the script job's PATH and the local
+OpenCode service is running. Job output records idle, busy, actionable,
+backoff and failures separately. A failure before dispatch stays in the
+script's backoff and honors GitHub's rate-limit response headers. A failed
+or ambiguous OpenCode send retains the attempt reservation for 15 minutes.
+Busy sessions, pending inbox entries, overlapping checks and recently
+attempted unchanged work do not wake duplicate workers.
+
+For idle verification, temporarily scope the live config with `"onlyIssues":[N]`
+to a real task blocked by open dependencies. Use this same script job and
+the real configured sessions. Compare the OpenCode session token counters
+(`opencode api GET /api/session/<id>`, field `data.tokens`) across at least
+ten scheduled outcomes with `wakeAttempts:0`. Verify separately that a
+lookup failure records failure and backoff with no wake. Remove the test
+scope and verify that an eligible work item wakes one worker and retains the
+atomic Git claim. State when the comparison used a scoped queue. Use
+`onlyIssues` only for an intentional scoped run.
+
+To roll back, disable the Paseo job and let any dispatched iterations finish.
+The existing manual `agent-task-loop` command can resume service with its
+usual ownership checks. Keep the job history, dispatcher state and all Git
+and LFS stores.
+
 ## Ежечасный контроль по поручению владельца
 
 29 ноября 2026 владелец отдельно разрешил постоянный контроль и исправление
