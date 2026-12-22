@@ -1,0 +1,475 @@
+import type { VoluntaryAbility } from './abilities.ts';
+import { requestMelee } from './abilities.ts';
+import { characterWalkSpeed } from './character.ts';
+import { RANGED_ATTACK_IDS } from './combat-data.ts';
+import { lightKindOf } from './commands.ts';
+import type { CombatContext } from './context.ts';
+import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
+import type { Difficulty } from './difficulty.ts';
+import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import type { GrandmaPolicyMemory, Seat } from './types.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
+
+/**
+ * The named CPU policy of the staged Grandma (#1026). It drives either CPU
+ * seat through the shared gate with the complete authored kit: the standing
+ * near/far palms through the shared hand alternation, the committed double
+ * palm, the standing low scuff and mid boot, the crouching palm, nudge, rise
+ * and knockdown sweep, and the two specials in their real corridors — Ticket
+ * No. 111 as the ranged answer against a standing opponent and The Queue
+ * Starts Here as the short committed spacing barrier. The seat walks into
+ * genuine reach on foot, raises the standing guard or the crouching low guard
+ * for a readable incoming strike, and answers a recovering mistake inside
+ * reach even while its neutral response window is still running.
+ *
+ * A standing target faces the standing palms and kicks; a crouching target
+ * or a held standing high guard opens the low kit, with the standing low scuff,
+ * the low nudge and the low sweep going under a standing guard. The specials
+ * keep their own threat corridors: the barrier answers a standing or crouching
+ * target in its short mid band, and the ticket covers a standing target past
+ * the standing melee reach. Both share one reuse pause, so they cannot cycle
+ * to lock an idle or guarding defender. Each neutral opener is drawn by a
+ * per-round seeded weighted draw with a recency penalty on the same kind;
+ * heavy commitments, the low sweep and both specials charge their own reuse
+ * pauses, and every finished action leaves a readable response window that
+ * difficulty only tunes. The per-seat memory (`Fight.grandma`) rides saved
+ * moments and live replays.
+ */
+
+export const GRANDMA_ATTACKS = [
+  'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
+  'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
+] as const;
+export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
+export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
+export const GRANDMA_CROUCH_ATTACKS: readonly GrandmaAttack[] = ['grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep'];
+export const GRANDMA_LOW_ATTACKS: readonly GrandmaAttack[] = ['grandmaScuff', 'grandmaLowNudge', 'grandmaLowSweep'];
+
+export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
+  ['walk'], ['block'], ['crouch'],
+  ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
+  ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
+  ['grandmaTicket'], ['grandmaQueue'],
+];
+export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
+
+/** Reach margin inside which a live or spent enemy action reads as a threat (the shared CPU margin). */
+const THREAT_MARGIN = 60;
+/** Safety margin kept inside each move's measured catalog contact reach, including its declared advance. */
+export const GRANDMA_CONTACT_SLACK = 12;
+/** Short clearance band of The Queue Starts Here's stationary barrier, inside its measured overlap. */
+export const GRANDMA_QUEUE_MIN_GAP = 190;
+export const GRANDMA_QUEUE_MAX_GAP = 370;
+/** Measured range of Ticket No. 111 from its 150 px launch point over its 1.5 s flight. */
+export const GRANDMA_TICKET_MIN_GAP = 180;
+export const GRANDMA_TICKET_MAX_GAP = 1040;
+
+export interface GrandmaPacingProfile {
+  /** Combat seconds of neutral wait after an ordinary finished action. */
+  readonly neutralGap: number;
+  /** Maximum accepted new offensive starts per pressure burst before the longer yield. */
+  readonly burstMax: number;
+  /** Combat seconds of the longer yield after a full burst or a repeatedly guarded route. */
+  readonly burstYield: number;
+  /** Consecutive blocked starts that charge the longer yield. */
+  readonly guardYieldAfter: number;
+  /** Combat seconds of the committed heavy's response window and reuse pause. */
+  readonly heavyYield: number;
+  /** Combat seconds of the low sweep's knockdown response window and reuse pause. */
+  readonly sweepYield: number;
+  /** Combat seconds of both specials' shared committed response window and reuse pause. */
+  readonly specialYield: number;
+}
+
+const PACING: Readonly<Record<Difficulty, GrandmaPacingProfile>> = {
+  warmup: { neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6, specialYield: 2.4 },
+  street: { neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8, specialYield: 1.6 },
+};
+
+export function grandmaPacing(difficulty: Difficulty): GrandmaPacingProfile {
+  return PACING[difficulty];
+}
+
+/** Genuine policy reach of one melee move: its measured catalog reach plus declared advance, less the safety margin. */
+export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue'>): number {
+  const move = context.moves[kind];
+  const advance = move.advance?.length ? Math.max(...move.advance) : 0;
+  return move.range + advance - GRANDMA_CONTACT_SLACK;
+}
+
+export interface GrandmaReaches {
+  readonly nearPalm: number;
+  readonly farPalm: number;
+  readonly doublePalm: number;
+  readonly scuff: number;
+  readonly boot: number;
+  readonly lowPalm: number;
+  readonly lowNudge: number;
+  readonly lowRise: number;
+  readonly lowSweep: number;
+}
+
+export function grandmaReaches(context: CombatContext): GrandmaReaches {
+  return {
+    nearPalm: grandmaReach(context, 'grandmaNearPalm'),
+    farPalm: grandmaReach(context, 'grandmaFarPalm'),
+    doublePalm: grandmaReach(context, 'grandmaDoublePalm'),
+    scuff: grandmaReach(context, 'grandmaScuff'),
+    boot: grandmaReach(context, 'grandmaBoot'),
+    lowPalm: grandmaReach(context, 'grandmaLowPalm'),
+    lowNudge: grandmaReach(context, 'grandmaLowNudge'),
+    lowRise: grandmaReach(context, 'grandmaLowRise'),
+    lowSweep: grandmaReach(context, 'grandmaLowSweep'),
+  };
+}
+
+interface Candidate {
+  readonly kind: GrandmaAttack;
+  readonly weight: number;
+}
+
+/** One deterministic mulberry32 step: the uint32 output and the next uint32 state. */
+function nextRandom(state: number): { value: number; state: number } {
+  let a = state | 0;
+  a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return { value: (t ^ t >>> 14) >>> 0, state: a >>> 0 };
+}
+
+interface IncomingThreat { readonly level: 'high' | 'mid' | 'low' | 'overhead' }
+
+/** A live incoming strike that can still connect on this seat and faces it. */
+function incomingThreat(context: CombatContext, seat: Seat): IncomingThreat | null {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0) return null;
+  if (RANGED_ATTACK_IDS.includes(action.kind)) return null;
+  const move = context.moves[action.kind];
+  if (action.time > move.windup + move.active + 1e-9) return null;
+  if (action.connected && !move.strikes && action.kind !== 'spin') return null;
+  if ((me.x - p.x) * p.facing <= 0) return null;
+  if (Math.abs(p.x - me.x) > move.range + THREAT_MARGIN) return null;
+  return { level: move.level };
+}
+
+function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
+  return kind === 'grandmaDoublePalm' || kind === 'grandmaLowRise';
+}
+
+function isSpecial(kind: GrandmaAttack | null): boolean {
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue';
+}
+
+export class GrandmaBrain implements CpuPolicy {
+  private readonly context: CombatContext;
+  readonly seat: Seat;
+  constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
+
+  private get memory(): GrandmaPolicyMemory { return this.context.state.grandma[this.seat]; }
+
+  private complete(kind: GrandmaAttack): boolean {
+    return this.context.abilities.granted(this.context.state.match[this.seat]).includes(kind);
+  }
+
+  private plant(dt: number): void {
+    this.context.fighter(seatSlot[this.seat]).motion.move(0, dt);
+  }
+
+  /** Enters the held crouch through the shared gate: one visible stance step before the crouching clip. */
+  private enterCrouch(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (!this.context.abilities.request(s, this.seat, 'crouch', () => { me.crouch = true; })) return false;
+    this.context.fighter(slot).motion.move(0, dt);
+    return true;
+  }
+
+  private walk(dt: number, target: { x: number }): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (!this.context.abilities.declares(s.match[this.seat], 'walk')) return false;
+    const direction = Math.sign(target.x - me.x) || me.facing;
+    const speed = characterWalkSpeed(s.match[this.seat], this.context.fighters);
+    if (!direction || !(speed > 0)) return false;
+    return this.context.abilities.request(s, this.seat, 'walk', () => {
+      this.context.fighter(slot).motion.move(direction * speed, dt);
+    });
+  }
+
+  /**
+   * Raises the shared guard for a readable incoming strike: the standing guard
+   * for every non-low level, the held crouching low guard for a low strike.
+   */
+  private guard(level: IncomingThreat['level']): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], abilities = this.context.abilities;
+    if (level === 'low') {
+      if (!abilities.allows(s, this.seat, 'block')) return false;
+      if (!me.crouch) {
+        if (!abilities.allows(s, this.seat, 'crouch')) return false;
+        if (!abilities.request(s, this.seat, 'crouch', () => { me.crouch = true; })) return false;
+      }
+      return abilities.request(s, this.seat, 'block', () => { me.blocking = true; });
+    }
+    if (!abilities.allows(s, this.seat, 'block')) return false;
+    return abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = false; });
+  }
+
+  /** The target walks toward this seat right now; the short queue barrier is the spacing answer inside its band. */
+  private targetAdvancing(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return p.walk !== null && Math.abs(p.velocity) > 1
+      && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+  }
+
+  private ticketClear(): boolean {
+    const t = this.context.state.ticket;
+    return t.pending[seatSlot[this.seat]] === null && !t.active.some(flight => flight.owner === seatSlot[this.seat]);
+  }
+
+  private queueClear(): boolean {
+    const q = this.context.state.queue;
+    return q.pending[seatSlot[this.seat]] === null && !q.active.some(barrier => barrier.owner === seatSlot[this.seat]);
+  }
+
+  private readySoon(kind: GrandmaAttack, gap: number, reach: number): boolean {
+    if (!this.complete(kind) || gap > reach) return false;
+    if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
+    if (kind === 'grandmaLowSweep' && this.memory.sweepPause > 0) return false;
+    return true;
+  }
+
+  private penalty(kind: GrandmaAttack): number {
+    return kind === this.memory.lastKind ? 0.35 : 1;
+  }
+
+  private standingCandidates(gap: number): Candidate[] {
+    const rt = seatRuntime(this.context.state, this.seat), reach = grandmaReaches(this.context);
+    const out: Candidate[] = [];
+    const light = lightKindOf(rt.lightHand, false, false, true) as GrandmaAttack;
+    if (this.readySoon(light, gap, reach[light === 'grandmaNearPalm' ? 'nearPalm' : 'farPalm'])) {
+      const base = light === 'grandmaNearPalm' ? 6 : 4;
+      out.push({ kind: light, weight: base * this.penalty(light) });
+    }
+    if (this.readySoon('grandmaScuff', gap, reach.scuff)) {
+      const base = 3.5 * (gap > reach.scuff * 0.8 ? 1.2 : 1);
+      out.push({ kind: 'grandmaScuff', weight: base * this.penalty('grandmaScuff') });
+    }
+    if (this.readySoon('grandmaBoot', gap, reach.boot)) {
+      const base = 3.5 * (gap > reach.scuff ? 1.5 : 1);
+      out.push({ kind: 'grandmaBoot', weight: base * this.penalty('grandmaBoot') });
+    }
+    if (this.readySoon('grandmaDoublePalm', gap, reach.doublePalm)) {
+      const base = 2.5 * (gap > reach.boot || gap > reach.farPalm ? 1.8 : 1);
+      out.push({ kind: 'grandmaDoublePalm', weight: base * this.penalty('grandmaDoublePalm') });
+    }
+    return out;
+  }
+
+  private crouchingCandidates(gap: number, highGuard: boolean): Candidate[] {
+    const reach = grandmaReaches(this.context);
+    const all: Candidate[] = [];
+    const push = (kind: GrandmaAttack, limit: number, base: number): void => {
+      if (this.readySoon(kind, gap, limit)) all.push({ kind, weight: base * this.penalty(kind) });
+    };
+    push('grandmaLowRise', reach.lowRise, 3 * (gap <= 155 ? 1.5 : 1));
+    push('grandmaLowSweep', reach.lowSweep, 2.5 * (gap > 160 ? 1.5 : 1));
+    push('grandmaLowNudge', reach.lowNudge, 4 * (gap > 165 ? 1.5 : 1));
+    push('grandmaLowPalm', reach.lowPalm, 5 * (gap > 185 ? 2 : 1));
+    if (!highGuard) return all;
+    const low = all.filter(candidate => this.context.moves[candidate.kind].level === 'low');
+    if (low.length) return low;
+    // A held high guard owns the low-level mixup: when the low moves are not
+    // granted at all the crouching mid kit stays the fallback; when they are
+    // granted but merely out of reach or spent the policy closes in or waits.
+    const grantedLow = GRANDMA_LOW_ATTACKS.some(kind => this.complete(kind));
+    return grantedLow ? [] : all;
+  }
+
+  private select(candidates: readonly Candidate[]): GrandmaAttack {
+    const memory = this.memory;
+    const total = candidates.reduce((sum, candidate) => sum + candidate.weight, 0);
+    const { value, state } = nextRandom(memory.rngState);
+    memory.rngState = state;
+    if (!(total > 0)) return candidates[0]!.kind;
+    let threshold = (value / 0x100000000) * total;
+    for (const candidate of candidates) {
+      threshold -= candidate.weight;
+      if (threshold < 0) return candidate.kind;
+    }
+    return candidates[candidates.length - 1]!.kind;
+  }
+
+  /** Starts one chosen move through the shared gate and records its execution. */
+  private start(kind: GrandmaAttack): boolean {
+    if (!requestMelee(this.context, this.seat, kind)) return false;
+    const action = this.context.state[seatSlot[this.seat]].action, memory = this.memory;
+    memory.lastKind = kind;
+    memory.lastResult = null;
+    memory.liveExec = action?.exec ?? 0;
+    memory.burstUsed += 1;
+    return true;
+  }
+
+  /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
+  private observeAction(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
+    if (memory.liveExec === 0) return false;
+    if (action && action.exec === memory.liveExec) {
+      if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
+      return false;
+    }
+    const pacing = grandmaPacing(s.difficulty), kind = memory.lastKind;
+    const outcome = memory.lastResult ?? 'whiff';
+    if (outcome === 'block') memory.guardedStreak += 1;
+    else memory.guardedStreak = 0;
+    const heavy = kind !== null && isHeavyCommitment(kind), sweep = kind === 'grandmaLowSweep', special = isSpecial(kind);
+    if (heavy) memory.heavyPause = Math.max(memory.heavyPause, pacing.heavyYield);
+    if (sweep) memory.sweepPause = Math.max(memory.sweepPause, pacing.sweepYield);
+    if (special) memory.specialPause = Math.max(memory.specialPause, pacing.specialYield);
+    if (heavy || sweep || special) {
+      memory.attackPause = special ? pacing.specialYield : sweep ? pacing.sweepYield : pacing.heavyYield;
+      memory.burstUsed = 0;
+    } else {
+      const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
+      memory.attackPause = yielded ? pacing.burstYield : pacing.neutralGap;
+      if (yielded) memory.burstUsed = 0;
+    }
+    memory.liveExec = 0;
+    memory.lastResult = outcome;
+    return true;
+  }
+
+  step(dt: number): void {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
+    const rt = seatRuntime(s, this.seat), memory = this.memory;
+    rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    memory.heavyPause = Math.max(0, memory.heavyPause - dt);
+    memory.sweepPause = Math.max(0, memory.sweepPause - dt);
+    memory.specialPause = Math.max(0, memory.specialPause - dt);
+    if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
+    const charged = this.observeAction();
+    if (me.action) {
+      advanceWorkerTravel(this.context, slot, dt);
+      return;
+    }
+    rt.series = [];
+    // The finishing step charged the pause; later idle steps spend it, so the
+    // readable recovery interval keeps its full declared length.
+    if (!charged && memory.attackPause > 0) memory.attackPause = Math.max(0, memory.attackPause - dt);
+    if (me.hp <= 0 || p.hp <= 0 || me.stun > 0 || me.reaction || me.y > 0 || me.dash || s.phase !== 'fighting') {
+      this.plant(dt);
+      return;
+    }
+    const threat = incomingThreat(this.context, this.seat);
+    if (threat && this.guard(threat.level)) {
+      this.plant(dt);
+      return;
+    }
+    const gap = Math.abs(p.x - me.x);
+    const targetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    if (!targetReady) {
+      me.crouch = false;
+      this.plant(dt);
+      return;
+    }
+    const targetCrouching = !!p.crouch, targetStanding = !p.crouch;
+    const highGuard = targetStanding && !!p.blocking;
+    const targetGuarding = !!p.blocking;
+    const targetAction = p.action;
+    const targetRecovering = !!targetAction
+      && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
+    const canStart = memory.attackPause <= 0 || targetRecovering;
+    const granted = this.context.abilities.granted(s.match[this.seat]);
+    const canCrouch = granted.includes('crouch') && GRANDMA_CROUCH_ATTACKS.some(kind => granted.includes(kind));
+    const reach = grandmaReaches(this.context);
+    const quickStandingReach = Math.max(reach.nearPalm, reach.farPalm, reach.scuff, reach.boot);
+    const crouchMaxReach = Math.max(reach.lowPalm, reach.lowNudge, reach.lowRise, reach.lowSweep);
+    const specialReady = memory.specialPause <= 0;
+    const inQueueBand = gap >= GRANDMA_QUEUE_MIN_GAP && gap <= GRANDMA_QUEUE_MAX_GAP;
+    const inTicketBand = gap >= GRANDMA_TICKET_MIN_GAP && gap <= GRANDMA_TICKET_MAX_GAP;
+
+    // The two specials claim their own real corridors beyond the quick standing
+    // reach: The Queue Starts Here in its short clearance band of a standing or
+    // crouching unguarded target, Ticket No. 111 as the ranged answer to a
+    // standing unguarded target. They share one reuse pause and draw against
+    // each other by seed, so they never cycle to lock an idle or guarding seat.
+    if (!targetGuarding && (me.crouch || gap > quickStandingReach)) {
+      if (targetStanding && gap > quickStandingReach) {
+        const specials: Candidate[] = [];
+        if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear()) {
+          specials.push({ kind: 'grandmaQueue', weight: 3.5 * (this.targetAdvancing() ? 2.2 : 1) * this.penalty('grandmaQueue') });
+        }
+        if (specialReady && inTicketBand && this.complete('grandmaTicket') && this.ticketClear()) {
+          specials.push({ kind: 'grandmaTicket', weight: 3 * (targetRecovering ? 1.5 : 1) * this.penalty('grandmaTicket') });
+        }
+        if (specials.length > 0 && canStart) {
+          if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+          const kind = this.select(specials);
+          if (this.start(kind)) return;
+          this.plant(dt);
+          return;
+        }
+      } else if (targetCrouching && gap > crouchMaxReach) {
+        if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear() && canStart) {
+          if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+          if (this.start('grandmaQueue')) return;
+          this.plant(dt);
+          return;
+        }
+      }
+    }
+    // A recovering mistake just outside the quick standing reach is punished by
+    // the committed double palm when it still reaches.
+    if (targetStanding && !targetGuarding && targetRecovering && !me.crouch
+      && gap > quickStandingReach && this.readySoon('grandmaDoublePalm', gap, reach.doublePalm)) {
+      if (canStart && this.start('grandmaDoublePalm')) return;
+      this.plant(dt);
+      return;
+    }
+    // The standing low scuff goes under a held high guard before the crouch entry.
+    if (highGuard && !me.crouch && this.readySoon('grandmaScuff', gap, reach.scuff)) {
+      if (canStart && this.start('grandmaScuff')) return;
+      this.plant(dt);
+      return;
+    }
+    const crouchPool = canCrouch ? this.crouchingCandidates(gap, highGuard) : [];
+    const useCrouch = canCrouch && (highGuard || targetCrouching) && crouchPool.length > 0;
+    if (useCrouch) {
+      if (!me.crouch) {
+        if (canStart && this.enterCrouch(dt)) return;
+        this.plant(dt);
+        return;
+      }
+      if (!canStart) { this.plant(dt); return; }
+      const kind = this.select(crouchPool);
+      if (this.start(kind)) return;
+      this.plant(dt);
+      return;
+    }
+    if (me.crouch) me.crouch = false;
+    if (highGuard) {
+      // A held standing guard blocks the mid lines: close in for the low scuff
+      // or the crouching lows. With no low attack granted the standing kit
+      // still answers, otherwise the seat waits or steps in on foot.
+      const lowGranted = this.complete('grandmaScuff')
+        || (canCrouch && GRANDMA_LOW_ATTACKS.some(kind => kind !== 'grandmaScuff' && this.complete(kind)));
+      if (lowGranted) {
+        if (gap > reach.scuff && this.walk(dt, p)) return;
+        this.plant(dt);
+        return;
+      }
+    }
+    // Ordinary close kit: the quick palms and kicks answer inside their reach,
+    // with the committed double palm as the heavy mixup; outside the quick
+    // reach the seat closes in on foot unless the recovering double palm above
+    // or a special already owned the step.
+    const standingPool = gap <= quickStandingReach ? this.standingCandidates(gap) : [];
+    if (canStart && standingPool.length > 0) {
+      const kind = this.select(standingPool);
+      if (this.start(kind)) return;
+      this.plant(dt);
+      return;
+    }
+    if (standingPool.length > 0) { this.plant(dt); return; }
+    if (this.walk(dt, p)) return;
+    this.plant(dt);
+  }
+}

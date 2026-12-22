@@ -8,6 +8,7 @@ import { OFFICER_POLICY_PATHS, OfficerBrain } from './officer-brain.ts';
 import { ANIMATOR_POLICY_PATHS, AnimatorBrain } from './animator-brain.ts';
 import { SLIDER_POLICY_PATHS, SliderBrain } from './slider-brain.ts';
 import { BANDIT_POLICY_PATHS, BanditBrain } from './bandit-brain.ts';
+import { GRANDMA_POLICY_PATHS, GrandmaBrain } from './grandma-brain.ts';
 
 /**
  * The CPU policy layer (#510): the narrow contract every AI seat implements and
@@ -79,6 +80,7 @@ const FACTORIES: Readonly<Record<CpuPolicyKey, PolicyEntry>> = {
   animator: { seats: ['p1', 'p2'], paths: ANIMATOR_POLICY_PATHS, create: (context, seat) => new AnimatorBrain(context, seat) },
   slider: { seats: ['p1', 'p2'], paths: SLIDER_POLICY_PATHS, create: (context, seat) => new SliderBrain(context, seat) },
   bandit: { seats: ['p1', 'p2'], paths: BANDIT_POLICY_PATHS, create: (context, seat) => new BanditBrain(context, seat) },
+  grandma: { seats: ['p1', 'p2'], paths: GRANDMA_POLICY_PATHS, create: (context, seat) => new GrandmaBrain(context, seat) },
 };
 /** Own keys only: an inherited name (`constructor`, `toString`, `__proto__`) resolves to no policy. */
 const POLICIES = new Map<string, PolicyEntry>(Object.entries(FACTORIES));

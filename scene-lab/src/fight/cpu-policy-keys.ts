@@ -3,7 +3,7 @@
  * validates `policy` against and the policy table is typed by, so a descriptor
  * can never name a policy no CPU seat can create.
  */
-export const CPU_POLICY_KEYS = ['worker', 'officer', 'animator', 'slider', 'bandit'] as const;
+export const CPU_POLICY_KEYS = ['worker', 'officer', 'animator', 'slider', 'bandit', 'grandma'] as const;
 
 export type CpuPolicyKey = (typeof CPU_POLICY_KEYS)[number];
 

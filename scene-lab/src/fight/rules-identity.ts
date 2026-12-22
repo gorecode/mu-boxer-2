@@ -702,8 +702,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * before the change replays under a different Grandma catalog and stays
  * rejected. The named CPU proof (#1026) and the public release (#1020) stay
  * their own tasks.
+ * Version 140 is that bump for the named Grandma CPU policy (#1026): the staged
+ * identity now names its own `grandma` brain, walks, guards and scores with the
+ * complete authored kit, its specials and the per-seat decision memory that
+ * joins the restore fields, so a moment recorded before the change replays
+ * with other policy decisions. The public release stays #1020.
  */
-export const RULES_IDENTITY_VERSION = 139;
+export const RULES_IDENTITY_VERSION = 140;
 
 export interface RulesIdentity { version: number; digest: string }
 
