@@ -70,6 +70,26 @@ async function walkTo(page: Page, stop: number, key: string): Promise<void> {
   await page.keyboard.up(key);
 }
 
+/** Enables the stand's training mode with a passive dummy for reaction/contact evidence. */
+async function setDummy(page: Page, value: 'idle' | 'guard'): Promise<void> {
+  const apply = (): Promise<void> => page.locator('#training-dummy').evaluate((select, next) => {
+    const element = select as HTMLSelectElement;
+    element.value = next;
+    element.dispatchEvent(new Event('change'));
+  }, value);
+  const checked = await page.locator('#training-mode').isChecked();
+  if (checked) {
+    await apply();
+  } else {
+    await page.locator('#training-dummy').evaluate((select, next) => { (select as HTMLSelectElement).value = next; }, value);
+    await page.locator('#training-mode').check();
+    await page.clock.runFor(1800);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await arena(page).focus();
+  }
+  await page.clock.runFor(120);
+}
+
 async function openLabPanel(page: Page): Promise<void> {
   const panel = page.locator('details.lab-panel');
   if (!(await panel.evaluate(element => (element as HTMLDetailsElement).open))) {
@@ -83,7 +103,7 @@ test.beforeAll(() => {
   mkdirSync(shots, { recursive: true });
 });
 
-test('the stand lineup picker stages Grandma and a generic CPU seat stays passive', async ({ page }, info) => {
+test('the stand lineup picker stages Grandma and her named CPU policy opens with the ranged ticket', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -99,12 +119,14 @@ test('the stand lineup picker stages Grandma and a generic CPU seat stays passiv
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face the opponent').toHaveAttribute('data-worker-facing', '-1');
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-idle-p2-1366x768-ru.png') });
 
-  const spawnX = Number(await attr(page, 'worker-x'));
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
-  await page.clock.runFor(1500);
-  expect(Number(await attr(page, 'worker-x')), 'the generic CPU Grandma never advances').toBe(spawnX);
-  expect(await attr(page, 'worker-action'), 'the generic CPU Grandma starts no action').toBe('');
-  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the passive seat scores nothing').toBe(boxerHp0);
+  let actionSeen = false;
+  for (let i = 0; i < 100 && Number(await page.locator('#player-health').getAttribute('aria-valuenow')) === boxerHp0; i++) {
+    await page.clock.runFor(50);
+    actionSeen ||= (await attr(page, 'worker-action')) !== '';
+  }
+  expect(actionSeen, 'the named CPU Grandma starts an attack').toBe(true);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named CPU Grandma scores on the idle Boxer with the ticket').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });
 
@@ -194,6 +216,7 @@ test('ordinary contact takes the dedicated hurt, knockdown and get-up cels', asy
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p2: 'grandma' });
   await launch(page);
+  await setDummy(page, 'idle');
   await walkTo(page, 170, 'KeyD');
   const hp0 = await hpNow(page);
   await page.keyboard.down('KeyS');
@@ -240,9 +263,12 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p2: 'grandma' });
   await launch(page);
+  // Training clamps health to one, so the KO route runs the ordinary live
+  // exchange: the Boxer pressures the named policy with real low inputs and
+  // out-damages the staged CPU by its larger health pool.
   await walkTo(page, 180, 'KeyD');
 
-  for (let round = 0; round < 80 && await attr(page, 'phase') === 'fighting'; round++) {
+  for (let round = 0; round < 200 && await attr(page, 'phase') === 'fighting'; round++) {
     if (await gap(page) > 220) await walkTo(page, 170, 'KeyD');
     await page.keyboard.down('KeyS');
     await page.keyboard.press('KeyJ');

@@ -738,8 +738,11 @@ const SLIDER = {
  * Animation Viewer and every other DEV surface that stages the whole registry
  * keep discovering the identity. The Story `queue` chapter keeps the public
  * story-dummy placeholder until #1020. The kit draws right-facing, so
- * `facesLeft: false` declares the art facing explicitly. No named CPU policy
- * is declared: a generic CPU seat stays passive.
+ * `facesLeft: false` declares the art facing explicitly. The named `grandma`
+ * CPU policy (#1026) drives either CPU seat with the complete authored kit:
+ * the standing palms, kicks and committed double palm, the crouching palm,
+ * nudge, rise and knockdown sweep, and both specials in their real threat
+ * corridors, paced by the seeded opening draw and readable recovery windows.
  * The #1027 standing near-hand light palm joins the staged kit as its first
  * catalog attack: the declared Light button resolves through the shared hand
  * alternation to the approved `grandmaNearPalm` clip from the pinned attack
@@ -777,11 +780,10 @@ const SLIDER = {
  * registered two-cel call and point clip: the cast deals nothing itself, and
  * the one blockable contact belongs to the flying ticket the point gesture
  * releases. Every other button, the jump and all directional specials stay
- * absent, so the human slice answers only those routes. Real CPU selection
- * stays #1026; public release stays #1020.
- * through the normal keyboard, pad and touch routes. Real CPU selection stays
- * #1026; public release stays #1020.
- */const GRANDMA = {
+ * absent, so the human slice answers only those routes. Public release stays
+ * #1020.
+ */
+const GRANDMA = {
   id: 'grandma',
   vitals: 'dummy',
   control: 'worker',
@@ -796,7 +798,9 @@ const SLIDER = {
     facesLeft: false,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],  policy: undefined,  getup: 'natural',
+  grants: ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
+  policy: 'grandma',
+  getup: 'natural',
   publication: { state: 'staged', issue: 1020 },
   roster: false,
   name: { key: 'grandma' },

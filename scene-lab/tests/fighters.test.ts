@@ -76,6 +76,7 @@ test('the derived adapters agree with the declarations', () => {
   assert.equal(hasAiProfile('officer'), true, 'the campaign policy is a named one');
   assert.equal(hasAiProfile('slider'), true, 'the released Slider names its own CPU policy');
   assert.equal(hasAiProfile('bandit'), true, 'the staged Bandit names its own CPU policy (#1050)');
+  assert.equal(hasAiProfile('grandma'), true, 'the staged Grandma names its own CPU policy (#1026)');
   assert.equal(hasAiProfile('boxer'), false, 'no named policy: the CPU seat runs the neutral default');
   const boxer = humanProfile('boxer'), worker = humanProfile('worker'), officer = humanProfile('officer');
   assert.equal(boxer.control, 'boxer');
@@ -144,6 +145,8 @@ test('the policy factory builds both declared keys for the seats they drive and 
   assert.ok(createCpuPolicy('slider', context, 'p2'), 'the Slider policy drives either seat');
   assert.ok(createCpuPolicy('bandit', context, 'p1'), 'the Bandit policy drives either seat');
   assert.ok(createCpuPolicy('bandit', context, 'p2'), 'the Bandit policy drives either seat');
+  assert.ok(createCpuPolicy('grandma', context, 'p1'), 'the Grandma policy drives either seat');
+  assert.ok(createCpuPolicy('grandma', context, 'p2'), 'the Grandma policy drives either seat');
   // An inherited name resolves to no policy of its own: the table is an own-key lookup.
   for (const key of ['nonexistent', 'constructor', 'toString', '__proto__']) {
     assert.throws(() => createCpuPolicy(key, context, 'p2'), UnknownCpuPolicyError, `${key} is not a declared policy`);
@@ -182,6 +185,8 @@ test('a policy declares the abilities it can request and the tied-round rule int
   assert.equal(seatCanScore('officer', 'p2', 'ai', FIGHTERS), true, 'the production Officer CPU still scores');
   assert.equal(seatCanScore('bandit', 'p1', 'ai', FIGHTERS), true, 'the named Bandit policy reaches its grounded kit in either seat');
   assert.equal(seatCanScore('bandit', 'p2', 'ai', FIGHTERS), true);
+  assert.equal(seatCanScore('grandma', 'p1', 'ai', FIGHTERS), true, 'the named Grandma policy reaches her kit and specials in either seat');
+  assert.equal(seatCanScore('grandma', 'p2', 'ai', FIGHTERS), true);
 });
 
 test('registration rejects every policy key the policy table does not declare', () => {

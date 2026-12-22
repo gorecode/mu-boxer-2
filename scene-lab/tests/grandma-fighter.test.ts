@@ -108,11 +108,12 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('grandma'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('grandma'), false, 'a staged declaration stays out of the pickers (#876, #1021)');
-  assert.equal(RULES_IDENTITY_VERSION, 139, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 140, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1020 }, 'the staged fighter names the #1020 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'], 'the base grants plus the three standing palms, the lead-kick scuff, the rear-kick boot, the crouching palm, the crouching kick and the ticket cast');  assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'], 'the base grants plus the standing palms, the scuff, the boot, the crouching kit and both specials');
+  assert.equal(d.policy, 'grandma', 'the staged identity names its own CPU policy (#1026)');
   assert.equal(d.roster, false);
   assert.deepEqual(fighterVitals('grandma'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
     'health and speed live in the existing catalog dummy slot');
@@ -343,14 +344,17 @@ test('buttons outside the staged kit stay refused on the human seat', () => {
   refused.session.dispose();
 });
 
-test('a generic CPU Grandma seat stays passive while contacts still process', () => {
+test('a CPU Grandma seat runs its named policy and opens with the ranged ticket', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = cpuGrandmaFixture(difficulty, 420);
-    const startX = f.grandma.x, boxerHp = f.boxer.hp;
-    for (let i = 0; i < 600; i++) step(f);
-    assert.equal(f.grandma.x, startX, `${difficulty}: the idle CPU Grandma never advances`);
-    assert.equal(f.grandma.action, null, `${difficulty}: the idle CPU Grandma starts no action`);
-    assert.equal(f.boxer.hp, boxerHp, `${difficulty}: the idle CPU Grandma scores nothing`);
+    let started: string | null = null, spawned = false;
+    for (let i = 0; i < 600; i++) {
+      const events = step(f);
+      if (started === null && f.grandma.action) started = f.grandma.action.kind;
+      spawned ||= events.some(event => event.type === 'projectile' && event.projectile.owner === 'worker' && event.projectile.phase === 'spawn');
+    }
+    assert.equal(started, 'grandmaTicket', `${difficulty}: the named CPU Grandma starts its ranged ticket`);
+    assert.equal(spawned, true, `${difficulty}: the ticket leaves the cast`);
     f.session.dispose();
   }
 });

@@ -517,6 +517,30 @@ export interface BanditPolicyMemory {
   rngState: number;
 }
 
+/**
+ * Per-seat decision memory of the named Grandma CPU policy (#1026). Restore and
+ * replay keep the same response window, burst, guarded streak, live execution,
+ * reuse pauses and seeded draw state the uninterrupted session had; a fresh
+ * round starts empty.
+ */
+export interface GrandmaPolicyMemory {
+  attackPause: number;
+  burstUsed: number;
+  guardedStreak: number;
+  liveExec: number;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | null;
+  lastResult: 'hit' | 'block' | 'whiff' | null;
+  /** Remaining seconds before the committed heavy moves may start again. */
+  heavyPause: number;
+  /** Remaining seconds before the low sweep may start again. */
+  sweepPause: number;
+  /** Remaining seconds before either special may start again. */
+  specialPause: number;
+  /** Per-round opening seed and its deterministic draw state. */
+  seed: number;
+  rngState: number;
+}
+
 export interface AnimatorOutcomeRecord {
   /** The attack family of the resolved execution (per `animatorAttackFamily`). */
   family: string;
@@ -606,6 +630,8 @@ export interface Fight {
   slider: { p1: SliderPolicyMemory; p2: SliderPolicyMemory };
   /** Per-seat decision memory of the named Bandit CPU policy (#1050); every seat starts a round empty. */
   bandit: { p1: BanditPolicyMemory; p2: BanditPolicyMemory };
+  /** Per-seat decision memory of the named Grandma CPU policy (#1026); every seat starts a round empty. */
+  grandma: { p1: GrandmaPolicyMemory; p2: GrandmaPolicyMemory };
   /** Live Hair Whirl capture and the per-slot re-grab lock (#975). */
   hairWhirl: HairWhirlState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };
