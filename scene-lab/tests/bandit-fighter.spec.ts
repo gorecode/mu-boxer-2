@@ -183,13 +183,24 @@ test('the staged base controls answer the stand with real keyboard input in the 
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['KeyJ', 'KeyK', 'KeyN', 'KeyM', 'Space', 'KeyU']) {
+  const inertKeys = ['KeyK', 'KeyN', 'KeyM', 'Space', 'KeyU'];
+  for (const key of inertKeys) {
     await page.keyboard.press(key);
     await page.clock.runFor(400);
     expect(await attr(page, 'player-action'), `${key} starts no action`).toBe('');
     expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), `${key} scores nothing`).toBe(opponentHp);
     expect(Number(await attr(page, 'player-y')), `${key} leaves Bandit grounded`).toBe(0);
   }
+  // The declared Light route answers the staged near-hand straight even from
+  // afar (a clean whiff), while the held crouch refuses the Heavy.
+  const gap0 = Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x'));
+  await page.keyboard.press('KeyJ');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'Light starts the staged near-hand straight').toBe('banditNearStraight');
+  await page.clock.runFor(500);
+  expect(await attr(page, 'player-action'), 'the whiffed straight recovers to idle').toBe('');
+  expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the far whiff scores nothing').toBe(opponentHp);
+  expect(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')), 'the fixed-root straight does not advance').toBe(gap0);
   await page.keyboard.down('KeyS');
   await page.keyboard.press('KeyK');
   await page.keyboard.up('KeyS');
@@ -363,8 +374,8 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   await frame.screenshot({ path: path.join(shots, 'bandit-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the staged kit offers its base scenes').toEqual(
-    ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+  expect(scenes, 'the staged kit offers its attack scene and base states').toEqual(
+    ['banditNearStraight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=bandit&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'bandit:guard');
   await page.waitForTimeout(300);

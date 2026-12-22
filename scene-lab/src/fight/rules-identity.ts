@@ -578,7 +578,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * before the change replays under a different fighter catalog and stays
  * rejected. Public pickers and the Story queue placeholder stay unchanged
  * until #1042.
- * Version 125 is that bump for the staged Grandma's crouching heavy palm
+ * Version 125 is that bump for the staged Bandit's standing near-hand light
+ * straight (#1051): the staged identity gains the declared Light command and
+ * the `banditNearStraight` grant with its registered clip, measured envelopes
+ * and one mid contact, so a moment recorded before the change replays under a
+ * different Bandit catalog and stays rejected. Public pickers and the Story
+ * queue placeholder stay unchanged until #1042; the named CPU proof stays
+ * #1050.
+ * Version 126 is that bump for the staged Grandma's crouching heavy palm
  * (#1033): the staged identity gains the `grandmaLowRise` grant on the shared
  * crouched route with its registered clip, measured envelopes and one mid
  * contact, so a moment recorded before the change replays under a different
@@ -591,7 +598,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 125;
+export const RULES_IDENTITY_VERSION = 126;
 
 export interface RulesIdentity { version: number; digest: string }
 
