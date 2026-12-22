@@ -28,7 +28,7 @@ export type VoluntaryAbility =
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
   | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | 'sliderManeWindmill'
-  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'banditNearStraight';
+  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'banditNearStraight' | 'banditFarStraight';
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
 /** A seat, consumer or lookup asked for a character no registry declares. */
@@ -182,7 +182,7 @@ const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteC
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'banditNearStraight'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'banditNearStraight', 'banditFarStraight'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
@@ -815,16 +815,16 @@ const GRANDMA = {
  * identity. The Story `queue` chapter keeps the public story-dummy
  * placeholder until #1042. The kit draws right-facing, so `facesLeft: false`
  * declares the art facing explicitly. The #1051 standing near-hand light
- * straight joins as its first catalog attack: the declared Light button
- * resolves through the shared hand alternation and standing melee route to
- * the approved `banditNearStraight` clip from the pinned normals package
- * (handoff fighters/bandit/normals-v1, pinned at 69755112) — the reused
- * idle-a opens, the hand-load preparation stays inactive, the near sleeve
- * crosses the jacket through the one calibrated mid contact, and the same
- * registration returns through hand-load and idle-a. Until the far-hand
- * straight (#1052) is granted, the eligible installed near side repeats;
- * every other button, the jump and all directional chords stay absent, and
- * the generic CPU seat still starts nothing (#1050).
+ * straight joins as its first catalog attack and the #1052 standing far-hand
+ * light straight as its second: the declared Light button resolves through
+ * the shared hand alternation and standing melee route to the approved
+ * `banditNearStraight` and `banditFarStraight` clips from the pinned normals
+ * package (handoff fighters/bandit/normals-v1, pinned at 69755112) — the
+ * reused idle-a opens, the hand-load preparation stays inactive, the working
+ * sleeve meets one calibrated mid contact, and the same registration returns
+ * through hand-load and idle-a. Every other button, the jump and all
+ * directional chords stay absent, and the generic CPU seat still starts
+ * nothing (#1050).
  */
 const BANDIT = {
   id: 'bandit',
@@ -841,7 +841,7 @@ const BANDIT = {
     facesLeft: false,
   },
   commands: ['light'],
-  grants: ['walk', 'crouch', 'block', 'banditNearStraight'],
+  grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight'],
   policy: undefined,
   getup: 'natural',
   publication: { state: 'staged', issue: 1042 },

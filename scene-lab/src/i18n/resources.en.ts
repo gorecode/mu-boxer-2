@@ -539,7 +539,8 @@ export const hud = {
     grandmaScuff: 'BEHIND THE LINE',
     grandmaBoot: 'CLEAR THE WAY',
     grandmaLowPalm: 'MOVE OVER',
-    banditNearStraight: 'SHORT STRAIGHT',  },
+    banditNearStraight: 'SHORT STRAIGHT',
+    banditFarStraight: 'COUNTER STRAIGHT',  },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
     recover: 'RETURNS THE SHOVEL — WINDOW TO ANSWER',
