@@ -250,12 +250,14 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // neutral Light press.
   // The Bandit near-hand (#1051) and far-hand (#1052) light straights ride
   // the recognizer's plain neutral Light press; the downward heavy (#1053)
-  // rides the plain neutral Heavy press and the standing Lead Kick (#1054)
-  // rides the plain neutral Lead Kick press.
+  // rides the plain neutral Heavy press, the standing Lead Kick (#1054)
+  // rides the plain neutral Lead Kick press and the standing Rear Kick
+  // (#1055) rides the plain neutral Rear Kick press.
   banditNearStraight: [relPress('light')],
   banditFarStraight: [relPress('light')],
   banditHeavyDrop: [relPress('heavy')],
   banditShoeNudge: [relPress('leadKick')],
+  banditShoePress: [relPress('rearKick')],
 };
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */
 const commandEvents = (kind: Attack): readonly SemanticEvent[] => {

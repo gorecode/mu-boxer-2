@@ -549,6 +549,7 @@ export const hud = {
     banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
     banditHeavyDrop: 'СВЕРХУ ВНИЗ',
     banditShoeNudge: 'КОРОТКИЙ УДАР НОГОЙ',
+    banditShoePress: 'ТЯЖЁЛЫЙ УДАР НОГОЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

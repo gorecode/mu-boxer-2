@@ -108,7 +108,7 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('grandma'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('grandma'), false, 'a staged declaration stays out of the pickers (#876, #1021)');
-  assert.equal(RULES_IDENTITY_VERSION, 131, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 132, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1020 }, 'the staged fighter names the #1020 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');

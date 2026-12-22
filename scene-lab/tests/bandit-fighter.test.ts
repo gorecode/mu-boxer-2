@@ -115,11 +115,11 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('bandit'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'a staged declaration stays out of the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 131, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 132, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'], 'the base controls and the staged attacks are granted');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -138,7 +138,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.equal(d.portrait, 'art/fight/bandit-0.webp');
   const profile = humanProfile('bandit');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -148,7 +148,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and the staged attacks');
 });
 
@@ -183,6 +183,9 @@ test('the pose registration binds every approved drawing to its measured envelop
   const kickClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditShoeNudge');
   assert.equal(kickClip.set, 'banditShoeNudge', 'the staged standing Lead Kick owns its registered three-cel clip');
   assert.deepEqual(kickClip.poses.map(binding => binding.frame), [0, 1, 2], 'the kick clip binds the reused idle, kick-load and shoe-nudge');
+  const rearKickClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditShoePress');
+  assert.equal(rearKickClip.set, 'banditShoePress', 'the staged standing Rear Kick owns its registered three-cel clip');
+  assert.deepEqual(rearKickClip.poses.map(binding => binding.frame), [0, 1, 2], 'the rear kick clip binds the reused idle, kick-load and shoe-press');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {
@@ -357,12 +360,6 @@ test('the staged Bandit holds its base states through the shared controls', () =
 test('buttons outside the staged kit stay refused on the human seat', () => {
   const refused = humanBanditFixture('street', 500);
   const boxerHp = refused.boxer.hp;
-  for (const button of ['rearKick'] as const) {
-    step(refused, frame({}, [press(button)]));
-    assert.equal(refused.bandit.action, null, `${button} starts no action`);
-    for (let i = 0; i < 30; i++) step(refused, idleFightInput());
-    assert.equal(refused.bandit.action, null, `${button} keeps no action`);
-  }
   for (let i = 0; i < 12; i++) step(refused, { ...frame({ down: true }), jump: true });
   for (let i = 0; i < 12; i++) step(refused, { ...frame(), jump: true });
   step(refused, { ...frame(), dodge: true });

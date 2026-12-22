@@ -546,6 +546,7 @@ export const hud = {
     banditFarStraight: 'COUNTER STRAIGHT',
     banditHeavyDrop: 'HEAVY DROP',
     banditShoeNudge: 'SHORT KICK',
+    banditShoePress: 'HEAVY KICK',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

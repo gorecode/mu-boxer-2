@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -531,7 +531,15 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
  * normals-package anchors and scales, each bound to its own measured
  * silhouette bands. The sole contact cel carries the measured shoe zone at
  * visible low-body height while the supporting sole stays on the shared ground
- * line and the root stays fixed; the windup and the return stay inactive.
+ * line and the root stays fixed; the windup and the return stay inactive. The
+ * #1055 standing Rear Kick joins as the registered three-cel `banditShoePress`
+ * clip of this same registration: the reused approved idle-a cel keeps the
+ * base kit's standing envelope verbatim, and the kick-load preparation and the
+ * shoe-press contact register at their pinned normals-package anchors and
+ * scales, each bound to its own measured silhouette bands. The sole contact
+ * cel carries the measured raised-shoe zone at the higher mid band while the
+ * supporting sole stays on the shared ground line; the windup and the return
+ * stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',
@@ -550,6 +558,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditFarStraight: clipSet('banditFarStraight'),
     banditHeavyDrop: clipSet('banditHeavyDrop'),
     banditShoeNudge: clipSet('banditShoeNudge'),
+    banditShoePress: clipSet('banditShoePress'),
   },
 };
 
