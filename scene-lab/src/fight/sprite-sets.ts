@@ -98,6 +98,8 @@ export const grandmaScuffCount = 2;
 export const grandmaDoublePalmCount = 3;
 /** The approved Grandma crouching light palm (#1032): the low-open preparation and the low-palm contact, in its own two-cel set. */
 export const grandmaLowPalmCount = 2;
+/** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm, in its own two-cel set. */
+export const grandmaLowRiseCount = 2;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
@@ -205,7 +207,9 @@ export const dogTugCount = 5;
  * idle-a reuse plus the shared open preparation and the both-palms contact of
  * the standing heavy (#1029). The `grandmaLowPalm` set's two cels are the
  * low-open preparation and the low-palm contact of the crouching light palm
- * (#1032) at the kit's crouch registration.
+ * (#1032) at the kit's crouch registration, and the `grandmaLowRise` set's
+ * two cels are the same low-open preparation and the raised open palm of the
+ * crouching heavy palm (#1033).
  */
 export const spriteSets = {
   boxer: { count: 28 },
@@ -257,6 +261,8 @@ export const spriteSets = {
   grandmaScuff: { count: grandmaScuffCount },
   /** The approved Grandma crouching light palm (#1032): the low-open preparation and the low-palm contact at the kit's crouch registration. */
   grandmaLowPalm: { count: grandmaLowPalmCount },
+  /** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm at the kit's crouch registration. */
+  grandmaLowRise: { count: grandmaLowRiseCount },
   /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
@@ -343,6 +349,7 @@ export const grandmaClipSets = {
   grandmaDoublePalm: 'grandmaDoublePalm',
   grandmaScuff: 'grandmaScuff',
   grandmaLowPalm: 'grandmaLowPalm',
+  grandmaLowRise: 'grandmaLowRise',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {

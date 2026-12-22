@@ -92,7 +92,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 }
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 122, 'the staged Grandma kit moves the rules identity again');
+  assert.equal(RULES_IDENTITY_VERSION, 123, 'the staged Grandma kit moves the rules identity again');
   assert.equal(spriteSets.grandmaNearPalm.count, 3, 'the registered set carries the reused idle, the open and the contact');
   const clip = registeredClip(GRANDMA_POSE_REGISTRATION, 'grandmaNearPalm');
   assert.equal(clip.set, 'grandmaNearPalm');
@@ -200,16 +200,14 @@ test('the plain standing Light starts the palm in both seats and both facings', 
 
 test('every other stance and button stays refused, and a refused press never reaches the buffer', () => {
   const b = branch('p1', MID);
-  // The guard refuses both standing palms, and the held crouch refuses the Heavy;
-  // the crouching palm (#1032) now owns Down + Light on its own route.
+  // The guard refuses both standing palms; the crouching palm (#1032) owns
+  // Down + Light and the crouching heavy palm (#1033) owns Down + Heavy on
+  // their own routes.
   for (const button of ['light', 'heavy'] as const) {
     step(b, frame({ block: true }, [press(button)]));
     assert.equal(b.me.action, null, `${button} under the guard: the standing press answers nothing`);
     assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
   }
-  step(b, frame({ down: true }, [press('heavy')]));
-  assert.equal(b.me.action, null, 'heavy under the held crouch: the standing press answers nothing');
-  assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
   // The undeclared buttons refuse before recognition.
   for (const button of ['rearKick'] as const) {
     step(b, frame({}, [press(button)]));

@@ -43,6 +43,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   grandmaDoublePalm: 'я занимала (две ладони)',
   grandmaScuff: 'за черту (носком по полу)',
   grandmaLowPalm: 'подвиньтесь (ладонь из приседа)',
+  grandmaLowRise: 'кто последний (восходящая ладонь из приседа)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

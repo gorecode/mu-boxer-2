@@ -238,6 +238,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaScuff: [relPress('leadKick')],
   // The crouching light palm (#1032) rides its recognizer's held-Down Light press.
   grandmaLowPalm: [relDir(REL_DOWN), relPress('light')],
+  // The crouching heavy palm (#1033) rides its recognizer's held-Down Heavy press.
+  grandmaLowRise: [relDir(REL_DOWN), relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

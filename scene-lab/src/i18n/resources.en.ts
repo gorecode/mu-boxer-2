@@ -535,6 +535,7 @@ export const hud = {
     grandmaDoublePalm: 'I WAS HERE FIRST (DOUBLE PALM)',
     grandmaScuff: 'BEHIND THE LINE',
     grandmaLowPalm: 'MOVE OVER',
+    grandmaLowRise: 'WHO IS LAST?',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

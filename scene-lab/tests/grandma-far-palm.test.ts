@@ -114,8 +114,8 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the far palm joins the catalog once, granted to Grandma beside its near sibling, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaFarPalm'), true, 'the palm is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaLowPalm'], 'the staged kit names the three palms, the scuff and the crouching palm');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaLowPalm'], 'Grandma owns the three standing palms, the lead-kick scuff and the crouching palm');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaLowPalm', 'grandmaLowRise'], 'the staged kit names the three palms, the scuff and both crouching palms');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaLowPalm', 'grandmaLowRise'], 'Grandma owns the three standing palms, the lead-kick scuff and both crouching palms');
   assert.equal((FIGHTERS.descriptor('grandma').commands as readonly string[]).join(','), 'light,heavy,leadKick', 'the standing light, heavy and lead-kick buttons are declared');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaFarPalm')),
     false, 'the palm joins no recipe');
@@ -125,7 +125,7 @@ test('the far palm joins the catalog once, granted to Grandma beside its near si
   assert.equal(lightHandOf('grandmaFarPalm'), 'cross', 'the far palm takes the far-hand cross slot');
   assert.equal('advance' in combatData.moves.grandmaFarPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaFarPalm, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 122, 'the combined palm catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 123, 'the combined palm catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
