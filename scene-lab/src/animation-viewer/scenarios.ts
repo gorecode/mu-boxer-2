@@ -140,9 +140,14 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   // The brick's arc spans the whole arena (#891), so an arena-span target is
   // still reached; its honest whiff is the distance case — the target stands
   // closer than the release point, so the brick leaves past them without contact.
+  // The raised crouching palm (#1033) keeps the pair inside its measured reach:
+  // the generic floor assumes a mid-band surface ~50 ahead of the target root,
+  // and the dummy's upper-band surface sits deeper, so the floored 160 lands
+  // one step past the contact window and the honest hit stands at 150.
   const distance = miss
     ? move === 'animatorBrickPocket' ? brickWhiffDistance() : ARENA_SPAN
     : move === 'shotDown' ? 415
+      : move === 'grandmaLowRise' ? 150
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);

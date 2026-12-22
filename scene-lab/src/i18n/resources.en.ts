@@ -539,7 +539,9 @@ export const hud = {
     grandmaScuff: 'BEHIND THE LINE',
     grandmaBoot: 'CLEAR THE WAY',
     grandmaLowPalm: 'MOVE OVER',
-    banditNearStraight: 'SHORT STRAIGHT',  },
+    grandmaLowRise: 'WHO IS LAST?',
+    banditNearStraight: 'SHORT STRAIGHT',
+  },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
     recover: 'RETURNS THE SHOVEL — WINDOW TO ANSWER',

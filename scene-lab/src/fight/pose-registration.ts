@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowRise'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
 export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -445,7 +445,16 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * edges, and the contact cel carries the measured open-palm zone the runtime
  * move plays once. Every phase keeps the crouched silhouette below the
  * standing idle crown while the root and both boots stay the planted floor
- * support. */
+ * support.
+ * The #1033 crouching heavy palm joins as the registered two-cel
+ * `grandmaLowRise` clip of this same registration: the low-open preparation
+ * and the raised open palm keep the kit's own anchors and crouching kit
+ * scales, each cel binds its own measured envelope on the kit's crouch band
+ * edges, and the contact cel carries the measured raised-palm zone the
+ * runtime move plays once. Every phase keeps the crouched silhouette below
+ * the standing idle crown while the root and both boots stay the planted
+ * floor support.
+ */
 export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
   base: [
@@ -464,7 +473,9 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
     grandmaDoublePalm: clipSet('grandmaDoublePalm'),
     grandmaScuff: clipSet('grandmaScuff'),
     grandmaBoot: clipSet('grandmaBoot'),
-    grandmaLowPalm: clipSet('grandmaLowPalm'),  },
+    grandmaLowPalm: clipSet('grandmaLowPalm'),
+    grandmaLowRise: clipSet('grandmaLowRise'),
+  },
 };
 
 /**

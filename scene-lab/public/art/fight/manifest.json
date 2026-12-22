@@ -2124,6 +2124,22 @@
       "scale": 0.383
     }
   ],
+  "grandmaLowRise": [
+    {
+      "width": 562,
+      "height": 707,
+      "anchorX": 259.336,
+      "anchorY": 701,
+      "scale": 0.383
+    },
+    {
+      "width": 1001,
+      "height": 1428,
+      "anchorX": 458.583,
+      "anchorY": 1422,
+      "scale": 0.181
+    }
+  ],
   "bandit": [
     {
       "width": 810,

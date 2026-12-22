@@ -585,6 +585,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * different Bandit catalog and stays rejected. Public pickers and the Story
  * queue placeholder stay unchanged until #1042; the named CPU proof stays
  * #1050.
+ * Version 126 is that bump for the staged Grandma's crouching heavy palm
+ * (#1033): the staged identity gains the `grandmaLowRise` grant on the shared
+ * crouched route with its registered clip, measured envelopes and one mid
+ * contact, so a moment recorded before the change replays under a different
+ * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
+ * public release (#1020) stay their own tasks.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -592,7 +598,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 125;
+export const RULES_IDENTITY_VERSION = 126;
 
 export interface RulesIdentity { version: number; digest: string }
 
