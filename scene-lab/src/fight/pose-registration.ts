@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -551,6 +551,14 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * normals-package anchors and scales, each bound to its own measured crouched
  * silhouette bands. The sole contact cel carries the measured working-shoe low
  * zone near the floor while the supporting foot and crouch silhouette stay
+ * grounded throughout; the windup and the return stay inactive. The #1059
+ * crouching Rear Kick sweep joins as the registered three-cel
+ * `banditLowSweep` clip of this same registration: the reused approved crouch
+ * cel keeps the base kit's crouch envelope verbatim, and the low-kick-load
+ * preparation and the low-sweep contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured crouched
+ * silhouette bands. The sole contact cel carries the measured working-leg low
+ * zone near the floor while the supporting foot and crouch silhouette stay
  * grounded throughout; the windup and the return stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
@@ -574,6 +582,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditLowStraight: clipSet('banditLowStraight'),
     banditLowRising: clipSet('banditLowRising'),
     banditLowShoe: clipSet('banditLowShoe'),
+    banditLowSweep: clipSet('banditLowSweep'),
   },
 };
 
