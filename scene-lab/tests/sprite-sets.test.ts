@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
+import { ANIMATOR_ATTACK_IDS, ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS, WORKER_ATTACK_IDS, combatData } from '../src/fight/combat-data.ts';
 import { createFight } from '../src/fight/model.ts';
 import { moves, poseLimit } from '../src/fight/moves.ts';
 import { idleFallbackSprite, spriteSelection, walkStride } from '../src/fight/boxer-animation.ts';
-import { animatorClipPoseLimit, animatorClipSets, grandmaClipPoseLimit, grandmaClipSets, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, SpriteManifestError, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
+import { animatorClipPoseLimit, animatorClipSets, banditClipPoseLimit, banditClipSets, grandmaClipPoseLimit, grandmaClipSets, officerClipPoseLimit, officerClipSets, poseLimit as setPoseLimit, SpriteManifestError, spriteCategories, spriteSets, validateSpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 type RawManifest = Record<string, { width: number; height: number; anchorX: number; anchorY: number; scale: number; visibleBounds?: number[] }[]>;
@@ -13,7 +13,7 @@ const runtimeManifest = manifestJson as RawManifest;
 test('the runtime manifest is the registered composition and every frame carries finite metadata', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   assert.deepEqual(manifest, runtimeManifest);
-  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise', 'grandma', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'bandit', 'grandmaLowNudge', 'slider', 'sliderJabs', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderManeWindmill', 'sliderScreamCross', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderDoublePlunge', 'sliderHairWhirlHair', 'sliderHairWhirlSpin', 'sliderStandingKnee', 'sliderJumpingKnee', 'sliderJabReact', 'animatorBrick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
+  assert.deepEqual(spriteCategories, ['boxer', 'worker', 'officer', 'officerLight', 'officerCrouchKick', 'officerSweep', 'officerLeadKick', 'officerRearKick', 'officerCrouchPunch', 'storyDummy', 'animator', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorEdgeReturn', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorHopDart', 'animatorHopRise', 'grandma', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'bandit', 'grandmaLowNudge', 'banditNearStraight', 'slider', 'sliderJabs', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderManeWindmill', 'sliderScreamCross', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderDoublePlunge', 'sliderHairWhirlHair', 'sliderHairWhirlSpin', 'sliderStandingKnee', 'sliderJumpingKnee', 'sliderJabReact', 'animatorBrick', 'dog', 'jab', 'cross', 'walk', 'dirtClod']);
   for (const category of spriteCategories) {
     assert.equal(manifest[category].length, spriteSets[category].count, category);
     for (const frame of manifest[category]) {
@@ -25,8 +25,8 @@ test('the runtime manifest is the registered composition and every frame carries
 test('every move cel and every extra fighter drawing has a registered picture', () => {
   const manifest = validateSpriteManifest(runtimeManifest);
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind), grandma = GRANDMA_ATTACK_IDS.includes(kind);
-    const category = grandma ? 'grandma' : slider ? 'slider' : animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind), grandma = GRANDMA_ATTACK_IDS.includes(kind), bandit = BANDIT_ATTACK_IDS.includes(kind);
+    const category = bandit ? 'bandit' : grandma ? 'grandma' : slider ? 'slider' : animator ? 'animator' : officer ? 'officer' : worker ? 'worker' : 'boxer';
     const clipCategory = kind === 'sliderEncore' ? 'sliderEncore'
       : kind === 'sliderCrouchJab' ? 'sliderCrouchJab'
       : kind === 'sliderKneeSlide' ? 'sliderKneeSlide'
@@ -35,11 +35,12 @@ test('every move cel and every extra fighter drawing has a registered picture', 
       : kind === 'sliderDoublePlunge' ? 'sliderDoublePlunge'
       : kind === 'sliderKnee' ? 'sliderStandingKnee'
       : kind === 'sliderKneeJump' ? 'sliderJumpingKnee'
+      : bandit ? banditClipSets[kind as keyof typeof banditClipSets] ?? 'bandit'
       : grandma ? grandmaClipSets[kind as keyof typeof grandmaClipSets] ?? 'grandma'
       : slider ? 'sliderJabs'
       : officer ? officerClipSets[kind as keyof typeof officerClipSets] ?? 'officer'
       : animator ? animatorClipSets[kind as keyof typeof animatorClipSets] ?? 'animator' : category;
-    assert.equal(poseLimit(kind), kind === 'sliderEncore' ? spriteSets.sliderEncore.count - 1 : kind === 'sliderCrouchJab' ? spriteSets.sliderCrouchJab.count - 1 : kind === 'sliderKneeSlide' ? spriteSets.sliderKneeSlide.count - 1 : kind === 'sliderScream' ? spriteSets.sliderScream.count - 1 : kind === 'sliderHairWhirl' ? spriteSets.sliderHairWhirl.count - 1 : kind === 'sliderKnee' ? spriteSets.sliderStandingKnee.count - 1 : kind === 'sliderKneeJump' ? spriteSets.sliderJumpingKnee.count - 1 : kind === 'sliderDoublePlunge' ? spriteSets.sliderDoublePlunge.count - 1 : kind === 'sliderManeWindmill' ? spriteSets.sliderManeWindmill.count - 1 : grandma ? grandmaClipPoseLimit(kind) : slider ? 1 : officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
+    assert.equal(poseLimit(kind), kind === 'sliderEncore' ? spriteSets.sliderEncore.count - 1 : kind === 'sliderCrouchJab' ? spriteSets.sliderCrouchJab.count - 1 : kind === 'sliderKneeSlide' ? spriteSets.sliderKneeSlide.count - 1 : kind === 'sliderScream' ? spriteSets.sliderScream.count - 1 : kind === 'sliderHairWhirl' ? spriteSets.sliderHairWhirl.count - 1 : kind === 'sliderKnee' ? spriteSets.sliderStandingKnee.count - 1 : kind === 'sliderKneeJump' ? spriteSets.sliderJumpingKnee.count - 1 : kind === 'sliderDoublePlunge' ? spriteSets.sliderDoublePlunge.count - 1 : kind === 'sliderManeWindmill' ? spriteSets.sliderManeWindmill.count - 1 : bandit ? banditClipPoseLimit(kind) : grandma ? grandmaClipPoseLimit(kind) : slider ? 1 : officer ? officerClipPoseLimit(kind) : animator ? animatorClipPoseLimit(kind) : setPoseLimit(worker), kind);
     for (const cel of moves[kind].cels) {
       assert.ok(cel.pose <= poseLimit(kind), `${kind}: pose ${cel.pose}`);
       const drawing = kind === 'sliderJabRight' ? cel.pose + 2 : cel.pose;
@@ -233,15 +234,15 @@ test('fighter selections resolve to a registered drawing for every move cel and 
   const fight = createFight('street', true, moves);
   fight.phase = 'fighting';
   for (const kind of ATTACK_IDS) {
-    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind), grandma = GRANDMA_ATTACK_IDS.includes(kind);
-    const fighter = worker || animator || slider || grandma ? fight.worker : fight.player;
+    const worker = WORKER_ATTACK_IDS.includes(kind), officer = OFFICER_ATTACK_IDS.includes(kind), animator = ANIMATOR_ATTACK_IDS.includes(kind), slider = SLIDER_ATTACK_IDS.includes(kind), grandma = GRANDMA_ATTACK_IDS.includes(kind), bandit = BANDIT_ATTACK_IDS.includes(kind);
+    const fighter = worker || animator || slider || grandma || bandit ? fight.worker : fight.player;
     let time = 0;
     for (const cel of moves[kind].cels) {
       fighter.action = { kind, time: time + cel.duration / 2, connected: false };
       // Registered fighters resolve approved clips through idle-fallback drawing;
       // the Boxer and Worker keep the shared pose selection.
-      const { category, index } = officer || animator || slider || grandma
-        ? idleFallbackSprite(slider ? 'slider' : animator ? 'animator' : grandma ? 'grandma' : 'officer', fighter, time, undefined, moves)
+      const { category, index } = officer || animator || slider || grandma || bandit
+        ? idleFallbackSprite(bandit ? 'bandit' : slider ? 'slider' : animator ? 'animator' : grandma ? 'grandma' : 'officer', fighter, time, undefined, moves)
         : spriteSelection(fighter, worker, false, moves);
       assert.ok(index >= 0 && index < spriteSets[category].count, `${kind}: ${category}[${index}]`);
       assert.ok(manifest[category][index], `${kind}: ${category}[${index}] has no drawing`);

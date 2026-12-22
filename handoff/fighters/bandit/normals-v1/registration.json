@@ -1,0 +1,2180 @@
+{
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.245,
+      "anchor": [
+        420,
+        1518
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            497,
+            111
+          ],
+          [
+            537,
+            237
+          ]
+        ],
+        "face-width": [
+          [
+            372,
+            152
+          ],
+          [
+            557,
+            144
+          ]
+        ]
+      },
+      "reuse": "design-master",
+      "sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.451,
+      "anchor": [
+        256,
+        572
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            376,
+            69
+          ],
+          [
+            406,
+            147
+          ]
+        ],
+        "face-width": [
+          [
+            314,
+            71
+          ],
+          [
+            420,
+            97
+          ]
+        ]
+      },
+      "sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b"
+    },
+    "guard-high": {
+      "file": "poses/guard-high.png",
+      "scale": 0.51,
+      "anchor": [
+        218,
+        715
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            247,
+            58
+          ],
+          [
+            267,
+            123
+          ]
+        ],
+        "face-width": [
+          [
+            186,
+            74
+          ],
+          [
+            289,
+            83
+          ]
+        ]
+      },
+      "sha256": "ce64e285d2cd38f5ebde66b067ffba1378ee0a9fe35fb99e2a717c4e370e44ea"
+    },
+    "guard-low": {
+      "file": "poses/guard-low.png",
+      "scale": 0.482,
+      "anchor": [
+        250,
+        546
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            384,
+            73
+          ],
+          [
+            405,
+            126
+          ]
+        ],
+        "face-width": [
+          [
+            309,
+            82
+          ],
+          [
+            411,
+            96
+          ]
+        ]
+      },
+      "sha256": "fecc4b37f8fe805c85e29928e7c444a0284a555c58ac1087f95529c5a9e3908e"
+    },
+    "hurt": {
+      "file": "poses/hurt.png",
+      "scale": 0.518,
+      "anchor": [
+        243,
+        689
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            135,
+            58
+          ],
+          [
+            184,
+            113
+          ]
+        ],
+        "face-width": [
+          [
+            91,
+            91
+          ],
+          [
+            183,
+            65
+          ]
+        ]
+      },
+      "sha256": "ff56dba35e02677129fc919e3fc486a29b998ed7514f0c589315d0f67a4c2e9c"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.245,
+      "anchor": [
+        420,
+        1518
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            497,
+            111
+          ],
+          [
+            537,
+            237
+          ]
+        ],
+        "face-width": [
+          [
+            372,
+            152
+          ],
+          [
+            557,
+            144
+          ]
+        ]
+      },
+      "reuse": "idle-a"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.451,
+      "anchor": [
+        256,
+        572
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            376,
+            69
+          ],
+          [
+            406,
+            147
+          ]
+        ],
+        "face-width": [
+          [
+            314,
+            71
+          ],
+          [
+            420,
+            97
+          ]
+        ]
+      },
+      "reuse": "crouch"
+    },
+    "guard-high": {
+      "file": "poses/guard-high.png",
+      "scale": 0.51,
+      "anchor": [
+        218,
+        715
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            247,
+            58
+          ],
+          [
+            267,
+            123
+          ]
+        ],
+        "face-width": [
+          [
+            186,
+            74
+          ],
+          [
+            289,
+            83
+          ]
+        ]
+      },
+      "reuse": "guard-high"
+    },
+    "guard-low": {
+      "file": "poses/guard-low.png",
+      "scale": 0.482,
+      "anchor": [
+        250,
+        546
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            384,
+            73
+          ],
+          [
+            405,
+            126
+          ]
+        ],
+        "face-width": [
+          [
+            309,
+            82
+          ],
+          [
+            411,
+            96
+          ]
+        ]
+      },
+      "reuse": "guard-low"
+    },
+    "hurt": {
+      "file": "poses/hurt.png",
+      "scale": 0.518,
+      "anchor": [
+        243,
+        689
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            135,
+            58
+          ],
+          [
+            184,
+            113
+          ]
+        ],
+        "face-width": [
+          [
+            91,
+            91
+          ],
+          [
+            183,
+            65
+          ]
+        ]
+      },
+      "reuse": "hurt"
+    },
+    "hand-load": {
+      "file": "poses/hand-load.png",
+      "scale": 0.522,
+      "anchor": [
+        202.779,
+        711
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            280,
+            67
+          ],
+          [
+            308,
+            119
+          ]
+        ],
+        "face-width": [
+          [
+            217,
+            91
+          ],
+          [
+            312,
+            88
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        90.01
+      ],
+      "stanceReference": "idle-a"
+    },
+    "near-straight": {
+      "file": "poses/near-straight.png",
+      "scale": 0.522,
+      "anchor": [
+        210.529,
+        711
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            296,
+            66
+          ],
+          [
+            319,
+            127
+          ]
+        ],
+        "face-width": [
+          [
+            235,
+            87
+          ],
+          [
+            325,
+            86
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        90.2
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        382,
+        189
+      ]
+    },
+    "far-straight": {
+      "file": "poses/far-straight.png",
+      "scale": 0.522,
+      "anchor": [
+        206.279,
+        711
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            287,
+            74
+          ],
+          [
+            311,
+            123
+          ]
+        ],
+        "face-width": [
+          [
+            220,
+            95
+          ],
+          [
+            319,
+            95
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        90.39
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        490,
+        157
+      ]
+    },
+    "heavy-drop": {
+      "file": "poses/heavy-drop.png",
+      "scale": 0.522,
+      "anchor": [
+        219.029,
+        684
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            339,
+            78
+          ],
+          [
+            364,
+            138
+          ]
+        ],
+        "face-width": [
+          [
+            274,
+            100
+          ],
+          [
+            371,
+            103
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        90.58
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        491,
+        374
+      ]
+    },
+    "kick-load": {
+      "file": "poses/kick-load.png",
+      "scale": 0.52,
+      "anchor": [
+        234.365,
+        683
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            285,
+            73
+          ],
+          [
+            301,
+            140
+          ]
+        ],
+        "face-width": [
+          [
+            217,
+            94
+          ],
+          [
+            314,
+            102
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        77.31
+      ],
+      "stanceReference": "idle-a"
+    },
+    "shoe-nudge": {
+      "file": "poses/shoe-nudge.png",
+      "scale": 0.52,
+      "anchor": [
+        187.832,
+        688
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            195,
+            62
+          ],
+          [
+            222,
+            125
+          ]
+        ],
+        "face-width": [
+          [
+            142,
+            86
+          ],
+          [
+            226,
+            94
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        424,
+        588
+      ]
+    },
+    "shoe-press": {
+      "file": "poses/shoe-press.png",
+      "scale": 0.52,
+      "anchor": [
+        292.332,
+        700
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            230,
+            50
+          ],
+          [
+            253,
+            111
+          ]
+        ],
+        "face-width": [
+          [
+            169,
+            71
+          ],
+          [
+            267,
+            80
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        551,
+        367
+      ]
+    },
+    "low-hand-load": {
+      "file": "poses/low-hand-load.png",
+      "scale": 0.37,
+      "anchor": [
+        297.207,
+        673
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            459,
+            70
+          ],
+          [
+            487,
+            154
+          ]
+        ],
+        "face-width": [
+          [
+            365,
+            104
+          ],
+          [
+            493,
+            100
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        77.26
+      ],
+      "stanceReference": "crouch"
+    },
+    "low-straight": {
+      "file": "poses/low-straight.png",
+      "scale": 0.322,
+      "anchor": [
+        364.613,
+        823
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            522,
+            100
+          ],
+          [
+            565,
+            182
+          ]
+        ],
+        "face-width": [
+          [
+            437,
+            124
+          ],
+          [
+            582,
+            133
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        85.55
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        886,
+        237
+      ]
+    },
+    "low-rising": {
+      "file": "poses/low-rising.png",
+      "scale": 0.371,
+      "anchor": [
+        322.636,
+        697
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            444,
+            81
+          ],
+          [
+            470,
+            158
+          ]
+        ],
+        "face-width": [
+          [
+            355,
+            101
+          ],
+          [
+            482,
+            118
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        76.66
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        608,
+        76
+      ]
+    },
+    "low-kick-load": {
+      "file": "poses/low-kick-load.png",
+      "scale": 0.372,
+      "anchor": [
+        286.566,
+        696
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            452,
+            71
+          ],
+          [
+            478,
+            157
+          ]
+        ],
+        "face-width": [
+          [
+            380,
+            97
+          ],
+          [
+            493,
+            106
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        78.74
+      ],
+      "stanceReference": "crouch"
+    },
+    "low-shoe": {
+      "file": "poses/low-shoe.png",
+      "scale": 0.373,
+      "anchor": [
+        290.867,
+        690
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            485,
+            72
+          ],
+          [
+            516,
+            153
+          ]
+        ],
+        "face-width": [
+          [
+            391,
+            102
+          ],
+          [
+            521,
+            106
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        103.93
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        614,
+        614
+      ]
+    },
+    "low-sweep": {
+      "file": "poses/low-sweep.png",
+      "scale": 0.324,
+      "anchor": [
+        384.296,
+        764
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            570,
+            100
+          ],
+          [
+            636,
+            177
+          ]
+        ],
+        "face-width": [
+          [
+            495,
+            122
+          ],
+          [
+            653,
+            135
+          ]
+        ]
+      },
+      "floorSoleOffsetsScenePx": [
+        0.0,
+        107.89
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        825,
+        653
+      ]
+    }
+  },
+  "checks": {
+    "eye-to-chin": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.17
+    },
+    "face-width": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.17
+    }
+  },
+  "moves": [
+    [
+      "near-straight",
+      "\u041a\u043e\u0440\u043e\u0442\u043a\u0438\u0439 \u043f\u0440\u044f\u043c\u043e\u0439",
+      "idle-a",
+      "hand-load",
+      "near-straight",
+      [
+        60,
+        70,
+        80,
+        80
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "far-straight",
+      "\u041e\u0442\u0432\u0435\u0442\u043d\u044b\u0439 \u043f\u0440\u044f\u043c\u043e\u0439",
+      "idle-a",
+      "hand-load",
+      "far-straight",
+      [
+        70,
+        70,
+        70,
+        90
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "heavy-drop",
+      "\u0421\u0432\u0435\u0440\u0445\u0443 \u0432\u043d\u0438\u0437",
+      "idle-a",
+      "hand-load",
+      "heavy-drop",
+      [
+        140,
+        100,
+        100,
+        130
+      ],
+      5,
+      "hit"
+    ],
+    [
+      "shoe-nudge",
+      "\u041a\u043e\u0440\u043e\u0442\u043a\u0438\u0439 \u0443\u0434\u0430\u0440 \u043d\u043e\u0433\u043e\u0439",
+      "idle-a",
+      "kick-load",
+      "shoe-nudge",
+      [
+        80,
+        80,
+        90,
+        90
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "shoe-press",
+      "\u0422\u044f\u0436\u0451\u043b\u044b\u0439 \u0443\u0434\u0430\u0440 \u043d\u043e\u0433\u043e\u0439",
+      "idle-a",
+      "kick-load",
+      "shoe-press",
+      [
+        130,
+        90,
+        100,
+        130
+      ],
+      5,
+      "hit"
+    ],
+    [
+      "low-straight",
+      "\u041f\u0440\u044f\u043c\u043e\u0439 \u0438\u0437 \u043f\u0440\u0438\u0441\u0435\u0434\u0430",
+      "crouch",
+      "low-hand-load",
+      "low-straight",
+      [
+        70,
+        70,
+        80,
+        90
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "low-rising",
+      "\u0421\u043d\u0438\u0437\u0443 \u0432\u0432\u0435\u0440\u0445",
+      "crouch",
+      "low-hand-load",
+      "low-rising",
+      [
+        120,
+        90,
+        90,
+        120
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "low-shoe",
+      "\u041d\u0438\u0437\u043a\u0438\u0439 \u0443\u0434\u0430\u0440 \u043d\u043e\u0433\u043e\u0439",
+      "crouch",
+      "low-kick-load",
+      "low-shoe",
+      [
+        70,
+        70,
+        90,
+        100
+      ],
+      0,
+      "hit"
+    ],
+    [
+      "low-sweep",
+      "\u041f\u043e\u0434\u0441\u0435\u0447\u043a\u0430",
+      "crouch",
+      "low-kick-load",
+      "low-sweep",
+      [
+        140,
+        90,
+        100,
+        140
+      ],
+      16,
+      "hit"
+    ]
+  ],
+  "timelines": {
+    "near-straight": [
+      [
+        "idle-a",
+        278,
+        332,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "hand-load",
+        278,
+        332,
+        "wait",
+        "none",
+        null,
+        60,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "near-straight",
+        278,
+        332,
+        "wait",
+        "flash",
+        [
+          343,
+          169
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "near-straight",
+        278,
+        346,
+        "hurt",
+        "none",
+        null,
+        80,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "hand-load",
+        278,
+        352,
+        "wait",
+        "none",
+        null,
+        80,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        278,
+        352,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "far-straight": [
+      [
+        "idle-a",
+        278,
+        373,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "hand-load",
+        278,
+        373,
+        "wait",
+        "none",
+        null,
+        70,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "far-straight",
+        278,
+        373,
+        "wait",
+        "flash",
+        [
+          384,
+          157
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "far-straight",
+        278,
+        387,
+        "hurt",
+        "none",
+        null,
+        70,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "hand-load",
+        278,
+        393,
+        "wait",
+        "none",
+        null,
+        90,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        278,
+        393,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "heavy-drop": [
+      [
+        "idle-a",
+        278,
+        353,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "hand-load",
+        282,
+        353,
+        "wait",
+        "none",
+        null,
+        140,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "heavy-drop",
+        283,
+        353,
+        "wait",
+        "flash",
+        [
+          386,
+          249
+        ],
+        100,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "heavy-drop",
+        283,
+        367,
+        "hurt",
+        "none",
+        null,
+        100,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "hand-load",
+        283,
+        373,
+        "wait",
+        "none",
+        null,
+        130,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        283,
+        373,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "shoe-nudge": [
+      [
+        "idle-a",
+        278,
+        345,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "kick-load",
+        278,
+        345,
+        "wait",
+        "none",
+        null,
+        80,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "shoe-nudge",
+        278,
+        345,
+        "wait",
+        "flash",
+        [
+          367,
+          327
+        ],
+        80,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "shoe-nudge",
+        278,
+        359,
+        "hurt",
+        "none",
+        null,
+        90,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "kick-load",
+        278,
+        365,
+        "wait",
+        "none",
+        null,
+        90,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        278,
+        365,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "shoe-press": [
+      [
+        "idle-a",
+        278,
+        341,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "kick-load",
+        282,
+        341,
+        "wait",
+        "none",
+        null,
+        130,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "shoe-press",
+        283,
+        341,
+        "wait",
+        "flash",
+        [
+          380,
+          240
+        ],
+        90,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "shoe-press",
+        283,
+        355,
+        "hurt",
+        "none",
+        null,
+        100,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "kick-load",
+        283,
+        361,
+        "wait",
+        "none",
+        null,
+        130,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "idle-a",
+        283,
+        361,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-straight": [
+      [
+        "crouch",
+        278,
+        347,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-hand-load",
+        278,
+        347,
+        "wait",
+        "none",
+        null,
+        70,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-straight",
+        278,
+        347,
+        "wait",
+        "flash",
+        [
+          398,
+          229
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-straight",
+        278,
+        361,
+        "hurt",
+        "none",
+        null,
+        80,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-hand-load",
+        278,
+        367,
+        "wait",
+        "none",
+        null,
+        90,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        278,
+        367,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-rising": [
+      [
+        "crouch",
+        278,
+        337,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-hand-load",
+        278,
+        337,
+        "wait",
+        "none",
+        null,
+        120,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-rising",
+        278,
+        337,
+        "wait",
+        "flash",
+        [
+          354,
+          199
+        ],
+        90,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-rising",
+        278,
+        351,
+        "hurt",
+        "none",
+        null,
+        90,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-hand-load",
+        278,
+        357,
+        "wait",
+        "none",
+        null,
+        120,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        278,
+        357,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-shoe": [
+      [
+        "crouch",
+        278,
+        353,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-kick-load",
+        278,
+        353,
+        "wait",
+        "none",
+        null,
+        70,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-shoe",
+        278,
+        353,
+        "wait",
+        "flash",
+        [
+          365,
+          345
+        ],
+        70,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-shoe",
+        278,
+        367,
+        "hurt",
+        "none",
+        null,
+        90,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-kick-load",
+        278,
+        373,
+        "wait",
+        "none",
+        null,
+        100,
+        "\u0412\u043e\u0437\u0432\u0440\u0430\u0442"
+      ],
+      [
+        "crouch",
+        278,
+        373,
+        "wait",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ],
+    "low-sweep": [
+      [
+        "crouch",
+        278,
+        378,
+        "wait",
+        "none",
+        null,
+        360,
+        "\u0412\u0445\u043e\u0434"
+      ],
+      [
+        "low-kick-load",
+        282,
+        378,
+        "wait",
+        "none",
+        null,
+        140,
+        "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430"
+      ],
+      [
+        "low-sweep",
+        294,
+        378,
+        "wait",
+        "flash",
+        [
+          396,
+          339
+        ],
+        90,
+        "\u041a\u043e\u043d\u0442\u0430\u043a\u0442"
+      ],
+      [
+        "low-sweep",
+        294,
+        392,
+        "hurt",
+        "none",
+        null,
+        100,
+        "\u041e\u0442\u0434\u0430\u0447\u0430"
+      ],
+      [
+        "low-kick-load",
+        294,
+        398,
+        "down",
+        "none",
+        null,
+        140,
+        "\u041d\u043e\u043a\u0434\u0430\u0443\u043d"
+      ],
+      [
+        "crouch",
+        294,
+        398,
+        "down",
+        "none",
+        null,
+        430,
+        "\u0413\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"
+      ]
+    ]
+  },
+  "decodedGifs": {
+    "near-straight.gif": {
+      "frames": 6,
+      "ms": 1080
+    },
+    "near-straight-slow.gif": {
+      "frames": 6,
+      "ms": 4320
+    },
+    "far-straight.gif": {
+      "frames": 6,
+      "ms": 1090
+    },
+    "far-straight-slow.gif": {
+      "frames": 6,
+      "ms": 4360
+    },
+    "heavy-drop.gif": {
+      "frames": 6,
+      "ms": 1260
+    },
+    "heavy-drop-slow.gif": {
+      "frames": 6,
+      "ms": 5040
+    },
+    "shoe-nudge.gif": {
+      "frames": 6,
+      "ms": 1130
+    },
+    "shoe-nudge-slow.gif": {
+      "frames": 6,
+      "ms": 4520
+    },
+    "shoe-press.gif": {
+      "frames": 6,
+      "ms": 1240
+    },
+    "shoe-press-slow.gif": {
+      "frames": 6,
+      "ms": 4960
+    },
+    "low-straight.gif": {
+      "frames": 6,
+      "ms": 1100
+    },
+    "low-straight-slow.gif": {
+      "frames": 6,
+      "ms": 4400
+    },
+    "low-rising.gif": {
+      "frames": 6,
+      "ms": 1210
+    },
+    "low-rising-slow.gif": {
+      "frames": 6,
+      "ms": 4840
+    },
+    "low-shoe.gif": {
+      "frames": 6,
+      "ms": 1120
+    },
+    "low-shoe-slow.gif": {
+      "frames": 6,
+      "ms": 4480
+    },
+    "low-sweep.gif": {
+      "frames": 6,
+      "ms": 1260
+    },
+    "low-sweep-slow.gif": {
+      "frames": 6,
+      "ms": 5040
+    }
+  },
+  "paletteSamples": {
+    "hand-load": {
+      "coat": {
+        "sample": [
+          84,
+          247
+        ],
+        "rgb": [
+          93,
+          69,
+          64
+        ],
+        "hueDeg": 10.34
+      },
+      "skin": {
+        "sample": [
+          266,
+          95
+        ],
+        "rgb": [
+          189,
+          130,
+          114
+        ],
+        "hueDeg": 12.8
+      },
+      "shirt": {
+        "sample": [
+          286,
+          281
+        ],
+        "rgb": [
+          150,
+          108,
+          96
+        ],
+        "hueDeg": 13.33
+      }
+    },
+    "near-straight": {
+      "coat": {
+        "sample": [
+          145,
+          244
+        ],
+        "rgb": [
+          40,
+          34,
+          30
+        ],
+        "hueDeg": 24.0
+      },
+      "skin": {
+        "sample": [
+          273,
+          98
+        ],
+        "rgb": [
+          185,
+          130,
+          117
+        ],
+        "hueDeg": 11.47
+      },
+      "shirt": {
+        "sample": [
+          262,
+          331
+        ],
+        "rgb": [
+          112,
+          83,
+          74
+        ],
+        "hueDeg": 14.21
+      }
+    },
+    "far-straight": {
+      "coat": {
+        "sample": [
+          100,
+          275
+        ],
+        "rgb": [
+          77,
+          58,
+          52
+        ],
+        "hueDeg": 14.4
+      },
+      "skin": {
+        "sample": [
+          273,
+          104
+        ],
+        "rgb": [
+          187,
+          128,
+          114
+        ],
+        "hueDeg": 11.51
+      },
+      "shirt": {
+        "sample": [
+          263,
+          294
+        ],
+        "rgb": [
+          138,
+          98,
+          87
+        ],
+        "hueDeg": 12.94
+      }
+    },
+    "heavy-drop": {
+      "coat": {
+        "sample": [
+          96,
+          251
+        ],
+        "rgb": [
+          73,
+          56,
+          51
+        ],
+        "hueDeg": 13.64
+      },
+      "skin": {
+        "sample": [
+          330,
+          107
+        ],
+        "rgb": [
+          193,
+          137,
+          124
+        ],
+        "hueDeg": 11.3
+      },
+      "shirt": {
+        "sample": [
+          290,
+          264
+        ],
+        "rgb": [
+          162,
+          120,
+          108
+        ],
+        "hueDeg": 13.33
+      }
+    },
+    "kick-load": {
+      "coat": {
+        "sample": [
+          101,
+          275
+        ],
+        "rgb": [
+          64,
+          48,
+          44
+        ],
+        "hueDeg": 12.0
+      },
+      "skin": {
+        "sample": [
+          283,
+          100
+        ],
+        "rgb": [
+          196,
+          139,
+          121
+        ],
+        "hueDeg": 14.4
+      },
+      "shirt": {
+        "sample": [
+          267,
+          299
+        ],
+        "rgb": [
+          174,
+          125,
+          109
+        ],
+        "hueDeg": 14.77
+      }
+    },
+    "shoe-nudge": {
+      "coat": {
+        "sample": [
+          94,
+          245
+        ],
+        "rgb": [
+          156,
+          112,
+          96
+        ],
+        "hueDeg": 16.0
+      },
+      "skin": {
+        "sample": [
+          193,
+          93
+        ],
+        "rgb": [
+          202,
+          142,
+          123
+        ],
+        "hueDeg": 14.43
+      },
+      "shirt": {
+        "sample": [
+          199,
+          289
+        ],
+        "rgb": [
+          183,
+          132,
+          116
+        ],
+        "hueDeg": 14.33
+      }
+    },
+    "shoe-press": {
+      "coat": {
+        "sample": [
+          54,
+          265
+        ],
+        "rgb": [
+          61,
+          46,
+          42
+        ],
+        "hueDeg": 12.63
+      },
+      "skin": {
+        "sample": [
+          230,
+          78
+        ],
+        "rgb": [
+          193,
+          134,
+          116
+        ],
+        "hueDeg": 14.03
+      },
+      "shirt": {
+        "sample": [
+          231,
+          232
+        ],
+        "rgb": [
+          188,
+          141,
+          124
+        ],
+        "hueDeg": 15.94
+      }
+    },
+    "low-hand-load": {
+      "coat": {
+        "sample": [
+          224,
+          227
+        ],
+        "rgb": [
+          84,
+          63,
+          58
+        ],
+        "hueDeg": 11.54
+      },
+      "skin": {
+        "sample": [
+          451,
+          119
+        ],
+        "rgb": [
+          187,
+          125,
+          110
+        ],
+        "hueDeg": 11.69
+      },
+      "shirt": {
+        "sample": [
+          381,
+          280
+        ],
+        "rgb": [
+          131,
+          99,
+          90
+        ],
+        "hueDeg": 13.17
+      }
+    },
+    "low-straight": {
+      "coat": {
+        "sample": [
+          197,
+          229
+        ],
+        "rgb": [
+          101,
+          74,
+          67
+        ],
+        "hueDeg": 12.35
+      },
+      "skin": {
+        "sample": [
+          524,
+          142
+        ],
+        "rgb": [
+          192,
+          133,
+          116
+        ],
+        "hueDeg": 13.42
+      },
+      "shirt": {
+        "sample": [
+          446,
+          314
+        ],
+        "rgb": [
+          158,
+          120,
+          108
+        ],
+        "hueDeg": 14.4
+      }
+    },
+    "low-rising": {
+      "coat": {
+        "sample": [
+          197,
+          259
+        ],
+        "rgb": [
+          63,
+          49,
+          45
+        ],
+        "hueDeg": 13.33
+      },
+      "skin": {
+        "sample": [
+          436,
+          123
+        ],
+        "rgb": [
+          191,
+          131,
+          115
+        ],
+        "hueDeg": 12.63
+      },
+      "shirt": {
+        "sample": [
+          355,
+          344
+        ],
+        "rgb": [
+          152,
+          115,
+          104
+        ],
+        "hueDeg": 13.75
+      }
+    },
+    "low-kick-load": {
+      "coat": {
+        "sample": [
+          257,
+          260
+        ],
+        "rgb": [
+          50,
+          42,
+          39
+        ],
+        "hueDeg": 16.36
+      },
+      "skin": {
+        "sample": [
+          442,
+          110
+        ],
+        "rgb": [
+          190,
+          134,
+          115
+        ],
+        "hueDeg": 15.2
+      },
+      "shirt": {
+        "sample": [
+          377,
+          275
+        ],
+        "rgb": [
+          115,
+          84,
+          74
+        ],
+        "hueDeg": 14.63
+      }
+    },
+    "low-shoe": {
+      "coat": {
+        "sample": [
+          237,
+          228
+        ],
+        "rgb": [
+          52,
+          43,
+          39
+        ],
+        "hueDeg": 18.46
+      },
+      "skin": {
+        "sample": [
+          470,
+          114
+        ],
+        "rgb": [
+          184,
+          123,
+          107
+        ],
+        "hueDeg": 12.47
+      },
+      "shirt": {
+        "sample": [
+          364,
+          283
+        ],
+        "rgb": [
+          143,
+          106,
+          95
+        ],
+        "hueDeg": 13.75
+      }
+    },
+    "low-sweep": {
+      "coat": {
+        "sample": [
+          306,
+          225
+        ],
+        "rgb": [
+          68,
+          53,
+          47
+        ],
+        "hueDeg": 17.14
+      },
+      "skin": {
+        "sample": [
+          579,
+          135
+        ],
+        "rgb": [
+          135,
+          90,
+          79
+        ],
+        "hueDeg": 11.79
+      },
+      "shirt": {
+        "sample": [
+          454,
+          281
+        ],
+        "rgb": [
+          106,
+          74,
+          65
+        ],
+        "hueDeg": 13.17
+      }
+    }
+  },
+  "plantedSoleAudit": {
+    "hand-load": {
+      "previewSoleDeltaPx": [
+        -5.05,
+        5.05
+      ]
+    },
+    "near-straight": {
+      "previewSoleDeltaPx": [
+        -5.15,
+        5.14
+      ]
+    },
+    "far-straight": {
+      "previewSoleDeltaPx": [
+        -5.24,
+        5.24
+      ]
+    },
+    "heavy-drop": {
+      "previewSoleDeltaPx": [
+        -5.34,
+        5.33
+      ]
+    },
+    "kick-load": {
+      "previewSoleDeltaPx": [
+        1.3,
+        -1.3
+      ]
+    },
+    "low-hand-load": {
+      "previewSoleDeltaPx": [
+        3.1,
+        -3.1
+      ]
+    },
+    "low-straight": {
+      "previewSoleDeltaPx": [
+        -1.05,
+        1.04
+      ]
+    },
+    "low-rising": {
+      "previewSoleDeltaPx": [
+        3.4,
+        -3.4
+      ]
+    },
+    "low-kick-load": {
+      "previewSoleDeltaPx": [
+        2.36,
+        -2.36
+      ]
+    }
+  },
+  "scene": {
+    "camera": 0.72,
+    "floorY": 365,
+    "size": [
+      720,
+      416
+    ]
+  }
+}

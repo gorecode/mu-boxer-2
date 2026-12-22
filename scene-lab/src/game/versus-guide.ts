@@ -36,6 +36,13 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  */
 const workerEntries: readonly GuideEntry[] = [
   {
+    id: 'banditNearStraight', group: 'punches', move: 'banditNearStraight', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Короткий прямой', use: 'Стоячий короткий прямой ближней рукой: рукав проходит поперёк груди у ближней стороны пиджака, кулак выходит вперёд на средней высоте, дальняя рука остаётся низко, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока дальний прямой не установлен, установленная ближняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Short Straight', use: 'A short standing straight with the near hand: the sleeve crosses the near side of the jacket, the fist reaches forward at mid height while the far hand stays low and the root stays planted.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Until the far-hand straight is installed, the eligible near side repeats; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },
