@@ -688,8 +688,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * staged Grandma gains the ticket grant and projectile, so a moment recorded
  * under either single change replays under a different catalog and stays
  * rejected.
+ * Version 138 is that bump for the staged Grandma's Queue Starts Here
+ * special (#1037): the staged identity gains the `grandmaQueue` grant on the
+ * relative Forward → Forward + Heavy chord with its registered clip, measured
+ * envelopes and the stationary queue barrier zone effect that carries the one
+ * blockable repulsion pulse, so a moment recorded before the change replays
+ * under a different Grandma catalog and stays rejected. The named CPU proof
+ * (#1026) and the public release (#1020) stay their own tasks.
  */
-export const RULES_IDENTITY_VERSION = 137;
+export const RULES_IDENTITY_VERSION = 138;
 
 export interface RulesIdentity { version: number; digest: string }
 

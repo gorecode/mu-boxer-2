@@ -111,6 +111,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     hits: 0, blocked: 0, events: [], transfer: null, dashResidual: false, getup: { policy: fighterGetupPolicy(match.p1, fighters), state: null },
     dirtFlick: { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } },
     ticket: { pending: { player: null, worker: null }, active: [] },
+    queue: { pending: { player: null, worker: null }, active: [] },
     shot: initialShotState(),
     folder: initialFolderState(),
     brickToss: initialBrickState(),

@@ -365,7 +365,16 @@ export class PlayerCommandSource {
       // the air answers nothing, so a denied press never reaches the buffer,
       // and the resolved kind keeps the Light hand alternation and the
       // heavy-hand selector untouched.
-      if (button === 'heavy' && this.declares(s, 'grandmaDoublePalm')) {
+      if (button === 'heavy' && (this.declares(s, 'grandmaDoublePalm') || this.declares(s, 'grandmaQueue'))) {
+        const commands = rt.commands, now = s.time;
+        const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
+        const queueChord = grounded && !p.crouch && !held.block && !back
+          && now - commands.forwardDouble <= combatData.commands.specialWindow
+          && commands.forwardDouble > commands.backForward;
+        if (queueChord && this.declares(s, 'grandmaQueue')) {
+          commands.forwardTap = commands.forwardDouble = commands.backTap = commands.backForward = -Infinity;
+          return 'grandmaQueue';
+        }
         if (grounded && held.down && this.declares(s, 'grandmaLowRise')) return 'grandmaLowRise';
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain ? 'grandmaDoublePalm' : null;

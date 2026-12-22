@@ -127,7 +127,8 @@ export const grandmaLowNudgeCount = 2;
 /** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm, in its own two-cel set. */
 export const grandmaLowRiseCount = 2;
 /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture, in its own two-cel set. */
-export const grandmaTicketCount = 2;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
+export const grandmaTicketCount = 2;
+export const grandmaQueueCount = 2;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
 export const sliderWalkCount = 4;
@@ -303,6 +304,7 @@ export const spriteSets = {
   bandit: { count: banditCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
+  grandmaQueue: { count: grandmaQueueCount },
   /** The approved Grandma crouching Lead Kick (#1034): the low-kick-open preparation and the low-nudge contact at the kit's crouch registration. */
   grandmaLowNudge: { count: grandmaLowNudgeCount },
   /** The approved Bandit near-hand light straight (#1051): the reused idle cel, the hand-load preparation and the near-straight contact at the pinned handoff anchors. */
@@ -414,6 +416,7 @@ export const grandmaClipSets = {
   grandmaLowNudge: 'grandmaLowNudge',
   grandmaLowRise: 'grandmaLowRise',
   grandmaTicket: 'grandmaTicket',
+  grandmaQueue: 'grandmaQueue',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {
