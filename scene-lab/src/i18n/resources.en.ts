@@ -544,6 +544,7 @@ export const hud = {
     grandmaTicket: 'TICKET NO. 111',    banditNearStraight: 'SHORT STRAIGHT',
     banditFarStraight: 'COUNTER STRAIGHT',
     banditHeavyDrop: 'HEAVY DROP',
+    banditShoeNudge: 'SHORT KICK',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

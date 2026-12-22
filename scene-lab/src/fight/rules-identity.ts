@@ -607,6 +607,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * so a moment recorded under the two-straight build replays under a
  * different Bandit catalog and stays rejected. The named CPU proof stays
  * #1050 and the public release stays #1042.
+ * Version 130 is the combined catalog after the staged Bandit's standing Lead
+ * Kick (#1054) joins: the staged identity gains the declared Lead Kick
+ * command with the `banditShoeNudge` grant, its registered clip, measured
+ * envelopes, one blockable mid contact at low-body height and a fixed root,
+ * so a moment recorded under the downward-heavy build replays under a
+ * different Bandit catalog and stays rejected. The named CPU proof stays
+ * #1050 and the public release stays #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of

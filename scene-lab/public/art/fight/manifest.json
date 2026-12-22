@@ -2254,6 +2254,31 @@
       ]
     }
   ],
+  "grandmaTicket": [
+    {
+      "width": 448,
+      "height": 765,
+      "anchorX": 252.95,
+      "anchorY": 759,
+      "scale": 0.438
+    },
+    {
+      "width": 544,
+      "height": 763,
+      "anchorX": 247.95,
+      "anchorY": 757,
+      "scale": 0.438
+    }
+  ],
+  "ticketProjectile": [
+    {
+      "width": 410,
+      "height": 452,
+      "anchorX": 205,
+      "anchorY": 226,
+      "scale": 0.2
+    }
+  ],
   "banditNearStraight": [
     {
       "width": 810,
@@ -2300,31 +2325,6 @@
       "scale": 0.522
     }
   ],
-  "grandmaTicket": [
-    {
-      "width": 448,
-      "height": 765,
-      "anchorX": 252.95,
-      "anchorY": 759,
-      "scale": 0.438
-    },
-    {
-      "width": 544,
-      "height": 763,
-      "anchorX": 247.95,
-      "anchorY": 757,
-      "scale": 0.438
-    }
-  ],
-  "ticketProjectile": [
-    {
-      "width": 410,
-      "height": 452,
-      "anchorX": 205,
-      "anchorY": 226,
-      "scale": 0.2
-    }
-  ],
   "banditHeavyDrop": [
     {
       "width": 810,
@@ -2346,6 +2346,29 @@
       "anchorX": 219.029,
       "anchorY": 684,
       "scale": 0.522
+    }
+  ],
+  "banditShoeNudge": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 399,
+      "height": 689,
+      "anchorX": 234.365,
+      "anchorY": 683,
+      "scale": 0.52
+    },
+    {
+      "width": 439,
+      "height": 694,
+      "anchorX": 187.832,
+      "anchorY": 688,
+      "scale": 0.52
     }
   ]
 }

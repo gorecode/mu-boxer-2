@@ -57,6 +57,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditShoeNudge', group: 'kicks', move: 'banditShoeNudge', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Короткий удар ногой', use: 'Стоячий короткий удар ногой: поднятый ботинок выходит вперёд на низкой высоте корпуса, опорная нога остаётся на земле, корень на месте, и один блокируемый средний контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },
+      en: { label: 'Short Kick', use: 'A standing short kick: the raised shoe reaches forward at low-body height while the supporting sole stays grounded and the root stays planted for one blockable mid contact.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one contact and no step or chain. The preparation and return stay inactive, and a crouch, guard or airborne press is refused.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

@@ -118,8 +118,8 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.equal(RULES_IDENTITY_VERSION, 130, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy'], 'the declared Light and Heavy buttons answer the staged straights and the downward heavy');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop'], 'the base controls and the staged straights and downward heavy are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge'], 'the base controls and the staged attacks are granted');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -138,7 +138,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.equal(d.portrait, 'art/fight/bandit-0.webp');
   const profile = humanProfile('bandit');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'heavy'], 'the declared Light and Heavy buttons answer the staged attacks');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -148,7 +148,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and the staged attacks');
 });
 
@@ -180,6 +180,9 @@ test('the pose registration binds every approved drawing to its measured envelop
   const heavyClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditHeavyDrop');
   assert.equal(heavyClip.set, 'banditHeavyDrop', 'the staged downward heavy owns its registered three-cel clip');
   assert.deepEqual(heavyClip.poses.map(binding => binding.frame), [0, 1, 2], 'the heavy clip binds the reused idle, hand-load and heavy-drop');
+  const kickClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditShoeNudge');
+  assert.equal(kickClip.set, 'banditShoeNudge', 'the staged standing Lead Kick owns its registered three-cel clip');
+  assert.deepEqual(kickClip.poses.map(binding => binding.frame), [0, 1, 2], 'the kick clip binds the reused idle, kick-load and shoe-nudge');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {
@@ -354,7 +357,7 @@ test('the staged Bandit holds its base states through the shared controls', () =
 test('buttons outside the staged kit stay refused on the human seat', () => {
   const refused = humanBanditFixture('street', 500);
   const boxerHp = refused.boxer.hp;
-  for (const button of ['leadKick', 'rearKick'] as const) {
+  for (const button of ['rearKick'] as const) {
     step(refused, frame({}, [press(button)]));
     assert.equal(refused.bandit.action, null, `${button} starts no action`);
     for (let i = 0; i < 30; i++) step(refused, idleFightInput());
