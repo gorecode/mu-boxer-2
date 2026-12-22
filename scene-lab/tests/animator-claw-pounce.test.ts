@@ -113,7 +113,7 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
   assert.deepEqual(fighterAttackGrants('animator'), [
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise',
   ]);
-  assert.equal(RULES_IDENTITY_VERSION, 126, 'the pounce action, input and CPU route move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 127, 'the pounce action, input and CPU route move the rules identity');
 });
 
 test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {

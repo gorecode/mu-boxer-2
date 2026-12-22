@@ -106,9 +106,10 @@ export const grandmaBootCount = 2;
 export const grandmaDoublePalmCount = 3;
 /** The approved Grandma crouching light palm (#1032): the low-open preparation and the low-palm contact, in its own two-cel set. */
 export const grandmaLowPalmCount = 2;
+/** The approved Grandma crouching Lead Kick (#1034): the low-kick-open preparation and the low-nudge contact, in its own two-cel set. */
+export const grandmaLowNudgeCount = 2;
 /** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm, in its own two-cel set. */
-export const grandmaLowRiseCount = 2;
-/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
+export const grandmaLowRiseCount = 2;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
 export const sliderWalkCount = 4;
@@ -217,13 +218,15 @@ export const dogTugCount = 5;
  * idle-a reuse plus the shared open preparation and the both-palms contact of
  * the standing heavy (#1029). The `grandmaLowPalm` set's two cels are the
  * low-open preparation and the low-palm contact of the crouching light palm
+ * (#1032) at the kit's crouch registration, and the `grandmaLowNudge` set's
+ * two cels are the low-kick-open preparation and the low-nudge contact of the
+ * crouching Lead Kick (#1034) at that same registration.
+ * (#1032) at the kit's crouch registration. The `banditNearStraight` set's
  * (#1032) at the kit's crouch registration, and the `grandmaLowRise` set's
  * two cels are the same low-open preparation and the raised open palm of the
  * crouching heavy palm (#1033).
- * The `banditNearStraight` set's
- * three cels are the reused idle-a drawing plus the hand-load preparation and
- * the near-straight contact of the pinned attack package (#1051).
- */
+ * The `banditNearStraight` set's * three cels are the reused idle-a drawing plus the hand-load preparation and
+ * the near-straight contact of the pinned attack package (#1051). */
 export const spriteSets = {
   boxer: { count: 28 },
   worker: { count: 27 },
@@ -280,9 +283,10 @@ export const spriteSets = {
   grandmaLowRise: { count: grandmaLowRiseCount },
   /** The approved Bandit base kit v1 (#1043): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   bandit: { count: banditCount },
+  /** The approved Grandma crouching Lead Kick (#1034): the low-kick-open preparation and the low-nudge contact at the kit's crouch registration. */
+  grandmaLowNudge: { count: grandmaLowNudgeCount },
   /** The approved Bandit near-hand light straight (#1051): the reused idle cel, the hand-load preparation and the near-straight contact at the pinned handoff anchors. */
-  banditNearStraight: { count: banditNearStraightCount },
-  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  banditNearStraight: { count: banditNearStraightCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
   sliderJabs: { count: sliderJabCount },
@@ -361,7 +365,7 @@ export function animatorClipPoseLimit(kind: string): number {
   const set = (animatorClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'animator';
   return spriteSets[set].count - 1;
 }
-/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028), the lead-kick scuff (#1030), the rear-kick boot (#1031) and the crouching palm (#1032) form the separately drawn attack kit. */
+/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028), the lead-kick scuff (#1030), the rear-kick boot (#1031), the crouching palm (#1032) and the crouching kick (#1034) form the separately drawn attack kit. */
 export const grandmaClipSets = {
   grandmaNearPalm: 'grandmaNearPalm',
   grandmaFarPalm: 'grandmaFarPalm',
@@ -369,8 +373,8 @@ export const grandmaClipSets = {
   grandmaScuff: 'grandmaScuff',
   grandmaBoot: 'grandmaBoot',
   grandmaLowPalm: 'grandmaLowPalm',
-  grandmaLowRise: 'grandmaLowRise',
-} as const satisfies Readonly<Record<string, SpriteCategory>>;
+  grandmaLowNudge: 'grandmaLowNudge',
+  grandmaLowRise: 'grandmaLowRise',} as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {
   const set = (grandmaClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'grandma';
