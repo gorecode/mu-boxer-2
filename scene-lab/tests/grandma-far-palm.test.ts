@@ -114,10 +114,9 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the far palm joins the catalog once, granted to Grandma beside its near sibling, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaFarPalm'), true, 'the palm is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'], 'the staged kit names the three palms, the lead-kick scuff and the rear-kick boot');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'], 'Grandma owns the three standing palms, the lead-kick scuff and the rear-kick boot');
-  assert.equal((FIGHTERS.descriptor('grandma').commands as readonly string[]).join(','), 'light,heavy,leadKick,rearKick', 'the standing light, heavy and both kick buttons are declared');
-  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaFarPalm')),
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm'], 'the staged kit names the three palms, the lead-kick scuff, the rear-kick boot and the crouching palm');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm'], 'Grandma owns the three standing palms, the lead-kick scuff, the rear-kick boot and the crouching palm');
+  assert.equal((FIGHTERS.descriptor('grandma').commands as readonly string[]).join(','), 'light,heavy,leadKick,rearKick', 'the standing light, heavy and both kick buttons are declared');  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaFarPalm')),
     false, 'the palm joins no recipe');
   assert.deepEqual(meleeRoute('grandmaFarPalm'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the palm is one standalone standing route');
@@ -125,7 +124,7 @@ test('the far palm joins the catalog once, granted to Grandma beside its near si
   assert.equal(lightHandOf('grandmaFarPalm'), 'cross', 'the far palm takes the far-hand cross slot');
   assert.equal('advance' in combatData.moves.grandmaFarPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaFarPalm, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 122, 'the combined palm catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 123, 'the combined palm catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
@@ -258,9 +257,10 @@ test('the shared hand alternation advances only on an actual start and alternate
   const b = branch('p1');
   const hand = () => (b.s as unknown as { lightHand: 'jab' | 'cross' }).lightHand;
   const before = hand();
-  // A refused press under the held crouch starts nothing and spends no hand.
-  step(b, frame({ down: true }, [press('light')]));
-  assert.equal(b.me.action, null, 'the held crouch refuses the standing palm');
+  // A refused press under the held guard starts nothing and spends no hand;
+  // the held crouch now owns the crouching palm (#1032) and never spends the hand.
+  step(b, frame({ block: true, down: true }, [press('light')]));
+  assert.equal(b.me.action, null, 'the guard refuses the standing palm');
   assert.equal(hand(), before, 'a refused press never advances the alternation');
   // The stance takes its own release steps before a standing press answers again.
   step(b, idleFightInput()); step(b, idleFightInput());

@@ -1,0 +1,180 @@
+[
+ {
+  "key": "grandmaLowPalm",
+  "index": 0,
+  "id": "grandma-low-palm-low-open",
+  "pose": "low-open",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/low-open.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "482fb97b9041f0ab1896d5a12c0f7f2b94f823b51cda46cf21a5e1f3dbc29cdd",
+  "runtime": "scene-lab/public/art/fight/grandma-low-palm-0.webp",
+  "runtime_sha256": "9b540d370b4e1d9e55292cabc7e56b41b736035db71c6998c4a946585d0f68c7",
+  "decoded_rgba_sha256": "4666ac028d24e59592be1f2085ad2d085647e703ba13a152f424b0c64a06b233",
+  "decoded_alpha_sha256": "891cf66fe72bca3abefb362b06774169f06774a77a2657a23c6a4e94436032bc",
+  "decoded_opaque_rgba_sha256": "f8cae71bcbc9178615d938c8a021f0b19d0947671cf4da5c214685c3778825ee",
+  "registration": {
+   "width": 562,
+   "height": 707,
+   "anchorX": 259.336,
+   "anchorY": 701,
+   "scale": 0.383
+  },
+  "provisional_scale": 0.383,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   2,
+   562,
+   707
+  ],
+  "transparent": 125142,
+  "sole_above_anchor": 0.383,
+  "crown": 267.7,
+  "hurt": [
+   {
+    "left": -99.3,
+    "bottom": 0,
+    "right": 115.5,
+    "top": 133.6
+   },
+   {
+    "left": -99.3,
+    "bottom": 133.6,
+    "right": 115.9,
+    "top": 267.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 115.9,
+    "back": 99.3,
+    "top": 267.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 99.3,
+    "back": 115.9,
+    "top": 267.7,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaLowPalm",
+  "index": 1,
+  "id": "grandma-low-palm-low-palm",
+  "pose": "low-palm",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/low-palm.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "bf7af2304d551ed745366574ad8d4b21a41f6e1af4021820438d0c09c4d710e1",
+  "runtime": "scene-lab/public/art/fight/grandma-low-palm-1.webp",
+  "runtime_sha256": "d78530b23373ed9adf99e5e7c84a591f4fe38bbdfd1ca62745f69fe33ad63c77",
+  "decoded_rgba_sha256": "2117177340908ca6867699cb3f47d1e78c3960d8df9f70b1e050044523984219",
+  "decoded_alpha_sha256": "e2546a777714a8ba91a996488bdeeb335a5b4476a97149b22faa0c7c2fd86af1",
+  "decoded_opaque_rgba_sha256": "3a437d66f40c2dd89ec1feda8e8055d1142beec6b29d89944f6e358fba8edc6c",
+  "registration": {
+   "width": 704,
+   "height": 706,
+   "anchorX": 250.836,
+   "anchorY": 700,
+   "scale": 0.383
+  },
+  "provisional_scale": 0.383,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   1,
+   704,
+   706
+  ],
+  "transparent": 211112,
+  "sole_above_anchor": 0.383,
+  "crown": 267.7,
+  "hurt": [
+   {
+    "left": -96.1,
+    "bottom": 0,
+    "right": 173.2,
+    "top": 133.6
+   },
+   {
+    "left": -96.1,
+    "bottom": 133.6,
+    "right": 173.6,
+    "top": 267.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 173.6,
+    "back": 96.1,
+    "top": 267.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 96.1,
+    "back": 173.6,
+    "top": 267.7,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 147.1,
+   "right": 169.0,
+   "bottom": 137.1,
+   "top": 153.6,
+   "sourcePoint": [
+    663,
+    327
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-low-palm-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "palmContact": {
+    "left": 147.1,
+    "right": 169.0,
+    "bottom": 137.1,
+    "top": 153.6,
+    "sourcePoint": [
+     663,
+     327
+    ]
+   },
+   "stanceReference": "crouch",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/low-palm.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/low-palm-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/low-palm.jpg",
+   "game_speed_sha256": "592cf578e2991b83aac59a679a4c825d31dd3016fc245b06d97e45571180141f",
+   "slow_sha256": "905863ee8e0750303b9421b855e6a9343edaf0c179318a1dc72006bc0d969b32"
+  },
+  "clips": {
+   "grandmaLowPalm": {
+    "label": "the crouching light palm",
+    "poses": [
+     "low-open",
+     "low-palm"
+    ],
+    "set": "grandmaLowPalm",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]
