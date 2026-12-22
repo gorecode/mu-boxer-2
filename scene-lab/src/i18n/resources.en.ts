@@ -539,6 +539,7 @@ export const hud = {
     grandmaScuff: 'BEHIND THE LINE',
     grandmaBoot: 'CLEAR THE WAY',
     grandmaLowPalm: 'MOVE OVER',
+    grandmaLowNudge: 'MOVE YOUR FOOT',
     grandmaLowRise: 'WHO IS LAST?',
     grandmaLowSweep: 'TO THE BACK',
     banditNearStraight: 'SHORT STRAIGHT',

@@ -27,10 +27,9 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowRise' | 'grandmaLowSweep'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight';
-/** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */
-export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
+/** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
 export interface PoseBinding {
@@ -446,6 +445,14 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * move plays once. Every phase keeps the crouched silhouette below the
  * standing idle crown while the root and both boots stay the planted floor
  * support.
+ * The #1034 crouching Lead Kick joins as the registered two-cel
+ * `grandmaLowNudge` clip of this same registration: the low-kick-open
+ * preparation and the low-nudge contact keep the kit's own anchors and the
+ * crouching kit scale, each cel binds its own measured envelope on the kit's
+ * crouch band edges, and the contact cel carries the measured raised-shoe
+ * zone the runtime move plays once. Every phase keeps the crouched silhouette
+ * below the standing idle crown while the root and the supporting boot stay
+ * the planted floor support.
  * The #1033 crouching heavy palm joins as the registered two-cel
  * `grandmaLowRise` clip of this same registration: the low-open preparation
  * and the raised open palm keep the kit's own anchors and crouching kit
@@ -482,9 +489,9 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
     grandmaScuff: clipSet('grandmaScuff'),
     grandmaBoot: clipSet('grandmaBoot'),
     grandmaLowPalm: clipSet('grandmaLowPalm'),
+    grandmaLowNudge: clipSet('grandmaLowNudge'),
     grandmaLowRise: clipSet('grandmaLowRise'),
-    grandmaLowSweep: clipSet('grandmaLowSweep'),
-  },
+    grandmaLowSweep: clipSet('grandmaLowSweep'),  },
 };
 
 /**

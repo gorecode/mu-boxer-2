@@ -183,7 +183,7 @@ test('the plain Lead Kick press lands the scuff on the standing dummy at the gam
   expect(errors).toEqual([]);
 });
 
-test('the training guard crouches under the low scuff and holds it, a far press whiffs and the held crouch refuses', async ({ page }, info) => {
+test('the training guard crouches under the low scuff and holds it, a far press whiffs and the held crouch owns the crouching kick', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -198,11 +198,17 @@ test('the training guard crouches under the low scuff and holds it, a far press 
   expect(await hpNow(page, 'worker'), 'the crouched low guard holds the scuff without health damage').toBe(hp0);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'scuff-low-guard-p1-1366x768-ru.png') });
 
-  // The held crouch refuses the standing press before the buffer.
+  // The held crouch owns the same button: it starts the declared crouching
+  // kick (#1034), which the crouched low guard holds without damage, and the
+  // completion stays inside the held crouch.
+  const crouchHp = await hpNow(page, 'worker');
   await page.keyboard.down('KeyS');
-  await tapKick(page);
   await page.clock.runFor(120);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the standing scuff').toBe('');
+  await tapKick(page);
+  await actionBecomes(page, 'player', 'grandmaLowNudge');
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'player-action'), 'the crouching kick completes inside the held crouch').toBe('');
+  expect(await hpNow(page, 'worker'), 'the crouched low guard holds the nudge without health damage').toBe(crouchHp);
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
 
