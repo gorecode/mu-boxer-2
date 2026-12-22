@@ -562,6 +562,11 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * (#1030): the staged identity gains the declared Lead Kick command and the
  * `grandmaScuff` grant with its registered clip, measured envelopes and one
  * low contact, so a moment recorded before the change replays under a
+ * different Grandma catalog and stays rejected.
+ * Version 122 is that bump for the staged Grandma's standing rear-kick boot
+ * (#1031): the staged identity gains the declared Rear Kick command and the
+ * `grandmaBoot` grant with its registered clip, measured envelopes and one
+ * mid contact, so a moment recorded before the change replays under a
  * different Grandma catalog and stays rejected. The named CPU proof (#1026)
  * and the public release (#1020) stay their own tasks.
  *
@@ -571,7 +576,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 121;
+export const RULES_IDENTITY_VERSION = 122;
 
 export interface RulesIdentity { version: number; digest: string }
 

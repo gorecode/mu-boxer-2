@@ -1,0 +1,205 @@
+[
+ {
+  "key": "grandmaBoot",
+  "index": 0,
+  "id": "grandma-boot-kick-open",
+  "pose": "kick-open",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/kick-open.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "0d244724eaa042e7cc52c3a4813942d7f76615ac3cf7c29078f80c97947acce6",
+  "runtime": "scene-lab/public/art/fight/grandma-boot-0.webp",
+  "runtime_sha256": "d164bf9b310b5994d64140e1a5b8f59001c7d6111e574a0b41632f2ef9debf5f",
+  "decoded_rgba_sha256": "56a06f5499d0b947f2610ba8f786989d57a25222501d5cac1a28ee6f755ccc93",
+  "decoded_alpha_sha256": "83891e281937a6fd66d2fe3c589ea60ab46ddb4f23d68885303b6ae3bd2bace9",
+  "decoded_opaque_rgba_sha256": "5aef38c8269442fd9b0c56fa42eeb80753e27551257292f88954f035b5b1532d",
+  "registration": {
+   "width": 422,
+   "height": 699,
+   "anchorX": 238.462,
+   "anchorY": 693,
+   "scale": 0.476
+  },
+  "provisional_scale": 0.476,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   3,
+   420,
+   699
+  ],
+  "transparent": 111349,
+  "sole_above_anchor": 0.476,
+  "crown": 328.4,
+  "hurt": [
+   {
+    "left": -113.5,
+    "bottom": 0,
+    "right": 69.8,
+    "top": 83.7
+   },
+   {
+    "left": -106.8,
+    "bottom": 83.7,
+    "right": 86.4,
+    "top": 168.9
+   },
+   {
+    "left": -99.2,
+    "bottom": 168.9,
+    "right": 85.5,
+    "top": 254.1
+   },
+   {
+    "left": -102.1,
+    "bottom": 254.1,
+    "right": 77.4,
+    "top": 328.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 86.4,
+    "back": 113.5,
+    "top": 328.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 113.5,
+    "back": 86.4,
+    "top": 328.4,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaBoot",
+  "index": 1,
+  "id": "grandma-boot-boot",
+  "pose": "boot",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/boot.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "2ee31546ca862e01ea0bbb7c5952a4e12bfbb18b8cca0dfed35221ba0694184f",
+  "runtime": "scene-lab/public/art/fight/grandma-boot-1.webp",
+  "runtime_sha256": "9d2be5389e2284fe5f6e1abbed71e0af9530f98f77585ff7225476e05841af3e",
+  "decoded_rgba_sha256": "8a8b86022f5181f52c6794b6b93704c94e2fdc210ef1ebf04dfe4ee2f7541ab1",
+  "decoded_alpha_sha256": "3da51a5552558a755d27cccfd8d5ed4ad09a612c741204f97a8ee5838eac65e5",
+  "decoded_opaque_rgba_sha256": "ce917213cf498cb8e35583b5bdbb68f05d22de6a6bf8695832f5d515234adee1",
+  "registration": {
+   "width": 492,
+   "height": 694,
+   "anchorX": 247.789,
+   "anchorY": 688,
+   "scale": 0.475
+  },
+  "provisional_scale": 0.475,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   492,
+   693
+  ],
+  "transparent": 165341,
+  "sole_above_anchor": 0.475,
+  "crown": 326.8,
+  "hurt": [
+   {
+    "left": -117.7,
+    "bottom": 0,
+    "right": 116.0,
+    "top": 83.7
+   },
+   {
+    "left": -114.8,
+    "bottom": 83.7,
+    "right": 116.0,
+    "top": 168.9
+   },
+   {
+    "left": -115.8,
+    "bottom": 168.9,
+    "right": 116.0,
+    "top": 254.1
+   },
+   {
+    "left": -76.4,
+    "bottom": 254.1,
+    "right": 100.8,
+    "top": 326.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 116.0,
+    "back": 117.7,
+    "top": 326.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 117.7,
+    "back": 116.0,
+    "top": 326.8,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 92.3,
+   "right": 113.2,
+   "bottom": 91.7,
+   "top": 110.7,
+   "sourcePoint": [
+    470,
+    466
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-boot-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "bootContact": {
+    "left": 92.3,
+    "bottom": 91.7,
+    "right": 113.2,
+    "top": 110.7,
+    "sourcePoint": [
+     470,
+     466
+    ]
+   },
+   "stanceReference": "idle-a",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/boot.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/boot-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/boot.jpg",
+   "game_speed_sha256": "4041098bd5e3f0329aec9d26fbf3234251d7e58965f365a3fcc6aeaacea6a7bf",
+   "slow_sha256": "9a91999c5b50ec47eaf825f999e0809c4935072030ad411e80baa038aa1155e7",
+   "frame_review_sha256": "c82da28d5e6747097fb2f87663abc22f6e5eec582ae137901ac675a196ff3648"
+  },
+  "clips": {
+   "grandmaBoot": {
+    "label": "the standing rear-kick boot",
+    "poses": [
+     "kick-open",
+     "boot"
+    ],
+    "set": "grandmaBoot",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]
