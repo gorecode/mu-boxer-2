@@ -236,6 +236,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaDoublePalm: [relPress('heavy')],
   // The Grandma scuff (#1030) rides its recognizer's plain neutral Lead Kick press.
   grandmaScuff: [relPress('leadKick')],
+  // The Grandma boot (#1031) rides its recognizer's plain neutral Rear Kick press.
+  grandmaBoot: [relPress('rearKick')],
   // The crouching light palm (#1032) rides its recognizer's held-Down Light press.
   grandmaLowPalm: [relDir(REL_DOWN), relPress('light')],
   // The crouching heavy palm (#1033) rides its recognizer's held-Down Heavy press.

@@ -534,6 +534,7 @@ export const hud = {
     grandmaNearPalm: 'NEAR PALM',
     grandmaDoublePalm: 'I WAS HERE FIRST (DOUBLE PALM)',
     grandmaScuff: 'BEHIND THE LINE',
+    grandmaBoot: 'CLEAR THE WAY',
     grandmaLowPalm: 'MOVE OVER',
     grandmaLowRise: 'WHO IS LAST?',
   },

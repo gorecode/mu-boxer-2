@@ -94,6 +94,8 @@ export const grandmaNearPalmCount = 3;
 export const grandmaFarPalmCount = 2;
 /** The approved Grandma standing lead-kick scuff (#1030): the kick-open preparation and the scuff contact, in its own two-cel set. */
 export const grandmaScuffCount = 2;
+/** The approved Grandma standing rear-kick boot (#1031): the kick-open preparation and the boot contact, in its own two-cel set. */
+export const grandmaBootCount = 2;
 /** The approved Grandma standing heavy double-palm (#1029): the reused idle cel plus the shared open preparation and the both-palms contact, in its own three-cel set. */
 export const grandmaDoublePalmCount = 3;
 /** The approved Grandma crouching light palm (#1032): the low-open preparation and the low-palm contact, in its own two-cel set. */
@@ -259,6 +261,8 @@ export const spriteSets = {
   grandmaDoublePalm: { count: grandmaDoublePalmCount },
   /** The approved Grandma standing lead-kick scuff (#1030): the kick-open preparation and the scuff contact at the kit's standing registration. */
   grandmaScuff: { count: grandmaScuffCount },
+  /** The approved Grandma standing rear-kick boot (#1031): the kick-open preparation and the boot contact at the kit's standing registration. */
+  grandmaBoot: { count: grandmaBootCount },
   /** The approved Grandma crouching light palm (#1032): the low-open preparation and the low-palm contact at the kit's crouch registration. */
   grandmaLowPalm: { count: grandmaLowPalmCount },
   /** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm at the kit's crouch registration. */
@@ -342,12 +346,13 @@ export function animatorClipPoseLimit(kind: string): number {
   const set = (animatorClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'animator';
   return spriteSets[set].count - 1;
 }
-/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028), the lead-kick scuff (#1030) and the crouching palm (#1032) form the separately drawn attack kit. */
+/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028), the lead-kick scuff (#1030), the rear-kick boot (#1031) and the crouching palm (#1032) form the separately drawn attack kit. */
 export const grandmaClipSets = {
   grandmaNearPalm: 'grandmaNearPalm',
   grandmaFarPalm: 'grandmaFarPalm',
   grandmaDoublePalm: 'grandmaDoublePalm',
   grandmaScuff: 'grandmaScuff',
+  grandmaBoot: 'grandmaBoot',
   grandmaLowPalm: 'grandmaLowPalm',
   grandmaLowRise: 'grandmaLowRise',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
