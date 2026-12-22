@@ -241,10 +241,14 @@ test('the standing-vs-crouch precedence hands the Down press to the rise and kee
   assert.equal(b.me.action?.kind, 'grandmaDoublePalm', 'the standing press keeps the double palm');
   playOut(b, standing);
   assert.equal(b.me.action, null, 'the completed double palm leaves no action');
-  // The same button under the held crouch starts the rise instead.
-  step(b, downHeavy());
-  assert.equal(b.me.action?.kind, 'grandmaLowRise', 'the held crouch hands the Heavy press to the rise');
   b.round.dispose();
+  // The same button under the held crouch starts the rise instead: a fresh
+  // branch keeps the pressed-seat read out of the completed double palm's
+  // narrowed action.
+  const rise = branch('p1', 160);
+  step(rise, downHeavy());
+  assert.equal(rise.me.action?.kind, 'grandmaLowRise', 'the held crouch hands the Heavy press to the rise');
+  rise.round.dispose();
 });
 
 test('the guard and the air refuse the crouched press before the buffer', () => {
