@@ -109,6 +109,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditNearStraight: index => `bandit-near-straight-${index}.webp`,
   banditFarStraight: index => `bandit-far-straight-${index}.webp`,
   banditHeavyDrop: index => `bandit-heavy-drop-${index}.webp`,
+  banditShoeNudge: index => `bandit-shoe-nudge-${index}.webp`,
   slider: index => `slider-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
   sliderEncore: index => `slider-encore-${index}.webp`,
