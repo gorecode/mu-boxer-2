@@ -1,0 +1,31 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS crouch: approved PNG and registration match crouch
+PASS guard-high: approved PNG and registration match guard-high
+PASS guard-low: approved PNG and registration match guard-low
+PASS hurt: approved PNG and registration match hurt
+PASS hand-load: eye-to-chin = 30.83 world px, expected 26.88..44.10
+PASS hand-load: face-width = 49.61 world px, expected 37.65..57.59
+PASS near-straight: eye-to-chin = 34.03 world px, expected 26.88..44.10
+PASS near-straight: face-width = 46.98 world px, expected 37.65..57.59
+PASS far-straight: eye-to-chin = 28.48 world px, expected 26.88..44.10
+PASS far-straight: face-width = 51.68 world px, expected 37.65..57.59
+PASS heavy-drop: eye-to-chin = 33.93 world px, expected 26.88..44.10
+PASS heavy-drop: face-width = 50.66 world px, expected 37.65..57.59
+PASS kick-load: eye-to-chin = 35.82 world px, expected 26.88..44.10
+PASS kick-load: face-width = 50.61 world px, expected 37.65..57.59
+PASS shoe-nudge: eye-to-chin = 35.64 world px, expected 26.88..44.10
+PASS shoe-nudge: face-width = 43.88 world px, expected 37.65..57.59
+PASS shoe-press: eye-to-chin = 33.90 world px, expected 26.88..44.10
+PASS shoe-press: face-width = 51.17 world px, expected 37.65..57.59
+PASS low-hand-load: eye-to-chin = 32.76 world px, expected 26.88..44.10
+PASS low-hand-load: face-width = 47.38 world px, expected 37.65..57.59
+PASS low-straight: eye-to-chin = 29.81 world px, expected 26.88..44.10
+PASS low-straight: face-width = 46.78 world px, expected 37.65..57.59
+PASS low-rising: eye-to-chin = 30.15 world px, expected 26.88..44.10
+PASS low-rising: face-width = 47.54 world px, expected 37.65..57.59
+PASS low-kick-load: eye-to-chin = 33.42 world px, expected 26.88..44.10
+PASS low-kick-load: face-width = 42.17 world px, expected 37.65..57.59
+PASS low-shoe: eye-to-chin = 32.35 world px, expected 26.88..44.10
+PASS low-shoe: face-width = 48.51 world px, expected 37.65..57.59
+PASS low-sweep: eye-to-chin = 32.86 world px, expected 26.88..44.10
+PASS low-sweep: face-width = 51.36 world px, expected 37.65..57.59
