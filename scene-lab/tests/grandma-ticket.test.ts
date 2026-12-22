@@ -117,9 +117,9 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the ticket cast joins the catalog once, granted to Grandma as a ranged attack, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaTicket'), true, 'the ticket cast is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue'],
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
     'the staged kit names the three palms, the scuff, the boot, the crouching palm, the crouching kick and the ticket cast');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue'],
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
     'Grandma owns the three palms, the scuff, the boot, the crouching palm, the crouching kick and the ticket cast');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the ticket rides the declared Light button');
   assert.deepEqual(RANGED_ATTACK_IDS.includes('grandmaTicket'), true, 'the cast is a ranged attack: its cels carry no strike zone');
@@ -127,7 +127,7 @@ test('the ticket cast joins the catalog once, granted to Grandma as a ranged att
     false, 'the ticket cast joins no recipe');
   assert.deepEqual(meleeRoute('grandmaTicket'), null, 'the ticket has no melee route: the flight is the projectile');
   assert.equal('advance' in combatData.moves.grandmaTicket, false, 'no step advance is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 138, 'the ticket catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 139, 'the ticket catalog moves the rules identity');
 });
 
 test('the two casting cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

@@ -301,6 +301,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaLowPalm: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowNudge: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowRise: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  grandmaLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFarStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditHeavyDrop: { stance: 'standing', entry: 'standalone', transition: 'hold' },

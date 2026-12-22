@@ -541,6 +541,7 @@ export const hud = {
     grandmaLowPalm: 'MOVE OVER',
     grandmaLowNudge: 'MOVE YOUR FOOT',
     grandmaLowRise: 'WHO IS LAST?',
+    grandmaLowSweep: 'TO THE BACK',
     grandmaTicket: 'TICKET NO. 111',
     grandmaQueue: 'THE QUEUE STARTS HERE',    banditNearStraight: 'SHORT STRAIGHT',
     banditFarStraight: 'COUNTER STRAIGHT',

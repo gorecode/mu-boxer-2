@@ -695,8 +695,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * blockable repulsion pulse, so a moment recorded before the change replays
  * under a different Grandma catalog and stays rejected. The named CPU proof
  * (#1026) and the public release (#1020) stay their own tasks.
+ * Version 139 is that bump for the staged Grandma's crouching sweep
+ * (#1035): the staged identity gains the `grandmaLowSweep` grant on the
+ * shared crouched route with its registered clip, measured envelopes, one
+ * low contact and the declared whole-body advance, so a moment recorded
+ * before the change replays under a different Grandma catalog and stays
+ * rejected. The named CPU proof (#1026) and the public release (#1020) stay
+ * their own tasks.
  */
-export const RULES_IDENTITY_VERSION = 138;
+export const RULES_IDENTITY_VERSION = 139;
 
 export interface RulesIdentity { version: number; digest: string }
 

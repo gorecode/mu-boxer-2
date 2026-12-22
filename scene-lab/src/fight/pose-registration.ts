@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
@@ -468,6 +468,13 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * standing band edges, and the casting gesture carries no hit zone — the one
  * blockable contact belongs to the flying ticket projectile the point gesture
  * releases.
+ * The #1035 crouching sweep joins as the registered two-cel
+ * `grandmaLowSweep` clip of this same registration: the low-kick-open
+ * preparation and the grounded sweep contact keep the kit's own anchors and
+ * crouching kit scales, each cel binds its own measured envelope on the
+ * kit's crouch band edges, and the contact cel carries the measured low
+ * sweep zone the runtime move plays once with the declared whole-body
+ * advance.
  */export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
   base: [
@@ -490,7 +497,9 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     grandmaLowNudge: clipSet('grandmaLowNudge'),
     grandmaLowRise: clipSet('grandmaLowRise'),
     grandmaTicket: clipSet('grandmaTicket'),
-    grandmaQueue: clipSet('grandmaQueue'),  },
+    grandmaQueue: clipSet('grandmaQueue'),
+    grandmaLowSweep: clipSet('grandmaLowSweep'),
+  },
 };
 
 /**

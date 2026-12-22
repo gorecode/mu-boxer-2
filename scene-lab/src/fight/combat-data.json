@@ -7104,6 +7104,36 @@
           "top": 247.5
         }
       ]
+    ],
+    "grandmaLowSweep": [
+      [
+        {
+          "left": -108.5,
+          "bottom": 0,
+          "right": 90.1,
+          "top": 133.6
+        },
+        {
+          "left": -100.4,
+          "bottom": 133.6,
+          "right": 88.9,
+          "top": 269.2
+        }
+      ],
+      [
+        {
+          "left": -102.2,
+          "bottom": 0,
+          "right": 99.3,
+          "top": 133.6
+        },
+        {
+          "left": -96.5,
+          "bottom": 133.6,
+          "right": 79.6,
+          "top": 258.3
+        }
+      ]
     ]
   },
   "projectile": {
@@ -21178,6 +21208,113 @@
               "bottom": 254.1,
               "right": 93.2,
               "top": 339.2
+            }
+          ]
+        }
+      ]
+    },
+    "grandmaLowSweep": {
+      "damage": 18,
+      "level": "low",
+      "push": 65,
+      "hitstun": 0.65,
+      "stop": [
+        0.055,
+        0.085
+      ],
+      "reaction": "down",
+      "lift": 0,
+      "advance": [
+        24,
+        24,
+        24,
+        24
+      ],
+      "cels": [
+        {
+          "phase": "windup",
+          "duration": 0.14,
+          "pose": 0,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -108.5,
+              "bottom": 0,
+              "right": 90.1,
+              "top": 133.6
+            },
+            {
+              "left": -100.4,
+              "bottom": 133.6,
+              "right": 88.9,
+              "top": 269.2
+            }
+          ]
+        },
+        {
+          "phase": "active",
+          "duration": 0.09,
+          "pose": 1,
+          "hit": [
+            {
+              "left": 83.8,
+              "bottom": 19.0,
+              "right": 91.6,
+              "top": 29.5
+            }
+          ],
+          "hurt": [
+            {
+              "left": -102.2,
+              "bottom": 0,
+              "right": 99.3,
+              "top": 133.6
+            },
+            {
+              "left": -96.5,
+              "bottom": 133.6,
+              "right": 79.6,
+              "top": 258.3
+            }
+          ]
+        },
+        {
+          "phase": "settle",
+          "duration": 0.1,
+          "pose": 1,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -102.2,
+              "bottom": 0,
+              "right": 99.3,
+              "top": 133.6
+            },
+            {
+              "left": -96.5,
+              "bottom": 133.6,
+              "right": 79.6,
+              "top": 258.3
+            }
+          ]
+        },
+        {
+          "phase": "recovery",
+          "duration": 0.14,
+          "pose": 0,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -108.5,
+              "bottom": 0,
+              "right": 90.1,
+              "top": 133.6
+            },
+            {
+              "left": -100.4,
+              "bottom": 133.6,
+              "right": 88.9,
+              "top": 269.2
             }
           ]
         }

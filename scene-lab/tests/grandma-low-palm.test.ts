@@ -116,9 +116,9 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the palm joins the catalog once, granted to Grandma on the shared crouched route, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaLowPalm'), true, 'the palm is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue'],
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
     'the staged kit names the three palms, the scuff, the boot and the crouching palm');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue'],
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
     'Grandma owns the three palms, the scuff, the boot and the crouching palm');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared buttons keep the boot Rear Kick; the palm rides Light');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaLowPalm')),
@@ -127,7 +127,7 @@ test('the palm joins the catalog once, granted to Grandma on the shared crouched
     'the palm is one standalone crouched route that holds its stance');
   assert.equal('advance' in combatData.moves.grandmaLowPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowPalm, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 138, 'the crouching-palm catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 139, 'the crouching-palm catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

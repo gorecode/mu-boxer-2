@@ -92,7 +92,7 @@ test('the double is one finite recipe over the two standalone singles', () => {
   assert.equal(combatData.commands.combo.damage.lightRight, undefined, 'the link keeps the ordinary right damage');
   assert.equal(combatData.commands.combo.windup.lightRight, undefined, 'the link keeps the ordinary right windup');
   assert.equal('advance' in moves.lightRight, false, 'the right stays planted in the chain as standalone');
-  assert.equal(RULES_IDENTITY_VERSION, 138, 'the current rules identity version is pinned');
+  assert.equal(RULES_IDENTITY_VERSION, 139, 'the current rules identity version is pinned');
 });
 
 test('a timely second Light after the landed left plays the uninterrupted double once per hand', () => {
