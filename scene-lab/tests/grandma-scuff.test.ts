@@ -113,16 +113,16 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the scuff joins the catalog once, granted to Grandma on the declared Lead Kick button, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaScuff'), true, 'the scuff is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff'], 'the staged kit names the three palms and the scuff');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff'], 'Grandma owns the three palms and the scuff');
-  assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick'], 'the Lead Kick button is declared beside the palms');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'], 'the staged kit names the three palms, the scuff and the boot');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'], 'Grandma owns the three palms, the scuff and the boot');
+  assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead Kick and Rear Kick buttons are declared beside the palms');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaScuff')),
     false, 'the scuff joins no recipe');
   assert.deepEqual(meleeRoute('grandmaScuff'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the scuff is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaScuff, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaScuff, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 121, 'the lead-kick catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 122, 'the rear-kick catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

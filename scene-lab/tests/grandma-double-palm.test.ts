@@ -189,11 +189,11 @@ test('the approved cels are certified against the pinned attack package, checksu
 
 test('the staged descriptor answers the standing Heavy through the shared route', () => {
   const d = FIGHTERS.descriptor('grandma');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the palms declare the Light and Heavy buttons and the scuff declares the Lead Kick');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
   assert.ok(d.grants.includes('grandmaDoublePalm'));
   assert.equal(fighterPubliclyPickable('grandma'), false, 'the staged identity stays out of the public pickers until #1020');
   const profile = humanProfile('grandma');
-  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick']);
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick']);
   const route = versusGuideEntries('grandma', FIGHTERS).filter(entry => entry.move === 'grandmaDoublePalm');
   assert.equal(route.length, 1, 'the seat guide lists exactly the double palm');
   assert.deepEqual(route[0]!.steps, [{ button: 'heavy' }], 'the guide route is the plain Heavy press');
