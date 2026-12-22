@@ -86,7 +86,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[] 
 }
 
 test('the crouch jab registers the exact clip, the merged horn contact and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 134, 'the crouching jab moves the rules identity');  assert.equal(spriteSets.sliderCrouchJab.count, 4, 'the registered set carries the four approved cels');  const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderCrouchJab');
+  assert.equal(RULES_IDENTITY_VERSION, 135, 'the crouching jab moves the rules identity');  assert.equal(spriteSets.sliderCrouchJab.count, 4, 'the registered set carries the four approved cels');  const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderCrouchJab');
   assert.equal(clip.set, 'sliderCrouchJab');
   assert.deepEqual(clip.poses.map(binding => binding.frame), [0, 1, 2, 3], 'the clip plays crouch, prep, hit, recover in order');
   for (const binding of clip.poses) {
