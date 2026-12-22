@@ -2384,5 +2384,28 @@
       "anchorY": 700,
       "scale": 0.52
     }
+  ],
+  "banditLowStraight": [
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    },
+    {
+      "width": 543,
+      "height": 679,
+      "anchorX": 297.207,
+      "anchorY": 673,
+      "scale": 0.37
+    },
+    {
+      "width": 898,
+      "height": 829,
+      "anchorX": 364.613,
+      "anchorY": 823,
+      "scale": 0.322
+    }
   ]
 }

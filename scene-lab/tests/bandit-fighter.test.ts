@@ -119,7 +119,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight'], 'the base controls and the staged attacks are granted');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -148,7 +148,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and the staged attacks');
 });
 
@@ -186,6 +186,9 @@ test('the pose registration binds every approved drawing to its measured envelop
   const rearKickClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditShoePress');
   assert.equal(rearKickClip.set, 'banditShoePress', 'the staged standing Rear Kick owns its registered three-cel clip');
   assert.deepEqual(rearKickClip.poses.map(binding => binding.frame), [0, 1, 2], 'the rear kick clip binds the reused idle, kick-load and shoe-press');
+  const lowStraightClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditLowStraight');
+  assert.equal(lowStraightClip.set, 'banditLowStraight', 'the staged crouching light straight owns its registered three-cel clip');
+  assert.deepEqual(lowStraightClip.poses.map(binding => binding.frame), [0, 1, 2], 'the crouching clip binds the reused crouch, low-hand-load and low-straight');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {

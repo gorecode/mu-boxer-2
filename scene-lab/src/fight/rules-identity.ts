@@ -621,6 +621,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * kick timing and the staged 5 px follow-through, so a moment recorded under
  * the Lead Kick build replays under a different Bandit catalog and stays
  * rejected. The named CPU proof stays #1050 and the public release stays #1042.
+ * Version 132 is the combined catalog after the staged Bandit's crouching
+ * light straight (#1056) joins: the staged identity gains the
+ * `banditLowStraight` grant on the shared crouched route with its registered
+ * clip, measured envelopes and one blockable mid contact, launched by the
+ * held-Down Light press and holding the crouch through its return without
+ * moving the standing Light hand selection, so a moment recorded under the
+ * Rear Kick build replays under a different Bandit catalog and stays
+ * rejected. The named CPU proof stays #1050 and the public release stays #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * Version 131 is that bump for the staged Grandma's crouching sweep
  * (#1035): the staged identity gains the `grandmaLowSweep` grant on the

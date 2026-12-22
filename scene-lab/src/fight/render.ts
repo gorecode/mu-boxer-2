@@ -112,7 +112,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditShoeNudge: index => `bandit-shoe-nudge-${index}.webp`,
   banditHeavyDrop: index => `bandit-heavy-drop-${index}.webp`,  slider: index => `slider-${index}.webp`,
   banditShoePress: index => `bandit-shoe-press-${index}.webp`,  sliderJabs: index => `slider-jab-${index}.webp`,
-  sliderEncore: index => `slider-encore-${index}.webp`,
+  banditLowStraight: index => `bandit-low-straight-${index}.webp`,  sliderEncore: index => `slider-encore-${index}.webp`,
   sliderScream: index => `slider-scream-${index}.webp`,
   sliderScreamCross: () => 'slider-scream-cross.webp',
   sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
