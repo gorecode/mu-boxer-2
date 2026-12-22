@@ -453,7 +453,7 @@ test('the actor sits on the declared seat of every scene session', () => {
 });
 
 test('invalid address falls back to a safe default view', () => {
-  const view = parseView(new URLSearchParams('?char=bandit&id=nope&out=sideways&side=7&speed=99&zoom=42&t=-3'));
+  const view = parseView(new URLSearchParams('?char=ghost&id=nope&out=sideways&side=7&speed=99&zoom=42&t=-3'));
   assert.equal(view.char, 'boxer', 'an unknown name resolves to the first registered fighter');
   assert.equal(view.sceneId, 'jab');
   assert.equal(view.outcome, 'hit');

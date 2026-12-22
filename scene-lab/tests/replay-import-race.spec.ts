@@ -141,7 +141,7 @@ test('an invalid newer file keeps the accepted recording and a late older read s
   const before = await counts(page);
 
   const forged = JSON.parse(localReplayFixture().buffer.toString('utf8'));
-  forged.config.match.p2 = 'bandit';
+  forged.config.match.p2 = 'ghost';
   const invalidFile: Payload = { name: 'unknown-fighter.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(forged)) };
   const older = await choose(page, officerReplayFixture());
   const invalid = await choose(page, invalidFile);

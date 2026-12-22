@@ -1,0 +1,560 @@
+[
+  {
+    "key": "bandit",
+    "index": 0,
+    "id": "bandit-idle-a",
+    "source": "handoff/fighters/bandit/base-v1/poses/idle-a.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+    "runtime": "scene-lab/public/art/fight/bandit-0.webp",
+    "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+    "registration": {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      4,
+      809,
+      1525
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -98.0,
+        "bottom": 0.0,
+        "right": 89.4,
+        "top": 91.6
+      },
+      {
+        "left": -102.9,
+        "bottom": 91.6,
+        "right": 92.9,
+        "top": 184.7
+      },
+      {
+        "left": -102.4,
+        "bottom": 184.7,
+        "right": 95.3,
+        "top": 277.8
+      },
+      {
+        "left": -91.6,
+        "bottom": 277.8,
+        "right": 93.3,
+        "top": 370.9
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 1,
+    "id": "bandit-idle-b",
+    "source": "handoff/fighters/bandit/base-v1/poses/idle-b.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "346c0c72860aaa100693bbfb36c54817bb1a422b9916eaaf0fe0e36af8b83aa7",
+    "runtime": "scene-lab/public/art/fight/bandit-1.webp",
+    "runtime_sha256": "15598664035975c82117bf021beef8e18ca9695ef47c3c8fdeab6b3e86bf32cc",
+    "registration": {
+      "width": 808,
+      "height": 1526,
+      "anchorX": 418,
+      "anchorY": 1519,
+      "scale": 0.245
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      4,
+      4,
+      804,
+      1526
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -93.8,
+        "bottom": 0.0,
+        "right": 90.9,
+        "top": 91.7
+      },
+      {
+        "left": -101.4,
+        "bottom": 91.7,
+        "right": 92.4,
+        "top": 184.9
+      },
+      {
+        "left": -100.9,
+        "bottom": 184.9,
+        "right": 94.6,
+        "top": 278.0
+      },
+      {
+        "left": -93.6,
+        "bottom": 278.0,
+        "right": 92.9,
+        "top": 371.2
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 2,
+    "id": "bandit-walk-1",
+    "source": "handoff/fighters/bandit/base-v1/poses/walk-1.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "a9cb84907cb6a45f96480e0fd517fa08ff796c9bf91da8ed1f5ffc257fa58991",
+    "runtime": "scene-lab/public/art/fight/bandit-2.webp",
+    "runtime_sha256": "496ac3f0c69f8d46d6f4e33375feddf1bf3059346444dc15de353fe432a5e02a",
+    "registration": {
+      "width": 564,
+      "height": 715,
+      "anchorX": 267,
+      "anchorY": 708,
+      "scale": 0.514
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      2,
+      4,
+      562,
+      715
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -136.2,
+        "bottom": 0.0,
+        "right": 151.6,
+        "top": 88.2
+      },
+      {
+        "left": -118.7,
+        "bottom": 88.2,
+        "right": 148.0,
+        "top": 179.4
+      },
+      {
+        "left": -116.7,
+        "bottom": 179.4,
+        "right": 143.4,
+        "top": 270.6
+      },
+      {
+        "left": -131.1,
+        "bottom": 270.6,
+        "right": 148.5,
+        "top": 361.9
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 3,
+    "id": "bandit-walk-2",
+    "source": "handoff/fighters/bandit/base-v1/poses/walk-2.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "86f4d2dce6a7cc1d97ca6b2d6c1f87ebf4e5a872a8fa2eaa42d5128f418efb74",
+    "runtime": "scene-lab/public/art/fight/bandit-3.webp",
+    "runtime_sha256": "60b562de0a77ecb4ec14c7ffb17ccdeb8136b602101876d01a824cd2fc9dcf91",
+    "registration": {
+      "width": 381,
+      "height": 722,
+      "anchorX": 195,
+      "anchorY": 715,
+      "scale": 0.514
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      379,
+      722
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -99.7,
+        "bottom": 0.0,
+        "right": 94.1,
+        "top": 89.6
+      },
+      {
+        "left": -98.2,
+        "bottom": 89.6,
+        "right": 79.7,
+        "top": 182.2
+      },
+      {
+        "left": -96.6,
+        "bottom": 182.2,
+        "right": 94.6,
+        "top": 274.9
+      },
+      {
+        "left": -97.7,
+        "bottom": 274.9,
+        "right": 93.0,
+        "top": 367.5
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 4,
+    "id": "bandit-walk-3",
+    "source": "handoff/fighters/bandit/base-v1/poses/walk-3.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "ad0060ad0bd0a74d4251339550bc8874743233778b07739bda63a0e41abab8c5",
+    "runtime": "scene-lab/public/art/fight/bandit-4.webp",
+    "runtime_sha256": "5e8a7936b935b529e93fea2f7b057aa15cda43e1f62440a28f2f6bf2bd4cb9b4",
+    "registration": {
+      "width": 547,
+      "height": 705,
+      "anchorX": 281,
+      "anchorY": 698,
+      "scale": 0.514
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      2,
+      546,
+      705
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -142.4,
+        "bottom": 0.0,
+        "right": 136.2,
+        "top": 87.1
+      },
+      {
+        "left": -120.3,
+        "bottom": 87.1,
+        "right": 128.0,
+        "top": 177.3
+      },
+      {
+        "left": -144.4,
+        "bottom": 177.3,
+        "right": 135.2,
+        "top": 267.5
+      },
+      {
+        "left": -144.4,
+        "bottom": 267.5,
+        "right": 136.2,
+        "top": 357.7
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 5,
+    "id": "bandit-walk-4",
+    "source": "handoff/fighters/bandit/base-v1/poses/walk-4.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "db23c0fe9ee0004cf4e7a9b30b6c8038b06505ce52625a140522f6c95b4b90c1",
+    "runtime": "scene-lab/public/art/fight/bandit-5.webp",
+    "runtime_sha256": "0fdbc509b9b1192efa8a4b035c7edf03329030a9372df5ef14e09a19bc82020e",
+    "registration": {
+      "width": 373,
+      "height": 722,
+      "anchorX": 186,
+      "anchorY": 715,
+      "scale": 0.514
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      370,
+      722
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -95.1,
+        "bottom": 0.0,
+        "right": 93.5,
+        "top": 89.6
+      },
+      {
+        "left": -93.0,
+        "bottom": 89.6,
+        "right": 83.3,
+        "top": 182.2
+      },
+      {
+        "left": -91.0,
+        "bottom": 182.2,
+        "right": 94.6,
+        "top": 274.9
+      },
+      {
+        "left": -73.0,
+        "bottom": 274.9,
+        "right": 92.5,
+        "top": 367.5
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 6,
+    "id": "bandit-crouch",
+    "source": "handoff/fighters/bandit/base-v1/poses/crouch.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b",
+    "runtime": "scene-lab/public/art/fight/bandit-6.webp",
+    "runtime_sha256": "2517ab13d7e7982ae82b2495b77ab610ebedf66ec9ae39508fc4e484791c13c7",
+    "registration": {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      1,
+      0,
+      464,
+      578
+    ],
+    "sole_above_anchor": -5,
+    "envelope": [
+      {
+        "left": -115.0,
+        "bottom": 0.0,
+        "right": 93.8,
+        "top": 127.9
+      },
+      {
+        "left": -114.1,
+        "bottom": 127.9,
+        "right": 83.0,
+        "top": 258.0
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 7,
+    "id": "bandit-guard-high",
+    "source": "handoff/fighters/bandit/base-v1/poses/guard-high.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "ce64e285d2cd38f5ebde66b067ffba1378ee0a9fe35fb99e2a717c4e370e44ea",
+    "runtime": "scene-lab/public/art/fight/bandit-7.webp",
+    "runtime_sha256": "db5b7038f1e86818f28ce8786a62ad7ca39c6f4c3a6a6d641ac7972dd1f50b00",
+    "registration": {
+      "width": 424,
+      "height": 721,
+      "anchorX": 218,
+      "anchorY": 715,
+      "scale": 0.51
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      420,
+      721
+    ],
+    "sole_above_anchor": -5,
+    "envelope": [
+      {
+        "left": -111.2,
+        "bottom": 0.0,
+        "right": 103.0,
+        "top": 89.3
+      },
+      {
+        "left": -109.7,
+        "bottom": 89.3,
+        "right": 75.5,
+        "top": 181.1
+      },
+      {
+        "left": -102.0,
+        "bottom": 181.1,
+        "right": 96.9,
+        "top": 272.9
+      },
+      {
+        "left": -97.9,
+        "bottom": 272.9,
+        "right": 96.4,
+        "top": 364.7
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 8,
+    "id": "bandit-guard-low",
+    "source": "handoff/fighters/bandit/base-v1/poses/guard-low.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "fecc4b37f8fe805c85e29928e7c444a0284a555c58ac1087f95529c5a9e3908e",
+    "runtime": "scene-lab/public/art/fight/bandit-8.webp",
+    "runtime_sha256": "e6cacdfe41fb79f4588229ec11b69949279b0752f2fe568ac03b0cd42ff9c67b",
+    "registration": {
+      "width": 494,
+      "height": 552,
+      "anchorX": 250,
+      "anchorY": 546,
+      "scale": 0.482
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      493,
+      552
+    ],
+    "sole_above_anchor": -5,
+    "envelope": [
+      {
+        "left": -119.5,
+        "bottom": 0.0,
+        "right": 105.6,
+        "top": 130.4
+      },
+      {
+        "left": -120.5,
+        "bottom": 130.4,
+        "right": 117.1,
+        "top": 263.2
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 9,
+    "id": "bandit-hurt",
+    "source": "handoff/fighters/bandit/base-v1/poses/hurt.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "ff56dba35e02677129fc919e3fc486a29b998ed7514f0c589315d0f67a4c2e9c",
+    "runtime": "scene-lab/public/art/fight/bandit-9.webp",
+    "runtime_sha256": "36338aa19ecb31360413e2c05d09cfa7e1dbf60d17879733a352ab3990e29821",
+    "registration": {
+      "width": 489,
+      "height": 696,
+      "anchorX": 243,
+      "anchorY": 689,
+      "scale": 0.518
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      489,
+      693
+    ],
+    "sole_above_anchor": -3,
+    "envelope": [
+      {
+        "left": -92.7,
+        "bottom": 0.0,
+        "right": 126.4,
+        "top": 88.1
+      },
+      {
+        "left": -122.8,
+        "bottom": 88.1,
+        "right": 127.4,
+        "top": 177.7
+      },
+      {
+        "left": -125.9,
+        "bottom": 177.7,
+        "right": 126.9,
+        "top": 267.3
+      },
+      {
+        "left": -121.7,
+        "bottom": 267.3,
+        "right": 127.4,
+        "top": 356.9
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 10,
+    "id": "bandit-fall",
+    "source": "handoff/fighters/bandit/base-v1/poses/fall.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "638523b7cc1a465528ff22456dc570ac7c654f4cf9474aeaf184e3f40a097a69",
+    "runtime": "scene-lab/public/art/fight/bandit-10.webp",
+    "runtime_sha256": "4cefad20a67ec123e03709247d6fb0f66cf623cf9c84224e36f767641da5408c",
+    "registration": {
+      "width": 665,
+      "height": 572,
+      "anchorX": 318,
+      "anchorY": 565,
+      "scale": 0.51
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      665,
+      572
+    ],
+    "sole_above_anchor": -6,
+    "envelope": [
+      {
+        "left": -161.7,
+        "bottom": 0.0,
+        "right": 177.0,
+        "top": 142.5
+      },
+      {
+        "left": -162.2,
+        "bottom": 142.5,
+        "right": 177.0,
+        "top": 288.1
+      }
+    ]
+  },
+  {
+    "key": "bandit",
+    "index": 11,
+    "id": "bandit-down",
+    "source": "handoff/fighters/bandit/base-v1/poses/down.png",
+    "source_revision": "ad48f3abfd6babd7fafeb2f7b5d93ec029cc6190",
+    "source_sha256": "fa7d777fb6f4f3de343c612a69944603bcdba61cd6fcb196eef3e0a06d9ac02e",
+    "runtime": "scene-lab/public/art/fight/bandit-11.webp",
+    "runtime_sha256": "d1a64f9e34f62ae51e98b2657ccbcf45b2cc40d42238c6e16f768deb2a873837",
+    "registration": {
+      "width": 850,
+      "height": 323,
+      "anchorX": 387,
+      "anchorY": 316,
+      "scale": 0.438
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      0,
+      0,
+      850,
+      319
+    ],
+    "sole_above_anchor": -2,
+    "envelope": [
+      {
+        "left": -169.5,
+        "bottom": 0.0,
+        "right": 202.8,
+        "top": 138.4
+      }
+    ]
+  }
+]

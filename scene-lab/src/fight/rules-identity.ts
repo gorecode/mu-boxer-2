@@ -572,6 +572,12 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * mid contact, so a moment recorded under either single-move build replays
  * under a different Grandma catalog and stays rejected. The named CPU proof
  * (#1026) and the public release (#1020) stay their own tasks.
+ * Version 124 is that bump for the staged Bandit base kit (#1043): the
+ * registered identity joins the shared registry with walk, crouch and both
+ * guards, dedicated hurt/fall/down cels and dummy vitals, so a moment recorded
+ * before the change replays under a different fighter catalog and stays
+ * rejected. Public pickers and the Story queue placeholder stay unchanged
+ * until #1042.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -579,7 +585,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 123;
+export const RULES_IDENTITY_VERSION = 124;
 
 export interface RulesIdentity { version: number; digest: string }
 
