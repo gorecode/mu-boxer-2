@@ -1,5 +1,6 @@
 import hashlib
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -48,6 +49,11 @@ class CheckoutProfilesTest(unittest.TestCase):
         self.write('scene-lab/package.json', b'{"revision":"second"}\n')
         self.git('add', '.')
         self.git('commit', '-qm', 'Later main')
+        filter_map = self.root / 'empty-filter-map.json'
+        filter_map.write_text('{}')
+        command = shlex.join((sys.executable, worker_checkout.__file__, '--index-filter', str(filter_map)))
+        self.git('config', 'filter.lfs.process', command)
+        self.git('config', 'filter.lfs.required', 'true')
         self.scratch = self.root / 'scratch'
         self.scratch.mkdir()
         stores = (self.assets.resolve(),)
@@ -56,8 +62,8 @@ class CheckoutProfilesTest(unittest.TestCase):
             lookup.start()
             self.addCleanup(lookup.stop)
 
-    def git(self, *args):
-        return subprocess.check_output(['git', '-C', str(self.pool), *args],
+    def git(self, *args, checkout=None):
+        return subprocess.check_output(['git', '-C', str(checkout or self.pool), *args],
                                        text=True, env=checkout_assets.git_env()).strip()
 
     def write(self, name, data):
@@ -88,6 +94,7 @@ class CheckoutProfilesTest(unittest.TestCase):
         self.assertEqual((task / 'scene-lab/package.json').read_text(), '{"revision":"first"}\n')
         self.assertEqual(self.runtime_object.read_bytes(), self.runtime_bytes)
         self.assertNotEqual(self.runtime_object.stat().st_ino, (task / self.runtime).stat().st_ino)
+        self.assertEqual(self.git('status', '--porcelain', checkout=task), '')
 
         (task / 'keep-work').write_text('existing working state')
         with self.assertRaisesRegex(ValueError, 'fresh absolute task path'):
@@ -97,6 +104,20 @@ class CheckoutProfilesTest(unittest.TestCase):
         added = worker_checkout.hydrate_checkout(task, [self.extra])
         self.assertEqual(added['hydratedFiles'], 1)
         self.assertEqual((task / self.extra).read_bytes(), self.extra_bytes)
+        self.assertEqual(worker_checkout.git(task, 'diff', '--cached', '--name-only'), '')
+        self.assertEqual(self.git('status', '--porcelain', '--untracked-files=no', checkout=task), '')
+
+    def test_hydration_rejects_a_pointer_changed_in_the_worktree(self):
+        task = self.root / 'task'
+        worker_checkout.prepare(self.pool, task, self.pin)
+        path = task / self.extra
+        changed_pointer = (self.pool / self.runtime).read_bytes()
+        self.assertNotEqual(path.read_bytes(), changed_pointer)
+        path.write_bytes(changed_pointer)
+        with self.assertRaisesRegex(ValueError, 'differs from the task index'):
+            worker_checkout.hydrate_checkout(task, [self.extra])
+        self.assertEqual(path.read_bytes(), changed_pointer)
+        self.assertEqual(worker_checkout.git(task, 'diff', '--cached', '--name-only'), '')
 
     def test_worker_never_uses_an_unrelated_pool_or_reuses_a_path_via_symlink(self):
         task = self.root / 'task'

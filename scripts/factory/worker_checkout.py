@@ -2,15 +2,19 @@
 """Prepare a fresh swarm task checkout or hydrate specific assets in it."""
 
 import argparse
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
+import tempfile
 
-from checkout_assets import NO_SMUDGE, git_env, hydrate, object_stores, relative_path, runtime_paths
+from checkout_assets import (NO_SMUDGE, POINTER, git_env, hydrate, object_stores, relative_path,
+                             runtime_paths)
 from worker_identity import REPO, IdentityError, repository
 
 PROFILE = (
@@ -36,6 +40,116 @@ def common_dir(checkout):
 def allocated(path):
     return int(subprocess.check_output(['du', '-x', '-B1', '-s', str(path)],
                                        text=True, timeout=30).split()[0])
+
+
+def verified_index_inputs(repo, pointers):
+    names = [os.fsencode(name) for name in pointers]
+    attrs = subprocess.check_output(['git', 'check-attr', '-z', '--stdin', 'filter'],
+                                    cwd=repo, input=b'\0'.join(names) + b'\0',
+                                    env=git_env(), timeout=30).split(b'\0')[:-1]
+    if attrs[2::3] != [b'lfs'] * len(names):
+        raise ValueError('Selected pointer lacks the active Git LFS attribute')
+    indexed = subprocess.check_output(['git', 'cat-file', '--batch', '-z'], cwd=repo,
+                                      input=b''.join(b':' + name + b'\0' for name in names),
+                                      env=git_env(), timeout=30)
+    for name in pointers:
+        head, _, indexed = indexed.partition(b'\n')
+        header = head.split()
+        if len(header) != 3 or header[1] != b'blob':
+            raise ValueError(f'Selected pointer is absent from the task index: {name}')
+        length = int(header[2])
+        if indexed[:length] != pointers[name]:
+            raise ValueError(f'Selected pointer differs from the task index: {name}')
+        indexed = indexed[length + 1:]
+
+
+def hydrate_tracked(repo, paths, stores):
+    # Native Git LFS refreshes the stat cache for hydrated paths. Use a scoped
+    # read-only clean filter so the refresh itself never writes LFS objects.
+    pointers = {}
+
+    def validate(items):
+        verified_index_inputs(repo, items)
+        pointers.update(items)
+
+    result = hydrate(repo, paths, stores, validate=validate)
+    if not pointers:
+        return result
+    with tempfile.NamedTemporaryFile(mode='w', prefix='worker-index-') as expected:
+        json.dump({name: pointer.decode() for name, pointer in pointers.items()}, expected)
+        expected.flush()
+        command = shlex.join((sys.executable, str(Path(__file__).resolve()), '--index-filter', expected.name))
+        subprocess.run(['git', '-c', f'filter.lfs.process={command}', '-c', 'filter.lfs.required=true',
+                        'update-index', '--info-only', '-z', '--stdin'], cwd=repo,
+                       input=b''.join(os.fsencode(name) + b'\0' for name in pointers),
+                       env=git_env(), capture_output=True, check=True, timeout=60)
+    return result
+
+
+def read_packets(stream):
+    while True:
+        header = stream.read(4)
+        if not header:
+            raise EOFError
+        size = int(header, 16)
+        if size == 0:
+            return
+        if size < 4:
+            raise ValueError('Invalid Git filter packet')
+        content = stream.read(size - 4)
+        if len(content) != size - 4:
+            raise EOFError
+        yield content
+
+
+def write_packets(stream, *contents):
+    for content in contents:
+        stream.write(f'{len(content) + 4:04x}'.encode() + content)
+    stream.write(b'0000')
+    stream.flush()
+
+
+def index_filter(path, src, dst):
+    pointers = json.loads(path.read_text())
+    if list(read_packets(src)) != [b'git-filter-client\n', b'version=2\n']:
+        raise ValueError('Unsupported Git filter handshake')
+    write_packets(dst, b'git-filter-server\n', b'version=2\n')
+    if b'capability=clean\n' not in list(read_packets(src)):
+        raise ValueError('Git filter client did not request clean capability')
+    write_packets(dst, b'capability=clean\n')
+    while True:
+        try:
+            request = dict(packet.rstrip(b'\n').split(b'=', 1) for packet in read_packets(src))
+        except EOFError:
+            return
+        pointer = pointers.get(os.fsdecode(request.get(b'pathname', b'')), '').encode()
+        digest = hashlib.sha256()
+        total = 0
+        prefix = b''
+        for chunk in read_packets(src):
+            digest.update(chunk)
+            total += len(chunk)
+            if total <= 1024:
+                prefix += chunk
+        if not pointer:
+            # Git can also inspect additional index entries while expanding
+            # sparse paths. A read-only clean keeps their status meaningful.
+            if len(prefix) == total and POINTER.fullmatch(prefix):
+                pointer = prefix
+            else:
+                pointer = (f'version https://git-lfs.github.com/spec/v1\n'
+                           f'oid sha256:{digest.hexdigest()}\nsize {total}\n').encode()
+        else:
+            match = POINTER.fullmatch(pointer)
+            if (not match or int(match[2]) != total or match[1].decode() != digest.hexdigest()):
+                write_packets(dst, b'status=error\n')
+                continue
+        if request.get(b'command') != b'clean':
+            write_packets(dst, b'status=error\n')
+            continue
+        write_packets(dst, b'status=success\n')
+        write_packets(dst, pointer)
+        write_packets(dst)
 
 
 def prepare(pool, path, revision, assets=()):
@@ -71,7 +185,7 @@ def prepare(pool, path, revision, assets=()):
     if any((path / 'scene-lab' / sub).exists() for sub in ('node_modules', 'dist', 'test-results')):
         raise RuntimeError('Cannot record a before-install budget with generated output present')
     source_bytes = allocated(path)
-    counts = hydrate(path, (*runtime_paths(path), *assets), stores)
+    counts = hydrate_tracked(path, (*runtime_paths(path), *assets), stores)
     total_bytes = allocated(path)
     return {
         'worktree': str(path), 'revision': revision, 'gitCommonDir': pool_git,
@@ -91,7 +205,7 @@ def hydrate_checkout(checkout, assets):
     if not assets:
         raise ValueError('Name at least one scoped input with --asset')
     before = allocated(checkout)
-    counts = hydrate(checkout, assets, object_stores(checkout))
+    counts = hydrate_tracked(checkout, assets, object_stores(checkout))
     return {'worktree': str(checkout), 'assets': list(assets),
             'allocatedDeltaBytes': allocated(checkout) - before, **counts}
 
@@ -138,4 +252,7 @@ def main():
 
 if __name__ == '__main__':
     os.umask(0o077)
-    raise SystemExit(main())
+    if len(sys.argv) == 3 and sys.argv[1] == '--index-filter':
+        index_filter(Path(sys.argv[2]), sys.stdin.buffer, sys.stdout.buffer)
+    else:
+        raise SystemExit(main())

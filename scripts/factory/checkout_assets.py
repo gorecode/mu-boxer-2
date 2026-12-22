@@ -60,7 +60,7 @@ def selected_files(root, paths):
                     yield child
 
 
-def hydrate(root, paths, stores):
+def hydrate(root, paths, stores, *, validate=None):
     """Check all requested objects before copying any. Never write into a store."""
     root = root.resolve()
     stores = tuple(store.resolve() for store in stores)
@@ -101,6 +101,8 @@ def hydrate(root, paths, stores):
     if missing:
         detail = ', '.join(missing[:5])
         raise RuntimeError(f'{len(missing)} selected LFS object(s) missing or invalid: {detail}')
+    if validate is not None and pending:
+        validate({path.relative_to(root).as_posix(): data for path, data, *_ in pending})
     copied = 0
     for path, pointer, source, oid, size, mode in pending:
         fd, temp = tempfile.mkstemp(prefix='.hydrate-', dir=path.parent)
