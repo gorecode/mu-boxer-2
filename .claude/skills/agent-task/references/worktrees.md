@@ -27,58 +27,49 @@ hooks или настройки других worktree. Не создавай о�
 
 ## Облегчённый профиль
 
-Для новой задачи сначала выбери точный исходный коммит. Для свободной задачи
-это свежий `origin/main`, для принятия — проверенный tip рабочей ветки по
-протоколу аренды. Обнови данные веток через этот `origin` по правилам `agent-task` и сохрани SHA
-до создания worktree. Перед передачей пути рабочему выполни команды из одного
-вызова shell. Здесь `pool` — проверенная опорная копия, `start_sha` —
-выбранный коммит, `task_dir` — новый абсолютный путь под
-`$HOME/projects/mu-boxer-workers/worktrees/` с номером задачи и уникальным
-маркером. Путь может быть только отсутствующим или выделенным для этой команды
-пустым каталогом.
+For a new task, verify the pool identity and pin the starting commit before
+creating its checkout. For a fresh claim use the verified `origin/main` SHA.
+For an adoption use the verified task-branch tip. A resume keeps the original
+task path and any existing work.
+
+Run the versioned helper from verified current main. If the pool or the
+worker's base checkout is on an older revision, extract only `scripts/factory`
+from the verified revision to a private temporary directory and run the
+helper from there. Keep the existing pool and task branches where they are.
 
 ```sh
-export GIT_LFS_SKIP_SMUDGE=1
-git -C "$pool" worktree add --detach --no-checkout "$task_dir" "$start_sha" &&
-  git -C "$task_dir" sparse-checkout set --cone \
-    .agents .claude .github scripts tests assets handoff \
-    docs/research docs/verification docs/design/issue-481/evidence \
-    scene-lab/docs scene-lab/eslint scene-lab/scripts scene-lab/src \
-    scene-lab/tests scene-lab/public/art scene-lab/public/fonts &&
-  git -C "$task_dir" checkout --detach "$start_sha"
+python3 "$tools_dir/scripts/factory/worker_checkout.py" prepare \
+  --pool "$pool" --revision "$start_sha" --worktree "$task_dir" \
+  --receipt-dir "$HOME/projects/mu-boxer-workers/ops/checkout-receipts"
 ```
 
-Проверь HEAD, пути `--git-common-dir` у опорной и рабочей копии, наличие
-`AGENTS.md` и `scene-lab/package.json`. Рабочий checkout должен иметь собственные
-`--git-dir` и индекс. Верхнеуровневые файлы и файлы каталогов-предков входят
-в cone-профиль. Каталог `docs/design/issue-481/evidence` нужен проверке
-`dash-evidence.test.ts`; остальные каталоги с доказательствами и
-`scene-lab/public/previews` подключаются по потребности. Файлы в `assets`
-на старте остаются указателями там, где их отслеживает LFS.
+Use a fresh absolute task path under `$HOME/projects/mu-boxer-workers/worktrees/`
+with the issue number and unique marker. The helper applies the sparse
+profile before checking out files, copies required runtime LFS files from
+read-only stores and records allocated bytes before dependencies or builds.
+Pass explicit `--asset <path>` inputs at creation when the task needs them.
+A missing object or a checkout over the 1.2 GiB budget is a preparation
+failure. Preserve any created path and report the reason. Never fall back to
+a plain `git worktree add`, a new clone or unscoped LFS hydration.
 
-Если для задачи нужен файл вне профиля, прочти его через `git show "$sha:$path"`
-или добавь ближайший каталог командой
-`GIT_LFS_SKIP_SMUDGE=1 git sparse-checkout add <directory>` **в worktree задачи**.
-Для интеграции графики и проверок подтягивай конкретные handoff, исходники,
-evidence и fixtures до запуска нужного сценария. Если сценарий действительно
-требует полного дерева, расширь эту копию перед проверкой и назови причину
-в отчёте. Отсутствие файла из-за sparse checkout проверяй через
-`git ls-tree HEAD -- <path>` и материализуй его до правок. Профиль не освобождает
-от проверок задачи, CI использует полное дерево. Устанавливай
-`GIT_LFS_SKIP_SMUDGE=1` в каждом вызове shell, который переключает ветку
-или обновляет её через merge/rebase. После обновления перепроверь профиль
-и снова подключи только нужные входы.
+The default cone includes `docs/design/issue-481/evidence` for
+`dash-evidence.test.ts`. Bring in an art or test fixture outside the default
+cone only when the scenario needs it. Read individual Git blobs with
+`git show "$sha:$path"` when a checkout copy is unnecessary. To add an
+out-of-cone directory, run `GIT_LFS_SKIP_SMUDGE=1 git sparse-checkout add <directory>`
+in the task worktree. Use smudge disabled when switching or updating branches.
+After a branch update, recheck required assets and fixtures.
 
-Перед запуском приложения гидратируй только нужные игровые файлы. Сначала
-используй доступные объекты через `git lfs checkout <patterns>` или копируй
-из разрешённого локального источника после сверки OID и размера из указателя.
-Копируй обычный файл в worktree, не связывай его hard link с объектом.
-При штатной загрузке LFS по задаче используй существующий credential helper и
-точечный `git lfs pull --include="<runtime and required reference paths>" --exclude=""`.
-Для полного локального `npm run check` точный набор анимационных PNG возьми
-из шага `Download runtime assets and animation reference frames from LFS` в
-`.github/workflows/pages.yml`. Проверь, что нужные PNG и WebP декодируются.
-Функциональная проверка с неразрешённым указателем LFS считается неполной.
+```sh
+python3 "$tools_dir/scripts/factory/worker_checkout.py" hydrate \
+  --worktree "$task_dir" --asset "$required_path"
+```
+
+Repeat `--asset` for additional required files or directories. The helper
+checks pointer hashes and sizes before copying. Use exact fixture paths from
+the relevant tests, or from the LFS step of `.github/workflows/pages.yml`
+when running the complete local suite. Record deliberate expansions and their
+byte deltas. Missing required inputs leave the affected check incomplete.
 
 ## Завершение worktree
 

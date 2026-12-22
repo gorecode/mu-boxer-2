@@ -46,9 +46,10 @@ Worker-режим меняет только актора записей: он н
 неустранимый технический блокер.
 
 Для новой задачи используй [облегчённый worktree из общей базы Git](references/worktrees.md).
-Если цикл передал worktree задачи, используй его по переданному пути. При прямом
-запуске подготовь свой worktree по памятке, если рабочая копия задачи ещё не
-выделена. При возобновлении сохраняй существующую копию и результаты.
+For a new task, prepare the checkout with `scripts/factory/worker_checkout.py prepare`
+from verified current main. Use an existing task path supplied by the
+coordinator or the saved owned path when resuming. Follow the worktree
+guide for the preparation receipt and scoped LFS inputs.
 Чужие изменения не сбрасывай и не коммить. Существенные допущения запиши в PR.
 Не выбирай за автора новую механику или рисунок.
 

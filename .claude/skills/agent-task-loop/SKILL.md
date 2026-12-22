@@ -51,9 +51,11 @@ or a confirmed runtime blocker.
    example, if A was adopted by another worker, B depends on A, and C is
    eligible, select C immediately. Only wait if the full scan finds no work
    this loop can start or resume. An API error is a lookup failure.
-2. Когда выбрал допустимую задачу, для новой работы создай свой временный
-   [облегчённый worktree](../agent-task/references/worktrees.md#облегчённый-профиль)
-   из общей базы. Для незавершённой своей задачи используй её текущий worktree.
+2. For a new eligible task, run `scripts/factory/worker_checkout.py prepare`
+   from verified current main using the
+   [shared pool and sparse profile](../agent-task/references/worktrees.md#облегчённый-профиль).
+   Require a successful preparation receipt before handing off the path.
+   For an owned unfinished task, use its existing checkout.
    Пока очередь пуста, новых рабочих копий нет. Запусти **одного** рабочего
    подагента с новым контекстом и передай номер задачи, имя, маркер и абсолютный
    путь этой копии. Пока он активен, сам не меняй её и не запускай второго

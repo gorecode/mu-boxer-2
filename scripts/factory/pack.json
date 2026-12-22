@@ -5,6 +5,8 @@
   "launchers": [
     "scripts/factory/audit_runner.py",
     "scripts/factory/swarm_audit.py",
+    "scripts/factory/audit_checkout.py",
+    "scripts/factory/checkout_assets.py",
     "scripts/factory/swarm_watch.py"
   ],
   "skills": [
