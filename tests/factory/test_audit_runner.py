@@ -518,8 +518,10 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
         root = self.base / f'pack-{label}'
         scripts = root / 'scripts/factory'
         scripts.mkdir(parents=True)
-        for name in ('audit_runner.py', 'swarm_audit.py', 'swarm_watch.py', 'pack.json'):
-            shutil.copy2(REPO_ROOT / 'scripts/factory' / name, scripts / name)
+        manifest = REPO_ROOT / 'scripts/factory/pack.json'
+        shutil.copy2(manifest, scripts / manifest.name)
+        for path in json.loads(manifest.read_text())['launchers']:
+            shutil.copy2(REPO_ROOT / path, scripts / Path(path).name)
         skill = root / '.claude/skills/swarm-audit'
         skill.mkdir(parents=True)
         marker = f'FIXTURE_SKILL_{label.upper()}'

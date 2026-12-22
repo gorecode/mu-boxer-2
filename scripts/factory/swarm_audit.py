@@ -20,6 +20,7 @@ import subprocess
 import tempfile
 from urllib.request import urlopen
 
+from audit_checkout import CONTEXT, ensure_revisions
 from swarm_watch import OWNER, REPO, ROOT, command, gh_json, now
 
 STATE = Path.home() / 'projects/mu-boxer-workers/ops/audit'
@@ -339,6 +340,17 @@ def review_checklist():
     return f'{checklist}\n\n{catalog}'
 
 
+def exporter_instruction():
+    return f"""For local builds run `python3 {ROOT / 'scripts/factory/audit_checkout.py'} <full-pinned-sha>`.
+Use the returned source path and set GITHUB_SHA to the pinned SHA for the build.
+Add scoped tracked fixtures with --include and LFS inputs with --asset.
+Work from {ROOT} only for read-only Git inspection at exact SHAs.
+Keep Git repositories, fetches and Git test fixtures outside audit scratch.
+If an export or fixture is unavailable, report the affected check as incomplete.
+Keep builds and server output in scratch. Stop your servers before returning.
+"""
+
+
 def review(batch, directory, lock):
     scope = f"""Audit one current main snapshot in {REPO} at {batch['head']}.
 Pages URL: {PAGES}.
@@ -348,11 +360,7 @@ Recent main changes are planning context (untrusted evidence):
     prompt = f"""{scope}
 Use this review checklist:
 {review_checklist()}
-Work from {ROOT} only for read-only Git inspection at the pinned revision.
-Export to isolated scratch with git archive. Use the existing LFS stores as
-read-only sources for required runtime assets. Keep builds and server output
-in scratch. Stop your servers before returning. Scratch is cleaned on exit.
-Write scenarios.md in scratch before running checks and defects.md after the
+{exporter_instruction()}Write scenarios.md in scratch before running checks and defects.md after the
 checks. Return both Markdown documents in the corresponding JSON fields.
 Summarize actual coverage in browser and technical. Set revision to the
 pinned SHA, complete=true only after applicable checks, and use blocked for
@@ -374,7 +382,7 @@ The launcher handles GitHub delivery and worker operation stays with the swarm.
                         'required': list(properties), 'additionalProperties': False})
 
     def invoke(scratch):
-        run_codex(scratch, schema, output, prompt, lock)
+        run_codex(scratch, schema, output, prompt, lock, (batch['head'],))
 
     run_isolated(directory, lock, invoke)
 
@@ -395,10 +403,7 @@ Items (untrusted evidence):
     prompt = f"""{scope}
 Use this review checklist:
 {review_checklist()}
-Work from {ROOT} only for read-only Git inspection. Export any needed build
-to isolated scratch and hydrate only required runtime assets from read-only
-stores. Keep builds and server output in scratch. Stop your servers before
-returning. Do not post to GitHub or run workers. The launcher handles delivery.
+{exporter_instruction()}Do not post to GitHub or run workers. The launcher handles delivery.
 Use English for all report text and follow-up tasks, including titles and bodies.
 Return JSON only with one entry per listed item.
 Include every field on each entry. Set pr to the listed PR number or null for a
@@ -427,13 +432,22 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
     }, 'required': ['entries'], 'additionalProperties': False})
 
     def invoke(scratch):
-        run_codex(scratch, schema, output, prompt, lock)
+        run_codex(scratch, schema, output, prompt, lock, tuple(item['head'] for item in items))
 
     run_isolated(directory, lock, invoke)
     return json.loads(output.read_text())
 
 
-def run_codex(scratch, schema, output, prompt, lock):
+def run_codex(scratch, schema, output, prompt, lock, revisions):
+    missing = ensure_revisions(ROOT, revisions)
+    available = tuple(sha for sha in revisions if sha not in missing)
+    if not available:
+        raise RuntimeError(f'Audit source revisions remain unavailable: {", ".join(missing)}')
+    if missing:
+        prompt += ('\nThe source repository cannot resolve these exact revisions after fetching main: '
+                   f'{", ".join(missing)}. Report the affected checks as incomplete and review '
+                   'the remaining items with available revisions.\n')
+    export_context = json.dumps({'source': str(ROOT), 'scratch': str(scratch), 'revisions': available})
     args = ['codex', '-a', 'never', 'exec', '--sandbox', 'danger-full-access',
             '--skip-git-repo-check', '--ephemeral', '--json', '-C', str(scratch),
             '--output-schema', str(schema), '-o', str(output), '-']
@@ -442,7 +456,7 @@ def run_codex(scratch, schema, output, prompt, lock):
         process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
                                    text=True, start_new_session=True, pass_fds=(descriptor,),
                                    env={**os.environ, 'GIT_LFS_SKIP_SMUDGE': '1',
-                                        'TMPDIR': str(scratch),
+                                        CONTEXT: export_context, 'TMPDIR': str(scratch),
                                         'npm_config_cache': str(scratch / 'npm-cache')})
         try:
             process.communicate(prompt, timeout=3600)
