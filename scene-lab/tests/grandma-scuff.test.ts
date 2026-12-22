@@ -113,15 +113,15 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the scuff joins the catalog once, granted to Grandma on the declared Lead Kick button, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaScuff'), true, 'the scuff is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm'], 'the staged kit names the three palms, the scuff, the boot and the crouching palm');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm'], 'Grandma owns the three palms, the scuff, the boot and the crouching palm');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge'], 'the staged kit names the three palms, the scuff, the boot and the crouching palm');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge'], 'Grandma owns the three palms, the scuff, the boot and the crouching palm');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Lead Kick and Rear Kick buttons are declared beside the palms');  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaScuff')),
     false, 'the scuff joins no recipe');
   assert.deepEqual(meleeRoute('grandmaScuff'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the scuff is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaScuff, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaScuff, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 123, 'the rear-kick and crouching-palm catalog moves the rules identity');});
+  assert.equal(RULES_IDENTITY_VERSION, 124, 'the rear-kick and crouching-palm catalog moves the rules identity');});
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);
@@ -215,13 +215,18 @@ test('the neutral standing Lead Kick press starts the scuff on both seats, and t
   }
 });
 
-test('the held crouch and the guard refuse the standing press before the buffer, and the air refuses too', () => {
+test('the held guard refuses the standing press before the buffer, the held crouch owns the crouching kick, and the air refuses too', () => {
   const b = branch('p1', 140);
-  for (const held of [{ down: true }, { block: true }] as const) {
-    step(b, frame(held, [press('leadKick')]));
-    assert.equal(b.me.action, null, `${JSON.stringify(held)}: the standing press answers nothing`);
-    assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
-  }
+  // The held crouch routes the same button to the declared crouching kick (#1034);
+  // the held guard keeps its refusal and the air keeps its own.
+  step(b, frame({ down: true }, [press('leadKick')]));
+  assert.equal(b.me.action?.kind, 'grandmaLowNudge', 'the held crouch starts the declared crouching kick');
+  const heldKick = playOut(b, [], frame({ down: true }));
+  assert.equal(heldKick.filter(event => event.type === 'hit' && event.attack === 'grandmaLowNudge').length, 1, 'the crouching kick lands its one contact');
+  assert.equal(b.me.action, null, 'the crouching kick completes inside the held crouch');
+  step(b, frame({ block: true }, [press('leadKick')]));
+  assert.equal(b.me.action, null, 'the held guard refuses the standing press');
+  assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
   b.round.dispose();
 
   const airborneState = createFightState('street', false, { p1: 'grandma', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
