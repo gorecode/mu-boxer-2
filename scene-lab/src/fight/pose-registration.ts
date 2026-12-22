@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -536,7 +536,15 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * pinned normals-package anchors and scales, each bound to its own measured
  * crouched silhouette bands. The sole contact cel carries the measured
  * extended-sleeve mid zone while the crouch silhouette and both soles stay
- * grounded throughout; the windup and the return stay inactive.
+ * grounded throughout; the windup and the return stay inactive. The #1057
+ * crouching rising heavy joins as the registered three-cel `banditLowRising`
+ * clip of this same registration: the reused approved crouch cel keeps the
+ * base kit's crouch envelope verbatim, and the low-hand-load preparation and
+ * the low-rising contact register at their pinned normals-package anchors and
+ * scales, each bound to its own measured crouched silhouette bands. The sole
+ * contact cel carries the measured raised-fist mid zone while the knees stay
+ * bent and both soles stay grounded throughout; the windup and the return
+ * stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',
@@ -557,6 +565,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditShoeNudge: clipSet('banditShoeNudge'),
     banditShoePress: clipSet('banditShoePress'),
     banditLowStraight: clipSet('banditLowStraight'),
+    banditLowRising: clipSet('banditLowRising'),
   },
 };
 
