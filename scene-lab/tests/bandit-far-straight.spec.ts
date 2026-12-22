@@ -409,7 +409,7 @@ test('the mirrored second seat and Animation Viewer stage the far straight in bo
   await expect(frame).toHaveAttribute('data-playing', 'true');
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the viewer offers both registered straight scenes and the downward heavy').toEqual(expect.arrayContaining(['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop']));
+  expect(scenes, 'the viewer offers both registered straight scenes, the downward heavy and the standing Lead Kick').toEqual(expect.arrayContaining(['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge']));
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);
   // Scrub to the far contact cel: the range input pauses playback and redraws that exact frame.

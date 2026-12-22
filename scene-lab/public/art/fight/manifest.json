@@ -2322,5 +2322,28 @@
       "anchorY": 684,
       "scale": 0.522
     }
+  ],
+  "banditShoeNudge": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 399,
+      "height": 689,
+      "anchorX": 234.365,
+      "anchorY": 683,
+      "scale": 0.52
+    },
+    {
+      "width": 439,
+      "height": 694,
+      "anchorX": 187.832,
+      "anchorY": 688,
+      "scale": 0.52
+    }
   ]
 }
