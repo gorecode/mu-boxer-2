@@ -38,8 +38,22 @@ const workerEntries: readonly GuideEntry[] = [
   {
     id: 'banditNearStraight', group: 'punches', move: 'banditNearStraight', steps: [{ button: 'light' }],
     copy: {
-      ru: { label: 'Короткий прямой', use: 'Стоячий короткий прямой ближней рукой: рукав проходит поперёк груди у ближней стороны пиджака, кулак выходит вперёд на средней высоте, дальняя рука остаётся низко, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока дальний прямой не установлен, установленная ближняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
-      en: { label: 'Short Straight', use: 'A short standing straight with the near hand: the sleeve crosses the near side of the jacket, the fist reaches forward at mid height while the far hand stays low and the root stays planted.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Until the far-hand straight is installed, the eligible near side repeats; a block, a whiff or an interrupt never starts a chain.' },
+      ru: { label: 'Короткий прямой', use: 'Стоячий короткий прямой ближней рукой: рукав проходит поперёк груди у ближней стороны пиджака, кулак выходит вперёд на средней высоте, дальняя рука остаётся низко, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Чередуется с ответным дальним прямым; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Short Straight', use: 'A short standing straight with the near hand: the sleeve crosses the near side of the jacket, the fist reaches forward at mid height while the far hand stays low and the root stays planted.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. The near-hand straight alternates with the far-hand straight; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
+    id: 'banditFarStraight', group: 'punches', move: 'banditFarStraight', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Ответный прямой', use: 'Стоячий прямой дальней рукой: дальнее плечо доворачивается к удару, рукав выходит вперёд на средней высоте, рука с кольцом остаётся у пиджака, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Чередуется с коротким прямым ближней рукой; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Counter Straight', use: 'A standing far-hand straight: the far shoulder turns into the strike, the sleeve reaches forward at mid height while the ring hand stays close to the coat and the root stays planted.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. The far-hand straight alternates with the near-hand straight; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
+    id: 'banditHeavyDrop', group: 'punches', move: 'banditHeavyDrop', steps: [{ button: 'heavy' }],
+    copy: {
+      ru: { label: 'Сверху вниз', use: 'Стоячий тяжёлый удар сверху вниз: плечи наклоняются за ударом, опорная нога остаётся на месте, рабочая рука опускается на средней высоте и пробивает один блокируемый средний контакт.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких прямых, небольшой довод ограничен телом и краем арены; Heavy не двигает выбор стороны лёгкой руки.' },
+      en: { label: 'Heavy Drop', use: 'A standing downward heavy: the shoulders tilt through the strike while the planted partner foot stays on the ground and the working arm drops at mid height for one blockable mid contact.', limit: 'Grounded and standing only, on the neutral Heavy press; one contact and no chain. The long preparation and recovery commit longer than the light straights, the small follow-through stays bounded by the body and the arena wall, and Heavy never moves the light-hand selection.' },
     },
   },
   {

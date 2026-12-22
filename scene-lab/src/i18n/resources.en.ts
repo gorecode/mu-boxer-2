@@ -543,6 +543,8 @@ export const hud = {
     grandmaLowRise: 'WHO IS LAST?',
     grandmaLowSweep: 'TO THE BACK',
     banditNearStraight: 'SHORT STRAIGHT',
+    banditFarStraight: 'COUNTER STRAIGHT',
+    banditHeavyDrop: 'HEAVY DROP',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

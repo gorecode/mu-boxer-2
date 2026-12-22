@@ -303,6 +303,8 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaLowRise: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  banditFarStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  banditHeavyDrop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {
@@ -327,18 +329,22 @@ export type LightHand = 'jab' | 'cross';
 /** The hand a light kind belongs to: the Boxer's, Officer's, Animator's, Slider's, Grandma's and Bandit's near/far pairs share one state. */
 export function lightHandOf(kind: Attack): LightHand | null {
   return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' || kind === 'grandmaNearPalm' || kind === 'banditNearStraight' ? 'jab'
-    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' || kind === 'grandmaFarPalm' ? 'cross' : null;
+    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' || kind === 'grandmaFarPalm' || kind === 'banditFarStraight' ? 'cross' : null;
 }
 /**
  * The catalog kind of one light hand: the Officer and Slider own approved
  * left/right pairs, the Boxer the jab/cross, Grandma the approved near/far
- * palm pair (#1027, #1028) and Bandit the near-hand straight (#1051). Only
- * the near straight is installed so far — the alternation's far side has no
- * catalog kind yet (#1052) — so both slots resolve to the eligible installed
- * straight and the installed side repeats until the far grant exists.
+ * palm pair (#1027, #1028) and Bandit the approved near/far straight pair
+ * (#1051, #1052). The Bandit selector also accepts a partial installation:
+ * `'near'` or `'far'` repeats that installed side, while `true` or `'both'`
+ * alternates the full pair.
  */
-export function lightKindOf(hand: LightHand, officer: boolean, slider = false, grandma = false, bandit = false): Attack {
-  if (bandit) return 'banditNearStraight';
+export function lightKindOf(hand: LightHand, officer: boolean, slider = false, grandma = false, bandit: boolean | 'near' | 'far' | 'both' = false): Attack {
+  if (bandit) {
+    if (bandit === 'near') return 'banditNearStraight';
+    if (bandit === 'far') return 'banditFarStraight';
+    return hand === 'jab' ? 'banditNearStraight' : 'banditFarStraight';
+  }
   if (grandma) return hand === 'jab' ? 'grandmaNearPalm' : 'grandmaFarPalm';
   if (slider) return hand === 'jab' ? 'sliderJabLeft' : 'sliderJabRight';
   return officer ? hand === 'jab' ? 'lightLeft' : 'lightRight' : hand;

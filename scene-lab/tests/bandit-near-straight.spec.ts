@@ -190,10 +190,10 @@ test('the plain Light press lands the straight on the standing dummy at the game
   // The planted root keeps the same gap after the hit (only the target is pushed).
   expect(await attr(page, 'player-action'), 'the straight returns to idle').toBe('');
 
-  // The recovered seat answers the next press again and lands another single contact.
+  // The recovered seat answers the next press with the alternating far straight and lands another single contact.
   await page.clock.runFor(120);
   await tapLight(page);
-  await actionBecomes(page, 'player', 'banditNearStraight');
+  await actionBecomes(page, 'player', 'banditFarStraight');
   for (let i = 0; i < 60 && !(await attr(page, 'player-contacts')).includes('0'); i++) await page.clock.runFor(10);
   expect(await attr(page, 'player-contacts'), 'the repeat press lands its own single contact').toContain('0');
   await actionClears(page, 'player');
@@ -225,6 +225,12 @@ test('the standing dummy guard holds the mid straight and a far press whiffs', a
   await page.clock.runFor(200);
   expect(await gap(page), 'the retreat clears the short reach').toBeGreaterThan(300);
   const farHp = await hpNow(page, 'worker');
+  // Spend the alternating far slot from the same out-of-reach gap so the
+  // recorded near-hand whiff still stages the near straight.
+  await tapLight(page);
+  await actionBecomes(page, 'player', 'banditFarStraight');
+  await actionClears(page, 'player');
+  await page.clock.runFor(120);
   await tapLight(page);
   await actionBecomes(page, 'player', 'banditNearStraight');
   await celShot(page, 'player', 'active', 'near-straight-whiff-p1-1366x768-ru.png');

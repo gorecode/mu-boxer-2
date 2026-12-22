@@ -2292,5 +2292,51 @@
       "anchorY": 1236,
       "scale": 0.209
     }
+  ],
+  "banditFarStraight": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 410,
+      "height": 717,
+      "anchorX": 202.779,
+      "anchorY": 711,
+      "scale": 0.522
+    },
+    {
+      "width": 508,
+      "height": 717,
+      "anchorX": 206.279,
+      "anchorY": 711,
+      "scale": 0.522
+    }
+  ],
+  "banditHeavyDrop": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 410,
+      "height": 717,
+      "anchorX": 202.779,
+      "anchorY": 711,
+      "scale": 0.522
+    },
+    {
+      "width": 513,
+      "height": 690,
+      "anchorX": 219.029,
+      "anchorY": 684,
+      "scale": 0.522
+    }
   ]
 }

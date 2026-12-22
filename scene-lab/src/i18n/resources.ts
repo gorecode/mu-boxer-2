@@ -546,6 +546,8 @@ export const hud = {
     grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',
     grandmaLowSweep: 'В ХВОСТ',
     banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
+    banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
+    banditHeavyDrop: 'СВЕРХУ ВНИЗ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
