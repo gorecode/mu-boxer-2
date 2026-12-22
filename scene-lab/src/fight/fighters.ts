@@ -28,7 +28,7 @@ export type VoluntaryAbility =
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
   | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | 'sliderManeWindmill'
-  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep';
+  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep';
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */export class FighterDescriptorError extends Error {}
 /** A seat, consumer or lookup asked for a character no registry declares. */
 export class UnknownFighterError extends Error {}
@@ -181,7 +181,7 @@ const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteC
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowRise', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowRise', 'grandmaTicket', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];/** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
@@ -772,6 +772,13 @@ const SLIDER = {
  * again. Every other button, the jump and all directional specials stay
  * absent, so the human slice answers only the neutral standing Light, Heavy,
  * Lead Kick and Rear Kick plus the crouching Down + Light, Down + Lead Kick and Down + Heavy
+ * through the normal keyboard, pad and touch routes, and the #1036 Ticket
+ * No. 111 special answers the relative Back → Forward + Light chord with the
+ * registered two-cel call and point clip: the cast deals nothing itself, and
+ * the one blockable contact belongs to the flying ticket the point gesture
+ * releases. Every other button, the jump and all directional specials stay
+ * absent, so the human slice answers only those routes. Real CPU selection
+ * stays #1026; public release stays #1020.
  * through the normal keyboard, pad and touch routes. Real CPU selection stays
  * #1026; public release stays #1020.
  */const GRANDMA = {
@@ -789,7 +796,7 @@ const SLIDER = {
     facesLeft: false,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise'],  policy: undefined,  getup: 'natural',
+  grants: ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket'],  policy: undefined,  getup: 'natural',
   publication: { state: 'staged', issue: 1020 },
   roster: false,
   name: { key: 'grandma' },

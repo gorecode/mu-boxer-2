@@ -21,7 +21,7 @@ The per-seat memory (`Fight.bandit`) rides training moments and live replays.
 Public pickers, Story and Versus release remain staged for #1042; the manager's
 office Story arena route, Versus against CPU and active Free Practice run the
 same registry policy whenever the Bandit occupies the CPU seat. The rules
-identity advances to 136.
+identity advances to 137.
 
 ## Fixed-step measurements (1/120 s steps)
 

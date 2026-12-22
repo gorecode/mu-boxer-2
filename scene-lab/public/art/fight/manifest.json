@@ -2254,6 +2254,31 @@
       ]
     }
   ],
+  "grandmaTicket": [
+    {
+      "width": 448,
+      "height": 765,
+      "anchorX": 252.95,
+      "anchorY": 759,
+      "scale": 0.438
+    },
+    {
+      "width": 544,
+      "height": 763,
+      "anchorX": 247.95,
+      "anchorY": 757,
+      "scale": 0.438
+    }
+  ],
+  "ticketProjectile": [
+    {
+      "width": 410,
+      "height": 452,
+      "anchorX": 205,
+      "anchorY": 226,
+      "scale": 0.2
+    }
+  ],
   "banditNearStraight": [
     {
       "width": 810,

@@ -1,0 +1,21 @@
+[
+ {
+  "key": "ticketProjectile",
+  "index": 0,
+  "id": "ticket-projectile",
+  "source": "assets/prototypes/queue-ticket-v1.png",
+  "source_revision": "d106981722f5f7f091f4700fbe1e29d6380d5f68",
+  "source_sha256": "1242d2bc8af1b865c7754a077444ecf284833c6c2edc382a7156b4fa8eb0f5f9",
+  "derivation": "perspective-straightened inset crop of the approved ticket card, rounded frame alpha, held-thumb sliver cleared",
+  "runtime": "scene-lab/public/art/fight/vfx/ticket.webp",
+  "runtime_sha256": "e978802f89bb8ca7c2ecc9a72348b65e11ec1d222bcd9fe9f75b365c71dc2fe0",
+  "registration": {
+   "width": 410,
+   "height": 452,
+   "anchorX": 205,
+   "anchorY": 226,
+   "scale": 0.2
+  },
+  "rgba_matches_source": true
+ }
+]
