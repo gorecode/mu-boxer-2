@@ -234,14 +234,15 @@ test('the held Down + Lead Kick press starts the kick on both seats, and the win
 
 test('the crouching and standing Lead Kick routes stay separated on the same button', () => {
   const b = branch('p1', 220);
+  const actionOf = (): Fight['player']['action'] => b.me.action;
   // The plain neutral standing press keeps the scuff, never the crouched kick.
   const standing = step(b, standKick());
-  assert.equal(b.me.action?.kind, 'grandmaScuff', 'the neutral standing press starts the scuff');
+  assert.equal(actionOf()?.kind, 'grandmaScuff', 'the neutral standing press starts the scuff');
   playOut(b, standing);
   assert.equal(b.me.action, null, 'the completed scuff leaves no action');
   // The held-Down press starts the crouching kick, never the scuff.
   const crouched = step(b, downKick());
-  assert.equal(b.me.action?.kind, 'grandmaLowNudge', 'the held-Down press starts the crouching kick');
+  assert.equal(actionOf()?.kind, 'grandmaLowNudge', 'the held-Down press starts the crouching kick');
   playOut(b, crouched);
   assert.equal(b.me.action, null, 'the completed kick leaves no action');
   b.round.dispose();
