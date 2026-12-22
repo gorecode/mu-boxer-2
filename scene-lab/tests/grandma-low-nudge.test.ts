@@ -127,7 +127,7 @@ test('the crouching kick joins the catalog once, granted to Grandma on the share
     'the crouching kick is one standalone crouched route that holds its stance');
   assert.equal('advance' in combatData.moves.grandmaLowNudge, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowNudge, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 130, 'the crouching-kick catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 131, 'the crouching-kick catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

@@ -183,7 +183,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  const inertKeys = ['KeyN', 'KeyM', 'Space', 'KeyU'];
+  const inertKeys = ['KeyM', 'Space', 'KeyU'];
   for (const key of inertKeys) {
     await page.keyboard.press(key);
     await page.clock.runFor(400);
@@ -209,11 +209,20 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(900);
   expect(await attr(page, 'player-action'), 'the whiffed downward heavy recovers to idle').toBe('');
   expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the heavy whiff scores nothing').toBe(opponentHp);
+  // The declared Lead Kick route answers the plain standing kick with the
+  // registered short kick, also as a clean whiff from afar.
+  await page.keyboard.press('KeyN');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'Lead Kick starts the staged short kick').toBe('banditShoeNudge');
+  await page.clock.runFor(700);
+  expect(await attr(page, 'player-action'), 'the whiffed short kick recovers to idle').toBe('');
+  expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the kick whiff scores nothing').toBe(opponentHp);
   await page.keyboard.down('KeyS');
   await page.keyboard.press('KeyK');
+  await page.keyboard.press('KeyN');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the heavy too').toBe('');
+  expect(await attr(page, 'player-action'), 'the held crouch refuses the heavy and the standing kick too').toBe('');
   expect(errors).toEqual([]);
 });
 
@@ -383,7 +392,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the staged kit offers its attack scenes and base states').toEqual(
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=bandit&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'bandit:guard');
   await page.waitForTimeout(300);
