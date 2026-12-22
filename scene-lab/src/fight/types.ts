@@ -473,6 +473,28 @@ export interface SliderPolicyMemory {
   windmillPause: number;
 }
 
+/**
+ * Per-seat decision memory of the named Bandit CPU policy (#1050). Restore and
+ * replay keep the same response window, burst, guarded streak, live execution,
+ * reuse pauses and seeded draw state the uninterrupted session had; a fresh
+ * round starts empty.
+ */
+export interface BanditPolicyMemory {
+  attackPause: number;
+  burstUsed: number;
+  guardedStreak: number;
+  liveExec: number;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | null;
+  lastResult: 'hit' | 'block' | 'whiff' | null;
+  /** Remaining seconds before the committed heavy moves may start again. */
+  heavyPause: number;
+  /** Remaining seconds before the low sweep may start again. */
+  sweepPause: number;
+  /** Per-round opening seed and its deterministic draw state. */
+  seed: number;
+  rngState: number;
+}
+
 export interface AnimatorOutcomeRecord {
   /** The attack family of the resolved execution (per `animatorAttackFamily`). */
   family: string;
@@ -556,6 +578,8 @@ export interface Fight {
   animator: { p1: AnimatorPolicyMemory; p2: AnimatorPolicyMemory };
   /** Per-seat decision memory of the named Slider CPU policy (#949); every seat starts a round empty. */
   slider: { p1: SliderPolicyMemory; p2: SliderPolicyMemory };
+  /** Per-seat decision memory of the named Bandit CPU policy (#1050); every seat starts a round empty. */
+  bandit: { p1: BanditPolicyMemory; p2: BanditPolicyMemory };
   /** Live Hair Whirl capture and the per-slot re-grab lock (#975). */
   hairWhirl: HairWhirlState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };

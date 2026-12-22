@@ -657,13 +657,19 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * crouching-Lead-Kick build replays under a different Bandit catalog and
  * stays rejected. The named CPU proof stays #1050 and the public release stays
  * #1042.
+ * Version 136 is that bump for the named Bandit CPU policy (#1050): the staged
+ * identity now names its own `bandit` brain, walks, guards and scores with the
+ * complete grounded normal kit under the seeded opening draw and response
+ * pacing, and the per-seat decision memory joins the restore fields, so a
+ * moment recorded before the change replays with other policy decisions. The
+ * public release stays #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 135;
+export const RULES_IDENTITY_VERSION = 136;
 
 export interface RulesIdentity { version: number; digest: string }
 

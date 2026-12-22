@@ -874,8 +874,12 @@ const SLIDER = {
  * the same registration returns through low-kick-load and crouch while the
  * stance stays held until the recovery ends; the neutral standing Rear Kick
  * keeps its own `banditShoePress` route. Every other button, the jump and all
- * directional chords stay absent, and the generic CPU seat still starts
- * nothing (#1050).
+ * directional chords stay absent. The named `bandit` CPU policy (#1050) drives
+ * either CPU seat through the shared gate with the complete grounded normal
+ * kit: the closing straights through the shared hand alternation, the downward
+ * heavy, both standing kicks and the crouching straight, rising heavy, low kick
+ * and sweep, paced by the seeded opening draw and the readable recovery
+ * windows. Public pickers, Story and Versus release stay #1042.
  */
 const BANDIT = {
   id: 'bandit',
@@ -893,7 +897,7 @@ const BANDIT = {
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
   grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
-  policy: undefined,
+  policy: 'bandit',
   getup: 'natural',
   publication: { state: 'staged', issue: 1042 },
   roster: false,

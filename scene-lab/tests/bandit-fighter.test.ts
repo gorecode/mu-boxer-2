@@ -115,12 +115,12 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('bandit'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'a staged declaration stays out of the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 135, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 136, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the staged attacks are granted');
-  assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
+  assert.equal(d.policy, 'bandit', 'the staged identity names its own CPU policy (#1050)');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, false);
   assert.deepEqual(fighterVitals('bandit'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
@@ -382,14 +382,17 @@ test('buttons outside the staged kit stay refused on the human seat', () => {
   refused.session.dispose();
 });
 
-test('a generic CPU Bandit seat stays passive while contacts still process', () => {
+test('a CPU Bandit seat runs its named policy and closes the staged distance', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = cpuBanditFixture(difficulty, 420);
-    const startX = f.bandit.x, boxerHp = f.boxer.hp;
-    for (let i = 0; i < 600; i++) step(f);
-    assert.equal(f.bandit.x, startX, `${difficulty}: the idle CPU Bandit never advances`);
-    assert.equal(f.bandit.action, null, `${difficulty}: the idle CPU Bandit starts no action`);
-    assert.equal(f.boxer.hp, boxerHp, `${difficulty}: the idle CPU Bandit scores nothing`);
+    const startX = f.bandit.x;
+    let started = false;
+    for (let i = 0; i < 1200 && !started; i++) {
+      step(f);
+      started = f.bandit.action !== null;
+    }
+    assert.equal(started, true, `${difficulty}: the named CPU Bandit starts its kit`);
+    assert.ok(f.bandit.x < startX, `${difficulty}: the named CPU Bandit closes the gap on foot`);
     f.session.dispose();
   }
 });

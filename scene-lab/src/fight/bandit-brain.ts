@@ -1,0 +1,386 @@
+import type { VoluntaryAbility } from './abilities.ts';
+import { requestMelee } from './abilities.ts';
+import { characterWalkSpeed } from './character.ts';
+import { RANGED_ATTACK_IDS } from './combat-data.ts';
+import { lightKindOf } from './commands.ts';
+import type { CombatContext } from './context.ts';
+import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
+import type { Difficulty } from './difficulty.ts';
+import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import type { BanditPolicyMemory, Seat } from './types.ts';
+import { advanceWorkerTravel } from './worker-motion.ts';
+
+/**
+ * The named CPU policy of the staged Bandit (#1050). It drives either CPU seat
+ * through the shared gate with the registered grounded normals alone: the close
+ * standing straights through the shared hand alternation, the downward heavy,
+ * both standing kicks, and the crouching straight, rising heavy, low kick and
+ * sweep. The seat walks into genuine reach on foot, raises the standing guard
+ * (or the crouching low guard against a low strike) for a readable incoming
+ * attack, and answers a recovering mistake inside reach while its normal
+ * offensive budget still paces every neutral exchange.
+ *
+ * Reach, stance and target state choose the attack family. A standing target
+ * faces the standing kit; a crouching target or a held high guard opens the
+ * crouching kit, with the low kick and sweep going under a standing guard when
+ * one reaches. Each family fills the band its own measured contact reaches:
+ * the close straights inside the near straight's reach, the short Lead Kick
+ * immediately beyond, the heavier Rear Kick past it, and the planted downward
+ * heavy in the outer standing band. The crouching straight reaches furthest,
+ * the sweep and low kick fill the middle bands, and the short rising heavy owns
+ * the closest crouched range. The low attacks enter the held crouch through the
+ * shared gate and keep it while their clip plays.
+ *
+ * A seed-backed weighted draw picks each neutral opener from the legal
+ * candidates, with a recency penalty on the same kind, so the same setup never
+ * opens with one fixed action across exchanges or seeded rounds. Heavy
+ * commitments and the low sweep charge their own reuse pauses, and every
+ * finished action leaves a readable response window: the neutral gap after an
+ * ordinary move, the longer yield after a spent burst or a repeatedly guarded
+ * route, and the still longer heavy or sweep recovery. Pauses, burst usage,
+ * live execution, outcome, reuse timers and the draw state ride the per-seat
+ * policy memory through copies, saved moments and replays.
+ */
+
+export const BANDIT_ATTACKS = [
+  'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress',
+  'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep',
+] as const;
+export type BanditAttack = (typeof BANDIT_ATTACKS)[number];
+export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'];
+export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
+export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
+
+export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
+  ['walk'], ['block'], ['crouch'],
+  ['banditNearStraight'], ['banditFarStraight'], ['banditHeavyDrop'], ['banditShoeNudge'], ['banditShoePress'],
+  ['crouch', 'banditLowStraight'], ['crouch', 'banditLowRising'], ['crouch', 'banditLowShoe'], ['crouch', 'banditLowSweep'],
+];
+export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
+
+/** Reach margin inside which a live or spent enemy action reads as a threat (the shared Worker/Officer margin). */
+const THREAT_MARGIN = 60;
+/** Safety margin kept inside the catalog's measured contact reach, including each move's declared advance. */
+export const BANDIT_CONTACT_SLACK = 12;
+
+export interface BanditPacingProfile {
+  /** Combat seconds of neutral wait after an ordinary finished action. */
+  readonly neutralGap: number;
+  /** Maximum accepted new offensive starts per pressure burst before the longer yield. */
+  readonly burstMax: number;
+  /** Combat seconds of the longer yield after a full burst or a repeatedly guarded route. */
+  readonly burstYield: number;
+  /** Consecutive blocked starts that charge the longer yield. */
+  readonly guardYieldAfter: number;
+  /** Combat seconds of the committed heavy's response window and reuse pause. */
+  readonly heavyYield: number;
+  /** Combat seconds of the low sweep's knockdown response window and reuse pause. */
+  readonly sweepYield: number;
+}
+
+const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
+  warmup: { neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6 },
+  street: { neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8 },
+};
+
+export function banditPacing(difficulty: Difficulty): BanditPacingProfile {
+  return PACING[difficulty];
+}
+
+/** Genuine policy reach of one move: its measured catalog reach less the safety margin. */
+export function banditReach(context: CombatContext, kind: BanditAttack): number {
+  return context.moves[kind].range - BANDIT_CONTACT_SLACK;
+}
+
+export interface BanditReaches {
+  readonly nearStraight: number;
+  readonly farStraight: number;
+  readonly heavyDrop: number;
+  readonly shoeNudge: number;
+  readonly shoePress: number;
+  readonly lowStraight: number;
+  readonly lowRising: number;
+  readonly lowShoe: number;
+  readonly lowSweep: number;
+}
+
+export function banditReaches(context: CombatContext): BanditReaches {
+  return {
+    nearStraight: banditReach(context, 'banditNearStraight'),
+    farStraight: banditReach(context, 'banditFarStraight'),
+    heavyDrop: banditReach(context, 'banditHeavyDrop'),
+    shoeNudge: banditReach(context, 'banditShoeNudge'),
+    shoePress: banditReach(context, 'banditShoePress'),
+    lowStraight: banditReach(context, 'banditLowStraight'),
+    lowRising: banditReach(context, 'banditLowRising'),
+    lowShoe: banditReach(context, 'banditLowShoe'),
+    lowSweep: banditReach(context, 'banditLowSweep'),
+  };
+}
+
+interface Candidate {
+  readonly kind: BanditAttack;
+  readonly weight: number;
+}
+
+/** One deterministic mulberry32 step: the uint32 output and the next uint32 state. */
+function nextRandom(state: number): { value: number; state: number } {
+  let a = state | 0;
+  a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return { value: (t ^ t >>> 14) >>> 0, state: a >>> 0 };
+}
+
+interface IncomingThreat { readonly level: 'high' | 'mid' | 'low' | 'overhead' }
+
+/** A live incoming strike that can still connect on this seat and faces it. */
+function incomingThreat(context: CombatContext, seat: Seat): IncomingThreat | null {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0) return null;
+  if (RANGED_ATTACK_IDS.includes(action.kind)) return null;
+  const move = context.moves[action.kind];
+  if (action.time > move.windup + move.active + 1e-9) return null;
+  if (action.connected && !move.strikes && action.kind !== 'spin') return null;
+  if ((me.x - p.x) * p.facing <= 0) return null;
+  if (Math.abs(p.x - me.x) > move.range + THREAT_MARGIN) return null;
+  return { level: move.level };
+}
+
+function isHeavyCommitment(kind: BanditAttack | null): boolean {
+  return kind === 'banditHeavyDrop' || kind === 'banditShoePress' || kind === 'banditLowRising';
+}
+
+export class BanditBrain implements CpuPolicy {
+  private readonly context: CombatContext;
+  readonly seat: Seat;
+  constructor(context: CombatContext, seat: Seat) { this.context = context; this.seat = seat; }
+
+  private get memory(): BanditPolicyMemory { return this.context.state.bandit[this.seat]; }
+
+  private complete(kind: BanditAttack): boolean {
+    return this.context.abilities.granted(this.context.state.match[this.seat]).includes(kind);
+  }
+
+  private plant(dt: number): void {
+    this.context.fighter(seatSlot[this.seat]).motion.move(0, dt);
+  }
+
+  /** Enters the held crouch through the shared gate: one visible stance step before the crouching clip. */
+  private enterCrouch(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (!this.context.abilities.request(s, this.seat, 'crouch', () => { me.crouch = true; })) return false;
+    this.context.fighter(slot).motion.move(0, dt);
+    return true;
+  }
+
+  private walk(dt: number, target: { x: number }): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    if (!this.context.abilities.declares(s.match[this.seat], 'walk')) return false;
+    const direction = Math.sign(target.x - me.x) || me.facing;
+    const speed = characterWalkSpeed(s.match[this.seat], this.context.fighters);
+    if (!direction || !(speed > 0)) return false;
+    return this.context.abilities.request(s, this.seat, 'walk', () => {
+      this.context.fighter(slot).motion.move(direction * speed, dt);
+    });
+  }
+
+  /**
+   * Raises the shared guard for a readable incoming strike: the standing guard
+   * for every non-low level, the held crouching low guard for a low strike.
+   */
+  private guard(level: IncomingThreat['level']): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], abilities = this.context.abilities;
+    if (level === 'low') {
+      if (!abilities.allows(s, this.seat, 'block')) return false;
+      if (!me.crouch) {
+        if (!abilities.allows(s, this.seat, 'crouch')) return false;
+        if (!abilities.request(s, this.seat, 'crouch', () => { me.crouch = true; })) return false;
+      }
+      return abilities.request(s, this.seat, 'block', () => { me.blocking = true; });
+    }
+    if (!abilities.allows(s, this.seat, 'block')) return false;
+    return abilities.request(s, this.seat, 'block', () => { me.blocking = true; me.crouch = false; });
+  }
+
+  private readySoon(kind: BanditAttack, gap: number, reach: number): boolean {
+    if (!this.complete(kind) || gap > reach) return false;
+    if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
+    if (kind === 'banditLowSweep' && this.memory.sweepPause > 0) return false;
+    return true;
+  }
+
+  private penalty(kind: BanditAttack): number {
+    return kind === this.memory.lastKind ? 0.35 : 1;
+  }
+
+  private standingCandidates(gap: number): Candidate[] {
+    const rt = seatRuntime(this.context.state, this.seat), reach = banditReaches(this.context);
+    const out: Candidate[] = [];
+    const light = lightKindOf(rt.lightHand, false, false, false, 'both') as BanditAttack;
+    if (this.readySoon(light, gap, reach[light === 'banditNearStraight' ? 'nearStraight' : 'farStraight'])) {
+      const base = light === 'banditNearStraight' ? 6 : 4;
+      out.push({ kind: light, weight: base * this.penalty(light) });
+    }
+    if (this.readySoon('banditShoeNudge', gap, reach.shoeNudge)) {
+      const base = 3.5 * (gap > reach.nearStraight ? 1.5 : 1);
+      out.push({ kind: 'banditShoeNudge', weight: base * this.penalty('banditShoeNudge') });
+    }
+    if (this.readySoon('banditShoePress', gap, reach.shoePress)) {
+      const base = 3 * (gap > reach.shoeNudge ? 1.5 : 1);
+      out.push({ kind: 'banditShoePress', weight: base * this.penalty('banditShoePress') });
+    }
+    if (this.readySoon('banditHeavyDrop', gap, reach.heavyDrop)) {
+      const base = 2.5 * (gap > reach.shoePress ? 2 : 1);
+      out.push({ kind: 'banditHeavyDrop', weight: base * this.penalty('banditHeavyDrop') });
+    }
+    return out;
+  }
+
+  private crouchingCandidates(gap: number, highGuard: boolean): Candidate[] {
+    const reach = banditReaches(this.context);
+    const all: Candidate[] = [];
+    const push = (kind: BanditAttack, limit: number, base: number): void => {
+      if (this.readySoon(kind, gap, limit)) all.push({ kind, weight: base * this.penalty(kind) });
+    };
+    push('banditLowRising', reach.lowRising, 3 * (gap <= 170 ? 1.5 : 1));
+    push('banditLowShoe', reach.lowShoe, 4 * (gap > 170 ? 1.5 : 1));
+    push('banditLowSweep', reach.lowSweep, 2.5 * (gap > reach.lowShoe ? 2 : 1));
+    push('banditLowStraight', reach.lowStraight, 5 * (gap > reach.lowSweep ? 2 : 1));
+    if (!highGuard) return all;
+    const low = all.filter(candidate => this.context.moves[candidate.kind].level === 'low');
+    if (low.length) return low;
+    // A held high guard owns the low-level mixup: when the low moves are not
+    // granted at all the crouching mid kit stays the fallback; when they are
+    // granted but merely out of reach or spent the policy closes in or waits.
+    const grantedLow = BANDIT_LOW_ATTACKS.some(kind => this.complete(kind));
+    return grantedLow ? [] : all;
+  }
+
+  private select(candidates: readonly Candidate[]): BanditAttack {
+    const memory = this.memory;
+    const total = candidates.reduce((sum, candidate) => sum + candidate.weight, 0);
+    const { value, state } = nextRandom(memory.rngState);
+    memory.rngState = state;
+    if (!(total > 0)) return candidates[0]!.kind;
+    let threshold = (value / 0x100000000) * total;
+    for (const candidate of candidates) {
+      threshold -= candidate.weight;
+      if (threshold < 0) return candidate.kind;
+    }
+    return candidates[candidates.length - 1]!.kind;
+  }
+
+  /** Starts one chosen grounded normal through the shared gate and records its execution. */
+  private start(kind: BanditAttack): boolean {
+    if (!requestMelee(this.context, this.seat, kind)) return false;
+    const action = this.context.state[seatSlot[this.seat]].action, memory = this.memory;
+    memory.lastKind = kind;
+    memory.lastResult = null;
+    memory.liveExec = action?.exec ?? 0;
+    memory.burstUsed += 1;
+    return true;
+  }
+
+  /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
+  private observeAction(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
+    if (memory.liveExec === 0) return false;
+    if (action && action.exec === memory.liveExec) {
+      if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
+      return false;
+    }
+    const pacing = banditPacing(s.difficulty), kind = memory.lastKind;
+    const outcome = memory.lastResult ?? 'whiff';
+    if (outcome === 'block') memory.guardedStreak += 1;
+    else memory.guardedStreak = 0;
+    const heavy = isHeavyCommitment(kind), sweep = kind === 'banditLowSweep';
+    if (heavy) memory.heavyPause = Math.max(memory.heavyPause, pacing.heavyYield);
+    if (sweep) memory.sweepPause = Math.max(memory.sweepPause, pacing.sweepYield);
+    if (heavy || sweep) {
+      memory.attackPause = sweep ? pacing.sweepYield : pacing.heavyYield;
+      memory.burstUsed = 0;
+    } else {
+      const yielded = memory.burstUsed >= pacing.burstMax || memory.guardedStreak >= pacing.guardYieldAfter;
+      memory.attackPause = yielded ? pacing.burstYield : pacing.neutralGap;
+      if (yielded) memory.burstUsed = 0;
+    }
+    memory.liveExec = 0;
+    memory.lastResult = outcome;
+    return true;
+  }
+
+  step(dt: number): void {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
+    const rt = seatRuntime(s, this.seat), memory = this.memory;
+    rt.linkDelay = Math.max(0, rt.linkDelay - dt);
+    memory.heavyPause = Math.max(0, memory.heavyPause - dt);
+    memory.sweepPause = Math.max(0, memory.sweepPause - dt);
+    if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
+    const charged = this.observeAction();
+    if (me.action) {
+      advanceWorkerTravel(this.context, slot, dt);
+      return;
+    }
+    rt.series = [];
+    // The finishing step charged the pause; later idle steps spend it, so the
+    // readable recovery interval keeps its full declared length.
+    if (!charged && memory.attackPause > 0) memory.attackPause = Math.max(0, memory.attackPause - dt);
+    if (me.hp <= 0 || p.hp <= 0 || me.stun > 0 || me.reaction || me.y > 0 || me.dash || s.phase !== 'fighting') {
+      this.plant(dt);
+      return;
+    }
+    const threat = incomingThreat(this.context, this.seat);
+    if (threat && this.guard(threat.level)) {
+      this.plant(dt);
+      return;
+    }
+    const gap = Math.abs(p.x - me.x);
+    const targetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    if (!targetReady) {
+      me.crouch = false;
+      this.plant(dt);
+      return;
+    }
+    const targetCrouching = !!p.crouch, targetStanding = !p.crouch;
+    const highGuard = targetStanding && !!p.blocking;
+    const targetAction = p.action;
+    const targetRecovering = !!targetAction
+      && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
+    const canStart = memory.attackPause <= 0 || targetRecovering;
+    const granted = this.context.abilities.granted(s.match[this.seat]);
+    const canCrouch = granted.includes('crouch') && BANDIT_CROUCH_ATTACKS.some(kind => granted.includes(kind));
+    const crouchPool = canCrouch ? this.crouchingCandidates(gap, highGuard) : [];
+    const useCrouch = canCrouch && (highGuard || targetCrouching) && crouchPool.length > 0;
+    if (useCrouch) {
+      if (!me.crouch) {
+        if (canStart && this.enterCrouch(dt)) return;
+        this.plant(dt);
+        return;
+      }
+      if (!canStart) { this.plant(dt); return; }
+      const kind = this.select(crouchPool);
+      if (this.start(kind)) return;
+      this.plant(dt);
+      return;
+    }
+    if (me.crouch) me.crouch = false;
+    if (highGuard) {
+      // The standing guard's mid lines stay blocked: close in on foot for the
+      // low kick or sweep when the current low reach cannot start yet.
+      if (this.walk(dt, p)) return;
+      this.plant(dt);
+      return;
+    }
+    const standingPool = this.standingCandidates(gap);
+    if (canStart && standingPool.length > 0) {
+      const kind = this.select(standingPool);
+      if (this.start(kind)) return;
+      this.plant(dt);
+      return;
+    }
+    if (standingPool.length > 0) { this.plant(dt); return; }
+    if (this.walk(dt, p)) return;
+    this.plant(dt);
+  }
+}
