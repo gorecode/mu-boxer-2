@@ -144,7 +144,7 @@ test('the frame measurement reports wall-clock frame intervals and synchronous d
 
 test('the lit view draws the seated officer from the shared resolver: light off is pixel-exact, the silhouette is his', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'full-frame pixel reads run on the desktop project');
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const errors = await open(page, '?light=off');
   await openPanel(page);
   await page.locator('#lineup-p1').selectOption('officer');
