@@ -47,6 +47,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   grandmaLowNudge: 'ногу уберите (пинок из приседа)',
   grandmaLowRise: 'кто последний (восходящая ладонь из приседа)',
   banditNearStraight: 'короткий прямой (ближней рукой)',
+  banditFarStraight: 'ответный прямой (дальней рукой)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -497,7 +497,15 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * preparation and the near-straight contact register at their pinned
  * normals-package anchors and scales, each bound to its own measured
  * silhouette bands. The sole contact cel carries the one calibrated near-sleeve
- * mid zone; the windup and the return stay inactive.
+ * mid zone; the windup and the return stay inactive. The #1052 standing
+ * far-hand light straight joins as the registered three-cel
+ * `banditFarStraight` clip of this same registration: the reused approved
+ * idle-a cel keeps the base kit's standing envelope verbatim, and the hand-load
+ * preparation and the far-straight contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured
+ * silhouette bands. The sole contact cel carries the one calibrated far-sleeve
+ * mid zone while the ring hand stays close to the coat; the windup and the
+ * return stay inactive. The two straights share the one light-side alternation.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',
@@ -513,6 +521,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   ],
   clips: {
     banditNearStraight: clipSet('banditNearStraight'),
+    banditFarStraight: clipSet('banditFarStraight'),
   },
 };
 
