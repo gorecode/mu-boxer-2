@@ -85,6 +85,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditLowShoe', group: 'kicks', move: 'banditLowShoe', steps: [{ hold: ['down'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Низкий удар ногой', use: 'Низкий удар ногой из приседа: рабочий ботинок выходит вперёд у самого пола, опорная нога и корень остаются на месте, корпус держит присед, и один блокируемый низкий контакт.', limit: 'Только с земли из приседа: вниз + Lead Kick. Один контакт, без шага и связки; низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячий Lead Kick сохраняет свой маршрут.' },
+      en: { label: 'Low Kick', use: 'A crouching low kick: the working shoe extends forward near the floor while the supporting foot and root stay planted and the body holds the crouch for one blockable low contact.', limit: 'Grounded and crouched only, on the held Down + Lead Kick press; one contact and no step or chain. Only a crouching guard holds the low band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the standing Lead Kick keeps its own route.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },
