@@ -73,16 +73,14 @@ Record a missing, unrelated or prematurely closed handoff as one systemic
 finding. Link any existing correction.
 
 Verify Pages' release manifest before using Pages. Reuse an exact CI package
-or build the scoped SHA once in isolated scratch when the published SHA differs.
-Check required runtime assets before calling an asset failure a game defect.
-Disable the LFS filter when archiving so Git exports the exact pointers.
-Hydrate only required assets as ordinary scratch files after matching their
-pointer hash and size. Read existing LFS stores without writing to them.
-
-```sh
-GIT_LFS_SKIP_SMUDGE=1 git -c filter.lfs.process= -c filter.lfs.smudge= \
-  -c filter.lfs.required=false archive <pinned-sha>
-```
+or run the audit-provided `audit_checkout.py <full-pinned-sha>` command for
+a local build. Use the returned directory and set `GITHUB_SHA` to that SHA.
+Pass additional tracked fixture paths with `--include` and extra LFS inputs with
+`--asset`. The launcher makes the pins available in the existing source
+repository before review. Use read-only Git inspection there. Keep repositories,
+Git fetches and Git test fixtures outside audit scratch. For Git fixture checks,
+reuse exact-revision CI evidence when it covers the affected contract. An
+unavailable local export or fixture leaves the affected check incomplete.
 
 Play the selected routes in Chrome with actual input. Prefer the repository's
 Playwright runner for scripted input and reproducible checks. Use interactive

@@ -735,9 +735,13 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 }
 .guide-card #guide-back:hover { background: #d95a41; }
 
-/* The guide owns the screen: the fight's service rows and touch pads never
-   paint over the spread or the scrim. They return when it closes. */
-.fight-page:has(.guide-card:not([hidden])) :is(.toolbar, .arena-caption, .hud, #guard-state, #player-technique, .pad-status, .touch-controls, .training-panel) { visibility: hidden; }
+/* The guide owns the screen: the fight's service rows, touch pads and DEV
+   tools never paint over the spread or the scrim. They return when it closes. */
+.fight-page:has(.guide-card:not([hidden])) :is(.toolbar, .arena-caption, .hud, #guard-state, #player-technique, .pad-status, .touch-controls, .fight-extras, .training-panel) { visibility: hidden; }
+/* The standalone guide is fixed inside the isolated arena. Lift that arena
+   above the trailing document, sticky DEV row included, while the guide is
+   open so the spread and its scrim own the viewport input layer. */
+.fight-standalone:has(.guide-card:not([hidden])) .arena-shell { z-index: 4; }
 
 /* Compact layouts: one pane at a time. The sheet no longer scrolls as a whole —
    the header, the tab row and the foot stay put, the catalog list keeps its own

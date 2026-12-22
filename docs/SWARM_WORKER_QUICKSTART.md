@@ -32,8 +32,9 @@ as <name> with marker <marker>. Read current AGENTS.md, README.md, applicable
 CLAUDE.md and .claude/skills/agent-task/SKILL.md from verified origin/main.
 Run the repository identity preflight for your configured mode before writes.
 Verify eligibility, dependencies and the exact remote lease and PR. Claim or
-adopt atomically as the skill directs. Resume your owned worktree or create a
-separate sparse worktree from the approved shared base. Preserve all LFS stores.
+adopt atomically as the skill directs. Resume your owned worktree or use
+`scripts/factory/worker_checkout.py prepare` from current main with the approved
+shared base and require its before-install receipt. Preserve all LFS stores.
 
 Do the task and its relevant checks. Merge your own green PR under the
 repository's rules, verify closure and record the publication handoff when

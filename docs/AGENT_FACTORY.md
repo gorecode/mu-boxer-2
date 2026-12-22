@@ -250,7 +250,12 @@ and tasks with unresolved dependencies stay ineligible. An idle OpenCode
 session receives one task number and its stable worker marker. This is a hint.
 The worker checks the full issue instructions and uses the existing atomic
 claim or adopt push before changing anything. It completes one `agent-task`
-iteration, then returns. The script does the next queue check. Give the
+iteration, then returns. Both worker entry points use
+[`worker_checkout.py prepare`](../.claude/skills/agent-task/references/worktrees.md#облегчённый-профиль)
+for fresh tasks. It records the sparse checkout and selective hydration budget
+before installation. Use the factory state's `ops/checkout-receipts/` directory
+for the small JSON receipts. Resume uses the existing task path.
+The script does the next queue check. Give the
 dispatcher dedicated sessions with no enrolled legacy loop or subagents.
 
 On the designated host, create the private configuration outside the checkout:
@@ -399,6 +404,12 @@ real mode and the busy/completed disposition. Both modes use the existing audit
 state directory and the shared `audit.lock`; the state layout version is recorded
 in `state_format.json`, and each pack declares the formats it accepts in
 `scripts/factory/pack.json`.
+
+The launcher resolves its pinned revisions in the existing source repository
+before starting the reviewer. `audit_checkout.py` exports checked source and
+selected runtime assets into the current audit scratch. The reviewer keeps Git
+repositories and fetches outside scratch. The cleanup guard continues to
+preserve unexpected Git or object storage.
 
 ```sh
 python3 scripts/factory/audit_runner.py --version           # installed pack report
