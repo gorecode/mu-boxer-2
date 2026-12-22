@@ -2345,5 +2345,28 @@
       "anchorY": 688,
       "scale": 0.52
     }
+  ],
+  "banditShoePress": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 399,
+      "height": 689,
+      "anchorX": 234.365,
+      "anchorY": 683,
+      "scale": 0.52
+    },
+    {
+      "width": 572,
+      "height": 706,
+      "anchorX": 292.332,
+      "anchorY": 700,
+      "scale": 0.52
+    }
   ]
 }
