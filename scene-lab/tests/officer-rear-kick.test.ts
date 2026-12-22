@@ -509,5 +509,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the re
 });
 
 test('the rear kick integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 128, 'the standing requirement of the rear kick moves the rules identity (#688)');
+  assert.equal(RULES_IDENTITY_VERSION, 129, 'the standing requirement of the rear kick moves the rules identity (#688)');
 });

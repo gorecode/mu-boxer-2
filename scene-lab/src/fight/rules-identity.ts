@@ -600,13 +600,20 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * alternation, so a moment recorded under the single-straight build replays
  * under a different Bandit catalog and stays rejected. The named CPU proof
  * stays #1050 and the public release stays #1042.
+ * Version 129 is the combined catalog after the staged Bandit's standing
+ * downward heavy (#1053) joins: the staged identity gains the declared Heavy
+ * command with the `banditHeavyDrop` grant, its registered clip, measured
+ * envelopes, one blockable mid contact and the authored 5 px follow-through,
+ * so a moment recorded under the two-straight build replays under a
+ * different Bandit catalog and stays rejected. The named CPU proof stays
+ * #1050 and the public release stays #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 128;
+export const RULES_IDENTITY_VERSION = 129;
 
 export interface RulesIdentity { version: number; digest: string }
 
