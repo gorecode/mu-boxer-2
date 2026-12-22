@@ -78,6 +78,20 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditLowRising', group: 'punches', move: 'banditLowRising', steps: [{ hold: ['down'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Снизу вверх', use: 'Восходящий тяжёлый удар из приседа: колени остаются согнуты, кулак поднимается снизу вверх на средней высоте и проводит один блокируемый средний контакт, обе опоры стоят на месте, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Heavy. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячий нейтральный Heavy сохраняет свой маршрут.' },
+      en: { label: 'Rising Heavy', use: 'A rising crouching heavy: the knees stay bent while the fist drives upward at mid height for one blockable mid contact, both supports stay planted, and the return settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Heavy press; one contact and no step or chain. Either guard holds the mid band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the neutral standing Heavy keeps its own route.' },
+    },
+  },
+  {
+    id: 'banditLowShoe', group: 'kicks', move: 'banditLowShoe', steps: [{ hold: ['down'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Низкий удар ногой', use: 'Низкий удар ногой из приседа: рабочий ботинок выходит вперёд у самого пола, опорная нога и корень остаются на месте, корпус держит присед, и один блокируемый низкий контакт.', limit: 'Только с земли из приседа: вниз + Lead Kick. Один контакт, без шага и связки; низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячий Lead Kick сохраняет свой маршрут.' },
+      en: { label: 'Low Kick', use: 'A crouching low kick: the working shoe extends forward near the floor while the supporting foot and root stay planted and the body holds the crouch for one blockable low contact.', limit: 'Grounded and crouched only, on the held Down + Lead Kick press; one contact and no step or chain. Only a crouching guard holds the low band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the standing Lead Kick keeps its own route.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

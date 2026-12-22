@@ -629,6 +629,24 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * moving the standing Light hand selection, so a moment recorded under the
  * Rear Kick build replays under a different Bandit catalog and stays
  * rejected. The named CPU proof stays #1050 and the public release stays #1042.
+ * Version 133 is the combined catalog after the staged Bandit's crouching
+ * rising heavy (#1057) joins: the staged identity gains the `banditLowRising`
+ * grant on the shared crouched route with its registered clip, measured
+ * envelopes and one blockable mid contact with heavy commitment, launched by
+ * the held-Down Heavy press and holding the crouch through its return while
+ * the neutral standing Heavy keeps its own route, so a moment recorded under
+ * the crouching-straight build replays under a different Bandit catalog and
+ * stays rejected. The named CPU proof stays #1050 and the public release stays
+ * #1042.
+ * Version 134 is the combined catalog after the staged Bandit's crouching
+ * Lead Kick (#1058) joins: the staged identity gains the `banditLowShoe`
+ * grant on the shared crouched route with its registered clip, measured
+ * envelopes and one blockable low contact, launched by the held-Down Lead
+ * Kick press and holding the crouch through its return while the neutral
+ * standing Lead Kick keeps its own route, so a moment recorded under the
+ * rising-heavy build replays under a different Bandit catalog and stays
+ * rejected. The named CPU proof stays #1050 and the public release stays
+ * #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * Version 131 is that bump for the staged Grandma's crouching sweep
  * (#1035): the staged identity gains the `grandmaLowSweep` grant on the
@@ -641,7 +659,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 132;
+export const RULES_IDENTITY_VERSION = 135;
 
 export interface RulesIdentity { version: number; digest: string }
 

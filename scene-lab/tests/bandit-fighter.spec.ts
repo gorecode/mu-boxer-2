@@ -192,7 +192,8 @@ test('the staged base controls answer the stand with real keyboard input in the 
     expect(Number(await attr(page, 'player-y')), `${key} leaves Bandit grounded`).toBe(0);
   }
   // The declared Light route answers the staged near-hand straight even from
-  // afar (a clean whiff), while the held crouch refuses the Heavy.
+  // afar (a clean whiff); the held crouch answers Heavy with the rising heavy
+  // and Lead Kick with the crouching low kick while Rear Kick stays refused.
   const gap0 = Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x'));
   await page.keyboard.press('KeyJ');
   await page.clock.runFor(40);
@@ -227,11 +228,21 @@ test('the staged base controls answer the stand with real keyboard input in the 
   expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the rear kick whiff scores nothing').toBe(opponentHp);
   await page.keyboard.down('KeyS');
   await page.keyboard.press('KeyK');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'the held crouch hands Heavy to the rising heavy').toBe('banditLowRising');
+  await page.clock.runFor(800);
+  expect(await attr(page, 'player-action'), 'the whiffed rising heavy recovers to idle').toBe('');
+  expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the rising heavy whiff scores nothing').toBe(opponentHp);
   await page.keyboard.press('KeyN');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'the held crouch hands Lead Kick to the low kick').toBe('banditLowShoe');
+  await page.clock.runFor(700);
+  expect(await attr(page, 'player-action'), 'the whiffed low kick recovers to idle').toBe('');
+  expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the low-kick whiff scores nothing').toBe(opponentHp);
   await page.keyboard.press('KeyM');
-  await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the heavy and both standing kicks').toBe('');
+  expect(await attr(page, 'player-action'), 'the held crouch still refuses the standing rear kick').toBe('');
+  await page.keyboard.up('KeyS');
   expect(errors).toEqual([]);
 });
 
@@ -401,7 +412,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the staged kit offers its attack scenes and base states').toEqual(
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=bandit&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'bandit:guard');
   await page.waitForTimeout(300);

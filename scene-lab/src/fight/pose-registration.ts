@@ -546,6 +546,21 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
  * pinned normals-package anchors and scales, each bound to its own measured
  * crouched silhouette bands. The sole contact cel carries the measured
  * extended-sleeve mid zone while the crouch silhouette and both soles stay
+ * grounded throughout; the windup and the return stay inactive. The #1057
+ * crouching rising heavy joins as the registered three-cel `banditLowRising`
+ * clip of this same registration: the reused approved crouch cel keeps the
+ * base kit's crouch envelope verbatim, and the low-hand-load preparation and
+ * the low-rising contact register at their pinned normals-package anchors and
+ * scales, each bound to its own measured crouched silhouette bands. The sole
+ * contact cel carries the measured raised-fist mid zone while the knees stay
+ * bent and both soles stay grounded throughout; the windup and the return
+ * stay inactive. The #1058 crouching Lead Kick joins as the registered
+ * three-cel `banditLowShoe` clip of this same registration: the reused
+ * approved crouch cel keeps the base kit's crouch envelope verbatim, and the
+ * low-kick-load preparation and the low-shoe contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured crouched
+ * silhouette bands. The sole contact cel carries the measured working-shoe low
+ * zone near the floor while the supporting foot and crouch silhouette stay
  * grounded throughout; the windup and the return stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
@@ -567,6 +582,8 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditShoeNudge: clipSet('banditShoeNudge'),
     banditShoePress: clipSet('banditShoePress'),
     banditLowStraight: clipSet('banditLowStraight'),
+    banditLowRising: clipSet('banditLowRising'),
+    banditLowShoe: clipSet('banditLowShoe'),
   },
 };
 

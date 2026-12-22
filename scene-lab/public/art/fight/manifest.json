@@ -2407,5 +2407,51 @@
       "anchorY": 823,
       "scale": 0.322
     }
+  ],
+  "banditLowRising": [
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    },
+    {
+      "width": 543,
+      "height": 679,
+      "anchorX": 297.207,
+      "anchorY": 673,
+      "scale": 0.37
+    },
+    {
+      "width": 626,
+      "height": 703,
+      "anchorX": 322.636,
+      "anchorY": 697,
+      "scale": 0.371
+    }
+  ],
+  "banditLowShoe": [
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    },
+    {
+      "width": 521,
+      "height": 702,
+      "anchorX": 286.566,
+      "anchorY": 696,
+      "scale": 0.372
+    },
+    {
+      "width": 633,
+      "height": 696,
+      "anchorX": 290.867,
+      "anchorY": 690,
+      "scale": 0.373
+    }
   ]
 }

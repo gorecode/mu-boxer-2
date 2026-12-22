@@ -11,11 +11,11 @@ import { harness } from '../browser-harness.ts';
  * touch panel. The real training dummy witnesses a clean hit for −9, the
  * standing guard holding the single mid contact, a far whiff and a reusable
  * recovery at the gameplay camera; the cel clock replays kick-load, shoe-nudge,
- * the recoil, the kick-load return and idle-a. The held crouch refuses the
- * standing kick before the buffer, Retry carries no stale action or duplicate
- * damage, the kick never moves the Light side selector, the stand move list
- * names the kick with its Lead Kick command and the Animation Viewer stages
- * both facings. Public pickers, the Story queue and the named CPU policy stay
+ * the recoil, the kick-load return and idle-a. The held crouch hands Lead Kick
+ * to the crouching low kick (#1058) without starting the standing clip, Retry
+ * carries no stale action or duplicate damage, the kick never moves the Light
+ * side selector, the stand move list names the kick with its Lead Kick command
+ * and the Animation Viewer stages both facings. Public pickers, the Story queue and the named CPU policy stay
  * their own tasks (#1042, #1050).
  */
 const origin = harness.previewBase;
@@ -240,15 +240,15 @@ test('the standing guard holds the short kick and a far whiff leaves a usable re
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the recovered short kick lands its own single contact').toBe(farHp - 9);
 
-  // The held crouch refuses the standing kick before the buffer; the later
-  // crouching Lead Kick (#1058) owns that chord.
+  // The held crouch hands Lead Kick to the crouching low kick (#1058), never
+  // the standing clip.
   await page.clock.runFor(120);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(120);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-shoe-nudge-crouch-refused-p1-1366x768-ru.png') });
   await tapKey(page, 'KeyN');
-  await page.clock.runFor(120);
-  expect(await attr(page, 'player-action'), 'the held crouch starts no standing kick').toBe('');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'the held crouch routes Lead Kick to the crouching low kick').toBe('banditLowShoe');
+  await page.clock.runFor(600);
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
   expect(errors).toEqual([]);

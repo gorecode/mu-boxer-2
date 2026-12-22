@@ -28,8 +28,8 @@ import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButto
  * raised shoe meets one blockable mid at visible low-body height while the
  * supporting sole stays grounded and the root stays fixed, and the return
  * replays kick-load then idle-a. The kick never moves the standing Light hand
- * selector; the crouching Lead Kick stays its own task (#1058), the named CPU
- * proof stays #1050 and public release stays #1042.
+ * selector; the held crouch hands Lead Kick to the crouching low kick (#1058)
+ * without starting the standing clip, the named CPU proof stays #1050.
  */
 const CLOSE = 150;
 const FAR = 420;
@@ -129,10 +129,10 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the short kick joins the catalog, the standing Lead Kick route and the measured light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 132, 'the standing Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 135, 'the standing Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditShoeNudge'), true, 'the short kick is a catalog attack');
-  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight'], 'the staged kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
-  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'], 'the staged kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(meleeRoute('banditShoeNudge'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the short kick is one standalone standing route');
   assert.equal(lightHandOf('banditShoeNudge'), null, 'the kick is no light hand and never moves the light selector');
@@ -256,7 +256,7 @@ test('the active zone follows the visible shoe contact at low-body height in the
 test('the staged descriptor answers the standing Lead Kick and the Animation Viewer and guide list the short kick', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'], 'the base controls and the staged attacks are granted');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Rear Kick button is the fourth declared attack command');
@@ -383,12 +383,10 @@ test('every refused stance, direction and button leaves the buffer and side sele
   const hand0 = handOf(b);
   for (const [label, sample] of [
     ['held guard', frame({ block: true }, [press('leadKick')])],
-    ['held crouch', frame({ down: true }, [press('leadKick')])],
     ['held down+guard', frame({ down: true, block: true }, [press('leadKick')])],
     ['held left', frame({ left: true }, [press('leadKick')])],
     ['held right', frame({ right: true }, [press('leadKick')])],
     ['held up', frame({ up: true }, [press('leadKick')])],
-    ['heavy in crouch', frame({ down: true }, [press('heavy')])],
     ['rear kick under guard', frame({ block: true }, [press('rearKick')])],
   ] as const) {
     step(b, sample);
@@ -397,8 +395,8 @@ test('every refused stance, direction and button leaves the buffer and side sele
     assert.equal(handOf(b), hand0, `${label}: the refused press never advances the side selector`);
     step(b, idleFightInput());
   }
-  // Until the crouching Lead Kick (#1058) exists, Down + Lead Kick must not
-  // leak into the standing kick.
+  // The held-Down Lead Kick press now belongs to the crouching low kick
+  // (#1058) and never leaks into the standing kick; an airborne press starts nothing.
   const airborne = createFightState('street', false, {
     p1: 'bandit', p2: 'boxer', controllers: { p1: 'human', p2: 'human' },
   }, FIGHTERS);
