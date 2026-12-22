@@ -1,0 +1,185 @@
+[
+ {
+  "key": "grandmaTicket",
+  "index": 0,
+  "id": "grandma-ticket-call",
+  "pose": "call",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/call.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "c2650b4bf960c3a48675a90848f525d3a2e6663145a11787e0264f4c19565288",
+  "runtime": "scene-lab/public/art/fight/grandma-ticket-0.webp",
+  "runtime_sha256": "bcac18a526085d33c747d276b7750e2d69c6d4b4f6997356521d9c76f357e518",
+  "decoded_rgba_sha256": "0f17fe69d8f72ef1231df3fc236730cf8ca27f49d54e7d5d13ce6fc147bf9728",
+  "decoded_alpha_sha256": "9bd1de0cd8f090cfa57887d4957310a741548754120c08de6bfa2fbfff33f1ab",
+  "decoded_opaque_rgba_sha256": "77474cf6f7cf40b9fe82526a8a6b6fca67e900504b9b9247a528063af27fa83d",
+  "registration": {
+   "width": 448,
+   "height": 765,
+   "anchorX": 252.95,
+   "anchorY": 759,
+   "scale": 0.438
+  },
+  "provisional_scale": 0.438,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   448,
+   764
+  ],
+  "transparent": 133710,
+  "sole_above_anchor": 0.438,
+  "crown": 332.4,
+  "hurt": [
+   {
+    "left": -110.8,
+    "bottom": 0,
+    "right": 70.1,
+    "top": 83.7
+   },
+   {
+    "left": -106.4,
+    "bottom": 83.7,
+    "right": 83.2,
+    "top": 168.9
+   },
+   {
+    "left": -95.5,
+    "bottom": 168.9,
+    "right": 85.4,
+    "top": 254.1
+   },
+   {
+    "left": -65.7,
+    "bottom": 254.1,
+    "right": 40.3,
+    "top": 332.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 85.4,
+    "back": 110.8,
+    "top": 332.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 110.8,
+    "back": 85.4,
+    "top": 332.4,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaTicket",
+  "index": 1,
+  "id": "grandma-ticket-point",
+  "pose": "point",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/point.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "e36213aad1faf8aa76d71539cfc3b6e7e04ab60a8367b941db57ddbafc73fd8b",
+  "runtime": "scene-lab/public/art/fight/grandma-ticket-1.webp",
+  "runtime_sha256": "6f7bde27ce73a06d6c3019e9e7a9ad7858b3153b1244b51757df09160771f381",
+  "decoded_rgba_sha256": "11a2a8ac364e655dcee404c4d2ab248c214dccf33606c046463bf6f2a8b87b34",
+  "decoded_alpha_sha256": "9331e21e21aa273c4ba2499413ff661e72e97b5d8a754876467e4bdd5af877ac",
+  "decoded_opaque_rgba_sha256": "2bc5c1ec80758cb16bac5eb936896bcd4d71a1258bdce467a95586d0f044f830",
+  "registration": {
+   "width": 544,
+   "height": 763,
+   "anchorX": 247.95,
+   "anchorY": 757,
+   "scale": 0.438
+  },
+  "provisional_scale": 0.438,
+  "rgba_matches_source": true,
+  "bbox": [
+   2,
+   3,
+   541,
+   761
+  ],
+  "transparent": 194953,
+  "sole_above_anchor": 0.438,
+  "crown": 330.3,
+  "hurt": [
+   {
+    "left": -107.7,
+    "bottom": 0,
+    "right": 126.6,
+    "top": 83.7
+   },
+   {
+    "left": -102.5,
+    "bottom": 83.7,
+    "right": 63.5,
+    "top": 168.9
+   },
+   {
+    "left": -94.6,
+    "bottom": 168.9,
+    "right": 128.4,
+    "top": 254.1
+   },
+   {
+    "left": -63.5,
+    "bottom": 254.1,
+    "right": 103.8,
+    "top": 330.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 128.4,
+    "back": 107.7,
+    "top": 330.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 107.7,
+    "back": 128.4,
+    "top": 330.3,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-ticket-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "ticketSpawn": "the flying ticket effect, not a cel zone",
+   "stanceReference": "idle-a",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/ticket.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/ticket-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/ticket.jpg",
+   "game_speed_sha256": "a0a12ae800669b9c8e19702a712538a94ad5484e0c0d5bb4fa5d119240536b4d",
+   "slow_sha256": "bae1fc2e19ede3e4dc73233308eeff4f60bf4d44e654be99c5fe756c07f90161"
+  },
+  "clips": {
+   "grandmaTicket": {
+    "label": "the Ticket No. 111 special",
+    "poses": [
+     "call",
+     "point"
+    ],
+    "set": "grandmaTicket",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    0,
+    1
+   ]
+  }
+ }
+]

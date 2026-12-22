@@ -806,6 +806,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('clodX', clod ? clod.x.toFixed(1) : '');
     hud.dataset('clodY', clod ? clod.y.toFixed(1) : '');
     hud.dataset('faceStun', fight.dirtFlick.faceStun.player ? fight.dirtFlick.faceStun.player.remaining.toFixed(2) : '');
+    // The Ticket No. 111's diagnostic contract (#1036): the flying ticket and its world point.
+    const ticket = fight.ticket.active[0];
+    hud.dataset('tickets', String(fight.ticket.active.length));
+    hud.dataset('ticketX', ticket ? ticket.x.toFixed(1) : '');
     // Case Closed's diagnostic contract (#733): the live pass and its world point.
     const flight = fight.folder.active[0];
     hud.dataset('folders', String(fight.folder.active.length));

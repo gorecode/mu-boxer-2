@@ -27,8 +27,8 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep';
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket'
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -461,6 +461,13 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * runtime move plays once. Every phase keeps the crouched silhouette below
  * the standing idle crown while the root and both boots stay the planted
  * floor support.
+ * The #1036 Ticket No. 111 cast joins as the registered two-cel
+ * `grandmaTicket` clip of the kit's standing registration: the call
+ * preparation and the point gesture keep the kit's own anchors and the
+ * standing kit scale, each cel binds its own measured envelope on the kit's
+ * standing band edges, and the casting gesture carries no hit zone — the one
+ * blockable contact belongs to the flying ticket projectile the point gesture
+ * releases.
  */export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
   base: [
@@ -481,7 +488,8 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     grandmaBoot: clipSet('grandmaBoot'),
     grandmaLowPalm: clipSet('grandmaLowPalm'),
     grandmaLowNudge: clipSet('grandmaLowNudge'),
-    grandmaLowRise: clipSet('grandmaLowRise'),  },
+    grandmaLowRise: clipSet('grandmaLowRise'),
+    grandmaTicket: clipSet('grandmaTicket'),  },
 };
 
 /**
@@ -544,22 +552,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * scales, each bound to its own measured crouched silhouette bands. The sole
  * contact cel carries the measured raised-fist mid zone while the knees stay
  * bent and both soles stay grounded throughout; the windup and the return
- * stay inactive. The #1058 crouching Lead Kick joins as the registered
- * three-cel `banditLowShoe` clip of this same registration: the reused
- * approved crouch cel keeps the base kit's crouch envelope verbatim, and the
- * low-kick-load preparation and the low-shoe contact register at their pinned
- * normals-package anchors and scales, each bound to its own measured crouched
- * silhouette bands. The sole contact cel carries the measured working-shoe low
- * zone near the floor while the supporting foot and crouch silhouette stay
- * grounded throughout; the windup and the return stay inactive. The #1059
- * crouching Rear Kick sweep joins as the registered three-cel
- * `banditLowSweep` clip of this same registration: the reused approved crouch
- * cel keeps the base kit's crouch envelope verbatim, and the low-kick-load
- * preparation and the low-sweep contact register at their pinned
- * normals-package anchors and scales, each bound to its own measured crouched
- * silhouette bands. The sole contact cel carries the measured working-leg low
- * zone near the floor while the supporting foot and crouch silhouette stay
- * grounded throughout; the windup and the return stay inactive.
+ * stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',

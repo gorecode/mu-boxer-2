@@ -170,9 +170,7 @@ test('Case Closed is one approved composite clip, one ranged pass and the produc
   assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 7');
   assert.equal(versusCommand(guide!, { kind: 'pad', uid: 0 }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + A/×');
   assert.equal(versusCommand(guide!, { kind: 'touch' }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + УДАР');
-  assert.equal(RULES_IDENTITY_VERSION, 135);
-});
-
+  assert.equal(RULES_IDENTITY_VERSION, 136);});
 test('the forward-forward light chord throws on both seats and facings; every other route stays', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);

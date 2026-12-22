@@ -105,6 +105,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     time: 0, remaining: combatData.round.seconds, countdown: combatData.round.countdown, hitstop: 0, aiWait: .65, aiTurn: 0, combo: 0, comboTime: 0, comboDamage: 0, linkDelay: 0, series: [],
     hits: 0, blocked: 0, events: [], transfer: null, dashResidual: false, getup: { policy: fighterGetupPolicy(match.p1, fighters), state: null },
     dirtFlick: { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } },
+    ticket: { pending: { player: null, worker: null }, active: [] },
     shot: initialShotState(),
     folder: initialFolderState(),
     brickToss: initialBrickState(),
