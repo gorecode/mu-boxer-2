@@ -575,6 +575,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditLowStraight: clipSet('banditLowStraight'),
     banditLowRising: clipSet('banditLowRising'),
     banditLowShoe: clipSet('banditLowShoe'),
+    banditLowSweep: clipSet('banditLowSweep'),
   },
 };
 

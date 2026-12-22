@@ -92,6 +92,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditLowSweep', group: 'kicks', move: 'banditLowSweep', steps: [{ hold: ['down'], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Подсечка', use: 'Подсечка из приседа задней ногой: рабочий силуэт подаётся вперёд вместе с выносом ноги у пола, корпус держит присед, и один блокируемый низкий контакт сбивает стоящую цель с ног.', limit: 'Только с земли из приседа: вниз + Rear Kick. Один контакт с обычным нокдауном и подъёмом, без связки; низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон, короткий довод ограничен телом и краем арены; стоячий Rear Kick сохраняет свой маршрут.' },
+      en: { label: 'Sweep', use: 'A crouching rear-leg sweep: the body carries forward with the working leg at floor height while the body holds the crouch, and one blockable low contact knocks a standing target down.', limit: 'Grounded and crouched only, on the held Down + Rear Kick press; one contact with the ordinary knockdown and wake-up and no chain. Only a crouching guard holds the low band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, the short advance stays bounded by the body and the arena wall, and the standing Rear Kick keeps its own route.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

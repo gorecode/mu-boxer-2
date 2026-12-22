@@ -96,7 +96,7 @@ function windmillHits(events: FightEvent[]): FightEvent[] {
 }
 
 test('the Mane Windmill registers the four-cel clip, three lash windows and the mid tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 135, 'the three-lash windmill moves the rules identity');  assert.equal(spriteSets.sliderManeWindmill.count, 4, 'the registered set carries the four approved cels');  const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderManeWindmill');
+  assert.equal(RULES_IDENTITY_VERSION, 136, 'the three-lash windmill moves the rules identity');  assert.equal(spriteSets.sliderManeWindmill.count, 4, 'the registered set carries the four approved cels');  const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderManeWindmill');
   assert.equal(clip.set, 'sliderManeWindmill');
   assert.deepEqual(clip.poses.map(binding => binding.frame), [0, 1, 2, 3], 'the clip plays the downward pass, the backswing, the lash and the kit idle');
   for (const binding of clip.poses) {

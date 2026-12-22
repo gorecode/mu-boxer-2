@@ -127,7 +127,7 @@ test('the ticket cast joins the catalog once, granted to Grandma as a ranged att
     false, 'the ticket cast joins no recipe');
   assert.deepEqual(meleeRoute('grandmaTicket'), null, 'the ticket has no melee route: the flight is the projectile');
   assert.equal('advance' in combatData.moves.grandmaTicket, false, 'no step advance is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 135, 'the ticket catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 136, 'the ticket catalog moves the rules identity');
 });
 
 test('the two casting cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
