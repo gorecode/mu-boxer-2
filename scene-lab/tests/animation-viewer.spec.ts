@@ -54,7 +54,7 @@ test('every registered fighter is listed in the character selector (#514)', asyn
   await waitLoaded(page);
   const options = await page.locator('#viewer-char option').evaluateAll(options =>
     options.map(option => ({ value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent ?? '' })));
-  expect(options.map(option => option.value)).toEqual(['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma']);
+  expect(options.map(option => option.value)).toEqual(['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma', 'bandit']);
   for (const option of options) expect(option.label.trim()).not.toBe('');
 });
 
@@ -138,7 +138,7 @@ test('deep link restores character, scene, side, speed, zoom and time; invalid v
   expect(await step(page)).toBe(108);
   await expect(page.locator('#viewer-speed')).toHaveValue('0.5');
   await expect(page.locator('#viewer-zoom')).toHaveValue('2');
-  await page.goto('./animations.html?char=bandit&id=nope&side=5');
+  await page.goto('./animations.html?char=ghost&id=nope&side=5');
   await waitLoaded(page);
   await expect(frame).toHaveAttribute('data-scene', 'boxer:jab:hit');
   await expect(frame).toHaveAttribute('data-side', '1');

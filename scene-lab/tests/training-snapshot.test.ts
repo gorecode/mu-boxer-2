@@ -509,7 +509,7 @@ test('alien identities, unsupported controllers and seat-impossible states are r
   const text = serializeTrainingSnapshot(s, options);
   const source = (): Record<string, unknown> => JSON.parse(text) as Record<string, unknown>;
   const cases: Array<[string, (file: Record<string, unknown>) => void, RegExp]> = [
-    ['an unregistered p2 id', file => { (file.match as MatchConfig).p2 = 'bandit'; }, /незарегистрированного бойца "bandit"/],
+    ['an unregistered p2 id', file => { (file.match as MatchConfig).p2 = 'ghost'; }, /незарегистрированного бойца "ghost"/],
     ['an unregistered p1 id', file => { (file.match as MatchConfig).p1 = 'cop'; }, /незарегистрированного бойца "cop"/],
     ['a malformed p1 id', file => { (file.match as MatchConfig).p1 = 7 as unknown as string; }, /недопустимое поле «p1»/],
     ['a human dummy seat', file => { (file.match as MatchConfig).controllers.p2 = 'human'; }, /только состав/],

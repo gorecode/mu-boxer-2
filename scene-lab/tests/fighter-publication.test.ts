@@ -60,7 +60,7 @@ test('every authored production declaration states its publication and the picke
   }
   assert.equal(fighterPubliclyPickable('story-dummy'), false, 'the placeholder never reaches the public pickers');
   assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator', 'slider'], 'the versus choices stay the released fighters');
-  assert.deepEqual([...fighterIds()], ['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma'], 'DEV surfaces keep discovering every registered fighter');
+  assert.deepEqual([...fighterIds()], ['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma', 'bandit'], 'DEV surfaces keep discovering every registered fighter');
 });
 
 test('a staged fighter registers with its promotion issue and named DEV policy but stays out of the public pickers', () => {
