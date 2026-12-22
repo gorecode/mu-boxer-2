@@ -120,7 +120,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near straight registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 128, 'the staged Bandit straight moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 129, 'the staged Bandit straight moves the rules identity');
   assert.equal(spriteSets.banditNearStraight.count, 3, 'the registered set carries the reused idle, the hand-load prep and the near-straight contact');
   const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditNearStraight');
   assert.equal(clip.set, 'banditNearStraight');
@@ -225,7 +225,7 @@ test('the active zone follows the visible near sleeve and contact point in the m
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the straight', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light'], 'the declared Light button answers the near-hand straight');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight'], 'the base controls and the staged straight are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight'], 'the base controls and both staged straights are granted');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light'], 'the Light button is the one attack command');
@@ -336,7 +336,7 @@ test('the standing guard holds the straight and a whiff leaves an ordinary recov
   // A fresh press after the recovery answers again, proving the recovery is usable.
   far.other.x = far.me.x + far.me.facing * CLOSE;
   step(far, lightPress());
-  assert.equal(actionKind(far), 'banditNearStraight', 'the recovered seat can start the straight again');
+  assert.equal(actionKind(far), 'banditFarStraight', 'the recovered seat answers with the alternating far straight');
   assert.equal(drain(far).filter(event => event.type === 'hit').length, 1, 'the second press lands');
   far.round.dispose();
 });
@@ -374,7 +374,7 @@ test('every refused stance or button leaves the buffer and the side selector unt
   b.round.dispose();
 });
 
-test('the installed near side repeats and a refused press never advances the alternation', () => {
+test('the near slot alternates with the granted far straight and a refused press never advances it', () => {
   const b = branch('p1');
   const hand0 = handOf(b);
   assert.equal(hand0, 'jab', 'the shared alternation starts on the near slot');
@@ -384,19 +384,21 @@ test('the installed near side repeats and a refused press never advances the alt
   assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
   assert.equal(handOf(b), 'jab', 'the refused press never advances the side selector');
   step(b, idleFightInput());
-  // Both slots resolve to the installed near straight until the far-hand grant (#1052) exists.
+  // With both grants present the shared alternation answers near then far then near.
   const kinds: string[] = [];
+  const expected = ['banditNearStraight', 'banditFarStraight', 'banditNearStraight'];
+  const hands = ['cross', 'jab', 'cross'];
   for (let round = 0; round < 3; round++) {
     b.other.x = b.me.x + b.me.facing * CLOSE;
     step(b, lightPress());
-    assert.equal(actionKind(b), 'banditNearStraight', `repeat ${round + 1}: the eligible installed side repeats`);
+    assert.equal(actionKind(b), expected[round], `repeat ${round + 1}: the alternation offers ${expected[round]}`);
     kinds.push(actionKind(b)!);
-    assert.equal(handOf(b), 'cross', `repeat ${round + 1}: an actual start advances the near slot selector`);
+    assert.equal(handOf(b), hands[round], `repeat ${round + 1}: an actual start advances the shared hand once`);
     const events = drain(b);
     assert.equal(events.filter(event => event.type === 'hit').length, 1, `repeat ${round + 1}: one contact`);
     for (let i = 0; i < 12; i++) step(b, idleFightInput());
   }
-  assert.deepEqual(kinds, ['banditNearStraight', 'banditNearStraight', 'banditNearStraight']);
+  assert.deepEqual(kinds, expected);
   // An invalid press between real starts never moves that selector.
   step(b, frame({ block: true }, [press('light')]));
   assert.equal(b.me.action, null);
@@ -404,13 +406,13 @@ test('the installed near side repeats and a refused press never advances the alt
   // A press during the windup does not queue a second execution or a chain.
   b.other.x = b.me.x + b.me.facing * CLOSE;
   step(b, lightPress());
-  assert.equal(actionKind(b), 'banditNearStraight');
+  assert.equal(actionKind(b), 'banditFarStraight', 'the cross slot resolves the far straight');
   const during = step(b, lightPress());
   assert.equal(during.every(event => event.type !== 'hit'), true);
   const rest = drain(b);
   assert.equal(rest.filter(event => event.type === 'hit').length, 1, 'the single execution lands once');
   assert.equal(b.me.action, null, 'no second straight follows the queued press');
-  assert.equal(handOf(b), 'cross', 'the installed near side remains the ready slot until its far sibling exists');
+  assert.equal(handOf(b), 'jab', 'the single far start flips the shared hand back to the near slot');
   b.round.dispose();
 });
 

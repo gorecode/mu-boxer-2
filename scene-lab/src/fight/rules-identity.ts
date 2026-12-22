@@ -593,20 +593,27 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * any earlier build replays under a different fighter catalog and stays
  * rejected. The named CPU proof (#1026) and the public releases (#1020,
  * #1042) stay their own tasks.
- * Version 128 is that bump for the staged Grandma's Ticket No. 111 special
+ * Version 128 is the combined catalog after the staged Bandit's standing
+ * far-hand light straight (#1052) joins: the staged identity adds the
+ * `banditFarStraight` grant with its registered clip, measured envelopes and
+ * one mid contact beside the near-hand straight, both sharing the light-hand
+ * alternation, so a moment recorded under the single-straight build replays
+ * under a different Bandit catalog and stays rejected. The named CPU proof
+ * stays #1050 and the public release stays #1042.
+ * Seat binding (#719) does not bump this version. A new moment digests the two
+ * recorded seats and the validated move profile (`momentRulesIdentity`), not the
+ * whole default registry. `currentRulesIdentity` stays the full-registry token of
+ * this version so a stock moment recorded before the binding still loads. A custom
+ * moment that only carries that token cannot prove the rules it was played under.
+ * Version 129 is that bump for the staged Grandma's Ticket No. 111 special
  * (#1036): the staged identity gains the `grandmaTicket` grant on the
  * relative Back → Forward + Light chord with its registered clip, measured
  * envelopes and the flying ticket projectile that carries the one blockable
  * contact, so a moment recorded before the change replays under a different
  * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
  * public release (#1020) stay their own tasks.
- * Seat binding (#719) does not bump this version. A new moment digests the two
- * recorded seats and the validated move profile (`momentRulesIdentity`), not the
- * whole default registry. `currentRulesIdentity` stays the full-registry token of
- * this version so a stock moment recorded before the binding still loads. A custom
- * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 128;
+export const RULES_IDENTITY_VERSION = 129;
 
 export interface RulesIdentity { version: number; digest: string }
 

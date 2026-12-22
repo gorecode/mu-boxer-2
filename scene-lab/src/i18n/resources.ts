@@ -545,6 +545,7 @@ export const hud = {
     grandmaLowNudge: 'НОГУ УБЕРИТЕ',
     grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',
     grandmaTicket: 'ТАЛОН №111',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
+    banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
