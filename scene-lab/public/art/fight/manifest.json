@@ -2123,5 +2123,21 @@
       "anchorY": 700,
       "scale": 0.383
     }
+  ],
+  "grandmaLowNudge": [
+    {
+      "width": 517,
+      "height": 707,
+      "anchorX": 282.49,
+      "anchorY": 701,
+      "scale": 0.384
+    },
+    {
+      "width": 638,
+      "height": 706,
+      "anchorX": 282.033,
+      "anchorY": 700,
+      "scale": 0.381
+    }
   ]
 }

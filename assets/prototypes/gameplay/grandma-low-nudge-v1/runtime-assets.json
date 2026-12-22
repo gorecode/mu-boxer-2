@@ -1,0 +1,180 @@
+[
+ {
+  "key": "grandmaLowNudge",
+  "index": 0,
+  "id": "grandma-low-nudge-low-kick-open",
+  "pose": "low-kick-open",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/low-kick-open.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "45c5f265f2292681cd5a392cb8af9bd63b970ec211feb5a0e64d2b50b5a2b70d",
+  "runtime": "scene-lab/public/art/fight/grandma-low-nudge-0.webp",
+  "runtime_sha256": "a250788cd702049854aca2480df79001b3d24da3260bc1610a54e4fc1fa45f87",
+  "decoded_rgba_sha256": "cd806587346387b30881b71e4d29ea3432d2f554519a80dcc04422b9dbbd6e80",
+  "decoded_alpha_sha256": "3affed92977f88b705f0522d27a420bd677f28dabcd858e1feae5a9ba84694c8",
+  "decoded_opaque_rgba_sha256": "8cc0a9421ce2791d5587e4b82916d63ef8c9d1159eaf205aa7e3d4fba59893a2",
+  "registration": {
+   "width": 517,
+   "height": 707,
+   "anchorX": 282.49,
+   "anchorY": 701,
+   "scale": 0.384
+  },
+  "provisional_scale": 0.384,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   517,
+   707
+  ],
+  "transparent": 103594,
+  "sole_above_anchor": 0.384,
+  "crown": 269.2,
+  "hurt": [
+   {
+    "left": -108.5,
+    "bottom": 0,
+    "right": 90.1,
+    "top": 133.6
+   },
+   {
+    "left": -100.4,
+    "bottom": 133.6,
+    "right": 88.9,
+    "top": 269.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 90.1,
+    "back": 108.5,
+    "top": 269.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 108.5,
+    "back": 90.1,
+    "top": 269.2,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaLowNudge",
+  "index": 1,
+  "id": "grandma-low-nudge-low-nudge",
+  "pose": "low-nudge",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/low-nudge.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "df2b4d64f2c347ab7604fb9108f456f03f8b6450012cd564f040381e2f486a5b",
+  "runtime": "scene-lab/public/art/fight/grandma-low-nudge-1.webp",
+  "runtime_sha256": "edfd95683477fc5b655988c13c3aba48dd3f46382d580682679f975c88bb46e9",
+  "decoded_rgba_sha256": "1d67d36483a6bc173ca13786119e5f50ff33b8a346675aafbfb97fc7723e3f1b",
+  "decoded_alpha_sha256": "e95883512db8356b4f319c4d2f0d4d62cc92c8cadb0efb09a2e5aab4afb87eef",
+  "decoded_opaque_rgba_sha256": "b470d53ece2e6c6cd4de7a7316c9b3509d014be20d20727d6cf4a8ea2d4be59f",
+  "registration": {
+   "width": 638,
+   "height": 706,
+   "anchorX": 282.033,
+   "anchorY": 700,
+   "scale": 0.381
+  },
+  "provisional_scale": 0.381,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   637,
+   703
+  ],
+  "transparent": 181050,
+  "sole_above_anchor": 0.381,
+  "crown": 266.7,
+  "hurt": [
+   {
+    "left": -107.5,
+    "bottom": 0,
+    "right": 134.5,
+    "top": 133.6
+   },
+   {
+    "left": -107.5,
+    "bottom": 133.6,
+    "right": 135.2,
+    "top": 266.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 135.2,
+    "back": 107.5,
+    "top": 266.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 107.5,
+    "back": 135.2,
+    "top": 266.7,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 118.9,
+   "right": 133.3,
+   "bottom": 31.2,
+   "top": 48.8,
+   "sourcePoint": [
+    622,
+    589
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-low-nudge-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "kickContact": {
+    "left": 118.9,
+    "right": 133.3,
+    "bottom": 31.2,
+    "top": 48.8,
+    "sourcePoint": [
+     622,
+     589
+    ]
+   },
+   "stanceReference": "crouch",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/low-nudge.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/low-nudge-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/low-nudge.jpg",
+   "game_speed_sha256": "44e10dcf7c08883f770bf3c8d3db1eae2c03f46ecb0f013a49f975a264b8f17c",
+   "slow_sha256": "1079c9f31787258c530bba0f501eec0ac2a9dc1ed07e688b1e99fb6b794e9aae"
+  },
+  "clips": {
+   "grandmaLowNudge": {
+    "label": "the crouching Lead Kick",
+    "poses": [
+     "low-kick-open",
+     "low-nudge"
+    ],
+    "set": "grandmaLowNudge",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]
