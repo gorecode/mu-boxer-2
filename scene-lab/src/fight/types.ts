@@ -124,6 +124,15 @@ export type ProjectileEvent = { id: number; owner: 'player' | 'worker' } & (
 );
 /** One flying dirt clod: a stable per-session id, the launch-time facing and the ballistic state. */
 export interface DirtFlick { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; vy: number; age: number }
+/** One flying Ticket No. 111 (#1036): a straight, gravity-free flight fixed at the release. */
+export interface TicketFlight { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; age: number }
+/** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
+export interface TicketPending { owner: 'player' | 'worker'; remaining: number }
+/** Session-owned ticket state: one startup window and at most one flying ticket per owner (#1036). */
+export interface TicketState {
+  pending: { player: TicketPending | null; worker: TicketPending | null };
+  active: TicketFlight[];
+}
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
 /** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
@@ -540,6 +549,8 @@ export interface Fight {
   dashResidual: boolean;
   /** Scenario-launched dirt clods (#259); empty and inert until a training/scenario operation starts one. */
   dirtFlick: DirtFlickState;
+  /** Grandma's flying Ticket No. 111 projectiles (#1036); empty and inert until a started casting action arms one. */
+  ticket: TicketState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

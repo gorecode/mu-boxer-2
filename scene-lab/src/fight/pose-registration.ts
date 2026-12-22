@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
@@ -461,7 +461,15 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * runtime move plays once. Every phase keeps the crouched silhouette below
  * the standing idle crown while the root and both boots stay the planted
  * floor support.
- */export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
+ * The #1036 Ticket No. 111 cast joins as the registered two-cel
+ * `grandmaTicket` clip of the kit's standing registration: the call
+ * preparation and the point gesture keep the kit's own anchors and the
+ * standing kit scale, each cel binds its own measured envelope on the kit's
+ * standing band edges, and the casting gesture carries no hit zone — the one
+ * blockable contact belongs to the flying ticket projectile the point gesture
+ * releases.
+ */
+export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
   base: [
     { pose: 0, set: 'grandma', frame: 0, contact: { table: 'grandma' } },
@@ -481,7 +489,9 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     grandmaBoot: clipSet('grandmaBoot'),
     grandmaLowPalm: clipSet('grandmaLowPalm'),
     grandmaLowNudge: clipSet('grandmaLowNudge'),
-    grandmaLowRise: clipSet('grandmaLowRise'),  },
+    grandmaLowRise: clipSet('grandmaLowRise'),
+    grandmaTicket: clipSet('grandmaTicket'),
+  },
 };
 
 /**

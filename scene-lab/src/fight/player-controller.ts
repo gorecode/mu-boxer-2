@@ -284,15 +284,25 @@ export class PlayerCommandSource {
         if (grounded && held.down && this.declares(s, 'sliderCrouchJab')) return 'sliderCrouchJab';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
-      // Grandma's standing Light route (#1027, #1028, #1032): the held-Down
-      // grounded press starts the approved crouching light palm through the
-      // shared crouched route, the same Down + Light convention the Slider's
-      // crouching jab and the Animator's crouching bite answer, and it owns
-      // the held crouch through its recovery. The plain neutral standing
+      // Grandma's Light routes (#1027, #1028, #1032, #1036): the relative
+      // Back → Forward + Light chord starts the approved Ticket No. 111 cast —
+      // grounded, standing, out of the guard, with the chord's own window
+      // consumed so one stamp starts one cast. The plain neutral standing
       // press resolves through the shared hand alternation across the near
-      // and far palms; the guard and the air keep their own refusals, so a
-      // denied press never reaches the buffer or the hand.
+      // and far palms, and the held-Down press keeps the approved crouching
+      // light palm through the shared crouched route; the guard and the air
+      // keep their own refusals, so a denied press never reaches the buffer
+      // or the hand.
       if (button === 'light' && (this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm'))) {
+        const commands = rt.commands, now = s.time;
+        const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
+        const ticketChord = grounded && !p.crouch && !held.block && !back
+          && now - commands.backForward <= combatData.commands.specialWindow
+          && commands.backForward >= commands.forwardDouble;
+        if (ticketChord && this.declares(s, 'grandmaTicket')) {
+          commands.forwardTap = commands.forwardDouble = commands.backTap = commands.backForward = -Infinity;
+          return 'grandmaTicket';
+        }
         if (grounded && held.down && this.declares(s, 'grandmaLowPalm')) return 'grandmaLowPalm';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }

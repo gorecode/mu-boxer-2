@@ -8,10 +8,12 @@ import { releaseHeldVictim } from './dog.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, Seat } from './types.ts';
+import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, Seat, TicketFlight } from './types.ts';
 
-/** One gathered dirt-clod contact, waiting in the same pre-damage list as the melee contacts of the step. */
+/** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
+  /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
+  kind: 'clod' | 'ticket';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -88,7 +90,7 @@ export class Projectiles {
   private sweeps = new Map<number, Sweep>();
   constructor(context: CombatContext) {
     this.context = context;
-    const ids = context.state.dirtFlick.active.map(clod => clod.id);
+    const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id)];
     this.seq = ids.length ? Math.max(...ids) : 0;
   }
   /** Narrow scenario/training entry: starts the release window; an interrupted owner spawns nothing. */
@@ -114,6 +116,22 @@ export class Projectiles {
     const remaining = Math.max(0, combatData.projectile.dirtFlick.startup - Math.max(0, startedAt));
     this.context.state.dirtFlick.pending[owner] = { owner, remaining };
   }
+  /** Whether a new ticket release window may open for this owner right now (#1036). */
+  canLaunchTicket(owner: FighterId): boolean {
+    const t = this.context.state.ticket;
+    return OWNERS.includes(owner) && !t.pending[owner] && !t.active.some(flight => flight.owner === owner) && this.context.state[owner].hp > 0;
+  }
+  /**
+   * Action hook (#1036): a started `grandmaTicket` action arms the ticket window, offset by the
+   * time the action already spent, so the ticket leaves exactly once at the point-gesture boundary.
+   * An impossible window (the owner's own ticket already in flight) fails safely without a throw:
+   * the action stays a visible cast while the strict scenario entry keeps its own contract.
+   */
+  launchTicketForAction(owner: FighterId, startedAt: number): void {
+    if (!this.canLaunchTicket(owner)) return;
+    const remaining = Math.max(0, combatData.projectile.ticket.startup - Math.max(0, startedAt));
+    this.context.state.ticket.pending[owner] = { owner, remaining };
+  }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the world, so the
    * clods, their ages and the release windows never move on wall-clock time. Every window is
@@ -134,6 +152,21 @@ export class Projectiles {
         }
       }
     }
+    // The ticket windows (#1036): the same interruption contract as the clod's —
+    // a hit, downed or otherwise committed owner spawns nothing.
+    for (const owner of OWNERS) {
+      const pending = s.ticket.pending[owner];
+      if (!pending) continue;
+      const f = s[owner];
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null) s.ticket.pending[owner] = null;
+      else {
+        pending.remaining -= dt;
+        if (pending.remaining <= 0) {
+          s.ticket.pending[owner] = null;
+          this.releaseTicket(pending.owner);
+        }
+      }
+    }
     for (const victim of OWNERS) {
       const record = d.faceStun[victim];
       if (record) {
@@ -150,6 +183,13 @@ export class Projectiles {
       clod.y += clod.vy * dt;
       this.sweeps.set(clod.id, { ...sweep, toX: clod.x, toY: clod.y });
     }
+    // The ticket flights (#1036): straight, gravity-free, fixed at the release.
+    for (const ticket of s.ticket.active) {
+      ticket.age += dt;
+      const sweep = { fromX: ticket.x, fromY: ticket.y };
+      ticket.x += ticket.vx * dt;
+      this.sweeps.set(ticket.id, { ...sweep, toX: ticket.x, toY: ticket.y });
+    }
   }
   /**
    * Contacts of this step against each clod's non-owner; a downed, dying or invulnerable victim is
@@ -160,6 +200,7 @@ export class Projectiles {
    */
   collect(): DirtFlickContact[] {
     const s = this.context.state, tuning = combatData.projectile.dirtFlick;
+    const ticketTuning = combatData.projectile.ticket;
     const contacts: DirtFlickContact[] = [];
     for (const clod of s.dirtFlick.active) {
       const victim: FighterId = clod.owner === 'player' ? 'worker' : 'player';
@@ -172,12 +213,27 @@ export class Projectiles {
         (tuning.level === 'low' ? f.crouch : tuning.level === 'overhead' ? !f.crouch : true);
       const outcome: DirtFlickOutcome = guarded ? 'blocked' : best.outcome;
       const point = at(sweep, best.t);
-      contacts.push({ projectile: clod, victim, outcome, x: point.x, y: point.y, direction: clod.facing });
+      contacts.push({ kind: 'clod', projectile: clod, victim, outcome, x: point.x, y: point.y, direction: clod.facing });
+    }
+    // The ticket contacts (#1036): the same swept math, one ordinary blockable
+    // outcome per flight — the guard rules of the ticket's own level decide.
+    for (const ticket of s.ticket.active) {
+      const victim: FighterId = ticket.owner === 'player' ? 'worker' : 'player';
+      const f = s[victim], sweep = this.sweeps.get(ticket.id);
+      if (!sweep || f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
+      const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
+      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character, this.context.fighters).hurt, [], ticketTuning.radius);
+      if (!best) continue;
+      const guarded = f.blocking && (ticket.x - f.x) * f.facing > 0 &&
+        (ticketTuning.level === 'low' ? f.crouch : ticketTuning.level === 'overhead' ? !f.crouch : true);
+      const point = at(sweep, best.t);
+      contacts.push({ kind: 'ticket', projectile: { ...ticket, vy: 0 } as DirtFlick, victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: ticket.facing });
     }
     return contacts;
   }
-  /** Applies one gathered contact: damage once per clod, the face stun only for a clean face hit. */
+  /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
   apply(contact: DirtFlickContact): void {
+    if (contact.kind === 'ticket') return this.applyTicket(contact);
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
     const clod = contact.projectile, victimId = contact.victim, victim = s[victimId];
     const index = d.active.indexOf(clod);
@@ -238,7 +294,46 @@ export class Projectiles {
     victim.hurt = Math.max(victim.hurt, .28);
     emit('body', damage);
   }
-  /** Removes clods that ended this step without a contact: TTL, ground or leaving the arena. */
+  /**
+   * Applies one gathered ticket contact (#1036): the ordinary hit response — damage
+   * once per flight, the hitstop and the push of the ticket's tuning, and the clean
+   * hit's hurt reaction through the shared sequence; a held guard consumes the flight
+   * as a block with no damage. Protection hands the flight back unresolved.
+   */
+  private applyTicket(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.ticket;
+    const victimId = contact.victim, victim = s[victimId];
+    const index = s.ticket.active.findIndex(flight => flight.id === contact.projectile.id);
+    if (index >= 0) s.ticket.active.splice(index, 1);
+    this.sweeps.delete(contact.projectile.id);
+    const emit = (outcome: DirtFlickOutcome, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact', id: contact.projectile.id, owner: contact.projectile.owner, outcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      emit('suppressed', 0);
+      return;
+    }
+    if (contact.outcome === 'blocked') {
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      this.context.fighter(victimId).defense.block(tuning.damage);
+      victim.stop = Math.max(victim.stop, tuning.stop[0]);
+      victim.knockback = contact.direction * tuning.push * 4;
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    const scale = s.match.controllers[seatOf(contact.projectile.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[0]);
+    victim.knockback = Math.max(victim.knockback, contact.direction * tuning.push);
+    this.context.fighter(victimId).reaction.hit(faceHit(tuning.hitstun), contact.direction, .19);
+    acceptContact(sequence, planContact(sequence, tuning.damage), tuning.damage);
+    emit('body', damage);
+  }
+  /** Removes flights that ended this step without a contact: TTL or leaving the arena. */
   expire(): void {
     const s = this.context.state, tuning = combatData.projectile.dirtFlick;
     for (let i = s.dirtFlick.active.length - 1; i >= 0; i--) {
@@ -252,12 +347,27 @@ export class Projectiles {
         this.sweeps.delete(clod.id);
       }
     }
+    // The ticket expiry (#1036): the flight height is fixed, so only the
+    // flight's own TTL and the arena edge end an unhit ticket.
+    for (let i = s.ticket.active.length - 1; i >= 0; i--) {
+      const ticket = s.ticket.active[i]!;
+      const reason = ticket.age >= combatData.projectile.ticket.ttl - EPS ? 'ttl'
+        : ticket.x < combatData.arena.minX - combatData.projectile.ticket.radius || ticket.x > combatData.arena.maxX + combatData.projectile.ticket.radius ? 'arena' : null;
+      if (reason) {
+        this.emit(ticket.x, ticket.y, { phase: 'expire', id: ticket.id, owner: ticket.owner, reason: reason as 'ttl' | 'arena' });
+        s.ticket.active.splice(i, 1);
+        this.sweeps.delete(ticket.id);
+      }
+    }
   }
-  /** Round end wipes every release window, every clod and both stun confirmations; the winner stays as resolved. */
+  /** Round end wipes every release window, every flight and both stun confirmations; the winner stays as resolved. */
   clearForRound(): void {
     const d = this.context.state.dirtFlick;
     d.pending.player = null; d.pending.worker = null;
     d.active.length = 0; d.faceStun.player = null; d.faceStun.worker = null;
+    const t = this.context.state.ticket;
+    t.pending.player = null; t.pending.worker = null;
+    t.active.length = 0;
     this.sweeps.clear();
   }
   private release(owner: FighterId): void {
@@ -270,6 +380,18 @@ export class Projectiles {
     };
     s.dirtFlick.active.push(clod);
     this.emit(clod.x, clod.y, { phase: 'spawn', id: clod.id, owner: clod.owner });
+  }
+  /** Releases one ticket (#1036): straight, gravity-free flight from the pointing gesture. */
+  private releaseTicket(owner: FighterId): void {
+    const s = this.context.state, f = s[owner], tuning = combatData.projectile.ticket;
+    const facing = f.facing;
+    const ticket: TicketFlight = {
+      id: ++this.seq, owner, facing,
+      x: f.x + facing * tuning.launchAhead, y: tuning.launchHeight,
+      vx: facing * tuning.forwardSpeed, age: 0,
+    };
+    s.ticket.active.push(ticket);
+    this.emit(ticket.x, ticket.y, { phase: 'spawn', id: ticket.id, owner: ticket.owner });
   }
   private emit(x: number, y: number, projectile: ProjectileEvent): void {
     this.context.state.events.push({ type: 'projectile', target: projectile.owner, x, y, power: 0, projectile });

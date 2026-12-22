@@ -540,7 +540,8 @@ export const hud = {
     grandmaBoot: 'CLEAR THE WAY',
     grandmaLowPalm: 'MOVE OVER',
     grandmaLowNudge: 'MOVE YOUR FOOT',
-    grandmaLowRise: 'WHO IS LAST?',    banditNearStraight: 'SHORT STRAIGHT',
+    grandmaLowRise: 'WHO IS LAST?',
+    grandmaTicket: 'TICKET NO. 111',    banditNearStraight: 'SHORT STRAIGHT',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

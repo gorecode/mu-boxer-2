@@ -219,7 +219,14 @@ const workerEntries: readonly GuideEntry[] = [
       ru: { label: 'Кто последний?', use: 'Восходящая ладонь из приседа: бабушка поднимается из приседа и выталкивает раскрытую ладонь вверх перед собой, обе стопы остаются на полу, наклон читается до самого контакта, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Heavy. Одна ладонь — один исход на приём, без шага и связки, цель не подбрасывается. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон.' },
       en: { label: 'Who Is Last?', use: 'A rising crouching palm: Grandma rises out of the crouch and shoves the open palm upward in front of her, both soles stay on the floor, the bend stays visible through the contact, and the recovery settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Heavy press; one palm, one resolution per move, with no step, no links and no launch. Either guard holds the mid band, the crouch never releases before the recovery ends, and the preparation and the recovery deal no damage.' },
     },
+  },
+  {
+    id: 'grandmaTicket', group: 'punches', move: 'grandmaTicket', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
+    copy: {
+      ru: { label: 'Талон №111', use: 'Бабушка подзывает к себе: подносит ладонь к лицу и показывает пальцем, и на высоте указки появляется талон с номером 111, который летит почти горизонтально до цели или до края арены.', limit: 'Только с земли из стойки: назад → вперёд + Light. Один талон — один исход на приём; жест каста сам не наносит урона. Талон читается на средней полосе, его держит блок, за краем арены или по времени он исчезает.' },
+      en: { label: 'Ticket No. 111', use: 'Grandma beckons: she raises her hand to her face and points, and at the pointing height a comic ticket marked 111 appears and flies nearly horizontally until it reaches the target or the arena edge.', limit: 'Grounded and standing only, on the relative Back → Forward + Light chord; the cast itself deals no damage. One ticket, one resolution per projectile: a crouching guard holds the mid band, and the flight expires at the arena edge or by its own time.' },
     },
+  },
   {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {
