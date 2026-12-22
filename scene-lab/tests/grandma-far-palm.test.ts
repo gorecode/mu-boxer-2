@@ -124,8 +124,7 @@ test('the far palm joins the catalog once, granted to Grandma beside its near si
   assert.equal(lightHandOf('grandmaFarPalm'), 'cross', 'the far palm takes the far-hand cross slot');
   assert.equal('advance' in combatData.moves.grandmaFarPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaFarPalm, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 133, 'the combined palm catalog moves the rules identity');
-});
+  assert.equal(RULES_IDENTITY_VERSION, 134, 'the combined palm catalog moves the rules identity');});
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);

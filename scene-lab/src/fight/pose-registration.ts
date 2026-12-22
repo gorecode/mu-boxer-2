@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -468,7 +468,8 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * standing band edges, and the casting gesture carries no hit zone — the one
  * blockable contact belongs to the flying ticket projectile the point gesture
  * releases.
- */export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
+ */
+export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'grandma',
   base: [
     { pose: 0, set: 'grandma', frame: 0, contact: { table: 'grandma' } },
@@ -489,7 +490,8 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     grandmaLowPalm: clipSet('grandmaLowPalm'),
     grandmaLowNudge: clipSet('grandmaLowNudge'),
     grandmaLowRise: clipSet('grandmaLowRise'),
-    grandmaTicket: clipSet('grandmaTicket'),  },
+    grandmaTicket: clipSet('grandmaTicket'),
+  },
 };
 
 /**
@@ -537,7 +539,14 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
  * scales, each bound to its own measured silhouette bands. The sole contact
  * cel carries the measured raised-shoe zone at the higher mid band while the
  * supporting sole stays on the shared ground line; the windup and the return
- * stay inactive.
+ * stay inactive. The #1056 crouching light straight joins as the registered
+ * three-cel `banditLowStraight` clip of this same registration: the reused
+ * approved crouch cel keeps the base kit's crouch envelope verbatim, and the
+ * low-hand-load preparation and the low-straight contact register at their
+ * pinned normals-package anchors and scales, each bound to its own measured
+ * crouched silhouette bands. The sole contact cel carries the measured
+ * extended-sleeve mid zone while the crouch silhouette and both soles stay
+ * grounded throughout; the windup and the return stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',
@@ -557,6 +566,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditHeavyDrop: clipSet('banditHeavyDrop'),
     banditShoeNudge: clipSet('banditShoeNudge'),
     banditShoePress: clipSet('banditShoePress'),
+    banditLowStraight: clipSet('banditLowStraight'),
   },
 };
 
