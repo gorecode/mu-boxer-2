@@ -9,7 +9,8 @@ import { harness } from '../browser-harness.ts';
  * palm by keyboard — including a remapped key — and the real training dummy
  * witnesses a clean hit, a held standing guard and a far whiff at the gameplay
  * camera. The palms repeat while the near-hand sibling (#1027) is not granted,
- * a refused press starts nothing, Retry carries no stale action or duplicate
+ * the crouched Light press answers only with the low palm (#1032), Retry
+ * carries no stale action or duplicate
  * damage, the stand's move list names the palm with its Light command, and the
  * Animation Viewer lists the exact scene. Public pickers, the Story queue and
  * CPU selection stay their own tasks (#1020, #1026).
@@ -114,6 +115,11 @@ async function actionBecomes(page: Page, seat: 'player' | 'worker', value: strin
     await page.clock.runFor(20);
   }
   expect(await attr(page, `${seat}-action`)).toBe(value ?? '');
+}
+
+async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void> {
+  for (let i = 0; i < 120 && await attr(page, `${seat}-action`) !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, `${seat}-action`)).toBe('');
 }
 
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
@@ -224,7 +230,7 @@ test('the held standing guard holds the palm without health damage, and a far pr
   expect(errors).toEqual([]);
 });
 
-test('the installed palm repeats, a refused press starts nothing and the remapped key answers', async ({ page }, info) => {
+test('the installed palm repeats, the crouched press takes only the low palm and the remapped key answers', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -232,14 +238,14 @@ test('the installed palm repeats, a refused press starts nothing and the remappe
   await launch(page);
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 160);
-  // The crouch-held press answers nothing.
+  // The crouch-held press answers only with the low palm, never a standing one (#1032).
   await page.keyboard.down('KeyS');
   await tapLight(page);
-  await page.clock.runFor(120);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the standing palm').toBe('');
+  await actionBecomes(page, 'player', 'grandmaLowPalm');
   await page.keyboard.up('KeyS');
-  await page.clock.runFor(200);
-  // The shared alternation hands the next two presses to the near and the far palm.
+  await actionClears(page, 'player');
+  // The low palm never spends the alternation: the shared alternation hands
+  // the next two presses to the near and the far palm.
   await tapLight(page);
   await actionBecomes(page, 'player', 'grandmaNearPalm');
   await actionBecomes(page, 'player', null);
