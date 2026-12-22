@@ -108,6 +108,8 @@ export const grandmaDoublePalmCount = 3;
 export const grandmaLowPalmCount = 2;
 /** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm, in its own two-cel set. */
 export const grandmaLowRiseCount = 2;
+/** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
+export const grandmaLowSweepCount = 2;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
@@ -278,6 +280,8 @@ export const spriteSets = {
   grandmaLowPalm: { count: grandmaLowPalmCount },
   /** The approved Grandma crouching heavy palm (#1033): the low-open preparation and the raised open palm at the kit's crouch registration. */
   grandmaLowRise: { count: grandmaLowRiseCount },
+  /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact at the kit's crouch registration. */
+  grandmaLowSweep: { count: grandmaLowSweepCount },
   /** The approved Bandit base kit v1 (#1043): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   bandit: { count: banditCount },
   /** The approved Bandit near-hand light straight (#1051): the reused idle cel, the hand-load preparation and the near-straight contact at the pinned handoff anchors. */
@@ -370,6 +374,7 @@ export const grandmaClipSets = {
   grandmaBoot: 'grandmaBoot',
   grandmaLowPalm: 'grandmaLowPalm',
   grandmaLowRise: 'grandmaLowRise',
+  grandmaLowSweep: 'grandmaLowSweep',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {

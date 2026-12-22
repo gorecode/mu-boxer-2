@@ -242,6 +242,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaLowPalm: [relDir(REL_DOWN), relPress('light')],
   // The crouching heavy palm (#1033) rides its recognizer's held-Down Heavy press.
   grandmaLowRise: [relDir(REL_DOWN), relPress('heavy')],
+  // The crouching sweep (#1035) rides its recognizer's held-Down Rear Kick press.
+  grandmaLowSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // The Bandit near-hand light straight (#1051) rides its recognizer's plain
   // neutral Light press.
   banditNearStraight: [relPress('light')],

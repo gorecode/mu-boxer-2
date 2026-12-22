@@ -1,0 +1,180 @@
+[
+ {
+  "key": "grandmaLowSweep",
+  "index": 0,
+  "id": "grandma-low-sweep-low-kick-open",
+  "pose": "low-kick-open",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/low-kick-open.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "45c5f265f2292681cd5a392cb8af9bd63b970ec211feb5a0e64d2b50b5a2b70d",
+  "runtime": "scene-lab/public/art/fight/grandma-low-sweep-0.webp",
+  "runtime_sha256": "a250788cd702049854aca2480df79001b3d24da3260bc1610a54e4fc1fa45f87",
+  "decoded_rgba_sha256": "cd806587346387b30881b71e4d29ea3432d2f554519a80dcc04422b9dbbd6e80",
+  "decoded_alpha_sha256": "3affed92977f88b705f0522d27a420bd677f28dabcd858e1feae5a9ba84694c8",
+  "decoded_opaque_rgba_sha256": "8cc0a9421ce2791d5587e4b82916d63ef8c9d1159eaf205aa7e3d4fba59893a2",
+  "registration": {
+   "width": 517,
+   "height": 707,
+   "anchorX": 282.49,
+   "anchorY": 701,
+   "scale": 0.384
+  },
+  "provisional_scale": 0.384,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   517,
+   707
+  ],
+  "transparent": 103594,
+  "sole_above_anchor": 0.384,
+  "crown": 269.2,
+  "hurt": [
+   {
+    "left": -108.5,
+    "bottom": 0,
+    "right": 90.1,
+    "top": 133.6
+   },
+   {
+    "left": -100.4,
+    "bottom": 133.6,
+    "right": 88.9,
+    "top": 269.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 90.1,
+    "back": 108.5,
+    "top": 269.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 108.5,
+    "back": 90.1,
+    "top": 269.2,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaLowSweep",
+  "index": 1,
+  "id": "grandma-low-sweep-low-sweep",
+  "pose": "low-sweep",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/low-sweep.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "0cc6db0db4e639de3857757075551a62cb11a06338e48d6bdeef6e19efa1a4f3",
+  "runtime": "scene-lab/public/art/fight/grandma-low-sweep-1.webp",
+  "runtime_sha256": "f1e03f48e35be833b0457c0abdca0f808e7b1e41c8f8eb5a3a444d8e73ee68bf",
+  "decoded_rgba_sha256": "722597ed8eb13bfe07cefffaf87fa431d6fa4579bfc2da62d758927fc11f83e7",
+  "decoded_alpha_sha256": "3e16f0a2468f570a17c53e5aa79fdf9f2e040d8d3d86811088afe99c1ac9d346",
+  "decoded_opaque_rgba_sha256": "8efbc5b150990c4b176c640fbd278935a865096caa7d1400f5c6326a3e76cedb",
+  "registration": {
+   "width": 965,
+   "height": 1242,
+   "anchorX": 488.926,
+   "anchorY": 1236,
+   "scale": 0.209
+  },
+  "provisional_scale": 0.209,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   964,
+   1239
+  ],
+  "transparent": 415576,
+  "sole_above_anchor": 0.209,
+  "crown": 258.3,
+  "hurt": [
+   {
+    "left": -102.2,
+    "bottom": 0,
+    "right": 99.3,
+    "top": 133.6
+   },
+   {
+    "left": -96.5,
+    "bottom": 133.6,
+    "right": 79.6,
+    "top": 258.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 99.3,
+    "back": 102.2,
+    "top": 258.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 102.2,
+    "back": 99.3,
+    "top": 258.3,
+    "bottom": 0
+   }
+  },
+  "contact": {
+   "left": 83.8,
+   "right": 91.6,
+   "bottom": 19.0,
+   "top": 29.5,
+   "sourcePoint": [
+    918,
+    1116
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-low-sweep-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "sweepContact": {
+    "left": 83.8,
+    "right": 91.6,
+    "bottom": 19.0,
+    "top": 29.5,
+    "sourcePoint": [
+     918,
+     1116
+    ]
+   },
+   "stanceReference": "crouch",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/low-sweep.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/low-sweep-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/low-sweep.jpg",
+   "game_speed_sha256": "72e31c2167aa51c50a699594cb34cfea452597984a4d4d851732838724e8fcfd",
+   "slow_sha256": "add8ef3c30df317155c4d6b4cd5d63c051e13faf393c9ca7bfb2f1c2af342a35"
+  },
+  "clips": {
+   "grandmaLowSweep": {
+    "label": "the crouching sweep",
+    "poses": [
+     "low-kick-open",
+     "low-sweep"
+    ],
+    "set": "grandmaLowSweep",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]

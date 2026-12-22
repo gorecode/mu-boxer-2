@@ -214,6 +214,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaLowSweep', group: 'kicks', move: 'grandmaLowSweep', steps: [{ hold: ['down'], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'В хвост', use: 'Подсечка из приседа: бабушка подаётся всем корпусом вперёд и проносит поднятую стопу низко над полом перед собой, наклон читается до контакта, возврат поднимает подготовку и ставит стопу обратно в присед.', limit: 'Только с земли из приседа: вниз + Rear Kick. Одна подсечка — один исход на приём; короткий провод корпуса объявлен, без связки. Низкую полосу держит только присевший блок, чистое попадание сбивает с ног, промах и блок оставляют позицию и окно для ответа, подготовка и возврат не наносят урон.' },
+      en: { label: 'To the Back', use: 'A crouching sweep: Grandma feeds her whole body forward and carries the raised foot low over the floor in front of her, the bend stays visible through the contact, and the recovery lifts the preparation and settles the foot back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Rear Kick press; one sweep, one resolution per move, with the declared short body shift and no links. Only a crouching guard holds the low band, a clean hit takes the ordinary knockdown, a whiff or a blocked contact keeps the position and leaves the punish window, and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Укус стоя', use: 'Аниматор раскрывает пасть и смыкает её на корпусе стоящей цели: короткий укус в верхнюю часть тела без шага.', limit: 'Только с земли из стойки по нейтральному Light; один контакт на смыкание, присевший уходит из-под укуса, стоячий блок держит его. Подготовка и возврат не наносят урон.' },

@@ -540,6 +540,7 @@ export const hud = {
     grandmaBoot: 'CLEAR THE WAY',
     grandmaLowPalm: 'MOVE OVER',
     grandmaLowRise: 'WHO IS LAST?',
+    grandmaLowSweep: 'TO THE BACK',
     banditNearStraight: 'SHORT STRAIGHT',
   },
   hints: {

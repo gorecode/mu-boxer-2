@@ -2260,5 +2260,21 @@
       "anchorY": 711,
       "scale": 0.522
     }
+  ],
+  "grandmaLowSweep": [
+    {
+      "width": 517,
+      "height": 707,
+      "anchorX": 282.49,
+      "anchorY": 701,
+      "scale": 0.384
+    },
+    {
+      "width": 965,
+      "height": 1242,
+      "anchorX": 488.926,
+      "anchorY": 1236,
+      "scale": 0.209
+    }
   ]
 }

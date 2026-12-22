@@ -9,8 +9,9 @@ import { harness } from '../browser-harness.ts';
  * the registered boot by keyboard — including a remapped key — by an
  * API-emulated pad and by the touch panel, and the real training dummy
  * witnesses a clean hit, a whiff from beyond the reach and the guard dummy
- * holding the mid band at the gameplay camera. The held crouch refuses the
- * standing press, Retry carries no stale action or duplicate damage, the
+ * holding the mid band at the gameplay camera. The held crouch answers the
+ * Down + Rear Kick press with the crouching sweep (#1035), Retry carries no
+ * stale action or duplicate damage, the
  * stand's move list names the boot with its Rear Kick command, and the
  * Animation Viewer lists the exact scene and mirrors the contact cel.
  * Public pickers, the Story queue and CPU selection stay their own tasks
@@ -198,11 +199,18 @@ test('the training guard holds the mid boot, a far press whiffs and the held cro
   expect(await hpNow(page, 'worker'), 'the standing guard holds the mid boot without health damage').toBe(hp0);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'boot-guard-p1-1366x768-ru.png') });
 
-  // The held crouch refuses the standing press before the buffer.
+  // The held crouch hands the Rear Kick press to the registered crouching
+  // sweep (#1035); the committed move finishes inside the held crouch.
   await page.keyboard.down('KeyS');
   await tapKick(page);
-  await page.clock.runFor(120);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the standing boot').toBe('');
+  let sweepStarted = false;
+  for (let i = 0; i < 60 && !sweepStarted; i++) {
+    sweepStarted = (await attr(page, 'player-action')) === 'grandmaLowSweep';
+    if (!sweepStarted) await page.clock.runFor(20);
+  }
+  expect(sweepStarted, 'the held crouch hands the Rear Kick press to the crouching sweep').toBe(true);
+  for (let i = 0; i < 160 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'player-action'), 'the crouched sweep completes inside the held crouch').toBe('');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
 

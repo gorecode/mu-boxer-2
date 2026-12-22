@@ -591,6 +591,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * contact, so a moment recorded before the change replays under a different
  * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
  * public release (#1020) stay their own tasks.
+ * Version 127 is that bump for the staged Grandma's crouching sweep
+ * (#1035): the staged identity gains the `grandmaLowSweep` grant on the
+ * shared crouched route with its registered clip, measured envelopes, one
+ * low contact and the declared whole-body advance, so a moment recorded
+ * before the change replays under a different Grandma catalog and stays
+ * rejected. The named CPU proof (#1026) and the public release (#1020) stay
+ * their own tasks.
  *
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
@@ -598,7 +605,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 126;
+export const RULES_IDENTITY_VERSION = 127;
 
 export interface RulesIdentity { version: number; digest: string }
 
