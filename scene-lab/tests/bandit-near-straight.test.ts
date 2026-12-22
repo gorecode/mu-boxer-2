@@ -120,7 +120,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near straight registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 131, 'the staged Bandit straight moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 132, 'the staged Bandit straight moves the rules identity');
   assert.equal(spriteSets.banditNearStraight.count, 3, 'the registered set carries the reused idle, the hand-load prep and the near-straight contact');
   const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditNearStraight');
   assert.equal(clip.set, 'banditNearStraight');
@@ -225,7 +225,7 @@ test('the active zone follows the visible near sleeve and contact point in the m
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the straight', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight'], 'the base controls and the staged attacks are granted');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
@@ -346,7 +346,6 @@ test('every refused stance or button leaves the buffer and the side selector unt
   const hand0 = handOf(b);
   for (const [label, sample] of [
     ['held guard', frame({ block: true }, [press('light')])],
-    ['held crouch', frame({ down: true }, [press('light')])],
     ['held down+guard', frame({ down: true, block: true }, [press('light')])],
     ['heavy under guard', frame({ block: true }, [press('heavy')])],
     ['heavy in crouch', frame({ down: true }, [press('heavy')])],
@@ -359,6 +358,14 @@ test('every refused stance or button leaves the buffer and the side selector unt
     assert.equal(handOf(b), hand0, `${label}: the refused press never advances the side selector`);
     step(b, idleFightInput());
   }
+  // The held Down + Light press now belongs to the declared crouching straight
+  // (#1056) and still leaves the standing side selector untouched.
+  step(b, frame({ down: true }, [press('light')]));
+  assert.equal(b.me.action?.kind, 'banditLowStraight', 'the held crouch hands Light to the crouching straight');
+  assert.equal(handOf(b), hand0, 'the crouching straight never advances the standing side selector');
+  for (let i = 0; i < 160 && b.me.action !== null; i++) step(b, frame({ down: true }));
+  assert.equal(b.me.action, null, 'the crouching straight completes into the held crouch');
+  step(b, idleFightInput());
   // A grounded press is refused while the body is airborne too.
   const airborne = createFightState('street', false, {
     p1: 'bandit', p2: 'boxer', controllers: { p1: 'human', p2: 'human' },

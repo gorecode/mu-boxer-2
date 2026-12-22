@@ -94,7 +94,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[] 
 }
 
 test('the jumping knee registers the exact clip, the measured airborne contact and the arc tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 131, 'the jumping knee moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 132, 'the jumping knee moves the rules identity');
   assert.equal(spriteSets.sliderJumpingKnee.count, 4, 'the registered set carries the dip copy, lift, contact and landing');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeJump');
   assert.equal(clip.set, 'sliderJumpingKnee');

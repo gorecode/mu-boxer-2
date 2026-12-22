@@ -173,10 +173,11 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       + combatData.commands.combo.delay * (links.length - 1)
     : kind.windup + kind.active + kind.recovery;
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
-  // The crouching rock-horns jab (#964) is a held-crouch route: the viewer
-  // keeps Down through the clip so the declared crouch → prep → hit → recover
-  // → crouch sequence stays visible after the trusted injection.
-  const holdCrouch = move === 'sliderCrouchJab';
+  // The crouching rock-horns jab (#964) and Bandit's crouching light straight
+  // (#1056) are held-crouch routes: the viewer keeps Down through the clip so
+  // the declared crouch → prep → hit → recover → crouch sequence stays visible
+  // after the trusted injection.
+  const holdCrouch = move === 'sliderCrouchJab' || move === 'banditLowStraight';
   const actorHold = holdCrouch ? { ...idleInput(), down: true } : idleInput();
   const staged: Scene = {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,
