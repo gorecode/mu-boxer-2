@@ -115,11 +115,11 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('bandit'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'a staged declaration stays out of the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 135, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 137, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the staged attacks are granted');
   assert.equal(d.policy, undefined, 'the staged identity names no CPU policy');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -148,7 +148,7 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and the staged attacks');
 });
 
@@ -195,6 +195,9 @@ test('the pose registration binds every approved drawing to its measured envelop
   const lowShoeClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditLowShoe');
   assert.equal(lowShoeClip.set, 'banditLowShoe', 'the staged crouching Lead Kick owns its registered three-cel clip');
   assert.deepEqual(lowShoeClip.poses.map(binding => binding.frame), [0, 1, 2], 'the low kick clip binds the reused crouch, low-kick-load and low-shoe');
+  const lowSweepClip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditLowSweep');
+  assert.equal(lowSweepClip.set, 'banditLowSweep', 'the staged crouching Rear Kick sweep owns its registered three-cel clip');
+  assert.deepEqual(lowSweepClip.poses.map(binding => binding.frame), [0, 1, 2], 'the sweep clip binds the reused crouch, low-kick-load and low-sweep');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {

@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
@@ -491,7 +491,9 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
     grandmaLowPalm: clipSet('grandmaLowPalm'),
     grandmaLowNudge: clipSet('grandmaLowNudge'),
     grandmaLowRise: clipSet('grandmaLowRise'),
-    grandmaLowSweep: clipSet('grandmaLowSweep'),  },
+    grandmaLowSweep: clipSet('grandmaLowSweep'),
+    grandmaTicket: clipSet('grandmaTicket'),
+  },
 };
 
 /**
@@ -554,14 +556,7 @@ export const GRANDMA_POSE_REGISTRATION: PoseRegistration = {
  * scales, each bound to its own measured crouched silhouette bands. The sole
  * contact cel carries the measured raised-fist mid zone while the knees stay
  * bent and both soles stay grounded throughout; the windup and the return
- * stay inactive. The #1058 crouching Lead Kick joins as the registered
- * three-cel `banditLowShoe` clip of this same registration: the reused
- * approved crouch cel keeps the base kit's crouch envelope verbatim, and the
- * low-kick-load preparation and the low-shoe contact register at their pinned
- * normals-package anchors and scales, each bound to its own measured crouched
- * silhouette bands. The sole contact cel carries the measured working-shoe low
- * zone near the floor while the supporting foot and crouch silhouette stay
- * grounded throughout; the windup and the return stay inactive.
+ * stay inactive.
  */
 export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'bandit',
@@ -584,6 +579,7 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditLowStraight: clipSet('banditLowStraight'),
     banditLowRising: clipSet('banditLowRising'),
     banditLowShoe: clipSet('banditLowShoe'),
+    banditLowSweep: clipSet('banditLowSweep'),
   },
 };
 

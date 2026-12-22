@@ -647,6 +647,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * rising-heavy build replays under a different Bandit catalog and stays
  * rejected. The named CPU proof stays #1050 and the public release stays
  * #1042.
+ * Version 135 is the combined catalog after the staged Bandit's crouching
+ * Rear Kick sweep (#1059) joins: the staged identity gains the
+ * `banditLowSweep` grant on the shared crouched route with its registered
+ * clip, measured envelopes, one blockable low contact with the ordinary
+ * knockdown and the measured whole-body advance, launched by the held-Down
+ * Rear Kick press and holding the crouch through its return while the neutral
+ * standing Rear Kick keeps its own route, so a moment recorded under the
+ * crouching-Lead-Kick build replays under a different Bandit catalog and
+ * stays rejected. The named CPU proof stays #1050 and the public release stays
+ * #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * Version 131 is that bump for the staged Grandma's crouching sweep
  * (#1035): the staged identity gains the `grandmaLowSweep` grant on the
@@ -658,9 +668,29 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
+ * Version 134 is that bump for the staged Grandma's Ticket No. 111
+ * special (#1036): the staged identity gains the `grandmaTicket` grant on the
+ * relative Back → Forward + Light chord with its registered clip, measured
+ * envelopes and the flying ticket projectile that carries the one blockable
+ * contact, so a moment recorded before the change replays under a different
+ * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
+ * public release (#1020) stay their own tasks.
+ * Version 135 is that bump for the staged Grandma's Ticket No. 111
+ * special (#1036): the staged identity gains the `grandmaTicket` grant on the
+ * relative Back → Forward + Light chord with its registered clip, measured
+ * envelopes and the flying ticket projectile that carries the one blockable
+ * contact, so a moment recorded before the change replays under a different
+ * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
+ * public release (#1020) stay their own tasks.
+ * Version 137 is that bump for the staged Grandma's crouching sweep
+ * (#1035): the staged identity gains the `grandmaLowSweep` grant on the
+ * shared crouched route with its registered clip, measured envelopes, one
+ * low contact and the declared whole-body advance, so a moment recorded
+ * before the change replays under a different Grandma catalog and stays
+ * rejected. The named CPU proof (#1026) and the public release (#1020) stay
+ * their own tasks.
  */
-export const RULES_IDENTITY_VERSION = 135;
-
+export const RULES_IDENTITY_VERSION = 137;
 export interface RulesIdentity { version: number; digest: string }
 
 /** Canonical JSON text: object keys sorted recursively, arrays kept in order. */

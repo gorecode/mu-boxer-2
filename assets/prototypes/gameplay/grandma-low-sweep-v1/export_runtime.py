@@ -220,14 +220,10 @@ else:
             break
     face_index = next(index for index, line in enumerate(combat_lines) if line.strip().startswith('"face": {'))
     combat_lines.insert(face_index, geometry_prefix + json.dumps(hurt_bands, separators=(',', ':')) + ',')
-    anchor_move = next(index for index, line in enumerate(combat_lines) if line.startswith('    "grandmaLowRise":{"damage"') or line.startswith('    "grandmaLowSweep":{"damage"'))
-    if combat_lines[anchor_move].startswith('    "grandmaLowRise"'):
-        # keep the sweep beside its sibling; if the rise line is joined with the
-        # next opener, split that join first
-        if '    "lightLeft": {' in combat_lines[anchor_move]:
-            head, tail = combat_lines[anchor_move].split('    "lightLeft": {', 1)
-            combat_lines[anchor_move:anchor_move + 1] = [head, '    "lightLeft": {' + tail]
-    combat_lines.insert(anchor_move, move_line)
+    # Anchor on the grandmaLowRise move opener (compact or pretty-printed);
+    # the sweep lands right before its sibling entry.
+    anchor_move = next(index for index, line in enumerate(combat_lines) if line.lstrip().startswith('"grandmaLowRise": {'))
+    combat_lines.insert(anchor_move, move_line.rstrip(',') + ',')
     combat_path.write_text('\n'.join(combat_lines) + '\n')
     combat = json.loads(combat_path.read_text())
     assert combat['geometry']['grandmaLowSweep'] == hurt_bands

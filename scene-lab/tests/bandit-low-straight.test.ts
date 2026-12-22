@@ -144,11 +144,11 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching straight joins the catalog on the shared crouched route with the measured light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 135, 'the crouching straight moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 137, 'the crouching straight moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowStraight'), true, 'the crouching straight is a catalog attack');
-  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'],
+  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'the staged kit names both standing straights, the downward heavy, both standing kicks and the crouching light straight');
-  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'],
+  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'Bandit owns the standing kit and the crouching light straight');
   assert.deepEqual(meleeRoute('banditLowStraight'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching straight is one standalone crouched route that holds its stance');
@@ -266,7 +266,7 @@ test('the active zone follows the visible extended far sleeve and contact point 
 test('the staged descriptor answers the crouching Light and the viewer and guide list the crouching straight', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe'],
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'the base controls, the standing kit and the crouching straight are granted');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
   const profile = humanProfile('bandit');
@@ -285,7 +285,7 @@ test('the staged descriptor answers the crouching Light and the viewer and guide
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and every staged attack');
 });
 
@@ -468,7 +468,6 @@ test('refused stances and commands leave the buffer and the standing side select
   for (const [label, sample] of [
     ['held guard with Down', frame({ block: true, down: true }, [press('light')])],
     ['held guard', frame({ block: true }, [press('light')])],
-    ['Down + Rear Kick', frame({ down: true }, [press('rearKick')])],
   ] as const) {
     step(b, sample);
     assert.equal(b.me.action, null, `${label}: the press starts nothing`);

@@ -4,7 +4,7 @@ import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_R
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
+import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type TicketFlight, type TicketState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
 import { initialScreamState, MAX_SCREAM_WAVES } from './scream.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
@@ -104,6 +104,8 @@ export interface SnapshotState {
   p2?: SnapshotSeatRuntime;
   /** Flying dirt clods and the confirmed face stun (#259); a file written before #259 carries no field and loads them empty. */
   dirtFlick: DirtFlickState;
+  /** Grandma's flying Ticket No. 111 flights and windows (#1036); a file written before it loads them empty. */
+  ticket: TicketState;
   /**
    * Per-seat shot magazine and armed release windows (#520); a file written before the
    * shot loads full and unarmed.
@@ -183,7 +185,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'hairWhirl'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'hairWhirl'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -562,6 +564,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
     // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
     dirtFlick: parseDirtFlick(v.dirtFlick),
+    // Files written before the Ticket No. 111 (#1036) carry no ticket field: no window and no flight are live.
+    ticket: parseTicket(v.ticket),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     // A window that still names a live aim must match that execution; a released aim cannot rearm (#721).
     shot: bindShotWindows(player, worker, hero, dummy, parseShot(v.shot, { player: hero, worker: dummy })),
@@ -1208,6 +1212,46 @@ const copyDirtFlick = (d: DirtFlickState): DirtFlickState => ({
   active: d.active.map(clod => ({ ...clod })),
   faceStun: { player: d.faceStun.player ? { ...d.faceStun.player } : null, worker: d.faceStun.worker ? { ...d.faceStun.worker } : null },
 });
+const copyTicket = (t: TicketState): TicketState => ({
+  pending: {
+    player: t.pending.player ? { ...t.pending.player } : null,
+    worker: t.pending.worker ? { ...t.pending.worker } : null,
+  },
+  active: t.active.map(flight => ({ ...flight })),
+});
+/** One flying ticket of a stored file: the straight flight is validated against the ticket tuning (#1036). */
+function parseTicket(raw: unknown): TicketState {
+  if (raw === undefined) return { pending: { player: null, worker: null }, active: [] };
+  const s = scope('Снимок: талон'), t = s.object(raw, 'ticket');
+  s.keys(t, ['pending', 'active']);
+  const tuning = combatData.projectile.ticket;
+  const windows = s.object(t.pending, 'pending');
+  const pending = { player: null, worker: null } as TicketState['pending'];
+  for (const owner of ['player', 'worker'] as const) {
+    const value = windows[owner];
+    if (value === null || value === undefined) continue;
+    const p = s.object(value, owner);
+    s.keys(p, ['owner', 'remaining']);
+    const named = s.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) s.bad('owner');
+    pending[owner] = { owner: named, remaining: s.num(p.remaining, 0, tuning.startup, 'remaining') };
+  }
+  if (!Array.isArray(t.active) || t.active.length > tuning.maxActivePerOwner * 2) s.bad('active');
+  const active = (t.active as unknown[]).map(entry => {
+    const p = s.object(entry, 'active');
+    s.keys(p, ['id', 'owner', 'facing', 'x', 'y', 'vx', 'age']);
+    return {
+      id: s.int(p.id, 1, 1e9, 'id'), owner: s.oneOf(p.owner, ['player', 'worker'] as const, 'owner'),
+      facing: s.oneOf(p.facing, [1, -1] as const, 'facing'),
+      x: s.num(p.x, combatData.arena.minX - 200, combatData.arena.maxX + 200, 'x'), y: s.num(p.y, 0, 2000, 'y'),
+      vx: s.num(p.vx, -5000, 5000, 'vx'),
+      age: s.num(p.age, 0, tuning.ttl, 'age'),
+    } satisfies TicketFlight;
+  });
+  const perOwner = (owner: 'player' | 'worker') => active.filter(flight => flight.owner === owner).length;
+  if ((['player', 'worker'] as const).some(owner => pending[owner] && perOwner(owner) > 0 || perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
+  return { pending, active };
+}
 /** The stored identity must be present and well formed. Compatibility is decided once the seats and profile are known. */
 function readRulesIdentity(raw: unknown): RulesIdentity {
   if (raw === undefined) {
@@ -1289,7 +1333,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), ticket: copyTicket(copy.ticket), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
@@ -1348,7 +1392,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     brain: { ...state.brain, history: state.brain.history.map(r => ({ ...r })), prepared: state.brain.prepared ? { ...state.brain.prepared } : null },
     actionSeq: state.actionSeq ?? 0,
     player: fighter(state.player), worker: fighter(state.worker),
-    transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick),
+    transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick), ticket: copyTicket(state.ticket),
     shot: copyShot(state.shot),
     folder: copyFolder(state.folder),
     brickToss: copyBrick(state.brickToss ?? initialBrickState()),

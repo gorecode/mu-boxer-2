@@ -104,6 +104,8 @@ export const banditLowStraightCount = 3;
 export const banditLowRisingCount = 3;
 /** The approved Bandit crouching Lead Kick (#1058): the reused crouch cel plus the low-kick-load preparation and the low-shoe contact, in its own three-cel set. */
 export const banditLowShoeCount = 3;
+/** The approved Bandit crouching Rear Kick sweep (#1059): the reused crouch cel plus the low-kick-load preparation and the low-sweep contact, in its own three-cel set. */
+export const banditLowSweepCount = 3;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -127,7 +129,9 @@ export const grandmaLowRiseCount = 2;
 /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
 export const grandmaLowSweepCount = 2;
 /** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
-export const sliderCount = 11;
+
+/** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture, in its own two-cel set. */
+export const grandmaTicketCount = 2;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
 export const sliderWalkCount = 4;
 /** The approved Slider rock-horns jabs (#947): the left preparation and contact, the right preparation and contact and the double-horns finish, in the shared five-cel set. */
@@ -302,6 +306,8 @@ export const spriteSets = {
   grandmaLowSweep: { count: grandmaLowSweepCount },
   /** The approved Bandit base kit v1 (#1043): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   bandit: { count: banditCount },
+  /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
+  grandmaTicket: { count: grandmaTicketCount },
   /** The approved Grandma crouching Lead Kick (#1034): the low-kick-open preparation and the low-nudge contact at the kit's crouch registration. */
   grandmaLowNudge: { count: grandmaLowNudgeCount },
   /** The approved Bandit near-hand light straight (#1051): the reused idle cel, the hand-load preparation and the near-straight contact at the pinned handoff anchors. */
@@ -319,7 +325,9 @@ export const spriteSets = {
   /** The approved Bandit crouching rising heavy (#1057): the reused crouch cel, the low-hand-load preparation and the low-rising contact at the pinned handoff anchors. */
   banditLowRising: { count: banditLowRisingCount },
   /** The approved Bandit crouching Lead Kick (#1058): the reused crouch cel, the low-kick-load preparation and the low-shoe contact at the pinned handoff anchors. */
-  banditLowShoe: { count: banditLowShoeCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  banditLowShoe: { count: banditLowShoeCount },
+  /** The approved Bandit crouching Rear Kick sweep (#1059): the reused crouch cel, the low-kick-load preparation and the low-sweep contact at the pinned handoff anchors. */
+  banditLowSweep: { count: banditLowSweepCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
   sliderJabs: { count: sliderJabCount },
@@ -359,6 +367,8 @@ export const spriteSets = {
   walk: { count: 4 },
   /** Dirt clod projectile sprite of the approved worker dirt flick (not a fighter pose). */
   dirtClod: { count: 1 },
+  /** Ticket No. 111 projectile sprite of Grandma's approved special (#1036; not a fighter pose). */
+  ticketProjectile: { count: 1 },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -398,7 +408,7 @@ export function animatorClipPoseLimit(kind: string): number {
   const set = (animatorClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'animator';
   return spriteSets[set].count - 1;
 }
-/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028), the lead-kick scuff (#1030), the rear-kick boot (#1031), the crouching palm (#1032) and the crouching kick (#1034) form the separately drawn attack kit. */
+/** Registered Grandma clips drawn outside the base `grandma` set; the palms (#1027, #1028), the lead-kick scuff (#1030), the rear-kick boot (#1031), the crouching palm (#1032), the crouching kick (#1034) and the Ticket No. 111 cast (#1036) form the separately drawn attack kit. */
 export const grandmaClipSets = {
   grandmaNearPalm: 'grandmaNearPalm',
   grandmaFarPalm: 'grandmaFarPalm',
@@ -409,13 +419,14 @@ export const grandmaClipSets = {
   grandmaLowNudge: 'grandmaLowNudge',
   grandmaLowRise: 'grandmaLowRise',
   grandmaLowSweep: 'grandmaLowSweep',
-} as const satisfies Readonly<Record<string, SpriteCategory>>;
+
+  grandmaTicket: 'grandmaTicket',} as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {
   const set = (grandmaClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'grandma';
   return spriteSets[set].count - 1;
 }
-/** Registered Bandit clips drawn outside the base `bandit` set; the standing near-hand straight (#1051), the far-hand straight (#1052), the downward heavy (#1053), the standing Lead Kick (#1054), the standing Rear Kick (#1055), the crouching light straight (#1056), the crouching rising heavy (#1057) and the crouching Lead Kick (#1058) form the separately drawn attack sets. */
+/** Registered Bandit clips drawn outside the base `bandit` set; the standing near-hand straight (#1051), the far-hand straight (#1052), the downward heavy (#1053), the standing Lead Kick (#1054), the standing Rear Kick (#1055), the crouching light straight (#1056), the crouching rising heavy (#1057), the crouching Lead Kick (#1058) and the crouching Rear Kick sweep (#1059) form the separately drawn attack sets. */
 export const banditClipSets = {
   banditNearStraight: 'banditNearStraight',
   banditFarStraight: 'banditFarStraight',
@@ -425,6 +436,7 @@ export const banditClipSets = {
   banditLowStraight: 'banditLowStraight',
   banditLowRising: 'banditLowRising',
   banditLowShoe: 'banditLowShoe',
+  banditLowSweep: 'banditLowSweep',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
 export function banditClipPoseLimit(kind: string): number {
@@ -490,6 +502,7 @@ const reusedFrames = [
   ['banditLowStraight', 0, 'bandit', 6],
   ['banditLowRising', 0, 'bandit', 6],
   ['banditLowShoe', 0, 'bandit', 6],
+  ['banditLowSweep', 0, 'bandit', 6],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],

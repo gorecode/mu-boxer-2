@@ -543,6 +543,7 @@ export const hud = {
     grandmaLowRise: 'WHO IS LAST?',
     grandmaLowSweep: 'TO THE BACK',
     banditNearStraight: 'SHORT STRAIGHT',
+    grandmaTicket: 'TICKET NO. 111',
     banditFarStraight: 'COUNTER STRAIGHT',
     banditHeavyDrop: 'HEAVY DROP',
     banditShoeNudge: 'SHORT KICK',
@@ -550,6 +551,7 @@ export const hud = {
     banditLowStraight: 'CROUCHING STRAIGHT',
     banditLowRising: 'RISING HEAVY',
     banditLowShoe: 'LOW KICK',
+    banditLowSweep: 'SWEEP',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

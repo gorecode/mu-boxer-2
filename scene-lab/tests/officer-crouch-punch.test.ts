@@ -467,5 +467,4 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
 });
 
 test('the crouch punch integration moves the rules identity', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 135, 'the current rules identity version is pinned');
-});
+  assert.equal(RULES_IDENTITY_VERSION, 137, 'the current rules identity version is pinned');});

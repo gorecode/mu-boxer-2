@@ -265,15 +265,15 @@ test('the standing guard holds the heavy kick and a far whiff leaves a usable re
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the recovered heavy kick lands its own single contact').toBe(farHp - 12);
 
-  // The held crouch refuses the standing kick before the buffer; the later
-  // crouching Rear Kick sweep (#1059) owns that chord.
+  // The held crouch hands Rear Kick to the crouching sweep (#1059), never the
+  // standing heavy kick.
   await page.clock.runFor(120);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(120);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-shoe-press-crouch-refused-p1-1366x768-ru.png') });
   await tapKey(page, 'KeyM');
-  await page.clock.runFor(120);
-  expect(await attr(page, 'player-action'), 'the held crouch starts no standing kick').toBe('');
+  await page.clock.runFor(40);
+  expect(await attr(page, 'player-action'), 'the held crouch routes Rear Kick to the crouching sweep').toBe('banditLowSweep');
+  await page.clock.runFor(700);
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
   expect(errors).toEqual([]);

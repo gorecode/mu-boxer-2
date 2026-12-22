@@ -546,6 +546,7 @@ export const hud = {
     grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',
     grandmaLowSweep: 'В ХВОСТ',
     banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
+    grandmaTicket: 'ТАЛОН №111',
     banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
     banditHeavyDrop: 'СВЕРХУ ВНИЗ',
     banditShoeNudge: 'КОРОТКИЙ УДАР НОГОЙ',
@@ -553,6 +554,7 @@ export const hud = {
     banditLowStraight: 'ПРЯМОЙ ИЗ ПРИСЕДА',
     banditLowRising: 'СНИЗУ ВВЕРХ',
     banditLowShoe: 'НИЗКИЙ УДАР НОГОЙ',
+    banditLowSweep: 'ПОДСЕЧКА',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

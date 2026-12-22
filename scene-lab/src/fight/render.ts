@@ -108,14 +108,18 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditFarStraight: index => `bandit-far-straight-${index}.webp`,
   grandmaLowRise: index => `grandma-low-rise-${index}.webp`,
   grandmaLowSweep: index => `grandma-low-sweep-${index}.webp`,
-  bandit: index => `bandit-${index}.webp`,  banditNearStraight: index => `bandit-near-straight-${index}.webp`,
+  bandit: index => `bandit-${index}.webp`,
+  banditNearStraight: index => `bandit-near-straight-${index}.webp`,
   banditShoeNudge: index => `bandit-shoe-nudge-${index}.webp`,
-  banditHeavyDrop: index => `bandit-heavy-drop-${index}.webp`,  slider: index => `slider-${index}.webp`,
+  banditHeavyDrop: index => `bandit-heavy-drop-${index}.webp`,
+  slider: index => `slider-${index}.webp`,
   banditShoePress: index => `bandit-shoe-press-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
-  banditLowStraight: index => `bandit-low-straight-${index}.webp`,  sliderEncore: index => `slider-encore-${index}.webp`,
+  banditLowStraight: index => `bandit-low-straight-${index}.webp`,
+  sliderEncore: index => `slider-encore-${index}.webp`,
   banditLowRising: index => `bandit-low-rising-${index}.webp`,
   banditLowShoe: index => `bandit-low-shoe-${index}.webp`,
+  banditLowSweep: index => `bandit-low-sweep-${index}.webp`,
   sliderScream: index => `slider-scream-${index}.webp`,
   sliderScreamCross: () => 'slider-scream-cross.webp',
   sliderCrouchJab: index => `slider-crouch-jab-${index}.webp`,
@@ -143,6 +147,8 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   cross: index => `cross-hybrid/cross-${index}.webp`,
   walk: index => `walk/walk-${index}.webp`,
   dirtClod: () => 'vfx/dirt-clod.webp',
+  grandmaTicket: index => `grandma-ticket-${index}.webp`,
+  ticketProjectile: () => 'vfx/ticket.webp',
 };
 interface LoadRequest { category: SpriteCategory; index: number; url: string }
 /**
@@ -581,6 +587,21 @@ export class FightRenderer {
     c.restore();
   }
   /**
+   * The flying Ticket No. 111 (#1036): the approved ticket sprite at its world position,
+   * mirrored by the launch facing at one consistent size for the whole straight flight.
+   * Drawn from the readonly state, so pause and mid-flight moments show it exactly where
+   * the model keeps it.
+   */
+  private ticket(d: DeepReadonly<Fight['ticket']['active'][number]>): void {
+    const c = this.ctx, frame = this.assets.manifest.ticketProjectile[0];
+    c.save();
+    c.translate(d.x, combatData.arena.ground - d.y);
+    c.scale(d.facing, 1);
+    c.scale(frame.scale, frame.scale);
+    c.drawImage(this.assets.ticketProjectile[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+    c.restore();
+  }
+  /**
    * The flying brick (#891): the approved chipped masonry prop at its world
    * position, mirrored by the launch facing and spinning around its pinned
    * center anchor at one constant rate. Drawn from the readonly state, so
@@ -847,6 +868,7 @@ export class FightRenderer {
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
+    for (const ticket of s.ticket.active) this.ticket(ticket);
     for (const brick of s.brickToss.active) this.brick(brick);
     this.folders(s);
     this.screamWaves(s);

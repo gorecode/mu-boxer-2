@@ -286,15 +286,25 @@ export class PlayerCommandSource {
         if (grounded && held.down && this.declares(s, 'sliderCrouchJab')) return 'sliderCrouchJab';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
-      // Grandma's standing Light route (#1027, #1028, #1032): the held-Down
-      // grounded press starts the approved crouching light palm through the
-      // shared crouched route, the same Down + Light convention the Slider's
-      // crouching jab and the Animator's crouching bite answer, and it owns
-      // the held crouch through its recovery. The plain neutral standing
+      // Grandma's Light routes (#1027, #1028, #1032, #1036): the relative
+      // Back → Forward + Light chord starts the approved Ticket No. 111 cast —
+      // grounded, standing, out of the guard, with the chord's own window
+      // consumed so one stamp starts one cast. The plain neutral standing
       // press resolves through the shared hand alternation across the near
-      // and far palms; the guard and the air keep their own refusals, so a
-      // denied press never reaches the buffer or the hand.
+      // and far palms, and the held-Down press keeps the approved crouching
+      // light palm through the shared crouched route; the guard and the air
+      // keep their own refusals, so a denied press never reaches the buffer
+      // or the hand.
       if (button === 'light' && (this.declares(s, 'grandmaNearPalm') || this.declares(s, 'grandmaFarPalm'))) {
+        const commands = rt.commands, now = s.time;
+        const back = p.facing === 1 ? held.left && !held.right : held.right && !held.left;
+        const ticketChord = grounded && !p.crouch && !held.block && !back
+          && now - commands.backForward <= combatData.commands.specialWindow
+          && commands.backForward >= commands.forwardDouble;
+        if (ticketChord && this.declares(s, 'grandmaTicket')) {
+          commands.forwardTap = commands.forwardDouble = commands.backTap = commands.backForward = -Infinity;
+          return 'grandmaTicket';
+        }
         if (grounded && held.down && this.declares(s, 'grandmaLowPalm')) return 'grandmaLowPalm';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
       }
@@ -334,15 +344,17 @@ export class PlayerCommandSource {
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain && this.declares(s, 'banditShoeNudge') ? 'banditShoeNudge' : null;
       }
-      // Bandit's standing Rear Kick route (#1055): the plain neutral grounded
-      // standing press starts the approved committed high-silhouette shoe kick
-      // through the shared standing melee route. Held sideways/Up/Down, the
-      // crouch (where the later crouching Rear Kick sweep #1059 will answer),
-      // the guard, the air and the shared ability gate keep their own refusals,
-      // so a denied press never reaches the buffer.
-      if (button === 'rearKick' && this.declares(s, 'banditShoePress')) {
+      // Bandit's Rear Kick routes (#1055, #1059): the held-Down grounded press
+      // starts the approved crouching sweep through the shared crouched route,
+      // which holds the crouch through its return; the plain neutral standing
+      // press starts the approved committed high-silhouette shoe kick through
+      // the shared standing melee route. The guard, the air and the shared
+      // ability gate keep their own refusals, so a denied press never reaches
+      // the buffer.
+      if (button === 'rearKick' && (this.declares(s, 'banditShoePress') || this.declares(s, 'banditLowSweep'))) {
+        if (grounded && held.down && this.declares(s, 'banditLowSweep')) return 'banditLowSweep';
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
-        return grounded && !p.crouch && plain ? 'banditShoePress' : null;
+        return grounded && !p.crouch && plain && this.declares(s, 'banditShoePress') ? 'banditShoePress' : null;
       }
       // Grandma's standing Heavy route (#1029, #1033): the held-Down grounded
       // press starts the approved crouching heavy palm through the shared
@@ -774,7 +786,7 @@ export class PlayerCommandSource {
       }
     }
     if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn' || p.action?.kind === 'animatorHopDart' || p.action?.kind === 'animatorHopRise' || p.action?.kind === 'sliderKneeJump' || p.action?.kind === 'sliderDoublePlunge') p.crouch = false;
-    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab' || p.action?.kind === 'grandmaLowPalm' || p.action?.kind === 'grandmaLowNudge' || p.action?.kind === 'grandmaLowRise' || p.action?.kind === 'grandmaLowSweep' || p.action?.kind === 'banditLowStraight' || p.action?.kind === 'banditLowRising' || p.action?.kind === 'banditLowShoe') p.crouch = true;
+    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab' || p.action?.kind === 'grandmaLowPalm' || p.action?.kind === 'grandmaLowNudge' || p.action?.kind === 'grandmaLowRise' || p.action?.kind === 'grandmaLowSweep' || p.action?.kind === 'banditLowStraight' || p.action?.kind === 'banditLowRising' || p.action?.kind === 'banditLowShoe' || p.action?.kind === 'banditLowSweep') p.crouch = true;
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }
     if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {
       p.crouch = false;
