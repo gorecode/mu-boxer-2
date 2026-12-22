@@ -6765,6 +6765,60 @@
         }
       ]
     ],
+    "grandmaQueue": [
+      [
+        {
+          "left": -110.8,
+          "bottom": 0,
+          "right": 70.1,
+          "top": 83.7
+        },
+        {
+          "left": -106.4,
+          "bottom": 83.7,
+          "right": 83.2,
+          "top": 168.9
+        },
+        {
+          "left": -95.5,
+          "bottom": 168.9,
+          "right": 85.4,
+          "top": 254.1
+        },
+        {
+          "left": -65.7,
+          "bottom": 254.1,
+          "right": 40.3,
+          "top": 332.4
+        }
+      ],
+      [
+        {
+          "left": -102.0,
+          "bottom": 0,
+          "right": 110.4,
+          "top": 83.7
+        },
+        {
+          "left": -134.9,
+          "bottom": 83.7,
+          "right": 166.5,
+          "top": 168.9
+        },
+        {
+          "left": -125.2,
+          "bottom": 168.9,
+          "right": 166.5,
+          "top": 254.1
+        },
+        {
+          "left": -128.8,
+          "bottom": 254.1,
+          "right": 156.4,
+          "top": 332.0
+        }
+      ]
+    ],
     "face": {
       "standing": [
         {
@@ -7082,6 +7136,23 @@
       "damage": 4,
       "faceStun": 0.6,
       "level": "high",
+      "maxActivePerOwner": 1
+    },
+    "queue": {
+      "radius": 50,
+      "forwardSpeed": 0,
+      "launchAhead": 280,
+      "launchHeight": 0,
+      "startup": 0.18,
+      "ttl": 0.6,
+      "damage": 5,
+      "hitstun": 0.25,
+      "stop": [
+        0.04,
+        0.065
+      ],
+      "push": 40,
+      "level": "mid",
       "maxActivePerOwner": 1
     }
   },
@@ -15263,6 +15334,148 @@
               "bottom": 127.9,
               "right": 83.0,
               "top": 258.0
+            }
+          ]
+        }
+      ]
+    },
+    "grandmaQueue": {
+      "damage": 0,
+      "level": "mid",
+      "push": 0,
+      "hitstun": 0,
+      "stop": [
+        0,
+        0
+      ],
+      "reaction": "light",
+      "lift": 0,
+      "cels": [
+        {
+          "phase": "windup",
+          "duration": 0.18,
+          "pose": 0,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -110.8,
+              "bottom": 0,
+              "right": 70.1,
+              "top": 83.7
+            },
+            {
+              "left": -106.4,
+              "bottom": 83.7,
+              "right": 83.2,
+              "top": 168.9
+            },
+            {
+              "left": -95.5,
+              "bottom": 168.9,
+              "right": 85.4,
+              "top": 254.1
+            },
+            {
+              "left": -65.7,
+              "bottom": 254.1,
+              "right": 40.3,
+              "top": 332.4
+            }
+          ]
+        },
+        {
+          "phase": "active",
+          "duration": 0.09,
+          "pose": 1,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -102.0,
+              "bottom": 0,
+              "right": 110.4,
+              "top": 83.7
+            },
+            {
+              "left": -134.9,
+              "bottom": 83.7,
+              "right": 166.5,
+              "top": 168.9
+            },
+            {
+              "left": -125.2,
+              "bottom": 168.9,
+              "right": 166.5,
+              "top": 254.1
+            },
+            {
+              "left": -128.8,
+              "bottom": 254.1,
+              "right": 156.4,
+              "top": 332.0
+            }
+          ]
+        },
+        {
+          "phase": "settle",
+          "duration": 0.11,
+          "pose": 1,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -102.0,
+              "bottom": 0,
+              "right": 110.4,
+              "top": 83.7
+            },
+            {
+              "left": -134.9,
+              "bottom": 83.7,
+              "right": 166.5,
+              "top": 168.9
+            },
+            {
+              "left": -125.2,
+              "bottom": 168.9,
+              "right": 166.5,
+              "top": 254.1
+            },
+            {
+              "left": -128.8,
+              "bottom": 254.1,
+              "right": 156.4,
+              "top": 332.0
+            }
+          ]
+        },
+        {
+          "phase": "recovery",
+          "duration": 0.16,
+          "pose": 0,
+          "hit": [],
+          "hurt": [
+            {
+              "left": -110.8,
+              "bottom": 0,
+              "right": 70.1,
+              "top": 83.7
+            },
+            {
+              "left": -106.4,
+              "bottom": 83.7,
+              "right": 83.2,
+              "top": 168.9
+            },
+            {
+              "left": -95.5,
+              "bottom": 168.9,
+              "right": 85.4,
+              "top": 254.1
+            },
+            {
+              "left": -65.7,
+              "bottom": 254.1,
+              "right": 40.3,
+              "top": 332.4
             }
           ]
         }

@@ -8,12 +8,12 @@ import { releaseHeldVictim } from './dog.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, Seat, TicketFlight } from './types.ts';
+import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, TicketFlight } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket';
+  kind: 'clod' | 'ticket' | 'queue';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -90,7 +90,7 @@ export class Projectiles {
   private sweeps = new Map<number, Sweep>();
   constructor(context: CombatContext) {
     this.context = context;
-    const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id)];
+    const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id), ...context.state.queue.active.map(barrier => barrier.id)];
     this.seq = ids.length ? Math.max(...ids) : 0;
   }
   /** Narrow scenario/training entry: starts the release window; an interrupted owner spawns nothing. */
@@ -131,6 +131,17 @@ export class Projectiles {
     if (!this.canLaunchTicket(owner)) return;
     const remaining = Math.max(0, combatData.projectile.ticket.startup - Math.max(0, startedAt));
     this.context.state.ticket.pending[owner] = { owner, remaining };
+  }
+  /** Whether a new queue barrier window may open for this owner right now (#1037). */
+  canLaunchQueue(owner: FighterId): boolean {
+    const q = this.context.state.queue;
+    return OWNERS.includes(owner) && !q.pending[owner] && !q.active.some(b => b.owner === owner) && this.context.state[owner].hp > 0;
+  }
+  /** Action hook (#1037): a started `grandmaQueue` action arms the barrier window. */
+  launchQueueForAction(owner: FighterId, startedAt: number): void {
+    if (!this.canLaunchQueue(owner)) return;
+    const remaining = Math.max(0, combatData.projectile.queue.startup - Math.max(0, startedAt));
+    this.context.state.queue.pending[owner] = { owner, remaining };
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the world, so the
@@ -183,12 +194,30 @@ export class Projectiles {
       clod.y += clod.vy * dt;
       this.sweeps.set(clod.id, { ...sweep, toX: clod.x, toY: clod.y });
     }
+    // The queue barrier windows (#1037): the same interruption contract.
+    for (const owner of OWNERS) {
+      const pending = s.queue.pending[owner];
+      if (!pending) continue;
+      const f = s[owner];
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null) s.queue.pending[owner] = null;
+      else {
+        pending.remaining -= dt;
+        if (pending.remaining <= 0) {
+          s.queue.pending[owner] = null;
+          this.releaseQueue(pending.owner);
+        }
+      }
+    }
     // The ticket flights (#1036): straight, gravity-free, fixed at the release.
     for (const ticket of s.ticket.active) {
       ticket.age += dt;
       const sweep = { fromX: ticket.x, fromY: ticket.y };
       ticket.x += ticket.vx * dt;
       this.sweeps.set(ticket.id, { ...sweep, toX: ticket.x, toY: ticket.y });
+    }
+    // The queue barriers (#1037): stationary, the age advances for TTL and phases.
+    for (const barrier of s.queue.active) {
+      barrier.age += dt;
     }
   }
   /**
@@ -201,6 +230,7 @@ export class Projectiles {
   collect(): DirtFlickContact[] {
     const s = this.context.state, tuning = combatData.projectile.dirtFlick;
     const ticketTuning = combatData.projectile.ticket;
+    const queueTuning = combatData.projectile.queue;
     const contacts: DirtFlickContact[] = [];
     for (const clod of s.dirtFlick.active) {
       const victim: FighterId = clod.owner === 'player' ? 'worker' : 'player';
@@ -229,11 +259,34 @@ export class Projectiles {
       const point = at(sweep, best.t);
       contacts.push({ kind: 'ticket', projectile: { ...ticket, vy: 0 } as DirtFlick, victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: ticket.facing });
     }
+    // The queue barrier contacts (#1037): a stationary zone overlap resolves
+    // one ordinary blockable repulsion. The barrier checks the opponent's
+    // current hurt geometry at its own world point.
+    for (const barrier of s.queue.active) {
+      if (barrier.resolved) continue;
+      const victim: FighterId = barrier.owner === 'player' ? 'worker' : 'player';
+      const f = s[victim];
+      if (f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
+      const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
+      const zones = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters).hurt;
+      const barrierBox: Box = { left: barrier.x - queueTuning.radius, bottom: 0, right: barrier.x + queueTuning.radius, top: 600 };
+      for (const zone of zones) {
+        if (zone.left < barrierBox.right && zone.right > barrierBox.left && zone.bottom < barrierBox.top) {
+          const guarded = f.blocking && (barrier.x - f.x) * f.facing > 0;
+          const point = { x: barrier.x, y: f.y + 200 };
+          contacts.push({ kind: 'queue', projectile: { id: barrier.id, owner: barrier.owner, facing: barrier.facing, x: barrier.x, y: 0, vx: 0, vy: 0, age: barrier.age } as DirtFlick,
+            victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: barrier.facing });
+          barrier.resolved = true;
+          break;
+        }
+      }
+    }
     return contacts;
   }
   /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
   apply(contact: DirtFlickContact): void {
     if (contact.kind === 'ticket') return this.applyTicket(contact);
+    if (contact.kind === 'queue') return this.applyQueue(contact);
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
     const clod = contact.projectile, victimId = contact.victim, victim = s[victimId];
     const index = d.active.indexOf(clod);
@@ -333,9 +386,19 @@ export class Projectiles {
     acceptContact(sequence, planContact(sequence, tuning.damage), tuning.damage);
     emit('body', damage);
   }
-  /** Removes flights that ended this step without a contact: TTL or leaving the arena. */
+  /** Removes flights and barriers that ended this step without a contact. */
   expire(): void {
-    const s = this.context.state, tuning = combatData.projectile.dirtFlick;
+    const s = this.context.state;
+{ // The queue barriers (#1037): the barrier fades after its TTL or after the repulsion resolved.
+      const queueTuning = combatData.projectile.queue;
+      for (let i = s.queue.active.length - 1; i >= 0; i--) {
+        const barrier = s.queue.active[i]!;
+        if (barrier.age >= queueTuning.ttl - EPS || barrier.resolved) {
+          s.queue.active.splice(i, 1);
+        }
+      }
+    }
+    const tuning = combatData.projectile.dirtFlick;
     for (let i = s.dirtFlick.active.length - 1; i >= 0; i--) {
       const clod = s.dirtFlick.active[i]!;
       const reason = clod.age >= tuning.ttl - EPS ? 'ttl'
@@ -368,6 +431,9 @@ export class Projectiles {
     const t = this.context.state.ticket;
     t.pending.player = null; t.pending.worker = null;
     t.active.length = 0;
+    const q = this.context.state.queue;
+    q.pending.player = null; q.pending.worker = null;
+    q.active.length = 0;
     this.sweeps.clear();
   }
   private release(owner: FighterId): void {
@@ -380,6 +446,52 @@ export class Projectiles {
     };
     s.dirtFlick.active.push(clod);
     this.emit(clod.x, clod.y, { phase: 'spawn', id: clod.id, owner: clod.owner });
+  }
+  /**
+   * Applies one queue barrier repulsion (#1037): the ordinary hit response —
+   * damage once per barrier, the hitstop and the push of the barrier's tuning,
+   * and the clean hit's hurt reaction through the shared sequence; a held guard
+   * consumes the barrier as a block with no damage.
+   */
+  private applyQueue(contact: DirtFlickContact): void {
+    const s = this.context.state, queueTuning = combatData.projectile.queue;
+    const victimId = contact.victim, victim = s[victimId];
+    const emit = (outcome: string, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact' as const, id: contact.projectile.id, owner: contact.projectile.owner, outcome: outcome as DirtFlickOutcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      emit('suppressed', 0);
+      return;
+    }
+    if (contact.outcome === 'blocked') {
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      this.context.fighter(victimId).defense.block(queueTuning.damage);
+      victim.stop = Math.max(victim.stop, queueTuning.stop[0]);
+      emit('blocked', queueTuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    const scale = s.match.controllers[seatOf(contact.projectile.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(queueTuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, queueTuning.stop[0]);
+    victim.knockback = Math.max(victim.knockback, contact.direction * queueTuning.push);
+    this.context.fighter(victimId).reaction.hit(faceHit(queueTuning.hitstun), contact.direction, .19);
+    acceptContact(sequence, planContact(sequence, queueTuning.damage), queueTuning.damage);
+    emit('body', damage);
+  }
+  /** Releases one queue barrier (#1037): a stationary zone at the pointing position. */
+  private releaseQueue(owner: FighterId): void {
+    const s = this.context.state, f = s[owner], tuning = combatData.projectile.queue;
+    const facing = f.facing;
+    const barrier: QueueBarrier = {
+      id: ++this.seq, owner, facing,
+      x: f.x + facing * tuning.launchAhead, age: 0, resolved: false,
+    };
+    s.queue.active.push(barrier);
+    this.emit(barrier.x, 0, { phase: 'spawn' as const, id: barrier.id, owner: barrier.owner });
   }
   /** Releases one ticket (#1036): straight, gravity-free flight from the pointing gesture. */
   private releaseTicket(owner: FighterId): void {

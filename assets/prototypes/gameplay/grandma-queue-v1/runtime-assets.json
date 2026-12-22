@@ -1,0 +1,185 @@
+[
+ {
+  "key": "grandmaQueue",
+  "index": 0,
+  "id": "grandma-queue-call",
+  "pose": "call",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/call.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "c2650b4bf960c3a48675a90848f525d3a2e6663145a11787e0264f4c19565288",
+  "runtime": "scene-lab/public/art/fight/grandma-queue-0.webp",
+  "runtime_sha256": "bcac18a526085d33c747d276b7750e2d69c6d4b4f6997356521d9c76f357e518",
+  "decoded_rgba_sha256": "0f17fe69d8f72ef1231df3fc236730cf8ca27f49d54e7d5d13ce6fc147bf9728",
+  "decoded_alpha_sha256": "9bd1de0cd8f090cfa57887d4957310a741548754120c08de6bfa2fbfff33f1ab",
+  "decoded_opaque_rgba_sha256": "77474cf6f7cf40b9fe82526a8a6b6fca67e900504b9b9247a528063af27fa83d",
+  "registration": {
+   "width": 448,
+   "height": 765,
+   "anchorX": 252.95,
+   "anchorY": 759,
+   "scale": 0.438
+  },
+  "provisional_scale": 0.438,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   448,
+   764
+  ],
+  "transparent": 133710,
+  "sole_above_anchor": 0.438,
+  "crown": 332.4,
+  "hurt": [
+   {
+    "left": -110.8,
+    "bottom": 0,
+    "right": 70.1,
+    "top": 83.7
+   },
+   {
+    "left": -106.4,
+    "bottom": 83.7,
+    "right": 83.2,
+    "top": 168.9
+   },
+   {
+    "left": -95.5,
+    "bottom": 168.9,
+    "right": 85.4,
+    "top": 254.1
+   },
+   {
+    "left": -65.7,
+    "bottom": 254.1,
+    "right": 40.3,
+    "top": 332.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 85.4,
+    "back": 110.8,
+    "top": 332.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 110.8,
+    "back": 85.4,
+    "top": 332.4,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaQueue",
+  "index": 1,
+  "id": "grandma-queue-stop",
+  "pose": "stop",
+  "source": "handoff/fighters/grandma/attacks-v1/poses/stop.png",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "source_sha256": "f4e135944206e93c0c7e56975241ad75022f64d27c6d7d282afcdd658463c029",
+  "runtime": "scene-lab/public/art/fight/grandma-queue-1.webp",
+  "runtime_sha256": "f1f6e32b7049cae915d40fdd33deca809827b3f5077216b82bc0dde6d4a495b2",
+  "decoded_rgba_sha256": "8b6b54f6a9b7b69fec90347b6295771a146f5e0862ad952466a902f73358173f",
+  "decoded_alpha_sha256": "ed0255b48fbe4bd8222267f512984b576d0709786da00779c2c4da0cb0e353c7",
+  "decoded_opaque_rgba_sha256": "515904a6893e2487e12154e4ee030909826ed16c0a17d62da72c99cd0e52fe7a",
+  "registration": {
+   "width": 689,
+   "height": 764,
+   "anchorX": 308.95,
+   "anchorY": 758,
+   "scale": 0.438
+  },
+  "provisional_scale": 0.438,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   0,
+   689,
+   761
+  ],
+  "transparent": 275159,
+  "sole_above_anchor": 0.438,
+  "crown": 332.0,
+  "hurt": [
+   {
+    "left": -102.0,
+    "bottom": 0,
+    "right": 110.4,
+    "top": 83.7
+   },
+   {
+    "left": -134.9,
+    "bottom": 83.7,
+    "right": 166.5,
+    "top": 168.9
+   },
+   {
+    "left": -125.2,
+    "bottom": 168.9,
+    "right": 166.5,
+    "top": 254.1
+   },
+   {
+    "left": -128.8,
+    "bottom": 254.1,
+    "right": 156.4,
+    "top": 332.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 166.5,
+    "back": 134.9,
+    "top": 332.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 134.9,
+    "back": 166.5,
+    "top": 332.0,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-queue-preview",
+  "source": "handoff/fighters/grandma/attacks-v1/registration.json",
+  "source_revision": "bc6fa9cd40412de6399416dc78620cad6d9c4939",
+  "calibration": {
+   "factor": 1.0,
+   "barrierSpawn": "the queue barrier zone effect, not a cel zone",
+   "stanceReference": "idle-a",
+   "soleLine": "the kit anchor convention"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/attacks-v1/gifs/queue.gif",
+   "slow": "handoff/fighters/grandma/attacks-v1/gifs/queue-slow.gif",
+   "frame_review": "handoff/fighters/grandma/attacks-v1/audit/queue.jpg",
+   "game_speed_sha256": "19053d6e674f86cc156fb6f5a7989aaf08921b7085caedd0aa8e097a1f7bf23e",
+   "slow_sha256": "50defa155941a71013959e128dd4dae61489af863b394fbdea004731458f1e19"
+  },
+  "clips": {
+   "grandmaQueue": {
+    "label": "the Queue Starts Here special",
+    "poses": [
+     "call",
+     "stop"
+    ],
+    "set": "grandmaQueue",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    0
+   ]
+  }
+ }
+]
