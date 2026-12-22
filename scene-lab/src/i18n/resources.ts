@@ -537,8 +537,8 @@ export const hud = {
     grandmaNearPalm: 'БЛИЖНЯЯ ЛАДОНЬ',
     grandmaDoublePalm: 'Я ЗАНИМАЛА (ДВЕ ЛАДОНИ)',
     grandmaScuff: 'ЗА ЧЕРТУ',
-    grandmaLowPalm: 'ПОДВИНЬТЕСЬ',
-  },
+    grandmaBoot: 'ОСВОБОДИТЕ ПРОХОД',
+    grandmaLowPalm: 'ПОДВИНЬТЕСЬ',  },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
     recover: 'ВОЗВРАЩАЕТ ЛОПАТУ — ОКНО ДЛЯ ОТВЕТА',

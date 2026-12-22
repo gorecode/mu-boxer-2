@@ -186,6 +186,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaBoot', group: 'kicks', move: 'grandmaBoot', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Освободите проход', use: 'Стоячий удар задней ногой: поднятый ботинок читается выше пояса, корпус подаётся за ним небольшим проводом, опорный ботинок и корень остаются на месте, возврат поднимает подготовку и ставит ботинок обратно в стойку.', limit: 'Только с земли из стойки по нейтральному задней-ноге; один ботинок — один исход на приём, без шага и связки. Среднюю полосу держит блок стоя, подготовка и возврат не наносят урон; восстановление дольше носка «За черту».' },
+      en: { label: 'Clear the Way', use: 'A standing rear-foot kick: the raised boot reads above the belt with a small body follow-through behind it, the supporting boot and the root stay planted, and the return lifts the preparation and plants the boot back into the stance.', limit: 'Grounded and standing only, on the neutral Rear Kick press; one boot, one resolution per move, with no step and no links. A standing guard holds the mid band, and the preparation and the recovery deal no damage; the recovery outlasts the Behind the Line scuff.' },
+    },
+  },
+  {
     id: 'grandmaLowPalm', group: 'punches', move: 'grandmaLowPalm', steps: [{ hold: ['down'], button: 'light' }],
     copy: {
       ru: { label: 'Подвиньтесь', use: 'Короткая ладонь из приседа: бабушка подаётся вперёд из приседа и выталкивает раскрытую ладонь на высоте колена цели, обе опоры стоят на месте, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Одна ладонь — один исход на приём, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон.' },
