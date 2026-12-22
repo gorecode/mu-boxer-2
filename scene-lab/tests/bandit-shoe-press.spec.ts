@@ -379,7 +379,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
   await expect(frame).toHaveAttribute('data-playing', 'true');
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the viewer offers both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick').toEqual(expect.arrayContaining(['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight']));
+  expect(scenes, 'the viewer offers both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick').toEqual(expect.arrayContaining(['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising']));
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);
   // Scrub to the contact cel: the range input spans viewer steps and pauses playback on input.
