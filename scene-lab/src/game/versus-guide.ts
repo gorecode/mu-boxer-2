@@ -214,12 +214,19 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaLowNudge', group: 'kicks', move: 'grandmaLowNudge', steps: [{ hold: ['down'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Ногу уберите', use: 'Короткий пинок из приседа: бабушка поднимает задний ботинок под полой пальто и толкает его вперёд на высоте подъёма, опорная нога и корень остаются на месте, возврат ставит ботинок обратно в присед.', limit: 'Только с земли из приседа: вниз + Lead Kick. Один пинок — один исход на приём, без шага и связки. Низкую полосу держит присед, как у носка «За черту», присед не отпускается до конца возврата, подготовка и возврат не наносят урон.' },
+      en: { label: 'Move Your Foot', use: 'A short crouching kick: Grandma lifts her rear boot under the coat hem and nudges it forward at instep height, the supporting foot and the root stay planted, and the return plants the boot back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Lead Kick press; one nudge, one resolution per move, with no step and no links. A crouching guard holds the low band like the Behind the Line scuff, the crouch never releases before the recovery ends, and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
     id: 'grandmaLowRise', group: 'punches', move: 'grandmaLowRise', steps: [{ hold: ['down'], button: 'heavy' }],
     copy: {
       ru: { label: 'Кто последний?', use: 'Восходящая ладонь из приседа: бабушка поднимается из приседа и выталкивает раскрытую ладонь вверх перед собой, обе стопы остаются на полу, наклон читается до самого контакта, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Heavy. Одна ладонь — один исход на приём, без шага и связки, цель не подбрасывается. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон.' },
       en: { label: 'Who Is Last?', use: 'A rising crouching palm: Grandma rises out of the crouch and shoves the open palm upward in front of her, both soles stay on the floor, the bend stays visible through the contact, and the recovery settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Heavy press; one palm, one resolution per move, with no step, no links and no launch. Either guard holds the mid band, the crouch never releases before the recovery ends, and the preparation and the recovery deal no damage.' },
     },
-  },
+    },
   {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {

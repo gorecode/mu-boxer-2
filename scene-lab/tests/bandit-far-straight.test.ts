@@ -125,7 +125,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the far straight joins the catalog, the shared light slots and the measured light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 127, 'the far-hand straight moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 128, 'the far-hand straight moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditFarStraight'), true, 'the far straight is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight'], 'the staged kit names both standing light straights');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight'], 'Bandit owns both standing straights and nothing else');

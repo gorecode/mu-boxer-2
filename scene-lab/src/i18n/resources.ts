@@ -542,8 +542,8 @@ export const hud = {
     grandmaScuff: 'ЗА ЧЕРТУ',
     grandmaBoot: 'ОСВОБОДИТЕ ПРОХОД',
     grandmaLowPalm: 'ПОДВИНЬТЕСЬ',
-    grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',
-    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
+    grandmaLowNudge: 'НОГУ УБЕРИТЕ',
+    grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
     banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
   },
   hints: {
