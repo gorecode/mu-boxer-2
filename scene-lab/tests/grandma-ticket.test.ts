@@ -127,7 +127,7 @@ test('the ticket cast joins the catalog once, granted to Grandma as a ranged att
     false, 'the ticket cast joins no recipe');
   assert.deepEqual(meleeRoute('grandmaTicket'), null, 'the ticket has no melee route: the flight is the projectile');
   assert.equal('advance' in combatData.moves.grandmaTicket, false, 'no step advance is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 140, 'the ticket catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 141, 'the ticket catalog moves the rules identity');
 });
 
 test('the two casting cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
@@ -224,6 +224,7 @@ test('the ticket flies straight, resolves one ordinary contact and never re-aims
   assert.equal(flight.facing, b.me.facing, 'the flight keeps the release facing');
   const expectedY = tuning.launchHeight;
   assert.equal(flight.y, expectedY, 'the flight rides its released height');
+  const x0 = b.other.x;
   let hitSeen: FightEvent | null = null;
   let switched = 0;
   for (let i = 0; i < 240 && b.s.ticket.active.length; i++) {
@@ -238,7 +239,31 @@ test('the ticket flies straight, resolves one ordinary contact and never re-aims
   assert.equal(hitSeen === null || (hitSeen.projectile as { outcome: string }).outcome !== undefined, true, 'the contact emits once');
   assert.ok(b.other.hp < combatData.fighters.player.hp, 'the clean contact scores the ticket damage');
   assert.equal(b.other.hp, combatData.fighters.player.hp - tuning.damage, 'the damage applies once at the tuning value');
+  // The clean contact displaces the defender away from the caster (#1079).
+  for (let i = 0; i < 90 && b.other.stun > 0; i++) step(b, idleFightInput());
+  assert.ok(b.other.x > x0, 'the clean contact moves the defender away from the caster');
   b.round.dispose();
+});
+
+test('a clean ticket contact displaces the defender away from the caster in both facings (#1079)', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const b = branch(seat, 460);
+    const x0 = b.other.x;
+    for (const sample of chord(seat, seat === 'p1' ? 1 : -1)) step(b, sample);
+    let contact = false;
+    for (let i = 0; i < 300 && !contact; i++) {
+      const events = step(b, idleFightInput());
+      contact = events.some(event => event.type === 'projectile' && (event.projectile as { outcome?: string }).outcome === 'body');
+    }
+    assert.ok(contact, `${seat}: the clean contact resolves as a body hit`);
+    assert.equal(b.other.hp, combatData.fighters.player.hp - tuning.damage, `${seat}: the contact scores exactly the tuning damage`);
+    for (let i = 0; i < 90 && b.other.stun > 0; i++) step(b, idleFightInput());
+    const moved = b.other.x - x0;
+    const away = seat === 'p1' ? moved > 0 : moved < 0;
+    assert.ok(away, `${seat}: the defender moves away from the caster (signed delta ${moved})`);
+    assert.ok(Math.abs(moved) > 0.5, `${seat}: the displacement is measurable, not residual drift`);
+    b.round.dispose();
+  }
 });
 
 test('a held guard blocks the ticket; a whiff expires at the arena edge or by TTL', () => {
@@ -255,6 +280,7 @@ test('a held guard blocks the ticket; a whiff expires at the arena edge or by TT
   guarded.round.dispose();
 
   const far = branch('p1', 460);
+  const whiffX = far.other.x;
   // The shared projectile contract: an invulnerable victim is not touched and
   // the flight keeps flying, so the ticket passes through and ends unhit by
   // the arena edge or its own TTL.
@@ -268,6 +294,7 @@ test('a held guard blocks the ticket; a whiff expires at the arena edge or by TT
   assert.ok(expiry, 'the unhit ticket expires');
   assert.equal(['ttl', 'arena'].includes((expiry!.projectile as { reason: string }).reason), true, 'the expiry names ttl or the arena edge');
   assert.equal(far.other.hp, combatData.fighters.player.hp, 'the whiff scores nothing');
+  assert.equal(far.other.x, whiffX, 'a flight that never touches the defender never moves them');
   assert.equal(far.s.ticket.active.length, 0, 'the expired flight is cleaned up');
   far.round.dispose();
 });
