@@ -1,0 +1,200 @@
+[
+ {
+  "key": "banditLowRising",
+  "index": 0,
+  "id": "bandit-low-rising-crouch",
+  "pose": "crouch",
+  "source": "handoff/fighters/bandit/normals-v1/poses/crouch.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b",
+  "runtime": "scene-lab/public/art/fight/bandit-low-rising-0.webp",
+  "runtime_sha256": "2517ab13d7e7982ae82b2495b77ab610ebedf66ec9ae39508fc4e484791c13c7",
+  "decoded_rgba_sha256": "0bbfc557dbe25551c6ad6fb9cd036c30995c091825fccda1f4e8bc08dcebf847",
+  "decoded_alpha_sha256": "bdf9131a6f7cad42693af92acec84791a5df1ed265a772902d86f304de9fc7d5",
+  "decoded_opaque_rgba_sha256": "eae3aa990e665b7311ba12f8c715e07c3a00d23706d128db7800582101b651a5",
+  "registration": {
+   "width": 467,
+   "height": 578,
+   "anchorX": 256,
+   "anchorY": 572,
+   "scale": 0.451
+  },
+  "provisional_scale": 0.451,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   0,
+   464,
+   578
+  ],
+  "transparent": 89925,
+  "sole_above_anchor": 0.451,
+  "crown": 258.0,
+  "hurt": [
+   {
+    "left": -115.0,
+    "bottom": 0.0,
+    "right": 93.8,
+    "top": 127.9
+   },
+   {
+    "left": -114.1,
+    "bottom": 127.9,
+    "right": 83.0,
+    "top": 258.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 93.8,
+    "back": 115.0,
+    "top": 258.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 115.0,
+    "back": 93.8,
+    "top": 258.0,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditLowRising",
+  "index": 1,
+  "id": "bandit-low-rising-low-hand-load",
+  "pose": "low-hand-load",
+  "source": "handoff/fighters/bandit/normals-v1/poses/low-hand-load.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "26009de46036fe240d9b1e654872c957f9ed4fc8b418e935154cde9c0da9ea5a",
+  "runtime": "scene-lab/public/art/fight/bandit-low-rising-1.webp",
+  "runtime_sha256": "2a0c1552d3ca31c98f06c53c22dbb4188f9e5656f0059dc38339a5a3237ee693",
+  "decoded_rgba_sha256": "c29d07b367ebe4ffa008041ad71f673355446f4ecb8cfdc484cdebba4c263956",
+  "decoded_alpha_sha256": "2dbb13538e4a615eef10193b79f16470f615eb27ef5ff1679cdc36d66bd1e738",
+  "decoded_opaque_rgba_sha256": "c3438f12af68d761347f5eb92b2b72e8a9d0bb51df0994aefc5fcff2cf80bb99",
+  "registration": {
+   "width": 543,
+   "height": 679,
+   "anchorX": 297.207,
+   "anchorY": 673,
+   "scale": 0.37
+  },
+  "provisional_scale": 0.37,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   1,
+   543,
+   676
+  ],
+  "transparent": 121443,
+  "sole_above_anchor": 0.37,
+  "crown": 248.6,
+  "hurt": [
+   {
+    "left": -110.0,
+    "bottom": 0.0,
+    "right": 90.9,
+    "top": 127.9
+   },
+   {
+    "left": -102.2,
+    "bottom": 127.9,
+    "right": 73.9,
+    "top": 248.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 90.9,
+    "back": 110.0,
+    "top": 248.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 110.0,
+    "back": 90.9,
+    "top": 248.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditLowRising",
+  "index": 2,
+  "id": "bandit-low-rising-low-rising",
+  "pose": "low-rising",
+  "source": "handoff/fighters/bandit/normals-v1/poses/low-rising.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "20c7d70787a102370e2f193829860e62701e576d8c147b1a33af4d5d2423a697",
+  "runtime": "scene-lab/public/art/fight/bandit-low-rising-2.webp",
+  "runtime_sha256": "26205ea01a503d9c2bab8207825390302897f59f091986e8829a69471118081d",
+  "decoded_rgba_sha256": "2a4a614ab1f4d1981dd28e49c78643f12aafdda9ee99075832195f2c5f96bdd3",
+  "decoded_alpha_sha256": "94ade5e2096ae20aa9c7973d8bc3a0b8a75192ab6f1b4edac907826ecd514313",
+  "decoded_opaque_rgba_sha256": "01b2f6210c2a67ca40b60ecb9aa5ded13132e46bb05a452d265d781c0c0f1a5a",
+  "registration": {
+   "width": 626,
+   "height": 703,
+   "anchorX": 322.636,
+   "anchorY": 697,
+   "scale": 0.371
+  },
+  "provisional_scale": 0.371,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   4,
+   626,
+   702
+  ],
+  "transparent": 179830,
+  "sole_above_anchor": 0.371,
+  "crown": 257.1,
+  "hurt": [
+   {
+    "left": -118.6,
+    "bottom": 0.0,
+    "right": 111.1,
+    "top": 127.9
+   },
+   {
+    "left": -119.3,
+    "bottom": 127.9,
+    "right": 112.5,
+    "top": 257.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 112.5,
+    "back": 119.3,
+    "top": 257.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 119.3,
+    "back": 112.5,
+    "top": 257.1,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 105.9,
+   "height": 230.4
+  },
+  "hand_box": {
+   "left": 95.5,
+   "right": 110.3,
+   "bottom": 219.6,
+   "top": 240.8
+  },
+  "hit": [
+   {
+    "left": 60.0,
+    "bottom": 190.0,
+    "right": 130.0,
+    "top": 250.0
+   }
+  ]
+ }
+]

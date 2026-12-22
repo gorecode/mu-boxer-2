@@ -114,7 +114,6 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise',
   ]);
   assert.equal(RULES_IDENTITY_VERSION, 134, 'the pounce action, input and CPU route move the rules identity');});
-
 test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {
   const v3Sums = submittedChecksums('claw-pounce-v3');
   const feralSums = submittedChecksums('feral-base-v1');

@@ -629,33 +629,27 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * moving the standing Light hand selection, so a moment recorded under the
  * Rear Kick build replays under a different Bandit catalog and stays
  * rejected. The named CPU proof stays #1050 and the public release stays #1042.
+ * Version 133 is the combined catalog after the staged Bandit's crouching
+ * rising heavy (#1057) joins: the staged identity gains the `banditLowRising`
+ * grant on the shared crouched route with its registered clip, measured
+ * envelopes and one blockable mid contact with heavy commitment, launched by
+ * the held-Down Heavy press and holding the crouch through its return while
+ * the neutral standing Heavy keeps its own route, so a moment recorded under
+ * the crouching-straight build replays under a different Bandit catalog and
+ * stays rejected. The named CPU proof stays #1050 and the public release stays
+ * #1042.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
- * Version 132 is that bump for the staged Grandma's Ticket No. 111
+ * Version 134 is that bump for the staged Grandma's Ticket No. 111
  * special (#1036): the staged identity gains the `grandmaTicket` grant on the
  * relative Back → Forward + Light chord with its registered clip, measured
  * envelopes and the flying ticket projectile that carries the one blockable
  * contact, so a moment recorded before the change replays under a different
  * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
  * public release (#1020) stay their own tasks.
- * Version 132 is that bump for the staged Grandma's Ticket No. 111
- * special (#1036): the staged identity gains the `grandmaTicket` grant on the
- * relative Back → Forward + Light chord with its registered clip, measured
- * envelopes and the flying ticket projectile that carries the one blockable
- * contact, so a moment recorded before the change replays under a different
- * Grandma catalog and stays rejected. The named CPU proof (#1026) and the
- * public release (#1020) stay their own tasks.
- * The racing merges carried the same catalog bump on both sides: the staged
- * Grandma's Ticket No. 111 special (#1036) and the Bandit crouching light
- * straight (#1072) landed together, so version 134 is the combined catalog
- * where both joins are live — the `grandmaTicket` grant on its chord and the
- * `banditLowStraight` grant on the crouched route — and a moment recorded
- * under any single-move build replays under a different fighter catalog and
- * stays rejected. The named CPU proof (#1026) and the public release (#1020)
- * stay their own tasks.
  */
 export const RULES_IDENTITY_VERSION = 134;
 

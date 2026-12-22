@@ -111,8 +111,7 @@ test('the released Slider registers once with the approved kit and public picker
   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), ['slider'], 'the released identity joins the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('slider'), true, 'the public versus roster offers the released Slider');
   assert.equal(fighterPubliclyPickable('slider'), true, 'a released declaration reaches the pickers (#876, #943)');
-  assert.equal(RULES_IDENTITY_VERSION, 134, 'the staged identity moves the rules identity');  const d = FIGHTERS.descriptor('slider');
-  assert.deepEqual(d.publication, { state: 'released' }, 'the #943 promotion releases the identity');
+  assert.equal(RULES_IDENTITY_VERSION, 134, 'the staged identity moves the rules identity');  const d = FIGHTERS.descriptor('slider');  assert.deepEqual(d.publication, { state: 'released' }, 'the #943 promotion releases the identity');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the standing jabs answer Light, the double-palm Encore answers Heavy (#962), the standing knee answers Lead Kick (#981) and the jumping knee answers Rear Kick (#982)');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill'], 'the base controls, both standing jabs, the standing heavy, the crouch jab, the wave, the knee slide, Hair Whirl, the standing knee and the jumping knee are granted');
   assert.equal(d.policy, 'slider', 'the staged identity names its own CPU policy');

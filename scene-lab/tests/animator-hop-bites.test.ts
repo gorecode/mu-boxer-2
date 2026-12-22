@@ -55,8 +55,7 @@ const CHAINS = [
 const record = (id: string): LedgerRecord => celRecords.find(entry => entry.id === id)!;
 
 test('the two approved hop bites own one four-cel registered set each, and the release wires the runtime', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 134, 'the released hop bites move the rules identity past the art slice');  for (const chain of CHAINS) {
-    assert.equal(spriteSets[chain.kind].count, 4);
+  assert.equal(RULES_IDENTITY_VERSION, 134, 'the released hop bites move the rules identity past the art slice');  for (const chain of CHAINS) {    assert.equal(spriteSets[chain.kind].count, 4);
     assert.equal(animatorClipSets[chain.kind], chain.kind);
     const clip = registeredClip(ANIMATOR_POSE_REGISTRATION, chain.kind);
     assert.equal(clip.set, chain.kind);

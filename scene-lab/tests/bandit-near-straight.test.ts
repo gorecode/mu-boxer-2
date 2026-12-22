@@ -120,8 +120,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near straight registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 134, 'the staged Bandit straight moves the rules identity');  assert.equal(spriteSets.banditNearStraight.count, 3, 'the registered set carries the reused idle, the hand-load prep and the near-straight contact');
-  const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditNearStraight');
+  assert.equal(RULES_IDENTITY_VERSION, 134, 'the staged Bandit straight moves the rules identity');  assert.equal(spriteSets.banditNearStraight.count, 3, 'the registered set carries the reused idle, the hand-load prep and the near-straight contact');  const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditNearStraight');
   assert.equal(clip.set, 'banditNearStraight');
   assert.deepEqual(clip.poses.map(binding => binding.frame), [0, 1, 2], 'the clip binds idle-a, hand-load and the near-straight contact');
   for (const binding of clip.poses) {
@@ -224,7 +223,7 @@ test('the active zone follows the visible near sleeve and contact point in the m
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the straight', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising'], 'the base controls and the staged attacks are granted');
   assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
@@ -347,7 +346,6 @@ test('every refused stance or button leaves the buffer and the side selector unt
     ['held guard', frame({ block: true }, [press('light')])],
     ['held down+guard', frame({ down: true, block: true }, [press('light')])],
     ['heavy under guard', frame({ block: true }, [press('heavy')])],
-    ['heavy in crouch', frame({ down: true }, [press('heavy')])],
     ['lead kick in crouch', frame({ down: true }, [press('leadKick')])],
     ['rear kick under guard', frame({ block: true }, [press('rearKick')])],
   ] as const) {

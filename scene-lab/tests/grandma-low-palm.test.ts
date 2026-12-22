@@ -128,7 +128,6 @@ test('the palm joins the catalog once, granted to Grandma on the shared crouched
   assert.equal('advance' in combatData.moves.grandmaLowPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowPalm, false, 'no slide travel is declared');
   assert.equal(RULES_IDENTITY_VERSION, 134, 'the crouching-palm catalog moves the rules identity');});
-
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);
   assert.deepEqual(records.map(entry => entry.id), ['grandma-low-palm-low-open', 'grandma-low-palm-low-palm']);

@@ -92,8 +92,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 }
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 134, 'the staged Grandma kit moves the rules identity again');  assert.equal(spriteSets.grandmaNearPalm.count, 3, 'the registered set carries the reused idle, the open and the contact');
-  const clip = registeredClip(GRANDMA_POSE_REGISTRATION, 'grandmaNearPalm');
+  assert.equal(RULES_IDENTITY_VERSION, 134, 'the staged Grandma kit moves the rules identity again');  assert.equal(spriteSets.grandmaNearPalm.count, 3, 'the registered set carries the reused idle, the open and the contact');  const clip = registeredClip(GRANDMA_POSE_REGISTRATION, 'grandmaNearPalm');
   assert.equal(clip.set, 'grandmaNearPalm');
   assert.deepEqual(clip.poses.map(binding => binding.frame), [0, 1, 2], 'the clip binds idle-a, open and the near-palm contact');
   assert.equal(clip.poses[0]!.frame, 0);

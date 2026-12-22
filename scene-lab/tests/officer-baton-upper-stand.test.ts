@@ -118,7 +118,6 @@ test('the standing uppercut is one authored five-key clip with one active contac
     assert.deepEqual(manifest.officer[index], { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 }, id);
   }
   assert.equal(RULES_IDENTITY_VERSION, 134, 'the current rules identity version is pinned');});
-
 test('the runtime assets are certified: five sources, lossless WebP, SHA-256, the planted footprint and the ledger', () => {
   type Record = {
     index: number; id: string; source: string; source_revision: string; source_sha256: string;

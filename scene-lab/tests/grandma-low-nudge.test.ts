@@ -128,7 +128,6 @@ test('the crouching kick joins the catalog once, granted to Grandma on the share
   assert.equal('advance' in combatData.moves.grandmaLowNudge, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowNudge, false, 'no slide travel is declared');
   assert.equal(RULES_IDENTITY_VERSION, 134, 'the crouching-kick catalog moves the rules identity');});
-
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);
   assert.deepEqual(records.map(entry => entry.id), ['grandma-low-nudge-low-kick-open', 'grandma-low-nudge-low-nudge']);

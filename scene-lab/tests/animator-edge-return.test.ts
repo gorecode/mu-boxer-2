@@ -151,7 +151,6 @@ test('the staged clip keeps the pinned preview schedule, the preserved claw cont
   assert.equal(meleeRoute('animatorEdgeReturn'), null, 'the standing and crouched starts own no single-stance melee route');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorEdgeReturn')), false, 'no combo recipe names the edge return');
   assert.equal(RULES_IDENTITY_VERSION, 134, 'the registered art slice moves the rules identity');});
-
 test('the five runtime cels match their pinned sources, checksums and reuse the approved runtime drawings byte for byte', () => {
   const v3Sums = submittedChecksums('edge-return-v3');
   const feralSums = submittedChecksums('feral-base-v1');
