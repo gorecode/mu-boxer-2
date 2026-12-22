@@ -1,0 +1,236 @@
+[
+ {
+  "key": "banditNearStraight",
+  "index": 0,
+  "id": "bandit-near-straight-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/bandit/normals-v1/poses/idle-a.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+  "runtime": "scene-lab/public/art/fight/bandit-near-straight-0.webp",
+  "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+  "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+  "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 810,
+   "height": 1525,
+   "anchorX": 420,
+   "anchorY": 1518,
+   "scale": 0.245
+  },
+  "provisional_scale": 0.245,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   4,
+   809,
+   1525
+  ],
+  "transparent": 431414,
+  "sole_above_anchor": 0.245,
+  "crown": 370.9,
+  "hurt": [
+   {
+    "left": -98.0,
+    "bottom": 0.0,
+    "right": 89.4,
+    "top": 91.6
+   },
+   {
+    "left": -102.9,
+    "bottom": 91.6,
+    "right": 92.9,
+    "top": 184.7
+   },
+   {
+    "left": -102.4,
+    "bottom": 184.7,
+    "right": 95.3,
+    "top": 277.8
+   },
+   {
+    "left": -91.6,
+    "bottom": 277.8,
+    "right": 93.3,
+    "top": 370.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 95.3,
+    "back": 102.9,
+    "top": 370.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 102.9,
+    "back": 95.3,
+    "top": 370.9,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditNearStraight",
+  "index": 1,
+  "id": "bandit-near-straight-hand-load",
+  "pose": "hand-load",
+  "source": "handoff/fighters/bandit/normals-v1/poses/hand-load.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "846ad06ff728e12f57c9d626d46ac8ba3ca6a053311662bfa1b4c1526ac89f97",
+  "runtime": "scene-lab/public/art/fight/bandit-near-straight-1.webp",
+  "runtime_sha256": "026bfec5d852dd84af9abfe2d949bc8501a9f8fa177d3704ed39be444aaaea86",
+  "decoded_rgba_sha256": "b3c90552b4655d9e5ab7329251cfff0a881bec2e768a768e2eb6b98913a66641",
+  "decoded_alpha_sha256": "65cab736b7f819ab2996cee9105e261ba82938dbe2d0ba0862fe2b7225fd502d",
+  "decoded_opaque_rgba_sha256": "803da2cda48bb1679a1335708e1e91b2b25e219b948784dec0f2410681780941",
+  "registration": {
+   "width": 410,
+   "height": 717,
+   "anchorX": 202.779,
+   "anchorY": 711,
+   "scale": 0.522
+  },
+  "provisional_scale": 0.522,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   0,
+   410,
+   717
+  ],
+  "transparent": 105160,
+  "sole_above_anchor": 0.522,
+  "crown": 371.1,
+  "hurt": [
+   {
+    "left": -105.9,
+    "bottom": 0.0,
+    "right": 107.6,
+    "top": 91.6
+   },
+   {
+    "left": -98.0,
+    "bottom": 91.6,
+    "right": 104.5,
+    "top": 184.7
+   },
+   {
+    "left": -91.2,
+    "bottom": 184.7,
+    "right": 108.2,
+    "top": 277.8
+   },
+   {
+    "left": -79.8,
+    "bottom": 277.8,
+    "right": 93.6,
+    "top": 371.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 108.2,
+    "back": 105.9,
+    "top": 371.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 105.9,
+    "back": 108.2,
+    "top": 371.1,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditNearStraight",
+  "index": 2,
+  "id": "bandit-near-straight-near-straight",
+  "pose": "near-straight",
+  "source": "handoff/fighters/bandit/normals-v1/poses/near-straight.png",
+  "source_revision": "69755112d93e1d72bb2740d94f828925953de324",
+  "source_sha256": "d0d288e0bf812469f576e5086c4f9eb59290b3fc76bbdd6edffb674ade1e629d",
+  "runtime": "scene-lab/public/art/fight/bandit-near-straight-2.webp",
+  "runtime_sha256": "f34d6d3991f4434969b4b7975bdf0ee6b26f3b0b9ea82800f58aa1922bb7edf9",
+  "decoded_rgba_sha256": "b0e7a0371e063ca14fd5dc39d3f9e49a7569cb9d3e5218f88b6800465da2126e",
+  "decoded_alpha_sha256": "41e37a11b40102a7ebdf90fb30250534566b6c4349269e5942a41c3b16d5d36b",
+  "decoded_opaque_rgba_sha256": "4d6f10c2186551e8d9ef2ecfc271897b37f6906a368c26497f0f7243e3b8d0dd",
+  "registration": {
+   "width": 398,
+   "height": 717,
+   "anchorX": 210.529,
+   "anchorY": 711,
+   "scale": 0.522
+  },
+  "provisional_scale": 0.522,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   0,
+   395,
+   717
+  ],
+  "transparent": 106577,
+  "sole_above_anchor": 0.522,
+  "crown": 371.1,
+  "hurt": [
+   {
+    "left": -108.3,
+    "bottom": 0.0,
+    "right": 96.3,
+    "top": 91.6
+   },
+   {
+    "left": -102.1,
+    "bottom": 91.6,
+    "right": 80.6,
+    "top": 184.7
+   },
+   {
+    "left": -100.0,
+    "bottom": 184.7,
+    "right": 95.8,
+    "top": 277.8
+   },
+   {
+    "left": -109.4,
+    "bottom": 277.8,
+    "right": 94.7,
+    "top": 371.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 96.3,
+    "back": 109.4,
+    "top": 371.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 109.4,
+    "back": 96.3,
+    "top": 371.1,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 89.5,
+   "height": 272.5
+  },
+  "hand_box": {
+   "left": 74.9,
+   "right": 93.2,
+   "bottom": 257.3,
+   "top": 287.1
+  },
+  "hit": [
+   {
+    "left": 30.0,
+    "bottom": 245.0,
+    "right": 108.0,
+    "top": 295.0
+   }
+  ]
+ }
+]

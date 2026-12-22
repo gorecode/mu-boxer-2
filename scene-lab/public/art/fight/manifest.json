@@ -2221,5 +2221,28 @@
         319
       ]
     }
+  ],
+  "banditNearStraight": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 410,
+      "height": 717,
+      "anchorX": 202.779,
+      "anchorY": 711,
+      "scale": 0.522
+    },
+    {
+      "width": 398,
+      "height": 717,
+      "anchorX": 210.529,
+      "anchorY": 711,
+      "scale": 0.522
+    }
   ]
 }
