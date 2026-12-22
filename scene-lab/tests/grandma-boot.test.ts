@@ -116,15 +116,17 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the boot joins the catalog once, granted to Grandma on the declared Rear Kick button, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaBoot'), true, 'the boot is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaLowSweep'], 'the staged kit names the three palms, the scuff, the boot and the crouching palm');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaLowSweep'], 'Grandma owns the three palms, the scuff, the boot and the crouching palm');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'], 'the staged kit names the three palms, the scuff, the boot and the crouching palm');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'], 'Grandma owns the three palms, the scuff, the boot and the crouching palm');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaBoot')),
     false, 'the boot joins no recipe');
   assert.deepEqual(meleeRoute('grandmaBoot'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the boot is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaBoot, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaBoot, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 137, 'the rear-kick catalog moves the rules identity');});
+  assert.equal(RULES_IDENTITY_VERSION, 139, 'the rear-kick catalog moves the rules identity');
+});
+
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);
   assert.deepEqual(records.map(entry => entry.id), ['grandma-boot-kick-open', 'grandma-boot-boot']);
@@ -224,9 +226,8 @@ test('the neutral standing Rear Kick press starts the boot on both seats, and th
 
 test('the held crouch and the guard refuse the standing press before the buffer, and the air refuses too', () => {
   const b = branch('p1', 140);
-  // The held crouch is no refusal any more: the Down + Rear Kick press hands
-  // off to the registered crouching sweep (#1035), covered by its own
-  // contract. The guard keeps its refusal.
+  // The held crouch now hands the Rear Kick press to the registered crouching
+  // sweep (#1035), covered by its own contract; the guard keeps its refusal.
   for (const held of [{ block: true }] as const) {
     step(b, frame(held, [press('rearKick')]));
     assert.equal(b.me.action, null, `${JSON.stringify(held)}: the standing press answers nothing`);

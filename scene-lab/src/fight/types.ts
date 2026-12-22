@@ -133,6 +133,19 @@ export interface TicketState {
   pending: { player: TicketPending | null; worker: TicketPending | null };
   active: TicketFlight[];
 }
+
+/** One live queue barrier (#1037): a stationary zone effect at a fixed world point. */
+export interface QueueBarrier { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; age: number;
+  /** The resolved contact; null until the barrier's repulsion resolves. */
+  resolved: boolean;
+}
+/** One startup window per owner before the barrier materializes. */
+export interface QueuePending { owner: 'player' | 'worker'; remaining: number }
+/** Session-owned queue barrier state: one startup window and at most one barrier per owner (#1037). */
+export interface QueueState {
+  pending: { player: QueuePending | null; worker: QueuePending | null };
+  active: QueueBarrier[];
+}
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
 /** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
@@ -482,6 +495,28 @@ export interface SliderPolicyMemory {
   windmillPause: number;
 }
 
+/**
+ * Per-seat decision memory of the named Bandit CPU policy (#1050). Restore and
+ * replay keep the same response window, burst, guarded streak, live execution,
+ * reuse pauses and seeded draw state the uninterrupted session had; a fresh
+ * round starts empty.
+ */
+export interface BanditPolicyMemory {
+  attackPause: number;
+  burstUsed: number;
+  guardedStreak: number;
+  liveExec: number;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | null;
+  lastResult: 'hit' | 'block' | 'whiff' | null;
+  /** Remaining seconds before the committed heavy moves may start again. */
+  heavyPause: number;
+  /** Remaining seconds before the low sweep may start again. */
+  sweepPause: number;
+  /** Per-round opening seed and its deterministic draw state. */
+  seed: number;
+  rngState: number;
+}
+
 export interface AnimatorOutcomeRecord {
   /** The attack family of the resolved execution (per `animatorAttackFamily`). */
   family: string;
@@ -551,6 +586,8 @@ export interface Fight {
   dirtFlick: DirtFlickState;
   /** Grandma's flying Ticket No. 111 projectiles (#1036); empty and inert until a started casting action arms one. */
   ticket: TicketState;
+  /** Grandma's queue barrier zones and windows (#1037); empty and inert until a started cast arms one. */
+  queue: QueueState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */
@@ -567,6 +604,8 @@ export interface Fight {
   animator: { p1: AnimatorPolicyMemory; p2: AnimatorPolicyMemory };
   /** Per-seat decision memory of the named Slider CPU policy (#949); every seat starts a round empty. */
   slider: { p1: SliderPolicyMemory; p2: SliderPolicyMemory };
+  /** Per-seat decision memory of the named Bandit CPU policy (#1050); every seat starts a round empty. */
+  bandit: { p1: BanditPolicyMemory; p2: BanditPolicyMemory };
   /** Live Hair Whirl capture and the per-slot re-grab lock (#975). */
   hairWhirl: HairWhirlState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };

@@ -246,8 +246,6 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaLowRise: [relDir(REL_DOWN), relPress('heavy')],
   // The crouching sweep (#1035) rides its recognizer's held-Down Rear Kick press.
   grandmaLowSweep: [relDir(REL_DOWN), relPress('rearKick')],
-  // The Bandit near-hand light straight (#1051) rides its recognizer's plain
-  // neutral Light press.
   // The Bandit near-hand (#1051) and far-hand (#1052) light straights ride
   // the recognizer's plain neutral Light press; the downward heavy (#1053)
   // rides the plain neutral Heavy press, the standing Lead Kick (#1054)
@@ -263,6 +261,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The Ticket No. 111 special (#1036) rides its recognizer's relative
   // Back → Forward + Light chord.
   grandmaTicket: [...BACK_FORWARD, relPress('light')],
+  // The Queue Starts Here special (#1037) rides its recognizer's relative
+  // Forward → Forward + Heavy chord.
+  grandmaQueue: [...DOUBLE_FORWARD, relPress('heavy')],
   // The Bandit crouching light straight (#1056) rides its recognizer's held-Down Light press.
   banditLowStraight: [relDir(REL_DOWN), relPress('light')],
   // The Bandit crouching Lead Kick (#1058) rides its recognizer's held-Down Lead Kick press.
@@ -270,6 +271,7 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The Bandit crouching Rear Kick sweep (#1059) rides its recognizer's held-Down Rear Kick press.
   banditLowSweep: [relDir(REL_DOWN), relPress('rearKick')],
 };
+
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */
 const commandEvents = (kind: Attack): readonly SemanticEvent[] => {
   const command = COMMAND_EVENTS[kind];

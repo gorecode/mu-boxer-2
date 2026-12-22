@@ -147,7 +147,7 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 const otherSeat = (b: Branch): 'p1' | 'p2' => b.seat === 'p1' ? 'p2' : 'p1';
 
 test('the crouching Rear Kick sweep joins the catalog on the shared crouched route with the measured sweep tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 137, 'the crouching Rear Kick sweep moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 139, 'the crouching Rear Kick sweep moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowSweep'), true, 'the crouching sweep is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'the staged kit names the standing kit and all four crouching attacks');

@@ -8,11 +8,12 @@ export class ActionComponent {
   private readonly armShot: (startedAt: number, exec: number) => void;
   private readonly armFolder: (startedAt: number, exec: number) => void;
   private readonly armBrick: (startedAt: number, exec: number) => void;
+  private readonly armQueue: (startedAt: number) => void;
   private readonly armTicket: (startedAt: number) => void;
   private readonly issueExec: () => number;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, armTicket: (startedAt: number) => void, issueExec: () => number) {
-    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.armTicket = armTicket; this.issueExec = issueExec;
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, armTicket: (startedAt: number) => void, armQueue: (startedAt: number) => void, issueExec: () => number) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.armTicket = armTicket; this.armQueue = armQueue; this.issueExec = issueExec;
   }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
@@ -34,6 +35,7 @@ export class ActionComponent {
     if (kind === 'animatorBrickPocket') this.armBrick(options.time ?? 0, exec);
     // The Ticket No. 111 cast (#1036): the release window belongs to this execution too.
     if (kind === 'grandmaTicket') this.armTicket(options.time ?? 0);
+    if (kind === 'grandmaQueue') this.armQueue(options.time ?? 0);
   }
   advance(dt: number, emit: (type: FightSignal) => void): void {
     const f = this.state;

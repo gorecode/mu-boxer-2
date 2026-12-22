@@ -335,12 +335,16 @@ export class FightSession {
       if (!s.countdown) {
         s.phase = 'fighting';
         for (const seat of ['p1', 'p2'] as const) {
-          const memory = s.animator[seat];
+          const memory = s.animator[seat], bandit = s.bandit[seat];
           if (this.roundSeed !== undefined) {
-            memory.seed = typeof this.roundSeed === 'function' ? this.roundSeed() >>> 0 : this.roundSeed[seat];
-            memory.rngState = memory.seed;
-          } else if (memory.rngState === 0) {
-            memory.rngState = memory.seed;
+            const seed = typeof this.roundSeed === 'function' ? this.roundSeed() >>> 0 : this.roundSeed[seat];
+            memory.seed = seed;
+            memory.rngState = seed;
+            bandit.seed = seed;
+            bandit.rngState = seed;
+          } else {
+            if (memory.rngState === 0) memory.rngState = memory.seed;
+            if (bandit.rngState === 0) bandit.rngState = bandit.seed;
           }
         }
         this.emit('start', 'player');

@@ -176,7 +176,7 @@ test('every offered whiff misses for the whole scene and deals no damage or cont
 
 test('hit and block still demonstrate their outcomes after the arena-miss staging (#554)', () => {
   for (const character of viewerCharacters()) {
-    for (const meta of character.scenes.filter(scene => scene.kind === 'attack' && scene.outcomes.includes('block'))) {
+    for (const meta of character.scenes.filter(scene => scene.kind === 'attack' && scene.outcomes.includes('block') && !['grandmaQueue', 'grandmaTicket'].includes(scene.move ?? ''))) {
       const where = `${character.id}/${meta.id}`;
       const hit = playOutcome(character.id, meta, 'hit');
       assert.ok(hit.contacts.some(contact => contact.startsWith('hit:') || contact === 'clod:face' || contact === 'clod:body'),

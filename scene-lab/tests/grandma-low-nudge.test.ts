@@ -116,9 +116,9 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the crouching kick joins the catalog once, granted to Grandma on the shared crouched route, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaLowNudge'), true, 'the crouching kick is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaLowSweep'],
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
     'the staged kit names the three palms, the scuff, the boot, the crouching palm and the crouching kick');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaLowSweep'],
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'],
     'Grandma owns the three palms, the scuff, the boot, the crouching palm and the crouching kick');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared buttons stay the standing four; the kick rides Lead Kick');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaLowNudge')),
@@ -127,7 +127,9 @@ test('the crouching kick joins the catalog once, granted to Grandma on the share
     'the crouching kick is one standalone crouched route that holds its stance');
   assert.equal('advance' in combatData.moves.grandmaLowNudge, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowNudge, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 137, 'the crouching-kick catalog moves the rules identity');});
+  assert.equal(RULES_IDENTITY_VERSION, 139, 'the crouching-kick catalog moves the rules identity');
+});
+
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);
   assert.deepEqual(records.map(entry => entry.id), ['grandma-low-nudge-low-kick-open', 'grandma-low-nudge-low-nudge']);

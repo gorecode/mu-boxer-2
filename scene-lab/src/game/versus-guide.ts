@@ -277,6 +277,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaQueue', group: 'punches', move: 'grandmaQueue', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Здесь очередь', use: 'Бабушка подзывает очередь: показывает рукой, и на полу перед ней загорается разметка, а затем короткий комический барьер очереди. Один блокируемый импульс отталкивания, затем он исчезает.', limit: 'Только с земли из стойки: вперёд → вперёд + Heavy. Один барьер — один исход на приём; жест каста сам не наносит урона. Среднюю полосу держит любой блок, за краем арены или по времени барьер исчезает.' },
+      en: { label: 'The Queue Starts Here', use: 'Grandma beckons the queue: she points her hand, and a floor mark appears in front of her, then a short comic queue barrier lights up. One blockable repulsion pulse, then it fades.', limit: 'Grounded and standing only, on the Forward → Forward + Heavy chord; one barrier, one resolution per cast; the cast itself deals no damage. Either guard holds the mid band, and the barrier fades at the arena edge or by its own time.' },
+    },
+  },
+  {
     id: 'grandmaTicket', group: 'punches', move: 'grandmaTicket', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
     copy: {
       ru: { label: 'Талон №111', use: 'Бабушка подзывает к себе: подносит ладонь к лицу и показывает пальцем, и на высоте указки появляется талон с номером 111, который летит почти горизонтально до цели или до края арены.', limit: 'Только с земли из стойки: назад → вперёд + Light. Один талон — один исход на приём; жест каста сам не наносит урона. Талон читается на средней полосе, его держит блок, за краем арены или по времени он исчезает.' },

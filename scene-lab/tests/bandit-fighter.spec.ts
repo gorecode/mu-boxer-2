@@ -70,6 +70,26 @@ async function walkTo(page: Page, stop: number, key: string): Promise<void> {
   await page.keyboard.up(key);
 }
 
+/** Enables the stand's training mode with a passive dummy for reaction/contact evidence. */
+async function setDummy(page: Page, value: 'idle' | 'guard'): Promise<void> {
+  const apply = (): Promise<void> => page.locator('#training-dummy').evaluate((select, next) => {
+    const element = select as HTMLSelectElement;
+    element.value = next;
+    element.dispatchEvent(new Event('change'));
+  }, value);
+  const checked = await page.locator('#training-mode').isChecked();
+  if (checked) {
+    await apply();
+  } else {
+    await page.locator('#training-dummy').evaluate((select, next) => { (select as HTMLSelectElement).value = next; }, value);
+    await page.locator('#training-mode').check();
+    await page.clock.runFor(1800);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    await arena(page).focus();
+  }
+  await page.clock.runFor(120);
+}
+
 async function openLabPanel(page: Page): Promise<void> {
   const panel = page.locator('details.lab-panel');
   if (!(await panel.evaluate(element => (element as HTMLDetailsElement).open))) {
@@ -83,7 +103,7 @@ test.beforeAll(() => {
   mkdirSync(shots, { recursive: true });
 });
 
-test('the stand lineup picker stages Bandit and a generic CPU seat stays passive', async ({ page }, info) => {
+test('the stand lineup picker stages Bandit and his named CPU policy walks in and scores', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -98,14 +118,17 @@ test('the stand lineup picker stages Bandit and a generic CPU seat stays passive
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face the opponent').toHaveAttribute('data-worker-facing', '-1');
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-idle-p2-1366x768-ru.png') });
-  expect(['0', '1'], 'the mirrored idle draws a breathing cel').toContain(await attr(page, 'worker-pose'));
 
   const spawnX = Number(await attr(page, 'worker-x'));
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
-  await page.clock.runFor(1500);
-  expect(Number(await attr(page, 'worker-x')), 'the generic CPU Bandit never advances').toBe(spawnX);
-  expect(await attr(page, 'worker-action'), 'the generic CPU Bandit starts no action').toBe('');
-  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the passive seat scores nothing').toBe(boxerHp0);
+  let actionSeen = false;
+  for (let i = 0; i < 100 && Number(await page.locator('#player-health').getAttribute('aria-valuenow')) === boxerHp0; i++) {
+    await page.clock.runFor(50);
+    actionSeen ||= (await attr(page, 'worker-action')) !== '';
+  }
+  expect(actionSeen, 'the named CPU Bandit starts an attack').toBe(true);
+  expect(Number(await attr(page, 'worker-x')), 'the named CPU Bandit walks in toward the Boxer').toBeLessThan(spawnX);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named CPU Bandit scores on the idle Boxer').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });
 
@@ -256,6 +279,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p2: 'bandit' });
   await launch(page);
+  await setDummy(page, 'idle');
   await walkTo(page, 170, 'KeyD');
   const hp0 = await hpNow(page);
   await page.keyboard.down('KeyS');
