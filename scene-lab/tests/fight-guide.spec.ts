@@ -458,3 +458,88 @@ test('the wide spread keeps all eleven punch rows on one reachable list', async 
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();
 });
+
+/**
+ * The sticky DEV row follows the guide in DOM order. While the guide is open
+ * it must not intercept the spread's exit or remain in the viewport hit layer;
+ * closing the guide returns the full Training editor to its original state.
+ */
+for (const [width, height] of [[1366, 768], [1024, 600]] as const) {
+  test(`the open guide owns the viewport over an open Training editor at ${width}x${height}`, async ({ page }) => {
+    test.skip(isMobile(), 'desktop pointer geometry');
+    await page.setViewportSize({ width, height });
+    await startFight(page);
+    const training = page.locator('#training-mode');
+    const panel = page.locator('#training-panel');
+    await training.check();
+    await expect(training).toBeChecked();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveJSProperty('open', true);
+
+    await page.locator('#arena').focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+    await page.locator('#pause-guide').click();
+    const card = page.locator('#guide-card');
+    await expect(card).toBeVisible();
+
+    const reachable = await page.evaluate(() => {
+      const button = document.querySelector<HTMLElement>('#guide-back')!;
+      const r = button.getBoundingClientRect();
+      const xs = [r.left + 2, r.left + r.width / 2, r.right - 2];
+      const ys = [r.top + 2, r.top + r.height / 2, r.bottom - 2];
+      const points = xs.flatMap(x => ys.map(y => {
+        const hit = document.elementFromPoint(x, y);
+        return {
+          x, y,
+          own: hit === button || (!!hit && button.contains(hit)),
+          node: hit ? `${hit.tagName}#${hit.id}.${hit.className}` : null,
+        };
+      }));
+      return {
+        onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+        points,
+        extrasHidden: getComputedStyle(document.querySelector('.fight-extras')!).visibility === 'hidden',
+      };
+    });
+    expect(reachable.onScreen).toBe(true);
+    expect(reachable.points.every(point => point.own), JSON.stringify(reachable.points)).toBe(true);
+    expect(reachable.extrasHidden).toBe(true);
+
+    // Real pointer click: the guide closes and the paused Training editor stays active.
+    await page.locator('#guide-back').click();
+    await expect(card).toBeHidden();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+    await expect(training).toBeChecked();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveJSProperty('open', true);
+
+    // Reopen and leave with Escape; the DEV row is visible and interactive again.
+    await page.locator('#pause-guide').click();
+    await expect(card).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(card).toBeHidden();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+    await expect(training).toBeChecked();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveJSProperty('open', true);
+    const hitboxes = page.locator('#hitboxes');
+    await expect(training).toBeVisible();
+    await expect(hitboxes).toBeVisible();
+    const devReachable = await training.evaluate((input) => {
+      const r = input.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit === input || (!!hit && input.closest('label')?.contains(hit) === true);
+    });
+    expect(devReachable).toBe(true);
+    await expect(hitboxes).not.toBeChecked();
+    await hitboxes.click();
+    await expect(hitboxes).toBeChecked();
+    await expect(training).toBeChecked();
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveJSProperty('open', true);
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
+  });
+}
