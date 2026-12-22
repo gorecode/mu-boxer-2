@@ -439,7 +439,7 @@ class DeliveryTest(unittest.TestCase):
 
     def test_review_requests_english_task_titles_and_bodies(self):
         batch = {'pr': 99, 'issue': 98, 'head': HEAD, 'main': HEAD}
-        with patch.object(audit.subprocess, 'Popen') as start:
+        with patch.object(audit, 'ensure_revisions', return_value=()), patch.object(audit.subprocess, 'Popen') as start:
             process = start.return_value
             process.returncode = 0
             REAL_REVIEW(batch, self.state, 3)
@@ -456,7 +456,7 @@ class DeliveryTest(unittest.TestCase):
         def finish(prompt, timeout):
             (self.state / 'candidate.json').write_text('{"entries": []}')
 
-        with patch.object(audit.subprocess, 'Popen') as start:
+        with patch.object(audit, 'ensure_revisions', return_value=()), patch.object(audit.subprocess, 'Popen') as start:
             process = start.return_value
             process.returncode = 0
             process.communicate.side_effect = finish
@@ -485,7 +485,7 @@ class AuditScratchTest(unittest.TestCase):
             with self.subTest(failure=failure):
                 scratch_paths = []
 
-                def reviewer(scratch, schema, output, prompt, lock):
+                def reviewer(scratch, schema, output, prompt, lock, revisions):
                     scratch_paths.append(scratch)
                     (scratch / 'dist').mkdir()
                     (scratch / 'dist' / 'app.js').write_text('build')
@@ -512,7 +512,9 @@ class AuditScratchTest(unittest.TestCase):
     def test_range_reviews_isolate_scratch_and_keep_the_schema_evidence(self):
         scratch_paths = []
 
-        def reviewer(scratch, schema, output, prompt, lock):
+        def reviewer(scratch, schema, output, prompt, lock, revisions):
+            self.assertEqual(revisions, (HEAD,))
+            self.assertIn('audit_checkout.py <full-pinned-sha>', prompt)
             scratch_paths.append(scratch)
             (scratch / 'build').mkdir()
             (scratch / 'build' / 'out.js').write_text('build')
@@ -537,7 +539,7 @@ class AuditScratchTest(unittest.TestCase):
             dict(direct_entry(DIRECT), pr=None, blocked=None),
         ]
 
-        def reviewer(scratch, schema, output, prompt, lock):
+        def reviewer(scratch, schema, output, prompt, lock, revisions):
             def check_closed_object(node):
                 self.assertIs(node['additionalProperties'], False)
                 self.assertCountEqual(node['required'], node['properties'])
@@ -572,7 +574,7 @@ class AuditScratchTest(unittest.TestCase):
                 isolated = self.directory / storage_path.split('/')[0]
                 isolated.mkdir()
 
-                def reviewer(scratch, schema, output, prompt, lock):
+                def reviewer(scratch, schema, output, prompt, lock, revisions):
                     storage = scratch / storage_path
                     storage.mkdir(parents=True)
                     (storage / 'sentinel').write_text('preserve')
@@ -597,8 +599,13 @@ class AuditScratchTest(unittest.TestCase):
             observed['transcript'] = (scratch / 'transcript.log').exists()
             return Mock(returncode=0)
 
-        with patch.object(audit.subprocess, 'Popen', side_effect=record):
+        with patch.object(audit, 'ensure_revisions', return_value=()) as ensure, \
+             patch.object(audit.subprocess, 'Popen', side_effect=record):
             audit.review(batch, directory, 3)
+        ensure.assert_called_once_with(audit.ROOT, (HEAD,))
+        self.assertEqual(json.loads(observed['env'][audit.CONTEXT]), {
+            'source': str(audit.ROOT), 'scratch': str(observed['scratch']), 'revisions': [HEAD],
+        })
         self.assertTrue(observed['transcript'])
         socket = observed['scratch'] / 'com.google.Chrome.AAAAAA' / 'SingletonSocket'
         self.assertLess(len(os.fsencode(socket)), 108)
