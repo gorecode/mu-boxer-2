@@ -572,28 +572,34 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * mid contact, so a moment recorded under either single-move build replays
  * under a different Grandma catalog and stays rejected.
  * Version 124 was the separate bump on each single-move main: the staged
- * Grandma's crouching Lead Kick (#1034) on one and the staged Bandit base kit
- * (#1043) on the other. Version 125 is the combined catalog where both joins
- * landed together: the staged identity keeps the `grandmaLowNudge` grant on
- * the shared crouched route with its registered clip, measured envelopes and
- * one low contact, and the registered Bandit identity joins the shared
- * registry with walk, crouch and both guards, dedicated hurt/fall/down cels
- * and dummy vitals, so a moment recorded under either single-move build
+ * Grandma's crouching Lead Kick (#1034) and the staged Bandit base kit
+ * (#1043) on different mains. Version 125 is the combined catalog where both
+ * joins landed together: the staged identity keeps the `grandmaLowNudge`
+ * grant on the shared crouched route with its registered clip, measured
+ * envelopes and one low contact, and the registered Bandit identity joins the
+ * shared registry with walk, crouch and both guards, dedicated hurt/fall/down
+ * cels and dummy vitals, so a moment recorded under either single-move build
  * replays under a different fighter catalog and stays rejected.
  * Version 126 is the combined catalog where the Bandit's declared near-hand
  * light straight (#1051) joins that combined registry: the staged Bandit
  * identity gains the declared Light command with the `banditNearStraight`
  * grant and its registered clip, measured envelopes and one mid contact, so a
- * moment recorded under either single-move build replays under a different
- * fighter catalog and stays rejected. The named CPU proof (#1026) and the
- * public releases (#1020, #1042) stay their own tasks.
+ * moment recorded under the single-move build replays under a different
+ * fighter catalog and stays rejected.
+ * Version 127 is the combined catalog where the staged Grandma's crouching
+ * heavy palm «Кто последний?» (#1033) joins it: the staged identity gains the
+ * `grandmaLowRise` grant on the shared crouched route with its registered
+ * clip, measured envelopes and one mid contact, so a moment recorded under
+ * any earlier build replays under a different fighter catalog and stays
+ * rejected. The named CPU proof (#1026) and the public releases (#1020,
+ * #1042) stay their own tasks.
  * Seat binding (#719) does not bump this version. A new moment digests the two
  * recorded seats and the validated move profile (`momentRulesIdentity`), not the
  * whole default registry. `currentRulesIdentity` stays the full-registry token of
  * this version so a stock moment recorded before the binding still loads. A custom
  * moment that only carries that token cannot prove the rules it was played under.
  */
-export const RULES_IDENTITY_VERSION = 126;
+export const RULES_IDENTITY_VERSION = 127;
 
 export interface RulesIdentity { version: number; digest: string }
 

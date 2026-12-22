@@ -254,7 +254,8 @@ export interface MeleeRoute { stance: MeleeStance; entry: MeleeEntry; transition
  * kicks (#678, #679) keep the standing start their recognizers already assume;
  * the crouching launcher (#675), the crouching low kit (#677, #680, #681),
  * the Slider's crouching jab (#964), the Animator's two crouch-jump bites
- * (#917) and Grandma's crouching palm (#1032) launch from the held crouch, and
+ * (#917) and Grandma's two crouching palms (#1032, #1033) launch from the
+ * held crouch, and
  * the launcher's rise and the two bite launches are the starts that release it.
  */
 const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
@@ -299,8 +300,9 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaDoublePalm: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   grandmaLowPalm: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowNudge: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
-  banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },};
-
+  grandmaLowRise: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+};
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {
   return Object.hasOwn(MELEE_ROUTES, kind) ? MELEE_ROUTES[kind]! : null;

@@ -543,7 +543,7 @@ export const hud = {
     grandmaBoot: 'ОСВОБОДИТЕ ПРОХОД',
     grandmaLowPalm: 'ПОДВИНЬТЕСЬ',
     grandmaLowNudge: 'НОГУ УБЕРИТЕ',
-    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
+    grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

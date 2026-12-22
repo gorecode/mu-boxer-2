@@ -10,8 +10,8 @@ import { skipIntro } from './cutscene-input.ts';
  * base controls answer real keyboard input (the two-cel idle, the four-cel
  * advance, the rewinding retreat, the crouch and both guards), ordinary
  * contact takes the dedicated hurt, falling and grounded cels, KO holds the
- * grounded pose and Retry relaunches the same lineup. Jump and every attack
- * stay refused. The Animation Viewer stages the identity through the selector
+ * grounded pose and Retry relaunches the same lineup. Jump and the undeclared
+ * buttons stay refused. The Animation Viewer stages the identity through the selector
  * and a direct link, the Camera, Lighting and Get-up labs stage the registry
  * lineup, the public pickers keep their existing choices, and the Story queue
  * keeps the story-dummy placeholder until #1020. The decoded runtime images
@@ -162,11 +162,20 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
+  // The held crouch hands the Heavy press to the registered crouching palm
+  // (#1033): the committed move finishes inside the held crouch and the
+  // undeclared buttons below stay refused.
   await page.keyboard.down('KeyS');
   await page.keyboard.press('KeyK');
   await page.keyboard.up('KeyS');
-  await page.clock.runFor(200);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the heavy too').toBe('');
+  let riseStarted = false;
+  for (let i = 0; i < 60 && !riseStarted; i++) {
+    riseStarted = (await attr(page, 'player-action')) === 'grandmaLowRise';
+    if (!riseStarted) await page.clock.runFor(20);
+  }
+  expect(riseStarted, 'the held crouch hands the Heavy press to the crouching palm').toBe(true);
+  for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
+  expect(await attr(page, 'player-action'), 'the crouched palm completes inside the held crouch').toBe('');
   await page.clock.runFor(600);
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
   for (const key of ['KeyU', 'Space']) {
