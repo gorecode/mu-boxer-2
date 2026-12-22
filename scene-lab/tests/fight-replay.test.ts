@@ -497,7 +497,7 @@ test('a recording never names a lineup other than the one its session ran (#516)
     match: { p1: 'boxer', p2: 'officer', controllers: { p1: 'human', p2: 'human' } } }, session.profile()), /только состав/);
   // Unknown identities are refused before any step is recorded.
   assert.throws(() => new FightReplayRecorder({ difficulty: 'street', training: false, dummy: 'idle', build: BUILD,
-    match: { p1: 'bandit', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } } }, session.profile()), /bandit/);
+    match: { p1: 'ghost', p2: 'worker', controllers: { p1: 'human', p2: 'ai' } } }, session.profile()), /ghost/);
 });
 
 test('alien compositions and seat-impossible files are refused before a session exists (#516)', () => {
@@ -516,7 +516,7 @@ test('alien compositions and seat-impossible files are refused before a session 
     return JSON.stringify(copy);
   };
   const cases: Array<[string, (config: Record<string, unknown>) => void, RegExp]> = [
-    ['an unregistered id', config => { (config as unknown as MatchConfig).p2 = 'bandit'; }, /незарегистрированного бойца "bandit"/],
+    ['an unregistered id', config => { (config as unknown as MatchConfig).p2 = 'ghost'; }, /незарегистрированного бойца "ghost"/],
     ['a malformed id', config => { (config as unknown as MatchConfig).p1 = 9 as unknown as string; }, /недопустимое поле «p1»/],
     ['a human dummy seat', config => { ((config as unknown as MatchConfig).controllers).p2 = 'human'; }, /только состав/],
     ['an extra config key', config => { config.referee = true; }, /неизвестное поле «referee»/],

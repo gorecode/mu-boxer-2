@@ -268,7 +268,7 @@ test('a refused replacement file keeps the accepted replay, its position and the
   const unsupportedControllers = JSON.parse(accepted.buffer.toString('utf8'));
   unsupportedControllers.config.match.controllers.p2 = 'human';
   const unknownFighter = JSON.parse(accepted.buffer.toString('utf8'));
-  unknownFighter.config.match.p2 = 'bandit';
+  unknownFighter.config.match.p2 = 'ghost';
   const wrongBuild = JSON.parse(accepted.buffer.toString('utf8'));
   wrongBuild.build = '0000000000000000000000000000000000000000';
   const refused = [
@@ -370,7 +370,7 @@ test('a delayed Replay module keeps the picker disabled and validation independe
 
   // A malformed replacement reports its reason and leaves the accepted recording (#556).
   const malformed = JSON.parse(fixture.buffer.toString('utf8'));
-  malformed.config.match.p2 = 'bandit';
+  malformed.config.match.p2 = 'ghost';
   const malformedPath = info.outputPath('malformed-replacement.json');
   await writeFile(malformedPath, JSON.stringify(malformed));
   await fileInput.setInputFiles(malformedPath);
@@ -405,7 +405,7 @@ test('a failed arena art load does not disable the Replay picker or validation (
 
   // A refused replacement keeps its own reason visible next to the arena failure.
   const malformed = JSON.parse(officerReplayFixture().buffer.toString('utf8'));
-  malformed.config.match.p2 = 'bandit';
+  malformed.config.match.p2 = 'ghost';
   const malformedPath = info.outputPath('failed-art-malformed.json');
   await writeFile(malformedPath, JSON.stringify(malformed));
   await fileInput.setInputFiles(malformedPath);
@@ -988,7 +988,7 @@ test('the focused replay slider follows playback and the first arrow pauses one 
 test('a replay naming an unregistered fighter is refused before a session is created', async ({ page }, info) => {
   const fixture = localReplayFixture();
   const data = JSON.parse(fixture.buffer.toString('utf8'));
-  data.config.match.p2 = 'bandit';
+  data.config.match.p2 = 'ghost';
   const alien = info.outputPath('alien-fighter.json');
   await writeFile(alien, JSON.stringify(data));
 

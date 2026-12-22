@@ -223,10 +223,10 @@ test('a selected Officer moment round trips identity, phase, pause and vitals; r
   // active state the Officer cannot produce refuse whole and leave the session intact.
   type Source = { match: { p2?: unknown; controllers: Record<string, unknown> }; state: { worker: Record<string, unknown> } };
   const source = async () => JSON.parse(await readFile(path, 'utf8')) as Source;
-  const alien = await source(); alien.match.p2 = 'bandit';
+  const alien = await source(); alien.match.p2 = 'ghost';
   const alienFile = info.outputPath('alien-fighter-moment.json'); await writeFile(alienFile, JSON.stringify(alien));
   await pick(page, alienFile);
-  await expect(page.locator('#training-status')).toContainText('незарегистрированного бойца "bandit"');
+  await expect(page.locator('#training-status')).toContainText('незарегистрированного бойца "ghost"');
   const human = await source(); human.match.controllers.p2 = 'human';
   const humanFile = info.outputPath('human-p2-moment.json'); await writeFile(humanFile, JSON.stringify(human));
   await pick(page, humanFile);
