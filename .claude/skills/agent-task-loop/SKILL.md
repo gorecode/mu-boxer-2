@@ -21,6 +21,10 @@ GitHub comments, handoffs, and the final loop summary.
 ожидания. Диффы и результаты живут в работе над задачей.
 Сам запуск навыка не создаёт cron, workflow или постоянное расписание.
 
+The scheduled dispatcher supplies a single `agent-task` iteration. For that
+dispatch, finish the assigned iteration and return to the scheduler. Use this
+continuous loop for a manual launch.
+
 ## Keep the loop running
 
 Wait for this loop's active worker or its own pending CI. A foreign lease
