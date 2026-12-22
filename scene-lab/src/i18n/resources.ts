@@ -542,8 +542,10 @@ export const hud = {
     grandmaScuff: 'ЗА ЧЕРТУ',
     grandmaBoot: 'ОСВОБОДИТЕ ПРОХОД',
     grandmaLowPalm: 'ПОДВИНЬТЕСЬ',
+    grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',
     banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
-    banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',  },
+    banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
+  },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',
     recover: 'ВОЗВРАЩАЕТ ЛОПАТУ — ОКНО ДЛЯ ОТВЕТА',

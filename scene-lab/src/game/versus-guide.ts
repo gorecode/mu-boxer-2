@@ -214,6 +214,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaLowRise', group: 'punches', move: 'grandmaLowRise', steps: [{ hold: ['down'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Кто последний?', use: 'Восходящая ладонь из приседа: бабушка поднимается из приседа и выталкивает раскрытую ладонь вверх перед собой, обе стопы остаются на полу, наклон читается до самого контакта, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Heavy. Одна ладонь — один исход на приём, без шага и связки, цель не подбрасывается. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон.' },
+      en: { label: 'Who Is Last?', use: 'A rising crouching palm: Grandma rises out of the crouch and shoves the open palm upward in front of her, both soles stay on the floor, the bend stays visible through the contact, and the recovery settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Heavy press; one palm, one resolution per move, with no step, no links and no launch. Either guard holds the mid band, the crouch never releases before the recovery ends, and the preparation and the recovery deal no damage.' },
+    },
+  },
+  {
     id: 'animatorStandingBite', group: 'punches', move: 'animatorStandingBite', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Укус стоя', use: 'Аниматор раскрывает пасть и смыкает её на корпусе стоящей цели: короткий укус в верхнюю часть тела без шага.', limit: 'Только с земли из стойки по нейтральному Light; один контакт на смыкание, присевший уходит из-под укуса, стоячий блок держит его. Подготовка и возврат не наносят урон.' },
