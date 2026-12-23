@@ -6822,6 +6822,7 @@
         }
       ]
     ],
+    "angelikaCrouchShoo": [[{"left":-86.7,"bottom":0.0,"right":92.7,"top":115.2},{"left":-76.4,"bottom":115.2,"right":67.8,"top":230.4}],[{"left":-83.5,"bottom":0.0,"right":80.4,"top":115.2},{"left":-67.3,"bottom":115.2,"right":98.2,"top":227.1}],[{"left":-88.0,"bottom":0.0,"right":76.6,"top":115.2},{"left":-68.2,"bottom":115.2,"right":125.2,"top":226.5}]],
     "face": {
       "standing": [
         {
@@ -21323,6 +21324,7 @@
           ]
         }
       ]
-    }
+    },
+    "angelikaCrouchShoo":{"damage":9,"level":"mid","push":18,"hitstun":0.32,"stop":[0.04,0.065],"reaction":"light","lift":0,"cels":[{"phase":"windup","duration":0.06,"pose":1,"hit":[],"hurt":[{"left":-83.5,"bottom":0.0,"right":80.4,"top":115.2},{"left":-67.3,"bottom":115.2,"right":98.2,"top":227.1}]},{"phase":"active","duration":0.07,"pose":2,"hit":[{"left":107.4,"bottom":151.6,"right":123.9,"top":170.1}],"hurt":[{"left":-88.0,"bottom":0.0,"right":76.6,"top":115.2},{"left":-68.2,"bottom":115.2,"right":125.2,"top":226.5}]},{"phase":"settle","duration":0.08,"pose":2,"hit":[],"hurt":[{"left":-88.0,"bottom":0.0,"right":76.6,"top":115.2},{"left":-68.2,"bottom":115.2,"right":125.2,"top":226.5}]},{"phase":"recovery","duration":0.09,"pose":1,"hit":[],"hurt":[{"left":-83.5,"bottom":0.0,"right":80.4,"top":115.2},{"left":-67.3,"bottom":115.2,"right":98.2,"top":227.1}]},{"phase":"recovery","duration":0.1,"pose":0,"hit":[],"hurt":[{"left":-86.7,"bottom":0.0,"right":92.7,"top":115.2},{"left":-76.4,"bottom":115.2,"right":67.8,"top":230.4}]}]}
   }
 }

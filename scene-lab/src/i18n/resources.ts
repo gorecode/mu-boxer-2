@@ -558,6 +558,7 @@ export const hud = {
     banditLowRising: 'СНИЗУ ВВЕРХ',
     banditLowShoe: 'НИЗКИЙ УДАР НОГОЙ',
     banditLowSweep: 'ПОДСЕЧКА',
+    angelikaCrouchShoo: 'НЕ МЕШАЙ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

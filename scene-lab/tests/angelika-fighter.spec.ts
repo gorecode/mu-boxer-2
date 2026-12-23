@@ -203,11 +203,12 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
-  // The base-only kit declares no attack buttons, no jump and no dodge: every
-  // attack key, the jump key and their held-crouch chords stay refused on the
-  // real input route, and the Boxer opponent stays untouched.
+  // The base-only kit declares no standing attacks, no jump and no dodge: every
+  // other attack key, the jump key and their held-crouch chords stay refused on
+  // the real input route, and the Boxer opponent stays untouched. The held
+  // Down + Light crouching palm shove is covered by its own #1098 spec.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['Space', 'KeyU', 'KeyJ', 'KeyK', 'KeyN', 'KeyM']) {
+  for (const key of ['Space', 'KeyU', 'KeyK', 'KeyN', 'KeyM']) {
     await page.keyboard.down('KeyS');
     await page.keyboard.press(key);
     await page.keyboard.up('KeyS');
@@ -387,8 +388,8 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await frame.screenshot({ path: path.join(shots, 'angelika-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the base-only kit offers exactly the base states').toEqual(
-    ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+  expect(scenes, 'the staged kit offers the crouching palm shove and the base states').toEqual(
+    ['angelikaCrouchShoo', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);

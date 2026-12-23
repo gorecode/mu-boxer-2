@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Input } from '../src/fight/model.ts';
 import { moves, workerAttacks, type Attack } from '../src/fight/moves.ts';
-import { ANIMATOR_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS } from '../src/fight/combat-data.ts';
+import { ANGELIKA_ATTACK_IDS, ANIMATOR_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS } from '../src/fight/combat-data.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { guidePreviewCrop, previewFighterDraws } from '../src/fight/guide-frame.ts';
 import { formatRecipe, guideCopy, guideEntries, guideEntryById, guideEntryByMove, keyboardLabels, padLabels, type GuideEntry } from '../src/fight/move-guide.ts';
@@ -66,7 +66,7 @@ test('the guide covers exactly the player command families, the Officer shots, a
   // the Officer's baton pair, the lights and the Animator's own clips are
   // curated in the versus worker guide and the WIP viewer.
   const playerMoves = (Object.keys(moves) as Attack[]).filter(move =>
-    !workerAttacks.includes(move) && !OFFICER_ATTACK_IDS.includes(move) && !ANIMATOR_ATTACK_IDS.includes(move) && !SLIDER_ATTACK_IDS.includes(move) && !GRANDMA_ATTACK_IDS.includes(move) && !BANDIT_ATTACK_IDS.includes(move)).sort();
+    !workerAttacks.includes(move) && !OFFICER_ATTACK_IDS.includes(move) && !ANIMATOR_ATTACK_IDS.includes(move) && !SLIDER_ATTACK_IDS.includes(move) && !GRANDMA_ATTACK_IDS.includes(move) && !BANDIT_ATTACK_IDS.includes(move) && !ANGELIKA_ATTACK_IDS.includes(move)).sort();
   const covered = guideEntries.filter(entry => entry.move).map(entry => entry.move!).sort();
   assert.deepEqual(covered, [...playerMoves, 'shot' as Attack, 'shotDown' as Attack].sort(), 'the granted Officer shots join the catalog (#521, #522)');
   for (const move of workerAttacks) {
@@ -86,6 +86,9 @@ test('the guide covers exactly the player command families, the Officer shots, a
   }
   for (const move of BANDIT_ATTACK_IDS) {
     assert.equal(guideEntryByMove(move), undefined, `staged Bandit move ${move} stays in the fighter-specific guide`);
+  }
+  for (const move of ANGELIKA_ATTACK_IDS) {
+    assert.equal(guideEntryByMove(move), undefined, `staged Angelika move ${move} stays in the fighter-specific guide`);
   }
   assert.equal(guideEntryById('series')?.move, undefined);
   assert.equal(guideEntryById('block')?.move, undefined);

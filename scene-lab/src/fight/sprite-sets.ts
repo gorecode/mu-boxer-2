@@ -110,6 +110,8 @@ export const banditLowSweepCount = 3;
 export const angelikaCount = 12;
 /** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
 export const angelikaWalkCount = 4;
+/** The approved Angelika crouching light palm shove (#1098): the reused crouch cel plus the low-hand-load preparation and the crouch-shoo contact, in its own three-cel set. */
+export const angelikaCrouchShooCount = 3;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -310,6 +312,8 @@ export const spriteSets = {
   bandit: { count: banditCount },
   /** The approved Angelika base kit v1 (#1092): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   angelika: { count: angelikaCount },
+  /** The approved Angelika crouching light palm shove (#1098): the reused crouch cel, the low-hand-load preparation and the crouch-shoo contact at the pinned handoff anchors. */
+  angelikaCrouchShoo: { count: angelikaCrouchShooCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -451,6 +455,15 @@ export function banditClipPoseLimit(kind: string): number {
   const set = (banditClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'bandit';
   return spriteSets[set].count - 1;
 }
+/** Registered Angelika clips drawn outside the base `angelika` set; the crouching light palm shove (#1098) forms the separately drawn attack set. */
+export const angelikaClipSets = {
+  angelikaCrouchShoo: 'angelikaCrouchShoo',
+} as const satisfies Readonly<Record<string, SpriteCategory>>;
+/** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
+export function angelikaClipPoseLimit(kind: string): number {
+  const set = (angelikaClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'angelika';
+  return spriteSets[set].count - 1;
+}
 /** The base set that owns pose indices and pose-indexed hurt geometry of a fighter. */
 export const fighterSet = (worker: boolean): 'boxer' | 'worker' => worker ? 'worker' : 'boxer';
 /** Highest pose index a fighter set draws: its drawings are exactly `0 .. count - 1`. */
@@ -511,6 +524,7 @@ const reusedFrames = [
   ['banditLowRising', 0, 'bandit', 6],
   ['banditLowShoe', 0, 'bandit', 6],
   ['banditLowSweep', 0, 'bandit', 6],
+  ['angelikaCrouchShoo', 0, 'angelika', 6],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],
