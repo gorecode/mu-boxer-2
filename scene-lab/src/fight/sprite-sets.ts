@@ -122,6 +122,8 @@ export const angelikaCrouchShooCount = 3;
 export const angelikaCrouchSlipNudgeCount = 3;
 /** The approved Angelika standing Rear Kick (#1097): the reused idle cel plus the rear-load preparation and the rehearsal-kick contact, in its own three-cel set. */
 export const angelikaRehearsalKickCount = 3;
+/** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel plus the sweep-load preparation and the crouch-sweep contact, in its own three-cel set. */
+export const angelikaCrouchSweepCount = 3;
 /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel plus the heavy-load preparation and the shoulder-bump contact, in its own three-cel set. */
 export const angelikaShoulderBumpCount = 3;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
@@ -338,6 +340,8 @@ export const spriteSets = {
   angelikaCrouchSlipNudge: { count: angelikaCrouchSlipNudgeCount },
   /** The approved Angelika standing Rear Kick (#1097): the reused idle cel, the rear-load preparation and the rehearsal-kick contact at the pinned handoff anchors. */
   angelikaRehearsalKick: { count: angelikaRehearsalKickCount },
+  /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel, the sweep-load preparation and the crouch-sweep contact at the pinned handoff anchors. */
+  angelikaCrouchSweep: { count: angelikaCrouchSweepCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -479,7 +483,7 @@ export function banditClipPoseLimit(kind: string): number {
   const set = (banditClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'bandit';
   return spriteSets[set].count - 1;
 }
-/** Registered Angelika clips drawn outside the base `angelika` set; the far-hand backhand (#1094), the standing Lead Kick (#1096), the crouching light palm shove (#1098), the standing Heavy shoulder bump (#1095), the crouching rising elbow (#1099) and the crouching Lead Kick (#1100) form the separately drawn attack kit. */
+/** Registered Angelika clips drawn outside the base `angelika` set; the far-hand backhand (#1094), the standing Lead Kick (#1096), the crouching light palm shove (#1098), the standing Heavy shoulder bump (#1095), the crouching rising elbow (#1099), the crouching Lead Kick (#1100) and the crouching rear-kick sweep (#1101) form the separately drawn attack kit. */
 export const angelikaClipSets = {
   angelikaFarBackhand: 'angelikaFarBackhand',
   angelikaToeNudge: 'angelikaToeNudge',
@@ -488,6 +492,7 @@ export const angelikaClipSets = {
   angelikaCrouchElbow: 'angelikaCrouchElbow',
   angelikaCrouchSlipNudge: 'angelikaCrouchSlipNudge',
   angelikaRehearsalKick: 'angelikaRehearsalKick',
+  angelikaCrouchSweep: 'angelikaCrouchSweep',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
 export function angelikaClipPoseLimit(kind: string): number {
@@ -560,6 +565,7 @@ const reusedFrames = [
   ['angelikaCrouchElbow', 0, 'angelika', 6],
   ['angelikaCrouchSlipNudge', 0, 'angelika', 6],
   ['angelikaRehearsalKick', 0, 'angelika', 0],
+  ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],

@@ -262,17 +262,18 @@ test('the standing guard holds the rehearsal kick and a far whiff leaves a usabl
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the recovered kick lands its own single contact').toBe(farHp - 12);
 
-  // The held crouch refuses the standing kick and buffers nothing for after release.
+  // The held crouch takes the Rear Kick press to the #1101 crouched sweep
+  // route; the standing kick itself needs the plain neutral press.
   await page.clock.runFor(120);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(120);
   await tapKey(page, 'KeyM');
-  await page.clock.runFor(80);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the standing Rear Kick').toBe('');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-rehearsal-kick-crouch-refused-p1-1366x768-ru.png') });
+  await actionBecomes(page, 'player', 'angelikaCrouchSweep');
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-rehearsal-kick-crouch-sweep-route-p1-1366x768-ru.png') });
+  await actionClears(page, 'player');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(400);
-  expect(await attr(page, 'player-action'), 'the refused crouch press starts nothing after release').toBe('');
+  expect(await attr(page, 'player-action'), 'the sweep finishes after the Down release').toBe('');
   expect(errors).toEqual([]);
 });
 
@@ -377,7 +378,7 @@ test('the mirrored second seat and Animation Viewer stage the rehearsal kick in 
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers the staged attacks and the base states').toEqual(
-    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);
   // Scrub to the contact cel: the range input spans viewer steps and pauses playback on input.

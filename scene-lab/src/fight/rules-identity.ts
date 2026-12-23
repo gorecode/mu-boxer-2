@@ -765,19 +765,22 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * replays under a different fighter catalog and stays rejected. The named
  * CPU proof stays #1091 and the public release stays #1090.
  * Version 149 is the combined catalog where the staged Angelika's standing
- * Rear Kick (#1097) joins alongside the crouching Lead Kick (#1100): the
+ * Rear Kick (#1097) and the crouching rear-kick sweep (#1101) join: the
  * staged identity keeps the declared Light, Heavy and Lead Kick commands,
- * declares the Rear Kick command and gains the `angelikaRehearsalKick` grant
- * alongside the far-hand backhand, the standing Lead Kick, the crouching
- * light palm shove, the standing shoulder bump, the crouching rising elbow
- * and the crouching Lead Kick — the plain neutral Rear Kick takes the
- * rehearsal kick with its committed kick timing, measured envelopes, one
- * blockable mid contact at waist height and front-slipper planted support,
- * while the held Down + Light, held Down + Heavy and held Down + Lead Kick
- * presses keep their own crouched routes — so a moment recorded before the
- * combined change replays under a different fighter catalog and stays
- * rejected. The named CPU proof stays #1091 and the public release stays
- * #1090.
+ * declares the Rear Kick command and gains the `angelikaRehearsalKick` and
+ * `angelikaCrouchSweep` grants alongside the far-hand backhand, the standing
+ * Lead Kick, the crouching light palm shove, the standing shoulder bump, the
+ * crouching rising elbow and the crouching Lead Kick — the plain neutral
+ * Rear Kick takes the rehearsal kick with its committed kick timing,
+ * measured envelopes, one blockable mid contact at waist height and
+ * front-slipper planted support, while the held-Down Rear Kick press takes
+ * the shared crouched route with its registered clip, measured envelopes
+ * and one blockable low contact at the marked slipper tip with the
+ * ordinary knockdown, and the held Down + Light, held Down + Heavy and
+ * held Down + Lead Kick presses keep their own crouched routes — so a
+ * moment recorded before the combined change replays under a different
+ * fighter catalog and stays rejected. The named CPU proof stays #1091 and
+ * the public release stays #1090.
  */
 export const RULES_IDENTITY_VERSION = 149;
 

@@ -130,8 +130,8 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 test('the rehearsal kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
   assert.equal(RULES_IDENTITY_VERSION, 149, 'the standing Rear Kick joins the combined rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaRehearsalKick'), true, 'the rehearsal kick is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick'], 'the staged Angelika names all seven staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick'], 'Angelika owns all seven staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged Angelika names all eight staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns all eight staged attacks');
   assert.deepEqual(meleeRoute('angelikaRehearsalKick'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the rehearsal kick is one standalone standing route');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('angelikaRehearsalKick')), false,
@@ -259,7 +259,7 @@ test('the active zone follows the kicking leg at the marked waist-height contact
 test('the staged descriptor answers the standing Rear Kick and the Animation Viewer and guide list the rehearsal kick', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick'], 'the base controls and all seven staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the base controls and all eight staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
@@ -414,7 +414,9 @@ test('every refused stance, direction and button leaves the buffer and side sele
   const hand0 = handOf(b);
   const heavy0 = seatRuntime(b.s, b.seat).heavyHand;
   for (const [label, sample] of [
-    ['held crouch', frame({ down: true }, [press('rearKick')])],
+    // The held-Down Rear Kick press now takes the #1101 crouched sweep
+    // route (its own spec), so the held-crouch case below keeps the guard
+    // alongside the kick.
     ['held guard', frame({ block: true }, [press('rearKick')])],
     ['held down+guard', frame({ down: true, block: true }, [press('rearKick')])],
     ['held left', frame({ left: true }, [press('rearKick')])],

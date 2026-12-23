@@ -2776,5 +2776,28 @@
       "anchorY": 1161,
       "scale": 0.269
     }
+  ],
+  "angelikaCrouchSweep": [
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 934,
+      "height": 1391,
+      "anchorX": 720.3,
+      "anchorY": 1378,
+      "scale": 0.165
+    },
+    {
+      "width": 1088,
+      "height": 1297,
+      "anchorX": 600.048,
+      "anchorY": 1284,
+      "scale": 0.167
+    }
   ]
 }
