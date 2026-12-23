@@ -559,6 +559,7 @@ export const hud = {
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',
     angelikaCrouchElbow: 'TO THE QUEUE',
+    angelikaCrouchSlipNudge: 'MOVE YOUR LEGS',
     angelikaShoulderBump: 'WE ARE CLOSED',
   },
   hints: {

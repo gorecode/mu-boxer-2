@@ -235,13 +235,17 @@ test('the training guard holds the low nudge and a far whiff leaves a usable rec
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the recovered toe nudge lands its own single contact').toBe(farHp - 9);
 
-  // The held crouch refuses Lead Kick: Angelika owns no crouching kick yet.
-  await page.clock.runFor(120);
+  // The held crouch takes the separate crouching slipper nudge instead of
+  // the standing toe nudge; the two grants stay distinct on the same button.
+  // Close the knockback distance first: the slipper nudge is shorter than the toe nudge.
+  await page.clock.runFor(300);
+  await walkTo(page, 'KeyD', 140);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(120);
   await tapKey(page, 'KeyN');
-  await page.clock.runFor(120);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the Lead Kick press').toBe('');
+  await actionBecomes(page, 'player', 'angelikaCrouchSlipNudge');
+  await actionClears(page, 'player');
+  expect(await hpNow(page, 'worker'), 'the held crouch Lead Kick lands the crouching nudge instead of the standing toe nudge').toBe(farHp - 18);
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
   expect(errors).toEqual([]);
