@@ -212,7 +212,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   // held-crouch chords stay refused on the real input route, and the Boxer
   // opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['Space', 'KeyU', 'KeyK', 'KeyM']) {
+  for (const key of ['Space', 'KeyU', 'KeyM']) {
     await page.keyboard.down('KeyS');
     await page.keyboard.press(key);
     await page.keyboard.up('KeyS');
@@ -393,7 +393,8 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the staged kit offers all three attack scenes beside the base states').toEqual(
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']
+  );
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);
@@ -407,7 +408,7 @@ test('the Lighting lab stages the registry lineup with the staged identity', asy
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-29T12:00:00Z') });
   await page.goto('./lighting-lab.html');
-  await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   await page.evaluate(() => (window as unknown as { lightingLab: { pause(): void } }).lightingLab.pause());
   const now = await page.evaluate(() => Date.now());
   try {

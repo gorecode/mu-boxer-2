@@ -738,7 +738,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * recorded before the combined change replays under a different fighter
  * catalog and stays rejected. The named CPU proof stays #1091 and the public
  * release stays #1090.
- * Version 146 is that bump for the staged Angelika's near-hand shooing slap
+ * Version 146 is that bump for the staged Angelika's standing Heavy shoulder
+ * bump (#1095): the staged identity declares the Heavy command and gains the
+ * `angelikaShoulderBump` grant on the shared standing route with its registered
+ * clip, measured standing envelopes, one blockable mid contact at the measured
+ * front shoulder and the short committed weight advance, so a moment recorded
+ * before the change replays under a different Angelika catalog and stays
+ * rejected. The named CPU proof stays #1091 and the public release stays #1090.
+ * Version 147 is that bump for the staged Angelika's near-hand shooing slap
  * (#1093): the staged identity's declared Light button also resolves standing
  * through the shared hand alternation — now across the granted near palm and
  * the far-hand backhand (#1094) — to the `angelikaNearPalm` grant with its
@@ -747,7 +754,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * stays rejected. Public pickers and the Story service placeholder stay
  * unchanged until #1090; the named CPU proof stays #1091.
  */
-export const RULES_IDENTITY_VERSION = 146;
+export const RULES_IDENTITY_VERSION = 147;
 
 export interface RulesIdentity { version: number; digest: string }
 

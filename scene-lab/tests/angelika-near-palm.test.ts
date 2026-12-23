@@ -123,7 +123,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 146, 'the staged Angelika slap moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 147, 'the staged Angelika slap moves the rules identity');
   assert.equal(spriteSets.angelikaNearPalm.count, 3, 'the registered set carries the reused idle, the light-load prep and the near-palm contact');
   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaNearPalm');
   assert.equal(clip.set, 'angelikaNearPalm');
@@ -227,11 +227,11 @@ test('the active zone follows the visible palm and contact point in the mid band
 
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the slap', () => {
   const d = FIGHTERS.descriptor('angelika');
-  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the declared Light and Lead Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump'], 'the base controls and the staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
-  assert.deepEqual(profile.buttons, ['light', 'leadKick'], 'the Light and Lead Kick buttons are the declared attack commands');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'the Light and Lead Kick buttons are the declared attack commands');
   const route = versusGuideEntries('angelika', FIGHTERS).filter(entry => entry.move === 'angelikaNearPalm');
   assert.equal(route.length, 1, 'the seat guide lists exactly the near-hand slap');
   assert.equal(route[0]!.steps.length, 1, 'the guide route is the plain Light press');
