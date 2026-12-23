@@ -128,7 +128,7 @@ test('the sweep joins the catalog once, granted to Grandma on the shared crouche
   assert.deepEqual(meleeRoute('grandmaLowSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the sweep is one standalone crouched route that holds its stance');
   assert.equal('slide' in combatData.moves.grandmaLowSweep, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 140, 'the crouching-sweep catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 141, 'the crouching-sweep catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
