@@ -1,0 +1,238 @@
+[
+  {
+    "key": "angelikaShoulderBump",
+    "index": 0,
+    "id": "angelika-shoulder-bump-idle-a",
+    "pose": "idle-a",
+    "source": "handoff/fighters/angelika/normals-v1/poses/idle-a.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+    "runtime": "scene-lab/public/art/fight/angelika-shoulder-bump-0.webp",
+    "runtime_sha256": "4d42b7273b0c9d31f59e9050b3b9f05ffb226004c7f58e8d710da031fa954e7b",
+    "decoded_rgba_sha256": "b64c082b5b015042960749c4ea9132946f09cde21049373af235f8ee3275653e",
+    "decoded_alpha_sha256": "d1812f818bd4d033f3af0edec2423f156ad69caf04c14b3d8c4f0af7ff4ff9f8",
+    "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "registration": {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    "provisional_scale": 0.206,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      827,
+      1535
+    ],
+    "transparent": 620415,
+    "sole_above_anchor": 0.206,
+    "crown": 313.7,
+    "hurt": [
+      {
+        "left": -68.6,
+        "bottom": 0.0,
+        "right": 72.3,
+        "top": 78.6
+      },
+      {
+        "left": -71.9,
+        "bottom": 78.6,
+        "right": 64.5,
+        "top": 157.0
+      },
+      {
+        "left": -69.0,
+        "bottom": 157.0,
+        "right": 95.8,
+        "top": 235.4
+      },
+      {
+        "left": -45.9,
+        "bottom": 235.4,
+        "right": 96.0,
+        "top": 313.7
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 96.0,
+        "back": 71.9,
+        "top": 313.7,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 71.9,
+        "back": 96.0,
+        "top": 313.7,
+        "bottom": 0
+      }
+    }
+  },
+  {
+    "key": "angelikaShoulderBump",
+    "index": 1,
+    "id": "angelika-shoulder-bump-heavy-load",
+    "pose": "heavy-load",
+    "source": "handoff/fighters/angelika/normals-v1/poses/heavy-load.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "1fb93e35ebecb0ddface29e8e75b9419e5bbfc60dee2371f75a79485aa021ec5",
+    "runtime": "scene-lab/public/art/fight/angelika-shoulder-bump-1.webp",
+    "runtime_sha256": "30a03b914e344398169ef31836ab193b9c76f871937755442e1cae57a6ab9b1c",
+    "decoded_rgba_sha256": "e42030b97333effe72062931d0b8728e88734f7bfc0070974689985cab12958d",
+    "decoded_alpha_sha256": "b22fea2b1c0d177b1f864bed5d8b6157e0159809170d7eb03bc314a7a4a9599f",
+    "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "registration": {
+      "width": 521,
+      "height": 1011,
+      "anchorX": 253.33799999999997,
+      "anchorY": 998,
+      "scale": 0.313
+    },
+    "provisional_scale": 0.313,
+    "rgba_matches_source": true,
+    "bbox": [
+      13,
+      13,
+      508,
+      999
+    ],
+    "transparent": 224567,
+    "sole_above_anchor": 0.0,
+    "crown": 308.3,
+    "hurt": [
+      {
+        "left": -75.2,
+        "bottom": 0.0,
+        "right": 79.4,
+        "top": 77.1
+      },
+      {
+        "left": -72.7,
+        "bottom": 77.1,
+        "right": 79.7,
+        "top": 154.2
+      },
+      {
+        "left": -61.1,
+        "bottom": 154.2,
+        "right": 63.1,
+        "top": 231.2
+      },
+      {
+        "left": -38.6,
+        "bottom": 231.2,
+        "right": 52.8,
+        "top": 308.3
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 79.7,
+        "back": 75.2,
+        "top": 308.3,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 75.2,
+        "back": 79.7,
+        "top": 308.3,
+        "bottom": 0
+      }
+    }
+  },
+  {
+    "key": "angelikaShoulderBump",
+    "index": 2,
+    "id": "angelika-shoulder-bump-shoulder-bump",
+    "pose": "shoulder-bump",
+    "source": "handoff/fighters/angelika/normals-v1/poses/shoulder-bump.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "28aaa544a36adf8ee976ad6bf83ee6374aed137818d9f7121a17790fe008a99a",
+    "runtime": "scene-lab/public/art/fight/angelika-shoulder-bump-2.webp",
+    "runtime_sha256": "5fc1bda338d8759800097157c9497dadc5093b62aca352403c07585d18fb7cb1",
+    "decoded_rgba_sha256": "8c2c89f5e97cfef440777b65a37f201452fc2811dec8d01ba672d40cc12e2482",
+    "decoded_alpha_sha256": "9cd20108eb7d20cd9aa3fa14bfe06cabcb9ce084543ccfeb74559ea07a23c78a",
+    "decoded_opaque_rgba_sha256": "f16f9afed38e634aa249bb864ea5719570c96fc2cfd172f9e23913d15d42c8e9",
+    "registration": {
+      "width": 916,
+      "height": 1705,
+      "anchorX": 418.913,
+      "anchorY": 1692,
+      "scale": 0.183
+    },
+    "provisional_scale": 0.183,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      904,
+      1692
+    ],
+    "transparent": 669917,
+    "sole_above_anchor": 0.183,
+    "crown": 307.4,
+    "hurt": [
+      {
+        "left": -74.5,
+        "bottom": 0.0,
+        "right": 74.7,
+        "top": 77.0
+      },
+      {
+        "left": -64.8,
+        "bottom": 77.0,
+        "right": 79.1,
+        "top": 153.8
+      },
+      {
+        "left": -66.0,
+        "bottom": 153.8,
+        "right": 88.8,
+        "top": 230.6
+      },
+      {
+        "left": -29.3,
+        "bottom": 230.6,
+        "right": 80.4,
+        "top": 307.4
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 88.8,
+        "back": 74.5,
+        "top": 307.4,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 74.5,
+        "back": 88.8,
+        "top": 307.4,
+        "bottom": 0
+      }
+    },
+    "contact_scene": {
+      "x": 85.5,
+      "height": 233.7
+    },
+    "shoulder_box": {
+      "left": 50.5,
+      "bottom": 208.7,
+      "right": 87.9,
+      "top": 258.7
+    },
+    "hit": [
+      {
+        "left": 50.5,
+        "bottom": 208.7,
+        "right": 87.9,
+        "top": 258.7
+      }
+    ],
+    "preview_offset_px": 8,
+    "world_advance": 11.111
+  }
+]

@@ -2684,5 +2684,28 @@
       "anchorY": 712,
       "scale": 0.324
     }
+  ],
+  "angelikaShoulderBump": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 521,
+      "height": 1011,
+      "anchorX": 253.33799999999997,
+      "anchorY": 998,
+      "scale": 0.313
+    },
+    {
+      "width": 916,
+      "height": 1705,
+      "anchorX": 418.913,
+      "anchorY": 1692,
+      "scale": 0.183
+    }
   ]
 }
