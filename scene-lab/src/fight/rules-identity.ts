@@ -756,19 +756,28 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * rejected. The named CPU proof stays #1091 and the public release stays
  * #1090.
  * Version 148 is the combined catalog where the staged Angelika's crouching
+ * Lead Kick (#1100) joins alongside the crouching rising elbow (#1099): the
+ * staged identity gains the `angelikaCrouchSlipNudge` grant on the shared
+ * crouched route with its registered clip, measured crouched envelopes and
+ * one blockable low slipper contact near the floor, while the standing Lead
+ * Kick keeps its own grant and route and the neutral Heavy keeps the
+ * standing shoulder bump, so a moment recorded before the combined change
+ * replays under a different fighter catalog and stays rejected. The named
+ * CPU proof stays #1091 and the public release stays #1090.
+ * Version 149 is the combined catalog where the staged Angelika's crouching
  * rear-kick sweep (#1101) joins: the staged identity declares the Rear Kick
  * command and gains the `angelikaCrouchSweep` grant alongside the far-hand
  * backhand, the standing Lead Kick, the crouching light palm shove, the
- * standing shoulder bump and the crouching rising elbow — the held-Down Rear
- * Kick press takes the shared crouched route with its registered clip,
- * measured envelopes and one blockable low contact at the marked slipper tip
- * with the ordinary knockdown, while the plain neutral Rear Kick answers
- * nothing and the kick button never moves the Light hand selector — so a
- * moment recorded before the combined change replays under a different
- * fighter catalog and stays rejected. The named CPU proof stays #1091 and
- * the public release stays #1090.
+ * standing shoulder bump, the crouching rising elbow and the crouching Lead
+ * Kick — the held-Down Rear Kick press takes the shared crouched route with
+ * its registered clip, measured envelopes and one blockable low contact at
+ * the marked slipper tip with the ordinary knockdown, while the plain
+ * neutral Rear Kick answers nothing and the kick button never moves the
+ * Light hand selector — so a moment recorded before the combined change
+ * replays under a different fighter catalog and stays rejected. The named
+ * CPU proof stays #1091 and the public release stays #1090.
  */
-export const RULES_IDENTITY_VERSION = 148;
+export const RULES_IDENTITY_VERSION = 149;
 
 export interface RulesIdentity { version: number; digest: string }
 

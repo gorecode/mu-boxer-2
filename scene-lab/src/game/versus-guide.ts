@@ -127,6 +127,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaCrouchSlipNudge', group: 'kicks', move: 'angelikaCrouchSlipNudge', steps: [{ hold: ['down'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Ноги убери', use: 'Короткий тычок носком тапка из приседа: рабочий тапок сдвигается вперёд у самого пола, видимый задний тапок остаётся на земле и держит вес, корпус подаётся вперёд, а один блокируемый низкий контакт приходится на носок перед ней; возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Lead Kick. Один контакт, без шага, подсечки и связки. Низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячий Lead Kick сохраняет свой маршрут.' },
+      en: { label: 'Move Your Legs', use: 'A short slipper flick from the crouch: the working slipper nudges forward near the floor while the visible rear slipper stays planted and takes the weight, the upper body counters, and one blockable low contact lands on the toe in front of her; the return settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Lead Kick press; one contact and no step, sweep or chain. Only a crouching guard holds the low band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the standing Lead Kick keeps its own route.' },
+    },
+  },
+  {
     id: 'angelikaCrouchSweep', group: 'kicks', move: 'angelikaCrouchSweep', steps: [{ hold: ['down'], button: 'rearKick' }],
     copy: {
       ru: { label: 'Сцена закрыта', use: 'Медленная низкая подсечка задней ногой из приседа: передняя нога принимает вес, корпус скручивается на заднюю опору, задний тапок проходит у самого пола и возвращается обратно, и один низкий контакт сбивает стоящую цель с ног обычным нокдауном; опора остаётся под согнутым коленом, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Rear Kick. Один контакт, без шага и связки. Низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; нейтральный Rear Kick пока отвечает отказом, и kick-кнопка не двигает выбор стороны лёгкой руки.' },

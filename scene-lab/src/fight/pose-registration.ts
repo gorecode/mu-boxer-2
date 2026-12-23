@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSweep';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -636,7 +636,16 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * sweeping-slipper low zone at the marked floor-level contact while the
  * support stays under the folded knee and both anchored slippers stay
  * grounded; its preparation and return stay inactive too. The
- * The #1095 standing Heavy shoulder bump joins as the registered three-cel
+ * #1100 crouching Lead Kick «Ноги убери» joins as the registered
+ * three-cel `angelikaCrouchSlipNudge` clip: the reused approved crouch cel
+ * keeps the base kit's crouch envelope verbatim, and the low-kick-load
+ * preparation and the crouch-slip-nudge contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured
+ * crouched silhouette bands. The sole contact cel carries the measured
+ * front-slipper low zone at the marked contact near the floor while the
+ * visible rear slipper stays on the shared ground line and the root stays
+ * planted; its preparation and return stay inactive too. The
+ * #1095 standing Heavy shoulder bump joins as the registered three-cel
  * `angelikaShoulderBump` clip of this same registration: the reused approved
  * idle-a cel keeps the base kit's standing envelope verbatim, and the
  * heavy-load preparation and the shoulder-bump contact register at their
@@ -664,6 +673,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     angelikaCrouchShoo: clipSet('angelikaCrouchShoo'),
     angelikaShoulderBump: clipSet('angelikaShoulderBump'),
     angelikaCrouchElbow: clipSet('angelikaCrouchElbow'),
+    angelikaCrouchSlipNudge: clipSet('angelikaCrouchSlipNudge'),
     angelikaCrouchSweep: clipSet('angelikaCrouchSweep'),
   },
 };

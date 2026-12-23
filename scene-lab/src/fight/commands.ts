@@ -315,6 +315,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   angelikaToeNudge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaCrouchShoo: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaCrouchElbow: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  angelikaCrouchSlipNudge: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaCrouchSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaShoulderBump: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
