@@ -178,12 +178,13 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
-  // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059), Angelika's
-  // crouching palm shove (#1098) and Angelika's crouching slipper nudge (#1100)
-  // are held-crouch routes: the viewer keeps Down through the clip so the
-  // declared crouch → prep → hit → recover → crouch sequence stays visible
-  // after the trusted injection.
-  const holdCrouch = move === 'sliderCrouchJab' || move === 'banditLowStraight' || move === 'banditLowRising' || move === 'banditLowShoe' || move === 'banditLowSweep' || move === 'angelikaCrouchShoo' || move === 'angelikaCrouchSlipNudge';
+  // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059),
+  // Angelika's crouching palm shove (#1098), her crouching rising elbow
+  // (#1099) and her crouching slipper nudge (#1100) are held-crouch routes:
+  // the viewer keeps Down through the clip so the declared crouch → prep →
+  // hit → recover → crouch sequence stays visible after the trusted
+  // injection.
+  const holdCrouch = move === 'sliderCrouchJab' || move === 'banditLowStraight' || move === 'banditLowRising' || move === 'banditLowShoe' || move === 'banditLowSweep' || move === 'angelikaCrouchShoo' || move === 'angelikaCrouchElbow' || move === 'angelikaCrouchSlipNudge';
   const actorHold = holdCrouch ? { ...idleInput(), down: true } : idleInput();
   const staged: Scene = {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,

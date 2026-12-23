@@ -125,7 +125,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the far backhand registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 147, 'the staged Angelika backhand moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 148, 'the staged Angelika backhand moves the rules identity');
   assert.equal(spriteSets.angelikaFarBackhand.count, 3, 'the registered set carries the reused idle, the light-load prep and the far-backhand contact');
   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaFarBackhand');
   assert.equal(clip.set, 'angelikaFarBackhand');
@@ -231,7 +231,7 @@ test('the active zone follows the visible hand and contact point under the stand
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the backhand', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchSlipNudge', 'angelikaShoulderBump'], 'the base controls and all five staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge'], 'the base controls and all six staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons are the attack commands');

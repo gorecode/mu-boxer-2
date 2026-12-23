@@ -95,7 +95,7 @@ function runUntil(b: Branch, until: (events: FightEvent[]) => boolean, limit = 2
 }
 
 test('the scream registers the approved clip, the reused kit drawings and the sole wave zone', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 147, 'the standing scream moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 148, 'the standing scream moves the rules identity');
   assert.equal(spriteSets.sliderScream.count, 3, 'the registered set carries the three approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderScream');
   assert.equal(clip.set, 'sliderScream');

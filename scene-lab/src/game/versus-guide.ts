@@ -120,6 +120,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaCrouchElbow', group: 'punches', move: 'angelikaCrouchElbow', steps: [{ hold: ['down'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'В очередь', use: 'Восходящий локоть из приседа: согнутая рука выбрасывается вверх перед ней через приоткрываемое плечо с небольшим раскрутом веса, опорные стопы и корень остаются на месте, и внешняя точка локтя встречает один блокируемый средний контакт, а вторая рука остаётся ниже удара; возврат ложится обратно в глубокий присед.', limit: 'Только с земли из приседа: вниз + Heavy. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; нейтральный Heavy сохраняет свой стоячий маршрут, и Heavy не двигает выбор стороны лёгкой руки.' },
+      en: { label: 'To the Queue', use: "A rising elbow from the crouch: the folded arm swings up in front of her through an opening shoulder with a slight uncoiling of the weight, the planted soles and root stay in place, and the elbow's outer point meets one blockable mid contact while the other hand stays below the attack; the return settles back into the deep crouch.", limit: 'Grounded and crouched only, on the held Down + Heavy press; one contact and no step or chain. Either guard holds the mid band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, the neutral Heavy keeps its standing shoulder bump route, and Heavy never moves the standing Light side selection.' },
+    },
+  },
+  {
     id: 'angelikaCrouchSlipNudge', group: 'kicks', move: 'angelikaCrouchSlipNudge', steps: [{ hold: ['down'], button: 'leadKick' }],
     copy: {
       ru: { label: 'Ноги убери', use: 'Короткий тычок носком тапка из приседа: рабочий тапок сдвигается вперёд у самого пола, видимый задний тапок остаётся на земле и держит вес, корпус подаётся вперёд, а один блокируемый низкий контакт приходится на носок перед ней; возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Lead Kick. Один контакт, без шага, подсечки и связки. Низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячий Lead Kick сохраняет свой маршрут.' },

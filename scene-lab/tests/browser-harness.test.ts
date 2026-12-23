@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { isReuseServersEnabled, resolveBrowserHarness } from '../browser-harness.ts';
 
@@ -67,4 +68,23 @@ test('reuse mode needs an explicit 1', () => {
   assert.equal(isReuseServersEnabled({ MU_BOXER_REUSE_SERVERS: '0' }), false);
   assert.equal(isReuseServersEnabled({ MU_BOXER_REUSE_SERVERS: '1' }), true);
   assert.throws(() => isReuseServersEnabled({ MU_BOXER_REUSE_SERVERS: 'yes' }), /must be 1 or unset/);
+});
+
+test('only GitHub Actions enables automatic traces, starting on the first retry', () => {
+  const command = 'import config from "./playwright.config.ts"; console.log(config.use.trace);';
+  const cases = [
+    { title: 'local default', env: {}, trace: 'off' },
+    { title: 'local CI reproduction', env: { CI: '1' }, trace: 'off' },
+    { title: 'explicitly outside GitHub Actions', env: { CI: '1', GITHUB_ACTIONS: 'false' }, trace: 'off' },
+    { title: 'GitHub Actions', env: { CI: 'true', GITHUB_ACTIONS: 'true' }, trace: 'on-first-retry' },
+  ];
+
+  for (const { title, env, trace } of cases) {
+    const configuredTrace = execFileSync(process.execPath, ['--input-type=module', '--eval', command], {
+      cwd: new URL('../', import.meta.url),
+      env,
+      encoding: 'utf8',
+    }).trim();
+    assert.equal(configuredTrace, trace, title);
+  }
 });
