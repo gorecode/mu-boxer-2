@@ -36,6 +36,13 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  */
 const workerEntries: readonly GuideEntry[] = [
   {
+    id: 'angelikaNearPalm', group: 'punches', move: 'angelikaNearPalm', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Кыш!', use: 'Стоячий лёгкий шлапок-«Кыш!» ближней ладонью: видимое плечо подаётся вперёд с малым переносом веса, а дальняя рука встречно остаётся у груди; ладонь из ближнего рукава проходит поперёк груди — один близкий средний контакт.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока дальняя рука наотмашь (#1094) не установлена, ближняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Shoo!', use: 'A short standing light open-palm swat with the near hand: the visible shoulder turns forward with a small weight shift while the far hand counter-moves, and the palm crosses the chest from the near sleeve — one close standing mid contact.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Until the far-hand backhand (#1094) is installed, the near side repeats; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
     id: 'banditNearStraight', group: 'punches', move: 'banditNearStraight', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Короткий прямой', use: 'Стоячий короткий прямой ближней рукой: рукав проходит поперёк груди у ближней стороны пиджака, кулак выходит вперёд на средней высоте, дальняя рука остаётся низко, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Чередуется с ответным дальним прямым; блок, промах и прерывание связку не начинают.' },

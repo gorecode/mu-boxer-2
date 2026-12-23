@@ -550,6 +550,7 @@ export const hud = {
     grandmaLowSweep: 'В ХВОСТ',
     grandmaTicket: 'ТАЛОН №111',
     grandmaQueue: 'ЗДЕСЬ ОЧЕРЕДЬ',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
+    angelikaNearPalm: 'КЫШ!',
     banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',
     banditHeavyDrop: 'СВЕРХУ ВНИЗ',
     banditShoeNudge: 'КОРОТКИЙ УДАР НОГОЙ',
