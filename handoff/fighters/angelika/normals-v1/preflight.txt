@@ -1,0 +1,10 @@
+PASS idle-a: approved PNG and registration match design-master
+PASS bump-load: face = 22.12 world px, expected 17.91..26.32
+PASS bump-load: hair = 58.56 world px, expected 47.44..69.69
+PASS bump-load: slipper = 46.35 world px, expected 38.01..54.69
+PASS bump-contact: face = 21.31 world px, expected 17.91..26.32
+PASS bump-contact: hair = 58.30 world px, expected 47.44..69.69
+PASS bump-contact: slipper = 46.35 world px, expected 38.01..54.69
+PASS bump-exit: face = 21.65 world px, expected 17.91..26.32
+PASS bump-exit: hair = 58.36 world px, expected 47.44..69.69
+PASS bump-exit: slipper = 46.35 world px, expected 38.01..54.69

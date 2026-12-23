@@ -1,0 +1,337 @@
+{
+ "approved": {
+  "design-master": {
+   "file": "poses/idle-a.png",
+   "scale": 0.206,
+   "anchor": [
+    361,
+    1535
+   ],
+   "segments": {
+    "face": [
+     [
+      470,
+      226
+     ],
+     [
+      520,
+      321
+     ]
+    ],
+    "hair": [
+     [
+      351,
+      17
+     ],
+     [
+      378,
+      300
+     ]
+    ],
+    "slipper": [
+     [
+      475,
+      1499
+     ],
+     [
+      700,
+      1500
+     ]
+    ]
+   },
+   "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
+  }
+ },
+ "frames": {
+  "idle-a": {
+   "file": "poses/idle-a.png",
+   "scale": 0.206,
+   "anchor": [
+    361,
+    1535
+   ],
+   "reuse": "design-master"
+  },
+  "bump-load": {
+   "file": "poses/bump-load.png",
+   "scale": 0.206,
+   "anchor": [
+    357,
+    1531
+   ],
+   "segments": {
+    "face": [
+     [
+      466,
+      222
+     ],
+     [
+      516,
+      317
+     ]
+    ],
+    "hair": [
+     [
+      347,
+      13
+     ],
+     [
+      374,
+      296
+     ]
+    ],
+    "slipper": [
+     [
+      471,
+      1495
+     ],
+     [
+      696,
+      1496
+     ]
+    ]
+   }
+  },
+  "bump-contact": {
+   "file": "poses/bump-contact.png",
+   "scale": 0.206,
+   "anchor": [
+    357,
+    1531
+   ],
+   "segments": {
+    "face": [
+     [
+      513,
+      222
+     ],
+     [
+      554,
+      317
+     ]
+    ],
+    "hair": [
+     [
+      415,
+      13
+     ],
+     [
+      414,
+      296
+     ]
+    ],
+    "slipper": [
+     [
+      471,
+      1495
+     ],
+     [
+      696,
+      1496
+     ]
+    ]
+   }
+  },
+  "bump-exit": {
+   "file": "poses/bump-exit.png",
+   "scale": 0.206,
+   "anchor": [
+    357,
+    1531
+   ],
+   "segments": {
+    "face": [
+     [
+      490,
+      222
+     ],
+     [
+      535,
+      317
+     ]
+    ],
+    "hair": [
+     [
+      381,
+      13
+     ],
+     [
+      394,
+      296
+     ]
+    ],
+    "slipper": [
+     [
+      471,
+      1495
+     ],
+     [
+      696,
+      1496
+     ]
+    ]
+   }
+  }
+ },
+ "checks": {
+  "face": {
+   "references": [
+    "design-master"
+   ],
+   "tolerance": 0.19
+  },
+  "hair": {
+   "references": [
+    "design-master"
+   ],
+   "tolerance": 0.19
+  },
+  "slipper": {
+   "references": [
+    "design-master"
+   ],
+   "tolerance": 0.18
+  }
+ },
+ "contactPoints": {
+  "bump-contact": {
+   "note": "leading silhouette edge at shoulder/mid height on the contact cel, world offset from anchor",
+   "sourcePx": [
+    700,
+    519
+   ],
+   "world": [
+    70.7,
+    208.5
+   ]
+  }
+ },
+ "review": {
+  "bump-load": {
+   "rgb": {
+    "skin": [
+     214,
+     132,
+     116
+    ],
+    "robe": [
+     144,
+     84,
+     75
+    ],
+    "leggings": [
+     67,
+     48,
+     43
+    ],
+    "slipper": [
+     135,
+     85,
+     75
+    ]
+   },
+   "sources": {
+    "base": "handoff/fighters/angelika/base-v1 poses/idle-a.png (pinned b5316424)",
+    "edit": "lead forearm folded across the chest (rigid piece from the master about elbow pivot (640,600) by 72deg)"
+   }
+  },
+  "bump-contact": {
+   "rgb": {
+    "skin": [
+     214,
+     132,
+     116
+    ],
+    "robe": [
+     144,
+     84,
+     75
+    ],
+    "leggings": [
+     67,
+     48,
+     43
+    ],
+    "slipper": [
+     135,
+     85,
+     75
+    ]
+   },
+   "sources": {
+    "base": "handoff/fighters/angelika/base-v1 poses/idle-a.png (pinned b5316424)",
+    "edit": "lead forearm folded across the chest (rigid piece from the master about elbow pivot (640,600) by 72deg), upper body sheared forward above the belt seam y=700 (k=0.1)"
+   }
+  },
+  "bump-exit": {
+   "rgb": {
+    "skin": [
+     214,
+     132,
+     116
+    ],
+    "robe": [
+     144,
+     84,
+     75
+    ],
+    "leggings": [
+     67,
+     48,
+     43
+    ],
+    "slipper": [
+     135,
+     85,
+     75
+    ]
+   },
+   "sources": {
+    "base": "handoff/fighters/angelika/base-v1 poses/idle-a.png (pinned b5316424)",
+    "edit": "lead forearm folded across the chest (rigid piece from the master about elbow pivot (640,600) by 72deg), upper body sheared forward above the belt seam y=700 (k=0.05)"
+   }
+  }
+ },
+ "previews": {
+  "shoulder-bump": {
+   "pixels": [
+    720,
+    416
+   ],
+   "floor": 366,
+   "camera": 0.72,
+   "timeline": [
+    {
+     "pose": "idle-a",
+     "x": 304,
+     "height": 0,
+     "ms": 240
+    },
+    {
+     "pose": "bump-load",
+     "x": 300,
+     "height": 0,
+     "ms": 300
+    },
+    {
+     "pose": "bump-contact",
+     "x": 316,
+     "height": 0,
+     "ms": 130
+    },
+    {
+     "pose": "bump-exit",
+     "x": 310,
+     "height": 0,
+     "ms": 240
+    },
+    {
+     "pose": "idle-a",
+     "x": 304,
+     "height": 0,
+     "ms": 250
+    }
+   ]
+  }
+ }
+}
