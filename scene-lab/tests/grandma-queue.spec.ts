@@ -116,12 +116,15 @@ test('the chord casts the queue barrier and the standing dummy takes the repulsi
   expect(await gap(page), 'the walk places the dummy in the barrier zone').toBeLessThan(380);
 
   const hp0 = await hpNow(page, 'worker');
+  const x0 = Number(await attr(page, 'worker-x'));
   await queueChord(page);
   await actionBecomes(page, 'player', 'grandmaQueue');
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'queue-cast-p1-1366x768-ru.png') });
   for (let i = 0; i < 240 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the cast completes into the idle').toBe('');
   expect(await hpNow(page, 'worker'), 'the barrier repulsion takes exactly its damage').toBe(hp0 - 5);
+  for (let i = 0; i < 120 && Number(await attr(page, 'worker-x')) <= x0; i++) await page.clock.runFor(20);
+  expect(Number(await attr(page, 'worker-x')), 'the barrier repulsion pushes the dummy away from Grandma').toBeGreaterThan(x0);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'queue-aftermath-p1-1366x768-ru.png') });
 
   // The plain Heavy press keeps the double-palm on the same button.

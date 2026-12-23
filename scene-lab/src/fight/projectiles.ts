@@ -24,9 +24,9 @@ const EPS = 1e-9;
 const OWNERS = ['player', 'worker'] as const;
 const seatOf = (id: FighterId): Seat => id === 'player' ? 'p1' : 'p2';
 /** The existing hurt response of a light non-launch hit, carrying the confirmed face stun instead of move data. */
-const faceHit = (stun: number): MoveDefinition => ({
+const faceHit = (stun: number, push = 0): MoveDefinition => ({
   cels: [], windup: 0, active: 0, recovery: 0, range: 0,
-  damage: 0, level: 'high', push: 0, hitstun: stun, stop: [0, .04], reaction: 'light', lift: 0,
+  damage: 0, level: 'high', push, hitstun: stun, stop: [0, .04], reaction: 'light', lift: 0,
 });
 
 /**
@@ -477,8 +477,7 @@ export class Projectiles {
     const damage = Math.ceil(queueTuning.damage * scale);
     this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
     victim.stop = Math.max(victim.stop, queueTuning.stop[0]);
-    victim.knockback = Math.max(victim.knockback, contact.direction * queueTuning.push);
-    this.context.fighter(victimId).reaction.hit(faceHit(queueTuning.hitstun), contact.direction, .19);
+    this.context.fighter(victimId).reaction.hit(faceHit(queueTuning.hitstun, queueTuning.push), contact.direction, .19);
     acceptContact(sequence, planContact(sequence, queueTuning.damage), queueTuning.damage);
     emit('body', damage);
   }
