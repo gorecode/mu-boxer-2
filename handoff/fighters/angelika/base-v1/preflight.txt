@@ -1,0 +1,53 @@
+PASS idle-a: approved PNG and registration match design-master
+PASS idle-b: face = 21.93 world px, expected 17.91..26.32
+PASS idle-b: hair = 58.15 world px, expected 47.44..69.69
+PASS idle-b: slipper = 46.56 world px, expected 38.01..54.69
+PASS walk-1: face = 24.20 world px, expected 17.91..26.32
+PASS walk-1: hair = 59.69 world px, expected 47.44..69.69
+PASS walk-1: slipper = 50.55 world px, expected 38.01..54.69
+PASS walk-2: face = 23.89 world px, expected 17.91..26.32
+PASS walk-2: hair = 58.10 world px, expected 47.44..69.69
+PASS walk-2: slipper = 54.04 world px, expected 38.01..54.69
+PASS walk-3: face = 24.11 world px, expected 17.91..26.32
+PASS walk-3: hair = 61.43 world px, expected 47.44..69.69
+PASS walk-3: slipper = 48.02 world px, expected 38.01..54.69
+PASS walk-4: face = 24.02 world px, expected 17.91..26.32
+PASS walk-4: hair = 60.33 world px, expected 47.44..69.69
+PASS walk-4: slipper = 53.99 world px, expected 38.01..54.69
+PASS crouch: face = 24.04 world px, expected 17.91..26.32
+PASS crouch: hair = 63.53 world px, expected 47.44..69.69
+PASS crouch: slipper = 51.94 world px, expected 38.01..54.69
+PASS guard-high: face = 22.21 world px, expected 17.91..26.32
+PASS guard-high: hair = 60.18 world px, expected 47.44..69.69
+PASS guard-high: slipper = 45.74 world px, expected 38.01..54.69
+PASS guard-low: face = 24.83 world px, expected 17.91..26.32
+PASS guard-low: hair = 63.21 world px, expected 47.44..69.69
+PASS guard-low: slipper = 51.54 world px, expected 38.01..54.69
+PASS hurt: face = 24.37 world px, expected 17.91..26.32
+PASS hurt: hair = 62.65 world px, expected 47.44..69.69
+PASS hurt: slipper = 51.46 world px, expected 38.01..54.69
+PASS fall: face = 24.21 world px, expected 17.91..26.32
+PASS fall: hair = 62.09 world px, expected 47.44..69.69
+PASS fall: slipper = 44.17 world px, expected 38.01..54.69
+PASS down: face = 25.59 world px, expected 17.91..26.32
+PASS down: hair = 60.96 world px, expected 47.44..69.69
+PASS down: slipper = 49.33 world px, expected 38.01..54.69
+
+Manually marked, world-scale projections and sampled material medians (RGB):
+idle-a {'face': 22.12, 'hair': 58.56, 'slipper': 46.35} {'skin': [227, 141, 123], 'robe': [91, 57, 48], 'leggings': [79, 55, 49]}
+idle-b {'face': 21.93, 'hair': 58.15, 'slipper': 46.56} {'skin': [228, 141, 121], 'robe': [93, 57, 49], 'leggings': [97, 68, 60]}
+walk-1 {'face': 24.2, 'hair': 59.69, 'slipper': 50.55} {'skin': [225, 153, 137], 'robe': [200, 125, 114], 'leggings': [88, 64, 60]}
+walk-2 {'face': 23.89, 'hair': 58.1, 'slipper': 54.04} {'skin': [211, 133, 115], 'robe': [209, 128, 112], 'leggings': [97, 70, 62]}
+walk-3 {'face': 24.11, 'hair': 61.43, 'slipper': 48.02} {'skin': [198, 122, 105], 'robe': [155, 93, 80], 'leggings': [93, 66, 59]}
+walk-4 {'face': 24.02, 'hair': 60.33, 'slipper': 53.99} {'skin': [231, 156, 137], 'robe': [152, 95, 81], 'leggings': [89, 63, 58]}
+crouch {'face': 24.04, 'hair': 63.53, 'slipper': 51.94} {'skin': [227, 149, 135], 'robe': [68, 46, 41], 'leggings': [83, 58, 54]}
+guard-high {'face': 22.21, 'hair': 60.18, 'slipper': 45.74} {'skin': [229, 145, 127], 'robe': [112, 70, 61], 'leggings': [88, 63, 56]}
+guard-low {'face': 24.83, 'hair': 63.21, 'slipper': 51.54} {'skin': [224, 147, 131], 'robe': [152, 92, 83], 'leggings': [84, 59, 56]}
+hurt {'face': 24.37, 'hair': 62.65, 'slipper': 51.46} {'skin': [225, 145, 132], 'robe': [98, 62, 57], 'leggings': [87, 65, 61]}
+fall {'face': 24.21, 'hair': 62.09, 'slipper': 44.17} {'skin': [229, 142, 123], 'robe': [180, 110, 100], 'leggings': [95, 70, 64]}
+down {'face': 25.59, 'hair': 60.96, 'slipper': 49.33} {'skin': [230, 145, 129], 'robe': [151, 97, 87], 'leggings': [87, 70, 66]}
+
+Decoded GIF timeline entries: 66, shared palette per animation, 720x416, both speeds, exact indexed content and declared holds.
+Idle sole median xy displacement in game preview pixels, rear and front: [(0.15, 0.0), (0.44, 0.0)]
+Negative control: 33% walk scale inflation rejected
+ffprobe verified all 8 GIFs and 66 frame durations

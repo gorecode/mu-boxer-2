@@ -712,8 +712,29 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * reaction, so the defender is displaced away from the caster in both facings
  * where the previous build held the position, and a moment recorded before
  * the change replays under a different contact result and stays rejected.
+ * Version 142 is that bump for the staged Angelika base kit (#1092): the
+ * registered identity joins the shared registry with walk, crouch and both
+ * guards, dedicated hurt/fall/down cels and dummy vitals, so a moment
+ * recorded before the change replays under a different fighter catalog and
+ * stays rejected. The named CPU proof and the public release stay #1090's
+ * follow-up tasks.
+ * Version 143 is that bump for the staged Angelika's standing Lead Kick
+ * (#1096): the staged identity gains the declared Lead Kick command with the
+ * `angelikaToeNudge` grant, its registered clip, measured envelopes and one
+ * blockable low contact at shin height, so a moment recorded under the
+ * base-only build replays under a different Angelika catalog and stays
+ * rejected. The named CPU proof stays #1091 and the public release stays
+ * #1090.
+ * Version 144 is the combined catalog where the staged Angelika's crouching
+ * light palm shove (#1098) joins: the staged identity declares the Light
+ * command and gains the `angelikaCrouchShoo` grant alongside the standing
+ * Lead Kick on the shared crouched route with its registered clip, measured
+ * envelopes and one blockable mid contact at the marked palm, so a moment
+ * recorded before the combined change replays under a different fighter
+ * catalog and stays rejected. The named CPU proof stays #1091 and the public
+ * release stays #1090.
  */
-export const RULES_IDENTITY_VERSION = 141;
+export const RULES_IDENTITY_VERSION = 144;
 
 export interface RulesIdentity { version: number; digest: string }
 

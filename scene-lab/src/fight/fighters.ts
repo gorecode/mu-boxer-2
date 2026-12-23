@@ -1,7 +1,7 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import {
-  ANIMATOR_POSE_REGISTRATION, BANDIT_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
+  ANIMATOR_POSE_REGISTRATION, ANGELIKA_POSE_REGISTRATION, BANDIT_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
   validatePoseRegistration, type PoseRegistration,
 } from './pose-registration.ts';
 import { spriteCategories, spriteSets, type SpriteCategory } from './sprite-sets.ts';
@@ -28,7 +28,7 @@ export type VoluntaryAbility =
   | 'dogSummon' | 'lightLeft' | 'lightRight' | 'officerCrouchKick' | 'officerSweep' | 'officerRearKick' | 'officerLeadKick' | 'officerCrouchPunch'
   | 'animatorLightLeft' | 'animatorLightRight' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | 'sliderManeWindmill'
-  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaLowSweep' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep';
+  | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaLowSweep' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'angelikaToeNudge' | 'angelikaCrouchShoo';
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */export class FighterDescriptorError extends Error {}
 /** A seat, consumer or lookup asked for a character no registry declares. */
 export class UnknownFighterError extends Error {}
@@ -93,7 +93,7 @@ export interface FighterDescriptor {
   /** Which existing human control path the seat rides: command recognizer and movement branch. */
   readonly control: 'boxer' | 'worker';
   /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
-  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' | 'grandma' | 'bandit';
+  readonly geometry: 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' | 'grandma' | 'bandit' | 'angelika';
   /** Approved art references: base set, idle clip, optional walk clip, optional state poses and the reaction fallback. */
   readonly art: {
     /** The base sprite set that owns pose indices and pose hurt geometry. */
@@ -181,11 +181,11 @@ const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteC
 const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash',
   'jab', 'cross', 'heavy', 'low', 'upper', 'leadKick', 'rearKick', 'crouchKick', 'crouchSweep',
   'doublePiston', 'heelSlide', 'rising', 'long', 'overhand', 'backfist', 'ram', 'counter',
-  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
+  'poke', 'sweep', 'thrust', 'spin', 'overhead', 'shove', 'lowHigh', 'dirtFlick', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'dogSummon', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'angelikaToeNudge', 'angelikaCrouchShoo'];/** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];/** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
 const NON_ATTACK_ABILITIES: readonly VoluntaryAbility[] = [...NON_SCORING_ABILITIES, 'dogSummon'];
 const COMMAND_BUTTONS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
-const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator', 'slider', 'grandma', 'bandit'];
+const GEOMETRY_FAMILIES: readonly string[] = ['boxer', 'worker', 'officer', 'storyDummy', 'animator', 'slider', 'grandma', 'bandit', 'angelika'];
 const CONTROL_FAMILIES: readonly string[] = ['boxer', 'worker'];
 const STATE_POSE_KEYS: readonly string[] = ['crouch', 'blockHigh', 'blockLow', 'hurt', 'hurtLow', 'falling', 'down'];
 
@@ -917,11 +917,72 @@ const BANDIT = {
 } as const satisfies FighterDescriptor;
 
 /**
+ * Angelika (Анжелика) (#1092): the owner-approved base kit v1 staged on the DEV
+ * fight stand ahead of promotion #1090. The twelve approved drawings (handoff
+ * fighters/angelika/base-v1, pinned at b531642) are the whole art: the two
+ * idle cels breathe as a 480 ms then 360 ms loop on one shared standing
+ * envelope, the four ordered walking cels play forward on advance and rewind
+ * on retreat over a 112 px stride (the registered 81 scene-px cycle at camera
+ * 0.72), the crouch and both guards ride the shared crouch and guard controls
+ * as declared state poses, and the dedicated hurt, the airborne falling and
+ * the grounded/KO pose answer ordinary contact through the shared reaction,
+ * knockdown and ending paths. Every drawing keeps the handoff's own anchor and
+ * scale, and the gameplay facing mirrors the canonical right-facing art, so
+ * `facesLeft: false` declares the art facing explicitly. Walk, crouch and
+ * block answer the shared controls; jump stays absent. The #1096 standing
+ * Lead Kick «Подвинься» joins as the declared Lead Kick button's plain neutral
+ * grounded press with the approved `angelikaToeNudge` clip from the pinned
+ * normals package (handoff fighters/angelika/normals-v1, pinned at 296c881) —
+ * the reused idle-a opens, the toe-load preparation stays inactive, the raised
+ * front slipper meets one calibrated blockable low at shin height while the
+ * rear slipper keeps the weight and the root stays fixed, and the same
+ * registration returns through toe-load and idle-a. The #1098 crouching light
+ * palm shove joins as the held Down + Light route with the approved
+ * `angelikaCrouchShoo` clip: the reused crouch opens, the low-hand-load
+ * preparation stays inactive, the outstretched open hand meets one blockable
+ * mid at the marked contact while both anchored slippers keep the ground line,
+ * and the same registration returns through low-hand-load and crouch while the
+ * held crouch carries the whole clip. Neutral Light reserves the standing
+ * routes for their own grants and starts nothing on this slice. A generic CPU
+ * seat runs the neutral default and starts nothing until the named `angelika`
+ * policy task (#1091); the declared attacks serve the real DEV controls, the
+ * Animation Viewer and the human Versus and Free Practice seats after the
+ * #1090 release. `publication` is staged against promotion issue #1090, so
+ * the public versus select, free-practice pickers and campaign rosters keep
+ * their existing choices, while the stand lineup selector, the Animation
+ * Viewer and every other DEV surface that stages the whole registry discover
+ * the identity. The public `service` chapter keeps the existing story-dummy
+ * placeholder until #1090.
+ */
+const ANGELIKA = {
+  id: 'angelika',
+  vitals: 'dummy',
+  control: 'worker',
+  geometry: 'angelika',
+  art: {
+    spriteSet: 'angelika',
+    idle: { poses: [0, 1], durationsMs: [480, 360] },
+    walk: { poses: [2, 3, 4, 5], stride: 112 },
+    reactions: 'idle',
+    states: { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
+    poses: ANGELIKA_POSE_REGISTRATION,
+    facesLeft: false,
+  },
+  commands: ['light', 'leadKick'],
+  grants: ['walk', 'crouch', 'block', 'angelikaToeNudge', 'angelikaCrouchShoo'],
+  getup: 'natural',
+  publication: { state: 'staged', issue: 1090 },
+  roster: false,
+  name: { key: 'angelika' },
+  portrait: 'art/fight/angelika-0.webp',
+} as const satisfies FighterDescriptor;
+
+/**
  * The authored production declarations, kept as literal types so the static
  * Story authoring contract derives from exactly this list (#876): the registry
  * is built from these entries and nothing else.
  */
-const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR, SLIDER, GRANDMA, BANDIT] as const;
+const FIGHTER_DECLARATIONS = [BOXER, WORKER, OFFICER, STORY_DUMMY, ANIMATOR, SLIDER, GRANDMA, BANDIT, ANGELIKA] as const;
 
 type AuthoredFighter = (typeof FIGHTER_DECLARATIONS)[number];
 
@@ -1030,7 +1091,7 @@ export function fighterCanScore(id: CharacterId, source: FighterRegistry = FIGHT
 }
 
 /** The hurt/face geometry family of the character. */
-export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' | 'grandma' | 'bandit' {
+export function fighterGeometryFamily(id: CharacterId, source: FighterRegistry = FIGHTERS): 'boxer' | 'worker' | 'officer' | 'storyDummy' | 'animator' | 'slider' | 'grandma' | 'bandit' | 'angelika' {
   return source.descriptor(id).geometry;
 }
 

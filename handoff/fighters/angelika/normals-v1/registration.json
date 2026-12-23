@@ -1,337 +1,2016 @@
 {
- "approved": {
-  "design-master": {
-   "file": "poses/idle-a.png",
-   "scale": 0.206,
-   "anchor": [
-    361,
-    1535
-   ],
-   "segments": {
-    "face": [
-     [
-      470,
-      226
-     ],
-     [
-      520,
-      321
-     ]
-    ],
-    "hair": [
-     [
-      351,
-      17
-     ],
-     [
-      378,
-      300
-     ]
-    ],
-    "slipper": [
-     [
-      475,
-      1499
-     ],
-     [
-      700,
-      1500
-     ]
-    ]
-   },
-   "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
-  }
- },
- "frames": {
-  "idle-a": {
-   "file": "poses/idle-a.png",
-   "scale": 0.206,
-   "anchor": [
-    361,
-    1535
-   ],
-   "reuse": "design-master"
-  },
-  "bump-load": {
-   "file": "poses/bump-load.png",
-   "scale": 0.206,
-   "anchor": [
-    357,
-    1531
-   ],
-   "segments": {
-    "face": [
-     [
-      466,
-      222
-     ],
-     [
-      516,
-      317
-     ]
-    ],
-    "hair": [
-     [
-      347,
-      13
-     ],
-     [
-      374,
-      296
-     ]
-    ],
-    "slipper": [
-     [
-      471,
-      1495
-     ],
-     [
-      696,
-      1496
-     ]
-    ]
-   }
-  },
-  "bump-contact": {
-   "file": "poses/bump-contact.png",
-   "scale": 0.206,
-   "anchor": [
-    357,
-    1531
-   ],
-   "segments": {
-    "face": [
-     [
-      513,
-      222
-     ],
-     [
-      554,
-      317
-     ]
-    ],
-    "hair": [
-     [
-      415,
-      13
-     ],
-     [
-      414,
-      296
-     ]
-    ],
-    "slipper": [
-     [
-      471,
-      1495
-     ],
-     [
-      696,
-      1496
-     ]
-    ]
-   }
-  },
-  "bump-exit": {
-   "file": "poses/bump-exit.png",
-   "scale": 0.206,
-   "anchor": [
-    357,
-    1531
-   ],
-   "segments": {
-    "face": [
-     [
-      490,
-      222
-     ],
-     [
-      535,
-      317
-     ]
-    ],
-    "hair": [
-     [
-      381,
-      13
-     ],
-     [
-      394,
-      296
-     ]
-    ],
-    "slipper": [
-     [
-      471,
-      1495
-     ],
-     [
-      696,
-      1496
-     ]
-    ]
-   }
-  }
- },
- "checks": {
-  "face": {
-   "references": [
-    "design-master"
-   ],
-   "tolerance": 0.19
-  },
-  "hair": {
-   "references": [
-    "design-master"
-   ],
-   "tolerance": 0.19
-  },
-  "slipper": {
-   "references": [
-    "design-master"
-   ],
-   "tolerance": 0.18
-  }
- },
- "contactPoints": {
-  "bump-contact": {
-   "note": "leading silhouette edge at shoulder/mid height on the contact cel, world offset from anchor",
-   "sourcePx": [
-    700,
-    519
-   ],
-   "world": [
-    70.7,
-    208.5
-   ]
-  }
- },
- "review": {
-  "bump-load": {
-   "rgb": {
-    "skin": [
-     214,
-     132,
-     116
-    ],
-    "robe": [
-     144,
-     84,
-     75
-    ],
-    "leggings": [
-     67,
-     48,
-     43
-    ],
-    "slipper": [
-     135,
-     85,
-     75
-    ]
-   },
-   "sources": {
-    "base": "handoff/fighters/angelika/base-v1 poses/idle-a.png (pinned b5316424)",
-    "edit": "lead forearm folded across the chest (rigid piece from the master about elbow pivot (640,600) by 72deg)"
-   }
-  },
-  "bump-contact": {
-   "rgb": {
-    "skin": [
-     214,
-     132,
-     116
-    ],
-    "robe": [
-     144,
-     84,
-     75
-    ],
-    "leggings": [
-     67,
-     48,
-     43
-    ],
-    "slipper": [
-     135,
-     85,
-     75
-    ]
-   },
-   "sources": {
-    "base": "handoff/fighters/angelika/base-v1 poses/idle-a.png (pinned b5316424)",
-    "edit": "lead forearm folded across the chest (rigid piece from the master about elbow pivot (640,600) by 72deg), upper body sheared forward above the belt seam y=700 (k=0.1)"
-   }
-  },
-  "bump-exit": {
-   "rgb": {
-    "skin": [
-     214,
-     132,
-     116
-    ],
-    "robe": [
-     144,
-     84,
-     75
-    ],
-    "leggings": [
-     67,
-     48,
-     43
-    ],
-    "slipper": [
-     135,
-     85,
-     75
-    ]
-   },
-   "sources": {
-    "base": "handoff/fighters/angelika/base-v1 poses/idle-a.png (pinned b5316424)",
-    "edit": "lead forearm folded across the chest (rigid piece from the master about elbow pivot (640,600) by 72deg), upper body sheared forward above the belt seam y=700 (k=0.05)"
-   }
-  }
- },
- "previews": {
-  "shoulder-bump": {
-   "pixels": [
-    720,
-    416
-   ],
-   "floor": 366,
-   "camera": 0.72,
-   "timeline": [
-    {
-     "pose": "idle-a",
-     "x": 304,
-     "height": 0,
-     "ms": 240
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "reuse": "design-master",
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
     },
-    {
-     "pose": "bump-load",
-     "x": 300,
-     "height": 0,
-     "ms": 300
-    },
-    {
-     "pose": "bump-contact",
-     "x": 316,
-     "height": 0,
-     "ms": 130
-    },
-    {
-     "pose": "bump-exit",
-     "x": 310,
-     "height": 0,
-     "ms": 240
-    },
-    {
-     "pose": "idle-a",
-     "x": 304,
-     "height": 0,
-     "ms": 250
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.429,
+      "anchor": [
+        214,
+        549
+      ],
+      "segments": {
+        "face": [
+          [
+            295,
+            118
+          ],
+          [
+            310,
+            172
+          ]
+        ],
+        "hair": [
+          [
+            234,
+            14
+          ],
+          [
+            239,
+            162
+          ]
+        ],
+        "slipper": [
+          [
+            263,
+            533
+          ],
+          [
+            384,
+            537
+          ]
+        ]
+      },
+      "sha256": "ffc043664e693eeeaf4d12339a3ac129c1ca2bfae9052a0e254bc203fcdbd17a"
     }
-   ]
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "reuse": "idle-a"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.429,
+      "anchor": [
+        214,
+        549
+      ],
+      "segments": {
+        "face": [
+          [
+            295,
+            118
+          ],
+          [
+            310,
+            172
+          ]
+        ],
+        "hair": [
+          [
+            234,
+            14
+          ],
+          [
+            239,
+            162
+          ]
+        ],
+        "slipper": [
+          [
+            263,
+            533
+          ],
+          [
+            384,
+            537
+          ]
+        ]
+      },
+      "reuse": "crouch"
+    },
+    "light-load": {
+      "file": "poses/light-load.png",
+      "scale": 0.312,
+      "anchor": [
+        236.85700000000003,
+        1011
+      ],
+      "segments": {
+        "face": [
+          [
+            307,
+            167
+          ],
+          [
+            346,
+            236
+          ]
+        ],
+        "hair": [
+          [
+            238,
+            14
+          ],
+          [
+            251,
+            205
+          ]
+        ],
+        "slipper": [
+          [
+            302,
+            980
+          ],
+          [
+            471,
+            986
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/upper-load.png",
+        "sourceOriginForPaddedCel": [
+          167,
+          0
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -35.91,
+        33.17
+      ],
+      "stanceReference": "idle-a"
+    },
+    "heavy-load": {
+      "file": "poses/heavy-load.png",
+      "scale": 0.313,
+      "anchor": [
+        253.33799999999997,
+        998
+      ],
+      "segments": {
+        "face": [
+          [
+            370,
+            162
+          ],
+          [
+            405,
+            224
+          ]
+        ],
+        "hair": [
+          [
+            262,
+            16
+          ],
+          [
+            263,
+            205
+          ]
+        ],
+        "slipper": [
+          [
+            260,
+            974
+          ],
+          [
+            429,
+            978
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/upper-load.png",
+        "sourceOriginForPaddedCel": [
+          803,
+          13
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -39.4,
+        36.66
+      ],
+      "stanceReference": "idle-a"
+    },
+    "near-palm": {
+      "file": "poses/near-palm.png",
+      "scale": 0.386,
+      "anchor": [
+        224.937,
+        781
+      ],
+      "segments": {
+        "face": [
+          [
+            340,
+            134
+          ],
+          [
+            378,
+            196
+          ]
+        ],
+        "hair": [
+          [
+            266,
+            15
+          ],
+          [
+            291,
+            183
+          ]
+        ],
+        "slipper": [
+          [
+            301,
+            751
+          ],
+          [
+            440,
+            761
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/standing-hands.png",
+        "sourceOriginForPaddedCel": [
+          24,
+          -2
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -43.34,
+        40.59
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        509,
+        241
+      ]
+    },
+    "far-backhand": {
+      "file": "poses/far-backhand.png",
+      "scale": 0.386,
+      "anchor": [
+        223.937,
+        781
+      ],
+      "segments": {
+        "face": [
+          [
+            293,
+            135
+          ],
+          [
+            332,
+            193
+          ]
+        ],
+        "hair": [
+          [
+            223,
+            14
+          ],
+          [
+            251,
+            183
+          ]
+        ],
+        "slipper": [
+          [
+            301,
+            752
+          ],
+          [
+            440,
+            764
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/standing-hands.png",
+        "sourceOriginForPaddedCel": [
+          651,
+          -2
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -43.89,
+        41.15
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        626,
+        128
+      ]
+    },
+    "shoulder-bump": {
+      "file": "poses/shoulder-bump.png",
+      "scale": 0.183,
+      "anchor": [
+        418.913,
+        1692
+      ],
+      "segments": {
+        "face": [
+          [
+            686,
+            280
+          ],
+          [
+            750,
+            386
+          ]
+        ],
+        "hair": [
+          [
+            572,
+            15
+          ],
+          [
+            594,
+            367
+          ]
+        ],
+        "slipper": [
+          [
+            559,
+            1630
+          ],
+          [
+            814,
+            1665
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/shoulder-contact.png",
+        "sourceOriginForPaddedCel": [
+          0,
+          -7
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -38.13,
+        35.39
+      ],
+      "stanceReference": "idle-a",
+      "contact": [
+        886,
+        415
+      ]
+    },
+    "toe-load": {
+      "file": "poses/toe-load.png",
+      "scale": 0.403,
+      "anchor": [
+        213.758,
+        789
+      ],
+      "segments": {
+        "face": [
+          [
+            338,
+            137
+          ],
+          [
+            371,
+            198
+          ]
+        ],
+        "hair": [
+          [
+            271,
+            14
+          ],
+          [
+            290,
+            181
+          ]
+        ],
+        "slipper": [
+          [
+            30,
+            759
+          ],
+          [
+            144,
+            775
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/standing-kicks.png",
+        "sourceOriginForPaddedCel": [
+          34,
+          -4
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -36.64
+      ],
+      "stanceReference": "idle-a",
+      "projectedSupport": "rear",
+      "registeredSolePreviewPx": -36.64
+    },
+    "toe-nudge": {
+      "file": "poses/toe-nudge.png",
+      "scale": 0.403,
+      "anchor": [
+        346.25800000000004,
+        788
+      ],
+      "segments": {
+        "face": [
+          [
+            298,
+            124
+          ],
+          [
+            333,
+            182
+          ]
+        ],
+        "hair": [
+          [
+            220,
+            13
+          ],
+          [
+            263,
+            163
+          ]
+        ],
+        "slipper": [
+          [
+            164,
+            756
+          ],
+          [
+            289,
+            776
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/standing-kicks.png",
+        "sourceOriginForPaddedCel": [
+          635,
+          -3
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -36.64
+      ],
+      "stanceReference": "idle-a",
+      "projectedSupport": "rear",
+      "registeredSolePreviewPx": -36.64,
+      "contact": [
+        652,
+        683
+      ]
+    },
+    "rear-load": {
+      "file": "poses/rear-load.png",
+      "scale": 0.403,
+      "anchor": [
+        99.19900000000007,
+        786
+      ],
+      "segments": {
+        "face": [
+          [
+            178,
+            119
+          ],
+          [
+            207,
+            170
+          ]
+        ],
+        "hair": [
+          [
+            102,
+            14
+          ],
+          [
+            131,
+            157
+          ]
+        ],
+        "slipper": [
+          [
+            158,
+            763
+          ],
+          [
+            290,
+            773
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/standing-kicks.png",
+        "sourceOriginForPaddedCel": [
+          1370,
+          -1
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        33.89
+      ],
+      "stanceReference": "idle-a",
+      "projectedSupport": "front",
+      "registeredSolePreviewPx": 33.89
+    },
+    "rehearsal-kick": {
+      "file": "poses/rehearsal-kick.png",
+      "scale": 0.269,
+      "anchor": [
+        122.01499999999999,
+        1161
+      ],
+      "segments": {
+        "face": [
+          [
+            264,
+            169
+          ],
+          [
+            325,
+            242
+          ]
+        ],
+        "hair": [
+          [
+            143,
+            14
+          ],
+          [
+            216,
+            257
+          ]
+        ],
+        "slipper": [
+          [
+            199,
+            1121
+          ],
+          [
+            393,
+            1146
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/rear-contact.png",
+        "sourceOriginForPaddedCel": [
+          194,
+          -1
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        33.89
+      ],
+      "stanceReference": "idle-a",
+      "projectedSupport": "front",
+      "registeredSolePreviewPx": 33.89,
+      "contact": [
+        952,
+        496
+      ]
+    },
+    "low-hand-load": {
+      "file": "poses/low-hand-load.png",
+      "scale": 0.324,
+      "anchor": [
+        269.775,
+        713
+      ],
+      "segments": {
+        "face": [
+          [
+            401,
+            140
+          ],
+          [
+            439,
+            208
+          ]
+        ],
+        "hair": [
+          [
+            303,
+            16
+          ],
+          [
+            337,
+            197
+          ]
+        ],
+        "slipper": [
+          [
+            331,
+            687
+          ],
+          [
+            498,
+            695
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/crouch-hands.png",
+        "sourceOriginForPaddedCel": [
+          61,
+          -1
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -37.74,
+        33.88
+      ],
+      "stanceReference": "crouch"
+    },
+    "crouch-shoo": {
+      "file": "poses/crouch-shoo.png",
+      "scale": 0.324,
+      "anchor": [
+        283.525,
+        712
+      ],
+      "segments": {
+        "face": [
+          [
+            402,
+            148
+          ],
+          [
+            445,
+            224
+          ]
+        ],
+        "hair": [
+          [
+            317,
+            16
+          ],
+          [
+            349,
+            206
+          ]
+        ],
+        "slipper": [
+          [
+            347,
+            685
+          ],
+          [
+            515,
+            693
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/crouch-hands.png",
+        "sourceOriginForPaddedCel": [
+          729,
+          0
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -38.15,
+        34.29
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        643,
+        215
+      ]
+    },
+    "crouch-elbow": {
+      "file": "poses/crouch-elbow.png",
+      "scale": 0.324,
+      "anchor": [
+        261.7750000000001,
+        708
+      ],
+      "segments": {
+        "face": [
+          [
+            366,
+            142
+          ],
+          [
+            401,
+            220
+          ]
+        ],
+        "hair": [
+          [
+            293,
+            15
+          ],
+          [
+            308,
+            196
+          ]
+        ],
+        "slipper": [
+          [
+            325,
+            684
+          ],
+          [
+            499,
+            691
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/crouch-hands.png",
+        "sourceOriginForPaddedCel": [
+          1474,
+          4
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -39.26,
+        35.39
+      ],
+      "stanceReference": "crouch",
+      "contact": [
+        553,
+        256
+      ]
+    },
+    "low-kick-load": {
+      "file": "poses/low-kick-load.png",
+      "scale": 0.323,
+      "anchor": [
+        419.545,
+        714
+      ],
+      "segments": {
+        "face": [
+          [
+            392,
+            135
+          ],
+          [
+            439,
+            207
+          ]
+        ],
+        "hair": [
+          [
+            330,
+            14
+          ],
+          [
+            350,
+            185
+          ]
+        ],
+        "slipper": [
+          [
+            198,
+            689
+          ],
+          [
+            327,
+            700
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/crouch-kicks.png",
+        "sourceOriginForPaddedCel": [
+          -3,
+          0
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -37.22,
+        39.64
+      ],
+      "stanceReference": "crouch",
+      "projectedSupport": "rear",
+      "registeredSolePreviewPx": -37.22
+    },
+    "crouch-slip-nudge": {
+      "file": "poses/crouch-slip-nudge.png",
+      "scale": 0.323,
+      "anchor": [
+        381.5450000000001,
+        661
+      ],
+      "segments": {
+        "face": [
+          [
+            446,
+            145
+          ],
+          [
+            484,
+            212
+          ]
+        ],
+        "hair": [
+          [
+            373,
+            16
+          ],
+          [
+            397,
+            195
+          ]
+        ],
+        "slipper": [
+          [
+            159,
+            635
+          ],
+          [
+            294,
+            648
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/crouch-kicks.png",
+        "sourceOriginForPaddedCel": [
+          646,
+          51
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -37.22
+      ],
+      "stanceReference": "crouch",
+      "projectedSupport": "rear",
+      "registeredSolePreviewPx": -37.22,
+      "contact": [
+        654,
+        601
+      ]
+    },
+    "sweep-load": {
+      "file": "poses/sweep-load.png",
+      "scale": 0.165,
+      "anchor": [
+        720.3,
+        1378
+      ],
+      "segments": {
+        "face": [
+          [
+            694,
+            315
+          ],
+          [
+            748,
+            437
+          ]
+        ],
+        "hair": [
+          [
+            515,
+            14
+          ],
+          [
+            565,
+            399
+          ]
+        ],
+        "slipper": [
+          [
+            257,
+            1341
+          ],
+          [
+            552,
+            1353
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/sweep-load.png",
+        "sourceOriginForPaddedCel": [
+          27,
+          -1
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -40.25
+      ],
+      "stanceReference": "crouch",
+      "projectedSupport": "rear",
+      "registeredSolePreviewPx": -37.22
+    },
+    "crouch-sweep": {
+      "file": "poses/crouch-sweep.png",
+      "scale": 0.167,
+      "anchor": [
+        600.048,
+        1284
+      ],
+      "segments": {
+        "face": [
+          [
+            753,
+            302
+          ],
+          [
+            818,
+            426
+          ]
+        ],
+        "hair": [
+          [
+            597,
+            15
+          ],
+          [
+            626,
+            384
+          ]
+        ],
+        "slipper": [
+          [
+            176,
+            1232
+          ],
+          [
+            407,
+            1251
+          ]
+        ]
+      },
+      "source": {
+        "sheet": "source/sweep-contact.png",
+        "sourceOriginForPaddedCel": [
+          -3,
+          60
+        ]
+      },
+      "floorSoleOffsetsPreviewPx": [
+        -37.22
+      ],
+      "stanceReference": "crouch",
+      "projectedSupport": "rear",
+      "registeredSolePreviewPx": -37.22,
+      "contact": [
+        1066,
+        1197
+      ]
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.18
+    },
+    "slipper": {
+      "references": [
+        "idle-a",
+        "crouch"
+      ],
+      "tolerance": 0.17
+    }
+  },
+  "materialSwatches": {
+    "light-load": {
+      "skin": {
+        "sample": [
+          312,
+          205
+        ],
+        "rgb": [
+          233,
+          148,
+          129
+        ],
+        "hue": 11.0
+      },
+      "robe": {
+        "sample": [
+          288,
+          352
+        ],
+        "rgb": [
+          165,
+          96,
+          86
+        ],
+        "hue": 7.6
+      },
+      "leggings": {
+        "sample": [
+          342,
+          850
+        ],
+        "rgb": [
+          107,
+          75,
+          67
+        ],
+        "hue": 12.0
+      }
+    },
+    "heavy-load": {
+      "skin": {
+        "sample": [
+          370,
+          192
+        ],
+        "rgb": [
+          237,
+          151,
+          133
+        ],
+        "hue": 10.4
+      },
+      "robe": {
+        "sample": [
+          327,
+          305
+        ],
+        "rgb": [
+          162,
+          92,
+          82
+        ],
+        "hue": 7.5
+      },
+      "leggings": {
+        "sample": [
+          409,
+          828
+        ],
+        "rgb": [
+          101,
+          69,
+          62
+        ],
+        "hue": 10.8
+      }
+    },
+    "near-palm": {
+      "skin": {
+        "sample": [
+          347,
+          165
+        ],
+        "rgb": [
+          220,
+          145,
+          131
+        ],
+        "hue": 9.4
+      },
+      "robe": {
+        "sample": [
+          237,
+          208
+        ],
+        "rgb": [
+          189,
+          120,
+          108
+        ],
+        "hue": 8.9
+      },
+      "leggings": {
+        "sample": [
+          366,
+          656
+        ],
+        "rgb": [
+          99,
+          69,
+          64
+        ],
+        "hue": 8.6
+      }
+    },
+    "far-backhand": {
+      "skin": {
+        "sample": [
+          300,
+          156
+        ],
+        "rgb": [
+          227,
+          157,
+          144
+        ],
+        "hue": 9.4
+      },
+      "robe": {
+        "sample": [
+          304,
+          260
+        ],
+        "rgb": [
+          164,
+          96,
+          89
+        ],
+        "hue": 5.6
+      },
+      "leggings": {
+        "sample": [
+          356,
+          643
+        ],
+        "rgb": [
+          93,
+          64,
+          59
+        ],
+        "hue": 8.8
+      }
+    },
+    "shoulder-bump": {
+      "skin": {
+        "sample": [
+          690,
+          329
+        ],
+        "rgb": [
+          225,
+          133,
+          113
+        ],
+        "hue": 10.7
+      },
+      "robe": {
+        "sample": [
+          551,
+          558
+        ],
+        "rgb": [
+          167,
+          98,
+          86
+        ],
+        "hue": 8.9
+      },
+      "leggings": {
+        "sample": [
+          685,
+          1364
+        ],
+        "rgb": [
+          100,
+          70,
+          63
+        ],
+        "hue": 11.4
+      }
+    },
+    "toe-load": {
+      "skin": {
+        "sample": [
+          344,
+          166
+        ],
+        "rgb": [
+          231,
+          160,
+          140
+        ],
+        "hue": 13.2
+      },
+      "robe": {
+        "sample": [
+          313,
+          294
+        ],
+        "rgb": [
+          121,
+          75,
+          66
+        ],
+        "hue": 9.8
+      },
+      "leggings": {
+        "sample": [
+          92,
+          629
+        ],
+        "rgb": [
+          71,
+          55,
+          50
+        ],
+        "hue": 14.3
+      }
+    },
+    "toe-nudge": {
+      "skin": {
+        "sample": [
+          296,
+          154
+        ],
+        "rgb": [
+          228,
+          149,
+          129
+        ],
+        "hue": 12.1
+      },
+      "robe": {
+        "sample": [
+          285,
+          271
+        ],
+        "rgb": [
+          212,
+          136,
+          121
+        ],
+        "hue": 9.9
+      },
+      "leggings": {
+        "sample": [
+          201,
+          649
+        ],
+        "rgb": [
+          98,
+          69,
+          64
+        ],
+        "hue": 8.8
+      }
+    },
+    "rear-load": {
+      "skin": {
+        "sample": [
+          160,
+          146
+        ],
+        "rgb": [
+          223,
+          146,
+          125
+        ],
+        "hue": 12.9
+      },
+      "robe": {
+        "sample": [
+          182,
+          276
+        ],
+        "rgb": [
+          139,
+          84,
+          76
+        ],
+        "hue": 7.6
+      },
+      "leggings": {
+        "sample": [
+          190,
+          641
+        ],
+        "rgb": [
+          105,
+          77,
+          69
+        ],
+        "hue": 13.3
+      }
+    },
+    "rehearsal-kick": {
+      "skin": {
+        "sample": [
+          270,
+          207
+        ],
+        "rgb": [
+          236,
+          156,
+          137
+        ],
+        "hue": 11.5
+      },
+      "robe": {
+        "sample": [
+          406,
+          380
+        ],
+        "rgb": [
+          204,
+          124,
+          110
+        ],
+        "hue": 8.9
+      },
+      "leggings": {
+        "sample": [
+          238,
+          905
+        ],
+        "rgb": [
+          105,
+          72,
+          65
+        ],
+        "hue": 10.5
+      }
+    },
+    "low-hand-load": {
+      "skin": {
+        "sample": [
+          397,
+          173
+        ],
+        "rgb": [
+          231,
+          156,
+          141
+        ],
+        "hue": 10.0
+      },
+      "robe": {
+        "sample": [
+          282,
+          316
+        ],
+        "rgb": [
+          167,
+          102,
+          90
+        ],
+        "hue": 9.4
+      },
+      "leggings": {
+        "sample": [
+          198,
+          539
+        ],
+        "rgb": [
+          81,
+          60,
+          56
+        ],
+        "hue": 9.6
+      }
+    },
+    "crouch-shoo": {
+      "skin": {
+        "sample": [
+          387,
+          188
+        ],
+        "rgb": [
+          206,
+          132,
+          116
+        ],
+        "hue": 10.7
+      },
+      "robe": {
+        "sample": [
+          354,
+          322
+        ],
+        "rgb": [
+          98,
+          59,
+          55
+        ],
+        "hue": 5.6
+      },
+      "leggings": {
+        "sample": [
+          470,
+          550
+        ],
+        "rgb": [
+          88,
+          62,
+          58
+        ],
+        "hue": 8.0
+      }
+    },
+    "crouch-elbow": {
+      "skin": {
+        "sample": [
+          350,
+          181
+        ],
+        "rgb": [
+          217,
+          136,
+          120
+        ],
+        "hue": 9.9
+      },
+      "robe": {
+        "sample": [
+          307,
+          305
+        ],
+        "rgb": [
+          162,
+          97,
+          87
+        ],
+        "hue": 8.0
+      },
+      "leggings": {
+        "sample": [
+          156,
+          545
+        ],
+        "rgb": [
+          111,
+          78,
+          71
+        ],
+        "hue": 10.5
+      }
+    },
+    "low-kick-load": {
+      "skin": {
+        "sample": [
+          386,
+          167
+        ],
+        "rgb": [
+          215,
+          134,
+          115
+        ],
+        "hue": 11.4
+      },
+      "robe": {
+        "sample": [
+          347,
+          324
+        ],
+        "rgb": [
+          147,
+          89,
+          79
+        ],
+        "hue": 8.8
+      },
+      "leggings": {
+        "sample": [
+          328,
+          522
+        ],
+        "rgb": [
+          101,
+          70,
+          65
+        ],
+        "hue": 8.3
+      }
+    },
+    "crouch-slip-nudge": {
+      "skin": {
+        "sample": [
+          437,
+          176
+        ],
+        "rgb": [
+          224,
+          146,
+          131
+        ],
+        "hue": 9.7
+      },
+      "robe": {
+        "sample": [
+          316,
+          285
+        ],
+        "rgb": [
+          148,
+          92,
+          81
+        ],
+        "hue": 9.9
+      },
+      "leggings": {
+        "sample": [
+          288,
+          480
+        ],
+        "rgb": [
+          92,
+          66,
+          60
+        ],
+        "hue": 11.3
+      }
+    },
+    "sweep-load": {
+      "skin": {
+        "sample": [
+          680,
+          366
+        ],
+        "rgb": [
+          227,
+          137,
+          120
+        ],
+        "hue": 9.5
+      },
+      "robe": {
+        "sample": [
+          571,
+          635
+        ],
+        "rgb": [
+          159,
+          92,
+          81
+        ],
+        "hue": 8.5
+      },
+      "leggings": {
+        "sample": [
+          469,
+          1035
+        ],
+        "rgb": [
+          112,
+          83,
+          78
+        ],
+        "hue": 8.8
+      }
+    },
+    "crouch-sweep": {
+      "skin": {
+        "sample": [
+          753,
+          360
+        ],
+        "rgb": [
+          229,
+          152,
+          137
+        ],
+        "hue": 9.8
+      },
+      "robe": {
+        "sample": [
+          666,
+          578
+        ],
+        "rgb": [
+          143,
+          84,
+          75
+        ],
+        "hue": 7.9
+      },
+      "leggings": {
+        "sample": [
+          292,
+          950
+        ],
+        "rgb": [
+          102,
+          76,
+          71
+        ],
+        "hue": 9.7
+      }
+    }
+  },
+  "moves": {
+    "near-palm": {
+      "inputStance": "idle-a",
+      "titleRu": "Кыш!",
+      "previewTimeline": [
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "light-load",
+          "previewOffsetX": 0,
+          "ms": 60,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "near-palm",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "light-load",
+          "previewOffsetX": 0,
+          "ms": 80,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 330,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "far-backhand": {
+      "inputStance": "idle-a",
+      "titleRu": "За дверь!",
+      "previewTimeline": [
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "light-load",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "far-backhand",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "light-load",
+          "previewOffsetX": 0,
+          "ms": 90,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 330,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "shoulder-bump": {
+      "inputStance": "idle-a",
+      "titleRu": "Мы закрыты!",
+      "previewTimeline": [
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "heavy-load",
+          "previewOffsetX": 0,
+          "ms": 140,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "shoulder-bump",
+          "previewOffsetX": 8,
+          "ms": 100,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "heavy-load",
+          "previewOffsetX": 0,
+          "ms": 140,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 400,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "toe-nudge": {
+      "inputStance": "idle-a",
+      "titleRu": "Подвинься",
+      "previewTimeline": [
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "toe-load",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "toe-nudge",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "toe-load",
+          "previewOffsetX": 0,
+          "ms": 90,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 360,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "rehearsal-kick": {
+      "inputStance": "idle-a",
+      "titleRu": "Раз, два!",
+      "previewTimeline": [
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "rear-load",
+          "previewOffsetX": 0,
+          "ms": 150,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "rehearsal-kick",
+          "previewOffsetX": 0,
+          "ms": 90,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "rear-load",
+          "previewOffsetX": 0,
+          "ms": 140,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "idle-a",
+          "previewOffsetX": 0,
+          "ms": 410,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "crouch-shoo": {
+      "inputStance": "crouch",
+      "titleRu": "Не мешай",
+      "previewTimeline": [
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "low-hand-load",
+          "previewOffsetX": 0,
+          "ms": 60,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "crouch-shoo",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "low-hand-load",
+          "previewOffsetX": 0,
+          "ms": 90,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 320,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "crouch-elbow": {
+      "inputStance": "crouch",
+      "titleRu": "В очередь",
+      "previewTimeline": [
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "low-hand-load",
+          "previewOffsetX": 0,
+          "ms": 120,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "crouch-elbow",
+          "previewOffsetX": 0,
+          "ms": 90,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "low-hand-load",
+          "previewOffsetX": 0,
+          "ms": 130,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 380,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "crouch-slip-nudge": {
+      "inputStance": "crouch",
+      "titleRu": "Ноги убери",
+      "previewTimeline": [
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "low-kick-load",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "crouch-slip-nudge",
+          "previewOffsetX": 0,
+          "ms": 70,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "low-kick-load",
+          "previewOffsetX": 0,
+          "ms": 90,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        }
+      ]
+    },
+    "crouch-sweep": {
+      "inputStance": "crouch",
+      "titleRu": "Сцена закрыта",
+      "previewTimeline": [
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 350,
+          "phase": "Стойка"
+        },
+        {
+          "pose": "sweep-load",
+          "previewOffsetX": 0,
+          "ms": 150,
+          "phase": "Подготовка"
+        },
+        {
+          "pose": "crouch-sweep",
+          "previewOffsetX": 0,
+          "ms": 100,
+          "phase": "Контакт"
+        },
+        {
+          "pose": "sweep-load",
+          "previewOffsetX": 0,
+          "ms": 160,
+          "phase": "Возврат"
+        },
+        {
+          "pose": "crouch",
+          "previewOffsetX": 0,
+          "ms": 400,
+          "phase": "Стойка"
+        }
+      ]
+    }
+  },
+  "previewCamera": {
+    "worldToPreviewPx": 0.72,
+    "origin": 268,
+    "floor": 366,
+    "size": [
+      720,
+      416
+    ]
   }
- }
 }

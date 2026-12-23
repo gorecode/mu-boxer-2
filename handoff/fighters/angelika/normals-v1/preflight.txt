@@ -1,10 +1,56 @@
-PASS idle-a: approved PNG and registration match design-master
-PASS bump-load: face = 22.12 world px, expected 17.91..26.32
-PASS bump-load: hair = 58.56 world px, expected 47.44..69.69
-PASS bump-load: slipper = 46.35 world px, expected 38.01..54.69
-PASS bump-contact: face = 21.31 world px, expected 17.91..26.32
-PASS bump-contact: hair = 58.30 world px, expected 47.44..69.69
-PASS bump-contact: slipper = 46.35 world px, expected 38.01..54.69
-PASS bump-exit: face = 21.65 world px, expected 17.91..26.32
-PASS bump-exit: hair = 58.36 world px, expected 47.44..69.69
-PASS bump-exit: slipper = 46.35 world px, expected 38.01..54.69
+PASS idle-a: approved PNG and registration match idle-a
+PASS crouch: approved PNG and registration match crouch
+PASS light-load: face = 24.73 world px, expected 17.91..28.61
+PASS light-load: hair = 59.73 world px, expected 48.02..74.96
+PASS light-load: slipper = 52.76 world px, expected 38.47..60.77
+PASS heavy-load: face = 22.28 world px, expected 17.91..28.61
+PASS heavy-load: hair = 59.16 world px, expected 48.02..74.96
+PASS heavy-load: slipper = 52.91 world px, expected 38.47..60.77
+PASS near-palm: face = 28.07 world px, expected 17.91..28.61
+PASS near-palm: hair = 65.56 world px, expected 48.02..74.96
+PASS near-palm: slipper = 53.79 world px, expected 38.47..60.77
+PASS far-backhand: face = 26.98 world px, expected 17.91..28.61
+PASS far-backhand: hair = 66.12 world px, expected 48.02..74.96
+PASS far-backhand: slipper = 53.85 world px, expected 38.47..60.77
+PASS shoulder-bump: face = 22.66 world px, expected 17.91..28.61
+PASS shoulder-bump: hair = 64.54 world px, expected 48.02..74.96
+PASS shoulder-bump: slipper = 47.10 world px, expected 38.47..60.77
+PASS toe-load: face = 27.95 world px, expected 17.91..28.61
+PASS toe-load: hair = 67.74 world px, expected 48.02..74.96
+PASS toe-load: slipper = 46.39 world px, expected 38.47..60.77
+PASS toe-nudge: face = 27.30 world px, expected 17.91..28.61
+PASS toe-nudge: hair = 62.88 world px, expected 48.02..74.96
+PASS toe-nudge: slipper = 51.02 world px, expected 38.47..60.77
+PASS rear-load: face = 23.64 world px, expected 17.91..28.61
+PASS rear-load: hair = 58.80 world px, expected 48.02..74.96
+PASS rear-load: slipper = 53.35 world px, expected 38.47..60.77
+PASS rehearsal-kick: face = 25.59 world px, expected 17.91..28.61
+PASS rehearsal-kick: hair = 68.25 world px, expected 48.02..74.96
+PASS rehearsal-kick: slipper = 52.62 world px, expected 38.47..60.77
+PASS low-hand-load: face = 25.24 world px, expected 17.91..28.61
+PASS low-hand-load: hair = 59.67 world px, expected 48.02..74.96
+PASS low-hand-load: slipper = 54.17 world px, expected 38.47..60.77
+PASS crouch-shoo: face = 28.29 world px, expected 17.91..28.61
+PASS crouch-shoo: hair = 62.43 world px, expected 48.02..74.96
+PASS crouch-shoo: slipper = 54.49 world px, expected 38.47..60.77
+PASS crouch-elbow: face = 27.70 world px, expected 17.91..28.61
+PASS crouch-elbow: hair = 58.85 world px, expected 48.02..74.96
+PASS crouch-elbow: slipper = 56.42 world px, expected 38.47..60.77
+PASS low-kick-load: face = 27.77 world px, expected 17.91..28.61
+PASS low-kick-load: hair = 55.61 world px, expected 48.02..74.96
+PASS low-kick-load: slipper = 41.82 world px, expected 38.47..60.77
+PASS crouch-slip-nudge: face = 24.88 world px, expected 17.91..28.61
+PASS crouch-slip-nudge: hair = 58.33 world px, expected 48.02..74.96
+PASS crouch-slip-nudge: slipper = 43.81 world px, expected 38.47..60.77
+PASS sweep-load: face = 22.01 world px, expected 17.91..28.61
+PASS sweep-load: hair = 64.06 world px, expected 48.02..74.96
+PASS sweep-load: slipper = 48.72 world px, expected 38.47..60.77
+PASS crouch-sweep: face = 23.38 world px, expected 17.91..28.61
+PASS crouch-sweep: hair = 61.81 world px, expected 48.02..74.96
+PASS crouch-sweep: slipper = 38.71 world px, expected 38.47..60.77
+
+
+90 decoded frames across 18 generated GIFs. Normal and 4x durations and identical indexed content verified.
+Exact pinned base cels verified byte-for-byte; alpha, floor, contact marker neighborhoods and swatches verified.
+ffprobe verified 18 GIFs and 90 durations at 720x416.
+Negative controls detected registration changes to a reused cel and oversized proportions in the sweep.

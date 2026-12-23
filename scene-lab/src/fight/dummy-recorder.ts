@@ -256,6 +256,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditHeavyDrop: [relPress('heavy')],
   banditShoeNudge: [relPress('leadKick')],
   banditShoePress: [relPress('rearKick')],
+  // The Angelika standing Lead Kick (#1096) rides its recognizer's plain neutral Lead Kick press.
+  angelikaToeNudge: [relPress('leadKick')],
   // The Bandit crouching rising heavy (#1057) rides its recognizer's held-Down Heavy press.
   banditLowRising: [relDir(REL_DOWN), relPress('heavy')],
   // The Ticket No. 111 special (#1036) rides its recognizer's relative
@@ -270,6 +272,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditLowShoe: [relDir(REL_DOWN), relPress('leadKick')],
   // The Bandit crouching Rear Kick sweep (#1059) rides its recognizer's held-Down Rear Kick press.
   banditLowSweep: [relDir(REL_DOWN), relPress('rearKick')],
+  // Angelika's crouching light palm shove (#1098) rides its recognizer's held-Down Light press.
+  angelikaCrouchShoo: [relDir(REL_DOWN), relPress('light')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

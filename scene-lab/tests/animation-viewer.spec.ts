@@ -54,7 +54,7 @@ test('every registered fighter is listed in the character selector (#514)', asyn
   await waitLoaded(page);
   const options = await page.locator('#viewer-char option').evaluateAll(options =>
     options.map(option => ({ value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent ?? '' })));
-  expect(options.map(option => option.value)).toEqual(['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma', 'bandit']);
+  expect(options.map(option => option.value)).toEqual(['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma', 'bandit', 'angelika']);
   for (const option of options) expect(option.label.trim()).not.toBe('');
 });
 

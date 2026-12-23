@@ -2517,5 +2517,149 @@
       "anchorY": 758,
       "scale": 0.438
     }
+  ],
+  "angelika": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 821,
+      "height": 1548,
+      "anchorX": 362,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 444,
+      "height": 731,
+      "anchorX": 229,
+      "anchorY": 718,
+      "scale": 0.443
+    },
+    {
+      "width": 594,
+      "height": 1026,
+      "anchorX": 275,
+      "anchorY": 1013,
+      "scale": 0.307
+    },
+    {
+      "width": 766,
+      "height": 1541,
+      "anchorX": 309,
+      "anchorY": 1528,
+      "scale": 0.206
+    },
+    {
+      "width": 571,
+      "height": 1016,
+      "anchorX": 287,
+      "anchorY": 1003,
+      "scale": 0.303
+    },
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 766,
+      "height": 1547,
+      "anchorX": 360,
+      "anchorY": 1534,
+      "scale": 0.206
+    },
+    {
+      "width": 390,
+      "height": 544,
+      "anchorX": 214,
+      "anchorY": 532,
+      "scale": 0.429
+    },
+    {
+      "width": 453,
+      "height": 733,
+      "anchorX": 210,
+      "anchorY": 720,
+      "scale": 0.443
+    },
+    {
+      "width": 513,
+      "height": 694,
+      "anchorX": 285,
+      "anchorY": 681,
+      "scale": 0.433,
+      "visibleBounds": [
+        12,
+        12,
+        501,
+        681
+      ]
+    },
+    {
+      "width": 2142,
+      "height": 714,
+      "anchorX": 1080,
+      "anchorY": 701,
+      "scale": 0.188,
+      "visibleBounds": [
+        12,
+        13,
+        2130,
+        701
+      ]
+    }
+  ],
+  "angelikaToeNudge": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 586,
+      "height": 800,
+      "anchorX": 213.758,
+      "anchorY": 789,
+      "scale": 0.403
+    },
+    {
+      "width": 674,
+      "height": 799,
+      "anchorX": 346.25800000000004,
+      "anchorY": 788,
+      "scale": 0.403
+    }
+  ],
+  "angelikaCrouchShoo": [
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 585,
+      "height": 726,
+      "anchorX": 269.775,
+      "anchorY": 713,
+      "scale": 0.324
+    },
+    {
+      "width": 683,
+      "height": 725,
+      "anchorX": 283.525,
+      "anchorY": 712,
+      "scale": 0.324
+    }
   ]
 }
