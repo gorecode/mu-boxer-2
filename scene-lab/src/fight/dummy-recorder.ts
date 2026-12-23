@@ -256,6 +256,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditHeavyDrop: [relPress('heavy')],
   banditShoeNudge: [relPress('leadKick')],
   banditShoePress: [relPress('rearKick')],
+  // The Angelika standing Lead Kick (#1096) rides its recognizer's plain neutral Lead Kick press.
+  angelikaToeNudge: [relPress('leadKick')],
   // The Bandit crouching rising heavy (#1057) rides its recognizer's held-Down Heavy press.
   banditLowRising: [relDir(REL_DOWN), relPress('heavy')],
   // The Ticket No. 111 special (#1036) rides its recognizer's relative

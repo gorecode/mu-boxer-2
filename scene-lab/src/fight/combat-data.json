@@ -6822,6 +6822,7 @@
         }
       ]
     ],
+    "angelikaToeNudge": [[{"left":-68.6,"bottom":0.0,"right":72.3,"top":78.6},{"left":-71.9,"bottom":78.6,"right":64.5,"top":157.0},{"left":-69.0,"bottom":157.0,"right":95.8,"top":235.4},{"left":-45.9,"bottom":235.4,"right":96.0,"top":313.7}],[{"left":-75.3,"bottom":0.0,"right":72.6,"top":78.3},{"left":-81.3,"bottom":78.3,"right":88.0,"top":156.6},{"left":-64.0,"bottom":156.6,"right":145.2,"top":234.8},{"left":-24.9,"bottom":234.8,"right":66.2,"top":313.1}],[{"left":-75.5,"bottom":0.0,"right":127.2,"top":78.5},{"left":-136.3,"bottom":78.5,"right":78.5,"top":156.6},{"left":-111.7,"bottom":156.6,"right":82.9,"top":234.6},{"left":-79.1,"bottom":234.6,"right":-1.3,"top":312.7}]],
     "face": {
       "standing": [
         {
@@ -15515,6 +15516,7 @@
         }
       ]
     },
+    "angelikaToeNudge":{"damage":9,"level":"low","push":18,"hitstun":0.32,"stop":[0.04,0.065],"reaction":"light","lift":0,"cels":[{"phase":"windup","duration":0.07,"pose":1,"hit":[],"hurt":[{"left":-75.3,"bottom":0.0,"right":72.6,"top":78.3},{"left":-81.3,"bottom":78.3,"right":88.0,"top":156.6},{"left":-64.0,"bottom":156.6,"right":145.2,"top":234.8},{"left":-24.9,"bottom":234.8,"right":66.2,"top":313.1}]},{"phase":"active","duration":0.07,"pose":2,"hit":[{"left":111.9,"bottom":35.9,"right":126.8,"top":53.6}],"hurt":[{"left":-75.5,"bottom":0.0,"right":127.2,"top":78.5},{"left":-136.3,"bottom":78.5,"right":78.5,"top":156.6},{"left":-111.7,"bottom":156.6,"right":82.9,"top":234.6},{"left":-79.1,"bottom":234.6,"right":-1.3,"top":312.7}]},{"phase":"recovery","duration":0.09,"pose":1,"hit":[],"hurt":[{"left":-75.3,"bottom":0.0,"right":72.6,"top":78.3},{"left":-81.3,"bottom":78.3,"right":88.0,"top":156.6},{"left":-64.0,"bottom":156.6,"right":145.2,"top":234.8},{"left":-24.9,"bottom":234.8,"right":66.2,"top":313.1}]},{"phase":"recovery","duration":0.1,"pose":0,"hit":[],"hurt":[{"left":-68.6,"bottom":0.0,"right":72.3,"top":78.6},{"left":-71.9,"bottom":78.6,"right":64.5,"top":157.0},{"left":-69.0,"bottom":157.0,"right":95.8,"top":235.4},{"left":-45.9,"bottom":235.4,"right":96.0,"top":313.7}]}]},
     "lightLeft": {
       "damage": 9,
       "level": "mid",
