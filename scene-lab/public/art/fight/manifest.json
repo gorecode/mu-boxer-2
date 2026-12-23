@@ -2639,6 +2639,29 @@
       "scale": 0.386
     }
   ],
+  "angelikaFarBackhand": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 486,
+      "height": 1024,
+      "anchorX": 236.85700000000003,
+      "anchorY": 1011,
+      "scale": 0.312
+    },
+    {
+      "width": 652,
+      "height": 794,
+      "anchorX": 223.937,
+      "anchorY": 781,
+      "scale": 0.386
+    }
+  ],
   "angelikaToeNudge": [
     {
       "width": 840,

@@ -548,6 +548,7 @@ export const hud = {
     grandmaTicket: 'TICKET NO. 111',
     grandmaQueue: 'THE QUEUE STARTS HERE',    banditNearStraight: 'SHORT STRAIGHT',
     angelikaNearPalm: 'SHOO!',
+    angelikaFarBackhand: 'OUT THE DOOR!',
     banditFarStraight: 'COUNTER STRAIGHT',
     banditHeavyDrop: 'HEAVY DROP',
     banditShoeNudge: 'SHORT KICK',

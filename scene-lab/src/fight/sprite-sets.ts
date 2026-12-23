@@ -112,6 +112,8 @@ export const angelikaCount = 12;
 export const angelikaWalkCount = 4;
 /** The approved Angelika near-hand shooing slap (#1093): the reused idle cel plus the light-load preparation and the near-palm contact, in its own three-cel set. */
 export const angelikaNearPalmCount = 3;
+/** The approved Angelika far-hand backhand (#1094): the reused idle cel plus the light-load preparation and the far-backhand contact, in its own three-cel set. */
+export const angelikaFarBackhandCount = 3;
 /** The approved Angelika standing Lead Kick (#1096): the reused idle cel plus the toe-load preparation and the toe-nudge contact, in its own three-cel set. */
 export const angelikaToeNudgeCount = 3;
 /** The approved Angelika crouching light palm shove (#1098): the reused crouch cel plus the low-hand-load preparation and the crouch-shoo contact, in its own three-cel set. */
@@ -321,6 +323,8 @@ export const spriteSets = {
   angelika: { count: angelikaCount },
   /** The approved Angelika near-hand shooing slap (#1093): the reused idle cel, the light-load preparation and the near-palm contact at the pinned package anchors. */
   angelikaNearPalm: { count: angelikaNearPalmCount },
+  /** The approved Angelika far-hand backhand (#1094): the reused idle cel, the light-load preparation and the far-backhand contact at the pinned package anchors. */
+  angelikaFarBackhand: { count: angelikaFarBackhandCount },
   /** The approved Angelika standing Lead Kick (#1096): the reused idle cel, the toe-load preparation and the toe-nudge contact at the pinned handoff anchors. */
   angelikaToeNudge: { count: angelikaToeNudgeCount },
   /** The approved Angelika crouching light palm shove (#1098): the reused crouch cel, the low-hand-load preparation and the crouch-shoo contact at the pinned handoff anchors. */
@@ -466,9 +470,10 @@ export function banditClipPoseLimit(kind: string): number {
   const set = (banditClipSets as Readonly<Record<string, SpriteCategory>>)[kind] ?? 'bandit';
   return spriteSets[set].count - 1;
 }
-/** Registered Angelika clips drawn outside the base `angelika` set; the near-hand shooing slap (#1093), the standing Lead Kick (#1096) and the crouching light palm shove (#1098) form the separately drawn attack kit. */
+/** Registered Angelika clips drawn outside the base `angelika` set; the near-hand shooing slap (#1093), the far-hand backhand (#1094), the standing Lead Kick (#1096) and the crouching light palm shove (#1098) form the separately drawn attack kit. */
 export const angelikaClipSets = {
   angelikaNearPalm: 'angelikaNearPalm',
+  angelikaFarBackhand: 'angelikaFarBackhand',
   angelikaToeNudge: 'angelikaToeNudge',
   angelikaCrouchShoo: 'angelikaCrouchShoo',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
@@ -538,6 +543,7 @@ const reusedFrames = [
   ['banditLowShoe', 0, 'bandit', 6],
   ['banditLowSweep', 0, 'bandit', 6],
   ['angelikaNearPalm', 0, 'angelika', 0],
+  ['angelikaFarBackhand', 0, 'angelika', 0],
   ['angelikaToeNudge', 0, 'angelika', 0],
   ['angelikaCrouchShoo', 0, 'angelika', 6],
   ['animatorEdgeReturn', 0, 'animator', 0],

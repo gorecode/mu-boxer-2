@@ -114,11 +114,13 @@ export class PlayerCommandSource {
     const banditNear = this.declares(s, 'banditNearStraight');
     const banditFar = this.declares(s, 'banditFarStraight');
     const banditStraights = banditNear && banditFar ? 'both' : banditNear ? 'near' : banditFar ? 'far' : false;
-    const angelikaPalms = this.declares(s, 'angelikaNearPalm');
+    const angelikaNear = this.declares(s, 'angelikaNearPalm');
+    const angelikaFar = this.declares(s, 'angelikaFarBackhand');
+    const angelikaLights = angelikaNear && angelikaFar ? 'both' : angelikaNear ? 'near' : angelikaFar ? 'far' : false;
     const plannedHand = planned && planned !== 'jump' && planned !== 'dodge' ? lightHandOf(planned) : null;
     const nextHand = plannedHand ? (plannedHand === 'jab' ? 'cross' : 'jab') : rt.lightHand;
     const base = requested === 'light'
-      ? lightKindOf(nextHand, officerLights, sliderJabs, grandmaPalms, banditStraights, angelikaPalms)
+      ? lightKindOf(nextHand, officerLights, sliderJabs, grandmaPalms, banditStraights, angelikaLights)
       : animatorSwipes && requested === 'heavy' ? (nextHand === 'jab' ? 'animatorLightLeft' : 'animatorLightRight')
       : officerLights && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', true)
       : sliderJabs && (requested === 'jab' || requested === 'cross') ? lightKindOf(requested === 'jab' ? 'jab' : 'cross', false, true)
@@ -308,6 +310,19 @@ export class PlayerCommandSource {
         }
         if (grounded && held.down && this.declares(s, 'grandmaLowPalm')) return 'grandmaLowPalm';
         return grounded && !held.down && !p.crouch && !held.block ? 'light' : null;
+      }
+      // Angelika's Light routes (#1094, #1098): the grounded held-Down press
+      // starts the approved crouching palm shove through the shared crouched
+      // route, which holds the crouch through its return and never spends the
+      // standing Light hand selection; the plain neutral grounded standing
+      // press resolves through the shared hand alternation to the approved
+      // far-hand backhand. The held crouch under a neutral press, the guard
+      // and the air keep their own refusals, so a denied press never reaches
+      // the buffer or the hand. Until the near-hand slap (#1093) is granted,
+      // both slots resolve to the installed far side.
+      if (button === 'light' && (this.declares(s, 'angelikaCrouchShoo') || this.declares(s, 'angelikaFarBackhand'))) {
+        if (grounded && held.down && this.declares(s, 'angelikaCrouchShoo')) return 'angelikaCrouchShoo';
+        return grounded && !held.down && !p.crouch && !held.block && this.declares(s, 'angelikaFarBackhand') ? 'light' : null;
       }
       // Bandit's Light routes (#1051, #1052, #1056): the held-Down grounded
       // press starts the approved crouching straight through the shared
@@ -747,7 +762,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'angelikaNearPalm', 'angelikaCrouchShoo'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaCrouchShoo'].includes(requested)) {
         const a = p.action;        const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
         if (!a || cancel) {
