@@ -745,8 +745,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * front shoulder and the short committed weight advance, so a moment recorded
  * before the change replays under a different Angelika catalog and stays
  * rejected. The named CPU proof stays #1091 and the public release stays #1090.
+ * Version 147 is that bump for the staged Angelika's crouching Lead Kick
+ * (#1100): the staged identity gains the `angelikaCrouchSlipNudge` grant on the
+ * shared crouched route with its registered clip, measured crouched envelopes
+ * and one blockable low slipper contact near the floor while the standing
+ * Lead Kick keeps its own grant and route, so a moment recorded before the
+ * change replays under a different Angelika catalog and stays rejected. The
+ * named CPU proof stays #1091 and the public release stays #1090.
  */
-export const RULES_IDENTITY_VERSION = 146;
+export const RULES_IDENTITY_VERSION = 147;
 
 export interface RulesIdentity { version: number; digest: string }
 

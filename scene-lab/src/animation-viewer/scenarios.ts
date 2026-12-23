@@ -143,11 +143,14 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   // The raised crouching palm (#1033) keeps the pair inside its measured reach:
   // the generic floor assumes a mid-band surface ~50 ahead of the target root,
   // and the dummy's upper-band surface sits deeper, so the floored 160 lands
-  // one step past the contact window and the honest hit stands at 150.
+  // one step past the contact window and the honest hit stands at 150. The
+  // short-range crouching slipper nudge (#1100) has a low floor-height zone
+  // whose measured reach is 154.3, so the same legal body gap 150 keeps its
+  // drawn slipper contact inside the target's low hurt band.
   const distance = miss
     ? move === 'animatorBrickPocket' ? brickWhiffDistance() : ARENA_SPAN
     : move === 'shotDown' ? 415
-      : move === 'grandmaLowRise' ? 150
+      : move === 'grandmaLowRise' || move === 'angelikaCrouchSlipNudge' ? 150
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
@@ -175,11 +178,12 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
   const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
-  // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059) and
-  // Angelika's crouching palm shove (#1098) are held-crouch routes: the
-  // viewer keeps Down through the clip so the declared crouch → prep → hit →
-  // recover → crouch sequence stays visible after the trusted injection.
-  const holdCrouch = move === 'sliderCrouchJab' || move === 'banditLowStraight' || move === 'banditLowRising' || move === 'banditLowShoe' || move === 'banditLowSweep' || move === 'angelikaCrouchShoo';
+  // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059), Angelika's
+  // crouching palm shove (#1098) and Angelika's crouching slipper nudge (#1100)
+  // are held-crouch routes: the viewer keeps Down through the clip so the
+  // declared crouch → prep → hit → recover → crouch sequence stays visible
+  // after the trusted injection.
+  const holdCrouch = move === 'sliderCrouchJab' || move === 'banditLowStraight' || move === 'banditLowRising' || move === 'banditLowShoe' || move === 'banditLowSweep' || move === 'angelikaCrouchShoo' || move === 'angelikaCrouchSlipNudge';
   const actorHold = holdCrouch ? { ...idleInput(), down: true } : idleInput();
   const staged: Scene = {
     character, meta, outcome, actorSeat: matchup.actorSeat, partner: matchup.partner, source, steps,

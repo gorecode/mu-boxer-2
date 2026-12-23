@@ -1,0 +1,200 @@
+[
+  {
+    "key": "angelikaCrouchSlipNudge",
+    "index": 0,
+    "id": "angelika-crouch-slip-nudge-crouch",
+    "pose": "crouch",
+    "source": "handoff/fighters/angelika/normals-v1/poses/crouch.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "ffc043664e693eeeaf4d12339a3ac129c1ca2bfae9052a0e254bc203fcdbd17a",
+    "runtime": "scene-lab/public/art/fight/angelika-crouch-slip-nudge-0.webp",
+    "runtime_sha256": "9ab9389aeb63d7290653cf3ed41b0f3545531540b7e4ce7bd53372ec0781a94a",
+    "decoded_rgba_sha256": "4c8eecc1e57ae61c2358c89eb269014270e978cd9fa0630b88291a789d8447f8",
+    "decoded_alpha_sha256": "6195939b2d9f82634a716552c0a18e5fb3b82ce4de7fa8351be5c7ae20decf99",
+    "decoded_opaque_rgba_sha256": "f047edbbeb21f807a86ba410b74211d1ff767b85d375614d921460412c8e1b68",
+    "registration": {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    "provisional_scale": 0.429,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      430,
+      550
+    ],
+    "transparent": 115737,
+    "sole_above_anchor": 0.429,
+    "crown": 230.4,
+    "hurt": [
+      {
+        "left": -86.7,
+        "bottom": 0.0,
+        "right": 92.7,
+        "top": 115.2
+      },
+      {
+        "left": -76.4,
+        "bottom": 115.2,
+        "right": 67.8,
+        "top": 230.4
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 92.7,
+        "back": 86.7,
+        "top": 230.4,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 86.7,
+        "back": 92.7,
+        "top": 230.4,
+        "bottom": 0
+      }
+    }
+  },
+  {
+    "key": "angelikaCrouchSlipNudge",
+    "index": 1,
+    "id": "angelika-crouch-slip-nudge-low-kick-load",
+    "pose": "low-kick-load",
+    "source": "handoff/fighters/angelika/normals-v1/poses/low-kick-load.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "8af0ecac04168dafffa0cdbd641042877451ecee4c71a3c28da541c9deb819f9",
+    "runtime": "scene-lab/public/art/fight/angelika-crouch-slip-nudge-1.webp",
+    "runtime_sha256": "ce2f31c62c720aafc76df77626133ba11a206796303bc464d96fc351fe177606",
+    "decoded_rgba_sha256": "042ace9cab5bee1a5f0de56a7f2d5e17fb94583407e592a973f28960cdbe3351",
+    "decoded_alpha_sha256": "16fc9cc8e0b8757522e8b194a9d82e3e1b49613a232a63762143ad4491470160",
+    "decoded_opaque_rgba_sha256": "61cf2ba2f36b328915d1c7e6a160edee2a87d74ce3113c00e77bb2c3bf33f89c",
+    "registration": {
+      "width": 663,
+      "height": 727,
+      "anchorX": 419.545,
+      "anchorY": 714,
+      "scale": 0.323
+    },
+    "provisional_scale": 0.323,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      655,
+      714
+    ],
+    "transparent": 265297,
+    "sole_above_anchor": 0.323,
+    "crown": 226.7,
+    "hurt": [
+      {
+        "left": -131.6,
+        "bottom": 0.0,
+        "right": 76.1,
+        "top": 115.2
+      },
+      {
+        "left": -110.3,
+        "bottom": 115.2,
+        "right": 64.7,
+        "top": 226.7
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 76.1,
+        "back": 131.6,
+        "top": 226.7,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 131.6,
+        "back": 76.1,
+        "top": 226.7,
+        "bottom": 0
+      }
+    }
+  },
+  {
+    "key": "angelikaCrouchSlipNudge",
+    "index": 2,
+    "id": "angelika-crouch-slip-nudge-crouch-slip-nudge",
+    "pose": "crouch-slip-nudge",
+    "source": "handoff/fighters/angelika/normals-v1/poses/crouch-slip-nudge.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "46e2746400e9e8c620a3799f81f9e2bb0a76b0cdc67caecfa533d9ef2bc2fd7c",
+    "runtime": "scene-lab/public/art/fight/angelika-crouch-slip-nudge-2.webp",
+    "runtime_sha256": "7579db64a8e01d693812ed6ae2d723e6aa5d1addb729254a677ea0e42c96073f",
+    "decoded_rgba_sha256": "ff01018def42509d83d17d91e56d296c81b811085c57f27f4426d099affe27a0",
+    "decoded_alpha_sha256": "8be51d309f463c67d0ef85115526559c0e4bb38174f5d3d351a4ce93012379c7",
+    "decoded_opaque_rgba_sha256": "f9c0ba6c9d363b350cdf954affc01809c724ddef07cd83e03bb2e37f83f85665",
+    "registration": {
+      "width": 699,
+      "height": 674,
+      "anchorX": 381.5450000000001,
+      "anchorY": 661,
+      "scale": 0.323
+    },
+    "provisional_scale": 0.323,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      13,
+      687,
+      662
+    ],
+    "transparent": 253696,
+    "sole_above_anchor": 0.323,
+    "crown": 209.3,
+    "hurt": [
+      {
+        "left": -119.4,
+        "bottom": 0.0,
+        "right": 98.7,
+        "top": 115.2
+      },
+      {
+        "left": -91.6,
+        "bottom": 115.2,
+        "right": 41.2,
+        "top": 209.3
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 98.7,
+        "back": 119.4,
+        "top": 209.3,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 119.4,
+        "back": 98.7,
+        "top": 209.3,
+        "bottom": 0
+      }
+    },
+    "contact_scene": {
+      "x": 88.0,
+      "height": 19.4
+    },
+    "slipper_box": {
+      "left": 79.0,
+      "right": 89.3,
+      "bottom": 18.4,
+      "top": 28.4
+    },
+    "hit": [
+      {
+        "left": 79.0,
+        "right": 89.3,
+        "bottom": 18.4,
+        "top": 28.4
+      }
+    ]
+  }
+]
