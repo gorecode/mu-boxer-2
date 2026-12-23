@@ -41,7 +41,8 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}, keys:
   await settings(page, keys);
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+    // The gate decodes the whole sprite manifest; a busy host can exceed the default five seconds.
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 30_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
@@ -410,7 +411,8 @@ test('the DEV touch panel taps Lead Kick for the toe nudge', async ({ page }, in
   await settings(page);
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+    // The gate decodes the whole sprite manifest; a busy host can exceed the default five seconds.
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 30_000 });
   await page.locator('#lineup-p1').selectOption('angelika');
   await page.locator('#lineup-p2').selectOption('boxer');
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));

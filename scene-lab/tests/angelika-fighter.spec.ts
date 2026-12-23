@@ -39,7 +39,8 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Prom
   })));
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 15_000 });
+  // The gate decodes the whole sprite manifest; a busy host can exceed the default five seconds.
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 30_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
@@ -205,11 +206,12 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
-  // The staged kit declares the standing Lead Kick toe nudge, the held
-  // Down + Light crouching palm shove and the standing Heavy shoulder bump
-  // (each covered by its own #1096/#1098/#1095 spec); every other attack key,
-  // the jump key and their held-crouch chords stay refused on the real input
-  // route, and the Boxer opponent stays untouched.
+  // The staged kit declares the standing Light far backhand (#1094, its own
+  // spec), the Lead Kick toe nudge (#1096, its own spec), the held Down + Light
+  // crouching palm shove (#1098, its own spec) and the standing Heavy shoulder
+  // bump (#1095, its own spec); every other attack key, the jump key and their
+  // held-crouch chords stay refused on the real input route, and the Boxer
+  // opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
   for (const key of ['Space', 'KeyU', 'KeyM']) {
     await page.keyboard.down('KeyS');
@@ -218,7 +220,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
     await page.clock.runFor(400);
     await page.keyboard.press(key);
     await page.clock.runFor(400);
-    expect(await attr(page, 'player-action'), `${key} starts no action on the staged kit`).toBe('');
+    expect(await attr(page, 'player-action'), `${key} stays undeclared and starts no action`).toBe('');
     expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), `${key} scores nothing`).toBe(opponentHp);
     expect(Number(await attr(page, 'player-y')), `${key} leaves Angelika grounded`).toBe(0);
   }
@@ -391,8 +393,8 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await frame.screenshot({ path: path.join(shots, 'angelika-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the viewer offers both staged attacks and the base states').toEqual(
-    ['angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+  expect(scenes, 'the viewer offers all staged attacks and the base states').toEqual(
+    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);

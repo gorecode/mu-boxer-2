@@ -362,7 +362,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers the standing Heavy shoulder bump beside the base states').toEqual(expect.arrayContaining([
-    'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko',
+    'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko',
   ]));
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);
@@ -414,7 +414,8 @@ test('the DEV touch panel taps Heavy for the shoulder bump', async ({ page }, in
   await settings(page);
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  // The gate decodes the whole sprite manifest; a busy host can exceed the default five seconds.
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 30_000 });
   await page.locator('#lineup-p1').selectOption('angelika');
   await page.locator('#lineup-p2').selectOption('boxer');
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));

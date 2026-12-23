@@ -67,7 +67,8 @@ preparation (`front 88.8` vs `79.7`).
   Held Down + Light still starts the staged crouching palm shove. One grant
   `angelikaShoulderBump` and one declared command button `heavy`; no recipe,
   series, extra state or CPU policy. The named CPU proof stays #1091 and the
-  public release stays #1090. `RULES_IDENTITY_VERSION` is `145`.
+  public release stays #1090. `RULES_IDENTITY_VERSION` is `146` in the merged
+catalog with the far backhand, toe nudge and crouching palm shove.
 
 ## Visual capture and tracking
 

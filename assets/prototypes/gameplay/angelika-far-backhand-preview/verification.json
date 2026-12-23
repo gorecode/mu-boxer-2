@@ -1,0 +1,107 @@
+{
+  "gifs": {
+    "far-backhand.gif": {
+      "size": [
+        720,
+        416
+      ],
+      "loop": 0,
+      "decoded": [
+        {
+          "index": 0,
+          "duration": 360,
+          "colors": 220,
+          "pixels_sha256": "c2a847d3f998893a"
+        },
+        {
+          "index": 1,
+          "duration": 70,
+          "colors": 222,
+          "pixels_sha256": "01dc41e16fb43ddc"
+        },
+        {
+          "index": 2,
+          "duration": 140,
+          "colors": 224,
+          "pixels_sha256": "3a34b55767faa301"
+        },
+        {
+          "index": 3,
+          "duration": 90,
+          "colors": 222,
+          "pixels_sha256": "01dc41e16fb43ddc"
+        },
+        {
+          "index": 4,
+          "duration": 430,
+          "colors": 220,
+          "pixels_sha256": "c2a847d3f998893a"
+        }
+      ]
+    },
+    "far-backhand-slow.gif": {
+      "size": [
+        720,
+        416
+      ],
+      "loop": 0,
+      "decoded": [
+        {
+          "index": 0,
+          "duration": 1440,
+          "colors": 220,
+          "pixels_sha256": "c2a847d3f998893a"
+        },
+        {
+          "index": 1,
+          "duration": 280,
+          "colors": 222,
+          "pixels_sha256": "01dc41e16fb43ddc"
+        },
+        {
+          "index": 2,
+          "duration": 560,
+          "colors": 224,
+          "pixels_sha256": "3a34b55767faa301"
+        },
+        {
+          "index": 3,
+          "duration": 360,
+          "colors": 222,
+          "pixels_sha256": "01dc41e16fb43ddc"
+        },
+        {
+          "index": 4,
+          "duration": 1720,
+          "colors": 220,
+          "pixels_sha256": "c2a847d3f998893a"
+        }
+      ]
+    }
+  },
+  "audit": {
+    "far-backhand.jpg": {
+      "size": [
+        720,
+        1248
+      ]
+    },
+    "comparison.jpg": {
+      "size": [
+        1080,
+        832
+      ]
+    }
+  },
+  "checks": {
+    "normal_total_ms": 1090,
+    "slow_total_ms": 4360,
+    "slow_is_4x": true,
+    "same_decoded_frames": true,
+    "max_colors_per_frame": 224,
+    "distinct_decoded_frames": 3,
+    "source_sheet_sha256": "2dea990803ac171fd42fde7ea43de89420f6cd63347748e0e8841eab081d9405",
+    "idle_a_sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+    "idle_a_reused_bytes": true
+  }
+}
