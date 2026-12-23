@@ -120,6 +120,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaCrouchElbow', group: 'punches', move: 'angelikaCrouchElbow', steps: [{ hold: ['down'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'В очередь', use: 'Восходящий локоть из приседа: согнутая рука выбрасывается вверх перед ней через приоткрываемое плечо с небольшим раскрутом веса, опорные стопы и корень остаются на месте, и внешняя точка локтя встречает один блокируемый средний контакт, а вторая рука остаётся ниже удара; возврат ложится обратно в глубокий присед.', limit: 'Только с земли из приседа: вниз + Heavy. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; нейтральный Heavy на этом срезе отвечают отказом, и Heavy не двигает выбор стороны лёгкой руки.' },
+      en: { label: 'To the Queue', use: "A rising elbow from the crouch: the folded arm swings up in front of her through an opening shoulder with a slight uncoiling of the weight, the planted soles and root stay in place, and the elbow's outer point meets one blockable mid contact while the other hand stays below the attack; the return settles back into the deep crouch.", limit: 'Grounded and crouched only, on the held Down + Heavy press; one contact and no step or chain. Either guard holds the mid band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, the neutral Heavy is refused on this slice, and Heavy never moves the standing Light side selection.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

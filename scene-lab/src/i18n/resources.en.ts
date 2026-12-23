@@ -558,6 +558,7 @@ export const hud = {
     banditLowSweep: 'SWEEP',
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',
+    angelikaCrouchElbow: 'TO THE QUEUE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',
