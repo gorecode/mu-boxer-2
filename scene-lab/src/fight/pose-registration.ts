@@ -28,7 +28,8 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
-  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising';
+  | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -63,7 +64,7 @@ export class PoseRegistrationError extends Error {}
 type ContactSource = readonly (readonly Box[])[] | Readonly<Partial<Record<number, readonly Box[]>>>;
 const contactSource = (table: PoseContactTable): ContactSource => combatData.geometry[table] as ContactSource;
 /** The measured whole-silhouette envelopes: one flat table per fighter's rest pose. */
-const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator', 'slider', 'grandma', 'bandit'];
+const FLAT_TABLES: readonly PoseContactTable[] = ['officer', 'storyDummy', 'animator', 'slider', 'grandma', 'bandit', 'angelika'];
 const entryBoxes = (source: ContactSource, entry: number): readonly Box[] | undefined =>
   (source as Readonly<Record<number, readonly Box[] | undefined>>)[entry];
 const entryValid = (source: ContactSource, entry: number): boolean => {
@@ -587,6 +588,31 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
     banditLowShoe: clipSet('banditLowShoe'),
     banditLowSweep: clipSet('banditLowSweep'),
   },
+};
+
+/**
+ * The approved Angelika base kit v1 (#1092): the two idle cels share the
+ * measured standing envelope of the flat `angelika` table, each of the four
+ * ordered walking cels binds its own measured envelope in `angelikaWalk`, and
+ * the crouch, both guards, the dedicated hurt, the falling and the grounded/KO
+ * poses each bind their measured state envelope in `angelikaStates`. Every
+ * drawing keeps the handoff's own anchor and scale. The kit declares no clips:
+ * zero offense grants and no jump ride this registration, so every request
+ * stays idle and the shared wake-up route rises through the declared crouch.
+ */
+export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
+  baseSet: 'angelika',
+  base: [
+    { pose: 0, set: 'angelika', frame: 0, contact: { table: 'angelika' } },
+    { pose: 1, set: 'angelika', frame: 1, contact: { table: 'angelika' } },
+    ...Array.from({ length: 4 }, (_, index): PoseBinding => ({
+      pose: 2 + index, set: 'angelika', frame: 2 + index, contact: { table: 'angelikaWalk', entry: index },
+    })),
+    ...Array.from({ length: 6 }, (_, index): PoseBinding => ({
+      pose: 6 + index, set: 'angelika', frame: 6 + index, contact: { table: 'angelikaStates', entry: 6 + index },
+    })),
+  ],
+  clips: {},
 };
 
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {

@@ -117,7 +117,7 @@ function recover(b: Branch, other: FightInput = frame()): FightEvent[] {
 }
 
 test('the Double Plunge registers the exact clip, airborne thrust and standing special tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 141, 'Double Plunge moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 142, 'Double Plunge moves the rules identity');
   assert.equal(spriteSets.sliderDoublePlunge.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderDoublePlunge');
   assert.equal(clip.set, 'sliderDoublePlunge');
