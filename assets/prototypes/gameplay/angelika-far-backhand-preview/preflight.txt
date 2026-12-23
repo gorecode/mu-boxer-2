@@ -1,0 +1,7 @@
+PASS idle-a: approved PNG and registration match design-master
+PASS prep: face = 24.53 world px, expected 17.91..26.32
+PASS prep: hair = 67.13 world px, expected 47.44..69.69
+PASS prep: slipper = 50.24 world px, expected 38.01..54.69
+PASS contact: face = 24.63 world px, expected 17.91..26.32
+PASS contact: hair = 65.70 world px, expected 47.44..69.69
+PASS contact: slipper = 52.44 world px, expected 38.01..54.69

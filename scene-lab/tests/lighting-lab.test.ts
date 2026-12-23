@@ -43,6 +43,7 @@ const manifest: SpriteManifest = {
   grandmaLowNudge: Array.from({ length: 2 }, (_, i) => ({ width: 900 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   bandit: Array.from({ length: 12 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelika: Array.from({ length: 12 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaFarBackhand: Array.from({ length: 3 }, (_, i) => ({ width: 480 + i, height: 390 + i, anchorX: 48 + i, anchorY: 380 + i, scale: 0.4 })),
   angelikaToeNudge: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaCrouchShoo: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaRehearsalKick: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),

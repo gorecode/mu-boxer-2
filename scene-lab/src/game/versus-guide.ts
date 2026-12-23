@@ -36,6 +36,13 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  */
 const workerEntries: readonly GuideEntry[] = [
   {
+    id: 'angelikaFarBackhand', group: 'punches', move: 'angelikaFarBackhand', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'За дверь!', use: 'Стоячий лёгкий удар дальней рукой наотмашь — «За дверь!»: дальний рукав проходит поперёк груди при явном встречном развороте корпуса, а ближняя рука остаётся у талии — одно короткое среднее касание на уровне груди.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока ближний шлапок (#1093) не установлен, дальняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Out the door!', use: 'A short standing light far-arm backhand — «out the door!» — sends the far sleeve across the front of the robe with a clear opposing torso turn while the near hand stays held back at the waist: one short chest-high standing mid contact.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Until the near-hand slap (#1093) is installed, the far side repeats; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
     id: 'banditNearStraight', group: 'punches', move: 'banditNearStraight', steps: [{ button: 'light' }],
     copy: {
       ru: { label: 'Короткий прямой', use: 'Стоячий короткий прямой ближней рукой: рукав проходит поперёк груди у ближней стороны пиджака, кулак выходит вперёд на средней высоте, дальняя рука остаётся низко, корень на месте.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Чередуется с ответным дальним прямым; блок, промах и прерывание связку не начинают.' },
