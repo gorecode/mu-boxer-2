@@ -50,6 +50,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   grandmaTicket: 'талон №111 (бросок талона)',
   grandmaQueue: 'здесь очередь (барьер очереди)',
   banditNearStraight: 'короткий прямой (ближней рукой)',
+  angelikaNearPalm: 'кыш! (ближней ладонью)',
   angelikaFarBackhand: 'за дверь! (дальней рукой наотмашь)',
   banditFarStraight: 'ответный прямой (дальней рукой)',
   banditHeavyDrop: 'сверху вниз (тяжёлый удар сверху вниз)',

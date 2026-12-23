@@ -36,10 +36,17 @@ const sharedCopy = (id: string): GuideEntry['copy'] => guideEntryById(id)!.copy;
  */
 const workerEntries: readonly GuideEntry[] = [
   {
+    id: 'angelikaNearPalm', group: 'punches', move: 'angelikaNearPalm', steps: [{ button: 'light' }],
+    copy: {
+      ru: { label: 'Кыш!', use: 'Стоячий лёгкий шлапок-«Кыш!» ближней ладонью: видимое плечо подаётся вперёд с малым переносом веса, а дальняя рука встречно остаётся у груди; ладонь из ближнего рукава проходит поперёк груди — один близкий средний контакт.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Чередуется с дальней рукой наотмашь «За дверь!»; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Shoo!', use: 'A short standing light open-palm swat with the near hand: the visible shoulder turns forward with a small weight shift while the far hand counter-moves, and the palm crosses the chest from the near sleeve — one close standing mid contact.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Alternates with the far-hand backhand «Out the door!»; a block, a whiff or an interrupt never starts a chain.' },
+    },
+  },
+  {
     id: 'angelikaFarBackhand', group: 'punches', move: 'angelikaFarBackhand', steps: [{ button: 'light' }],
     copy: {
-      ru: { label: 'За дверь!', use: 'Стоячий лёгкий удар дальней рукой наотмашь — «За дверь!»: дальний рукав проходит поперёк груди при явном встречном развороте корпуса, а ближняя рука остаётся у талии — одно короткое среднее касание на уровне груди.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Пока ближний шлапок (#1093) не установлен, дальняя сторона повторяется; блок, промах и прерывание связку не начинают.' },
-      en: { label: 'Out the door!', use: 'A short standing light far-arm backhand — «out the door!» — sends the far sleeve across the front of the robe with a clear opposing torso turn while the near hand stays held back at the waist: one short chest-high standing mid contact.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Until the near-hand slap (#1093) is installed, the far side repeats; a block, a whiff or an interrupt never starts a chain.' },
+      ru: { label: 'За дверь!', use: 'Стоячий лёгкий удар дальней рукой наотмашь — «За дверь!»: дальний рукав проходит поперёк груди при явном встречном развороте корпуса, а ближняя рука остаётся у талии — одно короткое среднее касание на уровне груди.', limit: 'Только из стойки на земле по нейтральному Light; один контакт, без шага. Чередуется с ближним шлапком «Кыш!»; блок, промах и прерывание связку не начинают.' },
+      en: { label: 'Out the door!', use: 'A short standing light far-arm backhand — «out the door!» — sends the far sleeve across the front of the robe with a clear opposing torso turn while the near hand stays held back at the waist: one short chest-high standing mid contact.', limit: 'Grounded and standing only, on the neutral Light press; one contact and no step. Alternates with the near-hand slap «Shoo!»; a block, a whiff or an interrupt never starts a chain.' },
     },
   },
   {

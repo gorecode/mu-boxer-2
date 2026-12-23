@@ -51,6 +51,7 @@ const manifest: SpriteManifest = {
   angelikaCrouchSweep: Array.from({ length: 3 }, () => ({ width: 1088, height: 1297, anchorX: 600.048, anchorY: 1284, scale: 0.167 })),
   angelikaShoulderBump: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditNearStraight: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaNearPalm: Array.from({ length: 3 }, (_, i) => ({ width: 480 + i, height: 390 + i, anchorX: 48 + i, anchorY: 380 + i, scale: 0.4 })),
   banditFarStraight: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditHeavyDrop: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditShoeNudge: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),

@@ -252,8 +252,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // rides the plain neutral Lead Kick press and the standing Rear Kick
   // (#1055) rides the plain neutral Rear Kick press.
   banditNearStraight: [relPress('light')],
-  // The Angelika far-hand backhand (#1094) rides its recognizer's plain
+  // The Angelika near-hand shooing slap (#1093) rides its recognizer's plain
   // neutral Light press.
+  angelikaNearPalm: [relPress('light')],
+  // The Angelika far-hand backhand (#1094) rides its recognizer's plain
   angelikaFarBackhand: [relPress('light')],
   banditFarStraight: [relPress('light')],
   banditHeavyDrop: [relPress('heavy')],

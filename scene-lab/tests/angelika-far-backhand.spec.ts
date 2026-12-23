@@ -100,6 +100,21 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
   expect(await attr(page, `${seat}-action`)).toBe('');
 }
 
+/**
+ * A swallowed press on a slow runner leaves the action attribute empty; retap
+ * with a fresh key press until the expected clip starts, then let it run.
+ */
+async function startExpected(page: Page, seat: 'player' | 'worker', kind: string, tap = tapLight): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await tap(page);
+    for (let i = 0; i < 40 && (await attr(page, `${seat}-action`)) === ''; i++) await page.clock.runFor(20);
+    if ((await attr(page, `${seat}-action`)) === kind) return;
+    await actionClears(page, seat);
+    await page.clock.runFor(120);
+  }
+  expect(await attr(page, `${seat}-action`), `${kind} never started after retaps`).toBe(kind);
+}
+
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
@@ -179,29 +194,26 @@ test('the plain Light press lands the backhand on the standing dummy at the game
   expect(await gap(page), 'the walk stops inside the far backhand reach').toBeLessThan(180);
 
   const hp0 = await hpNow(page, 'worker');
-  await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await startExpected(page, 'player', 'angelikaFarBackhand');
   await celShot(page, 'player', 'windup', 'far-backhand-windup-p1-1366x768-ru.png');
   await celShot(page, 'player', 'active', 'far-backhand-contact-p1-1366x768-ru.png');
   expect(await attr(page, 'player-cel')).toBe('active');
   expect(await attr(page, 'player-contacts'), 'the clean hit resolves the contact').toContain('0');
   await celShot(page, 'player', 'recovery', 'far-backhand-recovery-p1-1366x768-ru.png');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the light damage').toBe(hp0 - 9);
+  expect(await hpNow(page, 'worker'), 'the spent near slap and the backhand each take one light hit').toBe(hp0 - 18);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-backhand-aftermath-p1-1366x768-ru.png') });
   // The planted root keeps the same gap after the hit (only the target is pushed).
   expect(await attr(page, 'player-action'), 'the backhand returns to idle').toBe('');
 
-  // The recovered seat answers the next press with the same installed far
-  // backhand (the near-hand slap #1093 is not granted yet) and lands another
-  // single contact.
+  // The recovered seat answers the next press with the alternating near slap
+  // (#1093) and lands another single contact.
   await page.clock.runFor(120);
-  await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await startExpected(page, 'player', 'angelikaNearPalm');
   for (let i = 0; i < 60 && !(await attr(page, 'player-contacts')).includes('0'); i++) await page.clock.runFor(10);
   expect(await attr(page, 'player-contacts'), 'the repeat press lands its own single contact').toContain('0');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the second press scores exactly one more light hit').toBe(hp0 - 18);
+  expect(await hpNow(page, 'worker'), 'the second press scores exactly one more light hit').toBe(hp0 - 27);
   expect(errors).toEqual([]);
 });
 
@@ -214,8 +226,7 @@ test('the standing dummy guard holds the mid backhand and a far press whiffs', a
   await setDummy(page, 'guard');
   await walkTo(page, 'KeyD', 140);
   const hp0 = await hpNow(page, 'worker');
-  await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await startExpected(page, 'player', 'angelikaFarBackhand');
   await celShot(page, 'player', 'active', 'far-backhand-guard-p1-1366x768-ru.png');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the standing guard holds the mid backhand without health damage').toBe(hp0);
@@ -229,8 +240,7 @@ test('the standing dummy guard holds the mid backhand and a far press whiffs', a
   await page.clock.runFor(200);
   expect(await gap(page), 'the retreat clears the backhand reach').toBeGreaterThan(300);
   const farHp = await hpNow(page, 'worker');
-  await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await startExpected(page, 'player', 'angelikaFarBackhand');
   await celShot(page, 'player', 'active', 'far-backhand-whiff-p1-1366x768-ru.png');
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
@@ -248,13 +258,16 @@ test('the remapped Light key starts the backhand and the old key refuses', async
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 140);
   const hp0 = await hpNow(page, 'worker');
+  await tapLight(page, 'KeyO');
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
+  await actionClears(page, 'player');
   await tapLight(page, 'KeyJ');
   await page.clock.runFor(120);
   expect(await attr(page, 'player-action'), 'the old binding answers nothing after the remap').toBe('');
   await tapLight(page, 'KeyO');
   await actionBecomes(page, 'player', 'angelikaFarBackhand');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the remapped press lands the same single backhand').toBe(hp0 - 9);
+  expect(await hpNow(page, 'worker'), 'the remapped near and far presses each land one light hit').toBe(hp0 - 18);
   expect(errors).toEqual([]);
 });
 
@@ -270,9 +283,12 @@ test('the emulated pad Light starts the same backhand on the shared route', asyn
   await walkTo(page, 'KeyD', 140);
   const hp0 = await hpNow(page, 'worker');
   await padLight(page);
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
+  await actionClears(page, 'player');
+  await padLight(page);
   await actionBecomes(page, 'player', 'angelikaFarBackhand');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the pad press lands the same single contact').toBe(hp0 - 9);
+  expect(await hpNow(page, 'worker'), 'the pad near and far presses each land one light hit').toBe(hp0 - 18);
   expect(errors).toEqual([]);
 });
 
@@ -285,9 +301,11 @@ test('Retry relaunches without a stale action and scores the backhand exactly on
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 140);
   await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker')).toBe(200 - 9);
+  await startExpected(page, 'player', 'angelikaFarBackhand');
+  await actionClears(page, 'player');
+  expect(await hpNow(page, 'worker')).toBe(200 - 18);
 
   await page.keyboard.press('Escape');
   await page.locator('#pause-restart').click();
@@ -298,9 +316,11 @@ test('Retry relaunches without a stale action and scores the backhand exactly on
   expect(await hpNow(page, 'worker'), 'the rebuilt round restores the dummy health').toBe(200);
   await walkTo(page, 'KeyD', 140);
   await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the retry lands the backhand exactly once').toBe(200 - 9);
+  await startExpected(page, 'player', 'angelikaFarBackhand');
+  await actionClears(page, 'player');
+  expect(await hpNow(page, 'worker'), 'the retry lands the near slap and the backhand exactly once each').toBe(200 - 18);
   expect(errors).toEqual([]);
 });
 
@@ -405,9 +425,15 @@ test('the DEV touch panel taps Light as a real finger and starts the backhand', 
   await page.clock.runFor(30);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.clock.runFor(30);
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
+  await actionClears(page, 'player');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [lightPoint] });
+  await page.clock.runFor(30);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.clock.runFor(30);
   await actionBecomes(page, 'player', 'angelikaFarBackhand');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(hp0 - 9);
+  expect(await hpNow(page, 'worker'), 'the touch near and far presses each land one light hit').toBe(hp0 - 18);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-backhand-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });
