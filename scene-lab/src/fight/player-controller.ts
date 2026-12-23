@@ -418,6 +418,17 @@ export class PlayerCommandSource {
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain && this.declares(s, 'banditShoePress') ? 'banditShoePress' : null;
       }
+      // Angelika's Rear Kick route (#1101): the held-Down grounded press
+      // starts the approved sweeping slipper through the shared crouched
+      // route, which holds the crouch through its long recovery; the plain
+      // neutral standing press answers nothing while no standing Rear Kick is
+      // staged, and held sideways or Up directions, the guard, the air and
+      // the shared ability gate keep their own refusals, so a denied press
+      // never reaches the buffer. The kick button never moves the Light hand
+      // selector.
+      if (button === 'rearKick' && this.declares(s, 'angelikaCrouchSweep')) {
+        return grounded && held.down ? 'angelikaCrouchSweep' : null;
+      }
       // Grandma's standing Heavy route (#1029, #1033): the held-Down grounded
       // press starts the approved crouching heavy palm through the shared
       // crouched route, the same Down precedence the crouching light palm
@@ -857,7 +868,8 @@ export class PlayerCommandSource {
       }
     }
     if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn' || p.action?.kind === 'animatorHopDart' || p.action?.kind === 'animatorHopRise' || p.action?.kind === 'sliderKneeJump' || p.action?.kind === 'sliderDoublePlunge') p.crouch = false;
-    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab' || p.action?.kind === 'grandmaLowPalm' || p.action?.kind === 'grandmaLowNudge' || p.action?.kind === 'grandmaLowRise' || p.action?.kind === 'grandmaLowSweep' || p.action?.kind === 'banditLowStraight' || p.action?.kind === 'banditLowRising' || p.action?.kind === 'banditLowShoe' || p.action?.kind === 'banditLowSweep' || p.action?.kind === 'angelikaCrouchShoo' || p.action?.kind === 'angelikaCrouchElbow' || p.action?.kind === 'angelikaCrouchSlipNudge') p.crouch = true;
+    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab' || p.action?.kind === 'grandmaLowPalm' || p.action?.kind === 'grandmaLowNudge' || p.action?.kind === 'grandmaLowRise' || p.action?.kind === 'grandmaLowSweep' || p.action?.kind === 'banditLowStraight' || p.action?.kind === 'banditLowRising' || p.action?.kind === 'banditLowShoe' || p.action?.kind === 'banditLowSweep' || p.action?.kind === 'angelikaCrouchShoo' || p.action?.kind === 'angelikaCrouchElbow' || p.action?.kind === 'angelikaCrouchSlipNudge' || p.action?.kind === 'angelikaCrouchSweep') p.crouch = true;
+
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }
     if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {
       p.crouch = false;

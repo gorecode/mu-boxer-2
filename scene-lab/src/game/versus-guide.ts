@@ -141,6 +141,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaCrouchSweep', group: 'kicks', move: 'angelikaCrouchSweep', steps: [{ hold: ['down'], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Сцена закрыта', use: 'Медленная низкая подсечка задней ногой из приседа: передняя нога принимает вес, корпус скручивается на заднюю опору, задний тапок проходит у самого пола и возвращается обратно, и один низкий контакт сбивает стоящую цель с ног обычным нокдауном; опора остаётся под согнутым коленом, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Rear Kick. Один контакт, без шага и связки. Низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; нейтральный Rear Kick пока отвечает отказом, и kick-кнопка не двигает выбор стороны лёгкой руки.' },
+      en: { label: 'Scene Closed', use: 'A slow low rear-leg sweep from the crouch: the leading leg takes her weight while the torso twists over the rear support, the rear slipper passes near the floor and returns, and one low contact takes a standing target down with the ordinary knockdown; the support stays under the folded knee and the return settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Rear Kick press; one contact and no step or chain. Only a crouching guard holds the low band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, the neutral Rear Kick is refused for now, and the kick button never moves the standing Light side selection.' },
+    },
+  },
+  {
     id: 'angelikaShoulderBump', group: 'punches', move: 'angelikaShoulderBump', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Мы закрыты!', use: 'Стоячий тяжёлый толчок плечом: после видимой загрузки корпус подаётся передним плечом вперёд с коротким доводом веса, руки прижаты к груди, переднее колено принимает вес, и один блокируемый средний контакт приходится на плечо.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких ударов, короткий довод ограничен обычным зазором тел и краем арены; присед, блок, направления и воздух отвечают отказом.' },

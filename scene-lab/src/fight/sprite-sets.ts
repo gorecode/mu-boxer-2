@@ -122,6 +122,8 @@ export const angelikaCrouchElbowCount = 3;
 export const angelikaCrouchShooCount = 3;
 /** The approved Angelika crouching Lead Kick (#1100): the reused crouch cel plus the low-kick-load preparation and the crouch-slip-nudge contact, in its own three-cel set. */
 export const angelikaCrouchSlipNudgeCount = 3;
+/** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel plus the sweep-load preparation and the crouch-sweep contact, in its own three-cel set. */
+export const angelikaCrouchSweepCount = 3;
 /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel plus the heavy-load preparation and the shoulder-bump contact, in its own three-cel set. */
 export const angelikaShoulderBumpCount = 3;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
@@ -341,6 +343,8 @@ export const spriteSets = {
   angelikaCrouchElbow: { count: angelikaCrouchElbowCount },
   /** The approved Angelika crouching Lead Kick (#1100): the reused crouch cel, the low-kick-load preparation and the crouch-slip-nudge contact at the pinned handoff anchors. */
   angelikaCrouchSlipNudge: { count: angelikaCrouchSlipNudgeCount },
+  /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel, the sweep-load preparation and the crouch-sweep contact at the pinned handoff anchors. */
+  angelikaCrouchSweep: { count: angelikaCrouchSweepCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -491,6 +495,7 @@ export const angelikaClipSets = {
   angelikaShoulderBump: 'angelikaShoulderBump',
   angelikaCrouchElbow: 'angelikaCrouchElbow',
   angelikaCrouchSlipNudge: 'angelikaCrouchSlipNudge',
+  angelikaCrouchSweep: 'angelikaCrouchSweep',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
 export function angelikaClipPoseLimit(kind: string): number {
@@ -563,6 +568,7 @@ const reusedFrames = [
   ['angelikaCrouchShoo', 0, 'angelika', 6],
   ['angelikaCrouchElbow', 0, 'angelika', 6],
   ['angelikaCrouchSlipNudge', 0, 'angelika', 6],
+  ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
