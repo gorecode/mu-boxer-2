@@ -1,0 +1,1138 @@
+{
+  "approved": {
+    "design-master": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "reuse": "design-master"
+    },
+    "idle-b": {
+      "file": "poses/idle-b.png",
+      "scale": 0.206,
+      "anchor": [
+        362,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            320
+          ]
+        ],
+        "hair": [
+          [
+            352,
+            18
+          ],
+          [
+            379,
+            299
+          ]
+        ],
+        "slipper": [
+          [
+            476,
+            1501
+          ],
+          [
+            702,
+            1500
+          ]
+        ]
+      }
+    },
+    "walk-1": {
+      "file": "poses/walk-1.png",
+      "scale": 0.443,
+      "anchor": [
+        229,
+        718
+      ],
+      "segments": {
+        "face": [
+          [
+            279,
+            110
+          ],
+          [
+            301,
+            160
+          ]
+        ],
+        "hair": [
+          [
+            223,
+            15
+          ],
+          [
+            237,
+            149
+          ]
+        ],
+        "slipper": [
+          [
+            21,
+            699
+          ],
+          [
+            135,
+            704
+          ]
+        ]
+      }
+    },
+    "walk-2": {
+      "file": "poses/walk-2.png",
+      "scale": 0.307,
+      "anchor": [
+        275,
+        1013
+      ],
+      "segments": {
+        "face": [
+          [
+            347,
+            159
+          ],
+          [
+            381,
+            229
+          ]
+        ],
+        "hair": [
+          [
+            255,
+            14
+          ],
+          [
+            290,
+            200
+          ]
+        ],
+        "slipper": [
+          [
+            233,
+            992
+          ],
+          [
+            409,
+            994
+          ]
+        ]
+      }
+    },
+    "walk-3": {
+      "file": "poses/walk-3.png",
+      "scale": 0.206,
+      "anchor": [
+        309,
+        1528
+      ],
+      "segments": {
+        "face": [
+          [
+            469,
+            224
+          ],
+          [
+            509,
+            334
+          ]
+        ],
+        "hair": [
+          [
+            343,
+            16
+          ],
+          [
+            370,
+            313
+          ]
+        ],
+        "slipper": [
+          [
+            292,
+            1505
+          ],
+          [
+            525,
+            1512
+          ]
+        ]
+      }
+    },
+    "walk-4": {
+      "file": "poses/walk-4.png",
+      "scale": 0.303,
+      "anchor": [
+        287,
+        1003
+      ],
+      "segments": {
+        "face": [
+          [
+            335,
+            153
+          ],
+          [
+            374,
+            222
+          ]
+        ],
+        "hair": [
+          [
+            228,
+            16
+          ],
+          [
+            277,
+            209
+          ]
+        ],
+        "slipper": [
+          [
+            88,
+            984
+          ],
+          [
+            266,
+            992
+          ]
+        ]
+      }
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.429,
+      "anchor": [
+        214,
+        549
+      ],
+      "segments": {
+        "face": [
+          [
+            295,
+            118
+          ],
+          [
+            310,
+            172
+          ]
+        ],
+        "hair": [
+          [
+            234,
+            14
+          ],
+          [
+            239,
+            162
+          ]
+        ],
+        "slipper": [
+          [
+            263,
+            533
+          ],
+          [
+            384,
+            537
+          ]
+        ]
+      }
+    },
+    "guard-high": {
+      "file": "poses/guard-high.png",
+      "scale": 0.206,
+      "anchor": [
+        360,
+        1534
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            225
+          ],
+          [
+            521,
+            320
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            16
+          ],
+          [
+            377,
+            307
+          ]
+        ],
+        "slipper": [
+          [
+            476,
+            1498
+          ],
+          [
+            698,
+            1502
+          ]
+        ]
+      }
+    },
+    "guard-low": {
+      "file": "poses/guard-low.png",
+      "scale": 0.429,
+      "anchor": [
+        214,
+        532
+      ],
+      "segments": {
+        "face": [
+          [
+            277,
+            111
+          ],
+          [
+            295,
+            166
+          ]
+        ],
+        "hair": [
+          [
+            213,
+            15
+          ],
+          [
+            223,
+            162
+          ]
+        ],
+        "slipper": [
+          [
+            233,
+            513
+          ],
+          [
+            353,
+            519
+          ]
+        ]
+      }
+    },
+    "hurt": {
+      "file": "poses/hurt.png",
+      "scale": 0.443,
+      "anchor": [
+        210,
+        720
+      ],
+      "segments": {
+        "face": [
+          [
+            193,
+            120
+          ],
+          [
+            226,
+            164
+          ]
+        ],
+        "hair": [
+          [
+            143,
+            15
+          ],
+          [
+            154,
+            156
+          ]
+        ],
+        "slipper": [
+          [
+            241,
+            698
+          ],
+          [
+            357,
+            704
+          ]
+        ]
+      }
+    },
+    "fall": {
+      "file": "poses/fall.png",
+      "scale": 0.433,
+      "anchor": [
+        285,
+        681
+      ],
+      "segments": {
+        "face": [
+          [
+            155,
+            100
+          ],
+          [
+            193,
+            141
+          ]
+        ],
+        "hair": [
+          [
+            101,
+            16
+          ],
+          [
+            121,
+            158
+          ]
+        ],
+        "slipper": [
+          [
+            280,
+            654
+          ],
+          [
+            370,
+            606
+          ]
+        ]
+      }
+    },
+    "down": {
+      "file": "poses/down.png",
+      "scale": 0.188,
+      "anchor": [
+        1080,
+        701
+      ],
+      "segments": {
+        "face": [
+          [
+            363,
+            264
+          ],
+          [
+            496,
+            235
+          ]
+        ],
+        "hair": [
+          [
+            100,
+            394
+          ],
+          [
+            424,
+            407
+          ]
+        ],
+        "slipper": [
+          [
+            1835,
+            592
+          ],
+          [
+            2096,
+            565
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "design-master"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "design-master"
+      ],
+      "tolerance": 0.19
+    },
+    "slipper": {
+      "references": [
+        "design-master"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "review": {
+    "idle-a": {
+      "rgb": {
+        "skin": [
+          227,
+          141,
+          123
+        ],
+        "robe": [
+          91,
+          57,
+          48
+        ],
+        "leggings": [
+          79,
+          55,
+          49
+        ]
+      },
+      "sources": {
+        "file": "source/idle-master.png",
+        "crop": [
+          99,
+          3,
+          923,
+          1535
+        ],
+        "output_padding": 8
+      }
+    },
+    "idle-b": {
+      "rgb": {
+        "skin": [
+          228,
+          141,
+          121
+        ],
+        "robe": [
+          93,
+          57,
+          49
+        ],
+        "leggings": [
+          97,
+          68,
+          60
+        ]
+      },
+      "sources": {
+        "file": "source/idle-settle.png",
+        "crop": [
+          98,
+          2,
+          903,
+          1534
+        ],
+        "output_padding": 8
+      }
+    },
+    "walk-1": {
+      "rgb": {
+        "skin": [
+          225,
+          153,
+          137
+        ],
+        "robe": [
+          200,
+          125,
+          114
+        ],
+        "leggings": [
+          88,
+          64,
+          60
+        ]
+      },
+      "sources": {
+        "file": "source/walk-first-strip.png",
+        "crop": [
+          61,
+          9,
+          489,
+          724
+        ],
+        "output_padding": 8
+      }
+    },
+    "walk-2": {
+      "rgb": {
+        "skin": [
+          211,
+          133,
+          115
+        ],
+        "robe": [
+          209,
+          128,
+          112
+        ],
+        "leggings": [
+          97,
+          70,
+          62
+        ]
+      },
+      "sources": {
+        "file": "source/walk-passing.png",
+        "crop": [
+          851,
+          5,
+          1429,
+          1015
+        ],
+        "output_padding": 8
+      }
+    },
+    "walk-3": {
+      "rgb": {
+        "skin": [
+          198,
+          122,
+          105
+        ],
+        "robe": [
+          155,
+          93,
+          80
+        ],
+        "leggings": [
+          93,
+          66,
+          59
+        ]
+      },
+      "sources": {
+        "file": "source/walk-gather.png",
+        "crop": [
+          119,
+          2,
+          869,
+          1527
+        ],
+        "output_padding": 8
+      }
+    },
+    "walk-4": {
+      "rgb": {
+        "skin": [
+          231,
+          156,
+          137
+        ],
+        "robe": [
+          152,
+          95,
+          81
+        ],
+        "leggings": [
+          89,
+          63,
+          58
+        ]
+      },
+      "sources": {
+        "file": "source/walk-passing.png",
+        "crop": [
+          129,
+          4,
+          684,
+          1004
+        ],
+        "output_padding": 8
+      }
+    },
+    "crouch": {
+      "rgb": {
+        "skin": [
+          227,
+          149,
+          135
+        ],
+        "robe": [
+          68,
+          46,
+          41
+        ],
+        "leggings": [
+          83,
+          58,
+          54
+        ]
+      },
+      "sources": {
+        "file": "source/defense-strip.png",
+        "crop": [
+          188,
+          179,
+          614,
+          724
+        ],
+        "output_padding": 8
+      }
+    },
+    "guard-high": {
+      "rgb": {
+        "skin": [
+          229,
+          145,
+          127
+        ],
+        "robe": [
+          112,
+          70,
+          61
+        ],
+        "leggings": [
+          88,
+          63,
+          56
+        ]
+      },
+      "sources": {
+        "file": "source/guard-high-revision.png",
+        "crop": [
+          100,
+          3,
+          850,
+          1534
+        ],
+        "output_padding": 8
+      }
+    },
+    "guard-low": {
+      "rgb": {
+        "skin": [
+          224,
+          147,
+          131
+        ],
+        "robe": [
+          152,
+          92,
+          83
+        ],
+        "leggings": [
+          84,
+          59,
+          56
+        ]
+      },
+      "sources": {
+        "file": "source/defense-strip.png",
+        "crop": [
+          1594,
+          196,
+          1968,
+          724
+        ],
+        "output_padding": 8
+      }
+    },
+    "hurt": {
+      "rgb": {
+        "skin": [
+          225,
+          145,
+          132
+        ],
+        "robe": [
+          98,
+          62,
+          57
+        ],
+        "leggings": [
+          87,
+          65,
+          61
+        ]
+      },
+      "sources": {
+        "file": "source/reaction-strip.png",
+        "crop": [
+          157,
+          5,
+          594,
+          722
+        ],
+        "output_padding": 8
+      }
+    },
+    "fall": {
+      "rgb": {
+        "skin": [
+          229,
+          142,
+          123
+        ],
+        "robe": [
+          180,
+          110,
+          100
+        ],
+        "leggings": [
+          95,
+          70,
+          64
+        ]
+      },
+      "sources": {
+        "file": "source/reaction-strip.png",
+        "crop": [
+          790,
+          36,
+          1287,
+          714
+        ],
+        "output_padding": 8
+      }
+    },
+    "down": {
+      "rgb": {
+        "skin": [
+          230,
+          145,
+          129
+        ],
+        "robe": [
+          151,
+          97,
+          87
+        ],
+        "leggings": [
+          87,
+          70,
+          66
+        ]
+      },
+      "sources": {
+        "file": "source/down-flat.png",
+        "crop": [
+          24,
+          14,
+          2150,
+          712
+        ],
+        "output_padding": 8
+      }
+    }
+  },
+  "previews": {
+    "idle": {
+      "pixels": [
+        720,
+        416
+      ],
+      "floor": 366,
+      "camera": 0.72,
+      "timeline": [
+        {
+          "pose": "idle-a",
+          "x": 304,
+          "height": 0,
+          "ms": 480
+        },
+        {
+          "pose": "idle-b",
+          "x": 304,
+          "height": 0,
+          "ms": 360
+        }
+      ]
+    },
+    "walk": {
+      "pixels": [
+        720,
+        416
+      ],
+      "floor": 366,
+      "camera": 0.72,
+      "timeline": [
+        {
+          "pose": "idle-a",
+          "x": 205,
+          "height": 0,
+          "ms": 320
+        },
+        {
+          "pose": "walk-1",
+          "x": 221,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-2",
+          "x": 241,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-3",
+          "x": 254,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-4",
+          "x": 276,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-1",
+          "x": 302,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-2",
+          "x": 322,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-3",
+          "x": 335,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-4",
+          "x": 357,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "idle-b",
+          "x": 381,
+          "height": 0,
+          "ms": 360
+        },
+        {
+          "pose": "walk-4",
+          "x": 357,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-3",
+          "x": 335,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-2",
+          "x": 322,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-1",
+          "x": 302,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-4",
+          "x": 276,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-3",
+          "x": 254,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-2",
+          "x": 241,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "walk-1",
+          "x": 221,
+          "height": 0,
+          "ms": 110
+        },
+        {
+          "pose": "idle-a",
+          "x": 205,
+          "height": 0,
+          "ms": 260
+        }
+      ]
+    },
+    "states": {
+      "pixels": [
+        720,
+        416
+      ],
+      "floor": 366,
+      "camera": 0.72,
+      "timeline": [
+        {
+          "pose": "idle-a",
+          "x": 304,
+          "height": 0,
+          "ms": 350
+        },
+        {
+          "pose": "crouch",
+          "x": 304,
+          "height": 0,
+          "ms": 300
+        },
+        {
+          "pose": "guard-low",
+          "x": 304,
+          "height": 0,
+          "ms": 450
+        },
+        {
+          "pose": "crouch",
+          "x": 304,
+          "height": 0,
+          "ms": 220
+        },
+        {
+          "pose": "guard-high",
+          "x": 304,
+          "height": 0,
+          "ms": 430
+        },
+        {
+          "pose": "idle-b",
+          "x": 304,
+          "height": 0,
+          "ms": 400
+        }
+      ]
+    },
+    "reactions": {
+      "pixels": [
+        720,
+        416
+      ],
+      "floor": 366,
+      "camera": 0.72,
+      "timeline": [
+        {
+          "pose": "idle-a",
+          "x": 304,
+          "height": 0,
+          "ms": 540
+        },
+        {
+          "pose": "hurt",
+          "x": 300,
+          "height": 0,
+          "ms": 160
+        },
+        {
+          "pose": "fall",
+          "x": 279,
+          "height": 33,
+          "ms": 160
+        },
+        {
+          "pose": "down",
+          "x": 257,
+          "height": 0,
+          "ms": 620
+        },
+        {
+          "pose": "crouch",
+          "x": 257,
+          "height": 0,
+          "ms": 270
+        },
+        {
+          "pose": "idle-b",
+          "x": 257,
+          "height": 0,
+          "ms": 500
+        }
+      ]
+    }
+  }
+}

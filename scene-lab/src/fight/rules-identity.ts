@@ -712,8 +712,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * reaction, so the defender is displaced away from the caster in both facings
  * where the previous build held the position, and a moment recorded before
  * the change replays under a different contact result and stays rejected.
+ * Version 142 is that bump for the staged Angelika base kit (#1092): the
+ * registered identity joins the shared registry with walk, crouch and both
+ * guards, dedicated hurt/fall/down cels and dummy vitals, so a moment
+ * recorded before the change replays under a different fighter catalog and
+ * stays rejected. The named CPU proof and the public release stay #1090's
+ * follow-up tasks.
  */
-export const RULES_IDENTITY_VERSION = 141;
+export const RULES_IDENTITY_VERSION = 142;
 
 export interface RulesIdentity { version: number; digest: string }
 
