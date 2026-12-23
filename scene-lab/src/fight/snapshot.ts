@@ -1293,12 +1293,15 @@ const copyQueue = (q: QueueState): QueueState => ({
  * Grandma's Queue Starts Here windows and barriers (#1037): pending windows keep
  * their remaining startup, live barriers their world point, age, resolved flag and
  * resolve stamp, so a restored moment materializes, contacts or expires at the same
- * fixed step and a resolved barrier cannot deal damage again. Files written before
- * the field carry
- * no queue and load empty. Impossible states — an owner mismatch, a window beside
- * its own barrier, more than one barrier per owner, duplicate ids, a point or age
- * outside the queue tuning, or a live window/barrier on a seat without the queue
- * grant — reject the whole file.
+ * fixed step and a resolved barrier cannot deal damage again (#1080). A resolved
+ * barrier is only a fading visual and may overlap the same owner's next pending
+ * window or live barrier (#1112); contact-capable barriers keep the per-owner cap
+ * and never coexist with a pending window. Files written before the field carry no
+ * queue and load empty. Impossible states — an owner mismatch, more than one
+ * contact-capable barrier per owner, a pending window beside its own
+ * contact-capable barrier, duplicate ids, a point or age outside the queue tuning,
+ * or a live window/barrier on a seat without the queue grant — reject the whole
+ * file.
  */
 function parseQueue(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): QueueState {
   if (raw === undefined) return { pending: { player: null, worker: null }, active: [] };
@@ -1321,7 +1324,7 @@ function parseQueue(raw: unknown, seats: { player: SeatContract; worker: SeatCon
     }
     pending[owner] = { owner: named, remaining };
   }
-  if (!Array.isArray(q.active) || q.active.length > tuning.maxActivePerOwner * 2) s.bad('active');
+  if (!Array.isArray(q.active) || q.active.length > tuning.maxActivePerOwner * 4) s.bad('active');
   const active = (q.active as unknown[]).map(entry => {
     const p = s.object(entry, 'active'), inner = scope('Снимок: очередь: барьер');
     inner.keys(p, ['id', 'owner', 'facing', 'x', 'age', 'resolved', 'resolvedAt']);
@@ -1348,8 +1351,11 @@ function parseQueue(raw: unknown, seats: { player: SeatContract; worker: SeatCon
   });
   const ids = active.map(barrier => barrier.id);
   if (new Set(ids).size !== ids.length) s.bad('active');
-  const perOwner = (owner: 'player' | 'worker') => active.filter(barrier => barrier.owner === owner).length;
-  if ((['player', 'worker'] as const).some(owner => (pending[owner] !== null && perOwner(owner) > 0) || perOwner(owner) > tuning.maxActivePerOwner)) s.bad('active');
+  for (const owner of ['player', 'worker'] as const) {
+    const own = active.filter(barrier => barrier.owner === owner);
+    const contactCapable = own.filter(barrier => !barrier.resolved).length;
+    if (contactCapable > tuning.maxActivePerOwner || (pending[owner] !== null && contactCapable > 0) || own.length > tuning.maxActivePerOwner * 2) s.bad('active');
+  }
   return { pending, active };
 }
 /** One flying ticket of a stored file: the straight flight is validated against the ticket tuning (#1036). */
