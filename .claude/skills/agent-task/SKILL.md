@@ -249,6 +249,20 @@ checkout `python3 scripts/factory/lfs_gate.py preflight`. Он запрашив�
 метка `agent:<имя>`, `Closes #N`, цель, результат, существенные допущения и
 проверки. Заголовок/описание PR — по-английски. Не создавай второй PR той же ветки.
 
+## Worker runtime phases
+
+When `swarm_worker.py` starts this skill, use its selected issue, stable
+marker, registered worktree and requested phase. Fully verify the task and
+lease before any writes. After opening or updating the PR, return an exact
+head receipt using the format in the invocation. The runtime handles the
+CI wait and normal matched-head merge. For terminal CI repair, read only the
+owned PR and relevant logs, make the fix, push and return. For delivery
+review, check any owner guidance, review obligations and the exact head.
+Return `visual_required` and record the confirmed blocker where the task
+requires independent review and no qualifying evidence is available. Keep
+the worktree and PR. Skip queue polling, CI waiting, merging and child
+agents in this runtime mode.
+
 ## Завершение
 
 Доведи до зелёного CI и **сам выполни мерж**, не запрашивая подтверждения.

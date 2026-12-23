@@ -178,6 +178,8 @@ jobs:
           persist-credentials: false
       - name: Test the verdict engine
         run: python3 -m unittest discover -s tests/verdict -v
+      - name: Test independent worker polling
+        run: python3 -m unittest discover -s tests/factory -p 'test_swarm_worker.py'
       - name: Download the classification evidence
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         uses: actions/download-artifact@v4
