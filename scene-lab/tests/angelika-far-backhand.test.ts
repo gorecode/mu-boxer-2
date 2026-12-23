@@ -230,11 +230,11 @@ test('the active zone follows the visible hand and contact point under the stand
 
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the backhand', () => {
   const d = FIGHTERS.descriptor('angelika');
-  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.commands, ['light', 'leadKick', 'rearKick'], 'the declared Light, Lead Kick and Rear Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaRehearsalKick'], 'the base controls and the staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
-  assert.deepEqual(profile.buttons, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons are the attack commands');
+  assert.deepEqual(profile.buttons, ['light', 'leadKick', 'rearKick'], 'the declared Light, Lead Kick and Rear Kick buttons are the attack commands');
   const route = versusGuideEntries('angelika', FIGHTERS).filter(entry => entry.move === 'angelikaFarBackhand');
   assert.equal(route.length, 1, 'the seat guide lists exactly the far-hand backhand');
   assert.equal(route[0]!.steps.length, 1, 'the guide route is the plain Light press');
