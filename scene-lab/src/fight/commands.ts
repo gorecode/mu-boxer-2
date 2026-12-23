@@ -313,6 +313,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   banditLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaToeNudge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaCrouchShoo: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  angelikaShoulderBump: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {

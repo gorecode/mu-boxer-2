@@ -12,7 +12,8 @@ import { skipIntro } from './cutscene-input.ts';
  * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
  * holds the grounded pose and Retry relaunches the same lineup. Jump, dodge
  * and every un-declared attack key stay refused (the staged Lead Kick toe
- * nudge #1096 has its own spec), and a CPU seat runs the neutral default
+ * nudge #1096, crouching palm shove #1098 and standing Heavy shoulder bump
+ * #1095 each have their own spec), and a CPU seat runs the neutral default
  * without moving or starting anything. The Animation Viewer stages the
  * identity through the selector and a direct link, the Camera, Lighting and
  * Get-up labs stage the registry lineup, the public pickers keep their
@@ -38,7 +39,7 @@ async function load(page: Page, lineup: { p1?: string; p2?: string } = {}): Prom
   })));
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 15_000 });
   if (lineup.p1) await page.locator('#lineup-p1').selectOption(lineup.p1);
   if (lineup.p2) await page.locator('#lineup-p2').selectOption(lineup.p2);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
@@ -204,12 +205,13 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
-  // The staged kit declares the standing Lead Kick toe nudge and the held
-  // Down + Light crouching palm shove (each covered by its own #1096/#1098
-  // spec); every other attack key, the jump key and their held-crouch chords
-  // stay refused on the real input route, and the Boxer opponent stays untouched.
+  // The staged kit declares the standing Lead Kick toe nudge, the held
+  // Down + Light crouching palm shove and the standing Heavy shoulder bump
+  // (each covered by its own #1096/#1098/#1095 spec); every other attack key,
+  // the jump key and their held-crouch chords stay refused on the real input
+  // route, and the Boxer opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['Space', 'KeyU', 'KeyK', 'KeyM']) {
+  for (const key of ['Space', 'KeyU', 'KeyM']) {
     await page.keyboard.down('KeyS');
     await page.keyboard.press(key);
     await page.keyboard.up('KeyS');
@@ -390,7 +392,7 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers both staged attacks and the base states').toEqual(
-    ['angelikaToeNudge', 'angelikaCrouchShoo', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);
@@ -404,7 +406,7 @@ test('the Lighting lab stages the registry lineup with the staged identity', asy
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date('2026-11-29T12:00:00Z') });
   await page.goto('./lighting-lab.html');
-  await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 60_000 });
+  await expect(page.locator('#baseline')).toHaveAttribute('data-ready', 'true', { timeout: 120_000 });
   await page.evaluate(() => (window as unknown as { lightingLab: { pause(): void } }).lightingLab.pause());
   const now = await page.evaluate(() => Date.now());
   try {

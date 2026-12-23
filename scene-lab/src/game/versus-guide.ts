@@ -113,6 +113,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaShoulderBump', group: 'punches', move: 'angelikaShoulderBump', steps: [{ button: 'heavy' }],
+    copy: {
+      ru: { label: 'Мы закрыты!', use: 'Стоячий тяжёлый толчок плечом: после видимой загрузки корпус подаётся передним плечом вперёд с коротким доводом веса, руки прижаты к груди, переднее колено принимает вес, и один блокируемый средний контакт приходится на плечо.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких ударов, короткий довод ограничен обычным зазором тел и краем арены; присед, блок, направления и воздух отвечают отказом.' },
+      en: { label: 'We Are Closed!', use: 'A standing heavy shoulder bump: after a visible load the torso drives the front shoulder forward with a short weight shift, the arms stay tucked close to the chest, the front knee takes the weight, and one blockable mid contact lands on the shoulder.', limit: 'Grounded and standing only, on the neutral Heavy press; one contact and no chain. The long preparation and return commit longer than the light normals, the short advance stays bounded by the shared body separation and arena wall, and a crouch, guard, held direction or airborne press is refused.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

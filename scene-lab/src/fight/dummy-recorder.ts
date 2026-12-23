@@ -274,6 +274,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditLowSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // Angelika's crouching light palm shove (#1098) rides its recognizer's held-Down Light press.
   angelikaCrouchShoo: [relDir(REL_DOWN), relPress('light')],
+  // Angelika's standing Heavy shoulder bump (#1095) rides its recognizer's plain neutral Heavy press.
+  angelikaShoulderBump: [relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */
