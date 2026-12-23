@@ -1,0 +1,282 @@
+{
+  "approved": {
+    "design-master": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "reuse": "design-master"
+    },
+    "prep": {
+      "file": "poses/prep.png",
+      "scale": 0.314,
+      "anchor": [
+        284,
+        1012
+      ],
+      "segments": {
+        "face": [
+          [
+            394,
+            163
+          ],
+          [
+            419,
+            237
+          ]
+        ],
+        "hair": [
+          [
+            316,
+            12
+          ],
+          [
+            276,
+            222
+          ]
+        ],
+        "slipper": [
+          [
+            366,
+            987
+          ],
+          [
+            526,
+            987
+          ]
+        ]
+      }
+    },
+    "contact": {
+      "file": "poses/contact.png",
+      "scale": 0.314,
+      "anchor": [
+        259,
+        1011
+      ],
+      "segments": {
+        "face": [
+          [
+            360,
+            163
+          ],
+          [
+            386,
+            237
+          ]
+        ],
+        "hair": [
+          [
+            273,
+            12
+          ],
+          [
+            263,
+            221
+          ]
+        ],
+        "slipper": [
+          [
+            341,
+            986
+          ],
+          [
+            508,
+            986
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "design-master"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "design-master"
+      ],
+      "tolerance": 0.19
+    },
+    "slipper": {
+      "references": [
+        "design-master"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "moves": [
+    [
+      "far-backhand",
+      "\u0417\u0430 \u0434\u0432\u0435\u0440\u044c!",
+      "idle-a",
+      "prep",
+      "contact",
+      [
+        70,
+        70,
+        70,
+        90
+      ],
+      0,
+      "hit"
+    ]
+  ],
+  "timelines": {
+    "far-backhand": [
+      {
+        "pose": "idle-a",
+        "x": 320,
+        "ms": 360,
+        "phase": "entry"
+      },
+      {
+        "pose": "prep",
+        "x": 320,
+        "ms": 70,
+        "phase": "windup"
+      },
+      {
+        "pose": "contact",
+        "x": 320,
+        "ms": 70,
+        "phase": "active"
+      },
+      {
+        "pose": "contact",
+        "x": 320,
+        "ms": 70,
+        "phase": "recoil"
+      },
+      {
+        "pose": "prep",
+        "x": 320,
+        "ms": 90,
+        "phase": "recovery"
+      },
+      {
+        "pose": "idle-a",
+        "x": 320,
+        "ms": 430,
+        "phase": "ready"
+      }
+    ]
+  },
+  "scene": {
+    "pixels": [
+      720,
+      416
+    ],
+    "floor": 366,
+    "camera": 0.72,
+    "anchorX": 320
+  },
+  "review": {
+    "source": "source/far-backhand-sheet-v4.png",
+    "model": "openai/gpt-image-1.5",
+    "quality": "high",
+    "reference": "poses/idle-a.png (base-v1 master, SHA-256 dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e)",
+    "status": "preview candidate; owner art approval and live grants pending",
+    "known_differences": [
+      "New drawings are generated keys, not traced pixels: face/hair hatching and robe folds differ from idle-a while the preflight face/hair/slipper sizes stay inside the base tolerances.",
+      "Stance spacing is about 5% wider on the new keys than idle-a; both slippers remain on one shared ground line.",
+      "The near arm hangs back at the near hip instead of being hidden behind the torso; the far sleeve still reads as the attacking arm in both facings."
+    ],
+    "proposed": {
+      "level": "mid",
+      "contact_zone": {
+        "left": 88,
+        "bottom": 195,
+        "right": 128,
+        "top": 220
+      },
+      "clip_ms": [
+        70,
+        70,
+        70,
+        90
+      ],
+      "total_ms": 300
+    }
+  }
+}

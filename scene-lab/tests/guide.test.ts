@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFight, idleInput, stepFight, type Input } from '../src/fight/model.ts';
 import { moves, workerAttacks, type Attack } from '../src/fight/moves.ts';
-import { ANIMATOR_ATTACK_IDS, ANGELIKA_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS } from '../src/fight/combat-data.ts';
+import { ANGELIKA_ATTACK_IDS, ANIMATOR_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, SLIDER_ATTACK_IDS } from '../src/fight/combat-data.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { guidePreviewCrop, previewFighterDraws } from '../src/fight/guide-frame.ts';
 import { formatRecipe, guideCopy, guideEntries, guideEntryById, guideEntryByMove, keyboardLabels, padLabels, type GuideEntry } from '../src/fight/move-guide.ts';

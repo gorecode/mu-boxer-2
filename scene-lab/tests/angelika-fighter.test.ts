@@ -101,11 +101,11 @@ test('the staged Angelika registers once with the approved kit and stays out of 
   assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('angelika'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'a staged declaration stays out of the pickers (#876, #1090)');
-  assert.equal(RULES_IDENTITY_VERSION, 144, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 145, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1090 }, 'the staged fighter names the #1090 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons answer both staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaToeNudge', 'angelikaCrouchShoo'], 'walk, crouch, block, the standing Lead Kick and the crouching palm shove are the grants');
+  assert.deepEqual(d.commands, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo'], 'walk, crouch, block and the three staged attacks are the grants');
   assert.equal(d.policy, undefined, 'the CPU stays passive until its separate policy task');
   assert.equal(d.getup, 'natural', 'a downed Angelika takes the shared natural rise');
   assert.equal(d.roster, false);
@@ -124,7 +124,7 @@ test('the staged Angelika registers once with the approved kit and stays out of 
   assert.equal(d.portrait, 'art/fight/angelika-0.webp');
   const profile = humanProfile('angelika');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'leadKick'], 'the Light and Lead Kick buttons answer the staged attacks');
+  assert.deepEqual(profile.buttons, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons answer the staged attacks');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
@@ -134,8 +134,8 @@ test('the staged Angelika registers once with the approved kit and stays out of 
   const viewer = viewerCharacters().find(character => character.id === 'angelika');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['angelikaToeNudge', 'angelikaCrouchShoo', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-    'the viewer exposes both staged attacks and the base states');
+    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    'the viewer exposes the staged attacks and the base states');
 });
 
 test('the pose registration binds every approved drawing to its measured envelope', () => {
@@ -157,7 +157,7 @@ test('the pose registration binds every approved drawing to its measured envelop
     assert.equal(binding.set, 'angelika');
     assert.equal(binding.frame, pose, 'the state cels draw their own base-set frames');
   }
-  assert.deepEqual(Object.keys(ANGELIKA_POSE_REGISTRATION.clips), ['angelikaToeNudge', 'angelikaCrouchShoo'], 'the staged registration declares both attack clips');
+  assert.deepEqual(Object.keys(ANGELIKA_POSE_REGISTRATION.clips), ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo'], 'the staged attacks are the registered clips');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {
@@ -330,17 +330,37 @@ test('the staged Angelika holds its base states through the shared controls', ()
   f.session.dispose();
 });
 
-test('undeclared attacks, jump, dodge and neutral Light stay refused on the staged kit', () => {
+test('jump, dodge and every undeclared button stay refused; the declared routes keep their own refusals', () => {
   const refused = humanAngelikaFixture('street', 500);
   const boxerHp = refused.boxer.hp;
   const angelikaHp = refused.angelika.hp;
   for (const button of ['heavy', 'rearKick'] as const) {
     for (let i = 0; i < 12; i++) step(refused, frame({ down: true }, [press(button)]));
     for (let i = 0; i < 12; i++) step(refused, frame({}, [press(button)]));
-    assert.equal(refused.angelika.action, null, `${button} never starts an action on the staged kit`);
+    assert.equal(refused.angelika.action, null, `${button} stays undeclared and never starts an action`);
   }
-  for (let i = 0; i < 12; i++) step(refused, frame({}, [press('light')]));
-  assert.equal(refused.angelika.action, null, 'neutral Light starts nothing while no standing Light is installed');
+  // The held guard keeps its refusal on both declared routes (#1094, #1096),
+  // and the held-Down Lead Kick keeps its own; the held Down + Light press
+  // belongs to the #1098 crouched route, which starts the palm shove and
+  // never spends the standing Light selector.
+  for (const sample of [
+    frame({ block: true }, [press('light')]),
+    frame({ block: true }, [press('leadKick')]),
+    frame({ down: true }, [press('leadKick')]),
+  ] as const) {
+    step(refused, sample);
+    assert.equal(refused.angelika.action, null, 'the held guard or held-Down kick press starts nothing');
+    step(refused, idleFightInput());
+  }
+  step(refused, frame({ down: true }, [press('light')]));
+  assert.equal((refused.angelika.action as { kind?: string } | null)?.kind, 'angelikaCrouchShoo', 'the held Down + Light press takes the crouching shove route');
+  for (let i = 0; i < 160 && refused.angelika.action !== null; i++) step(refused, frame({ down: true }));
+  assert.equal(refused.angelika.action, null, 'the committed shove finishes while Down stays held');
+  step(refused, idleFightInput());
+  step(refused, frame({}, [press('light')]));
+  assert.equal((refused.angelika.action as { kind?: string } | null)?.kind, 'angelikaFarBackhand', 'neutral Light takes the installed standing route');
+  for (let i = 0; i < 160 && refused.angelika.action !== null; i++) step(refused, idleFightInput());
+  assert.equal(refused.angelika.action, null, 'the standing backhand returns to idle');
   assert.equal(refused.s.worker.action, null, 'the neutral press never reaches the other seat');
   for (let i = 0; i < 12; i++) step(refused, { ...frame({ down: true }), jump: true });
   for (let i = 0; i < 12; i++) step(refused, { ...frame(), jump: true });

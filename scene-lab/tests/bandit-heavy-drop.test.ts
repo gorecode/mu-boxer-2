@@ -130,7 +130,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the heavy drop joins the catalog, the standing Heavy route and the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 144, 'the downward heavy moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 145, 'the downward heavy moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditHeavyDrop'), true, 'the heavy drop is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the staged kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');

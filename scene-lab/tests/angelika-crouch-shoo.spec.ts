@@ -248,15 +248,16 @@ test('releasing Down before the command refuses and releasing it after startup f
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 140);
 
-  // A neutral Light press on the base slice starts nothing and never reaches the crouching shove.
+  // A neutral Light press takes the installed standing far backhand (#1094,
+  // its own spec); the crouching shove below still needs its held Down.
   const hp0 = await hpNow(page, 'worker');
   await tapLight(page);
-  await page.clock.runFor(160);
-  expect(await attr(page, 'player-action'), 'neutral Light starts no standing route on this slice').toBe('');
-  expect(await hpNow(page, 'worker'), 'the neutral press scores nothing').toBe(hp0);
-  expect(['0', '1'], 'the neutral press keeps the idle stance').toContain(await attr(page, 'player-pose'));
+  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await actionClears(page, 'player');
+  expect(await attr(page, 'player-action'), 'the standing clip returns to idle').toBe('');
 
   // Releasing Down before the command returns to standing and the Light press is refused.
+  const hpAfterStanding = await hpNow(page, 'worker');
   await page.keyboard.down('KeyS');
   await page.clock.runFor(80);
   await page.keyboard.up('KeyS');
@@ -265,7 +266,7 @@ test('releasing Down before the command refuses and releasing it after startup f
   await page.keyboard.up('KeyJ');
   await page.clock.runFor(200);
   expect(await attr(page, 'player-action'), 'releasing Down before the Light press refuses the crouching shove').toBe('');
-  expect(await hpNow(page, 'worker'), 'the refused press scores nothing').toBe(hp0);
+  expect(await hpNow(page, 'worker'), 'the refused press scores nothing beyond the standing clip').toBe(hpAfterStanding);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-shoo-refused-neutral-p1-1366x768-ru.png') });
 
   // Releasing Down after startup keeps the committed low clip through its recovery.
@@ -279,7 +280,7 @@ test('releasing Down before the command refuses and releasing it after startup f
   expect(await attr(page, 'player-pose'), 'the low contact cel stays drawn after Down releases').toBe('2');
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-shoo-down-released-startup-p1-1366x768-ru.png') });
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the committed clip still lands its one light hit').toBe(hp0 - 9);
+  expect(await hpNow(page, 'worker'), 'the committed clip still lands its one light hit').toBe(hp0 - 18);
   await page.clock.runFor(80);
   expect(['0', '1'], 'with Down already released the stance returns to idle after the clip').toContain(await attr(page, 'player-pose'));
   expect(errors).toEqual([]);
