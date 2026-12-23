@@ -5,7 +5,7 @@
    from the same credentials the worker will use:
 
    ```sh
-   python3 scripts/factory/worker_identity.py check --mode legacy --step claim
+   python3 scripts/factory/worker_identity.py check --mode legacy
    ```
 
    Use worker mode only after the [owner-controlled account
