@@ -311,6 +311,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   banditLowRising: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowShoe: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  angelikaFarBackhand: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {
@@ -332,20 +333,23 @@ export function animatorAirWheelChord(state: CommandState, input: Input, facing:
 
 /** The two hand slots of the light alternation; the catalog kind that draws each one is per fighter. */
 export type LightHand = 'jab' | 'cross';
-/** The hand a light kind belongs to: the Boxer's, Officer's, Animator's, Slider's, Grandma's and Bandit's near/far pairs share one state. */
+/** The hand a light kind belongs to: the Boxer's, Officer's, Animator's, Slider's, Grandma's, Bandit's and Angelika's near/far pairs share one state. */
 export function lightHandOf(kind: Attack): LightHand | null {
   return kind === 'jab' || kind === 'lightLeft' || kind === 'animatorLightLeft' || kind === 'sliderJabLeft' || kind === 'grandmaNearPalm' || kind === 'banditNearStraight' ? 'jab'
-    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' || kind === 'grandmaFarPalm' || kind === 'banditFarStraight' ? 'cross' : null;
+    : kind === 'cross' || kind === 'lightRight' || kind === 'animatorLightRight' || kind === 'sliderJabRight' || kind === 'grandmaFarPalm' || kind === 'banditFarStraight' || kind === 'angelikaFarBackhand' ? 'cross' : null;
 }
 /**
  * The catalog kind of one light hand: the Officer and Slider own approved
  * left/right pairs, the Boxer the jab/cross, Grandma the approved near/far
- * palm pair (#1027, #1028) and Bandit the approved near/far straight pair
- * (#1051, #1052). The Bandit selector also accepts a partial installation:
- * `'near'` or `'far'` repeats that installed side, while `true` or `'both'`
- * alternates the full pair.
+ * palm pair (#1027, #1028), Bandit the approved near/far straight pair
+ * (#1051, #1052) and Angelika the far-hand backhand (#1094). The Bandit
+ * selector also accepts a partial installation: `'near'` or `'far'` repeats
+ * that installed side, while `true` or `'both'` alternates the full pair.
+ * The Angelika near-hand slap (#1093) is not installed yet, so both slots
+ * resolve to the eligible installed far backhand and the far side repeats.
  */
-export function lightKindOf(hand: LightHand, officer: boolean, slider = false, grandma = false, bandit: boolean | 'near' | 'far' | 'both' = false): Attack {
+export function lightKindOf(hand: LightHand, officer: boolean, slider = false, grandma = false, bandit: boolean | 'near' | 'far' | 'both' = false, angelika = false): Attack {
+  if (angelika) return 'angelikaFarBackhand';
   if (bandit) {
     if (bandit === 'near') return 'banditNearStraight';
     if (bandit === 'far') return 'banditFarStraight';

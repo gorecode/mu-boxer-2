@@ -6822,6 +6822,8 @@
         }
       ]
     ],
+
+    "angelikaFarBackhand": [[{"left":-68.6,"bottom":0.0,"right":72.3,"top":78.6},{"left":-71.9,"bottom":78.6,"right":64.5,"top":157.0},{"left":-69.0,"bottom":157.0,"right":95.8,"top":235.4},{"left":-45.9,"bottom":235.4,"right":96.0,"top":313.7}],[{"left":-70.2,"bottom":0.0,"right":74.0,"top":78.6},{"left":-68.6,"bottom":78.6,"right":66.2,"top":157.0},{"left":-64.9,"bottom":157.0,"right":68.7,"top":235.4},{"left":-38.0,"bottom":235.4,"right":40.6,"top":311.4}],[{"left":-81.8,"bottom":0.0,"right":86.1,"top":78.6},{"left":-77.6,"bottom":78.6,"right":82.2,"top":157.0},{"left":-79.1,"bottom":157.0,"right":144.8,"top":235.4},{"left":-36.3,"bottom":235.4,"right":160.6,"top":296.8}]],
     "face": {
       "standing": [
         {
@@ -15515,6 +15517,8 @@
         }
       ]
     },
+
+    "angelikaFarBackhand":{"damage":9,"level":"mid","push":18,"hitstun":0.32,"stop":[0.04,0.065],"reaction":"light","lift":0,"cels":[{"phase":"windup","duration":0.07,"pose":1,"hit":[],"hurt":[{"left":-70.2,"bottom":0.0,"right":74.0,"top":78.6},{"left":-68.6,"bottom":78.6,"right":66.2,"top":157.0},{"left":-64.9,"bottom":157.0,"right":68.7,"top":235.4},{"left":-38.0,"bottom":235.4,"right":40.6,"top":311.4}]},{"phase":"active","duration":0.07,"pose":2,"hit":[{"left":85.0,"bottom":210.0,"right":180.0,"top":283.0}],"hurt":[{"left":-81.8,"bottom":0.0,"right":86.1,"top":78.6},{"left":-77.6,"bottom":78.6,"right":82.2,"top":157.0},{"left":-79.1,"bottom":157.0,"right":144.8,"top":235.4},{"left":-36.3,"bottom":235.4,"right":160.6,"top":296.8}]},{"phase":"settle","duration":0.07,"pose":2,"hit":[],"hurt":[{"left":-81.8,"bottom":0.0,"right":86.1,"top":78.6},{"left":-77.6,"bottom":78.6,"right":82.2,"top":157.0},{"left":-79.1,"bottom":157.0,"right":144.8,"top":235.4},{"left":-36.3,"bottom":235.4,"right":160.6,"top":296.8}]},{"phase":"recovery","duration":0.09,"pose":1,"hit":[],"hurt":[{"left":-70.2,"bottom":0.0,"right":74.0,"top":78.6},{"left":-68.6,"bottom":78.6,"right":66.2,"top":157.0},{"left":-64.9,"bottom":157.0,"right":68.7,"top":235.4},{"left":-38.0,"bottom":235.4,"right":40.6,"top":311.4}]},{"phase":"recovery","duration":0.1,"pose":0,"hit":[],"hurt":[{"left":-68.6,"bottom":0.0,"right":72.3,"top":78.6},{"left":-71.9,"bottom":78.6,"right":64.5,"top":157.0},{"left":-69.0,"bottom":157.0,"right":95.8,"top":235.4},{"left":-45.9,"bottom":235.4,"right":96.0,"top":313.7}]}]},
     "lightLeft": {
       "damage": 9,
       "level": "mid",

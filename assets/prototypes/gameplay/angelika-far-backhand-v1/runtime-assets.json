@@ -1,0 +1,236 @@
+[
+ {
+  "key": "angelikaFarBackhand",
+  "index": 0,
+  "id": "angelika-far-backhand-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/angelika/normals-v1/poses/idle-a.png",
+  "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+  "source_sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+  "runtime": "scene-lab/public/art/fight/angelika-far-backhand-0.webp",
+  "runtime_sha256": "4d42b7273b0c9d31f59e9050b3b9f05ffb226004c7f58e8d710da031fa954e7b",
+  "decoded_rgba_sha256": "b64c082b5b015042960749c4ea9132946f09cde21049373af235f8ee3275653e",
+  "decoded_alpha_sha256": "d1812f818bd4d033f3af0edec2423f156ad69caf04c14b3d8c4f0af7ff4ff9f8",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 840,
+   "height": 1548,
+   "anchorX": 361,
+   "anchorY": 1535,
+   "scale": 0.206
+  },
+  "provisional_scale": 0.206,
+  "rgba_matches_source": true,
+  "bbox": [
+   12,
+   12,
+   827,
+   1535
+  ],
+  "transparent": 620415,
+  "sole_above_anchor": 0.206,
+  "crown": 313.7,
+  "hurt": [
+   {
+    "left": -68.6,
+    "bottom": 0.0,
+    "right": 72.3,
+    "top": 78.6
+   },
+   {
+    "left": -71.9,
+    "bottom": 78.6,
+    "right": 64.5,
+    "top": 157.0
+   },
+   {
+    "left": -69.0,
+    "bottom": 157.0,
+    "right": 95.8,
+    "top": 235.4
+   },
+   {
+    "left": -45.9,
+    "bottom": 235.4,
+    "right": 96.0,
+    "top": 313.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 96.0,
+    "back": 71.9,
+    "top": 313.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 71.9,
+    "back": 96.0,
+    "top": 313.7,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "angelikaFarBackhand",
+  "index": 1,
+  "id": "angelika-far-backhand-light-load",
+  "pose": "light-load",
+  "source": "handoff/fighters/angelika/normals-v1/poses/light-load.png",
+  "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+  "source_sha256": "7ef11dd7eb090bce1f08535ede766ff2df22e512c1f88b7a197f1ce1cb886a39",
+  "runtime": "scene-lab/public/art/fight/angelika-far-backhand-1.webp",
+  "runtime_sha256": "82ff0667451ab835c039422ad67ed616330bb8940eef032e8ee7396b7d92fa2c",
+  "decoded_rgba_sha256": "71ac34f4aa3fc0624650bf9951e6dc36b3d6eeaadce34995f972d49e11ce6953",
+  "decoded_alpha_sha256": "6bfd9d0ad6353015a7a1995dc873793644c2eafa9d3eddec5d75265eb79a7b6b",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 486,
+   "height": 1024,
+   "anchorX": 236.85700000000003,
+   "anchorY": 1011,
+   "scale": 0.312
+  },
+  "provisional_scale": 0.312,
+  "rgba_matches_source": true,
+  "bbox": [
+   12,
+   13,
+   474,
+   1012
+  ],
+  "transparent": 212586,
+  "sole_above_anchor": 0.312,
+  "crown": 311.4,
+  "hurt": [
+   {
+    "left": -70.2,
+    "bottom": 0.0,
+    "right": 74.0,
+    "top": 78.6
+   },
+   {
+    "left": -68.6,
+    "bottom": 78.6,
+    "right": 66.2,
+    "top": 157.0
+   },
+   {
+    "left": -64.9,
+    "bottom": 157.0,
+    "right": 68.7,
+    "top": 235.4
+   },
+   {
+    "left": -38.0,
+    "bottom": 235.4,
+    "right": 40.6,
+    "top": 311.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 74.0,
+    "back": 70.2,
+    "top": 311.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 70.2,
+    "back": 74.0,
+    "top": 311.4,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "angelikaFarBackhand",
+  "index": 2,
+  "id": "angelika-far-backhand-far-backhand",
+  "pose": "far-backhand",
+  "source": "handoff/fighters/angelika/normals-v1/poses/far-backhand.png",
+  "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+  "source_sha256": "a11f12fbadc00563bef55e647d498b0dba7682c671c97c06ce1d9823ab073e64",
+  "runtime": "scene-lab/public/art/fight/angelika-far-backhand-2.webp",
+  "runtime_sha256": "ff1cea05e098e44c9bcd7c23d388d30283218a25b64bec8cd22d68cf5d19784d",
+  "decoded_rgba_sha256": "1d942157f94ba60c64ebf108993226429b5e9ef0fa0d695a58a752d02df9d024",
+  "decoded_alpha_sha256": "e35726419a23e10f6a8dc47d2ab84d1318abe9fe14a31d3d20d1b88ae9d28c6f",
+  "decoded_opaque_rgba_sha256": "2ff8989bbb56b0ec82ef7ba2648d91678cc1e24e64899a99d2e09724ac1236f9",
+  "registration": {
+   "width": 652,
+   "height": 794,
+   "anchorX": 223.937,
+   "anchorY": 781,
+   "scale": 0.386
+  },
+  "provisional_scale": 0.386,
+  "rgba_matches_source": true,
+  "bbox": [
+   12,
+   12,
+   640,
+   782
+  ],
+  "transparent": 291058,
+  "sole_above_anchor": 0.386,
+  "crown": 296.8,
+  "hurt": [
+   {
+    "left": -81.8,
+    "bottom": 0.0,
+    "right": 86.1,
+    "top": 78.6
+   },
+   {
+    "left": -77.6,
+    "bottom": 78.6,
+    "right": 82.2,
+    "top": 157.0
+   },
+   {
+    "left": -79.1,
+    "bottom": 157.0,
+    "right": 144.8,
+    "top": 235.4
+   },
+   {
+    "left": -36.3,
+    "bottom": 235.4,
+    "right": 160.6,
+    "top": 296.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 160.6,
+    "back": 81.8,
+    "top": 296.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 81.8,
+    "back": 160.6,
+    "top": 296.8,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 155.2,
+   "height": 252.1
+  },
+  "hand_box": {
+   "left": 144.4,
+   "right": 160.2,
+   "bottom": 240.9,
+   "top": 257.1
+  },
+  "hit": [
+   {
+    "left": 85.0,
+    "bottom": 210.0,
+    "right": 180.0,
+    "top": 283.0
+   }
+  ]
+ }
+]
