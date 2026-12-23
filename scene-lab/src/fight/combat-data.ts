@@ -64,7 +64,7 @@ export interface CombatData {
   commands: { directionWindow: number; specialWindow: number; modifierWindow: number; buffer: number; cancelWindow: number; maxChain: number; combo: ComboData };
   difficulties: Record<Difficulty, DifficultyProfile>;
   /** Ballistic tuning of the dirt clod; the `dirtFlick` action in `moves` releases it through this section. */
-  projectile: { dirtFlick: ProjectileTuning; ticket: TicketTuning; queue: TicketTuning };
+  projectile: { dirtFlick: ProjectileTuning; ticket: TicketTuning; queue: QueueTuning };
   /**
    * The opt-in shared special cooldowns (#641): fight-clock seconds one seat waits after a
    * special's own commit before the same seat may ask for it again. The gate reads this
@@ -98,6 +98,10 @@ export interface TicketTuning {
   radius: number; forwardSpeed: number; launchAhead: number; launchHeight: number;
   startup: number; ttl: number; damage: number; hitstun: number;
   stop: [number, number]; push: number; level: Move['level']; maxActivePerOwner: number;
+}
+/** The queue barrier tuning (#1037) plus the visible fade tail after its contact (#1080). */
+export interface QueueTuning extends TicketTuning {
+  fade: number;
 }
 /** Open-space envelope of the Animator's diagonal pounce (#887): peak elevation and forward displacement in arena pixels. */
 export interface PounceTuning {
@@ -489,7 +493,7 @@ export function validateCombatData(value: unknown): CombatData {
     maxActivePerOwner: integer(ticketRaw.maxActivePerOwner, 'maxActivePerOwner', 1, 4),
   };
   
-  const queueTuningRaw = object(projectileRaw.queue, ['radius', 'forwardSpeed', 'launchAhead', 'launchHeight', 'startup', 'ttl', 'damage', 'hitstun', 'stop', 'push', 'level', 'maxActivePerOwner'], 'queue');
+  const queueTuningRaw = object(projectileRaw.queue, ['radius', 'forwardSpeed', 'launchAhead', 'launchHeight', 'startup', 'ttl', 'fade', 'damage', 'hitstun', 'stop', 'push', 'level', 'maxActivePerOwner'], 'queue');
   const projectileQueue = {
     radius: num(queueTuningRaw.radius, 'radius', 1, 100),
     forwardSpeed: num(queueTuningRaw.forwardSpeed, 'forwardSpeed', 0, 5000),
@@ -497,6 +501,7 @@ export function validateCombatData(value: unknown): CombatData {
     launchHeight: num(queueTuningRaw.launchHeight, 'launchHeight', 0, 2000),
     startup: num(queueTuningRaw.startup, 'startup', 1 / simulationHz, 10),
     ttl: num(queueTuningRaw.ttl, 'ttl', 1 / simulationHz, 30),
+    fade: num(queueTuningRaw.fade, 'fade', 1 / simulationHz, 30),
     damage: integer(queueTuningRaw.damage, 'damage', 0, 100),
     hitstun: num(queueTuningRaw.hitstun, 'hitstun', 0, 10),
     stop: [num((queueTuningRaw.stop as [number, number])[0], 'stop[0]', 0, 10), num((queueTuningRaw.stop as [number, number])[1], 'stop[1]', 0, 10)] as [number, number],

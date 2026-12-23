@@ -101,6 +101,16 @@ export class TrainingControls {
     if (this.context.state.phase !== 'fighting') throw new Error('Requires an active fight');
     this.context.projectiles.launch(owner);
   }
+  /**
+   * Narrow scenario entry for the queue barrier (#1037): the cast window arms
+   * for the given fighter, so headless fixtures can verify the barrier's
+   * warning, contact and fade lifecycle on real HP.
+   */
+  launchQueue(owner: FighterId): void {
+    this.requireAlive();
+    if (this.context.state.phase !== 'fighting') throw new Error('Requires an active fight');
+    this.context.projectiles.launchQueueForAction(owner, 0);
+  }
   /** Puts both fighters back on the exercise marks without rebuilding the session. */
   stageExchange(gap: number): void {
     this.requireAlive();

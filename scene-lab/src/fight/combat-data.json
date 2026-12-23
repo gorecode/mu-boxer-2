@@ -7175,6 +7175,7 @@
       "launchHeight": 0,
       "startup": 0.18,
       "ttl": 0.6,
+      "fade": 0.25,
       "damage": 5,
       "hitstun": 0.25,
       "stop": [
