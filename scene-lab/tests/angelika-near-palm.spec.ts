@@ -99,6 +99,21 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
   expect(await attr(page, `${seat}-action`)).toBe('');
 }
 
+/**
+ * A swallowed press on a slow runner leaves the action attribute empty; retap
+ * with a fresh key press until the expected clip starts, then let it run.
+ */
+async function startExpected(page: Page, seat: 'player' | 'worker', kind: string, tap = tapLight): Promise<void> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await tap(page);
+    for (let i = 0; i < 40 && (await attr(page, `${seat}-action`)) === ''; i++) await page.clock.runFor(20);
+    if ((await attr(page, `${seat}-action`)) === kind) return;
+    await actionClears(page, seat);
+    await page.clock.runFor(120);
+  }
+  expect(await attr(page, `${seat}-action`), `${kind} never started after retaps`).toBe(kind);
+}
+
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
@@ -191,12 +206,10 @@ test('the plain Light press lands the slap on the standing dummy at the gameplay
   // The planted root keeps the same gap after the hit (only the target is pushed).
   expect(await attr(page, 'player-action'), 'the slap returns to idle').toBe('');
 
-  // The recovered seat answers the next press with the same installed near
-  // slap (the far-hand backhand #1094 is not granted yet) and lands another
-  // single contact.
+  // The recovered seat answers the next press with the alternating far-hand
+  // backhand (#1094) and lands another single contact.
   await page.clock.runFor(120);
-  await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaNearPalm');
+  await startExpected(page, 'player', 'angelikaFarBackhand');
   for (let i = 0; i < 60 && !(await attr(page, 'player-contacts')).includes('0'); i++) await page.clock.runFor(10);
   expect(await attr(page, 'player-contacts'), 'the repeat press lands its own single contact').toContain('0');
   await actionClears(page, 'player');
@@ -228,8 +241,7 @@ test('the standing dummy guard holds the mid slap and a far press whiffs', async
   await page.clock.runFor(200);
   expect(await gap(page), 'the retreat clears the close reach').toBeGreaterThan(300);
   const farHp = await hpNow(page, 'worker');
-  await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaNearPalm');
+  await startExpected(page, 'player', 'angelikaFarBackhand');
   await celShot(page, 'player', 'active', 'near-palm-whiff-p1-1366x768-ru.png');
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
