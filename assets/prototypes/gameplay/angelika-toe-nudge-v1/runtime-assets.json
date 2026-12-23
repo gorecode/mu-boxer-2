@@ -1,0 +1,233 @@
+[
+ {
+  "key": "angelikaToeNudge",
+  "index": 0,
+  "id": "angelika-toe-nudge-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/angelika/normals-v1/poses/idle-a.png",
+  "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+  "source_sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+  "runtime": "scene-lab/public/art/fight/angelika-toe-nudge-0.webp",
+  "runtime_sha256": "4d42b7273b0c9d31f59e9050b3b9f05ffb226004c7f58e8d710da031fa954e7b",
+  "decoded_rgba_sha256": "b64c082b5b015042960749c4ea9132946f09cde21049373af235f8ee3275653e",
+  "decoded_alpha_sha256": "d1812f818bd4d033f3af0edec2423f156ad69caf04c14b3d8c4f0af7ff4ff9f8",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 840,
+   "height": 1548,
+   "anchorX": 361,
+   "anchorY": 1535,
+   "scale": 0.206
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   12,
+   12,
+   827,
+   1535
+  ],
+  "transparent": 620415,
+  "sole_above_anchor": 0.206,
+  "crown": 313.7,
+  "hurt": [
+   {
+    "left": -68.6,
+    "bottom": 0.0,
+    "right": 72.3,
+    "top": 78.6
+   },
+   {
+    "left": -71.9,
+    "bottom": 78.6,
+    "right": 64.5,
+    "top": 157.0
+   },
+   {
+    "left": -69.0,
+    "bottom": 157.0,
+    "right": 95.8,
+    "top": 235.4
+   },
+   {
+    "left": -45.9,
+    "bottom": 235.4,
+    "right": 96.0,
+    "top": 313.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 96.0,
+    "back": 71.9,
+    "top": 313.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 71.9,
+    "back": 96.0,
+    "top": 313.7,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "angelikaToeNudge",
+  "index": 1,
+  "id": "angelika-toe-nudge-toe-load",
+  "pose": "toe-load",
+  "source": "handoff/fighters/angelika/normals-v1/poses/toe-load.png",
+  "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+  "source_sha256": "f1a27dbe2c93af06f994a67da122e68cf2fb935c7dd6faf25748ecc2e86c4082",
+  "runtime": "scene-lab/public/art/fight/angelika-toe-nudge-1.webp",
+  "runtime_sha256": "2749d7abc5c0c98098b963e0b98584b5e9e5ea94ab1278ff9061d087b6b95191",
+  "decoded_rgba_sha256": "137f9c86338370e4b9e1435afa94cfb050730af47ae3623aa33b4d86e2a5f06a",
+  "decoded_alpha_sha256": "f73f66bf45d41e2813c5d69cefe980642ff16447ef73b34318aaab63924bc634",
+  "decoded_opaque_rgba_sha256": "dac3d779df4cedef52f7bf5f8aa0337257ebf2bcf2af02e7d9d02a9842bc03cf",
+  "registration": {
+   "width": 586,
+   "height": 800,
+   "anchorX": 213.758,
+   "anchorY": 789,
+   "scale": 0.403
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   12,
+   12,
+   574,
+   790
+  ],
+  "transparent": 264093,
+  "sole_above_anchor": 0.403,
+  "crown": 313.1,
+  "hurt": [
+   {
+    "left": -75.3,
+    "bottom": 0.0,
+    "right": 72.6,
+    "top": 78.3
+   },
+   {
+    "left": -81.3,
+    "bottom": 78.3,
+    "right": 88.0,
+    "top": 156.6
+   },
+   {
+    "left": -64.0,
+    "bottom": 156.6,
+    "right": 145.2,
+    "top": 234.8
+   },
+   {
+    "left": -24.9,
+    "bottom": 234.8,
+    "right": 66.2,
+    "top": 313.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 145.2,
+    "back": 81.3,
+    "top": 313.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 81.3,
+    "back": 145.2,
+    "top": 313.1,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "angelikaToeNudge",
+  "index": 2,
+  "id": "angelika-toe-nudge-toe-nudge",
+  "pose": "toe-nudge",
+  "source": "handoff/fighters/angelika/normals-v1/poses/toe-nudge.png",
+  "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+  "source_sha256": "5b4341070942773565cbaede5fda2a9ce46ec518b1d7a1b8f68ce233dbd23297",
+  "runtime": "scene-lab/public/art/fight/angelika-toe-nudge-2.webp",
+  "runtime_sha256": "0c45c8ab1fb0c81cd027143f837a7cf72be827f215c6604982d7a2e2195bfb6e",
+  "decoded_rgba_sha256": "11650dc2f7a02e8b7ca0e963a7991b3482736e172cf538a79fec43421f81b70f",
+  "decoded_alpha_sha256": "ba20aa6321fec9ebe95c03aaa19673fd335e06bd71dddb0713f0d4fe10de043c",
+  "decoded_opaque_rgba_sha256": "894f8a6492a5a19da83c8b6e917c354ff8c25862e712470f0c5652f7a7d24bfa",
+  "registration": {
+   "width": 674,
+   "height": 799,
+   "anchorX": 346.25800000000004,
+   "anchorY": 788,
+   "scale": 0.403
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   8,
+   12,
+   662,
+   788
+  ],
+  "transparent": 347961,
+  "sole_above_anchor": 0.403,
+  "crown": 312.7,
+  "hurt": [
+   {
+    "left": -75.5,
+    "bottom": 0.0,
+    "right": 127.2,
+    "top": 78.5
+   },
+   {
+    "left": -136.3,
+    "bottom": 78.5,
+    "right": 78.5,
+    "top": 156.6
+   },
+   {
+    "left": -111.7,
+    "bottom": 156.6,
+    "right": 82.9,
+    "top": 234.6
+   },
+   {
+    "left": -79.1,
+    "bottom": 234.6,
+    "right": -1.3,
+    "top": 312.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 127.2,
+    "back": 136.3,
+    "top": 312.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 136.3,
+    "back": 127.2,
+    "top": 312.7,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 123.2,
+   "height": 42.3
+  },
+  "slipper_box": {
+   "left": 111.9,
+   "right": 126.8,
+   "bottom": 35.9,
+   "top": 53.6
+  },
+  "hit": [
+   {
+    "left": 111.9,
+    "bottom": 35.9,
+    "right": 126.8,
+    "top": 53.6
+   }
+  ]
+ }
+]

@@ -344,6 +344,15 @@ export class PlayerCommandSource {
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
         return grounded && !p.crouch && plain && this.declares(s, 'banditShoeNudge') ? 'banditShoeNudge' : null;
       }
+      // Angelika's Lead Kick route (#1096): the plain neutral grounded
+      // standing press starts the approved slipper toe nudge through the
+      // shared standing melee route. The guard, the crouch, held directions,
+      // the air and the shared ability gate keep their own refusals, so a
+      // denied press never reaches the buffer.
+      if (button === 'leadKick' && this.declares(s, 'angelikaToeNudge')) {
+        const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+        return grounded && !p.crouch && plain ? 'angelikaToeNudge' : null;
+      }
       // Bandit's Rear Kick routes (#1055, #1059): the held-Down grounded press
       // starts the approved crouching sweep through the shared crouched route,
       // which holds the crouch through its return; the plain neutral standing

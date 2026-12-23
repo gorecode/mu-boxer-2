@@ -99,6 +99,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaToeNudge', group: 'kicks', move: 'angelikaToeNudge', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Подвинься', use: 'Стоячий короткий толчок носком тапка: передний тапок выходит вперёд на высоте голени, задняя опора принимает вес, корень на месте, корпус чуть отдаётся назад, и один блокируемый низкий контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },
+      en: { label: 'Toe Nudge', use: 'A standing short slipper nudge: the leading slipper reaches forward at shin height while the rear slipper takes the weight and the root stays planted, the upper body recoils subtly, for one blockable low contact.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one contact and no step or chain. Only a crouching guard holds the low band, the preparation and the return deal no damage, and a crouch, guard or airborne press is refused.' },
+    },
+  },
+  {
     id: 'angelikaCrouchShoo', group: 'punches', move: 'angelikaCrouchShoo', steps: [{ hold: ['down'], button: 'light' }],
     copy: {
       ru: { label: 'Не мешай', use: 'Короткий толчок раскрытой ладонью из приседа: плечо и колени чуть подаются вперёд, свободная рука висит у опорного колена, обе стопы остаются на полу, а вытянутая ладонь встречает один блокируемый средний контакт перед ней; возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; нейтральный Light сохраняет свой стоячий маршрут.' },
