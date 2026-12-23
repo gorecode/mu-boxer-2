@@ -321,6 +321,15 @@ export class PlayerCommandSource {
         return grounded && !held.down && !p.crouch && !held.block
           && (this.declares(s, 'banditNearStraight') || this.declares(s, 'banditFarStraight')) ? 'light' : null;
       }
+      // Angelika's held-Down Light route (#1098): the grounded held-Down
+      // press starts the approved crouching palm shove through the shared
+      // crouched route, which holds the crouch through its return and never
+      // spends the standing Light hand selection. The held-Down press takes
+      // precedence over the standing slap, the crouch and the guard keep
+      // their own refusals, so a denied press never reaches the buffer.
+      if (button === 'light' && this.declares(s, 'angelikaCrouchShoo')) {
+        if (grounded && held.down) return 'angelikaCrouchShoo';
+      }
       // Angelika's standing Light route (#1093): the plain neutral grounded
       // standing press resolves through the shared hand alternation to the
       // approved near-hand shooing slap; the held crouch, the guard and the
@@ -738,7 +747,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'angelikaNearPalm'].includes(requested)) {
+      } else if (p.y === 0 || !['long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick', 'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'angelikaNearPalm', 'angelikaCrouchShoo'].includes(requested)) {
         const a = p.action;        const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
         if (!a || cancel) {
@@ -814,7 +823,7 @@ export class PlayerCommandSource {
       }
     }
     if (p.action?.kind === 'rising' || p.action?.kind === 'leadKick' || p.action?.kind === 'rearKick' || p.action?.kind === 'doublePiston' || p.action?.kind === 'officerRearKick' || p.action?.kind === 'officerLeadKick' || p.action?.kind === 'batonUpperStand' || p.action?.kind === 'animatorAirWheel' || p.action?.kind === 'animatorClawPounce' || p.action?.kind === 'animatorBrickPocket' || p.action?.kind === 'animatorEdgeReturn' || p.action?.kind === 'animatorHopDart' || p.action?.kind === 'animatorHopRise' || p.action?.kind === 'sliderKneeJump' || p.action?.kind === 'sliderDoublePlunge') p.crouch = false;
-    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab' || p.action?.kind === 'grandmaLowPalm' || p.action?.kind === 'grandmaLowNudge' || p.action?.kind === 'grandmaLowRise' || p.action?.kind === 'grandmaLowSweep' || p.action?.kind === 'banditLowStraight' || p.action?.kind === 'banditLowRising' || p.action?.kind === 'banditLowShoe' || p.action?.kind === 'banditLowSweep') p.crouch = true;
+    if (p.action?.kind === 'crouchKick' || p.action?.kind === 'crouchSweep' || p.action?.kind === 'officerCrouchKick' || p.action?.kind === 'officerSweep' || p.action?.kind === 'officerCrouchPunch' || p.action?.kind === 'animatorCrouchKick' || p.action?.kind === 'animatorCrouchingBite' || p.action?.kind === 'sliderCrouchJab' || p.action?.kind === 'grandmaLowPalm' || p.action?.kind === 'grandmaLowNudge' || p.action?.kind === 'grandmaLowRise' || p.action?.kind === 'grandmaLowSweep' || p.action?.kind === 'banditLowStraight' || p.action?.kind === 'banditLowRising' || p.action?.kind === 'banditLowShoe' || p.action?.kind === 'banditLowSweep' || p.action?.kind === 'angelikaCrouchShoo') p.crouch = true;
     if (p.action?.kind === 'heelSlide') { this.entity().motion.slide(dt); return; }
     if (p.action?.kind === 'ram' || p.action?.kind === 'counter') {
       p.crouch = false;

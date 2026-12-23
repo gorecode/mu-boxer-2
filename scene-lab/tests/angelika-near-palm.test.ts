@@ -123,7 +123,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 144, 'the staged Angelika slap moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 145, 'the staged Angelika slap moves the rules identity');
   assert.equal(spriteSets.angelikaNearPalm.count, 3, 'the registered set carries the reused idle, the light-load prep and the near-palm contact');
   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaNearPalm');
   assert.equal(clip.set, 'angelikaNearPalm');
@@ -228,7 +228,7 @@ test('the active zone follows the visible palm and contact point in the mid band
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the slap', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'leadKick'], 'the declared Light and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaToeNudge'], 'the base controls and both staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaToeNudge', 'angelikaCrouchShoo'], 'the base controls and the three staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'leadKick'], 'the Light and Lead Kick buttons are the declared attack commands');
@@ -361,12 +361,14 @@ test('every refused stance or button leaves the buffer and the side selector unt
     assert.equal(handOf(b), hand0, `${label}: the refused press never advances the side selector`);
     step(b, idleFightInput());
   }
-  // The held Down + Light press stays refused too: the kit declares no
-  // crouching attack, so the crouch keeps its own refusal (#1093).
+  // The held Down + Light press hands Light to the shared crouched palm
+  // shove (#1098) and never starts or spends the standing slap; the plain
+  // neutral press keeps the slap route.
   step(b, frame({ down: true }, [press('light')]));
-  assert.equal(b.me.action, null, 'the held crouch refuses the standing slap');
-  assert.equal(handOf(b), hand0, 'the refused crouch press never advances the side selector');
-  for (let i = 0; i < 20; i++) step(b, frame({ down: true }));
+  const heldDownKind = (b.me.action as { kind?: string } | null)?.kind;
+  assert.equal(heldDownKind, 'angelikaCrouchShoo', 'the held crouch hands Light to the crouching palm shove');
+  assert.equal(handOf(b), hand0, 'the crouched start never advances the side selector');
+  for (let i = 0; i < 160 && b.me.action !== null; i++) step(b, frame({ down: true }));
   step(b, idleFightInput());
   // A grounded press is refused while the body is airborne too.
   const airborne = createFightState('street', false, {
