@@ -10,7 +10,9 @@
 
 Прогон падает, если список пуст, строка списка не разобрана, id повторяется, нет проекта `desktop` или `mobile`, шард пустой, номер шарда неверный, манифест повреждён или фильтр файлов не совпал со списком. Скорость не является порогом: нет правила «медленнее +10%». Отчёт шарда — `test-results/browser-shard-report.json`, подробные результаты — `test-results/browser-test-results.json`. Оба файла забирает артефакт `browser-shard-report-<n>` на успехе и падении; при падении дополнительно сохраняется весь `test-results` с трассами и скриншотами, а также куски шарда 1 из `artifacts/browser-chunks/` (Playwright сам чистит `test-results` перед следующим куском, поэтому доказательства кусков живут вне его выходного каталога).
 
-Локально по-прежнему `npm run test:browser` без шарда. Проверить раскладку без прогона: `node scripts/ci/browser-shards.ts plan --all --shards 6 --workers 2`.
+Локально запускайте затронутые сценарии через `npm run test:browser -- tests/<file>.spec.ts`. Playwright записывает трассы в GitHub Actions при первом повторе упавшего теста. Для локальной диагностики одного сценария используйте `npm run test:browser -- tests/<file>.spec.ts --project=desktop --grep '<scenario>' --trace on`.
+
+Проверить раскладку без прогона: `node scripts/ci/browser-shards.ts plan --all --shards 6 --workers 2`.
 
 ## Результаты отдельных тестов и сводка
 
