@@ -68,8 +68,9 @@ the exporter is `assets/prototypes/gameplay/angelika-rehearsal-kick-v1/export_ru
   stays fixed at the arena wall and in close contact.
 - The declared Rear Kick button answers the plain neutral grounded standing
   press through the shared standing melee route on the remappable keyboard,
-  API-emulated pad (`rearKick` button 3) and DEV touch panel, while a held
-  crouch, held direction, guard, airborne press or undeclared button is refused
+  API-emulated pad (`rearKick` button 3) and DEV touch panel; the held Down +
+  Rear Kick press takes the #1101 crouched sweep route, while held sideways or
+  Up directions, the guard, airborne presses and undeclared buttons are refused
   before the buffer. The kick never changes the Light hand selector or the
   generic heavy hand, leaves no duplicate damage on Retry, and a partial
   installation without the grant refuses it. The fixed-step suite
@@ -79,7 +80,7 @@ the exporter is `assets/prototypes/gameplay/angelika-rehearsal-kick-v1/export_ru
   boundary and wall behavior, side-selector invariance and fresh-round reset;
   the browser spec (`tests/angelika-rehearsal-kick.spec.ts`) pins the real DEV
   inputs and captures.
-- `RULES_IDENTITY_VERSION` is `149`; the public pickers and Story queue keep
+- `RULES_IDENTITY_VERSION` is `150`; the public pickers and Story queue keep
   their staged placeholders until #1090, and the named CPU policy stays #1091
   (the neutral CPU seat still starts nothing). No independent visual review has
   been recorded for this head yet.
