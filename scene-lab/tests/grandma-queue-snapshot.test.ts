@@ -92,6 +92,11 @@ function replayFrom(source: Fight, steps: number, label: string): { restored: Fi
 }
 
 const isContact = (event: FightEvent): boolean => event.type === 'projectile' && event.projectile.phase === 'contact' && event.projectile.owner === 'player';
+type ProjectileFightEvent = Extract<FightEvent, { type: 'projectile' }>;
+const projectileEvents = (events: FightEvent[], phase: ProjectileFightEvent['projectile']['phase'], id?: number): ProjectileFightEvent[] =>
+  events.filter((event): event is ProjectileFightEvent =>
+    event.type === 'projectile' && event.projectile.phase === phase && event.projectile.owner === 'player'
+    && (id === undefined || event.projectile.id === id));
 
 test('a moment saved during the pending startup restores the window and lands the same single contact', () => {
   const f = staged(290);
@@ -200,6 +205,83 @@ test('a resolved barrier keeps its resolved flag and cannot deal damage again af
   assert.equal(restored.queue.active.length, 0, 'the resolved barrier expires without a second contact');
 });
 
+test('a fading barrier beside the next pending window restores both phases and timings', () => {
+  const f = staged(290);
+  const initialHp = f.state.worker.hp;
+  f.session.training.launchQueue('player');
+  let guard = 0;
+  while (guard++ < 60 && !f.state.queue.active.some(barrier => barrier.resolved)) idleStep(f);
+  assert.equal(f.state.queue.active.length, 1, 'the first barrier materialized and resolved');
+  const fading = structuredClone(f.state.queue.active[0]!);
+  assert.equal(fading.resolved, true, 'the first barrier resolved on contact');
+  assert.equal(f.state.worker.hp, initialHp - tuning.damage, 'the first barrier dealt its one contact');
+
+  // Arm the next pending window while the resolved barrier still draws its fade (#1112).
+  f.session.training.launchQueue('player');
+  guard = 0;
+  while (guard++ < 40 && !(f.state.queue.pending.player !== null && f.state.queue.pending.player.remaining <= tuning.startup - 0.02)) idleStep(f);
+  const pending = structuredClone(f.state.queue.pending.player);
+  assert.ok(pending && pending.remaining > 0 && pending.remaining < tuning.startup, 'the new startup window is counting down');
+  const overlap = structuredClone(f.state.queue);
+  assert.deepEqual(overlap.active.map(barrier => barrier.id), [fading.id], 'the earlier barrier is still fading beside the pending window');
+  assert.equal(overlap.active[0]!.resolved, true);
+  assert.ok(overlap.active[0]!.age - (overlap.active[0]!.resolvedAt ?? 0) < tuning.fade, 'the earlier barrier keeps its fade timing');
+
+  const file = fileOf(f.state);
+  assert.deepEqual(file.state.queue, overlap, 'the file stores the fading barrier beside the pending window');
+  const parsed = parseTrainingSnapshot(JSON.stringify(file));
+  assert.deepEqual(parsed.state.queue, overlap, 'the codec accepts the fading barrier beside the pending window');
+
+  const hp0 = f.state.worker.hp;
+  const { restored, events } = replayFrom(f.state, 100, 'fading barrier with pending window');
+  assert.equal(projectileEvents(events, 'contact', fading.id).length, 0, 'the fading barrier never contacts again');
+  const spawns = projectileEvents(events, 'spawn').filter(event => event.projectile.id !== fading.id);
+  assert.equal(spawns.length, 1, 'the pending window materializes its new barrier');
+  const newId = spawns[0]!.projectile.id;
+  assert.equal(projectileEvents(events, 'contact', newId).length, 1, 'the new barrier lands one contact');
+  assert.equal(restored.worker.hp, hp0 - tuning.damage, 'only the new barrier deals damage');
+  assert.equal(restored.queue.active.length, 0, 'both barriers leave after their own timings');
+});
+
+test('a fading barrier beside the next live barrier round-trips and preserves contact eligibility', () => {
+  const f = staged(290);
+  const initialHp = f.state.worker.hp;
+  f.session.training.launchQueue('player');
+  let guard = 0;
+  while (guard++ < 60 && !f.state.queue.active.some(barrier => barrier.resolved)) idleStep(f);
+  const fading = structuredClone(f.state.queue.active[0]!);
+  assert.equal(fading.resolved, true, 'the first barrier resolved on contact');
+  assert.equal(f.state.worker.hp, initialHp - tuning.damage, 'the first barrier dealt its one contact');
+
+  // Keep the target protected so the next barrier materializes contact-capable while the old fade is still drawn.
+  f.state.worker.invulnerable = 0.4;
+  f.session.training.launchQueue('player');
+  guard = 0;
+  while (guard++ < 60 && f.state.queue.active.length < 2) idleStep(f);
+  assert.equal(f.state.queue.active.length, 2, 'the next barrier materialized while the earlier one still fades');
+  const live = f.state.queue.active.find(barrier => !barrier.resolved);
+  const old = f.state.queue.active.find(barrier => barrier.id === fading.id);
+  assert.ok(live, 'the new barrier is contact-capable');
+  assert.ok(old?.resolved, 'the earlier barrier remains a fading visual');
+  assert.notEqual(live.id, old.id);
+  assert.ok(live.age < tuning.ttl && old.age - (old.resolvedAt ?? 0) < tuning.fade, 'both barriers preserve their timings');
+  assert.equal(f.state.worker.hp, initialHp - tuning.damage, 'the protected target saw no second contact');
+
+  const overlap = structuredClone(f.state.queue);
+  const file = fileOf(f.state);
+  assert.deepEqual(file.state.queue, overlap, 'the file stores the fading and live barriers');
+  const parsed = parseTrainingSnapshot(JSON.stringify(file));
+  assert.deepEqual(parsed.state.queue, overlap, 'the codec accepts the fading barrier beside the live barrier');
+
+  const hp0 = f.state.worker.hp;
+  const { restored, events } = replayFrom(f.state, 120, 'fading barrier with live barrier');
+  assert.equal(projectileEvents(events, 'contact', fading.id).length, 0, 'the fading barrier never contacts again');
+  assert.equal(projectileEvents(events, 'spawn').length, 0, 'the live barrier does not spawn another');
+  assert.equal(projectileEvents(events, 'contact', live.id).length, 1, 'the live barrier lands one contact after protection ends');
+  assert.equal(restored.worker.hp, hp0 - tuning.damage, 'the live barrier deals its one contact');
+  assert.equal(restored.queue.active.length, 0, 'both barriers leave after their own timings');
+});
+
 test('an older valid snapshot without a queue field loads with empty barrier state', () => {
   const f = staged(290);
   startQueue(f);
@@ -244,6 +326,7 @@ test('the queue codec refuses impossible windows and barriers before restore', (
     ['a missing resolved marker', (q: ReturnType<typeof activeState>) => { delete q.active[0]!.resolved; }, /«resolved»/],
     ['a pending window beside its own barrier', (q: ReturnType<typeof activeState>) => { q.pending.player = { owner: 'player', remaining: 0.05 }; }, /«active»/],
     ['a duplicate barrier id', (q: ReturnType<typeof activeState>) => { q.active.push({ ...q.active[0]! }); }, /«active»/],
+    ['two contact-capable barriers for one fighter', (q: ReturnType<typeof activeState>) => { q.active.push({ ...q.active[0]!, id: (q.active[0]!.id as number) + 1 }); }, /«active»/],
   ] as const) {
     const file = active(); mutate(activeState(file));
     assert.throws(() => parseTrainingSnapshot(JSON.stringify(file)), expected, name);
