@@ -62,6 +62,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   angelikaToeNudge: 'подвинься (носком тапка, стоячий Lead Kick)',
   angelikaCrouchShoo: 'не мешай (ладонь из приседа, вниз + Light)',
   angelikaCrouchElbow: 'в очередь (локоть из приседа, вниз + Heavy)',
+  angelikaCrouchSweep: 'сцена закрыта (подсечка из приседа, вниз + Rear Kick)',
   angelikaShoulderBump: 'мы закрыты (плечо, стоячий Heavy)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',

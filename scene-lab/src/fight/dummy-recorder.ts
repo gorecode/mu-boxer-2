@@ -279,6 +279,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaCrouchShoo: [relDir(REL_DOWN), relPress('light')],
   // Angelika's crouching rising elbow (#1099) rides its recognizer's held-Down Heavy press.
   angelikaCrouchElbow: [relDir(REL_DOWN), relPress('heavy')],
+  // Angelika's crouching rear-kick sweep (#1101) rides its recognizer's held-Down Rear Kick press.
+  angelikaCrouchSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // Angelika's standing Heavy shoulder bump (#1095) rides its recognizer's plain neutral Heavy press.
   angelikaShoulderBump: [relPress('heavy')],
 };
