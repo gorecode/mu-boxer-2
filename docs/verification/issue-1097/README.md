@@ -22,7 +22,7 @@ the exporter is `assets/prototypes/gameplay/angelika-rehearsal-kick-v1/export_ru
 | `angelika-rehearsal-kick-guard-p1-1366x768-ru.png` | P1 Angelika vs Boxer | The training dummy's standing guard holds the single mid contact without health damage |
 | `angelika-rehearsal-kick-whiff-p1-1366x768-ru.png` | P1 Angelika vs Boxer | Contact cel fired beyond the reach: the chambered preparation, waist-height extension and planted support read cleanly |
 | `angelika-rehearsal-kick-whiff-arena-p1-1366x768-ru.png` | P1 Angelika vs Boxer | Whiff aftermath: no health change and the seat returns to idle |
-| `angelika-rehearsal-kick-crouch-refused-p1-1366x768-ru.png` | P1 Angelika vs Boxer | Held crouch: Down + Rear Kick starts no standing kick and buffers nothing |
+| `angelika-rehearsal-kick-crouch-sweep-route-p1-1366x768-ru.png` | P1 Angelika vs Boxer | Held Down + Rear Kick takes the #1101 crouched rear-kick sweep route; the standing kick itself needs the plain neutral press |
 | `angelika-rehearsal-kick-idle-p2-mirrored-1366x768-ru.png` | P2 Angelika vs Boxer | Second seat mirrors the right-facing kit to face left |
 | `angelika-rehearsal-kick-viewer-hit-1366x768-ru.png` | Animation Viewer `?char=angelika&id=angelikaRehearsalKick&out=hit` | Registered scene scrubbed to its contact cel (`data-sprite=angelikaRehearsalKick-2`) |
 | `angelika-rehearsal-kick-viewer-whiff-1366x768-ru.png` | Viewer `out=whiff` | The same contact drawing with the target clear of the kick |
@@ -32,6 +32,12 @@ the exporter is `assets/prototypes/gameplay/angelika-rehearsal-kick-v1/export_ru
 
 ## Review notes
 
+- Captures regenerated for the current merge head after the four base-conflict
+  rounds: the staged Angelika kit now carries nine attacks at rules identity
+  150, the plain Light press alternates the granted near/far sides (#1093,
+  #1094) and the held Down + Rear Kick press takes the #1101 crouched sweep
+  route. The rehearsal kick's own plain-neutral-press route, cels, timing and
+  measured contact are unchanged by those merges.
 - The exact three approved cels replay `idle-a → rear-load →
   rehearsal-kick → rear-load → idle-a` through the pinned preview rhythm
   (`150 ms` preparation, `90 ms` contact, `140 ms` return), with the held
