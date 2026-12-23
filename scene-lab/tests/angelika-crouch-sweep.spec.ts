@@ -256,14 +256,20 @@ test('releasing Down before the command refuses and the neutral Rear Kick and Li
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 140);
 
-  // A neutral Light press takes the installed standing far backhand (#1094,
-  // its own spec); the crouching sweep below still needs its held Down.
+  // A neutral Light press takes the installed standing near-hand slap first
+  // (#1093) and the alternation then offers the far-hand backhand (#1094);
+  // the crouching sweep below still needs its held Down.
+  await page.keyboard.down('KeyJ');
+  await page.clock.runFor(30);
+  await page.keyboard.up('KeyJ');
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
+  await actionClears(page, 'player');
   await page.keyboard.down('KeyJ');
   await page.clock.runFor(30);
   await page.keyboard.up('KeyJ');
   await actionBecomes(page, 'player', 'angelikaFarBackhand');
   await actionClears(page, 'player');
-  expect(await attr(page, 'player-action'), 'the standing clip returns to idle').toBe('');
+  expect(await attr(page, 'player-action'), 'the standing clips return to idle').toBe('');
 
   // The neutral Rear Kick press takes the #1097 rehearsal kick route (its
   // own spec); the crouching sweep below still needs its held Down.

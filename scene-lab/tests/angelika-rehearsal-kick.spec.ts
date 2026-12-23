@@ -198,10 +198,11 @@ test('the plain Rear Kick press lands one rehearsal kick on the standing dummy a
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-rehearsal-kick-aftermath-p1-1366x768-ru.png') });
   // The kick never moved the standing Light side selector: the next Light
   // press still starts from the fresh jab slot. The staged kit declares the
-  // plain Light (#1094 far-hand backhand), so the press starts that move.
+  // plain Light (#1093 near-hand slap opening the alternation), so the
+  // press starts that move.
   await page.clock.runFor(120);
   await tapKey(page, 'KeyJ');
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
   expect(errors).toEqual([]);
 });
 
@@ -378,7 +379,7 @@ test('the mirrored second seat and Animation Viewer stage the rehearsal kick in 
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers the staged attacks and the base states').toEqual(
-    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);
   // Scrub to the contact cel: the range input spans viewer steps and pauses playback on input.

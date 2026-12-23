@@ -248,11 +248,11 @@ test('releasing Down before the command refuses and releasing it after startup f
   await setDummy(page, 'idle');
   await walkTo(page, 'KeyD', 140);
 
-  // A neutral Light press takes the installed standing far backhand (#1094,
-  // its own spec); the crouching shove below still needs its held Down.
+  // A neutral Light press takes the installed standing near-hand slap first
+  // (#1093, its own spec); the crouching shove below still needs its held Down.
   const hp0 = await hpNow(page, 'worker');
   await tapLight(page);
-  await actionBecomes(page, 'player', 'angelikaFarBackhand');
+  await actionBecomes(page, 'player', 'angelikaNearPalm');
   await actionClears(page, 'player');
   expect(await attr(page, 'player-action'), 'the standing clip returns to idle').toBe('');
 

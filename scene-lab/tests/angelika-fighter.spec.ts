@@ -11,9 +11,9 @@ import { skipIntro } from './cutscene-input.ts';
  * advance, the rewinding retreat, the crouch and both guards), ordinary
  * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
  * holds the grounded pose and Retry relaunches the same lineup. Jump, dodge
- * and every un-declared attack key stay refused (the staged Lead Kick toe
- * nudge #1096, crouching palm shove #1098, crouching Lead Kick #1100 and
- * standing Heavy shoulder bump #1095 each have their own spec), and a CPU seat runs the neutral default
+ * and the undeclared attack keys stay refused (the declared Light and Lead
+ * Kick have their own attack specs, #1093 and #1096), and a CPU seat
+ * runs the neutral default
  * without moving or starting anything. The Animation Viewer stages the
  * identity through the selector and a direct link, the Camera, Lighting and
  * Get-up labs stage the registry lineup, the public pickers keep their
@@ -206,13 +206,13 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
-  // The staged kit declares the standing Light far backhand (#1094, its own
-  // spec), the Lead Kick toe nudge (#1096, its own spec), the held Down + Light
-  // crouching palm shove (#1098, its own spec), the held Down + Lead Kick
-  // crouching slipper nudge (#1100, its own spec), the standing Heavy shoulder
-  // bump (#1095, its own spec) and the Rear Kick rehearsal kick (#1097, its own
-  // spec); the jump and dodge keys and their held-crouch chords stay refused on
-  // the real input route, and the Boxer opponent stays untouched.
+  // The staged kit declares the Light slap (#1093), the Lead Kick toe nudge
+  // (#1096), the held Down + Light crouching palm shove (#1098), the standing
+  // Heavy shoulder bump (#1095), the held Down + Lead Kick crouching slipper
+  // nudge (#1100), the Rear Kick rehearsal kick (#1097, its own spec) and the
+  // held Down + Rear Kick crouching sweep (#1101, its own spec); the jump and
+  // dodge keys and their held-crouch chords stay refused on the real input
+  // route, and the Boxer opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
   for (const key of ['Space', 'KeyU']) {
     await page.keyboard.down('KeyS');
@@ -221,7 +221,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
     await page.clock.runFor(400);
     await page.keyboard.press(key);
     await page.clock.runFor(400);
-    expect(await attr(page, 'player-action'), `${key} stays undeclared and starts no action`).toBe('');
+    expect(await attr(page, 'player-action'), `${key} starts no action on the undeclared command`).toBe('');
     expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), `${key} scores nothing`).toBe(opponentHp);
     expect(Number(await attr(page, 'player-y')), `${key} leaves Angelika grounded`).toBe(0);
   }
@@ -395,7 +395,7 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers all staged attacks and the base states').toEqual(
-    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);

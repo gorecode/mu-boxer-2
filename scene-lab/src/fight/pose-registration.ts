@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -662,7 +662,14 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * slipper mid zone at the marked contact while the front supporting slipper
  * stays on the shared ground line and the root stays planted; its preparation
  * and return stay inactive.
- * The shared wake-up route rises through the declared crouch.
+ * The #1093 near-hand shooing slap joins as the registered three-cel
+ * `angelikaNearPalm` clip of the same registration: the light-load
+ * preparation and the near-palm contact register at their pinned
+ * normals-package anchors and scales (0.312 and 0.386), each bound to its own
+ * measured standing silhouette bands, and the sole contact cel carries the
+ * one calibrated near-sleeve close mid zone while the far hand stays tucked
+ * and both slippers stay grounded throughout. Every windup and return stays
+ * inactive. The shared wake-up route still rises through the declared crouch.
  */
 export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'angelika',
@@ -677,6 +684,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     })),
   ],
   clips: {
+    angelikaNearPalm: clipSet('angelikaNearPalm'),
     angelikaFarBackhand: clipSet('angelikaFarBackhand'),
     angelikaToeNudge: clipSet('angelikaToeNudge'),
     angelikaCrouchShoo: clipSet('angelikaCrouchShoo'),

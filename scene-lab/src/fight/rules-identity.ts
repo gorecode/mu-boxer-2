@@ -738,12 +738,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * recorded before the combined change replays under a different fighter
  * catalog and stays rejected. The named CPU proof stays #1091 and the public
  * release stays #1090.
- * Version 146 is the combined catalog where the staged Angelika's standing
- * Heavy shoulder bump (#1095) joins: the staged identity declares the Heavy
- * command and gains the `angelikaShoulderBump` grant on the shared standing
- * melee route with its registered clip, measured envelopes and one blockable
- * mid contact at the shoulder, so a moment recorded before the combined
- * change replays under a different fighter catalog and stays rejected.
+ * Version 146 is that bump for the staged Angelika's standing Heavy shoulder
+ * bump (#1095): the staged identity declares the Heavy command and gains the
+ * `angelikaShoulderBump` grant on the shared standing route with its registered
+ * clip, measured standing envelopes, one blockable mid contact at the measured
+ * front shoulder and the short committed weight advance, so a moment recorded
+ * before the change replays under a different Angelika catalog and stays
+ * rejected. The named CPU proof stays #1091 and the public release stays #1090.
  * Version 147 is the combined catalog where the staged Angelika's crouching
  * rising elbow (#1099) joins: the staged identity keeps the declared Heavy
  * command and gains the `angelikaCrouchElbow` grant alongside the far-hand
@@ -754,7 +755,6 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * keeps the standing shoulder bump — so a moment recorded before the
  * combined change replays under a different fighter catalog and stays
  * rejected. The named CPU proof stays #1091 and the public release stays
- * #1090.
  * Version 148 is the combined catalog where the staged Angelika's crouching
  * Lead Kick (#1100) joins alongside the crouching rising elbow (#1099): the
  * staged identity gains the `angelikaCrouchSlipNudge` grant on the shared
@@ -764,25 +764,32 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * standing shoulder bump, so a moment recorded before the combined change
  * replays under a different fighter catalog and stays rejected. The named
  * CPU proof stays #1091 and the public release stays #1090.
- * Version 149 is the combined catalog where the staged Angelika's standing
- * Rear Kick (#1097) and the crouching rear-kick sweep (#1101) join: the
- * staged identity keeps the declared Light, Heavy and Lead Kick commands,
- * declares the Rear Kick command and gains the `angelikaRehearsalKick` and
- * `angelikaCrouchSweep` grants alongside the far-hand backhand, the standing
- * Lead Kick, the crouching light palm shove, the standing shoulder bump, the
- * crouching rising elbow and the crouching Lead Kick — the plain neutral
- * Rear Kick takes the rehearsal kick with its committed kick timing,
- * measured envelopes, one blockable mid contact at waist height and
- * front-slipper planted support, while the held-Down Rear Kick press takes
- * the shared crouched route with its registered clip, measured envelopes
- * and one blockable low contact at the marked slipper tip with the
- * ordinary knockdown, and the held Down + Light, held Down + Heavy and
- * held Down + Lead Kick presses keep their own crouched routes — so a
- * moment recorded before the combined change replays under a different
- * fighter catalog and stays rejected. The named CPU proof stays #1091 and
- * the public release stays #1090.
+ * Version 149 is the combined catalog where the staged Angelika's crouching
+ * rear-kick sweep (#1101) joins: the staged identity declares the Rear Kick
+ * command and gains the `angelikaCrouchSweep` grant alongside the far-hand
+ * backhand, the standing Lead Kick, the crouching light palm shove, the
+ * standing shoulder bump, the crouching rising elbow and the crouching Lead
+ * Kick — the held-Down Rear Kick press takes the shared crouched route with
+ * its registered clip, measured envelopes and one blockable low contact at
+ * the marked slipper tip with the ordinary knockdown, while the plain
+ * neutral Rear Kick answers nothing and the kick button never moves the
+ * Light hand selector — so a moment recorded before the combined change
+ * replays under a different fighter catalog and stays rejected. The named
+ * CPU proof stays #1091 and the public release stays #1090.
+ * Version 150 is that bump for the staged Angelika's near-hand shooing slap
+ * (#1093) and the standing Rear Kick (#1097): the staged identity's declared
+ * Light button also resolves standing through the shared hand alternation —
+ * now across the granted near palm and the far-hand backhand (#1094) — to
+ * the `angelikaNearPalm` grant with its registered clip, measured envelopes
+ * and one close mid contact, and the plain neutral Rear Kick takes the
+ * `angelikaRehearsalKick` grant with its committed kick timing, measured
+ * envelopes, one blockable mid contact at waist height and front-slipper
+ * planted support, so a moment recorded before the change replays under a
+ * different Angelika catalog and stays rejected. Public pickers and the
+ * Story service placeholder stay unchanged until #1090; the named CPU proof
+ * stays #1091.
  */
-export const RULES_IDENTITY_VERSION = 149;
+export const RULES_IDENTITY_VERSION = 150;
 
 export interface RulesIdentity { version: number; digest: string }
 

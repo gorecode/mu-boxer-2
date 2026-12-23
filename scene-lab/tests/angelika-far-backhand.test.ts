@@ -125,7 +125,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the far backhand registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 149, 'the staged Angelika backhand moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 150, 'the staged Angelika backhand moves the rules identity');
   assert.equal(spriteSets.angelikaFarBackhand.count, 3, 'the registered set carries the reused idle, the light-load prep and the far-backhand contact');
   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaFarBackhand');
   assert.equal(clip.set, 'angelikaFarBackhand');
@@ -231,7 +231,7 @@ test('the active zone follows the visible hand and contact point under the stand
 test('the staged descriptor answers the standing Light and the Animation Viewer lists the backhand', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the base controls and all eight staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the base controls and all nine staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons are the attack commands');
@@ -246,11 +246,17 @@ test('the staged descriptor answers the standing Light and the Animation Viewer 
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
 });
 
-test('the plain standing Light starts the backhand in both seats and both facings', () => {
+test('the shared alternation offers the near slap and the far backhand in turn', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     step(b, lightPress());
-    assert.equal(b.me.action?.kind, 'angelikaFarBackhand', `${seat}: the backhand starts`);
+    assert.equal(b.me.action?.kind, 'angelikaNearPalm', `${seat}: the installed near slap takes the first slot`);
+    const nearEvents = drain(b);
+    assert.equal(nearEvents.filter(event => event.type === 'hit' && event.attack === 'angelikaNearPalm').length, 1, `${seat}: the near slap lands once`);
+    assert.equal(b.other.hp, combatData.fighters.player.hp - 9, `${seat}: the near slap scores its own light damage once`);
+    b.other.x = b.me.x + b.me.facing * CLOSE;
+    step(b, lightPress());
+    assert.equal(b.me.action?.kind, 'angelikaFarBackhand', `${seat}: the backhand takes the next slot`);
     assert.equal(b.me.action?.chain, 0);
     assert.equal(b.me.action?.time, 0, `${seat}: the action starts at its first step`);
     const sprite = idleFallbackSprite('angelika', b.me, 0.01, FIGHTERS, moves);
@@ -258,13 +264,17 @@ test('the plain standing Light starts the backhand in both seats and both facing
     assert.equal(sprite.index, 1, `${seat}: the windup draws the light-load preparation`);
     const events = drain(b);
     assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'angelikaFarBackhand').length, 1, `${seat}: one contact`);
-    assert.equal(b.other.hp, combatData.fighters.player.hp - 9, `${seat}: the backhand scores its own light damage once`);
+    assert.equal(b.other.hp, combatData.fighters.player.hp - 18, `${seat}: the backhand scores its own light damage once`);
     assert.equal(b.me.action, null, `${seat}: the move completes into the idle stance`);
     b.round.dispose();
   }
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     b.other.x = b.me.x + b.me.facing * FAR;
+    step(b, lightPress());
+    assert.equal(b.me.action?.kind, 'angelikaNearPalm', `${seat}: the slap still starts at range`);
+    const nearWhiff = drain(b);
+    assert.equal(nearWhiff.filter(event => event.type === 'hit').length, 0, `${seat}: a far press whiffs`);
     step(b, lightPress());
     assert.equal(b.me.action?.kind, 'angelikaFarBackhand', `${seat}: the backhand still starts at range`);
     const whiffEvents = drain(b);
@@ -277,7 +287,13 @@ test('the plain standing Light starts the backhand in both seats and both facing
 test('the contact lives exactly inside the active window and the root stays planted', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
+    // The installed near slap takes the first standing slot; spending it
+    // brings the far backhand up on the shared alternation.
+    step(b, lightPress());
+    assert.equal(b.me.action?.kind, 'angelikaNearPalm');
+    drain(b);
     const rootX = b.me.x, otherX = b.other.x;
+    const hpBefore = b.other.hp;
     const events = step(b, lightPress());
     assert.equal(b.me.action?.kind, 'angelikaFarBackhand');
     const windup = move.windup, active = move.active;
@@ -295,7 +311,7 @@ test('the contact lives exactly inside the active window and the root stays plan
       assert.equal(b.me.x, rootX, `${seat}: the fixed root does not move (t=${time.toFixed(4)})`);
     }
     assert.ok(sawHit, `${seat}: the close backhand connects`);
-    assert.equal(b.other.maxHp - b.other.hp, 9, `${seat}: the single contact applies once`);
+    assert.equal(hpBefore - b.other.hp, 9, `${seat}: the single contact applies once`);
     assert.equal(b.other.y, 0, `${seat}: the light mid keeps the target grounded`);
     const away = (b.other.x - otherX) * b.me.facing;
     assert.ok(away > 0 && away < 40, `${seat}: the push moves the target away (${away.toFixed(2)})`);
@@ -320,6 +336,13 @@ test('the standing guard holds the backhand and a whiff leaves an ordinary recov
   for (let i = 0; i < 12; i++) step(b, idleFightInput(), frame({ block: true }));
   assert.equal(b.other.blocking, true, 'the Boxer holds the standing guard');
   const hp0 = b.other.hp, guard0 = b.other.guard, facing = b.other.facing;
+  // The installed near slap spends the first slot against the guard; the
+  // alternation then brings the far backhand up to the held guard too.
+  step(b, lightPress(), frame({ block: true }));
+  assert.equal(b.me.action?.kind, 'angelikaNearPalm');
+  const nearEvents = drain(b, frame({ block: true }));
+  assert.equal(nearEvents.filter(event => event.type === 'block' && event.attack === 'angelikaNearPalm').length, 1,
+    'the held standing guard resolves the near slap once');
   step(b, lightPress(), frame({ block: true }));
   assert.equal(b.me.action?.kind, 'angelikaFarBackhand');
   const events = drain(b, frame({ block: true }));
@@ -333,17 +356,21 @@ test('the standing guard holds the backhand and a whiff leaves an ordinary recov
 
   const far = branch('p1', FAR);
   step(far, lightPress());
+  assert.equal(far.me.action?.kind, 'angelikaNearPalm', 'the whiff press still starts the near slap');
+  const nearWhiff = drain(far);
+  assert.equal(nearWhiff.filter(event => event.type === 'miss').length, 1, 'the near spent window resolves as one miss');
+  step(far, lightPress());
   assert.equal(far.me.action?.kind, 'angelikaFarBackhand', 'the whiff press still starts the backhand');
   const whiff = drain(far);
   assert.equal(whiff.filter(event => event.type === 'hit').length, 0, 'the backhand cannot reach the far target');
   assert.equal(whiff.filter(event => event.type === 'miss').length, 1, 'the spent window resolves as one miss');
   assert.equal(far.me.action, null, 'the whiff completes its ordinary recovery');
   assert.equal(far.other.hp, combatData.fighters.player.hp, 'the whiff scores nothing');
-  // A fresh press after the recovery answers again: with the near-hand slap
-  // (#1093) still absent the eligible installed far side repeats.
+  // A fresh press after the recovery answers with the near slap again: the
+  // shared alternation has cycled back to the near slot.
   far.other.x = far.me.x + far.me.facing * CLOSE;
   step(far, lightPress());
-  assert.equal(actionKind(far), 'angelikaFarBackhand', 'the recovered seat answers with the far backhand again');
+  assert.equal(actionKind(far), 'angelikaNearPalm', 'the recovered seat answers with the near slap again');
   assert.equal(drain(far).filter(event => event.type === 'hit').length, 1, 'the second press lands');
   far.round.dispose();
 });
@@ -389,7 +416,7 @@ test('every refused stance or button leaves the buffer and the side selector unt
   b.round.dispose();
 });
 
-test('the installed far side repeats and a refused press never advances the selector', () => {
+test('the shared alternation advances the selector and a refused press never advances it', () => {
   const b = branch('p1');
   const hand0 = handOf(b);
   assert.equal(hand0, 'jab', 'the shared alternation starts on the near slot');
@@ -399,14 +426,14 @@ test('the installed far side repeats and a refused press never advances the sele
   assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
   assert.equal(handOf(b), 'jab', 'the refused press never advances the side selector');
   step(b, idleFightInput());
-  // With the near-hand slap (#1093) absent both slots resolve to the
-  // installed far backhand. The backhand is the cross-hand move, so every
-  // real start stores the jab slot as the next hand and the far side repeats.
-  const hands = ['jab', 'jab', 'jab'];
+  // With both sides installed the shared alternation answers near then far
+  // then near, each real start storing the opposite slot as the next hand.
+  const expected = ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaNearPalm'];
+  const hands = ['cross', 'jab', 'cross'];
   for (let round = 0; round < 3; round++) {
     b.other.x = b.me.x + b.me.facing * CLOSE;
     step(b, lightPress());
-    assert.equal(actionKind(b), 'angelikaFarBackhand', `repeat ${round + 1}: the installed far side repeats`);
+    assert.equal(actionKind(b), expected[round], `repeat ${round + 1}: the alternation offers ${expected[round]}`);
     assert.equal(handOf(b), hands[round], `repeat ${round + 1}: an actual start stores the next hand exactly once`);
     const events = drain(b);
     assert.equal(events.filter(event => event.type === 'hit').length, 1, `repeat ${round + 1}: one contact`);
@@ -415,17 +442,17 @@ test('the installed far side repeats and a refused press never advances the sele
   // An invalid press between real starts never moves that selector.
   step(b, frame({ block: true }, [press('light')]));
   assert.equal(b.me.action, null);
-  assert.equal(handOf(b), 'jab', 'the refused press leaves the selector where the actual start left it');
+  assert.equal(handOf(b), 'cross', 'the refused press leaves the selector where the actual start left it');
   // A press during the windup does not queue a second execution or a chain.
   b.other.x = b.me.x + b.me.facing * CLOSE;
   step(b, lightPress());
-  assert.equal(actionKind(b), 'angelikaFarBackhand', 'the jab slot also resolves the installed far backhand');
+  assert.equal(actionKind(b), 'angelikaFarBackhand', 'the cross slot resolves the far backhand');
   const during = step(b, lightPress());
   assert.equal(during.every(event => event.type !== 'hit'), true);
   const rest = drain(b);
   assert.equal(rest.filter(event => event.type === 'hit').length, 1, 'the single execution lands once');
   assert.equal(b.me.action, null, 'no second backhand follows the queued press');
-  assert.equal(handOf(b), 'jab', 'the cross-hand start keeps the selector on the jab slot');
+  assert.equal(handOf(b), 'jab', 'the single far start flips the shared hand back to the near slot');
   b.round.dispose();
 });
 
@@ -433,7 +460,7 @@ test('a fresh round carries neither the action nor a duplicate damage event', ()
   const b = branch('p1');
   step(b, lightPress());
   const first = drain(b);
-  assert.equal(first.filter(event => event.type === 'hit' && event.attack === 'angelikaFarBackhand').length, 1, 'the first round lands once');
+  assert.equal(first.filter(event => event.type === 'hit' && event.attack === 'angelikaNearPalm').length, 1, 'the first round lands once');
   assert.equal(b.other.hp, combatData.fighters.player.hp - 9, 'the first round applies its one damage');
   b.round.dispose();
   const retry = branch('p1');
@@ -441,7 +468,7 @@ test('a fresh round carries neither the action nor a duplicate damage event', ()
   assert.equal(retry.other.hp, retry.other.maxHp, 'the rebuilt round restores health');
   step(retry, lightPress());
   const events = drain(retry);
-  assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'angelikaFarBackhand').length, 1, 'the retry lands exactly once');
+  assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'angelikaNearPalm').length, 1, 'the retry lands exactly once');
   assert.equal(retry.other.hp, combatData.fighters.player.hp - 9, 'the retry scores the same single damage');
   retry.round.dispose();
 });
