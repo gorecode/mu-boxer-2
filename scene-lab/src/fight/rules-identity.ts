@@ -738,17 +738,25 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * recorded before the combined change replays under a different fighter
  * catalog and stays rejected. The named CPU proof stays #1091 and the public
  * release stays #1090.
- * Version 146 is the combined catalog where the staged Angelika's crouching
- * rising elbow (#1099) joins: the staged identity declares the Heavy command
- * and gains the `angelikaCrouchElbow` grant alongside the far-hand backhand,
- * the standing Lead Kick and the crouching light palm shove on the shared
+ * Version 146 is the combined catalog where the staged Angelika's standing
+ * Heavy shoulder bump (#1095) joins: the staged identity declares the Heavy
+ * command and gains the `angelikaShoulderBump` grant on the shared standing
+ * melee route with its registered clip, measured envelopes and one blockable
+ * mid contact at the shoulder, so a moment recorded before the combined
+ * change replays under a different fighter catalog and stays rejected.
+ * Version 147 is the combined catalog where the staged Angelika's crouching
+ * rising elbow (#1099) joins: the staged identity keeps the declared Heavy
+ * command and gains the `angelikaCrouchElbow` grant alongside the far-hand
+ * backhand, the standing Lead Kick, the crouching light palm shove and the
+ * standing shoulder bump — the held-Down Heavy press takes the shared
  * crouched route with its registered clip, measured envelopes and one
- * blockable mid contact at the marked elbow, so a moment recorded before the
+ * blockable mid contact at the marked elbow, while the plain neutral Heavy
+ * keeps the standing shoulder bump — so a moment recorded before the
  * combined change replays under a different fighter catalog and stays
  * rejected. The named CPU proof stays #1091 and the public release stays
  * #1090.
  */
-export const RULES_IDENTITY_VERSION = 146;
+export const RULES_IDENTITY_VERSION = 147;
 
 export interface RulesIdentity { version: number; digest: string }
 

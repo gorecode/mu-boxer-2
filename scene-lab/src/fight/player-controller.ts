@@ -322,16 +322,19 @@ export class PlayerCommandSource {
         if (grounded && held.down && this.declares(s, 'angelikaCrouchShoo')) return 'angelikaCrouchShoo';
         return grounded && !held.down && !p.crouch && !held.block && this.declares(s, 'angelikaFarBackhand') ? 'light' : null;
       }
-      // Angelika's Heavy route (#1099): the held-Down grounded press starts
-      // the approved crouching rising elbow through the shared crouched
-      // route, which holds the crouch through its longer recovery. The
-      // neutral grounded press refuses before the buffer on this slice, and
+      // Angelika's Heavy routes (#1095, #1099): the held-Down grounded press
+      // starts the approved crouching rising elbow through the shared
+      // crouched route, which holds the crouch through its longer recovery;
+      // the plain neutral grounded standing press starts the approved
+      // shoulder bump through the shared standing melee route. The crouch
+      // during a neutral press, held directions under the standing route,
       // the guard, the air and the shared ability gate keep their own
       // refusals, so a denied press never reaches the buffer. Heavy is no
       // light hand and never moves the shared light-side selector.
-      if (button === 'heavy' && this.declares(s, 'angelikaCrouchElbow')) {
-        if (grounded && held.down) return 'angelikaCrouchElbow';
-        return null;
+      if (button === 'heavy' && (this.declares(s, 'angelikaShoulderBump') || this.declares(s, 'angelikaCrouchElbow'))) {
+        if (grounded && held.down && this.declares(s, 'angelikaCrouchElbow')) return 'angelikaCrouchElbow';
+        const plain = !held.left && !held.right && !held.up && !held.down && !held.block;
+        return grounded && !p.crouch && plain && this.declares(s, 'angelikaShoulderBump') ? 'angelikaShoulderBump' : null;
       }
       // Bandit's Light routes (#1051, #1052, #1056): the held-Down grounded
       // press starts the approved crouching straight through the shared
@@ -753,7 +756,7 @@ export class PlayerCommandSource {
             p.vy = 950; p.y = .1; p.crouch = false; this.context.emit('jump', seatSlot[this.seat]); this.scriptedBuffered = false; rt.buffered = null;
           });
         }
-      } else if (p.y === 0 || !['long','overhand','backfist','ram','counter','rising','leadKick','rearKick','doublePiston','heelSlide','crouchKick','crouchSweep','shot','shotDown','baton','batonReturn','batonUpper','batonUpperStand','batonLunge','lightLeft','lightRight','officerCrouchKick','officerSweep','officerRearKick','officerLeadKick','officerCrouchPunch','animatorLightLeft','animatorLightRight','animatorCrouchKick','animatorHighKick','animatorAirWheel','animatorClawPounce','animatorBrickPocket','animatorStandingBite','animatorCrouchingBite','animatorEdgeReturn','animatorHopDart','animatorHopRise','sliderJabLeft','sliderJabRight','sliderCrouchJab','sliderScream','sliderKneeSlide','sliderHairWhirl','sliderKnee','sliderKneeJump','sliderDoublePlunge','sliderManeWindmill','grandmaLowPalm','grandmaLowNudge','grandmaLowRise','grandmaLowSweep','banditNearStraight','banditFarStraight','banditHeavyDrop','banditShoeNudge','banditShoePress','banditLowStraight','banditLowRising','banditLowShoe','angelikaFarBackhand','angelikaCrouchShoo','angelikaCrouchElbow'].includes(requested)) {
+      } else if (p.y === 0 || !['long','overhand','backfist','ram','counter','rising','leadKick','rearKick','doublePiston','heelSlide','crouchKick','crouchSweep','shot','shotDown','baton','batonReturn','batonUpper','batonUpperStand','batonLunge','lightLeft','lightRight','officerCrouchKick','officerSweep','officerRearKick','officerLeadKick','officerCrouchPunch','animatorLightLeft','animatorLightRight','animatorCrouchKick','animatorHighKick','animatorAirWheel','animatorClawPounce','animatorBrickPocket','animatorStandingBite','animatorCrouchingBite','animatorEdgeReturn','animatorHopDart','animatorHopRise','sliderJabLeft','sliderJabRight','sliderCrouchJab','sliderScream','sliderKneeSlide','sliderHairWhirl','sliderKnee','sliderKneeJump','sliderDoublePlunge','sliderManeWindmill','grandmaLowPalm','grandmaLowNudge','grandmaLowRise','grandmaLowSweep','banditNearStraight','banditFarStraight','banditHeavyDrop','banditShoeNudge','banditShoePress','banditLowStraight','banditLowRising','banditLowShoe','angelikaFarBackhand','angelikaCrouchShoo','angelikaShoulderBump','angelikaCrouchElbow'].includes(requested)) {
         const a = p.action;        const cancel = a?.result === 'hit' && a.time <= this.context.moves[a.kind].windup + this.context.moves[a.kind].active + combatData.commands.cancelWindow &&
           (a.chain ?? 0) < maxChain && rt.linkDelay === 0 && rt.series.length > 0 && continuesRecipe(rt.series, requested);
         if (!a || cancel) {

@@ -55,10 +55,11 @@ contact mark are overlaid on the runtime cels and DEV captures in
   (`stance: crouched, entry: standalone, transition: hold`) on keyboard
   (including remapped Heavy), emulated pad and touch. Releasing Down before
   the command refuses; releasing Down after startup keeps the committed low
-  clip through recovery and then follows the live stance. The neutral Heavy is
-  refused on this slice — no standing Heavy route is granted yet — and never
-  reaches the buffer; Heavy never moves the standing Light hand selector.
-  Guard, cancelled and airborne presses leave no buffered action.
+  clip through recovery and then follows the live stance. The plain neutral
+  Heavy keeps its installed standing shoulder bump route (#1095) and never
+  moves the standing Light hand selector; Heavy never reaches the buffer
+  under a held guard, and cancelled and airborne presses leave no buffered
+  action.
 - No move catalog alternate: one new grant `angelikaCrouchElbow`, one declared
   command button `heavy` (joining the declared `light` and `leadKick`), no
   recipe/series, no extra state or CPU policy. The named CPU proof stays
@@ -81,7 +82,7 @@ their registered anchors and measured boxes vs captures are overlaid in
 | `angelika-crouch-elbow-recovery-p1-1366x768-ru.png` | DEV stand, recovery returns through `low-hand-load` |
 | `angelika-crouch-elbow-aftermath-p1-1366x768-ru.png` | DEV stand, Down released during recovery returns to the idle stance |
 | `angelika-crouch-elbow-held-crouch-p1-1366x768-ru.png` | Held buttons past the clip: one hit, then the held crouch |
-| `angelika-crouch-elbow-refused-neutral-p1-1366x768-ru.png` | Neutral Heavy refusal scores nothing |
+| `angelika-crouch-elbow-neutral-shoulder-bump-p1-1366x768-ru.png` | Neutral Heavy keeps its installed standing shoulder bump (#1095) |
 | `angelika-crouch-elbow-down-released-startup-p1-1366x768-ru.png` | Down released after startup keeps the committed clip |
 | `angelika-crouch-elbow-guard-p1-1366x768-ru.png` | Standing dummy guard holds the mid contact |
 | `angelika-crouch-elbow-whiff-p1-1366x768-ru.png` | Far press whiffs, contact empty |

@@ -14,8 +14,8 @@ import { harness } from '../browser-harness.ts';
  * crouch-elbow → recoil → low-hand-load → crouch, releasing Down before the
  * command refuses and releasing it during the committed clip finishes the
  * clip and stands after it, a held Heavy never doubles the execution, the
- * neutral Heavy is refused on this slice, and the standing Light side
- * selection stays untouched. The stand move list names «В очередь» with its
+ * neutral Heavy keeps its installed standing shoulder bump (#1095), and the
+ * standing Light side selection stays untouched. The stand move list names «В очередь» with its
  * Down + Heavy command and the Animation Viewer stages and mirrors both
  * facings. Public pickers, the Story queue and the named CPU policy stay
  * their own tasks (#1090, #1091).
@@ -251,7 +251,6 @@ test('releasing Down before the command refuses and the neutral Heavy and Light 
 
   // A neutral Light press takes the installed standing far backhand (#1094,
   // its own spec); the crouching elbow below still needs its held Down.
-  const hp0 = await hpNow(page, 'worker');
   await page.keyboard.down('KeyJ');
   await page.clock.runFor(30);
   await page.keyboard.up('KeyJ');
@@ -259,16 +258,20 @@ test('releasing Down before the command refuses and the neutral Heavy and Light 
   await actionClears(page, 'player');
   expect(await attr(page, 'player-action'), 'the standing clip returns to idle').toBe('');
 
-  // The neutral Heavy press starts nothing on this slice: no standing Heavy
-  // route is granted, and the refusal scores nothing.
+  // The neutral Heavy press keeps its installed standing shoulder bump route
+  // (#1095, its own spec); the crouching elbow below still needs its held Down.
   const hpAfterStanding = await hpNow(page, 'worker');
   await tapHeavy(page);
-  await page.clock.runFor(300);
-  expect(await attr(page, 'player-action'), 'the neutral Heavy press starts nothing without Down').toBe('');
-  expect(await hpNow(page, 'worker'), 'the refused neutral Heavy scores nothing beyond the standing clip').toBe(hpAfterStanding);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-elbow-refused-neutral-p1-1366x768-ru.png') });
+  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionClears(page, 'player');
+  expect(await attr(page, 'player-action'), 'the standing shoulder bump returns to idle').toBe('');
+  expect(await hpNow(page, 'worker'), 'the neutral Heavy lands the standing shoulder bump').toBe(hpAfterStanding - 14);
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-elbow-neutral-shoulder-bump-p1-1366x768-ru.png') });
+  await page.clock.runFor(120);
+  await walkTo(page, 'KeyD', 140);
 
   // Releasing Down before the command returns to standing and the Heavy press is refused.
+  const hpAfterBump = await hpNow(page, 'worker');
   await page.keyboard.down('KeyS');
   await page.clock.runFor(80);
   await page.keyboard.up('KeyS');
@@ -277,7 +280,7 @@ test('releasing Down before the command refuses and the neutral Heavy and Light 
   await page.keyboard.up('KeyK');
   await page.clock.runFor(200);
   expect(await attr(page, 'player-action'), 'releasing Down before the Heavy press refuses the crouching elbow').toBe('');
-  expect(await hpNow(page, 'worker'), 'the refused press scores nothing beyond the standing clip').toBe(hpAfterStanding);
+  expect(await hpNow(page, 'worker'), 'the refused press scores nothing beyond the standing clip').toBe(hpAfterBump);
 
   // Releasing Down after startup keeps the committed low clip through its recovery.
   await page.keyboard.down('KeyS');
@@ -290,7 +293,7 @@ test('releasing Down before the command refuses and the neutral Heavy and Light 
   expect(await attr(page, 'player-pose'), 'the low contact cel stays drawn after Down releases').toBe('2');
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-elbow-down-released-startup-p1-1366x768-ru.png') });
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the committed clip still lands its one heavy hit on top of the standing clip').toBe(hpAfterStanding - 14);
+  expect(await hpNow(page, 'worker'), 'the committed clip still lands its one heavy hit on top of the standing clips').toBe(hpAfterBump - 14);
   await page.clock.runFor(80);
   expect(['0', '1'], 'with Down already released the stance returns to idle after the clip').toContain(await attr(page, 'player-pose'));
   expect(errors).toEqual([]);
