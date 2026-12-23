@@ -113,6 +113,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaCrouchShoo', group: 'punches', move: 'angelikaCrouchShoo', steps: [{ hold: ['down'], button: 'light' }],
+    copy: {
+      ru: { label: 'Не мешай', use: 'Короткий толчок раскрытой ладонью из приседа: плечо и колени чуть подаются вперёд, свободная рука висит у опорного колена, обе стопы остаются на полу, а вытянутая ладонь встречает один блокируемый средний контакт перед ней; возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; нейтральный Light сохраняет свой стоячий маршрут.' },
+      en: { label: 'Move Along', use: 'A short open-palm shove from the crouch: the shoulder and knees feed forward slightly while the other hand hangs by the supporting knee, both soles stay planted, and the outstretched palm meets one blockable mid contact in front of her; the return settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Light press; one contact and no step or chain. Either guard holds the mid band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the neutral Light keeps its standing route.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

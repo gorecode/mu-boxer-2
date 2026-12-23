@@ -730,8 +730,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * base-only build replays under a different Angelika catalog and stays
  * rejected. The named CPU proof stays #1091 and the public release stays
  * #1090.
+ * Version 145 is the combined catalog where the staged Angelika's crouching
+ * light palm shove (#1098) joins: the staged identity declares the Light
+ * command and gains the `angelikaCrouchShoo` grant alongside the standing
+ * Lead Kick on the shared crouched route with its registered clip, measured
+ * envelopes and one blockable mid contact at the marked palm, so a moment
+ * recorded before the combined change replays under a different fighter
+ * catalog and stays rejected. The named CPU proof stays #1091 and the public
+ * release stays #1090.
  */
-export const RULES_IDENTITY_VERSION = 144;
+export const RULES_IDENTITY_VERSION = 145;
 
 export interface RulesIdentity { version: number; digest: string }
 
