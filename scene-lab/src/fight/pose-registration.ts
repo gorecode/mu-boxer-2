@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -618,7 +618,15 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * scales, each bound to its own measured crouched silhouette bands. The sole
  * contact cel carries the measured open-hand mid zone at the marked contact
  * while the low stance and both anchored slippers stay grounded; its
- * preparation and return stay inactive too.
+ * preparation and return stay inactive too. The #1099 crouching rising elbow
+ * joins as the registered three-cel `angelikaCrouchElbow` clip of this same
+ * registration: the reused approved crouch cel keeps the base kit's crouch
+ * envelope verbatim, and the low-hand-load preparation and the crouch-elbow
+ * contact register at their pinned normals-package anchors and scales, each
+ * bound to its own measured crouched silhouette bands. The sole contact cel
+ * carries the measured folded-arm mid zone at the marked elbow point, with
+ * the other hand below the attack, while the low stance and both anchored
+ * slippers stay grounded; its preparation and return stay inactive too. The
  * The #1095 standing Heavy shoulder bump joins as the registered three-cel
  * `angelikaShoulderBump` clip of this same registration: the reused approved
  * idle-a cel keeps the base kit's standing envelope verbatim, and the
@@ -654,6 +662,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     angelikaToeNudge: clipSet('angelikaToeNudge'),
     angelikaCrouchShoo: clipSet('angelikaCrouchShoo'),
     angelikaShoulderBump: clipSet('angelikaShoulderBump'),
+    angelikaCrouchElbow: clipSet('angelikaCrouchElbow'),
   },
 };
 

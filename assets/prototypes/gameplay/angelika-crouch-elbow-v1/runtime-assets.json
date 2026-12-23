@@ -1,0 +1,200 @@
+[
+  {
+    "key": "angelikaCrouchElbow",
+    "index": 0,
+    "id": "angelika-crouch-elbow-crouch",
+    "pose": "crouch",
+    "source": "handoff/fighters/angelika/normals-v1/poses/crouch.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "ffc043664e693eeeaf4d12339a3ac129c1ca2bfae9052a0e254bc203fcdbd17a",
+    "runtime": "scene-lab/public/art/fight/angelika-crouch-elbow-0.webp",
+    "runtime_sha256": "9ab9389aeb63d7290653cf3ed41b0f3545531540b7e4ce7bd53372ec0781a94a",
+    "decoded_rgba_sha256": "4c8eecc1e57ae61c2358c89eb269014270e978cd9fa0630b88291a789d8447f8",
+    "decoded_alpha_sha256": "6195939b2d9f82634a716552c0a18e5fb3b82ce4de7fa8351be5c7ae20decf99",
+    "decoded_opaque_rgba_sha256": "f047edbbeb21f807a86ba410b74211d1ff767b85d375614d921460412c8e1b68",
+    "registration": {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    "provisional_scale": 0.429,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      430,
+      550
+    ],
+    "transparent": 115737,
+    "sole_above_anchor": 0.429,
+    "crown": 230.4,
+    "hurt": [
+      {
+        "left": -86.7,
+        "bottom": 0.0,
+        "right": 92.7,
+        "top": 115.2
+      },
+      {
+        "left": -76.4,
+        "bottom": 115.2,
+        "right": 67.8,
+        "top": 230.4
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 92.7,
+        "back": 86.7,
+        "top": 230.4,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 86.7,
+        "back": 92.7,
+        "top": 230.4,
+        "bottom": 0
+      }
+    }
+  },
+  {
+    "key": "angelikaCrouchElbow",
+    "index": 1,
+    "id": "angelika-crouch-elbow-low-hand-load",
+    "pose": "low-hand-load",
+    "source": "handoff/fighters/angelika/normals-v1/poses/low-hand-load.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "bff2534cc0f53aa549fb29cda0455de623cb57411ea890893140b282d27a6752",
+    "runtime": "scene-lab/public/art/fight/angelika-crouch-elbow-1.webp",
+    "runtime_sha256": "2a6749b9d57db824cab0d371c2abf0674c37614e66e75eb91da063cb94b0d479",
+    "decoded_rgba_sha256": "dd478c19d0a23c043976582edfd0077f53d34bd4cb4286d4a0c7861b77f6c831",
+    "decoded_alpha_sha256": "86b88beaf5c05a6967e92d5562c0615fc8515ec1882c6906b08340cf3f1b83d5",
+    "decoded_opaque_rgba_sha256": "5aafdacfee12445589016609ece07215ab022352aad3b9dfff324a77d59e439e",
+    "registration": {
+      "width": 585,
+      "height": 726,
+      "anchorX": 269.775,
+      "anchorY": 713,
+      "scale": 0.324
+    },
+    "provisional_scale": 0.324,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      573,
+      714
+    ],
+    "transparent": 184905,
+    "sole_above_anchor": 0.324,
+    "crown": 227.1,
+    "hurt": [
+      {
+        "left": -83.5,
+        "bottom": 0.0,
+        "right": 80.4,
+        "top": 115.2
+      },
+      {
+        "left": -67.3,
+        "bottom": 115.2,
+        "right": 98.2,
+        "top": 227.1
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 98.2,
+        "back": 83.5,
+        "top": 227.1,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 83.5,
+        "back": 98.2,
+        "top": 227.1,
+        "bottom": 0
+      }
+    }
+  },
+  {
+    "key": "angelikaCrouchElbow",
+    "index": 2,
+    "id": "angelika-crouch-elbow-crouch-elbow",
+    "pose": "crouch-elbow",
+    "source": "handoff/fighters/angelika/normals-v1/poses/crouch-elbow.png",
+    "source_revision": "296c881d02e91ff0226b3594fd10f9af1b8e09d4",
+    "source_sha256": "b307ddbe80aafcdfd68a56552238b71502461a2997c61281390a6a8d3ff72785",
+    "runtime": "scene-lab/public/art/fight/angelika-crouch-elbow-2.webp",
+    "runtime_sha256": "b82374e2545d7a522c0891ba0efd1017bb9b6ec3972e850b914a49f5030593e0",
+    "decoded_rgba_sha256": "e514fec570ac076d2aefd0f9d71272ff7f7e0a860cc3b4f23dd60d9765d0b56f",
+    "decoded_alpha_sha256": "0d1f142edd4aa30c661688a54a1e15058a6818ae179a1eff2219e661f2247084",
+    "decoded_opaque_rgba_sha256": "0be6e68cf523d8ef7c614e973ad42ba29dc5f7a50e96f9e954a7134a3ded8db7",
+    "registration": {
+      "width": 578,
+      "height": 721,
+      "anchorX": 261.7750000000001,
+      "anchorY": 708,
+      "scale": 0.324
+    },
+    "provisional_scale": 0.324,
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      13,
+      566,
+      709
+    ],
+    "transparent": 184435,
+    "sole_above_anchor": 0.324,
+    "crown": 225.2,
+    "hurt": [
+      {
+        "left": -80.9,
+        "bottom": 0.0,
+        "right": 78.8,
+        "top": 115.2
+      },
+      {
+        "left": -62.8,
+        "bottom": 115.2,
+        "right": 98.6,
+        "top": 225.2
+      }
+    ],
+    "pose_bounds": {
+      "facingRight": {
+        "front": 98.6,
+        "back": 80.9,
+        "top": 225.2,
+        "bottom": 0
+      },
+      "facingLeft": {
+        "front": 80.9,
+        "back": 98.6,
+        "top": 225.2,
+        "bottom": 0
+      }
+    },
+    "contact_scene": {
+      "x": 94.4,
+      "height": 146.4
+    },
+    "elbow_box": {
+      "left": 85.3,
+      "right": 98.2,
+      "bottom": 137.1,
+      "top": 155.5
+    },
+    "hit": [
+      {
+        "left": 85.3,
+        "right": 98.2,
+        "bottom": 137.1,
+        "top": 155.5
+      }
+    ]
+  }
+]
