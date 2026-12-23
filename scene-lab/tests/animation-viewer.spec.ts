@@ -580,6 +580,9 @@ async function scanTarget(page: Page, frame: Locator): Promise<{ minHp: number; 
 }
 
 test('offered whiffs of the spin and dirt flick miss through the whole scene, while hit and block still land (#554)', async ({ page }) => {
+  // The whole-worker scan seeks the viewer 175 times; historical CI runs take 16-19 s,
+  // so allow headroom over the 30 s default under parallel shard load.
+  test.setTimeout(60_000);
   const frame = page.locator('#viewer-canvas');
   await page.goto('./animations.html?char=worker&id=spin&out=whiff');
   await waitLoaded(page);
