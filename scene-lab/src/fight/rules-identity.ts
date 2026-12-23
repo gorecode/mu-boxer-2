@@ -722,11 +722,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * (#1094): the staged identity gains the declared Light command and the
  * `angelikaFarBackhand` grant with its registered clip, measured envelopes
  * and one chest-high standing contact, so a moment recorded before the change
- * replays under a different Angelika catalog and stays rejected. Public
- * pickers and the Story service placeholder stay unchanged until #1090; the
- * named CPU proof stays #1091.
+ * replays under a different Angelika catalog and stays rejected.
+ * Version 144 is that bump for the staged Angelika's standing Lead Kick
+ * (#1096): the staged identity gains the declared Lead Kick command with the
+ * `angelikaToeNudge` grant, its registered clip, measured envelopes and one
+ * blockable low contact at shin height, so a moment recorded under the
+ * base-only build replays under a different Angelika catalog and stays
+ * rejected. The named CPU proof stays #1091 and the public release stays
+ * #1090.
  */
-export const RULES_IDENTITY_VERSION = 143;
+export const RULES_IDENTITY_VERSION = 144;
 
 export interface RulesIdentity { version: number; digest: string }
 

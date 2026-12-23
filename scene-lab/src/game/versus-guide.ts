@@ -106,6 +106,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaToeNudge', group: 'kicks', move: 'angelikaToeNudge', steps: [{ button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Подвинься', use: 'Стоячий короткий толчок носком тапка: передний тапок выходит вперёд на высоте голени, задняя опора принимает вес, корень на месте, корпус чуть отдаётся назад, и один блокируемый низкий контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },
+      en: { label: 'Toe Nudge', use: 'A standing short slipper nudge: the leading slipper reaches forward at shin height while the rear slipper takes the weight and the root stays planted, the upper body recoils subtly, for one blockable low contact.', limit: 'Grounded and standing only, on the neutral Lead Kick press; one contact and no step or chain. Only a crouching guard holds the low band, the preparation and the return deal no damage, and a crouch, guard or airborne press is refused.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

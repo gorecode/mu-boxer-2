@@ -11,7 +11,8 @@ import { skipIntro } from './cutscene-input.ts';
  * advance, the rewinding retreat, the crouch and both guards), ordinary
  * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
  * holds the grounded pose and Retry relaunches the same lineup. Jump, dodge
- * and every attack stay refused, and a CPU seat runs the neutral default
+ * and every un-declared attack key stay refused (the staged Lead Kick toe
+ * nudge #1096 has its own spec), and a CPU seat runs the neutral default
  * without moving or starting anything. The Animation Viewer stages the
  * identity through the selector and a direct link, the Camera, Lighting and
  * Get-up labs stage the registry lineup, the public pickers keep their
@@ -204,10 +205,10 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
-  // Jump, the undeclared attack keys and their held-crouch chords stay
-  // refused on the real input route, and the Boxer opponent stays untouched.
-  // The declared Light key answers through its own route (#1094) and is
-  // covered by the far-backhand spec.
+  // The staged kit declares Light (#1094, its own spec) and the Lead Kick
+  // toe nudge (#1096, its own spec); every other attack key, the jump key and
+  // their held-crouch chords stay refused on the real input route, and the
+  // Boxer opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
   for (const key of ['Space', 'KeyU', 'KeyK', 'KeyN', 'KeyM']) {
     await page.keyboard.down('KeyS');
@@ -389,8 +390,8 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await frame.screenshot({ path: path.join(shots, 'angelika-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the staged kit offers the base states and the staged attack').toEqual(
-    ['angelikaFarBackhand', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+  expect(scenes, 'the viewer offers the staged attacks and the base states').toEqual(
+    ['angelikaFarBackhand', 'angelikaToeNudge', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);

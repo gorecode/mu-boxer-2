@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand' | 'angelikaToeNudge';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -604,7 +604,13 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * scales (0.312 and 0.386), each bound to its own measured standing
  * silhouette bands. The sole contact cel carries the one calibrated far-sleeve
  * chest-high zone while the near hand stays held back and both slippers stay
- * grounded throughout; the windup and the return stay inactive. The wake-up
+ * grounded throughout; the windup and the return stay inactive. The #1096
+ * standing Lead Kick joins as the registered three-cel `angelikaToeNudge`
+ * clip: the toe-load preparation and the toe-nudge contact register at their
+ * pinned normals-package anchors and scales, each bound to its own measured
+ * silhouette bands, with the measured front-slipper zone at visible shin
+ * height while the rear support stays on the shared ground line and the root
+ * stays fixed; its preparation and return stay inactive too. The wake-up
  * route still rises through the declared crouch.
  */
 export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
@@ -621,6 +627,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
   ],
   clips: {
     angelikaFarBackhand: clipSet('angelikaFarBackhand'),
+    angelikaToeNudge: clipSet('angelikaToeNudge'),
   },
 };
 
