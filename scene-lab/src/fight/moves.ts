@@ -1,4 +1,4 @@
-import { combatData, freeze, ANIMATOR_ATTACK_IDS, ANGELIKA_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
+import { combatData, freeze, ANGELIKA_ATTACK_IDS, ANIMATOR_ATTACK_IDS, BANDIT_ATTACK_IDS, GRANDMA_ATTACK_IDS, OFFICER_ATTACK_IDS, RANGED_ATTACK_IDS, SLIDER_ATTACK_IDS, sliderClipPoseLimit, WORKER_ATTACK_IDS, type Attack, type HopTuning, type KneeJumpTuning, type PounceTuning } from './combat-data.ts';
 export { freeze } from './combat-data.ts';
 import { angelikaClipPoseLimit, animatorClipPoseLimit, banditClipPoseLimit, grandmaClipPoseLimit, officerClipPoseLimit, poseLimit as fighterPoseLimit } from './sprite-sets.ts';
 import { ANGELIKA_POSE_REGISTRATION, ANIMATOR_POSE_REGISTRATION, BANDIT_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, SLIDER_POSE_REGISTRATION, officerPoseContact, poseContactBoxes, registeredClipPose } from './pose-registration.ts';

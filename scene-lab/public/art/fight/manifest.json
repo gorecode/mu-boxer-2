@@ -2616,6 +2616,52 @@
       ]
     }
   ],
+  "angelikaToeNudge": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 586,
+      "height": 800,
+      "anchorX": 213.758,
+      "anchorY": 789,
+      "scale": 0.403
+    },
+    {
+      "width": 674,
+      "height": 799,
+      "anchorX": 346.25800000000004,
+      "anchorY": 788,
+      "scale": 0.403
+    }
+  ],
+  "angelikaCrouchShoo": [
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 585,
+      "height": 726,
+      "anchorX": 269.775,
+      "anchorY": 713,
+      "scale": 0.324
+    },
+    {
+      "width": 683,
+      "height": 725,
+      "anchorX": 283.525,
+      "anchorY": 712,
+      "scale": 0.324
+    }
+  ],
   "angelikaRehearsalKick": [
     {
       "width": 840,
