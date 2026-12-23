@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaToeNudge';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -596,16 +596,22 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * ordered walking cels binds its own measured envelope in `angelikaWalk`, and
  * the crouch, both guards, the dedicated hurt, the falling and the grounded/KO
  * poses each bind their measured state envelope in `angelikaStates`. Every
- * drawing keeps the handoff's own anchor and scale. The #1093 near-hand
- * shooing slap joins as the registered three-cel `angelikaNearPalm` clip of
- * this same registration: the reused approved idle-a cel keeps the base kit's
- * standing envelope verbatim, and the light-load preparation and the near-palm
- * contact register at their pinned normals-package anchors and scales (0.312
- * and 0.386), each bound to its own measured standing silhouette bands. The
- * sole contact cel carries the one calibrated near-sleeve close mid zone while
- * the far hand stays tucked and both slippers stay grounded throughout; the
- * windup and the return stay inactive. The wake-up route still rises through
- * the declared crouch.
+ * drawing keeps the handoff's own anchor and scale. The #1096 standing Lead
+ * Kick joins as the registered three-cel `angelikaToeNudge` clip of this same
+ * registration: the reused approved idle-a cel keeps the base kit's standing
+ * envelope verbatim, and the toe-load preparation and the toe-nudge contact
+ * register at their pinned normals-package anchors and scales, each bound to
+ * its own measured silhouette bands. The sole contact cel carries the measured
+ * front-slipper zone at visible shin height while the rear support stays on
+ * the shared ground line and the root stays fixed; the preparation and the
+ * return stay inactive. The #1093 near-hand shooing slap joins as the
+ * registered three-cel `angelikaNearPalm` clip of the same registration: the
+ * light-load preparation and the near-palm contact register at their pinned
+ * normals-package anchors and scales (0.312 and 0.386), each bound to its own
+ * measured standing silhouette bands, and the sole contact cel carries the
+ * one calibrated near-sleeve close mid zone while the far hand stays tucked
+ * and both slippers stay grounded throughout. Both windups and returns stay
+ * inactive. The wake-up route still rises through the declared crouch.
  */
 export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'angelika',
@@ -621,6 +627,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
   ],
   clips: {
     angelikaNearPalm: clipSet('angelikaNearPalm'),
+    angelikaToeNudge: clipSet('angelikaToeNudge'),
   },
 };
 

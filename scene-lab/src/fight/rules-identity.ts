@@ -718,7 +718,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * recorded before the change replays under a different fighter catalog and
  * stays rejected. The named CPU proof and the public release stay #1090's
  * follow-up tasks.
- * Version 143 is that bump for the staged Angelika's near-hand shooing slap
+ * Version 143 is that bump for the staged Angelika's standing Lead Kick
+ * (#1096): the staged identity gains the declared Lead Kick command with the
+ * `angelikaToeNudge` grant, its registered clip, measured envelopes and one
+ * blockable low contact at shin height, so a moment recorded under the
+ * base-only build replays under a different Angelika catalog and stays
+ * rejected. The named CPU proof stays #1091 and the public release stays
+ * #1090.
+ * Version 144 is that bump for the staged Angelika's near-hand shooing slap
  * (#1093): the staged identity gains the declared Light command and the
  * `angelikaNearPalm` grant with its registered clip, measured envelopes and
  * one close mid contact, so a moment recorded before the change replays under
@@ -726,7 +733,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * Story service placeholder stay unchanged until #1090; the named CPU proof
  * stays #1091.
  */
-export const RULES_IDENTITY_VERSION = 143;
+export const RULES_IDENTITY_VERSION = 144;
 
 export interface RulesIdentity { version: number; digest: string }
 

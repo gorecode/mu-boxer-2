@@ -87,6 +87,9 @@ test('the guide covers exactly the player command families, the Officer shots, a
   for (const move of BANDIT_ATTACK_IDS) {
     assert.equal(guideEntryByMove(move), undefined, `staged Bandit move ${move} stays in the fighter-specific guide`);
   }
+  for (const move of ANGELIKA_ATTACK_IDS) {
+    assert.equal(guideEntryByMove(move), undefined, `staged Angelika move ${move} stays in the fighter-specific guide`);
+  }
   assert.equal(guideEntryById('series')?.move, undefined);
   assert.equal(guideEntryById('block')?.move, undefined);
 });

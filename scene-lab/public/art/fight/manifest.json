@@ -2638,5 +2638,28 @@
       "anchorY": 781,
       "scale": 0.386
     }
+  ],
+  "angelikaToeNudge": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 586,
+      "height": 800,
+      "anchorX": 213.758,
+      "anchorY": 789,
+      "scale": 0.403
+    },
+    {
+      "width": 674,
+      "height": 799,
+      "anchorX": 346.25800000000004,
+      "anchorY": 788,
+      "scale": 0.403
+    }
   ]
 }
