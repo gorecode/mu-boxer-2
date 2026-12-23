@@ -50,6 +50,21 @@ async function openShopfrontHost(page: Page, renderScale = 0.25): Promise<void> 
   await page.goto(`${shopfrontHost}?renderScale=${renderScale}`);
 }
 
+/** Pin the CPU seat's per-round seed (#931) so the recorded exchange repeats on every run. */
+async function pinRoundSeed(page: Page, seed: number): Promise<void> {
+  await page.addInitScript(seedValue => {
+    const real = Math.random.bind(Math);
+    let roundCalls = 0;
+    Math.random = () => {
+      if ((new Error().stack ?? '').includes('roundSeed')) {
+        roundCalls += 1;
+        if (roundCalls === 2) return seedValue / 4294967296;
+      }
+      return real();
+    };
+  }, seed);
+}
+
 function artRequests(page: Page): string[] {
   const requests: string[] = [];
   page.on('request', request => {
@@ -231,6 +246,11 @@ test('the shipped animator stage runs the real Animator fight through the real h
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
   await page.setViewportSize({ width: 1366, height: 768 });
+  // The camera assertion reads the exchange the scripted bursts produce, so the
+  // CPU seat plays the same seeded round on every run (#931): the witness pins
+  // the second boundary call and the page's own unrelated Math.random consumers
+  // stay on the real source.
+  await pinRoundSeed(page, 7);
   await openShopfrontHost(page, 1);
 
   // The first displayed image of the successful lead-in: the loaded plate before the clock advances.
@@ -274,7 +294,12 @@ test('the shipped animator stage runs the real Animator fight through the real h
   // Walk the Boxer toward the right edge; the camera pans/zooms while the fight
   // stays on the shopfront plate. The real CPU Animator holds the inside lane,
   // so each walk burst rides a jab: while the Boxer's spent jab recovers, the
-  // named CPU backs off and the lane toward the wall opens.
+  // named CPU backs off and the lane toward the wall opens. Every burst adds
+  // one ordered camera sample, so the tracking is measured across the exchange:
+  // the camera may settle back near its opening transform by the final burst,
+  // which only endpoint samples cannot distinguish from a camera that never
+  // moved (#1089).
+  const tracked: Array<{ scale: number; left: number }> = [];
   await arena(page).focus();
   for (let burst = 0; burst < 60; burst++) {
     if ((await number(page, 'player-x')) > 1050) break;
@@ -287,6 +312,7 @@ test('the shipped animator stage runs the real Animator fight through the real h
     await page.keyboard.down('KeyD');
     for (let i = 0; i < 4; i++) await page.clock.runFor(60);
     await page.keyboard.up('KeyD');
+    tracked.push({ scale: await number(page, 'camera-scale'), left: await number(page, 'camera-left') });
   }
   await page.clock.runFor(100);
   const shifted = {
@@ -295,9 +321,16 @@ test('the shipped animator stage runs the real Animator fight through the real h
     cameraLeft: await number(page, 'camera-left'),
   };
   expect(shifted.playerX).toBeGreaterThan(spawn.playerX + 300);
+  // The tracked maxima over the ordered samples carry the assertion: a camera
+  // frozen at the opening transform keeps every sample inside the tolerance and
+  // fails here, while a camera that moved mid-exchange and returned still passes.
+  const maxScale = Math.max(spawn.cameraScale, ...tracked.map(sample => sample.scale));
+  const minScale = Math.min(spawn.cameraScale, ...tracked.map(sample => sample.scale));
+  const maxLeft = Math.max(spawn.cameraLeft, ...tracked.map(sample => sample.left));
+  const minLeft = Math.min(spawn.cameraLeft, ...tracked.map(sample => sample.left));
   expect(
-    Math.abs(shifted.cameraScale - spawn.cameraScale) > 0.005 || Math.abs(shifted.cameraLeft - spawn.cameraLeft) > 5,
-    'the in-round camera changed while the fight stayed on the shopfront plate',
+    maxScale - minScale > 0.005 || maxLeft - minLeft > 5,
+    `the in-round camera tracked the ordered exchange (scale ${minScale}–${maxScale}, left ${minLeft}–${maxLeft}) while the fight stayed on the shopfront plate`,
   ).toBe(true);
   await expect(arena(page)).toHaveAttribute('data-arena', 'shopfront');
   await expectShopfrontScenery(page, 'edge capture', SCENERY.slice(0, 1));
