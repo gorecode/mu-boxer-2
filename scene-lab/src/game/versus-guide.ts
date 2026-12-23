@@ -71,6 +71,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaRehearsalKick', group: 'kicks', move: 'angelikaRehearsalKick', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Раз, два!', use: 'Стоячий удар задней ногой из стойки: колено собирается в заметной подготовке, затем тапочка коротко выходит вперёд на высоте пояса и проводит один блокируемый средний контакт, пока передняя опорная тапочка держит пол, а корпус подаётся назад для противовеса.', limit: 'Только из стойки на земле по нейтральному Rear Kick; один контакт, без шага и связки. Подготовка и возврат не наносят урон, присед, блок, удержанные направления и воздух отвечают отказом; удар длиннее и тяжелее переднего и оставляет заметное восстановление.' },
+      en: { label: 'One, Two!', use: 'A standing rear-leg kick: the knee chambers in a deliberate beat of preparation, then the slipper extends forward at waist height for one blockable mid contact while the front supporting slipper holds the floor and the torso counterbalances back.', limit: 'Grounded and standing only, on the neutral Rear Kick press; one contact and no step or chain. The preparation and return deal no damage, and a crouch, guard, held direction or airborne press is refused; the kick commits longer and heavier than the lead leg and leaves a readable recovery.' },
+    },
+  },
+  {
     id: 'banditLowStraight', group: 'punches', move: 'banditLowStraight', steps: [{ hold: ['down'], button: 'light' }],
     copy: {
       ru: { label: 'Прямой из приседа', use: 'Прямой из приседа: дальняя рука выходит из согнутого корпуса вперёд на средней высоте, ближний кулак остаётся у пояса, обе опоры стоят на месте, возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Light. Один контакт, без шага и связки. Среднюю полосу держит любой блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячее чередование лёгких рук не сдвигается.' },

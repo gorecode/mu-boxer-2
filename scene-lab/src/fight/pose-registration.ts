@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaRehearsalKick';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -596,9 +596,16 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * ordered walking cels binds its own measured envelope in `angelikaWalk`, and
  * the crouch, both guards, the dedicated hurt, the falling and the grounded/KO
  * poses each bind their measured state envelope in `angelikaStates`. Every
- * drawing keeps the handoff's own anchor and scale. The kit declares no clips:
- * zero offense grants and no jump ride this registration, so every request
- * stays idle and the shared wake-up route rises through the declared crouch.
+ * drawing keeps the handoff's own anchor and scale. The #1097 standing Rear
+ * Kick joins as the registered three-cel `angelikaRehearsalKick` clip of this
+ * same registration: the reused approved idle-a cel keeps the base kit's
+ * standing envelope verbatim, and the rear-load preparation and the
+ * rehearsal-kick contact register at their pinned normals-package anchors and
+ * scales, each bound to its own measured silhouette bands. The contact cel
+ * carries the measured kick slipper zone at waist height while the front
+ * supporting slipper stays on the shared ground line; the preparation and the
+ * return stay inactive. The shared wake-up route rises through the declared
+ * crouch.
  */
 export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'angelika',
@@ -612,7 +619,9 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
       pose: 6 + index, set: 'angelika', frame: 6 + index, contact: { table: 'angelikaStates', entry: 6 + index },
     })),
   ],
-  clips: {},
+  clips: {
+    angelikaRehearsalKick: clipSet('angelikaRehearsalKick'),
+  },
 };
 
 export const SLIDER_POSE_REGISTRATION: PoseRegistration = {

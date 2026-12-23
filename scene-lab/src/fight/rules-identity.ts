@@ -718,8 +718,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * recorded before the change replays under a different fighter catalog and
  * stays rejected. The named CPU proof and the public release stay #1090's
  * follow-up tasks.
+ * Version 143 is that bump for the staged Angelika's standing Rear Kick
+ * (#1097): the staged identity gains the declared Rear Kick command with the
+ * `angelikaRehearsalKick` grant, its registered clip, measured envelopes, one
+ * blockable mid contact at waist height, the committed kick timing and the
+ * front-slipper planted support, so a moment recorded under the base-only
+ * Angelika build replays under a different fighter catalog and stays
+ * rejected. The named CPU proof stays #1091 and the public release stays
+ * #1090.
  */
-export const RULES_IDENTITY_VERSION = 142;
+export const RULES_IDENTITY_VERSION = 143;
 
 export interface RulesIdentity { version: number; digest: string }
 

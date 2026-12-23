@@ -554,6 +554,7 @@ export const hud = {
     banditHeavyDrop: 'СВЕРХУ ВНИЗ',
     banditShoeNudge: 'КОРОТКИЙ УДАР НОГОЙ',
     banditShoePress: 'ТЯЖЁЛЫЙ УДАР НОГОЙ',
+    angelikaRehearsalKick: 'РАЗ, ДВА!',
     banditLowStraight: 'ПРЯМОЙ ИЗ ПРИСЕДА',
     banditLowRising: 'СНИЗУ ВВЕРХ',
     banditLowShoe: 'НИЗКИЙ УДАР НОГОЙ',

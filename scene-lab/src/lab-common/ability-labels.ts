@@ -54,6 +54,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   banditHeavyDrop: 'сверху вниз (тяжёлый удар сверху вниз)',
   banditShoeNudge: 'короткий удар ногой (стоячий Lead Kick)',
   banditShoePress: 'тяжёлый удар ногой (стоячий Rear Kick)',
+  angelikaRehearsalKick: '«раз, два!» (стоячий Rear Kick)',
   banditLowStraight: 'прямой из приседа (вниз + Light)',
   banditLowRising: 'снизу вверх (вниз + Heavy)',
   banditLowShoe: 'низкий удар ногой (вниз + Lead Kick)',
