@@ -243,13 +243,14 @@ test('the guards hold the shoulder bump and a far whiff leaves a usable recovery
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the recovered shoulder bump lands its own single contact').toBe(farHp - 14);
 
-  // A held crouch refuses Heavy without buffering an action; releasing it restores the plain press.
+  // A held crouch + Heavy takes the #1099 crouching rising elbow (its own
+  // spec covers the clip in depth); a single −14 lands on the dummy.
   await page.clock.runFor(120);
   await page.keyboard.down('KeyS');
   await page.clock.runFor(120);
   await tapKey(page, 'KeyK');
-  await page.clock.runFor(160);
-  expect(await attr(page, 'player-action'), 'the held crouch refuses the standing Heavy press').toBe('');
+  await actionBecomes(page, 'player', 'angelikaCrouchElbow');
+  await actionClears(page, 'player');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
   await walkTo(page, 'KeyD', 140);

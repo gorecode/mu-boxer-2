@@ -2685,6 +2685,29 @@
       "scale": 0.324
     }
   ],
+  "angelikaCrouchElbow": [
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 585,
+      "height": 726,
+      "anchorX": 269.775,
+      "anchorY": 713,
+      "scale": 0.324
+    },
+    {
+      "width": 578,
+      "height": 721,
+      "anchorX": 261.7750000000001,
+      "anchorY": 708,
+      "scale": 0.324
+    }
+  ],
   "angelikaShoulderBump": [
     {
       "width": 840,
