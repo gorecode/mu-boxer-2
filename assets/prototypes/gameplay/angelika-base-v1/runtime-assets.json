@@ -1,0 +1,560 @@
+[
+  {
+    "key": "angelika",
+    "index": 0,
+    "id": "angelika-idle-a",
+    "source": "handoff/fighters/angelika/base-v1/poses/idle-a.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+    "runtime": "scene-lab/public/art/fight/angelika-0.webp",
+    "runtime_sha256": "4d42b7273b0c9d31f59e9050b3b9f05ffb226004c7f58e8d710da031fa954e7b",
+    "registration": {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      827,
+      1535
+    ],
+    "sole_above_anchor": 1,
+    "envelope": [
+      {
+        "left": -68.6,
+        "bottom": 0.0,
+        "right": 72.3,
+        "top": 78.6
+      },
+      {
+        "left": -71.9,
+        "bottom": 78.6,
+        "right": 64.5,
+        "top": 157.0
+      },
+      {
+        "left": -69.0,
+        "bottom": 157.0,
+        "right": 95.8,
+        "top": 235.4
+      },
+      {
+        "left": -45.9,
+        "bottom": 235.4,
+        "right": 96.0,
+        "top": 313.7
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 1,
+    "id": "angelika-idle-b",
+    "source": "handoff/fighters/angelika/base-v1/poses/idle-b.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "57ce38bfd015b7857ea70a70f972c7d6f4e6481318fe5f86753a391a18555ed3",
+    "runtime": "scene-lab/public/art/fight/angelika-1.webp",
+    "runtime_sha256": "6ebcdb2c13efef1ed7dc4cc85fd36930d23038be53666f8a1122098f15cd588b",
+    "registration": {
+      "width": 821,
+      "height": 1548,
+      "anchorX": 362,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      809,
+      1536
+    ],
+    "sole_above_anchor": 0,
+    "envelope": [
+      {
+        "left": -69.2,
+        "bottom": 0.0,
+        "right": 72.3,
+        "top": 78.4
+      },
+      {
+        "left": -72.1,
+        "bottom": 78.4,
+        "right": 64.9,
+        "top": 156.9
+      },
+      {
+        "left": -69.0,
+        "bottom": 156.9,
+        "right": 92.1,
+        "top": 235.3
+      },
+      {
+        "left": -45.5,
+        "bottom": 235.3,
+        "right": 91.9,
+        "top": 313.7
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 2,
+    "id": "angelika-walk-1",
+    "source": "handoff/fighters/angelika/base-v1/poses/walk-1.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "c7b314a578da5d246a0a8b81a22d95178f99bc2ec1924b2dd286e27fd5d4dbdc",
+    "runtime": "scene-lab/public/art/fight/angelika-2.webp",
+    "runtime_sha256": "dc79998121cc9eb7587c78cc9b5a014bbb501c6773bc3ac0c288e9bb0e2306d1",
+    "registration": {
+      "width": 444,
+      "height": 731,
+      "anchorX": 229,
+      "anchorY": 718,
+      "scale": 0.443
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      432,
+      718
+    ],
+    "sole_above_anchor": 1,
+    "envelope": [
+      {
+        "left": -94.8,
+        "bottom": 0.0,
+        "right": 89.9,
+        "top": 78.5
+      },
+      {
+        "left": -96.1,
+        "bottom": 78.5,
+        "right": 49.6,
+        "top": 156.6
+      },
+      {
+        "left": -85.5,
+        "bottom": 156.6,
+        "right": 89.5,
+        "top": 234.7
+      },
+      {
+        "left": -39.9,
+        "bottom": 234.7,
+        "right": 36.3,
+        "top": 312.8
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 3,
+    "id": "angelika-walk-2",
+    "source": "handoff/fighters/angelika/base-v1/poses/walk-2.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "f90df4a2c3b5f2be30b5f401aaac205ce99a1411372244965964b39aa830b749",
+    "runtime": "scene-lab/public/art/fight/angelika-3.webp",
+    "runtime_sha256": "c6f93dc547c4f3a9772f1693993341bb17e734f7ba17d519199efa98a774b373",
+    "registration": {
+      "width": 594,
+      "height": 1026,
+      "anchorX": 275,
+      "anchorY": 1013,
+      "scale": 0.307
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      581,
+      1014
+    ],
+    "sole_above_anchor": 0,
+    "envelope": [
+      {
+        "left": -80.7,
+        "bottom": 0.0,
+        "right": 43.0,
+        "top": 76.8
+      },
+      {
+        "left": -78.3,
+        "bottom": 76.8,
+        "right": 50.7,
+        "top": 153.7
+      },
+      {
+        "left": -72.8,
+        "bottom": 153.7,
+        "right": 93.9,
+        "top": 230.5
+      },
+      {
+        "left": -37.8,
+        "bottom": 230.5,
+        "right": 38.1,
+        "top": 307.3
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 4,
+    "id": "angelika-walk-3",
+    "source": "handoff/fighters/angelika/base-v1/poses/walk-3.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "32a42814c43a77d79d292843084521620acd2c39ff30c6bdcf461116b5e15a2e",
+    "runtime": "scene-lab/public/art/fight/angelika-4.webp",
+    "runtime_sha256": "06c44aa39b88144313f8198f345e962c9791f8cad191d4dd41e86f79ad89ee07",
+    "registration": {
+      "width": 766,
+      "height": 1541,
+      "anchorX": 309,
+      "anchorY": 1528,
+      "scale": 0.206
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      13,
+      12,
+      753,
+      1528
+    ],
+    "sole_above_anchor": 1,
+    "envelope": [
+      {
+        "left": -59.7,
+        "bottom": 0.0,
+        "right": 44.9,
+        "top": 78.2
+      },
+      {
+        "left": -60.6,
+        "bottom": 78.2,
+        "right": 57.9,
+        "top": 156.3
+      },
+      {
+        "left": -61.0,
+        "bottom": 156.3,
+        "right": 88.8,
+        "top": 234.3
+      },
+      {
+        "left": -38.5,
+        "bottom": 234.3,
+        "right": 91.5,
+        "top": 312.3
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 5,
+    "id": "angelika-walk-4",
+    "source": "handoff/fighters/angelika/base-v1/poses/walk-4.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "1755ffa608a6a16b7efd86ac429fe8553588c9c710b699349f3cd94ed7812b61",
+    "runtime": "scene-lab/public/art/fight/angelika-5.webp",
+    "runtime_sha256": "82838b2310a8b2e1061e9519e8990318f266ca03d6b345f2b6b6482676381553",
+    "registration": {
+      "width": 571,
+      "height": 1016,
+      "anchorX": 287,
+      "anchorY": 1003,
+      "scale": 0.303
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      13,
+      559,
+      1004
+    ],
+    "sole_above_anchor": 0,
+    "envelope": [
+      {
+        "left": -61.5,
+        "bottom": 0.0,
+        "right": 82.4,
+        "top": 75.0
+      },
+      {
+        "left": -83.3,
+        "bottom": 75.0,
+        "right": 43.3,
+        "top": 150.0
+      },
+      {
+        "left": -76.4,
+        "bottom": 150.0,
+        "right": 80.0,
+        "top": 225.0
+      },
+      {
+        "left": -45.1,
+        "bottom": 225.0,
+        "right": 29.1,
+        "top": 300.0
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 6,
+    "id": "angelika-crouch",
+    "source": "handoff/fighters/angelika/base-v1/poses/crouch.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "ffc043664e693eeeaf4d12339a3ac129c1ca2bfae9052a0e254bc203fcdbd17a",
+    "runtime": "scene-lab/public/art/fight/angelika-6.webp",
+    "runtime_sha256": "9ab9389aeb63d7290653cf3ed41b0f3545531540b7e4ce7bd53372ec0781a94a",
+    "registration": {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      430,
+      550
+    ],
+    "sole_above_anchor": 0,
+    "envelope": [
+      {
+        "left": -86.7,
+        "bottom": 0.0,
+        "right": 92.7,
+        "top": 115.2
+      },
+      {
+        "left": -76.4,
+        "bottom": 115.2,
+        "right": 67.8,
+        "top": 230.4
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 7,
+    "id": "angelika-guard-high",
+    "source": "handoff/fighters/angelika/base-v1/poses/guard-high.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "97f9c7f775d723162dc18c5db6da60d2b17acbdd970c61eeef22ce16d4dfc71a",
+    "runtime": "scene-lab/public/art/fight/angelika-7.webp",
+    "runtime_sha256": "13d5705a9d046645cdbfef4613bf19e4cb767a90856eecde285de1e207a01adf",
+    "registration": {
+      "width": 766,
+      "height": 1547,
+      "anchorX": 360,
+      "anchorY": 1534,
+      "scale": 0.206
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      11,
+      12,
+      755,
+      1535
+    ],
+    "sole_above_anchor": 0,
+    "envelope": [
+      {
+        "left": -68.6,
+        "bottom": 0.0,
+        "right": 72.3,
+        "top": 78.4
+      },
+      {
+        "left": -71.9,
+        "bottom": 78.4,
+        "right": 64.5,
+        "top": 156.8
+      },
+      {
+        "left": -58.9,
+        "bottom": 156.8,
+        "right": 81.4,
+        "top": 235.1
+      },
+      {
+        "left": -51.3,
+        "bottom": 235.1,
+        "right": 81.4,
+        "top": 313.5
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 8,
+    "id": "angelika-guard-low",
+    "source": "handoff/fighters/angelika/base-v1/poses/guard-low.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "d472038458de75a57d1b86c80e47e37658e5cd73096feea46870eba29d33968b",
+    "runtime": "scene-lab/public/art/fight/angelika-8.webp",
+    "runtime_sha256": "4e7eb8a52d094168627786f0a1c276c389e821a6d001920a62d3a8aaad26a5ec",
+    "registration": {
+      "width": 390,
+      "height": 544,
+      "anchorX": 214,
+      "anchorY": 532,
+      "scale": 0.429
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      13,
+      378,
+      533
+    ],
+    "sole_above_anchor": 0,
+    "envelope": [
+      {
+        "left": -86.7,
+        "bottom": 0.0,
+        "right": 70.4,
+        "top": 111.3
+      },
+      {
+        "left": -69.5,
+        "bottom": 111.3,
+        "right": 61.8,
+        "top": 222.7
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 9,
+    "id": "angelika-hurt",
+    "source": "handoff/fighters/angelika/base-v1/poses/hurt.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "ea2f9cef8c0a138cf437225babf79052ba515cabcd9c633c9b39209e5a3a3848",
+    "runtime": "scene-lab/public/art/fight/angelika-9.webp",
+    "runtime_sha256": "1fdcb0bb9fe00bbead142edd4178f00d91c168125e3dccccb9f2d6ad84d396f0",
+    "registration": {
+      "width": 453,
+      "height": 733,
+      "anchorX": 210,
+      "anchorY": 720,
+      "scale": 0.443
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      441,
+      720
+    ],
+    "sole_above_anchor": 1,
+    "envelope": [
+      {
+        "left": -68.2,
+        "bottom": 0.0,
+        "right": 67.3,
+        "top": 78.7
+      },
+      {
+        "left": -83.3,
+        "bottom": 78.7,
+        "right": 80.2,
+        "top": 157.0
+      },
+      {
+        "left": -87.7,
+        "bottom": 157.0,
+        "right": 102.3,
+        "top": 235.3
+      },
+      {
+        "left": -62.0,
+        "bottom": 235.3,
+        "right": 44.3,
+        "top": 313.6
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 10,
+    "id": "angelika-fall",
+    "source": "handoff/fighters/angelika/base-v1/poses/fall.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "380e3f126ba70bf97fda43de1d3775a57b798e275301659aed779fe609f85092",
+    "runtime": "scene-lab/public/art/fight/angelika-10.webp",
+    "runtime_sha256": "83636eb993478c990585fb427ff77ecd92f5f38ea92be45abdfa81a37890a802",
+    "registration": {
+      "width": 513,
+      "height": 694,
+      "anchorX": 285,
+      "anchorY": 681,
+      "scale": 0.433
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      12,
+      501,
+      681
+    ],
+    "sole_above_anchor": 1,
+    "envelope": [
+      {
+        "left": -102.2,
+        "bottom": 0.0,
+        "right": 93.5,
+        "top": 145.1
+      },
+      {
+        "left": -118.2,
+        "bottom": 145.1,
+        "right": 54.1,
+        "top": 289.7
+      }
+    ]
+  },
+  {
+    "key": "angelika",
+    "index": 11,
+    "id": "angelika-down",
+    "source": "handoff/fighters/angelika/base-v1/poses/down.png",
+    "source_revision": "b531642424cea5fa4f60e34fbed7a558f76a58c6",
+    "source_sha256": "d7b6e09d806ff849d5e8563d33bbee5f0f9ee178afe51293f6654b04e3e97597",
+    "runtime": "scene-lab/public/art/fight/angelika-11.webp",
+    "runtime_sha256": "b8ceada8538c2d65bef9d8041a50ea6cf83f83e5411c7e8e9cded0c3093c7c38",
+    "registration": {
+      "width": 2142,
+      "height": 714,
+      "anchorX": 1080,
+      "anchorY": 701,
+      "scale": 0.188
+    },
+    "rgba_matches_source": true,
+    "bbox": [
+      12,
+      13,
+      2130,
+      701
+    ],
+    "sole_above_anchor": 1,
+    "envelope": [
+      {
+        "left": -200.8,
+        "bottom": 0.0,
+        "right": 197.4,
+        "top": 129.3
+      }
+    ]
+  }
+]
