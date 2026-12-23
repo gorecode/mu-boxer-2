@@ -581,20 +581,48 @@ export class FightRenderer {
    * The queue barrier zone (#1037): a floor mark and a vertical barrier bar
    * at the barrier's world position. Drawn from the readonly state.
    */
-  private queueBarrier(d: { x: number; facing: number; resolved: boolean }): void {
+  private queueBarrier(d: { x: number; age: number; resolved: boolean; resolvedAt: number | null }): void {
     const c = this.ctx;
     c.save();
     c.translate(d.x, combatData.arena.ground);
-    if (!d.resolved) {
+    // The visible phases (#1080): the floor mark stays through all of them —
+    // warning, lit barrier, then a short fade after the contact resolved.
+    const fade = d.resolved
+      ? Math.max(0, 1 - (d.age - (d.resolvedAt ?? d.age)) / combatData.projectile.queue.fade)
+      : 1;
+    c.fillStyle = `rgba(180, 150, 120, ${0.35 * fade})`;
+    c.beginPath();
+    c.ellipse(0, 0, 50, 10, 0, 0, Math.PI * 2);
+    c.fill();
+    if (d.resolved) {
+      const alpha = 0.7 * fade;
+      if (alpha > 0.02) {
+        c.fillStyle = `rgba(200, 170, 140, ${alpha})`;
+        c.fillRect(-12, -160, 24, 160);
+        c.strokeStyle = `rgba(180, 140, 100, ${0.9 * fade})`;
+        c.strokeRect(-12, -160, 24, 160);
+      }
+    } else {
       c.fillStyle = 'rgba(200, 170, 140, 0.7)';
       c.fillRect(-12, -160, 24, 160);
       c.strokeStyle = 'rgba(180, 140, 100, 0.9)';
       c.strokeRect(-12, -160, 24, 160);
-      c.fillStyle = 'rgba(180, 150, 120, 0.35)';
-      c.beginPath();
-      c.ellipse(0, 0, 50, 10, 0, 0, Math.PI * 2);
-      c.fill();
     }
+    c.restore();
+  }
+  /**
+   * The pending cast's floor warning (#1080): the floor mark shows at the
+   * future barrier spot while the cast is still starting up, before any
+   * contact can resolve.
+   */
+  private queuePending(d: { x: number }): void {
+    const c = this.ctx;
+    c.save();
+    c.translate(d.x, combatData.arena.ground);
+    c.fillStyle = 'rgba(180, 150, 120, 0.3)';
+    c.beginPath();
+    c.ellipse(0, 0, 50, 10, 0, 0, Math.PI * 2);
+    c.fill();
     c.restore();
   }
   private clod(d: DeepReadonly<Fight['dirtFlick']['active'][number]>): void {
@@ -890,6 +918,10 @@ export class FightRenderer {
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
     for (const ticket of s.ticket.active) this.ticket(ticket);
+    for (const owner of ['player', 'worker'] as const) {
+      const pending = s.queue.pending[owner];
+      if (pending) this.queuePending({ x: s[owner].x + s[owner].facing * combatData.projectile.queue.launchAhead });
+    }
     for (const barrier of s.queue.active) this.queueBarrier(barrier);
     for (const brick of s.brickToss.active) this.brick(brick);
     this.folders(s);

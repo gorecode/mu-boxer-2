@@ -135,7 +135,8 @@ export class Projectiles {
   /** Whether a new queue barrier window may open for this owner right now (#1037). */
   canLaunchQueue(owner: FighterId): boolean {
     const q = this.context.state.queue;
-    return OWNERS.includes(owner) && !q.pending[owner] && !q.active.some(b => b.owner === owner) && this.context.state[owner].hp > 0;
+    // A lingering resolved barrier is visual only: its fade never delays the next window (#1080).
+    return OWNERS.includes(owner) && !q.pending[owner] && !q.active.some(b => b.owner === owner && !b.resolved) && this.context.state[owner].hp > 0;
   }
   /** Action hook (#1037): a started `grandmaQueue` action arms the barrier window. */
   launchQueueForAction(owner: FighterId, startedAt: number): void {
@@ -277,6 +278,8 @@ export class Projectiles {
           contacts.push({ kind: 'queue', projectile: { id: barrier.id, owner: barrier.owner, facing: barrier.facing, x: barrier.x, y: 0, vx: 0, vy: 0, age: barrier.age } as DirtFlick,
             victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: barrier.facing });
           barrier.resolved = true;
+          // Contact eligibility ends here; the barrier keeps drawing its short visible fade (#1080).
+          barrier.resolvedAt = barrier.age;
           break;
         }
       }
@@ -391,11 +394,14 @@ export class Projectiles {
   /** Removes flights and barriers that ended this step without a contact. */
   expire(): void {
     const s = this.context.state;
-{ // The queue barriers (#1037): the barrier fades after its TTL or after the repulsion resolved.
+{ // The queue barriers (#1037): the barrier leaves after its TTL, or after its
+      // resolved fade tail has run out — contact eligibility ended at the resolve,
+      // so the lingering drawing is visual only (#1080).
       const queueTuning = combatData.projectile.queue;
       for (let i = s.queue.active.length - 1; i >= 0; i--) {
         const barrier = s.queue.active[i]!;
-        if (barrier.age >= queueTuning.ttl - EPS || barrier.resolved) {
+        const faded = barrier.resolvedAt !== null && barrier.age - barrier.resolvedAt >= queueTuning.fade;
+        if (barrier.age >= queueTuning.ttl - EPS || faded) {
           s.queue.active.splice(i, 1);
         }
       }
@@ -489,7 +495,7 @@ export class Projectiles {
     const facing = f.facing;
     const barrier: QueueBarrier = {
       id: ++this.seq, owner, facing,
-      x: f.x + facing * tuning.launchAhead, age: 0, resolved: false,
+      x: f.x + facing * tuning.launchAhead, age: 0, resolved: false, resolvedAt: null,
     };
     s.queue.active.push(barrier);
     this.emit(barrier.x, 0, { phase: 'spawn' as const, id: barrier.id, owner: barrier.owner });

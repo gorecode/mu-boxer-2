@@ -138,6 +138,8 @@ export interface TicketState {
 export interface QueueBarrier { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; age: number;
   /** The resolved contact; null until the barrier's repulsion resolves. */
   resolved: boolean;
+  /** The age at which the contact resolved; the barrier keeps drawing its fade for a short visible tail (#1080). */
+  resolvedAt: number | null;
 }
 /** One startup window per owner before the barrier materializes. */
 export interface QueuePending { owner: 'player' | 'worker'; remaining: number }

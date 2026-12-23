@@ -167,6 +167,7 @@ test('a resolved barrier keeps its resolved flag and cannot deal damage again af
   const file = fileOf(f.state);
   const state = file.state as { queue: { active: Array<Record<string, unknown>> } };
   state.queue.active[0]!.resolved = true;
+  state.queue.active[0]!.resolvedAt = state.queue.active[0]!.age as number;
 
   const restored = restoreTrainingSnapshot(parseTrainingSnapshot(JSON.stringify(file)));
   assert.equal(restored.queue.active[0]?.resolved, true, 'the restored barrier keeps its resolved marker');
@@ -190,6 +191,12 @@ test('a resolved barrier keeps its resolved flag and cannot deal damage again af
   }
   assert.equal(restored.worker.hp, hp0, 'the resolved barrier cannot deal damage again');
   assert.equal(events.filter(isContact).length, 0, 'the resolved barrier gathers no second contact');
+  // The resolved drawing keeps its fade tail (#1080) and then leaves on its own.
+  for (let i = 0; i < Math.ceil((tuning.fade + 0.2) / (1 / 120)); i++) {
+    sessionOf(restored).stepFrame(idleFightInput());
+    sessionOf(again).stepFrame(idleFightInput());
+    assert.deepEqual(again, restored, `resolved barrier fade step ${i + 1}`);
+  }
   assert.equal(restored.queue.active.length, 0, 'the resolved barrier expires without a second contact');
 });
 
