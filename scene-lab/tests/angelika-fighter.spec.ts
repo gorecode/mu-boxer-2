@@ -11,7 +11,8 @@ import { skipIntro } from './cutscene-input.ts';
  * advance, the rewinding retreat, the crouch and both guards), ordinary
  * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
  * holds the grounded pose and Retry relaunches the same lineup. Jump, dodge
- * and every attack stay refused, and a CPU seat runs the neutral default
+ * and every un-declared attack key stay refused (the staged Lead Kick toe
+ * nudge #1096 has its own spec), and a CPU seat runs the neutral default
  * without moving or starting anything. The Animation Viewer stages the
  * identity through the selector and a direct link, the Camera, Lighting and
  * Get-up labs stage the registry lineup, the public pickers keep their
@@ -203,18 +204,18 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.clock.runFor(120);
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
-  // The base-only kit declares no attack buttons, no jump and no dodge: every
-  // attack key, the jump key and their held-crouch chords stay refused on the
-  // real input route, and the Boxer opponent stays untouched.
+  // The staged kit declares the Lead Kick toe nudge (#1096, its own spec);
+  // every other attack key, the jump key and their held-crouch chords stay
+  // refused on the real input route, and the Boxer opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['Space', 'KeyU', 'KeyJ', 'KeyK', 'KeyN', 'KeyM']) {
+  for (const key of ['Space', 'KeyU', 'KeyJ', 'KeyK', 'KeyM']) {
     await page.keyboard.down('KeyS');
     await page.keyboard.press(key);
     await page.keyboard.up('KeyS');
     await page.clock.runFor(400);
     await page.keyboard.press(key);
     await page.clock.runFor(400);
-    expect(await attr(page, 'player-action'), `${key} starts no action on the base-only kit`).toBe('');
+    expect(await attr(page, 'player-action'), `${key} starts no action on the staged kit`).toBe('');
     expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), `${key} scores nothing`).toBe(opponentHp);
     expect(Number(await attr(page, 'player-y')), `${key} leaves Angelika grounded`).toBe(0);
   }
@@ -387,8 +388,8 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await frame.screenshot({ path: path.join(shots, 'angelika-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the base-only kit offers exactly the base states').toEqual(
-    ['idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+  expect(scenes, 'the viewer offers the staged toe nudge and the base states').toEqual(
+    ['angelikaToeNudge', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);
