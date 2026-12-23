@@ -134,6 +134,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaCrouchSlipNudge', group: 'kicks', move: 'angelikaCrouchSlipNudge', steps: [{ hold: ['down'], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Ноги убери', use: 'Короткий тычок носком тапка из приседа: рабочий тапок сдвигается вперёд у самого пола, видимый задний тапок остаётся на земле и держит вес, корпус подаётся вперёд, а один блокируемый низкий контакт приходится на носок перед ней; возврат ложится обратно в присед.', limit: 'Только с земли из приседа: вниз + Lead Kick. Один контакт, без шага, подсечки и связки. Низкую полосу держит только присевший блок, присед не отпускается до конца возврата, подготовка и возврат не наносят урон; стоячий Lead Kick сохраняет свой маршрут.' },
+      en: { label: 'Move Your Legs', use: 'A short slipper flick from the crouch: the working slipper nudges forward near the floor while the visible rear slipper stays planted and takes the weight, the upper body counters, and one blockable low contact lands on the toe in front of her; the return settles back into the crouch.', limit: 'Grounded and crouched only, on the held Down + Lead Kick press; one contact and no step, sweep or chain. Only a crouching guard holds the low band, the crouch never releases before the recovery ends, the preparation and the return deal no damage, and the standing Lead Kick keeps its own route.' },
+    },
+  },
+  {
     id: 'angelikaShoulderBump', group: 'punches', move: 'angelikaShoulderBump', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Мы закрыты!', use: 'Стоячий тяжёлый толчок плечом: после видимой загрузки корпус подаётся передним плечом вперёд с коротким доводом веса, руки прижаты к груди, переднее колено принимает вес, и один блокируемый средний контакт приходится на плечо.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких ударов, короткий довод ограничен обычным зазором тел и краем арены; присед, блок, направления и воздух отвечают отказом.' },

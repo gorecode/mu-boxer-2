@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaRehearsalKick' | 'angelikaShoulderBump' | 'angelikaCrouchElbow';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -618,32 +618,42 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * scales, each bound to its own measured crouched silhouette bands. The sole
  * contact cel carries the measured open-hand mid zone at the marked contact
  * while the low stance and both anchored slippers stay grounded; its
- * preparation and return stay inactive too. The #1097 standing Rear Kick
- * joins as the registered three-cel `angelikaRehearsalKick` clip of this same
- * registration: the reused approved idle-a cel keeps the base kit's standing
- * envelope verbatim, and the rear-load preparation and rehearsal-kick contact
- * register at their pinned normals-package anchors and scales, each bound to
- * its own measured silhouette bands. The contact cel carries the measured
- * kick slipper zone at waist height while the front supporting slipper stays
- * on the shared ground line; its preparation and return stay inactive too.
- * The #1099 crouching rising elbow joins as the registered three-cel
- * `angelikaCrouchElbow` clip of this same registration: the reused approved
- * crouch cel keeps the base kit's crouch envelope verbatim, and the
- * low-hand-load preparation and the crouch-elbow contact register at their
- * pinned normals-package anchors and scales, each bound to its own measured
+ * preparation and return stay inactive too. The #1099 crouching rising elbow
+ * joins as the registered three-cel `angelikaCrouchElbow` clip of this same
+ * registration: the reused approved crouch cel keeps the base kit's crouch
+ * envelope verbatim, and the low-hand-load preparation and the crouch-elbow
+ * contact register at their pinned normals-package anchors and scales, each
+ * bound to its own measured crouched silhouette bands. The sole contact cel
+ * carries the measured folded-arm mid zone at the marked elbow point, with
+ * the other hand below the attack, while the low stance and both anchored
+ * slippers stay grounded; its preparation and return stay inactive too.
+ * The #1100 crouching Lead Kick «Ноги убери» joins as the registered
+ * three-cel `angelikaCrouchSlipNudge` clip: the reused approved crouch cel
+ * keeps the base kit's crouch envelope verbatim, and the low-kick-load
+ * preparation and the crouch-slip-nudge contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured
  * crouched silhouette bands. The sole contact cel carries the measured
- * folded-arm mid zone at the marked elbow point, with the other hand below
- * the attack, while the low stance and both anchored slippers stay grounded;
- * its preparation and return stay inactive too. The #1095 standing Heavy
- * shoulder bump joins as the registered three-cel `angelikaShoulderBump`
- * clip of this same registration: the reused approved idle-a cel keeps the
- * base kit's standing envelope verbatim, and the heavy-load preparation and
- * the shoulder-bump contact register at their pinned normals-package anchors
- * and scales, each bound to its own measured standing silhouette bands. The
- * sole contact cel carries the measured front-shoulder zone around the
- * marked contact while the root takes its short committed advance; the
- * preparation, recoil and return stay inactive. The shared wake-up route
- * rises
+ * front-slipper low zone at the marked contact near the floor while the
+ * visible rear slipper stays on the shared ground line and the root stays
+ * planted; its preparation and return stay inactive too.
+ * The #1095 standing Heavy shoulder bump joins as the registered three-cel
+ * `angelikaShoulderBump` clip of this same registration: the reused approved
+ * idle-a cel keeps the base kit's standing envelope verbatim, and the
+ * heavy-load preparation and the shoulder-bump contact register at their
+ * pinned normals-package anchors and scales, each bound to its own measured
+ * standing silhouette bands. The sole contact cel carries the measured
+ * front-shoulder zone around the marked contact while the root takes its
+ * short committed advance; the preparation, recoil and return stay inactive.
+ * The #1097 standing Rear Kick joins as the registered three-cel
+ * `angelikaRehearsalKick` clip of this same registration: the reused approved
+ * idle-a cel keeps the base kit's standing envelope verbatim, and the
+ * rear-load preparation and rehearsal-kick contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured standing
+ * silhouette bands. The sole contact cel carries the measured waist-height
+ * slipper mid zone at the marked contact while the front supporting slipper
+ * stays on the shared ground line and the root stays planted; its preparation
+ * and return stay inactive.
+ * The shared wake-up route rises through the declared crouch.
  */
 export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
   baseSet: 'angelika',
@@ -661,9 +671,10 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     angelikaFarBackhand: clipSet('angelikaFarBackhand'),
     angelikaToeNudge: clipSet('angelikaToeNudge'),
     angelikaCrouchShoo: clipSet('angelikaCrouchShoo'),
-    angelikaRehearsalKick: clipSet('angelikaRehearsalKick'),
     angelikaShoulderBump: clipSet('angelikaShoulderBump'),
     angelikaCrouchElbow: clipSet('angelikaCrouchElbow'),
+    angelikaCrouchSlipNudge: clipSet('angelikaCrouchSlipNudge'),
+    angelikaRehearsalKick: clipSet('angelikaRehearsalKick'),
   },
 };
 

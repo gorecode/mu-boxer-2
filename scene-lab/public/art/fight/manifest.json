@@ -2685,27 +2685,27 @@
       "scale": 0.324
     }
   ],
-  "angelikaRehearsalKick": [
+  "angelikaCrouchElbow": [
     {
-      "width": 840,
-      "height": 1548,
-      "anchorX": 361,
-      "anchorY": 1535,
-      "scale": 0.206
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
     },
     {
-      "width": 622,
-      "height": 797,
-      "anchorX": 99.19900000000007,
-      "anchorY": 786,
-      "scale": 0.403
+      "width": 585,
+      "height": 726,
+      "anchorX": 269.775,
+      "anchorY": 713,
+      "scale": 0.324
     },
     {
-      "width": 980,
-      "height": 1174,
-      "anchorX": 122.01499999999999,
-      "anchorY": 1161,
-      "scale": 0.269
+      "width": 578,
+      "height": 721,
+      "anchorX": 261.7750000000001,
+      "anchorY": 708,
+      "scale": 0.324
     }
   ],
   "angelikaShoulderBump": [
@@ -2731,7 +2731,7 @@
       "scale": 0.183
     }
   ],
-  "angelikaCrouchElbow": [
+  "angelikaCrouchSlipNudge": [
     {
       "width": 442,
       "height": 561,
@@ -2740,18 +2740,41 @@
       "scale": 0.429
     },
     {
-      "width": 585,
-      "height": 726,
-      "anchorX": 269.775,
-      "anchorY": 713,
-      "scale": 0.324
+      "width": 663,
+      "height": 727,
+      "anchorX": 419.545,
+      "anchorY": 714,
+      "scale": 0.323
     },
     {
-      "width": 578,
-      "height": 721,
-      "anchorX": 261.7750000000001,
-      "anchorY": 708,
-      "scale": 0.324
+      "width": 699,
+      "height": 674,
+      "anchorX": 381.5450000000001,
+      "anchorY": 661,
+      "scale": 0.323
+    }
+  ],
+  "angelikaRehearsalKick": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 622,
+      "height": 797,
+      "anchorX": 99.19900000000007,
+      "anchorY": 786,
+      "scale": 0.403
+    },
+    {
+      "width": 980,
+      "height": 1174,
+      "anchorX": 122.01499999999999,
+      "anchorY": 1161,
+      "scale": 0.269
     }
   ]
 }

@@ -73,7 +73,7 @@ the exporter is `assets/prototypes/gameplay/angelika-rehearsal-kick-v1/export_ru
   boundary and wall behavior, side-selector invariance and fresh-round reset;
   the browser spec (`tests/angelika-rehearsal-kick.spec.ts`) pins the real DEV
   inputs and captures.
-- `RULES_IDENTITY_VERSION` is `145`; the public pickers and Story queue keep
+- `RULES_IDENTITY_VERSION` is `149`; the public pickers and Story queue keep
   their staged placeholders until #1090, and the named CPU policy stays #1091
   (the neutral CPU seat still starts nothing). No independent visual review has
   been recorded for this head yet.
