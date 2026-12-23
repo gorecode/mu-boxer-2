@@ -144,11 +144,11 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching rising elbow joins the catalog on the shared crouched route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 147, 'the crouching rising elbow moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 148, 'the crouching rising elbow moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchElbow'), true, 'the crouching rising elbow is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow'],
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow'],
     'the staged Angelika names the far-hand backhand, the standing Lead Kick, the crouching light palm shove, the standing shoulder bump and the crouching rising elbow');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow'],
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow'],
     'Angelika owns the five staged attacks');
   assert.deepEqual(meleeRoute('angelikaCrouchElbow'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching rising elbow is one standalone crouched route that holds its stance');
@@ -282,7 +282,7 @@ test('the active zone follows the folded arm at the marked elbow contact inside 
 test('the staged descriptor answers the crouching Heavy and the viewer and guide list the rising elbow', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow'],
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow'],
     'the base controls and the five staged attacks are granted');
   assert.equal(d.policy, undefined, 'the CPU stays neutral until its separate policy task #1091');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
@@ -302,7 +302,7 @@ test('the staged descriptor answers the crouching Heavy and the viewer and guide
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 
@@ -437,17 +437,17 @@ test('the standing Light side selection is preserved and the stance follows the 
     // moves with that real start; Down + Heavy still takes the crouched route
     // and never moves the standing selector.
     step(b, frame({}, [press('light')]));
-    assert.equal(actionKind(b), 'angelikaFarBackhand', `${seat}: neutral Light takes the installed standing route`);
-    assert.equal(handOf(b), 'jab', `${seat}: the standing start stores the next hand exactly once`);
+    assert.equal(actionKind(b), 'angelikaNearPalm', `${seat}: neutral Light takes the installed standing route`);
+    assert.equal(handOf(b), 'cross', `${seat}: the standing start stores the next hand exactly once`);
     playOutHeld(b);
     step(b, idleFightInput());
     step(b, downHeavy());
     assert.equal(actionKind(b), 'angelikaCrouchElbow', `${seat}: Down + Heavy takes the crouching route`);
-    assert.equal(handOf(b), 'jab', `${seat}: the crouching start leaves the standing selector untouched`);
+    assert.equal(handOf(b), 'cross', `${seat}: the crouching start leaves the standing selector untouched`);
     playOutHeld(b);
     step(b, idleFightInput());
     assert.equal(b.me.crouch, false, `${seat}: releasing Down after the recovery leaves the crouch`);
-    assert.equal(handOf(b), 'jab', `${seat}: the crouching clip leaves the standing selector untouched through recovery`);
+    assert.equal(handOf(b), 'cross', `${seat}: the crouching clip leaves the standing selector untouched through recovery`);
     b.round.dispose();
   }
 
@@ -564,7 +564,7 @@ test('partial installation keeps the crouched route owned by its grant', () => {
   // Light takes the installed standing far backhand (its own suite covers it).
   const c = branch('p1', CLOSE);
   step(c, frame({}, [press('light')]));
-  assert.equal(actionKind(c), 'angelikaFarBackhand', 'neutral Light takes the installed standing route');
+  assert.equal(actionKind(c), 'angelikaNearPalm', 'neutral Light takes the installed standing route');
   playOutHeld(c);
   step(c, idleFightInput());
   step(c, downHeavy());
