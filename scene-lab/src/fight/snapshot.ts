@@ -1291,9 +1291,10 @@ const copyQueue = (q: QueueState): QueueState => ({
 });
 /**
  * Grandma's Queue Starts Here windows and barriers (#1037): pending windows keep
- * their remaining startup, live barriers their world point, age and resolved flag,
- * so a restored moment materializes, contacts or expires at the same fixed step and
- * a resolved barrier cannot deal damage again. Files written before the field carry
+ * their remaining startup, live barriers their world point, age, resolved flag and
+ * resolve stamp, so a restored moment materializes, contacts or expires at the same
+ * fixed step and a resolved barrier cannot deal damage again. Files written before
+ * the field carry
  * no queue and load empty. Impossible states — an owner mismatch, a window beside
  * its own barrier, more than one barrier per owner, duplicate ids, a point or age
  * outside the queue tuning, or a live window/barrier on a seat without the queue
@@ -1323,17 +1324,26 @@ function parseQueue(raw: unknown, seats: { player: SeatContract; worker: SeatCon
   if (!Array.isArray(q.active) || q.active.length > tuning.maxActivePerOwner * 2) s.bad('active');
   const active = (q.active as unknown[]).map(entry => {
     const p = s.object(entry, 'active'), inner = scope('Снимок: очередь: барьер');
-    inner.keys(p, ['id', 'owner', 'facing', 'x', 'age', 'resolved']);
+    inner.keys(p, ['id', 'owner', 'facing', 'x', 'age', 'resolved', 'resolvedAt']);
     const owner = inner.oneOf(p.owner, ['player', 'worker'] as const, 'owner');
     if (!seats[owner].grants.includes('grandmaQueue')) {
       throw new SnapshotError(`Снимок: очередь: барьер ${owner}: у бойца «${seats[owner].id}» нет способности «grandmaQueue», поэтому барьер невозможен.`);
     }
+    const resolved = inner.bool(p.resolved, 'resolved');
+    // The fade tail's stamp (#1080): files written before it carry no stamp and
+    // load as unresolved-or-ttl-expiry state; a stamped barrier must agree with
+    // its resolved flag and the stamp cannot sit in the future.
+    const resolvedAt = p.resolvedAt === undefined || p.resolvedAt === null ? null : inner.num(p.resolvedAt, 0, tuning.ttl, 'resolvedAt');
+    if (resolved !== (resolvedAt !== null)) inner.bad('resolvedAt');
+    const age = inner.num(p.age, 0, tuning.ttl, 'age');
+    if (resolvedAt !== null && resolvedAt > age) inner.bad('resolvedAt');
     return {
       id: inner.int(p.id, 1, 1e9, 'id'), owner,
       facing: inner.oneOf(p.facing, [1, -1] as const, 'facing'),
       x: inner.num(p.x, combatData.arena.minX - tuning.launchAhead, combatData.arena.maxX + tuning.launchAhead, 'x'),
-      age: inner.num(p.age, 0, tuning.ttl, 'age'),
-      resolved: inner.bool(p.resolved, 'resolved'),
+      age,
+      resolved,
+      resolvedAt,
     } satisfies QueueBarrier;
   });
   const ids = active.map(barrier => barrier.id);
