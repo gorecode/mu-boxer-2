@@ -106,6 +106,10 @@ export const banditLowRisingCount = 3;
 export const banditLowShoeCount = 3;
 /** The approved Bandit crouching Rear Kick sweep (#1059): the reused crouch cel plus the low-kick-load preparation and the low-sweep contact, in its own three-cel set. */
 export const banditLowSweepCount = 3;
+/** The approved Angelika base kit v1 (#1092): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
+export const angelikaCount = 12;
+/** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
+export const angelikaWalkCount = 4;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -304,6 +308,8 @@ export const spriteSets = {
   grandmaLowRise: { count: grandmaLowRiseCount },
   /** The approved Bandit base kit v1 (#1043): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
   bandit: { count: banditCount },
+  /** The approved Angelika base kit v1 (#1092): the two idle cels, four walking cels, crouch, both guards, hurt and the fall/grounded pair on the pinned handoff anchors. */
+  angelika: { count: angelikaCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
