@@ -381,8 +381,10 @@ export class Projectiles {
     const damage = Math.ceil(tuning.damage * scale);
     this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
     victim.stop = Math.max(victim.stop, tuning.stop[0]);
-    victim.knockback = Math.max(victim.knockback, contact.direction * tuning.push);
-    this.context.fighter(victimId).reaction.hit(faceHit(tuning.hitstun), contact.direction, .19);
+    // The clean contact pushes through the shared reaction (#1079): the reaction
+    // writes the signed knockback, so the configured push rides the move data
+    // instead of a pre-reaction impulse the reaction overwrote.
+    this.context.fighter(victimId).reaction.hit(faceHit(tuning.hitstun, tuning.push), contact.direction, .19);
     acceptContact(sequence, planContact(sequence, tuning.damage), tuning.damage);
     emit('body', damage);
   }

@@ -707,8 +707,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * complete authored kit, its specials and the per-seat decision memory that
  * joins the restore fields, so a moment recorded before the change replays
  * with other policy decisions. The public release stays #1020.
+ * Version 141 is that bump for the ticket contact fix (#1079): a clean
+ * Ticket No. 111 contact passes the configured push through the shared hurt
+ * reaction, so the defender is displaced away from the caster in both facings
+ * where the previous build held the position, and a moment recorded before
+ * the change replays under a different contact result and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 140;
+export const RULES_IDENTITY_VERSION = 141;
 
 export interface RulesIdentity { version: number; digest: string }
 
