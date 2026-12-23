@@ -2707,5 +2707,51 @@
       "anchorY": 1161,
       "scale": 0.269
     }
+  ],
+  "angelikaShoulderBump": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 521,
+      "height": 1011,
+      "anchorX": 253.33799999999997,
+      "anchorY": 998,
+      "scale": 0.313
+    },
+    {
+      "width": 916,
+      "height": 1705,
+      "anchorX": 418.913,
+      "anchorY": 1692,
+      "scale": 0.183
+    }
+  ],
+  "angelikaCrouchElbow": [
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 585,
+      "height": 726,
+      "anchorX": 269.775,
+      "anchorY": 713,
+      "scale": 0.324
+    },
+    {
+      "width": 578,
+      "height": 721,
+      "anchorX": 261.7750000000001,
+      "anchorY": 708,
+      "scale": 0.324
+    }
   ]
 }

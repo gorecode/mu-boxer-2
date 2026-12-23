@@ -562,6 +562,8 @@ export const hud = {
     banditLowSweep: 'ПОДСЕЧКА',
     angelikaToeNudge: 'ПОДВИНЬСЯ',
     angelikaCrouchShoo: 'НЕ МЕШАЙ',
+    angelikaCrouchElbow: 'В ОЧЕРЕДЬ',
+    angelikaShoulderBump: 'МЫ ЗАКРЫТЫ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

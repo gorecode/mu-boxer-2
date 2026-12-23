@@ -109,7 +109,7 @@ function order(b: Branch): number {
 }
 
 test('the knee slide registers the exact clip, two scrape pads and the low knockdown tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 145, 'the Underfoot slide and its CPU start move the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 147, 'the Underfoot slide and its CPU start move the rules identity');
   assert.equal(spriteSets.sliderKneeSlide.count, 4, 'the registered set carries the four approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeSlide');
   assert.equal(clip.set, 'sliderKneeSlide');
