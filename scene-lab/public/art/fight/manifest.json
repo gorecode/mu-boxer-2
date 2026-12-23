@@ -2753,5 +2753,28 @@
       "anchorY": 1692,
       "scale": 0.183
     }
+  ],
+  "angelikaCrouchSlipNudge": [
+    {
+      "width": 442,
+      "height": 561,
+      "anchorX": 214,
+      "anchorY": 549,
+      "scale": 0.429
+    },
+    {
+      "width": 663,
+      "height": 727,
+      "anchorX": 419.545,
+      "anchorY": 714,
+      "scale": 0.323
+    },
+    {
+      "width": 699,
+      "height": 674,
+      "anchorX": 381.5450000000001,
+      "anchorY": 661,
+      "scale": 0.323
+    }
   ]
 }

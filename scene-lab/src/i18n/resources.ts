@@ -563,6 +563,7 @@ export const hud = {
     angelikaToeNudge: 'ПОДВИНЬСЯ',
     angelikaCrouchShoo: 'НЕ МЕШАЙ',
     angelikaCrouchElbow: 'В ОЧЕРЕДЬ',
+    angelikaCrouchSlipNudge: 'НОГИ УБЕРИ',
     angelikaShoulderBump: 'МЫ ЗАКРЫТЫ',
   },
   hints: {
