@@ -18,7 +18,7 @@ export default defineConfig({
       executablePath: existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined,
       args: ['--no-sandbox'],
     },
-    trace: 'retain-on-failure',
+    trace: process.env.GITHUB_ACTIONS === 'true' ? 'on-first-retry' : 'off',
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
