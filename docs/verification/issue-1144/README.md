@@ -11,7 +11,7 @@ captures below were self-reviewed frame by frame.
   Later non-force merged `origin/main` `6ec74b93a952471ab993f0031f73686ef88adf41`
   (Trolley Ride #1137, which was not yet merged at claim) into this branch, keeping
   both specials' art, rules and CPU routes; combined `RULES_IDENTITY_VERSION` is
-  `157`.
+  `158`.
 - Art source: `handoff/fighters/grandma/specials-v2/` pinned at
   `0fd8cedbf271488e547cea79854be5ff28363e0c` (verified against `SHA256SUMS`).
 - Runtime export: `assets/prototypes/gameplay/grandma-low-tumble-v1/export_runtime.py`
@@ -154,7 +154,16 @@ captures below were self-reviewed frame by frame.
     skips for desktop-only specs), covering all three CPU policies side by side
     on Warmup and Street, Story, Versus and Free Practice.
   - Post-merge full model suite `node --test tests/*.test.ts`:
-    **3072 passed / 0 failed**.
+    **3081 passed / 0 failed** after merging `origin/main` `37877a62` (Trolley Wrap #1138).
+
+
+- Trolley Wrap base-conflict merge (`origin/main` `37877a62`, `6ec74b93` → `37877a62`):
+  `grandmaTrolleyWrap` is disjoint from Low Tumble on both input (`Back → Forward +
+  Heavy` vs `Forward → Forward + Light`) and CPU band (`[460, 700]` vs `[150, 210]`).
+  Combined `RULES_IDENTITY_VERSION = 158` with all pins updated. Full model suite:
+  **3081 passed / 0 failed**; typecheck, `eslint .` and `vite build` pass; Playwright
+  `grandma-low-tumble`, `grandma-near-palm`, `grandma-trolley-wrap` and
+  `grandma-trolley-ride` together: **35 passed / 0 failed** (35 project skips).
 
 ## Comparison plates (self-reviewed)
 

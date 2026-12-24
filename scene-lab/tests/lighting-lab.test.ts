@@ -91,6 +91,7 @@ const manifest: SpriteManifest = {
   umbrellaClosed: [{ width: 745, height: 141, anchorX: 75, anchorY: 36, scale: 0.375 }],
   umbrellaOpen: [{ width: 723, height: 673, anchorX: 366, anchorY: 604, scale: 0.399 }],
   grandmaTrolleyRide: [{ width: 483, height: 712, anchorX: 272, anchorY: 707, scale: 0.495 }, { width: 501, height: 675, anchorX: 208, anchorY: 670, scale: 0.455 }, { width: 817, height: 1364, anchorX: 425, anchorY: 1357, scale: 0.25 }],
+  grandmaTrolleyWrap: [{ width: 483, height: 712, anchorX: 272, anchorY: 707, scale: 0.495 }, { width: 736, height: 671, anchorX: 406, anchorY: 666, scale: 0.48 }, { width: 543, height: 664, anchorX: 228, anchorY: 659, scale: 0.485 }],
   trolley: [{ width: 1436, height: 997, anchorX: 457, anchorY: 999, scale: 0.30796752 }],
   grandmaStoolBackflip: Array.from({ length: 10 }, () => ({ width: 503, height: 660, anchorX: 250, anchorY: 655, scale: 0.469 })),
   grandmaLowTumble: Array.from({ length: 9 }, () => ({ width: 320, height: 406, anchorX: 159, anchorY: 401, scale: 0.484 })),

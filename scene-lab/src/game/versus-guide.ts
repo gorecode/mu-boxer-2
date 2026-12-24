@@ -375,6 +375,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaTrolleyWrap', group: 'punches', move: 'grandmaTrolleyWrap', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Тележка кругом', use: 'Бабушка двумя руками толкает клетчатую тележку вперёд: тележка едет по полу, проходит или задевает цель, полностью уходит за дальний край экрана и после заметной паузы выезжает с противоположного края по той же линии. Бабушка ловит её рядом с собой; управление возвращается после толчка, а занятая тележка блокирует оба приёма с ней.', limit: 'Только с земли из стойки: назад → вперёд + Heavy. Один низкий контакт на выезде, его держит присевший блок; попадание или блок не обрывают маршрут, обратный путь безвреден. Тележка недоступна, пока не вернётся или не истечёт время.' },
+      en: { label: 'Trolley Wrap', use: 'Grandma pushes her tartan trolley free with both hands: it rolls along the floor on its bearing, passes or contacts the target, exits fully at the far screen edge and after a readable delay rolls in from the opposite edge on the same bearing. She catches it near herself; control returns after the push while the busy trolley blocks both trolley moves until it is back.', limit: 'Grounded and standing only, on the relative Back → Forward + Heavy chord. One low outbound contact, answered by a crouching low guard; hit or guard never cuts the route short and the return is harmless. The shared trolley is unavailable until it returns or safely expires.' },
+    },
+  },
+  {
     id: 'grandmaTicket', group: 'punches', move: 'grandmaTicket', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
     copy: {
       ru: { label: 'Талон №111', use: 'Бабушка подзывает к себе: подносит ладонь к лицу и показывает пальцем, и на высоте указки появляется талон с номером 111, который летит почти горизонтально до цели или до края арены.', limit: 'Только с земли из стойки: назад → вперёд + Light. Один талон — один исход на приём; жест каста сам не наносит урона. Талон читается на средней полосе, его держит блок, за краем арены или по времени он исчезает.' },

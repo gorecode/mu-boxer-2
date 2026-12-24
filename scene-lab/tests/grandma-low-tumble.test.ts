@@ -56,8 +56,6 @@ import type { DirectionFrame, Fight, FightEvent, Fighter, InputEvent, MatchConfi
 const DT = 1 / 120;
 const SOURCE_REVISION = '0fd8cedbf271488e547cea79854be5ff28363e0c';
 const POSES = ['crouch', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'crouch', 'idle-a'] as const;
-const BASE_ATTACKS = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'] as const;
-const ALL_GM_ATTACKS = [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble'];
 
 const manifest = validateSpriteManifest(manifestJson) as SpriteManifest;
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -193,8 +191,8 @@ test('pinned low-tumble art exports lossless pixel-exact runtime WebPs at handof
 
 test('catalog registration, melee low knockdown contract, grants and measured pose registration are complete', () => {
   assert.equal(ATTACK_IDS.filter(id => id === 'grandmaLowTumble').length, 1);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ALL_GM_ATTACKS);
-  assert.deepEqual(fighterAttackGrants('grandma'), ALL_GM_ATTACKS);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap']);
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble']);
   assert.equal(FIGHTERS.descriptor('grandma').grants.at(-1), 'grandmaLowTumble');
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaLowTumble'), false, 'melee body contact, not a projectile');
   assert.deepEqual(meleeRoute('grandmaLowTumble'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
@@ -215,7 +213,7 @@ test('catalog registration, melee low knockdown contract, grants and measured po
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active - DT), 0);
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active), -1);
   assert.equal(poseLimit('grandmaLowTumble'), 8);
-  assert.equal(RULES_IDENTITY_VERSION, 157);
+  assert.equal(RULES_IDENTITY_VERSION, 158);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaLowTumble!;
   for (let pose = 0; pose < 9; pose++) {

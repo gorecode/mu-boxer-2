@@ -812,11 +812,22 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
  * and a moment recorded before the change replays with another contact result.
- * Version 157 combines the version 156 rules line with Grandma's Low Tumble
+ * Version 158 combines the version 157 rules line with Grandma's Low Tumble
  * (#1144): the `grandmaLowTumble` grant and melee knockdown clip, its registered
  * nine-pose set and measured envelopes, the relative Forward -> Forward + Light
- * route and the named `grandma` policy's short low-roll corridor. Version 156
- * below records the preceding combined line:
+ * route and the named `grandma` policy's short [150, 210] px low-roll corridor.
+ *
+ * Version 157 adds Grandma's Trolley Wrap (#1138) to the combined rules line:
+ * the standing `grandmaTrolleyWrap` grant on the relative Back -> Forward +
+ * Heavy chord with its registered three-cel push clip and catch drawing, the
+ * shared owned tartan trolley prop and busy slot, the independent grounded
+ * outbound/off-screen-transit/return/catch route with one blockable low
+ * outbound contact into the ordinary knockdown, the harmless return and the
+ * named `grandma` policy's grounded approach-band selection.
+ *
+ * Version 156 combined the 154 rules line with Grandma's Trolley Ride,
+ * Stool Backflip and Bandit's Running Headbutt specials plus Grandma's
+ * Umbrella Pop:
  *
  * - Trolley Ride (#1137) adds the standing `grandmaTrolleyRide` grant on the
  *   relative Forward -> Forward + Lead Kick chord with its registered three-cel
@@ -840,7 +851,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 157;
+export const RULES_IDENTITY_VERSION = 158;
 
 export interface RulesIdentity { version: number; digest: string }
 

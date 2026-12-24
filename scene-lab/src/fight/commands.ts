@@ -287,6 +287,23 @@ export function grandmaTrolleyRideChord(state: CommandState, input: Input, facin
 }
 
 /**
+ * Grandma's Trolley Wrap chord (#1138): grounded relative Back → Forward +
+ * Heavy from the standing stance, reading the shared relative direction history
+ * so keyboard, pad and touch follow the same window and recency rules. Held
+ * Back, Down, Up, guard or both sides refuse it; a resolved chord consumes all
+ * direction stamps so one sequence starts one push and never leaves stamps for
+ * Queue, Stool, Ticket or plain Heavy. Forward may still be held or released
+ * at the press.
+ */
+export function grandmaTrolleyWrapChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The Bandit's Running Headbutt chord (#1125): grounded relative Forward →
  * Forward + Heavy from the standing stance, read without a held Back, Down,
  * Up, guard or both sides (`forwardDouble` set by the second relative Forward

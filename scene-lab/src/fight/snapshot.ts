@@ -596,7 +596,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     // Files written before Grandma's Umbrella Pop (#1139) carry no umbrella field: both slots load held.
     umbrella: parseUmbrella(v.umbrella),
     // Files written before Grandma's Trolley Ride (#1137) carry no trolley field: both slots load ready.
-    trolley: parseTrolley(v.trolley),
+    trolley: parseTrolley(v.trolley, { player: hero, worker: dummy }),
     // Stool Backflip stools (#1142): placed pre-launch and flying stools carry their exact owner and execution.
     stool: parseStool(v.stool, { player: hero, worker: dummy }, player, worker),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
@@ -733,7 +733,7 @@ function parseGrandmaMemory(raw: unknown): Fight['grandma'] {
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaTicket', 'grandmaQueue', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaTicket', 'grandmaQueue', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -1438,22 +1438,58 @@ function parseUmbrella(raw: unknown): UmbrellaState {
 const copyUmbrella = (umbrella: UmbrellaState): UmbrellaState => ({
   slots: { player: { ...umbrella.slots.player }, worker: { ...umbrella.slots.worker } },
 });
-/** Shared trolley availability of both seats (#1137); a file before the field loads every trolley ready. */
-function parseTrolley(raw: unknown): TrolleyState {
+/** Shared trolley availability and independent Trolley Wrap routes of both seats (#1137, #1138); a file before the fields loads every trolley ready with no route. */
+function parseTrolley(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): TrolleyState {
   if (raw === undefined) return initialTrolleyState();
   const s = scope('Снимок: тележка'), v = s.object(raw, 'trolley');
-  s.keys(v, ['slots']);
-  const slots = s.object(v.slots, 'slots');
-  s.keys(slots, ['player', 'worker']);
+  s.keys(v, ['slots', 'wraps']);
+  const slotsRaw = s.object(v.slots, 'slots');
+  s.keys(slotsRaw, ['player', 'worker']);
   const slot = (value: unknown, seat: 'player' | 'worker'): TrolleyState['slots']['player'] => {
     const inner = scope(`Снимок: тележка: ${seat}`), entry = inner.object(value, seat);
     inner.keys(entry, ['availability']);
     return { availability: inner.oneOf(entry.availability, ['ready', 'busy'] as const, 'availability') };
   };
-  return { slots: { player: slot(slots.player, 'player'), worker: slot(slots.worker, 'worker') } };
+  const slots = { player: slot(slotsRaw.player, 'player'), worker: slot(slotsRaw.worker, 'worker') };
+  const wraps: TrolleyState['wraps'] = { player: null, worker: null };
+  if (v.wraps !== undefined) {
+    const wrapsRaw = s.object(v.wraps, 'wraps');
+    s.keys(wrapsRaw, ['player', 'worker']);
+    const tuning = combatData.projectile.trolleyWrap;
+    for (const owner of ['player', 'worker'] as const) {
+      const value = wrapsRaw[owner];
+      if (value === null || value === undefined) continue;
+      if (!seats[owner].grants.includes('grandmaTrolleyWrap')) {
+        throw new SnapshotError(`Снимок: тележка: маршрут ${owner}: у бойца «${seats[owner].id}» нет способности «grandmaTrolleyWrap».`);
+      }
+      const inner = scope(`Снимок: тележка: маршрут ${owner}`), r = inner.object(value, owner);
+      inner.keys(r, ['id', 'owner', 'facing', 'phase', 'x', 'time', 'age', 'contacted']);
+      const named = inner.oneOf(r.owner, ['player', 'worker'] as const, 'owner');
+      if (named !== owner) inner.bad('owner');
+      const phase = inner.oneOf(r.phase, ['outbound', 'transit', 'return', 'catch'] as const, 'phase');
+      const time = inner.num(r.time, 0, tuning.ttl, 'time');
+      const age = inner.num(r.age, 0, tuning.ttl, 'age');
+      if (time > age + 1e-9) inner.bad('time');
+      if (phase === 'transit' && time > tuning.transitDelay + 1e-9) inner.bad('time');
+      if (phase === 'catch' && time > tuning.catchPrep + tuning.catchStop + 1e-6) inner.bad('time');
+      if (slots[owner].availability !== 'busy') inner.bad('owner');
+      wraps[owner] = {
+        id: inner.int(r.id, 1, 1e9, 'id'), owner: named,
+        facing: inner.oneOf(r.facing, [1, -1] as const, 'facing'), phase,
+        x: inner.num(r.x, -1000, 2600, 'x'), time, age,
+        contacted: inner.bool(r.contacted, 'contacted'),
+      };
+    }
+  }
+  if (wraps.player && wraps.worker && wraps.player.id === wraps.worker.id) s.bad('wraps');
+  return { slots, wraps };
 }
 const copyTrolley = (trolley: TrolleyState): TrolleyState => ({
   slots: { player: { ...trolley.slots.player }, worker: { ...trolley.slots.worker } },
+  wraps: {
+    player: trolley.wraps.player ? { ...trolley.wraps.player } : null,
+    worker: trolley.wraps.worker ? { ...trolley.wraps.worker } : null,
+  },
 });
 const copyStool = (st: StoolState): StoolState => ({
   ground: {

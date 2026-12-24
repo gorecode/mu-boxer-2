@@ -127,13 +127,13 @@ function synapse(f: Round): void {
 
 test('Trolley Ride joins the catalog and Grandma grant with the calibrated low trip and shared trolley contract', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaTrolleyRide'), true);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble']);
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble']);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap']);
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble']);
   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
   assert.deepEqual(meleeRoute('grandmaTrolleyRide'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaTrolleyRide'), false, 'the trolley is a moving melee contact, not a projectile');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaTrolleyRide')), false, 'no recipe extends the ride');
-  assert.equal(RULES_IDENTITY_VERSION, 157);
+  assert.equal(RULES_IDENTITY_VERSION, 158);
   const move = moves.grandmaTrolleyRide;
   assert.deepEqual(move.cels.map(cel => cel.phase), ['windup', 'windup', 'active', 'active', 'active', 'active', 'settle', 'recovery', 'recovery']);
   assert.deepEqual(move.cels.map(cel => cel.pose), [0, 1, 1, 1, 1, 1, 1, 0, 2]);
@@ -600,10 +600,10 @@ test('the moment snapshot and Free Practice copy round-trip mid-ride with the bu
   assert.equal(state.player.action!.time > 0.27 && state.player.action!.time < 0.58, true, 'snapshot captured during the live mounted ride');
   assert.equal(trolleyPropForFighter(state.player, moves)?.gear, 'ride');
   assert.equal(state.player.x > 400, true, 'the rider already advanced before the moment');
-  assert.deepEqual(state.trolley, { slots: { player: { availability: 'busy' }, worker: { availability: 'ready' } } });
+  assert.deepEqual(state.trolley, { slots: { player: { availability: 'busy' }, worker: { availability: 'ready' } }, wraps: { player: null, worker: null } });
   const file = serializeTrainingSnapshot(state, { speed: 1, hitboxes: false });
   const parsed = parseTrainingSnapshot(file, { fighters: FIGHTERS });
-  assert.deepEqual(parsed.state.trolley, { slots: { player: { availability: 'busy' }, worker: { availability: 'ready' } } });
+  assert.deepEqual(parsed.state.trolley, { slots: { player: { availability: 'busy' }, worker: { availability: 'ready' } }, wraps: { player: null, worker: null } });
   const restored = restoreTrainingSnapshot(parsed);
   const reference = copyTraining(state);
   for (let i = 0; i < 180; i++) {
@@ -615,19 +615,19 @@ test('the moment snapshot and Free Practice copy round-trip mid-ride with the bu
   }
   assert.equal(restored.player.action, null);
   assert.equal(restored.worker.hp < state.worker.maxHp, true, 'the restored ride landed the same low contact');
-  assert.deepEqual(restored.trolley, { slots: { player: { availability: 'ready' }, worker: { availability: 'ready' } } }, 'the restored action releases its slot');
+  assert.deepEqual(restored.trolley, { slots: { player: { availability: 'ready' }, worker: { availability: 'ready' } }, wraps: { player: null, worker: null } }, 'the restored action releases its slot');
   session.dispose();
 
   // A file written before the trolley field loads every slot ready.
   const legacyJson = JSON.parse(serializeTrainingSnapshot(practiceState(), { speed: 1, hitboxes: false })) as { state: { trolley?: unknown } };
   delete legacyJson.state.trolley;
   const legacy = parseTrainingSnapshot(JSON.stringify(legacyJson), { fighters: FIGHTERS });
-  assert.deepEqual(legacy.state.trolley, { slots: { player: { availability: 'ready' }, worker: { availability: 'ready' } } });
+  assert.deepEqual(legacy.state.trolley, { slots: { player: { availability: 'ready' }, worker: { availability: 'ready' } }, wraps: { player: null, worker: null } });
   // A stored busy slot is validated and preserved when no action is live.
   const busyState = practiceState();
   setTrolleyAvailability(busyState, 'p2', 'busy');
   const busyParsed = parseTrainingSnapshot(serializeTrainingSnapshot(busyState, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
-  assert.deepEqual(busyParsed.state.trolley, { slots: { player: { availability: 'ready' }, worker: { availability: 'busy' } } });
+  assert.deepEqual(busyParsed.state.trolley, { slots: { player: { availability: 'ready' }, worker: { availability: 'busy' } }, wraps: { player: null, worker: null } });
   sessionOf(busyState).dispose();
 
   // Free Practice copyTraining mid-ride preserves the busy slot and live travel.
@@ -640,7 +640,7 @@ test('the moment snapshot and Free Practice copy round-trip mid-ride with the bu
   for (let i = 0; i < 40; i++) practiceSession.stepFrame(idleFightInput());
   assert.equal(trolleyPropForFighter(practice.player, moves)?.gear, 'ride');
   const moment = copyTraining(practice);
-  assert.deepEqual(moment.trolley, { slots: { player: { availability: 'busy' }, worker: { availability: 'ready' } } });
+  assert.deepEqual(moment.trolley, { slots: { player: { availability: 'busy' }, worker: { availability: 'ready' } }, wraps: { player: null, worker: null } });
   const practiceRestored = restoreTrainingSnapshot(parseTrainingSnapshot(serializeTrainingSnapshot(practice, { speed: 1, hitboxes: false }), { fighters: FIGHTERS }));
   const practiceHp = practice.worker.hp;
   for (let i = 0; i < 180; i++) {
