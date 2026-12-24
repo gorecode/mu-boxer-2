@@ -165,6 +165,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaTicket: index => `grandma-ticket-${index}.webp`,
   grandmaQueue: index => `grandma-queue-${index}.webp`,
   grandmaStoolBackflip: index => `grandma-stool-backflip-${index}.webp`,
+  grandmaLowTumble: index => `grandma-low-tumble-${index}.webp`,
   ticketProjectile: () => 'vfx/ticket.webp',
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
   umbrellaClosed: () => 'umbrella-closed.webp',

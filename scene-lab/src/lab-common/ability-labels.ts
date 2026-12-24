@@ -51,6 +51,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   grandmaQueue: 'здесь очередь (барьер очереди)',
   grandmaUmbrellaPop: 'раскрыть зонт (вперёд → назад + Light)',
   grandmaStoolBackflip: 'табуретка и сальто (бросок табуретки)',
+  grandmaLowTumble: 'кувырок под ноги (вперёд → вперёд + Light)',
   banditNearStraight: 'короткий прямой (ближней рукой)',
   angelikaNearPalm: 'кыш! (ближней ладонью)',
   angelikaFarBackhand: 'за дверь! (дальней рукой наотмашь)',

@@ -821,8 +821,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * measured envelopes, the kicked stool projectile tuning and state, the relative
  * Forward -> Back + Heavy route and the named `grandma` policy's boxed-in
  * retreat-and-throw path, alongside the Umbrella Pop rules above.
+ *
+ * Version 156 (#1144) adds Grandma's Low Tumble: the `grandmaLowTumble` grant and
+ * melee knockdown clip, its registered nine-pose set and measured envelopes, the
+ * relative Forward -> Forward + Light route and the named `grandma` policy's short
+ * low-roll corridor.
  */
-export const RULES_IDENTITY_VERSION = 155;
+export const RULES_IDENTITY_VERSION = 156;
 
 export interface RulesIdentity { version: number; digest: string }
 

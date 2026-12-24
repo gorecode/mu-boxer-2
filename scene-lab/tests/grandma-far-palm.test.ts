@@ -115,8 +115,8 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the far palm joins the catalog once, granted to Grandma beside its near sibling, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaFarPalm'), true, 'the palm is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip'], 'the staged kit names the three palms, the lead-kick scuff, the rear-kick boot and both crouching palms');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip'], 'Grandma owns the three standing palms, the lead-kick scuff, the rear-kick boot and both crouching palms');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble'], 'the staged kit names the three palms, the lead-kick scuff, the rear-kick boot and both crouching palms');
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble'], 'Grandma owns the three standing palms, the lead-kick scuff, the rear-kick boot and both crouching palms');
   assert.equal((FIGHTERS.descriptor('grandma').commands as readonly string[]).join(','), 'light,heavy,leadKick,rearKick', 'the standing light, heavy and both kick buttons are declared');  assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaFarPalm')),
     false, 'the palm joins no recipe');
   assert.deepEqual(meleeRoute('grandmaFarPalm'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
@@ -125,7 +125,7 @@ test('the far palm joins the catalog once, granted to Grandma beside its near si
   assert.equal(lightHandOf('grandmaFarPalm'), 'cross', 'the far palm takes the far-hand cross slot');
   assert.equal('advance' in combatData.moves.grandmaFarPalm, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaFarPalm, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 155, 'the combined palm catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 156, 'the combined palm catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

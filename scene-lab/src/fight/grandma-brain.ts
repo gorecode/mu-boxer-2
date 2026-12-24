@@ -18,8 +18,9 @@ import { umbrellaReady } from './umbrella.ts';
  * palm, the standing low scuff and mid boot, the crouching palm, nudge, rise
  * and knockdown sweep, and its specials in their real corridors — Ticket
  * No. 111 as the ranged answer against a standing opponent, The Queue
- * Starts Here as the short committed spacing barrier and Stool Backflip as the
- * boxed-in near-range retreat-and-throw. The seat walks into genuine reach on
+ * Starts Here as the short committed spacing barrier, Stool Backflip as the
+ * boxed-in near-range retreat-and-throw and Low Tumble (#1144) as the short-range
+ * low roll under a held standing high guard. The seat walks into genuine reach on
  * foot, raises the standing guard or the crouching low guard for a readable
  * incoming strike, and answers a recovering mistake inside reach even while
  * its neutral response window is still running.
@@ -29,8 +30,10 @@ import { umbrellaReady } from './umbrella.ts';
  * the low nudge and the low sweep going under a standing guard. The specials
  * keep their own threat corridors: the barrier answers a standing or crouching
  * target in its short mid band, the ticket covers a standing target past the
- * standing melee reach, and the stool answers near approach range only when
- * boxed against her rear wall. They share one special reuse pause, so they
+ * standing melee reach, the stool answers near approach range only when boxed
+ * against her rear wall, and Low Tumble rolls through its short [200, 285] px
+ * band under a held standing high guard (never into a held low guard or a repeat
+ * after a block). They share one special reuse pause, so they
  * cannot cycle to lock an idle or guarding defender. Each neutral opener is
  * drawn by a per-round seeded weighted draw with a recency penalty on the same
  * kind; heavy commitments, the low sweep and the specials charge their own
@@ -42,7 +45,7 @@ import { umbrellaReady } from './umbrella.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop', 'grandmaStoolBackflip',
+  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -53,7 +56,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaLowTumble'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -75,6 +78,9 @@ export const GRANDMA_STOOL_MIN_GAP = 340;
 export const GRANDMA_STOOL_MAX_GAP = 560;
 /** Maximum distance (world px) from Grandma to her rear arena wall for her to read herself as boxed in. */
 export const GRANDMA_STOOL_BOXED_WALL_MAX = 150;
+/** Low Tumble (#1144) short-range corridor inside its measured clean-contact interval [140..790] and clear of Stool Backflip's [340..560] band. */
+export const GRANDMA_TUMBLE_MIN_GAP = 200;
+export const GRANDMA_TUMBLE_MAX_GAP = 285;
 
 export interface GrandmaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -171,7 +177,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaLowTumble';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -437,6 +443,25 @@ export class GrandmaBrain implements CpuPolicy {
       return;
     }
 
+
+    // Low Tumble (#1144) short-range roll: its own [200, 285] px band above Queue's
+    // barrier start, below Stool Backflip's boxed-in retreat band and short of
+    // Trolley Ride's approach. Inside that band it rolls under a held standing high
+    // guard to the feet. It refuses a held low guard, never repeats after a blocked
+    // roll and never attacks wake-up (`targetReady` above); `canStart` also lets a
+    // recovering high-guarding target be answered inside its recovery window. It
+    // shares `specialPause` / `specialYield` so a full response interval follows.
+    const inTumbleBand = gap >= GRANDMA_TUMBLE_MIN_GAP && gap <= GRANDMA_TUMBLE_MAX_GAP;
+    const tumbleLine = Math.sign(p.x - me.x) === me.facing && (p.x - me.x) * me.facing > 0;
+    const tumbleLowGuard = targetCrouching && targetGuarding;
+    const tumbleBlockedRepeat = memory.lastKind === 'grandmaLowTumble' && memory.lastResult === 'block';
+    if (inTumbleBand && highGuard && tumbleLine && !tumbleLowGuard && !tumbleBlockedRepeat
+      && specialReady && canStart && this.complete('grandmaLowTumble')) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaLowTumble')) return;
+      this.plant(dt);
+      return;
+    }
 
     // The specials claim their own real corridors beyond the quick standing
     // reach: The Queue Starts Here in its short clearance band of a standing or

@@ -91,6 +91,7 @@ const manifest: SpriteManifest = {
   umbrellaClosed: [{ width: 745, height: 141, anchorX: 75, anchorY: 36, scale: 0.375 }],
   umbrellaOpen: [{ width: 723, height: 673, anchorX: 366, anchorY: 604, scale: 0.399 }],
   grandmaStoolBackflip: Array.from({ length: 10 }, () => ({ width: 503, height: 660, anchorX: 250, anchorY: 655, scale: 0.469 })),
+  grandmaLowTumble: Array.from({ length: 9 }, () => ({ width: 320, height: 406, anchorX: 159, anchorY: 401, scale: 0.484 })),
   ticketProjectile: [{ width: 410, height: 452, anchorX: 205, anchorY: 226, scale: 0.2 }],
   stoolProjectile: [{ width: 867, height: 942, anchorX: 438, anchorY: 469, scale: 0.209402 }],
 };

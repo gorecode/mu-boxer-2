@@ -7,6 +7,7 @@ import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegist
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
+import { lowTumbleAnchorDx, lowTumbleAnchorLift, lowTumbleRotation } from './grandma-tumble.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight, FightView } from './types.ts';
@@ -201,6 +202,18 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       const { cel } = celAt('grandmaStoolBackflip', f.action.time, catalog);
       const a = stoolBackflipRotation(cel.pose);
       const dx = stoolBackflipAnchorDx(cel.pose), lift = stoolBackflipAnchorLift(cel.pose);
+      draw.offsetX = 0; draw.squash = 1; draw.rotation = a;
+      draw.x = f.x + draw.facing * (dx + 220 * Math.sin(a));
+      draw.y = (combatData.arena.ground - (f.y + lift)) - 220 * (Math.cos(a) - 1);
+      return [draw];
+    }
+    // Low Tumble (#1144) draws each beat cel at its rigid forward-somersault angle
+    // around the registered anchor, with the same 220 px pivot compensation so
+    // the drawn anchor and `fighterGeometry` coincide at every pose in both facings.
+    if (f.action?.kind === 'grandmaLowTumble') {
+      const { cel } = celAt('grandmaLowTumble', f.action.time, catalog);
+      const a = lowTumbleRotation(cel.pose);
+      const dx = lowTumbleAnchorDx(cel.pose), lift = lowTumbleAnchorLift(cel.pose);
       draw.offsetX = 0; draw.squash = 1; draw.rotation = a;
       draw.x = f.x + draw.facing * (dx + 220 * Math.sin(a));
       draw.y = (combatData.arena.ground - (f.y + lift)) - 220 * (Math.cos(a) - 1);
