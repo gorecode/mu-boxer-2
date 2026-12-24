@@ -794,8 +794,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * so a moment recorded before the change replays under a different catalog and
  * stays rejected. Public pickers and the Story service placeholder stay
  * unchanged until #1090.
+ * Version 152 is that bump for Bandit's Belly Shove special (#1123): the released
+ * Bandit descriptor gains the standing banditBellyShove grant with its own
+ * registered four-cel clip, measured envelopes, belly mid zone, guard push and
+ * bounded advance on the relative Back → Forward + Light route, and the named
+ * bandit policy gains its close pressure decision memory and route, so a moment
+ * recorded before the change replays under a different catalog and stays
+ * rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 151;
+export const RULES_IDENTITY_VERSION = 152;
 
 export interface RulesIdentity { version: number; digest: string }
 

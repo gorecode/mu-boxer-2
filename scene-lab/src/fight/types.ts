@@ -508,12 +508,24 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
   /** Remaining seconds before the low sweep may start again. */
   sweepPause: number;
+  /** Remaining seconds before Belly Shove may be selected again. */
+  shovePause: number;
+  /** Remaining seconds of the post-shove response interval before another shove. */
+  shoveResponse: number;
+  /** Observed seconds of continuous close player crowding; stepping out clears it. */
+  crowdTime: number;
+  /** Observed player light presses after a recent light exchange at close range. */
+  lightPresses: number;
+  /** Remaining seconds of the recent close light-exchange window. */
+  lightExchange: number;
+  /** Last observed enemy light execution id already counted. */
+  lastLightExec: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;

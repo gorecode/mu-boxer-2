@@ -432,7 +432,7 @@ test('the stand move list names the crouching straight and the Animation Viewer 
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers the crouching straight beside the standing kit and base states').toEqual(expect.arrayContaining([
-    'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'crouch',
+    'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'idle', 'crouch',
   ]));
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);

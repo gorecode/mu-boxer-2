@@ -120,6 +120,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditBellyShove', group: 'punches', move: 'banditBellyShove', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
+    copy: {
+      ru: { label: 'Пузом вперёд', use: 'Бандит уходит в короткую подготовку, надув живот, и вкатывает корпус с животом вперёд маленьким шагом: рубашка живота наносит один блокируемый средний контакт, руки заведены назад и удар не обозначают.', limit: 'Только с земли из стойки: назад → вперёд + Light. Один контакт, без переноса сторон и нокдауна; чистое попадание даёт умеренную отдачу, блок — меньшую, короткий шаг останавливается телом соперника и стеной. Близкий замах прерываем, после промаха и блока остаётся окно для наказания, нейтральный Light сохраняет выбор обычной руки.' },
+      en: { label: 'Belly Shove', use: 'Bandit plants and puffs up, then rolls his hips and shirted belly forward in a small step: the shirted belly lands one blockable mid contact while his hands stay back and never mark the hit.', limit: 'Grounded and standing only, on Back → Forward + Light. One contact, no crossing and no knockdown; a clean hit pushes moderately, guard pushes less, and the small step stops at body separation and the wall. The close startup is interruptible and a miss or block leaves a punish window; neutral Light keeps its ordinary hand selection.' },
+    },
+  },
+  {
     id: 'angelikaToeNudge', group: 'kicks', move: 'angelikaToeNudge', steps: [{ button: 'leadKick' }],
     copy: {
       ru: { label: 'Подвинься', use: 'Стоячий короткий толчок носком тапка: передний тапок выходит вперёд на высоте голени, задняя опора принимает вес, корень на месте, корпус чуть отдаётся назад, и один блокируемый низкий контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },

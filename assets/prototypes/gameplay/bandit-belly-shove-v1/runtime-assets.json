@@ -1,0 +1,380 @@
+[
+ {
+  "key": "banditBellyShove",
+  "index": 0,
+  "id": "bandit-belly-shove-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-belly-shove-0.webp",
+  "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+  "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+  "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 810,
+   "height": 1525,
+   "anchorX": 420,
+   "anchorY": 1518,
+   "scale": 0.245
+  },
+  "provisional_scale": 0.245,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   4,
+   809,
+   1525
+  ],
+  "transparent": 431414,
+  "sole_above_anchor": 0.245,
+  "crown": 370.9,
+  "hurt": [
+   {
+    "left": -98.0,
+    "bottom": 0.0,
+    "right": 89.4,
+    "top": 91.6
+   },
+   {
+    "left": -102.9,
+    "bottom": 91.6,
+    "right": 92.9,
+    "top": 184.7
+   },
+   {
+    "left": -102.4,
+    "bottom": 184.7,
+    "right": 95.3,
+    "top": 277.8
+   },
+   {
+    "left": -91.6,
+    "bottom": 277.8,
+    "right": 93.3,
+    "top": 370.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 95.3,
+    "back": 102.9,
+    "top": 370.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 102.9,
+    "back": 95.3,
+    "top": 370.9,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditBellyShove",
+  "index": 1,
+  "id": "bandit-belly-shove-belly-load",
+  "pose": "belly-load",
+  "source": "handoff/fighters/bandit/specials-v1/poses/belly-load.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "a0eb3b1e8192f32db84e19e4fdeae10695768f822f08867ba1266519d22ce0e0",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/belly-fix.png",
+  "source_sheet_sha256": "4316a1f971454aa7b157ae2e21609180c28cb406bcd5f8c977f0df60b0736bf4",
+  "source_origin_for_padded_cel": [
+   288,
+   -2
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-belly-shove-1.webp",
+  "runtime_sha256": "6edb31a9737deb201f5ce40a0932f0fcb56ac47886b82723985a2592cd19e74f",
+  "decoded_rgba_sha256": "e394cdfbe410b486baa8316521e2bf40373ad9b642613161126668a885c2ce43",
+  "decoded_alpha_sha256": "8ffbda865385a970e8fb1edfa9f4dce27033fab973c99fd9d93be05c648fa9de",
+  "decoded_opaque_rgba_sha256": "043623a855a4ef9eaf584f95d6d5ee3cebfad90cfbed8d59b02ea8e75d9d62cd",
+  "registration": {
+   "width": 524,
+   "height": 826,
+   "anchorX": 251,
+   "anchorY": 811,
+   "scale": 0.447
+  },
+  "provisional_scale": 0.447,
+  "rgba_matches_source": true,
+  "bbox": [
+   14,
+   15,
+   510,
+   811
+  ],
+  "transparent": 171508,
+  "sole_above_anchor": 0.447,
+  "crown": 355.8,
+  "hurt": [
+   {
+    "left": -103.7,
+    "bottom": 0.0,
+    "right": 115.8,
+    "top": 91.6
+   },
+   {
+    "left": -105.9,
+    "bottom": 91.6,
+    "right": 109.1,
+    "top": 184.7
+   },
+   {
+    "left": -101.5,
+    "bottom": 184.7,
+    "right": 99.2,
+    "top": 277.8
+   },
+   {
+    "left": -64.4,
+    "bottom": 277.8,
+    "right": 77.3,
+    "top": 355.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 115.8,
+    "back": 105.9,
+    "top": 355.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 105.9,
+    "back": 115.8,
+    "top": 355.8,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditBellyShove",
+  "index": 2,
+  "id": "bandit-belly-shove-belly-hit",
+  "pose": "belly-hit",
+  "source": "handoff/fighters/bandit/specials-v1/poses/belly-hit.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "037382776359f83bdb6227037bbb772f29405ca8404e92e577a129c052957552",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/belly-fix.png",
+  "source_sheet_sha256": "4316a1f971454aa7b157ae2e21609180c28cb406bcd5f8c977f0df60b0736bf4",
+  "source_origin_for_padded_cel": [
+   1008,
+   -2
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-belly-shove-2.webp",
+  "runtime_sha256": "47addfeebaf7a70f0a78bfcc90acf84fb38b09733e2d3097146c8fef768b0e2a",
+  "decoded_rgba_sha256": "64c7940c8ac07dda4a459cdd58a2ddc5c903bccbfb78c73715d7640beaea1545",
+  "decoded_alpha_sha256": "2e63a0865a3cd35fe16da885361fbafdaf5c65d06bfd876f4ac25f4eabe436d9",
+  "decoded_opaque_rgba_sha256": "6852170d7554d796d980fc152d6f4ffcdecea8483627bd1d7a7a939f5adc58b4",
+  "registration": {
+   "width": 611,
+   "height": 826,
+   "anchorX": 294,
+   "anchorY": 811,
+   "scale": 0.443
+  },
+  "provisional_scale": 0.443,
+  "rgba_matches_source": true,
+  "bbox": [
+   14,
+   15,
+   597,
+   811
+  ],
+  "transparent": 227095,
+  "sole_above_anchor": 0.443,
+  "crown": 352.6,
+  "hurt": [
+   {
+    "left": -124.0,
+    "bottom": 0.0,
+    "right": 134.2,
+    "top": 91.6
+   },
+   {
+    "left": -114.7,
+    "bottom": 91.6,
+    "right": 127.6,
+    "top": 184.7
+   },
+   {
+    "left": -104.5,
+    "bottom": 184.7,
+    "right": 106.3,
+    "top": 277.8
+   },
+   {
+    "left": -63.3,
+    "bottom": 277.8,
+    "right": 45.6,
+    "top": 352.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 134.2,
+    "back": 124.0,
+    "top": 352.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 124.0,
+    "back": 134.2,
+    "top": 352.6,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 99.2,
+   "height": 208.2
+  },
+  "belly_box": {
+   "left": 86.4,
+   "bottom": 189.6,
+   "right": 105.9,
+   "top": 231.7
+  },
+  "far_hand_box": {
+   "left": 88.2,
+   "bottom": 148.0,
+   "right": 120.5,
+   "top": 179.9
+  },
+  "near_hand_box": {
+   "left": -114.7,
+   "bottom": 119.6,
+   "right": -35.0,
+   "top": 177.6
+  },
+  "forehead_box": {
+   "left": -29.7,
+   "bottom": 284.8,
+   "right": 43.0,
+   "top": 352.6
+  },
+  "hit": [
+   {
+    "left": 50.0,
+    "bottom": 186.0,
+    "right": 132.0,
+    "top": 244.0
+   }
+  ]
+ },
+ {
+  "key": "banditBellyShove",
+  "index": 3,
+  "id": "bandit-belly-shove-belly-out",
+  "pose": "belly-out",
+  "source": "handoff/fighters/bandit/specials-v1/poses/belly-out.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "7d40dc73d3e948f7dd95235fd994b46228ba4362b14633b82d7f184daf35b97f",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/belly.png",
+  "source_sheet_sha256": "38c6c8a34afbc031c11e03f1fff2d7ba88881b153b6262f2d5ef7ce002163c6d",
+  "source_origin_for_padded_cel": [
+   1476,
+   -8
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-belly-shove-3.webp",
+  "runtime_sha256": "697763134e8e2f177c35caa48e2898a85dc7555a7ccbe7002a3527a39e1620af",
+  "decoded_rgba_sha256": "7570cedb77c6c5c1ed8c659ee4cb8f923a6d2185734a2e96f93a8e89207ac829",
+  "decoded_alpha_sha256": "0629640e2e87280f62c29a1bc44b3db925f6d7febb8a0a86c4b8be2b7d552d45",
+  "decoded_opaque_rgba_sha256": "7b1c8e9284ef1041cb9ab6f70cf1c96c4f94f9efa0bfd35647c06ff4b640f66a",
+  "registration": {
+   "width": 429,
+   "height": 741,
+   "anchorX": 221,
+   "anchorY": 727,
+   "scale": 0.507
+  },
+  "provisional_scale": 0.507,
+  "rgba_matches_source": true,
+  "bbox": [
+   15,
+   14,
+   415,
+   728
+  ],
+  "transparent": 121937,
+  "sole_above_anchor": 0.0,
+  "crown": 361.5,
+  "hurt": [
+   {
+    "left": -93.3,
+    "bottom": 0.0,
+    "right": 93.8,
+    "top": 91.6
+   },
+   {
+    "left": -101.9,
+    "bottom": 91.6,
+    "right": 98.4,
+    "top": 184.7
+   },
+   {
+    "left": -104.4,
+    "bottom": 184.7,
+    "right": 83.1,
+    "top": 277.8
+   },
+   {
+    "left": -86.2,
+    "bottom": 277.8,
+    "right": 42.1,
+    "top": 361.5
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 98.4,
+    "back": 104.4,
+    "top": 361.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 104.4,
+    "back": 98.4,
+    "top": 361.5,
+    "bottom": 0
+   }
+  }
+ }
+]
