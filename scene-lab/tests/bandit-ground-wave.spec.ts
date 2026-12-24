@@ -30,8 +30,8 @@ const hpNow = async (page: Page, seat: 'player' | 'worker'): Promise<number> => 
   return Number(text);
 };
 
-const P1_KEYS = { left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW'], light: ['KeyJ'], heavy: ['KeyK'], leadKick: ['KeyN'], rearKick: ['KeyM'], block: ['KeyL'] };
-const P2_KEYS = { left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'], block: ['Digit5'], light: ['Digit1'], heavy: ['Digit2'], leadKick: ['Digit3'], rearKick: ['Digit4'] };
+const P1_KEYS = { left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW'], light: ['KeyJ'], heavy: ['KeyK'], leadKick: ['KeyN'], rearKick: ['KeyM'], block: ['KeyL'], jump: ['Space'], dodge: ['KeyU'] };
+const P2_KEYS = { left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'], block: ['Digit5'], light: ['Digit1'], heavy: ['Digit2'], leadKick: ['Digit3'], rearKick: ['Digit4'], jump: ['Numpad0', 'Digit6'], dodge: ['NumpadDecimal', 'Digit7'] };
 
 const settings = (page: Page, options: { locale?: 'ru' | 'en' } = {}): Promise<void> =>
   page.addInitScript(({ locale, p1, p2 }) => {
@@ -168,7 +168,9 @@ async function waveShot(page: Page, name: string, predicate?: () => Promise<bool
 
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, pose: string, name: string): Promise<void> {
   for (let i = 0; i < 140; i++) {
-    if ((await attr(page, `${seat}-action`)) === 'banditGroundWave' && (await attr(page, `${seat}-cel`)) === phase && (await attr(page, `${seat}-pose`)) === pose) {
+    const celAttr = await arena(page).getAttribute(`data-${seat}-cel`);
+    const phaseOk = celAttr === null ? (await attr(page, `${seat}-action`)) === 'banditGroundWave' : celAttr === phase;
+    if (phaseOk && (await attr(page, `${seat}-pose`)) === pose) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
       await page.screenshot({ path: path.join(shots, name) });
       return;
@@ -230,11 +232,11 @@ test('named CPU Bandit on non-training stand starts Ground Wave on sustained mid
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await loadStand(page, { p1: 'boxer', p2: 'bandit' });
-  await positionAtGap(page, 560, 'p1');
   await arena(page).focus();
 
+  // Passive neutral player from round start lets the named policy hold its mid/far standoff band and release the wave.
   let sawStart = false;
-  for (let i = 0; i < 700 && !sawStart; i++) {
+  for (let i = 0; i < 1200 && !sawStart; i++) {
     await page.clock.runFor(16);
     if ((await attr(page, 'worker-action')) === 'banditGroundWave') sawStart = true;
   }
@@ -349,24 +351,24 @@ test('public Versus two-human at game camera: clean hit, low-block answer vs sta
   const hpAir0 = await hpNow(page, 'worker');
   await keyboardWave(page, 'p1', false);
   await actionBecomes(page, 'player', 'banditGroundWave');
-  // Wait for wave emission, then jump as wave approaches P2.
+  // Wait for wave emission (knuckles on floor), then jump immediately so P2 rises over the approaching wave.
   for (let i = 0; i < 120 && (await attr(page, 'bandit-waves')) === '0'; i++) await page.clock.runFor(8);
   expect(await attr(page, 'bandit-waves')).not.toBe('0');
+  await page.keyboard.down('Digit6');
+  await page.clock.runFor(50);
+  await page.keyboard.up('Digit6');
+  let sawAirborne = false, shotTaken = false;
   for (let i = 0; i < 80; i++) {
-    const wx = Number(await attr(page, 'bandit-wave-x')), px = Number(await attr(page, 'worker-x'));
-    if (Math.abs(wx - px) < 210) break;
-    await page.clock.runFor(8);
-  }
-  await page.keyboard.down('ArrowUp');
-  await page.clock.runFor(24);
-  await page.keyboard.up('ArrowUp');
-  let sawAirborne = false;
-  for (let i = 0; i < 40; i++) {
     if (Number(await attr(page, 'worker-y')) > 0) sawAirborne = true;
+    const wx = Number(await attr(page, 'bandit-wave-x')), px = Number(await attr(page, 'worker-x'));
+    if (!shotTaken && Number(await attr(page, 'worker-y')) > 0 && (await attr(page, 'bandit-waves')) !== '0' && Math.abs(wx - px) < 220) {
+      await page.screenshot({ path: path.join(shots, 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
+      shotTaken = true;
+    }
     await page.clock.runFor(8);
   }
   expect(sawAirborne, 'P2 genuinely jumped into the air').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
+  if (!shotTaken) await page.screenshot({ path: path.join(shots, 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
   await page.clock.runFor(1800);
   expect(await hpNow(page, 'worker'), 'airborne crossing over wave takes zero damage').toBe(hpAir0);
 
@@ -456,14 +458,15 @@ test('Animation Viewer and pause guide list Ground Wave and stage hit, block, wh
       await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
       await expect(frame).toHaveAttribute('data-scene', `bandit:banditGroundWave:${outcome}`);
       if (side === '-1') await expect(frame).toHaveAttribute('data-side', '-1');
+      const fit = page.locator('#viewer-fit');
+      if (await fit.isVisible()) await fit.click();
       await scrub(Math.round(0.12 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'banditGroundWave-1');
       await scrub(Math.round(0.30 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'banditGroundWave-2');
-      await scrub(Math.round(0.42 * 120));
-      if (outcome !== 'block') {
-        await page.screenshot({ path: path.join(shots, `wave-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
-      }
+      // Mid-flight wave frame in whole-frame view so the approved floor layer and both fighters read together.
+      await scrub(Math.round(0.33 * 120));
+      await page.screenshot({ path: path.join(shots, `wave-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -472,7 +475,6 @@ test('Animation Viewer and pause guide list Ground Wave and stage hit, block, wh
       if (outcome === 'block') {
         expect(hp, `viewer block side=${side} keeps HP`).toBe(maxHp);
         expect(Number(await frame.getAttribute('data-target-guard'))).toBeLessThan(100);
-        await page.screenshot({ path: path.join(shots, `wave-viewer-block-side-${side}-1366x768-ru.png`) });
       }
       if (outcome === 'whiff') expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
     }

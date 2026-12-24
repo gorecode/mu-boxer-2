@@ -123,14 +123,18 @@ test('the stand lineup picker offers the released Bandit and his named CPU polic
 
   const spawnX = Number(await attr(page, 'worker-x'));
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
-  let actionSeen = false;
-  for (let i = 0; i < 100 && Number(await page.locator('#player-health').getAttribute('aria-valuenow')) === boxerHp0; i++) {
+  // Bandit may open with his ranged Ground Wave from a sustained standoff (#1126); he still walks in on foot
+  // during its cooldown and scores on the idle Boxer.
+  let actionSeen = false, walkedIn = false, scored = false;
+  for (let i = 0; i < 240 && !(walkedIn && scored); i++) {
     await page.clock.runFor(50);
     actionSeen ||= (await attr(page, 'worker-action')) !== '';
+    walkedIn ||= Number(await attr(page, 'worker-x')) < spawnX - 1;
+    scored ||= Number(await page.locator('#player-health').getAttribute('aria-valuenow')) < boxerHp0;
   }
   expect(actionSeen, 'the named CPU Bandit starts an attack').toBe(true);
-  expect(Number(await attr(page, 'worker-x')), 'the named CPU Bandit walks in toward the Boxer').toBeLessThan(spawnX);
-  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named CPU Bandit scores on the idle Boxer').toBeLessThan(boxerHp0);
+  expect(walkedIn, 'the named CPU Bandit walks in toward the Boxer').toBe(true);
+  expect(scored, 'the named CPU Bandit scores on the idle Boxer').toBe(true);
   expect(errors).toEqual([]);
 });
 
