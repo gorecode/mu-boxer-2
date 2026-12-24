@@ -13,6 +13,7 @@ import { resetDogSummonState } from './dog.ts';
 import { resetHairWhirlState } from './hair-whirl.ts';
 import { resetCooldownState } from './cooldowns.ts';
 import { resetUmbrellaState } from './umbrella.ts';
+import { resetTrolleyState } from './trolley.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
 
@@ -178,5 +179,6 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetHairWhirlState(s);
   resetCooldownState(s);
   resetUmbrellaState(s);
+  resetTrolleyState(s);
   s.training.firstHit = false; s.training.gap = false;
 }

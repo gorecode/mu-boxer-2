@@ -10,6 +10,7 @@ import { initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
 import { initialCooldownState } from './cooldowns.ts';
 import { initialUmbrellaState } from './umbrella.ts';
+import { initialTrolleyState } from './trolley.ts';
 import { freshSequence } from './sequence.ts';
 import type { AngelikaPolicyMemory, AnimatorPolicyMemory, BanditPolicyMemory, GrandmaPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime, SliderPolicyMemory } from './types.ts';
 export const endingTiming = combatData.round.ending;
@@ -124,6 +125,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     ticket: { pending: { player: null, worker: null }, active: [] },
     queue: { pending: { player: null, worker: null }, active: [] },
     umbrella: initialUmbrellaState(),
+    trolley: initialTrolleyState(),
     shot: initialShotState(),
     folder: initialFolderState(),
     brickToss: initialBrickState(),

@@ -551,6 +551,7 @@ export const hud = {
     grandmaTicket: 'ТАЛОН №111',
     grandmaQueue: 'ЗДЕСЬ ОЧЕРЕДЬ',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
     grandmaUmbrellaPop: 'РАСКРЫТЬ ЗОНТ',
+    grandmaTrolleyRide: 'НАЕЗД НА ТЕЛЕЖКЕ',
     angelikaNearPalm: 'КЫШ!',
     angelikaFarBackhand: 'ЗА ДВЕРЬ!',
     banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',

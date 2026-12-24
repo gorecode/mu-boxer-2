@@ -90,6 +90,8 @@ const manifest: SpriteManifest = {
   grandmaUmbrellaPop: Array.from({ length: 2 }, (_, i) => ({ width: 500 + i, height: 700 + i, anchorX: 255 + i, anchorY: 700, scale: 0.48 })),
   umbrellaClosed: [{ width: 745, height: 141, anchorX: 75, anchorY: 36, scale: 0.375 }],
   umbrellaOpen: [{ width: 723, height: 673, anchorX: 366, anchorY: 604, scale: 0.399 }],
+  grandmaTrolleyRide: [{ width: 483, height: 712, anchorX: 272, anchorY: 707, scale: 0.495 }, { width: 501, height: 675, anchorX: 208, anchorY: 670, scale: 0.455 }, { width: 817, height: 1364, anchorX: 425, anchorY: 1357, scale: 0.25 }],
+  trolley: [{ width: 1436, height: 997, anchorX: 457, anchorY: 999, scale: 0.30796752 }],
   ticketProjectile: [{ width: 410, height: 452, anchorX: 205, anchorY: 226, scale: 0.2 }],
 };
 function standing(worker = false): Fight {

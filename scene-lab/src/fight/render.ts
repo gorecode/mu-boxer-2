@@ -20,6 +20,7 @@ import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
+import { TROLLEY_PROPS, trolleyPropForFighter } from './trolley.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -168,6 +169,8 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
   umbrellaClosed: () => 'umbrella-closed.webp',
   umbrellaOpen: () => 'umbrella-open.webp',
+  grandmaTrolleyRide: index => `grandma-trolley-ride-${index}.webp`,
+  trolley: () => 'trolley.webp',
 };
 interface LoadRequest { category: SpriteCategory; index: number; url: string }
 /**
@@ -572,6 +575,30 @@ export class FightRenderer {
     c.closePath(); c.fill(); c.stroke(); c.restore();
   }
   /**
+   * Grandma's shared tartan trolley (#1137): the standalone cart sprite follows
+   * the live `grandmaTrolleyRide` cel at the staged gear offset ahead of the
+   * rider root, from mount through ride and braking to the parked cart beside
+   * the returned stance. An interrupted action clears the prop with the action.
+   */
+  private trolleys(s: Fight): void {
+    const c = this.ctx;
+    for (const slot of ['player', 'worker'] as const) {
+      const f = s[slot];
+      const prop = trolleyPropForFighter(f, this.catalog());
+      if (!prop) continue;
+      const registration = TROLLEY_PROPS[prop.prop];
+      const images = this.assets[registration.set];
+      const frame = this.assets.manifest[registration.set][0];
+      if (!images?.length || !frame) continue;
+      c.save();
+      c.translate(f.x + f.facing * prop.offsetX, combatData.arena.ground - f.y);
+      c.scale(f.facing, 1);
+      c.scale(frame.scale, frame.scale);
+      c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+      c.restore();
+    }
+  }
+  /**
    * Grandma's shared umbrella prop (#1139): the closed/open sprites follow the
    * live `grandmaUmbrellaPop` cel around the same hand grip socket, proving the
    * handle stays put through the bloom and fold-away. An interrupted action
@@ -950,6 +977,7 @@ export class FightRenderer {
       c.fillStyle = shadow; c.beginPath(); c.arc(0, 0, 120, 0, Math.PI * 2); c.fill(); c.restore();
     }
     // The run-through stays behind the victim; the tug meets the shin in front of it.
+    this.trolleys(s);
     for (const dog of dogs) if (!dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (!lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);

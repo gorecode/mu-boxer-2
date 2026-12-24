@@ -10,6 +10,7 @@ import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { GrandmaPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { umbrellaReady } from './umbrella.ts';
+import { trolleyReady } from './trolley.ts';
 
 /**
  * The named CPU policy of the staged Grandma (#1026). It drives either CPU
@@ -40,7 +41,7 @@ import { umbrellaReady } from './umbrella.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop',
+  'grandmaUmbrellaPop', 'grandmaTrolleyRide',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -51,7 +52,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaTrolleyRide'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -68,6 +69,8 @@ export const GRANDMA_TICKET_MAX_GAP = 1040;
 /** Short canopy band of Umbrella Pop: from the close canopy edge through the measured reach. */
 export const GRANDMA_UMBRELLA_MIN_GAP = 150;
 export const GRANDMA_UMBRELLA_MAX_GAP = 440;
+/** Committed approach band of Trolley Ride: from the short mounted approach through the measured ride reach. */
+export const GRANDMA_TROLLEY_MIN_GAP = 220;
 
 export interface GrandmaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -99,7 +102,8 @@ export function grandmaPacing(difficulty: Difficulty): GrandmaPacingProfile {
 export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue'>): number {
   const move = context.moves[kind];
   const advance = move.advance?.length ? Math.max(...move.advance) : 0;
-  return move.range + advance - GRANDMA_CONTACT_SLACK;
+  const slide = move.slide?.distance ?? 0;
+  return move.range + advance + slide - GRANDMA_CONTACT_SLACK;
 }
 
 export interface GrandmaReaches {
@@ -113,6 +117,7 @@ export interface GrandmaReaches {
   readonly lowRise: number;
   readonly lowSweep: number;
   readonly umbrellaPop: number;
+  readonly trolleyRide: number;
 }
 
 export function grandmaReaches(context: CombatContext): GrandmaReaches {
@@ -127,6 +132,7 @@ export function grandmaReaches(context: CombatContext): GrandmaReaches {
     lowRise: grandmaReach(context, 'grandmaLowRise'),
     lowSweep: grandmaReach(context, 'grandmaLowSweep'),
     umbrellaPop: grandmaReach(context, 'grandmaUmbrellaPop'),
+    trolleyRide: grandmaReach(context, 'grandmaTrolleyRide'),
   };
 }
 
@@ -164,7 +170,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaTrolleyRide';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -226,6 +232,13 @@ export class GrandmaBrain implements CpuPolicy {
       && Math.sign(p.velocity) === Math.sign(me.x - p.x);
   }
 
+  /** The target walks away from this seat right now; the mounted ride answers a retreat. */
+  private targetRetreating(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return p.walk !== null && Math.abs(p.velocity) > 1
+      && Math.sign(p.velocity) === Math.sign(p.x - me.x);
+  }
+
   private ticketClear(): boolean {
     const t = this.context.state.ticket;
     return t.pending[seatSlot[this.seat]] === null && !t.active.some(flight => flight.owner === seatSlot[this.seat]);
@@ -239,6 +252,7 @@ export class GrandmaBrain implements CpuPolicy {
   private readySoon(kind: GrandmaAttack, gap: number, reach: number): boolean {
     if (!this.complete(kind) || gap > reach) return false;
     if (kind === 'grandmaUmbrellaPop' && !umbrellaReady(this.context.state, this.seat)) return false;
+    if (kind === 'grandmaTrolleyRide' && !trolleyReady(this.context.state, this.seat)) return false;
     if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
     if (kind === 'grandmaLowSweep' && this.memory.sweepPause > 0) return false;
     return true;
@@ -394,6 +408,22 @@ export class GrandmaBrain implements CpuPolicy {
     const inQueueBand = gap >= GRANDMA_QUEUE_MIN_GAP && gap <= GRANDMA_QUEUE_MAX_GAP;
     const inTicketBand = gap >= GRANDMA_TICKET_MIN_GAP && gap <= GRANDMA_TICKET_MAX_GAP;
     const inUmbrellaBand = gap >= GRANDMA_UMBRELLA_MIN_GAP && gap <= GRANDMA_UMBRELLA_MAX_GAP && gap <= reach.umbrellaPop;
+    const lowGuard = targetCrouching && targetGuarding;
+    const retreating = this.targetRetreating();
+    const exposed = targetRecovering || p.stun > 0;
+    const inTrolleyBand = gap >= GRANDMA_TROLLEY_MIN_GAP && gap <= reach.trolleyRide;
+
+    // A grounded retreating or exposed challenger inside the committed approach
+    // band is answered by the mounted ride: the shared reusable slot keeps it
+    // legal, the shared special pause prevents cycling, and a demonstrated low
+    // guard stops the policy selecting into its guard answer.
+    if (!lowGuard && (retreating || exposed) && inTrolleyBand
+      && specialReady && canStart && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaTrolleyRide')) return;
+      this.plant(dt);
+      return;
+    }
 
     // A grounded challenger closing into the close canopy band is answered by
     // the opening canopy before the ordinary palm mix: once the reuse window is
@@ -422,6 +452,9 @@ export class GrandmaBrain implements CpuPolicy {
         if (specialReady && inTicketBand && this.complete('grandmaTicket') && this.ticketClear()) {
           specials.push({ kind: 'grandmaTicket', weight: 3 * (targetRecovering ? 1.5 : 1) * this.penalty('grandmaTicket') });
         }
+        if (!lowGuard && specialReady && inTrolleyBand && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
+          specials.push({ kind: 'grandmaTrolleyRide', weight: 2.5 * this.penalty('grandmaTrolleyRide') });
+        }
         if (specials.length > 0 && canStart) {
           if (me.crouch) { me.crouch = false; this.plant(dt); return; }
           const kind = this.select(specials);
@@ -430,9 +463,17 @@ export class GrandmaBrain implements CpuPolicy {
           return;
         }
       } else if (targetCrouching && gap > crouchMaxReach) {
-        if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear() && canStart) {
+        const specials: Candidate[] = [];
+        if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear()) {
+          specials.push({ kind: 'grandmaQueue', weight: 3.5 * this.penalty('grandmaQueue') });
+        }
+        if (!lowGuard && specialReady && inTrolleyBand && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
+          specials.push({ kind: 'grandmaTrolleyRide', weight: 3 * this.penalty('grandmaTrolleyRide') });
+        }
+        if (specials.length > 0 && canStart) {
           if (me.crouch) { me.crouch = false; this.plant(dt); return; }
-          if (this.start('grandmaQueue')) return;
+          const kind = this.select(specials);
+          if (this.start(kind)) return;
           this.plant(dt);
           return;
         }
