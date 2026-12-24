@@ -39,9 +39,9 @@ async function openStoryFight(page: Page): Promise<void> {
       version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
       dev: { showHitboxes: false, combatCameraEnabled: false },
     }));
-    // The still-temporary Queue chapter stages the mannequin fight: the
-    // released Angelika chapter runs the real fight (#1090).
-    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'queue' }));
+    // The still-temporary Bandit chapter stages the mannequin fight: the
+    // released Grandma chapter runs the real fight (#1020).
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'bandit' }));
   });
   await page.addInitScript((manifest: unknown) => {
     const frames = (manifest as { storyDummy: Array<{ visibleBounds?: number[] }> }).storyDummy;
@@ -74,13 +74,13 @@ async function openStoryFight(page: Page): Promise<void> {
   await page.clock.pauseAt(new Date('2026-12-16T10:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'queue');
+  await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -244,7 +244,7 @@ test('a normal Story mannequin fight shows hit, authored fall and grounded finis
   // Normal Story Continue advances to the next authored chapter.
   await expect(page.locator('#fight-continue')).toBeVisible();
   await page.locator('#fight-continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(errors).toEqual([]);
 });

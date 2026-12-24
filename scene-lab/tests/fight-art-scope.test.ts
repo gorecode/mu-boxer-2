@@ -154,6 +154,21 @@ test('the opening Story lineup loads no art of the fighters outside the match', 
   }
 });
 
+test('Grandma\'s Ticket No. 111 grant loads the flying ticket sprite in a scoped lineup on either seat (#1020)', () => {
+  for (const lineup of [
+    { p1: 'boxer', p2: 'grandma' },
+    { p1: 'grandma', p2: 'boxer' },
+  ] as const) {
+    assert.ok(fighterSpriteCategories('grandma').includes('ticketProjectile'));
+    assert.ok(lineupSpriteCategories(lineup).includes('ticketProjectile'),
+      `scoped lineup ${lineup.p1}-${lineup.p2} loads vfx/ticket.webp so the renderer never draws an unloaded ticket`);
+  }
+  assert.equal(lineupSpriteCategories({ p1: 'grandma', p2: 'grandma' }).filter(category => category === 'ticketProjectile').length, 1,
+    'a Grandma mirror loads the ticket sprite once');
+  assert.ok(!lineupSpriteCategories({ p1: 'boxer', p2: 'worker' }).includes('ticketProjectile'),
+    'lineups without Grandma keep the ticket sprite out of their scope');
+});
+
 test('a temporary Story encounter loads the dummy it stages, and nothing else', () => {
   assert.deepEqual(lineupSpriteCategories({ p1: 'boxer', p2: 'story-dummy' }),
     ['boxer', 'storyDummy', 'sliderHairWhirlSpin', 'sliderJabReact', 'jab', 'cross', 'walk']);

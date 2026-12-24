@@ -18,7 +18,7 @@
 | `animator` | `animator` | настоящий бой с Аниматором | `slider` |
 | `slider` | `slider` | настоящий бой с Неформалом | `service` |
 | `service` | `service` | бой с Анжеликой (`angelika`) | `queue` |
-| `queue` | `queue` | бой с временным `story-dummy` за Бабку | `bandit` |
+| `queue` | `queue` | бой с Бабкой (`grandma`) | `bandit` |
 | `bandit` | `bandit` | бой с временным `story-dummy` за Бандита | `epilogue` |
 | `epilogue` | `epilogue` | — | конец прохождения |
 
@@ -182,7 +182,7 @@ const app: FightApp = createFightApp({
 ```
 
 - Маршрут хранит рассказочное имя `encounter.opponent` отдельно от регистрации
-  бойца `encounter.character`. У двух глав с `temporary: true` бой идёт против
+  бойца `encounter.character`. У одной главы с `temporary: true` бой идёт против
   `story-dummy` на своей арене; в оболочке видна локализованная подпись
   «Временный противник: манекен» / “Temporary opponent: dummy”. Бой без контакта
   на таймере даёт ничью (доли здоровья), а не победу из-за меньшего max HP.

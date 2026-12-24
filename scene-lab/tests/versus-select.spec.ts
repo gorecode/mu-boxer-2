@@ -407,6 +407,48 @@ test('the released Angelika takes each human seat and the CPU pick through the r
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 });
 
+test('the released Grandma takes each human seat and the CPU pick through the real select (#1020)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-grandma').click();
+  await expect(page.locator('#versus-card-grandma')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-card-grandma .versus-select-marks')).toContainText('P1');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Бабка против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'human');
+
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-card-grandma').click();
+  await expect(page.locator('#versus-card-grandma')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-grandma .versus-select-marks')).toContainText('P2');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-grandma').click();
+  await page.locator('#versus-ready-p1').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Бабка против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-ready-p1').click();
+  await chooseCpuOpponent(page, 'grandma');
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Бабка');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+});
+
 test('Against CPU reaches a match in two post-mode pointer clicks with the default opponent', async ({ page }) => {
   mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
