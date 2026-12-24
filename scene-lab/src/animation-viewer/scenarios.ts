@@ -159,6 +159,11 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       : move === 'grandmaLowRise' || move === 'angelikaCrouchSlipNudge' ? 150
       : move === 'grandmaUmbrellaPop' ? 300
       : move === 'grandmaTrolleyRide' ? 550
+      // Trolley Wrap's cart rolls out, waits off-screen, returns and is caught; the
+      // viewer stays long enough to show the full independent route. The block
+      // outcome meets the cart while the low push cel still holds the dummy's
+      // crouching guard; hit and whiff show the mid-range outbound lane.
+      : move === 'grandmaTrolleyWrap' ? (outcome === 'block' ? 500 : 700)
       : move === 'angelikaCrouchSweep' ? 140
       // Running Headbutt (#1125) travels its 222 px run budget before its one
       // forehead contact; staging inside the run's own connecting start band
@@ -188,7 +193,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     ? links.reduce((sum, link) => sum + moves[link].windup + moves[link].active + moves[link].recovery, 0)
       + combatData.commands.combo.delay * (links.length - 1)
     : kind.windup + kind.active + kind.recovery;
-  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + (outcome === 'block' ? .35 : 0));
+  const wrapFlight = move === 'grandmaTrolleyWrap' ? 1.1 : 0;
+  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + (outcome === 'block' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
   // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059),
@@ -208,7 +214,12 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
-      if (miss && move !== 'animatorBrickPocket') placeAcrossArena(fight, matchup.actorSeat);
+      if (miss && move === 'grandmaTrolleyWrap') {
+        // A wrap whiff is shown with the target behind the committed bearing:
+        // the cart passes down its lane and returns while the target is untouched.
+        const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];
+        actor.x = 900; actor.facing = 1; partner.x = 500; partner.facing = -1;
+      } else if (miss && move !== 'animatorBrickPocket') placeAcrossArena(fight, matchup.actorSeat);
       else placePair(fight, matchup.actorSeat, distance);
       // The demonstrated hand is the seat's own alternation state; the action itself rides the trusted channel.
       if (meta.hand) seatRuntime(fight, matchup.actorSeat).heavyHand = meta.hand;

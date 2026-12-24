@@ -162,6 +162,8 @@ export const umbrellaClosedCount = 1;
 export const umbrellaOpenCount = 1;
 /** The approved Grandma Trolley Ride special (#1137): the mounted step-up and two-foot ride drawings, plus the reused idle-a beside the parked cart. */
 export const grandmaTrolleyRideCount = 3;
+/** The approved Grandma Trolley Wrap special (#1138): cart-mount push, cart-release push/catch and catch-ready drawings. */
+export const grandmaTrolleyWrapCount = 3;
 /** The shared tartan trolley prop of Grandma's trolley actions (#1137; separate sprite). */
 export const trolleyCount = 1;
 /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
@@ -442,6 +444,8 @@ export const spriteSets = {
   umbrellaOpen: { count: umbrellaOpenCount },
   /** The approved Grandma Trolley Ride clip (#1137): the one-foot mount, two-foot ride and parked idle drawings. */
   grandmaTrolleyRide: { count: grandmaTrolleyRideCount },
+  /** The approved Grandma Trolley Wrap clip (#1138): the push and catch drawings. */
+  grandmaTrolleyWrap: { count: grandmaTrolleyWrapCount },
   /** The shared tartan trolley prop of Grandma's trolley actions (#1137; separate sprite). */
   trolley: { count: trolleyCount },
   /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
@@ -501,6 +505,7 @@ export const grandmaClipSets = {
   grandmaUmbrellaPop: 'grandmaUmbrellaPop',
   grandmaStoolBackflip: 'grandmaStoolBackflip',
   grandmaTrolleyRide: 'grandmaTrolleyRide',
+  grandmaTrolleyWrap: 'grandmaTrolleyWrap',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {
@@ -624,6 +629,7 @@ const reusedFrames = [
   ['sliderHairWhirl', 0, 'slider', 0],
   ['sliderHairWhirl', 3, 'slider', 0],
   ['grandmaTrolleyRide', 2, 'grandma', 0],
+  ['grandmaTrolleyWrap', 0, 'grandmaTrolleyRide', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** Parses the manifest and binds exact reuse to the source frame's registration. */

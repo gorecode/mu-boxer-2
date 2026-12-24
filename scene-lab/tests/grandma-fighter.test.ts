@@ -109,11 +109,11 @@ test('the released Grandma registers once with the approved kit in the public pi
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), ['grandma'], 'the released identity joins the player-facing rosters (#1020)');
   assert.equal(VERSUS_ROSTER.includes('grandma'), true, 'the public versus roster offers the released Grandma (#1020)');
   assert.equal(fighterPubliclyPickable('grandma'), true, 'the released declaration joins the pickers (#876, #1020)');
-  assert.equal(RULES_IDENTITY_VERSION, 156, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 157, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1020)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide'], 'the base grants plus the standing palms, the scuff, the boot, the crouching kit and both specials');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap'], 'the base grants plus the standing palms, the scuff, the boot, the crouching kit and both specials');
   assert.equal(d.policy, 'grandma', 'the released identity names its own CPU policy (#1026, #1020)');
   assert.equal(d.roster, true);
   assert.deepEqual(fighterVitals('grandma'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
