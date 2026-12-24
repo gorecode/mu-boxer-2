@@ -435,11 +435,34 @@ test('the released Angelika trains in every practice role: slapping trainee, gua
   sessionOf(g.fight).dispose();
 });
 
+test('the released Grandma trains in every practice role: palm trainee, guarded and CPU dummy (#1020)', () => {
+  const t = free('grandma', 'worker', 'idle');
+  walkIntoRange(t);
+  sessionOf(t.fight).stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
+  assert.equal(t.fight.player.action?.kind, 'grandmaNearPalm', 'the Grandma trainee starts her own near-hand palm');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  sessionOf(t.fight).dispose();
+  const ai = free('boxer', 'grandma', 'cpu');
+  assert.equal(dummyRecipeSupported('cpu', 'grandma'), true, 'the named policy backs the cpu recipe');
+  assert.equal(until(ai, x => x.fight.worker.action !== null, {}, 6000), true, 'the Grandma dummy plays its own policy');
+  assert.ok(fighterAttackGrants('grandma').includes(ai.fight.worker.action?.kind as never),
+    'the policy starts only its registered kit');
+  sessionOf(ai.fight).dispose();
+  const g = free('boxer', 'grandma', 'guard');
+  assert.equal(dummyRecipeSupported('guard', 'grandma'), true);
+  walkIntoRange(g);
+  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { leadKick: true }, 600), true,
+    'the supported guard recipe holds Grandma\'s own standing guard');
+  assert.equal(g.fight.worker.blocking, true);
+  assert.equal(g.fight.worker.hp, g.fight.worker.maxHp, 'a guarded kick never costs health');
+  sessionOf(g.fight).dispose();
+});
+
 test('the released Bandit trains in every practice role: straight trainee, guarded and CPU dummy (#1042)', () => {
   const t = free('bandit', 'worker', 'idle');
   walkIntoRange(t);
   // The real host input contract delivers the press event; the legacy DTO
-  // `light` flag collapses the shared standing straight to the old name.
+  // `light` flag collapses a shared alternation command to the old 'jab' name.
   sessionOf(t.fight).stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
   assert.equal(t.fight.player.action?.kind, 'banditNearStraight', 'the Bandit trainee starts the near-hand straight');
   assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');

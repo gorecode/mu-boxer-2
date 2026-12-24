@@ -23,7 +23,9 @@ named CPU policy are reused as registered.
 - Staged base prerequisite: #1043, evidence under
   [docs/verification/issue-1043/README.md](../issue-1043/README.md).
 - Implementation base: `b095e89a35c4c592c93c3ccc53bce5cfc62ddca7` (`origin/main`
-  at branch start, the merged Angelika release #1120).
+  at branch start, the merged Angelika release #1120), merged with
+  `origin/main` at `12d0ca502ce914e606fe795f7e74d69e2bf648d8` (the merged Grandma
+  release #1122), preserving both releases on the eight-card public roster.
 - Merge SHA and deployed-revision acceptance: recorded in the merged PR and its
   `factory-publication:v1` handoff after the normal main Pages deployment. The
   deployed production revision is verified separately by the publication owner;
@@ -33,18 +35,18 @@ named CPU policy are reused as registered.
 
 - Before: published Pages deployment from run
   [`51522256668`](https://github.com/gorecode/mu-boxer-2/actions/runs/51522256668)
-  at `b095e89a35c4c592c93c3ccc53bce5cfc62ddca7`.
-- After: local preview of this release branch based on that same revision
-  (`origin/main`).
+  at `b095e89a35c4c592c93c3ccc53bce5cfc62ddca7` (six public cards).
+- After: local preview of the merged release branch including Grandma #1122 and
+  Bandit #1042 (eight public cards).
 
 ## Before / after captures (full viewport, 1366×768)
 
 | State | Locale | Before (production Pages) | After (this branch) |
 |---|---|---|---|
-| Public Versus roster, P1 Bandit chosen | ru | `before/versus-select-1366x768-ru-before.png` (6 cards, no Bandit) | `release-versus-select-bandit-1366x768-ru.png` (7 cards, Bandit card) |
-| Public Versus roster, P1 Bandit chosen | en | `before/versus-select-1366x768-en-before.png` (6 cards) | `release-versus-select-bandit-1366x768-en.png` (7 cards, all names one line) |
+| Public Versus roster, P1 Bandit chosen | ru | `before/versus-select-1366x768-ru-before.png` (6 cards, no Grandma or Bandit) | `release-versus-select-bandit-1366x768-ru.png` (8 cards, Grandma and Bandit cards) |
+| Public Versus roster, P1 Bandit chosen | en | `before/versus-select-1366x768-en-before.png` (6 cards) | `release-versus-select-bandit-1366x768-en.png` (8 cards, all names one line) |
 | Public Versus arena step, both seats ready | ru | — | `release-versus-arena-step-1366x768-ru.png` |
-| Free Practice setup, Bandit trainee and partner | ru | `before/free-practice-1366x768-ru-before.png` (6 choices, no Bandit) | `release-free-practice-bandit-1366x768-ru.png` (7 choices; Bandit in both columns, CPU recipe) |
+| Free Practice setup, Bandit trainee and partner | ru | `before/free-practice-1366x768-ru-before.png` (6 choices, no Bandit) | `release-free-practice-bandit-1366x768-ru.png` (8 choices; Bandit in both columns, CPU recipe) |
 | Story `bandit` cutscene opens | ru | `before/story-bandit-cutscene-1366x768-ru-before.png` | `release-bandit-story-cutscene-1366x768-ru.png` |
 | Story `bandit` fight starts | ru | `before/story-bandit-placeholder-1366x768-ru-before.png` (`story-dummy` placeholder in manager's office) | `release-bandit-story-start-1366x768-ru.png` (real `bandit`, manager's office, 90/90) |
 
@@ -66,13 +68,14 @@ named CPU policy are reused as registered.
 
 ## Verification notes
 
-- Public picker: seven cards fit whole with portraits, seat markers and complete
-  one-line RU/EN names at 1366×768 and 1024×768; the roster strip keeps its own
-  overflow/navigation and reveal below that (mobile 320×568, 390×844, 844×390,
-  768×1024, rotation and 200% zoom covered by `versus-select.spec.ts`,
-  `versus-stacked-layout.spec.ts`, `versus-strip-nav.spec.ts`,
-  `versus-roster.spec.ts`, `versus-roster-reveal.spec.ts`). Existing design
-  screenshot baselines were not updated; only the new #1042 captures are added.
+- Public picker: all eight cards fit whole with portraits, seat markers and
+  complete one-line RU/EN names at 1366×768, 1024×768 and wider desktops; the
+  roster strip keeps its own overflow/navigation and reveal below that (mobile
+  320×568, 390×844, 844×390, 768×1024, rotation and 200% zoom covered by
+  `versus-select.spec.ts`, `versus-stacked-layout.spec.ts`,
+  `versus-strip-nav.spec.ts`, `versus-roster.spec.ts`,
+  `versus-roster-reveal.spec.ts`). Existing design screenshot baselines were
+  not updated; only the new #1042 captures are added.
 - Story: the real `bandit` chapter enters from natural cutscene end and skip,
   stages the released `bandit` in `mfc-manager-office`, loses/retries on the
   same identity and arena, wins through real inputs and advances directly to
@@ -97,16 +100,20 @@ named CPU policy are reused as registered.
 
 ## Checks
 
-- `cd scene-lab && npm run check` — typecheck, lint, unit tests and build passed.
+- `cd scene-lab && npm run check` — typecheck, lint, 2952 unit tests and build
+  passed after the #1122 merge.
 - Desktop browser: `bandit-release.spec.ts`, `bandit-arena.spec.ts`,
-  `bandit-fighter.spec.ts`, `practice.spec.ts` (Bandit), `game-page.spec.ts`
+  `bandit-fighter.spec.ts`, `practice.spec.ts` (full suite incl. Bandit),
+  `angelika-release.spec.ts`, `grandma-release.spec.ts`, `game-page.spec.ts`
   (full route), `gamepad-route.spec.ts`, `game-campaign-continue.spec.ts`,
-  picker filters in `animator-fighter.spec.ts`, `angelika-fighter.spec.ts`,
-  `grandma-fighter.spec.ts`, `slider-fighter.spec.ts`, `story-dummy.spec.ts`,
-  `versus-select.spec.ts`, `versus-cpu-pick-arrows.spec.ts`,
-  `versus-roster-reveal.spec.ts`, `versus-roster.spec.ts`,
-  `versus-mouse-pick.spec.ts`, `versus-strip-nav.spec.ts`,
-  `versus-stacked-layout.spec.ts` passed.
-- Mobile browser: `versus-select.spec.ts --project=mobile` passed (9 tests).
+  `story-dummy.spec.ts`, `story-dummy-fall.spec.ts`,
+  `story-temporary-fights.spec.ts`, `versus-select.spec.ts`,
+  `versus-cpu-pick-arrows.spec.ts`, `versus-roster-reveal.spec.ts`,
+  `versus-roster.spec.ts`, `versus-strip-nav.spec.ts`,
+  `versus-stacked-layout.spec.ts`, `versus-mouse-pick.spec.ts`,
+  `queue-arena.spec.ts`, `animator-fighter.spec.ts`,
+  `angelika-fighter.spec.ts`, `grandma-fighter.spec.ts` and
+  `slider-fighter.spec.ts` passed.
+- Mobile browser: `versus-select.spec.ts --project=mobile` passed (10 tests).
 - Existing routed scenes outside Bandit (`worker`, `precinct`, `animator`,
   `slider`, `service`, `queue`) remain green in the full-route specs.

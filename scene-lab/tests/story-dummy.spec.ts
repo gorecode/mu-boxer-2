@@ -152,7 +152,7 @@ test('the dash crossing flips the drawn facing and the KO reaches the shared gro
   expect(errors).toEqual([]);
 });
 
-test('the public versus select keeps its seven fighter cards and offers no dummy', async ({ page }, info) => {
+test('the public versus select keeps its eight fighter cards and offers no dummy', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard roster route');
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
@@ -161,9 +161,9 @@ test('the public versus select keeps its seven fighter cards and offers no dummy
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster offers the released Bandit and Angelika').toHaveCount(7);
+  await expect(cards, 'the public versus roster offers the released fighters').toHaveCount(8);
   await expect(page.locator('#versus-card-story-dummy')).toHaveCount(0);
-  for (const id of ['boxer', 'worker', 'officer', 'animator', 'slider', 'bandit', 'angelika']) {
+  for (const id of ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika']) {
     await expect(page.locator(`#versus-card-${id}`)).toHaveCount(1);
   }
 });
@@ -187,7 +187,7 @@ test('the public practice picker keeps its existing choices and offers no dummy'
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker offers the released Angelika and Bandit').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'bandit', 'angelika']);
+  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika']);
 });
 
 async function expectRefusedDrawing(page: Page, refused: string): Promise<void> {

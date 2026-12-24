@@ -103,18 +103,18 @@ function settle(f: Fixture): FightEvent[] {
   return events;
 }
 
-test('the staged Grandma registers once with the approved kit and stays out of the public pickers', () => {
-  assert.deepEqual([...fighterIds()].filter(id => id === 'grandma'), ['grandma'], 'Grandma registers once, after the shipped fighters');
-  assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), [], 'the staged identity stays out of the player-facing rosters');
-  assert.equal(VERSUS_ROSTER.includes('grandma'), false, 'the public versus roster keeps its existing choices');
-  assert.equal(fighterPubliclyPickable('grandma'), false, 'a staged declaration stays out of the pickers (#876, #1021)');
-  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moves the rules identity');
+test('the released Grandma registers once with the approved kit in the public pickers', () => {
+  assert.deepEqual([...fighterIds()].filter(id => id === 'grandma'), ['grandma'], 'Grandma registers once under her single shared identity');
+  assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), ['grandma'], 'the released identity joins the player-facing rosters (#1020)');
+  assert.equal(VERSUS_ROSTER.includes('grandma'), true, 'the public versus roster offers the released Grandma (#1020)');
+  assert.equal(fighterPubliclyPickable('grandma'), true, 'the released declaration joins the pickers (#876, #1020)');
+  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('grandma');
-  assert.deepEqual(d.publication, { state: 'staged', issue: 1020 }, 'the staged fighter names the #1020 promotion issue');
+  assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1020)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'], 'the base grants plus the standing palms, the scuff, the boot, the crouching kit and both specials');
-  assert.equal(d.policy, 'grandma', 'the staged identity names its own CPU policy (#1026)');
-  assert.equal(d.roster, false);
+  assert.equal(d.policy, 'grandma', 'the released identity names its own CPU policy (#1026, #1020)');
+  assert.equal(d.roster, true);
   assert.deepEqual(fighterVitals('grandma'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
     'health and speed live in the existing catalog dummy slot');
   assert.equal(d.control, 'worker');
@@ -135,8 +135,9 @@ test('the staged Grandma registers once with the approved kit and stays out of t
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
   const queue = stageById('queue');
-  assert.deepEqual(queue.encounter, { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
-    'the public Story queue keeps the placeholder until #1020');
+  assert.deepEqual(queue.encounter, { kind: 'fight', opponent: 'Бабка', character: 'grandma', arena: 'mfc-queue' },
+    'the public Story queue stages the released Grandma (#1020)');
+  assert.equal(queue.next, 'bandit', 'a Queue win still advances to the Bandit chapter');
 });
 
 test('the pose registration binds every approved drawing to its measured envelope', () => {

@@ -118,8 +118,8 @@ test('the released Bandit registers once with the approved kit in the public pic
   assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1042)');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the released attacks are granted');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the staged attacks are granted');
   assert.equal(d.policy, 'bandit', 'the released identity names its own CPU policy (#1050)');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, true);
@@ -138,22 +138,20 @@ test('the released Bandit registers once with the approved kit in the public pic
   assert.equal(d.portrait, 'art/fight/bandit-0.webp');
   const profile = humanProfile('bandit');
   assert.equal(profile.block, true, 'the mandatory defense answers');
-  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
+  assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
-  const banditStage = stageById('bandit');
-  assert.deepEqual(banditStage.encounter, { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' },
+  const banditStory = stageById('bandit');
+  assert.deepEqual(banditStory.encounter, { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' },
     'the public Story bandit chapter stages the released Bandit in the manager\'s office (#1042)');
-  assert.equal(banditStage.next, 'epilogue', 'the real Bandit victory advances directly to the epilogue');
-  const queue = stageById('queue');
-  assert.deepEqual(queue.encounter, { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
-    'the public Story queue keeps the placeholder until #1020');
+  assert.equal(banditStory.next, 'epilogue', 'the real Bandit victory advances directly to the epilogue');
+  assert.equal(stageById('queue').encounter?.character, 'grandma', 'the Story queue chapter released Grandma in #1020');
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
-  assert.ok(viewer, 'the shared viewer catalog discovers the released identity');
+  assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
     ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-    'the viewer exposes the base states and the released attacks');
+    'the viewer exposes the base states and the staged attacks');
 });
 
 test('the pose registration binds every approved drawing to its measured envelope', () => {

@@ -70,7 +70,7 @@ export const stages: readonly (Stage & { encounter: AuthoredStoryEncounter | nul
   { id: 'animator', scene: 'animator', encounter: { kind: 'fight', opponent: 'Аниматор', character: 'animator', arena: 'shopfront' }, next: 'slider' },
   { id: 'slider', scene: 'slider', encounter: { kind: 'fight', opponent: 'Неформал', character: 'slider', arena: 'underpass' }, next: 'service' },
   { id: 'service', scene: 'service', encounter: { kind: 'fight', opponent: 'Анжелика', character: 'angelika', arena: 'dressing-room' }, next: 'queue' },
-  { id: 'queue', scene: 'queue', encounter: { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true }, next: 'bandit' },
+  { id: 'queue', scene: 'queue', encounter: { kind: 'fight', opponent: 'Бабка', character: 'grandma', arena: 'mfc-queue' }, next: 'bandit' },
   { id: 'bandit', scene: 'bandit', encounter: { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' }, next: 'epilogue' },
   { id: 'epilogue', scene: 'epilogue', encounter: null, next: null },
 ];

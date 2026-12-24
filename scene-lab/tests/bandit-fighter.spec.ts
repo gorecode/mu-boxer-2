@@ -14,11 +14,11 @@ import { skipIntro } from './cutscene-input.ts';
  * Jump and undeclared buttons stay refused while the approved grounded normals
  * answer the declared attack keys. The Animation Viewer stages the identity
  * through the selector and a direct link, the Camera, Lighting and Get-up labs
- * stage the registry lineup, the public pickers offer the released Bandit, and
- * the Story queue keeps the story-dummy placeholder until #1020. The decoded
- * runtime images match the pinned handoff ledger. The evidence is the real
- * Canvas, reviewed by eye from the saved shots in docs/verification/issue-1043/
- * and issue-1042/.
+ * stage the registry lineup, the public pickers offer the released fighters,
+ * and the Story bandit chapter stages the released Bandit in the manager's
+ * office. The decoded runtime images match the pinned handoff ledger. The
+ * evidence is the real Canvas, reviewed by eye from the saved shots in
+ * docs/verification/issue-1043/ and issue-1042/.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1043');
@@ -512,7 +512,7 @@ test('the Get-up lab stages the registry lineup with the released identity', asy
   expect(errors).toEqual([]);
 });
 
-test('the public pickers offer the released Bandit and the Story queue keeps its placeholder', async ({ page }, info) => {
+test('the public pickers offer the released Bandit and the Story bandit chapter stages him in the manager office', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -523,8 +523,9 @@ test('the public pickers offer the released Bandit and the Story queue keeps its
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster offers the released Bandit and Angelika').toHaveCount(7);
+  await expect(cards, 'the public versus roster offers the released fighters').toHaveCount(8);
   await expect(page.locator('#versus-card-bandit'), 'the released Bandit has a public versus card').toHaveCount(1);
+  await expect(page.locator('#versus-card-grandma')).toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
   const arenaEl = page.locator('#arena');
@@ -538,23 +539,28 @@ test('the public pickers offer the released Bandit and the Story queue keeps its
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'bandit', 'angelika']);
+  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika']);
 
   await page.addInitScript(() => {
-    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'queue' }));
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'bandit' }));
   });
   await page.clock.install({ time: new Date('2026-12-22T09:00:00Z') });
   await page.goto(`${origin}/game.html?renderScale=0.25`);
   await page.clock.pauseAt(new Date('2026-12-22T10:00:00Z'));
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
   await page.locator('#continue').click();
-  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'queue');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'bandit');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-story-queue-placeholder-1366x768-ru.png') });
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', 'bandit');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'bandit');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'bandit');
+  await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'mfc-manager-office');
+  await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
+  await page.locator('.arena-shell').screenshot({ path: info.outputPath('bandit-story-bandit-manager-office-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

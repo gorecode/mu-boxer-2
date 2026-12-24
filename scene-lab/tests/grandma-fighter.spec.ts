@@ -5,18 +5,19 @@ import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 
 /**
- * The staged Grandma base kit on the real DEV surfaces (#1021): the stand's
- * lineup picker stages the registered identity in either seat, the declared
- * base controls answer real keyboard input (the two-cel idle, the four-cel
- * advance, the rewinding retreat, the crouch and both guards), ordinary
- * contact takes the dedicated hurt, falling and grounded cels, KO holds the
- * grounded pose and Retry relaunches the same lineup. Jump and the undeclared
- * buttons stay refused. The Animation Viewer stages the identity through the selector
- * and a direct link, the Camera, Lighting and Get-up labs stage the registry
- * lineup, the public pickers keep their existing choices, and the Story queue
- * keeps the story-dummy placeholder until #1020. The decoded runtime images
- * match the pinned handoff sources. The evidence is the real Canvas, reviewed
- * by eye from the saved shots in docs/verification/issue-1021/.
+ * The released Grandma base kit on the real DEV surfaces (#1021, #1020): the
+ * stand's lineup picker stages the registered identity in either seat, the
+ * declared base controls answer real keyboard input (the two-cel idle, the
+ * four-cel advance, the rewinding retreat, the crouch and both guards),
+ * ordinary contact takes the dedicated hurt, falling and grounded cels, KO
+ * holds the grounded pose and Retry relaunches the same lineup. Jump and the
+ * undeclared buttons stay refused. The Animation Viewer stages the identity
+ * through the selector and a direct link, the Camera, Lighting and Get-up labs
+ * stage the registry lineup, the public pickers offer the released identity,
+ * and the public Story queue stages Grandma in the MFC Queue arena. The
+ * decoded runtime images match the pinned handoff sources. The evidence is
+ * the real Canvas, reviewed by eye from the saved shots in
+ * docs/verification/issue-1021/ and issue-1020/.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1021');
@@ -442,7 +443,7 @@ test('the Get-up lab stages the registry lineup with the staged identity', async
   expect(errors).toEqual([]);
 });
 
-test('the public pickers offer the released fighters and the Story queue keeps the placeholder', async ({ page }, info) => {
+test('the released Grandma joins public Versus and Free Practice and the Story queue stages her in the MFC Queue arena', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -453,8 +454,8 @@ test('the public pickers offer the released fighters and the Story queue keeps t
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster offers the released fighters').toHaveCount(7);
-  await expect(page.locator('#versus-card-grandma')).toHaveCount(0);
+  await expect(cards, 'the public versus roster offers the released Grandma').toHaveCount(8);
+  await expect(page.locator('#versus-card-grandma'), 'the released Grandma has a public versus card').toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
   const arenaEl = page.locator('#arena');
@@ -466,9 +467,13 @@ test('the public pickers offer the released fighters and the Story queue keeps t
   await expect(arenaEl).toHaveAttribute('data-practice-mode', 'free', { timeout: 15_000 });
   await page.keyboard.press('Escape');
   await expect(page.locator('#practice-free-setup')).toBeVisible();
+  const releasedIds = ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika'];
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'bandit', 'angelika']);
+  expect(players, 'the free-practice trainee picker offers the released fighters').toEqual(releasedIds);
+  const dummies = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-dummy]')].map(button => button.dataset.dummy ?? ''));
+  expect(dummies, 'the free-practice dummy picker offers the released fighters').toEqual(releasedIds);
 
   await page.addInitScript(() => {
     localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'queue' }));
@@ -482,9 +487,15 @@ test('the public pickers offer the released fighters and the Story queue keeps t
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-story-queue-placeholder-1366x768-ru.png') });
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'grandma');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бабка');
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'grandma');
+  await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
+  const releaseShots = path.resolve(process.cwd(), '../docs/verification/issue-1020');
+  mkdirSync(releaseShots, { recursive: true });
+  await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots, 'grandma-story-queue-mfc-queue-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

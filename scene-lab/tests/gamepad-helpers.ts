@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
+import { moves } from '../src/fight/moves.ts';
 import { harness } from '../browser-harness.ts';
 
 export const origin = harness.previewBase;
@@ -149,12 +150,11 @@ export async function winWithPad(page: Page): Promise<void> {
 }
 
 /**
- * Wins a Story fight against a shorter or still-standing named CPU with pad
- * input: the padded Boxer closes on foot, holds the crouching guard with the
- * left bumper while the named CPU acts, and presses the low light in the free
- * windows.
+ * Wins the released Angelika Story fight (#1090) with pad input: the padded
+ * Boxer closes on foot, holds the crouching guard with the left bumper while
+ * the named CPU acts, and presses the low light in the free windows.
  */
-async function winCrouchingPressureWithPad(page: Page): Promise<void> {
+export async function winAngelikaWithPad(page: Page): Promise<void> {
   const arenaEl = arena(page);
   for (let i = 0; i < 3000; i++) {
     if (await arenaEl.getAttribute('data-phase') !== 'fighting') break;
@@ -184,16 +184,6 @@ async function winCrouchingPressureWithPad(page: Page): Promise<void> {
     for (const index of [0, 4, 13, 14, 15]) pad.setButton(index, false);
   });
   await page.clock.runFor(3000);
-}
-
-/** Wins the released Angelika Story fight (#1090) through the crouching pressure route. */
-export async function winAngelikaWithPad(page: Page): Promise<void> {
-  await winCrouchingPressureWithPad(page);
-}
-
-/** Wins the released Bandit Story fight (#1042) through the crouching pressure route. */
-export async function winBanditWithPad(page: Page): Promise<void> {
-  await winCrouchingPressureWithPad(page);
 }
 
 /**
@@ -270,11 +260,12 @@ export async function winSliderFight(page: Page): Promise<void> {
 }
 
 /**
- * Wins a Story fight against a low or still-standing named CPU with real
- * keyboard input: the Boxer closes on foot, holds the crouching guard while
- * the CPU attacks and answers free windows with the grounded low strike.
+ * Wins the released Angelika Story fight (#1090) with real keyboard input:
+ * her standing silhouette sits below the Boxer's high jab line, so the Boxer
+ * closes on foot, holds the crouching guard while the CPU attacks and answers
+ * free windows with the grounded low strike.
  */
-async function winCrouchingPressureFight(page: Page): Promise<void> {
+export async function winAngelikaFight(page: Page): Promise<void> {
   const arenaEl = arena(page);
   await arenaEl.focus();
   const attr = async (key: string): Promise<string> => (await arenaEl.getAttribute(`data-${key}`)) ?? '';
@@ -306,14 +297,134 @@ async function winCrouchingPressureFight(page: Page): Promise<void> {
   await page.clock.runFor(3000);
 }
 
-/** Wins the released Angelika Story fight (#1090) through the crouching pressure route. */
-export async function winAngelikaFight(page: Page): Promise<void> {
-  await winCrouchingPressureFight(page);
+export interface GrandmaPlanSample {
+  playerX: number; workerX: number; playerY: number; playerGuard: number;
+  playerAction: string; playerReaction: string; workerAction: string; workerActionTime: number;
 }
 
-/** Wins the released Bandit Story fight (#1042) through the crouching pressure route. */
-export async function winBanditFight(page: Page): Promise<void> {
-  await winCrouchingPressureFight(page);
+export interface GrandmaPlan {
+  left: boolean; right: boolean; down: boolean; block: boolean; rearKick: boolean;
+}
+
+/**
+ * One keyboard- and pad-independent decision against the released Grandma
+ * (#1020) from the arena's live diagnostic attributes alone: she cannot guard
+ * while her own action is still running, so the Boxer walks in cleanly between
+ * her actions (letting the guard meter recover), blocks only her active strike
+ * windows and answers her post-active recovery with the standing rear kick.
+ */
+export function grandmaFightPlan(s: GrandmaPlanSample): GrandmaPlan {
+  const idle = { left: false, right: false, down: false, block: false, rearKick: false };
+  const gap = Math.abs(s.workerX - s.playerX);
+  const tr = s.workerX > s.playerX;
+  const wKind = s.workerAction;
+  const wMove = wKind && wKind in moves ? moves[wKind as keyof typeof moves] : undefined;
+  const wRem = wMove ? wMove.cels.reduce((sum, cel) => sum + cel.duration, 0) - s.workerActionTime : 0;
+  const wRecovering = !!(wMove && s.workerActionTime > wMove.windup + wMove.active + 1e-9);
+  const canAct = s.playerAction === '' && s.playerReaction === '' && s.playerY === 0;
+
+  if (canAct && wRecovering && wRem >= 0.14 && gap <= 390) {
+    return { ...idle, rearKick: true };
+  }
+  if (canAct && gap > 350 && (wKind === '' || (wRecovering && wRem >= 0.14))) {
+    return { ...idle, left: !tr, right: tr };
+  }
+  if (s.playerAction === '') {
+    if (wMove) {
+      const inWindow = s.workerActionTime <= wMove.windup + wMove.active + 0.04;
+      return { ...idle, down: true, block: inWindow && s.playerGuard > 15 };
+    }
+    if (gap < 235) return { ...idle, left: tr, right: !tr };
+    return { ...idle, down: true };
+  }
+  return idle;
+}
+
+async function grandmaPlanSample(page: Page): Promise<{ phase: string; plan: GrandmaPlan }> {
+  const raw = await arena(page).evaluate((el: HTMLElement) => ({
+    phase: el.dataset.phase ?? '',
+    playerX: Number(el.dataset.playerX ?? 0), workerX: Number(el.dataset.workerX ?? 0),
+    playerY: Number(el.dataset.playerY ?? 0), playerGuard: Number(el.dataset.playerGuard ?? 100),
+    playerAction: el.dataset.playerAction ?? '', playerReaction: el.dataset.playerReaction ?? '',
+    workerAction: el.dataset.workerAction ?? '', workerActionTime: Number(el.dataset.workerActionTime ?? 0),
+  }));
+  return { phase: raw.phase, plan: grandmaFightPlan(raw) };
+}
+
+/**
+ * Wins the released Grandma Story fight (#1020) with real keyboard input on the
+ * mfc-queue Story host: walks in on foot, guards only her active strike windows
+ * with a crouching guard and answers her unguardable recovery with the rear kick.
+ */
+export async function winGrandmaFight(page: Page): Promise<void> {
+  const arenaEl = arena(page);
+  await arenaEl.focus();
+  const held = new Set<string>();
+  const setKey = async (key: string, down: boolean): Promise<void> => {
+    if (down && !held.has(key)) { await page.keyboard.down(key); held.add(key); }
+    if (!down && held.has(key)) { await page.keyboard.up(key); held.delete(key); }
+  };
+  for (let i = 0; i < 8000; i++) {
+    const { phase, plan } = await grandmaPlanSample(page);
+    if (phase !== 'fighting') break;
+    await setKey('KeyA', plan.left);
+    await setKey('KeyD', plan.right);
+    await setKey('KeyS', plan.down);
+    await setKey('KeyL', plan.block);
+    if (plan.rearKick) {
+      for (const key of [...held]) await setKey(key, false);
+      await page.keyboard.down('KeyM');
+      await page.clock.runFor(30);
+      await page.keyboard.up('KeyM');
+      await page.clock.runFor(15);
+    } else {
+      await page.clock.runFor(20);
+    }
+  }
+  for (const key of [...held]) await setKey(key, false);
+  await page.keyboard.up('KeyM');
+  for (let i = 0; i < 120 && (await arenaEl.getAttribute('data-phase')) === 'ending'; i++) await page.clock.runFor(200);
+  for (let i = 0; i < 60 && (await arenaEl.getAttribute('data-phase')) !== 'win'; i++) await page.clock.runFor(200);
+  await page.clock.runFor(300);
+}
+
+/**
+ * Wins the released Grandma Story fight (#1020) with emulated pad input alone:
+ * D-pad walk, left-bumper crouching guard and North-button rear-kick answers on
+ * her unguardable recovery windows.
+ */
+export async function winGrandmaWithPad(page: Page): Promise<void> {
+  const arenaEl = arena(page);
+  for (let i = 0; i < 8000; i++) {
+    const { phase, plan } = await grandmaPlanSample(page);
+    if (phase !== 'fighting') break;
+    await page.evaluate(values => {
+      const pad = (window as unknown as PadWindow).__pad;
+      pad.setButton(14, values[0]); pad.setButton(15, values[1]);
+      pad.setButton(13, values[2]); pad.setButton(4, values[3]);
+    }, [plan.left, plan.right, plan.down, plan.block]);
+    if (plan.rearKick) {
+      await page.evaluate(() => {
+        const pad = (window as unknown as PadWindow).__pad;
+        for (const index of [14, 15, 13, 4]) pad.setButton(index, false);
+        pad.setButton(3, false);
+      });
+      await page.clock.runFor(30);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(3, true));
+      await page.clock.runFor(30);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(3, false));
+      await page.clock.runFor(30);
+    } else {
+      await page.clock.runFor(20);
+    }
+  }
+  await page.evaluate(() => {
+    const pad = (window as unknown as PadWindow).__pad;
+    for (const index of [3, 4, 13, 14, 15]) pad.setButton(index, false);
+  });
+  for (let i = 0; i < 120 && (await arenaEl.getAttribute('data-phase')) === 'ending'; i++) await page.clock.runFor(200);
+  for (let i = 0; i < 60 && (await arenaEl.getAttribute('data-phase')) !== 'win'; i++) await page.clock.runFor(200);
+  await page.clock.runFor(300);
 }
 
 /**
@@ -354,4 +465,22 @@ export async function winAnimatorFight(page: Page): Promise<void> {
   }
   await page.keyboard.up('KeyL');
   await page.clock.runFor(3000);
+}
+
+
+/**
+ * Wins the released Bandit Story fight (#1042) with real keyboard input on the
+ * same grounded crouching guard and low-strike route that answers a compact
+ * named CPU silhouette.
+ */
+export async function winBanditFight(page: Page): Promise<void> {
+  await winAngelikaFight(page);
+}
+
+/**
+ * Wins the released Bandit Story fight (#1042) with emulated pad input on the
+ * same grounded crouching guard and low-strike route.
+ */
+export async function winBanditWithPad(page: Page): Promise<void> {
+  await winAngelikaWithPad(page);
 }

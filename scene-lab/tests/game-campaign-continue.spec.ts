@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, winBanditFight, winPassiveWithKeys, winWithPad } from './gamepad-helpers.ts';
+import { installPad, winBanditFight, winGrandmaFight, winWithPad } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
@@ -218,16 +218,16 @@ test('Continue reaches a later chapter and the epilogue across reloads and clear
   await seedCampaign(page, 'queue');
   await openGame(page);
 
-  // The saved chapter's cutscene opens its temporary fight on the authored arena.
+  // The saved chapter's cutscene opens the real Grandma fight on the authored arena (#1020).
   await page.locator('#continue').click();
   await playStage(page, 'queue', { screen: 'fight', stage: 'queue' });
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  expect(await winPassiveWithKeys(page)).toBe(true);
+  await winGrandmaFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();

@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, press, selectPad, winAngelikaFight, winAnimatorFight, winBanditFight, winPassiveWithKeys, winSliderFight, winWithPad, type PadWindow } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winAngelikaFight, winAnimatorFight, winBanditFight, winGrandmaFight, winSliderFight, winWithPad, type PadWindow } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
@@ -277,7 +277,7 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
   expect(reachable, `${selector} is the hit target at its centre`).toBe(true);
 }
 
-test('a full run: menu, backstory, a new game, seven fights in order, the real Animator, Slider, Angelika and Bandit wins, one temporary dummy win and the finale', async ({ page }, info) => {
+test('a full run: menu, backstory, a new game, seven fights in order, the real Animator, Slider, Angelika, Grandma and Bandit wins, and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -332,8 +332,6 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
     return ids.filter((id, index) => ids.indexOf(id) !== index);
   })).toEqual([]);
   const fightStages: string[] = ['worker'];
-  const passiveOpponents: string[] = [];
-  const temporaryArenas: string[] = [];
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('fight.png') });
 
   // The game host builds the same shell without page chrome or the DEV editor.
@@ -467,43 +465,34 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'queue');
 
-  const temporary = [
-    { stage: 'queue', opponent: 'Бабка', arena: 'mfc-queue' },
-  ] as const;
-  for (const { stage, opponent, arena: arenaId } of temporary) {
-    await expect(body(page)).toHaveAttribute('data-stage', stage);
-    await playStage(page, stage, { screen: 'fight', stage });
-    fightStages.push(stage);
-    await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-    await expect(body(page)).toHaveAttribute('data-arena', arenaId);
-    await expect(arena(page)).toHaveAttribute('data-arena', arenaId);
-    await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
-    await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', stage);
-    await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', arenaId);
-    await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
-    await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', opponent);
-    await expect(body(page)).toHaveAttribute('data-opponent', opponent);
-    await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-    await expect(page.locator('.worker-hud strong')).toHaveText('МАНЕКЕН');
-    const label = page.locator('#fight-temporary-opponent');
-    await expect(label).toHaveText('Временный противник: манекен');
-    await expect(label).toBeVisible();
-    passiveOpponents.push(await arena(page).getAttribute('data-opponent-character') ?? '');
-    temporaryArenas.push(await page.locator('#game-fight').getAttribute('data-arena') ?? '');
-    await page.clock.runFor(1800);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-    await page.screenshot({ path: info.outputPath(`temporary-${stage}-1366x768-ru.png`) });
-    expect(await winPassiveWithKeys(page, async () => {
-      await page.screenshot({ path: info.outputPath(`temporary-${stage}-hurt-1366x768-ru.png`) });
-    }), `${stage}: a real contact showed the mannequin hurt pose`).toBe(true);
-    await expect(arena(page)).toHaveAttribute('data-phase', 'win');
-    await expect(body(page)).toHaveAttribute('data-result', 'win');
-    await expect(page.locator('#fight-continue')).toBeVisible();
-    await expect(page.locator('#restart')).toBeHidden();
-    await page.locator('#fight-continue').click();
-    await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
-    await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
-  }
+  // The Grandma chapter is a real fight now (#1020): the released identity,
+  // its dummy-slot vitals and the named CPU policy, without the temporary label.
+  await playStage(page, 'queue', { screen: 'fight', stage: 'queue' });
+  fightStages.push('queue');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(body(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', 'queue');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'grandma');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бабка');
+  await expect(body(page)).toHaveAttribute('data-opponent', 'Бабка');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
+  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await page.screenshot({ path: info.outputPath('grandma-fight-1366x768-ru.png') });
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await winGrandmaFight(page);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#fight-continue')).toBeVisible();
+  await expect(page.locator('#restart')).toBeHidden();
+  await page.locator('#fight-continue').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
 
   // The Bandit chapter is a real fight now (#1042): the released identity,
   // its dummy-slot vitals and the named CPU policy, without the temporary label.
@@ -534,8 +523,6 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'epilogue');
   expect(fightStages).toEqual(['worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit']);
-  expect(passiveOpponents).toEqual(['story-dummy']);
-  expect(temporaryArenas).toEqual(['mfc-queue']);
 
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
