@@ -508,7 +508,7 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -526,6 +526,12 @@ export interface BanditPolicyMemory {
   lightExchange: number;
   /** Last observed enemy light execution id already counted. */
   lastLightExec: number;
+  /** Remaining seconds before Running Headbutt may be selected again. */
+  headlongPause: number;
+  /** Remaining seconds of the post-headlong response interval before another special or attack. */
+  headlongResponse: number;
+  /** Observed backing-away credit from the player, spent or decayed by advance and reused specials. */
+  retreatTime: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;

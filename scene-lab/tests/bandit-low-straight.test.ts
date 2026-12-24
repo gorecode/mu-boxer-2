@@ -144,11 +144,11 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching straight joins the catalog on the shared crouched route with the measured light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 152, 'the crouching straight moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 153, 'the crouching straight moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowStraight'), true, 'the crouching straight is a catalog attack');
-  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove'],
+  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong'],
     'the released kit names both standing straights, the downward heavy, both standing kicks and the crouching light straight');
-  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove'],
+  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong'],
     'Bandit owns the standing kit and the crouching light straight');
   assert.deepEqual(meleeRoute('banditLowStraight'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching straight is one standalone crouched route that holds its stance');
@@ -266,7 +266,7 @@ test('the active zone follows the visible extended far sleeve and contact point 
 test('the released descriptor answers the crouching Light and the viewer and guide list the crouching straight', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove'],
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong'],
     'the base controls, the standing kit and the crouching straight are granted');
   assert.equal(fighterPubliclyPickable('bandit'), true, 'the released identity joins the public pickers (#1042)');
   const profile = humanProfile('bandit');
@@ -285,7 +285,7 @@ test('the released descriptor answers the crouching Light and the viewer and gui
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the released opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and every released attack');
 });
 

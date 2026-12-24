@@ -1,19 +1,21 @@
 import type { VoluntaryAbility } from './abilities.ts';
 import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
-import { RANGED_ATTACK_IDS } from './combat-data.ts';
+import { RANGED_ATTACK_IDS, combatData } from './combat-data.ts';
 import { lightHandOf, lightKindOf } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { BanditPolicyMemory, Seat } from './types.ts';
+import type { BanditPolicyMemory, Fighter, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the released Bandit (#1050, #1042, #1123). It drives either
- * CPU seat through the shared gate with the registered grounded normals and the
- * close-range Belly Shove reset on observed crowding or post-exchange light pressure:
+ * The named CPU policy of the released Bandit (#1050, #1042, #1123, #1125). It drives
+ * either CPU seat through the shared gate with the registered grounded normals,
+ * the close-range Belly Shove reset on observed crowding or post-exchange light
+ * pressure, and the Running Headbutt commitment when the observed player backs
+ * away into a neutral band where the bounded run and its forehead zone fit:
  * the close standing straights through the shared hand alternation, the downward heavy,
  * both standing kicks, and the crouching straight, rising heavy, low kick and
  * sweep. The seat walks into genuine reach on foot, raises the standing guard
@@ -52,7 +54,14 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
-export type BanditChoice = BanditAttack | 'banditBellyShove';
+export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong';
+/** Running Headbutt (#1125) policy start-gap band: the 222 px run budget ends inside the forehead's connecting reach. */
+export const BANDIT_HEADLONG_MIN_GAP = 378;
+export const BANDIT_HEADLONG_MAX_GAP = 398;
+/** Observed retreat credit decays at this rate once the player stops backing away without advancing. */
+const HEADLONG_RETREAT_DECAY = 0.45;
+/** Wall clearance left at the end of a committed run route for the policy to call it available. */
+const HEADLONG_ROUTE_WALL_MARGIN = 10;
 /** Belly Shove (#1123) is only selected inside this genuinely close gap band, never as a far approach. */
 export const BANDIT_SHOVE_MAX_GAP = 205;
 /** Close spacing in which a free, standing opponent builds the crowding read. */
@@ -69,6 +78,7 @@ export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['banditNearStraight'], ['banditFarStraight'], ['banditHeavyDrop'], ['banditShoeNudge'], ['banditShoePress'],
   ['crouch', 'banditLowStraight'], ['crouch', 'banditLowRising'], ['crouch', 'banditLowShoe'], ['crouch', 'banditLowSweep'],
   ['banditBellyShove'],
+  ['banditHeadlong'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -100,16 +110,28 @@ export interface BanditPacingProfile {
   readonly shoveWhiffYield: number;
   /** Observed close crowding seconds needed before Belly Shove is offered. */
   readonly shoveCrowdSeconds: number;
+  /** Reuse pause after Running Headbutt resolves before the special can be offered again. */
+  readonly headlongCooldown: number;
+  /** Response window after a clean Running Headbutt contact. */
+  readonly headlongYield: number;
+  /** Readable response window after a blocked Running Headbutt (never below neutralGap). */
+  readonly headlongBlockYield: number;
+  /** Punishable response window after a whiffed or wall-stopped Running Headbutt. */
+  readonly headlongWhiffYield: number;
+  /** Observed seconds of player backing away required before Running Headbutt commits. */
+  readonly headlongRetreatSeconds: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
   warmup: {
     neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6,
     shoveCooldown: 4.5, shoveYield: 0.9, shoveBlockYield: 1.1, shoveWhiffYield: 1.2, shoveCrowdSeconds: 0.85,
+    headlongCooldown: 5.0, headlongYield: 0.95, headlongBlockYield: 1.2, headlongWhiffYield: 1.3, headlongRetreatSeconds: 0.34,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
     shoveCooldown: 2.4, shoveYield: 0.6, shoveBlockYield: 0.75, shoveWhiffYield: 0.85, shoveCrowdSeconds: 0.4,
+    headlongCooldown: 2.8, headlongYield: 0.65, headlongBlockYield: 0.85, headlongWhiffYield: 0.95, headlongRetreatSeconds: 0.22,
   },
 };
 
@@ -313,12 +335,20 @@ export class BanditBrain implements CpuPolicy {
       memory.crowdTime = 0;
       memory.lightPresses = 0;
     }
+    if (kind === 'banditHeadlong') memory.retreatTime = 0;
     return true;
   }
 
   private targetAdvancing(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
     return p.walk !== null && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+  }
+
+  /** Observed voluntary ground retreat: free un-stunned player genuinely walking away from Bandit. */
+  private targetRetreating(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return p.walk !== null && p.y === 0 && !p.action && p.stun <= 0 && !p.reaction && Math.abs(p.velocity) > 20
+      && Math.sign(p.velocity) === Math.sign(p.x - me.x);
   }
 
   /**
@@ -334,8 +364,17 @@ export class BanditBrain implements CpuPolicy {
     memory.shovePause = Math.max(0, memory.shovePause - dt);
     memory.shoveResponse = Math.max(0, memory.shoveResponse - dt);
     memory.lightExchange = Math.max(0, memory.lightExchange - dt);
+    memory.headlongPause = Math.max(0, memory.headlongPause - dt);
+    memory.headlongResponse = Math.max(0, memory.headlongResponse - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
+    if (this.targetRetreating() && inFront && gap >= 240 && gap <= 470) {
+      memory.retreatTime = Math.min(2.5, memory.retreatTime + dt);
+    } else if (this.targetAdvancing() || !inFront || gap < 230) {
+      memory.retreatTime = 0;
+    } else {
+      memory.retreatTime = Math.max(0, memory.retreatTime - dt * HEADLONG_RETREAT_DECAY);
+    }
     const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
     if (inFront && gap <= SHOVE_CROWD_GAP && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
       memory.crowdTime = Math.min(5, memory.crowdTime + dt);
@@ -365,6 +404,22 @@ export class BanditBrain implements CpuPolicy {
     return pressed || crowded;
   }
 
+  /** Whether the bounded run plus its forehead attack zone fit inside the arena from this spot. */
+  private headlongRouteFits(me: Fighter): boolean {
+    const slide = this.context.moves.banditHeadlong.slide;
+    if (!slide) return false;
+    const endX = me.x + me.facing * slide.distance;
+    return endX >= combatData.arena.minX + HEADLONG_ROUTE_WALL_MARGIN && endX <= combatData.arena.maxX - HEADLONG_ROUTE_WALL_MARGIN;
+  }
+
+  /** Whether Running Headbutt may be claimed on an observed retreat and a neutral distance that fits run plus attack zone. */
+  private headlongReady(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditHeadlong') || memory.headlongPause > 0 || memory.headlongResponse > 0) return false;
+    if (gap < BANDIT_HEADLONG_MIN_GAP || gap > BANDIT_HEADLONG_MAX_GAP || !this.headlongRouteFits(me)) return false;
+    return memory.retreatTime >= pacing.headlongRetreatSeconds;
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
@@ -385,6 +440,17 @@ export class BanditBrain implements CpuPolicy {
       memory.burstUsed = 0;
       memory.crowdTime = 0;
       memory.lightPresses = 0;
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
+    if (kind === 'banditHeadlong') {
+      const yieldWindow = outcome === 'block' ? pacing.headlongBlockYield : outcome === 'whiff' ? pacing.headlongWhiffYield : pacing.headlongYield;
+      memory.headlongPause = Math.max(memory.headlongPause, pacing.headlongCooldown);
+      memory.headlongResponse = Math.max(memory.headlongResponse, yieldWindow, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.headlongResponse);
+      memory.burstUsed = 0;
+      memory.retreatTime = 0;
       memory.liveExec = 0;
       memory.lastResult = outcome;
       return true;
@@ -429,8 +495,8 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (memory.shoveResponse > 0) {
-      // The declared post-shove response window stays genuinely open: Bandit plants
+    if (memory.shoveResponse > 0 || memory.headlongResponse > 0) {
+      // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
       me.crouch = false;
       this.plant(dt);
@@ -459,6 +525,13 @@ export class BanditBrain implements CpuPolicy {
     const targetRecovering = !!targetAction
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
+    // Running Headbutt (#1125): only on an observed player retreat into a neutral
+    // band where the bounded run and its forehead attack zone fit. When that route
+    // is unavailable the policy falls through to approach by walking on foot.
+    if (canStart && this.headlongReady(gap)) {
+      if (me.crouch) me.crouch = false;
+      if (this.start('banditHeadlong')) return;
+    }
     const granted = this.context.abilities.granted(s.match[this.seat]);
     const canCrouch = granted.includes('crouch') && BANDIT_CROUCH_ATTACKS.some(kind => granted.includes(kind));
     const crouchPool = canCrouch ? this.crouchingCandidates(gap, highGuard) : [];

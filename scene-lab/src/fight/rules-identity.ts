@@ -801,8 +801,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * bandit policy gains its close pressure decision memory and route, so a moment
  * recorded before the change replays under a different catalog and stays
  * rejected. Public pickers and the Story route stay unchanged.
+ * Version 153 is that bump for Bandit's Running Headbutt special (#1125): the
+ * released Bandit descriptor gains the standing banditHeadlong grant with its
+ * registered five-cel set, measured envelopes, forehead mid zone and bounded
+ * slide travel budget on the relative Forward → Forward + Heavy route, and
+ * the named bandit policy gains its observed-retreat decision memory and route.
+ * Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 152;
+export const RULES_IDENTITY_VERSION = 153;
 
 export interface RulesIdentity { version: number; digest: string }
 

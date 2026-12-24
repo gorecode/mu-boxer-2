@@ -559,6 +559,7 @@ export const hud = {
     banditLowShoe: 'LOW KICK',
     banditLowSweep: 'SWEEP',
     banditBellyShove: 'BELLY SHOVE',
+    banditHeadlong: 'RUNNING HEADBUTT',
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',
     angelikaCrouchElbow: 'TO THE QUEUE',
