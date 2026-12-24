@@ -67,15 +67,23 @@ async function walkTo(page: Page, stop: number, key: string): Promise<void> {
 /** Walks into palm range and taps Light on the way until one palm contact lands; the shared hand alternation may answer with either palm, and the direction and the CPU seat's drift re-read on every press. */
 async function landPalm(page: Page): Promise<void> {
   const hp0 = await workerHp(page);
+  let heldToward: string | null = null;
   for (let attempt = 0; attempt < 60; attempt++) {
     const toward = await num(page, 'worker-x') > await num(page, 'player-x') ? 'KeyD' : 'KeyA';
     const gapNow = await gap(page);
     if (gapNow > 165) {
-      await page.keyboard.down(toward);
+      // Hold the approach key across polls (ordinary walk) rather than pulsing
+      // 90 ms taps, which would set forwardDouble and feed a → → + Light chord
+      // when Light follows inside the special press window.
+      if (heldToward !== toward) {
+        if (heldToward) await page.keyboard.up(heldToward);
+        await page.keyboard.down(toward);
+        heldToward = toward;
+      }
       await page.clock.runFor(90);
-      await page.keyboard.up(toward);
       continue;
     }
+    if (heldToward) { await page.keyboard.up(heldToward); heldToward = null; }
     await page.keyboard.press('KeyJ');
     await page.clock.runFor(80);
     const action = await attr(page, 'player-action');
@@ -83,8 +91,11 @@ async function landPalm(page: Page): Promise<void> {
       await actionClears(page, 'player');
       if (await workerHp(page) < hp0) return;
       await page.clock.runFor(700);
+    } else {
+      await page.clock.runFor(120);
     }
   }
+  if (heldToward) await page.keyboard.up(heldToward);
   throw new Error('the palm never landed its contact');
 }
 
