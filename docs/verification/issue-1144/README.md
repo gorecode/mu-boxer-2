@@ -7,8 +7,11 @@ captures below were self-reviewed frame by frame.
 
 ## Revisions and source art
 
-- Branch base at claim: `origin/main` `7fc1828ec59346486724e012069d3befaf124f8d`
-  (includes merged Stool Backflip #1142).
+- Branch base at claim: `origin/main` `7fc1828ec59346486724e012069d3befaf124f8d`.
+  Later non-force merged `origin/main` `6ec74b93a952471ab993f0031f73686ef88adf41`
+  (Trolley Ride #1137, which was not yet merged at claim) into this branch, keeping
+  both specials' art, rules and CPU routes; combined `RULES_IDENTITY_VERSION` is
+  `157`.
 - Art source: `handoff/fighters/grandma/specials-v2/` pinned at
   `0fd8cedbf271488e547cea79854be5ff28363e0c` (verified against `SHA256SUMS`).
 - Runtime export: `assets/prototypes/gameplay/grandma-low-tumble-v1/export_runtime.py`
@@ -63,10 +66,12 @@ captures below were self-reviewed frame by frame.
 
 ## Production `grandma` CPU policy
 
-- Short corridor `GRANDMA_TUMBLE_MIN_GAP = 200`, `GRANDMA_TUMBLE_MAX_GAP = 285`
-  inside the measured human clean-contact interval (`140..790` px), distinct
-  from Trolley Ride's approach band and Stool Backflip's `[340, 560]` boxed-in
-  retreat corridor.
+- Short corridor `GRANDMA_TUMBLE_MIN_GAP = 150`, `GRANDMA_TUMBLE_MAX_GAP = 210`
+  inside the measured human clean-contact interval (`140..790` px), strictly
+  below Trolley Ride's `GRANDMA_TROLLEY_MIN_GAP = 220` (`reach.trolleyRide ≈ 823`
+  approach band on main) and Stool Backflip's `[340, 560]` boxed-in retreat
+  corridor — a genuinely different, shorter short range with no gap overlap
+  with Trolley Ride's CPU corridor.
 - Trigger: held standing high guard (`!crouch && blocking`) in front on her
   facing line inside that band. It refuses a held low guard
   (`tumbleLowGuard`), refuses an immediate repeat after a blocked roll
@@ -143,6 +148,13 @@ captures below were self-reviewed frame by frame.
     `grandma-umbrella-pop.spec.ts`, `guide-preview.spec.ts`,
     `story-guide-fighter.spec.ts`, `fight-guide.spec.ts`: 52 passed / 0 failed.
   - Earlier `versus-guide-dash.spec.ts` and guide suites also passed.
+  - Post-merge (merging `origin/main` `6ec74b93` Trolley Ride #1137) combined run
+    of `grandma-low-tumble.spec.ts`, `grandma-trolley-ride.spec.ts` and
+    `grandma-stool-backflip.spec.ts`: **30 passed / 0 failed** (30 mobile-project
+    skips for desktop-only specs), covering all three CPU policies side by side
+    on Warmup and Street, Story, Versus and Free Practice.
+  - Post-merge full model suite `node --test tests/*.test.ts`:
+    **3072 passed / 0 failed**.
 
 ## Comparison plates (self-reviewed)
 

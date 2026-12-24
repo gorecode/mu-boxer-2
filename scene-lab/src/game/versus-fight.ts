@@ -19,6 +19,7 @@ import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { moves as baselineMoves } from '../fight/moves.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
+import { trolleyPropForFighter } from '../fight/trolley.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
@@ -629,6 +630,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerUmbrella = workerUmbrella ? `${workerUmbrella.prop}@${workerUmbrella.rotation}:${workerUmbrella.bloom}` : '';
     canvas.dataset.playerUmbrellaSlot = view.umbrella.slots.player.availability;
     canvas.dataset.workerUmbrellaSlot = view.umbrella.slots.worker.availability;
+    const playerTrolley = trolleyPropForFighter(view.player, baselineMoves);
+    const workerTrolley = trolleyPropForFighter(view.worker, baselineMoves);
+    canvas.dataset.playerTrolley = playerTrolley ? `${playerTrolley.prop}@${playerTrolley.gear}:${playerTrolley.offsetX.toFixed(1)}` : '';
+    canvas.dataset.workerTrolley = workerTrolley ? `${workerTrolley.prop}@${workerTrolley.gear}:${workerTrolley.offsetX.toFixed(1)}` : '';
+    canvas.dataset.playerTrolleySlot = view.trolley.slots.player.availability;
+    canvas.dataset.workerTrolleySlot = view.trolley.slots.worker.availability;
     canvas.dataset.playerSpecialPause = view.grandma.p1.specialPause.toFixed(3);
     canvas.dataset.workerSpecialPause = view.grandma.p2.specialPause.toFixed(3);
     // Case Closed's observable pass (#733): the live folder and its world point, the

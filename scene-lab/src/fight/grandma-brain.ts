@@ -10,6 +10,7 @@ import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { GrandmaPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { umbrellaReady } from './umbrella.ts';
+import { trolleyReady } from './trolley.ts';
 
 /**
  * The named CPU policy of the staged Grandma (#1026). It drives either CPU
@@ -19,8 +20,9 @@ import { umbrellaReady } from './umbrella.ts';
  * and knockdown sweep, and its specials in their real corridors — Ticket
  * No. 111 as the ranged answer against a standing opponent, The Queue
  * Starts Here as the short committed spacing barrier, Stool Backflip as the
- * boxed-in near-range retreat-and-throw and Low Tumble (#1144) as the short-range
- * low roll under a held standing high guard. The seat walks into genuine reach on
+ * boxed-in near-range retreat-and-throw, Trolley Ride as the mounted low
+ * answer to a retreating or exposed challenger, and Low Tumble (#1144) as the
+ * short-range low roll under a held standing high guard. The seat walks into genuine reach on
  * foot, raises the standing guard or the crouching low guard for a readable
  * incoming strike, and answers a recovering mistake inside reach even while
  * its neutral response window is still running.
@@ -30,10 +32,11 @@ import { umbrellaReady } from './umbrella.ts';
  * the low nudge and the low sweep going under a standing guard. The specials
  * keep their own threat corridors: the barrier answers a standing or crouching
  * target in its short mid band, the ticket covers a standing target past the
- * standing melee reach, the stool answers near approach range only when boxed
- * against her rear wall, and Low Tumble rolls through its short [200, 285] px
- * band under a held standing high guard (never into a held low guard or a repeat
- * after a block). They share one special reuse pause, so they
+ * standing melee reach, the stool answers near approach range only when
+ * boxed against her rear wall, the trolley rides down a retreating or
+ * exposed target inside its approach band, and Low Tumble rolls through its
+ * short [150, 210] px band under a held standing high guard (never into a held
+ * low guard or a repeat after a block). They share one special reuse pause, so they
  * cannot cycle to lock an idle or guarding defender. Each neutral opener is
  * drawn by a per-round seeded weighted draw with a recency penalty on the same
  * kind; heavy commitments, the low sweep and the specials charge their own
@@ -45,7 +48,7 @@ import { umbrellaReady } from './umbrella.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble',
+  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -56,7 +59,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaLowTumble'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaLowTumble'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -73,14 +76,16 @@ export const GRANDMA_TICKET_MAX_GAP = 1040;
 /** Short canopy band of Umbrella Pop: from the close canopy edge through the measured reach. */
 export const GRANDMA_UMBRELLA_MIN_GAP = 150;
 export const GRANDMA_UMBRELLA_MAX_GAP = 440;
+/** Committed approach band of Trolley Ride: from the short mounted approach through the measured ride reach. */
+export const GRANDMA_TROLLEY_MIN_GAP = 220;
 /** Stool Backflip (#1142) retreat-and-throw corridor inside its measured connecting band, from near approach range. */
 export const GRANDMA_STOOL_MIN_GAP = 340;
 export const GRANDMA_STOOL_MAX_GAP = 560;
 /** Maximum distance (world px) from Grandma to her rear arena wall for her to read herself as boxed in. */
 export const GRANDMA_STOOL_BOXED_WALL_MAX = 150;
 /** Low Tumble (#1144) short-range corridor inside its measured clean-contact interval [140..790] and clear of Stool Backflip's [340..560] band. */
-export const GRANDMA_TUMBLE_MIN_GAP = 200;
-export const GRANDMA_TUMBLE_MAX_GAP = 285;
+export const GRANDMA_TUMBLE_MIN_GAP = 150;
+export const GRANDMA_TUMBLE_MAX_GAP = 210;
 
 export interface GrandmaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -112,7 +117,8 @@ export function grandmaPacing(difficulty: Difficulty): GrandmaPacingProfile {
 export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue' | 'grandmaStoolBackflip'>): number {
   const move = context.moves[kind];
   const advance = move.advance?.length ? Math.max(...move.advance) : 0;
-  return move.range + advance - GRANDMA_CONTACT_SLACK;
+  const slide = move.slide?.distance ?? 0;
+  return move.range + advance + slide - GRANDMA_CONTACT_SLACK;
 }
 
 export interface GrandmaReaches {
@@ -126,6 +132,7 @@ export interface GrandmaReaches {
   readonly lowRise: number;
   readonly lowSweep: number;
   readonly umbrellaPop: number;
+  readonly trolleyRide: number;
 }
 
 export function grandmaReaches(context: CombatContext): GrandmaReaches {
@@ -140,6 +147,7 @@ export function grandmaReaches(context: CombatContext): GrandmaReaches {
     lowRise: grandmaReach(context, 'grandmaLowRise'),
     lowSweep: grandmaReach(context, 'grandmaLowSweep'),
     umbrellaPop: grandmaReach(context, 'grandmaUmbrellaPop'),
+    trolleyRide: grandmaReach(context, 'grandmaTrolleyRide'),
   };
 }
 
@@ -177,7 +185,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaLowTumble';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaLowTumble';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -239,6 +247,13 @@ export class GrandmaBrain implements CpuPolicy {
       && Math.sign(p.velocity) === Math.sign(me.x - p.x);
   }
 
+  /** The target walks away from this seat right now; the mounted ride answers a retreat. */
+  private targetRetreating(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return p.walk !== null && Math.abs(p.velocity) > 1
+      && Math.sign(p.velocity) === Math.sign(p.x - me.x);
+  }
+
   private ticketClear(): boolean {
     const t = this.context.state.ticket;
     return t.pending[seatSlot[this.seat]] === null && !t.active.some(flight => flight.owner === seatSlot[this.seat]);
@@ -257,6 +272,7 @@ export class GrandmaBrain implements CpuPolicy {
   private readySoon(kind: GrandmaAttack, gap: number, reach: number): boolean {
     if (!this.complete(kind) || gap > reach) return false;
     if (kind === 'grandmaUmbrellaPop' && !umbrellaReady(this.context.state, this.seat)) return false;
+    if (kind === 'grandmaTrolleyRide' && !trolleyReady(this.context.state, this.seat)) return false;
     if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
     if (kind === 'grandmaLowSweep' && this.memory.sweepPause > 0) return false;
     return true;
@@ -412,6 +428,11 @@ export class GrandmaBrain implements CpuPolicy {
     const inQueueBand = gap >= GRANDMA_QUEUE_MIN_GAP && gap <= GRANDMA_QUEUE_MAX_GAP;
     const inTicketBand = gap >= GRANDMA_TICKET_MIN_GAP && gap <= GRANDMA_TICKET_MAX_GAP;
     const inUmbrellaBand = gap >= GRANDMA_UMBRELLA_MIN_GAP && gap <= GRANDMA_UMBRELLA_MAX_GAP && gap <= reach.umbrellaPop;
+    const lowGuard = targetCrouching && targetGuarding;
+    const retreating = this.targetRetreating();
+    // Exposed means whiff recovery or hitstun; a connected hit's recovery is not this route's trigger.
+    const exposed = (targetRecovering && targetAction !== null && !targetAction.connected) || p.stun > 0;
+    const inTrolleyBand = gap >= GRANDMA_TROLLEY_MIN_GAP && gap <= reach.trolleyRide;
 
     // A grounded challenger closing into the close canopy band is answered by
     // the opening canopy before the ordinary palm mix: once the reuse window is
@@ -444,13 +465,25 @@ export class GrandmaBrain implements CpuPolicy {
     }
 
 
-    // Low Tumble (#1144) short-range roll: its own [200, 285] px band above Queue's
-    // barrier start, below Stool Backflip's boxed-in retreat band and short of
-    // Trolley Ride's approach. Inside that band it rolls under a held standing high
-    // guard to the feet. It refuses a held low guard, never repeats after a blocked
-    // roll and never attacks wake-up (`targetReady` above); `canStart` also lets a
-    // recovering high-guarding target be answered inside its recovery window. It
-    // shares `specialPause` / `specialYield` so a full response interval follows.
+    // A grounded retreating or exposed challenger inside the committed approach
+    // band is answered by the mounted ride: the shared reusable slot keeps it
+    // legal, the shared special pause prevents cycling, and a demonstrated low
+    // guard stops the policy selecting into its guard answer.
+    if (!lowGuard && (retreating || exposed) && inTrolleyBand
+      && specialReady && canStart && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaTrolleyRide')) return;
+      this.plant(dt);
+      return;
+    }
+
+    // Low Tumble (#1144) short-range roll: its own short [150, 210] px band inside
+    // its measured clean-contact interval, strictly below Trolley Ride's [220..]
+    // approach start and Stool Backflip's [340, 560] retreat band. Inside that band
+    // it rolls under a held standing high guard to the feet. It refuses a held low
+    // guard, never repeats after a blocked roll and never attacks wake-up
+    // (`targetReady` above); `canStart` also answers a high-guarding target inside
+    // its recovery window. It shares `specialPause` / `specialYield` for response.
     const inTumbleBand = gap >= GRANDMA_TUMBLE_MIN_GAP && gap <= GRANDMA_TUMBLE_MAX_GAP;
     const tumbleLine = Math.sign(p.x - me.x) === me.facing && (p.x - me.x) * me.facing > 0;
     const tumbleLowGuard = targetCrouching && targetGuarding;
@@ -486,9 +519,14 @@ export class GrandmaBrain implements CpuPolicy {
           return;
         }
       } else if (targetCrouching && gap > crouchMaxReach) {
-        if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear() && canStart) {
+        const specials: Candidate[] = [];
+        if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear()) {
+          specials.push({ kind: 'grandmaQueue', weight: 3.5 * this.penalty('grandmaQueue') });
+        }
+        if (specials.length > 0 && canStart) {
           if (me.crouch) { me.crouch = false; this.plant(dt); return; }
-          if (this.start('grandmaQueue')) return;
+          const kind = this.select(specials);
+          if (this.start(kind)) return;
           this.plant(dt);
           return;
         }

@@ -812,22 +812,35 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
  * and a moment recorded before the change replays with another contact result.
- * Version 154 (#1139) adds Grandma's Umbrella Pop: the standing `grandmaUmbrellaPop`
- * grant on relative Forward -> Back + Light, its registered two-cel clip, separate
- * open/closed props, canopy mid pulse, shared umbrella slot and policy path.
+ * Version 157 combines the version 156 rules line with Grandma's Low Tumble
+ * (#1144): the `grandmaLowTumble` grant and melee knockdown clip, its registered
+ * nine-pose set and measured envelopes, the relative Forward -> Forward + Light
+ * route and the named `grandma` policy's short low-roll corridor. Version 156
+ * below records the preceding combined line:
  *
- * Version 155 (#1142) combines version 154 with Grandma's Stool Backflip: the
- * `grandmaStoolBackflip` grant and catalog clip, its registered ten-pose set and
- * measured envelopes, the kicked stool projectile tuning and state, the relative
- * Forward -> Back + Heavy route and the named `grandma` policy's boxed-in
- * retreat-and-throw path, alongside the Umbrella Pop rules above.
+ * - Trolley Ride (#1137) adds the standing `grandmaTrolleyRide` grant on the
+ *   relative Forward -> Forward + Lead Kick chord with its registered three-cel
+ *   clip, the separate shared tartan trolley prop, measured envelopes, a low
+ *   front contact into ordinary knockdown, bounded mounted ride travel with
+ *   wall and body stops, the shared owned trolley busy slot and the named
+ *   `grandma` policy's retreating/exposed approach-band selection.
+ * - Stool Backflip (#1142) adds the `grandmaStoolBackflip` grant and catalog
+ *   clip with its registered ten-pose set, measured envelopes, kicked stool
+ *   projectile tuning and state, the relative Forward -> Back + Heavy route
+ *   and the named `grandma` policy's boxed-in retreat-and-throw path.
+ * - Umbrella Pop (#1139) adds the standing `grandmaUmbrellaPop` grant on the
+ *   relative Forward -> Back + Light chord, its registered two-cel clip,
+ *   separate open/closed props, canopy mid pulse, guard push, shared owned
+ *   umbrella slot and the named `grandma` policy's short canopy-band path.
+ * - Running Headbutt (#1125) adds the standing `banditHeadlong` grant with its
+ *   registered five-cel set, measured envelopes, forehead mid zone and bounded
+ *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
+ *   the named bandit policy's observed-retreat decision memory and route.
  *
- * Version 156 (#1144) adds Grandma's Low Tumble: the `grandmaLowTumble` grant and
- * melee knockdown clip, its registered nine-pose set and measured envelopes, the
- * relative Forward -> Forward + Light route and the named `grandma` policy's short
- * low-roll corridor.
+ * Any moment recorded before this change replays under a different catalog
+ * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 156;
+export const RULES_IDENTITY_VERSION = 157;
 
 export interface RulesIdentity { version: number; digest: string }
 

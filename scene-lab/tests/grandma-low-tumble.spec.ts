@@ -511,8 +511,9 @@ test('public Versus two-human game camera: standing jab high line passes over cu
 /**
  * Live keyboard driver against the production `grandma` CPU: human Boxer walks
  * toward Grandma (with brief standing-guard frames on walk) to short range and
- * holds a standing guard `L` at ~200–285 px. At that short band the production
- * policy answers a standing high guard with Low Tumble. Once the roll starts:
+ * holds a standing guard `L` at ~150–210 px. In that short band (strictly below
+ * Trolley Ride's `220` approach start) the production policy answers a standing
+ * high guard with Low Tumble. Once the roll starts:
  * - `lowGuard` mode switches to crouching low guard `S+L` for a 0 HP block, then
  *   releases to neutral to measure the full post-cast idle response interval;
  * - `clean` mode drops guard so the low roll knocks the player down for real HP.
@@ -591,7 +592,7 @@ async function observeCpuTumbleByGuard(page: Page, options: {
     const g = Math.abs(snap.wx - snap.px);
     const toG = snap.wx > snap.px ? 'KeyD' : 'KeyA';
     await clearKeys();
-    if (g > 272) {
+    if (g > 198) {
       if (tick % 6 === 5) await setKey('KeyL', true);
       else await setKey(toG, true);
     } else {

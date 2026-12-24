@@ -29,6 +29,7 @@ import { DogSummons, startDogSummon } from './dog.ts';
 import { HairWhirls } from './hair-whirl.ts';
 import { Screams } from './scream.ts';
 import { RoundLifecycle } from './round.ts';
+import { syncTrolleyState, isTrolleyAction } from './trolley.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
 
@@ -362,6 +363,10 @@ export class FightSession {
     // The per-seat freedom before this step runs: a hand-back or ordinary sequence
     // releases only after a full control step that both started and finished free (#818).
     const startedFree = captureFreeSeats(s);
+    const ridingBefore = {
+      player: !!(s.player.action && isTrolleyAction(s.player.action.kind)),
+      worker: !!(s.worker.action && isTrolleyAction(s.worker.action.kind)),
+    };
     sample();
     // Walk cycles belong to every seat: the boxer draws its four-step strip, the worker
     // plays the approved six-pose walk A, the campaign Officer the approved six-cel walk C,
@@ -418,6 +423,7 @@ export class FightSession {
     // The defender-side sequence closes after its finite release step: the protected
     // hand-back and an ordinary sequence both end here, before the next step's contacts (#818).
     settleSequences(s, frozen, startedFree);
+    if (s.phase === 'fighting') syncTrolleyState(s, ridingBefore);
     for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
   }
   /**

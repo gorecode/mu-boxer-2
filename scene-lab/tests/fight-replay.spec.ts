@@ -250,6 +250,7 @@ test('a refused replacement file keeps the accepted replay, its position and the
   await page.goto('./replay.html');
   await page.locator('#replay-file').setInputFiles(accepted);
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
+  await expect(page.locator('#replay-arena')).toHaveAttribute('data-ready', 'true');
 
   const arena = page.locator('#replay-arena');
   const seek = page.locator('#replay-seek');

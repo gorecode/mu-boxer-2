@@ -173,6 +173,11 @@ export type UmbrellaAvailability = 'held' | 'away';
 export interface UmbrellaSlot { availability: UmbrellaAvailability }
 /** Per-seat owned umbrella slots shared by Grandma's umbrella actions (#1139). */
 export interface UmbrellaState { slots: { player: UmbrellaSlot; worker: UmbrellaSlot } }
+/** One seat's shared trolley slot: ready or busy while a trolley route owns the cart (#1137). */
+export type TrolleyAvailability = 'ready' | 'busy';
+export interface TrolleySlot { availability: TrolleyAvailability }
+/** Per-seat owned trolley slots shared by Grandma's trolley actions (#1137). */
+export interface TrolleyState { slots: { player: TrolleySlot; worker: TrolleySlot } }
 /** Readonly outcome of one brick contact; the resolved guard or the clean hit. */
 export type BrickOutcome = 'hit' | 'blocked';
 /** Readonly event payload of the brick toss; `target` is the owner on release/expire and the struck fighter on contact. */
@@ -562,7 +567,7 @@ export interface GrandmaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaLowTumble' | null;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaLowTumble' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -682,6 +687,8 @@ export interface Fight {
   queue: QueueState;
   /** Per-seat shared umbrella availability (#1139): held until a follow-up umbrella action sends it away. */
   umbrella: UmbrellaState;
+  /** Per-seat shared trolley availability (#1137): busy while a mounted or independent trolley route owns it. */
+  trolley: TrolleyState;
   /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */
   stool: StoolState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */

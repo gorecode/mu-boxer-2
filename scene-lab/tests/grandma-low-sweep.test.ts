@@ -119,9 +119,9 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the sweep joins the catalog once, granted to Grandma on the shared crouched route, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaLowSweep'), true, 'the sweep is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble'],
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble'],
     'the staged kit names the three palms, the scuff, the boot, the nudge and the three crouching attacks');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble'],
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble'],
     'Grandma owns the three palms, the scuff, the boot, the nudge and the three crouching attacks');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared buttons keep the boot Rear Kick; the sweep rides Rear Kick');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaLowSweep')),
@@ -129,7 +129,7 @@ test('the sweep joins the catalog once, granted to Grandma on the shared crouche
   assert.deepEqual(meleeRoute('grandmaLowSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the sweep is one standalone crouched route that holds its stance');
   assert.equal('slide' in combatData.moves.grandmaLowSweep, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 156, 'the crouching-sweep catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 157, 'the crouching-sweep catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

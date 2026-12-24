@@ -368,6 +368,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaTrolleyRide', group: 'kicks', move: 'grandmaTrolleyRide', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Наезд на тележке', use: 'Бабушка выкатывает клетчатую тележку, встаёт на подножку и едет на ней вперёд: обе ноги на платформе, низкий передний контакт тележкой сбивает стоящую цель с ног обычным нокдауном.', limit: 'Только с земли из стойки: вперёд → вперёд + Lead Kick. Один контакт; езда останавливается на контакте, низком блоке, стене или пределе разгона, затем бабушка сходит с тележки с заметным восстановлением.' },
+      en: { label: 'Trolley Ride', use: 'Grandma draws her tartan trolley, steps onto the chassis and rides it forward: both feet on the deck and one low front contact with the cart trips a standing target into the ordinary knockdown.', limit: 'Grounded and standing only, on the relative Forward → Forward + Lead Kick chord. One contact; the ride stops on contact, low guard, wall or its travel cap, then Grandma steps off with a readable recovery.' },
+    },
+  },
+  {
     id: 'grandmaTicket', group: 'punches', move: 'grandmaTicket', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
     copy: {
       ru: { label: 'Талон №111', use: 'Бабушка подзывает к себе: подносит ладонь к лицу и показывает пальцем, и на высоте указки появляется талон с номером 111, который летит почти горизонтально до цели или до края арены.', limit: 'Только с земли из стойки: назад → вперёд + Light. Один талон — один исход на приём; жест каста сам не наносит урона. Талон читается на средней полосе, его держит блок, за краем арены или по времени он исчезает.' },

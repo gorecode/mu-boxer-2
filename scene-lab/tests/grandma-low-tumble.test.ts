@@ -57,7 +57,7 @@ const DT = 1 / 120;
 const SOURCE_REVISION = '0fd8cedbf271488e547cea79854be5ff28363e0c';
 const POSES = ['crouch', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'roll-tuck', 'crouch', 'idle-a'] as const;
 const BASE_ATTACKS = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep'] as const;
-const ALL_GM_ATTACKS = [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaLowTumble'];
+const ALL_GM_ATTACKS = [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble'];
 
 const manifest = validateSpriteManifest(manifestJson) as SpriteManifest;
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
@@ -215,7 +215,7 @@ test('catalog registration, melee low knockdown contract, grants and measured po
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active - DT), 0);
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active), -1);
   assert.equal(poseLimit('grandmaLowTumble'), 8);
-  assert.equal(RULES_IDENTITY_VERSION, 156);
+  assert.equal(RULES_IDENTITY_VERSION, 157);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaLowTumble!;
   for (let pose = 0; pose < 9; pose++) {
@@ -837,6 +837,33 @@ test('wall separation and body separation hold on both walls without side transf
   }
 });
 
+test('Low Tumble and merged Trolley Ride chords coexist on Light vs Lead Kick and consume forward taps once (#1137 / #1144)', () => {
+  const trolleyChordFrames = (facing: 1 | -1): FightInput[] => {
+    const fwdKey = facing === 1 ? 'right' : 'left';
+    return [
+      inputStep({ [fwdKey]: true }),
+      inputStep({}),
+      inputStep({ [fwdKey]: true }),
+      inputStep({}, ['leadKick']),
+    ];
+  };
+  for (const facing of [1, -1] as const) {
+    const h1 = humanFight({ seat: 'p1', facing, gap: 430 });
+    for (const f of trolleyChordFrames(facing)) stepSeats(h1, f);
+    assert.equal(h1.me.action?.kind, 'grandmaTrolleyRide', `facing ${facing}: Forward→Forward+Lead Kick starts Trolley Ride`);
+    stepSeats(h1, inputStep({}, ['light']));
+    assert.notEqual(h1.me.action?.kind, 'grandmaLowTumble', 'Trolley Ride is not hijacked by a follow-up Light press');
+    h1.session.dispose();
+
+    const h2 = humanFight({ seat: 'p1', facing, gap: 430 });
+    for (const f of tumbleChordFrames(facing)) stepSeats(h2, f);
+    assert.equal(h2.me.action?.kind, 'grandmaLowTumble', `facing ${facing}: Forward→Forward+Light starts Low Tumble`);
+    stepSeats(h2, inputStep({}, ['leadKick']));
+    assert.equal(h2.me.action?.kind, 'grandmaLowTumble', 'Low Tumble keeps its live action on a follow-up Lead Kick');
+    h2.session.dispose();
+  }
+});
+
 test('snapshot, Free Practice moment and real replay file round-trip mid-roll and continue exact knockdown continuation', () => {
   // In-flight snapshots at multiple phases.
   const sortDeep = (value: unknown): unknown => {
@@ -961,8 +988,8 @@ test('production named grandma policy starts Low Tumble under a real held standi
   for (const difficulty of ['warmup', 'street'] as const) {
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
-        const f = cpuRoundFixture({ seat, gap: 240, onLeft, difficulty, attackPause: 0, specialPause: 0 });
-        // Human target holds a real standing guard (block without down) at gap 240 inside [200, 285];
+        const f = cpuRoundFixture({ seat, gap: 180, onLeft, difficulty, attackPause: 0, specialPause: 0 });
+        // Human target holds a real standing guard (block without down) at gap 180 inside [150, 210];
         // production policy rolls Low Tumble under that high guard to the feet and lands one clean low contact.
         let startedAt = -1, startedHighGuard = false, hits = 0;
         const seenPoses: number[] = [];
@@ -999,8 +1026,8 @@ test('production named grandma policy starts Low Tumble under a real held standi
 
 
 test('production CPU corridor lies inside measured clean-contact interval and respects low guard, wake-up, pause and repeat boundaries', () => {
-  assert.equal(GRANDMA_TUMBLE_MIN_GAP, 200);
-  assert.equal(GRANDMA_TUMBLE_MAX_GAP, 285);
+  assert.equal(GRANDMA_TUMBLE_MIN_GAP, 150);
+  assert.equal(GRANDMA_TUMBLE_MAX_GAP, 210);
   const minGap = GRANDMA_TUMBLE_MIN_GAP, maxGap = GRANDMA_TUMBLE_MAX_GAP;
 
   // Measured human clean-contact interval against standing Boxer contains [MIN, MAX].
@@ -1056,17 +1083,17 @@ test('production CPU corridor lies inside measured clean-contact interval and re
     return kinds;
   };
 
-  assert.equal(cpuKinds({ gap: 240, guard: 'high' }).has('grandmaLowTumble'), true, 'inside corridor with held high guard: CPU selects Low Tumble (positive control)');
+  assert.equal(cpuKinds({ gap: 180, guard: 'high' }).has('grandmaLowTumble'), true, 'inside corridor with held high guard: CPU selects Low Tumble (positive control)');
   assert.equal(cpuKinds({ gap: minGap - 15, guard: 'high' }).has('grandmaLowTumble'), false, 'below MIN_GAP: never selects Low Tumble even against standing guard');
   assert.equal(cpuKinds({ gap: maxGap + 30, guard: 'high' }).has('grandmaLowTumble'), false, 'above MAX_GAP: never selects Low Tumble');
-  assert.equal(cpuKinds({ gap: 240, guard: 'low' }).has('grandmaLowTumble'), false, 'held low guard: never selects Low Tumble');
-  assert.equal(cpuKinds({ gap: 240, guard: 'low' }).has('grandmaLowTumble'), false, 'held low guard never selected across repeated guard pressure');
-  assert.equal(cpuKinds({ gap: 240, guard: 'high', specialPause: 30 }).has('grandmaLowTumble'), false, 'shared specialPause refuses Low Tumble');
+  assert.equal(cpuKinds({ gap: 180, guard: 'low' }).has('grandmaLowTumble'), false, 'held low guard inside corridor: never selects Low Tumble');
+  assert.equal(cpuKinds({ gap: 180, guard: 'low' }).has('grandmaLowTumble'), false, 'held low guard never selected across repeated low guard pressure');
+  assert.equal(cpuKinds({ gap: 180, guard: 'high', specialPause: 30 }).has('grandmaLowTumble'), false, 'shared specialPause refuses Low Tumble inside corridor');
 
   // Wake-up protection from a real knockdown: Boxer lands a sweep? Direct standard knockdown state from Low Tumble itself on target -> then CPU faces another target? Test target in down/getup/invulnerable directly via natural sequence:
   // Start a clean Low Tumble on unguarded target, then once first Low Tumble finishes and target is still down or waking, verify no second Low Tumble starts into wake-up, and `specialPause` response interval holds.
   {
-    const f = cpuRoundFixture({ seat: 'p2', gap: 240, attackPause: 0, specialPause: 0 });
+    const f = cpuRoundFixture({ seat: 'p2', gap: 180, attackPause: 0, specialPause: 0 });
     let firstCastStart = -1, firstCastEnd = -1, secondLtStart = -1, sawDownOrGetup = false, illegalIntoWake = 0;
     for (let i = 0; i < 800; i++) {
       // Target stands up naturally (holds low guard after wake-up).
@@ -1092,7 +1119,7 @@ test('production CPU corridor lies inside measured clean-contact interval and re
 
   // Repeat-after-block refusal: force memory.lastKind='grandmaLowTumble' and lastResult='block' with timers ready and highGuard/whiff target -> still refuses immediate Low Tumble.
   {
-    const f = cpuRoundFixture({ seat: 'p2', gap: 235, attackPause: 0, specialPause: 0 });
+    const f = cpuRoundFixture({ seat: 'p2', gap: 180, attackPause: 0, specialPause: 0 });
     const kinds = new Set<string>();
     for (let i = 0; i < 120; i++) {
       f.s.grandma.p2.specialPause = 0; f.s.grandma.p2.attackPause = 0;
@@ -1102,6 +1129,18 @@ test('production CPU corridor lies inside measured clean-contact interval and re
     }
     assert.equal(kinds.has('grandmaLowTumble'), false, 'immediate repeat after a blocked roll is refused');
     f.session.dispose();
+    // Positive control: same gap/high guard/pauses with non-tumble lastKind starts Low Tumble.
+    const fc = cpuRoundFixture({ seat: 'p2', gap: 180, attackPause: 0, specialPause: 0 });
+    let controlStarted = false;
+    for (let i = 0; i < 120; i++) {
+      fc.s.grandma.p2.specialPause = 0; fc.s.grandma.p2.attackPause = 0;
+      fc.s.grandma.p2.lastKind = 'grandmaNearPalm'; fc.s.grandma.p2.lastResult = 'block';
+      stepCpuVsHuman(fc, inputStep({ block: true }));
+      if (fc.gm.action?.kind === 'grandmaLowTumble') controlStarted = true;
+      if (controlStarted) break;
+    }
+    assert.equal(controlStarted, true, 'control with same inputs and non-tumble lastKind starts Low Tumble');
+    fc.session.dispose();
   }
 
   // Missing grant: custom registry without Low Tumble grant never starts it and still uses legal alternatives.
@@ -1118,11 +1157,11 @@ test('production CPU corridor lies inside measured clean-contact interval and re
       const s = createFightState('street', false, match, reg);
       s.phase = 'fighting'; s.countdown = 0;
       const gm = s[seat === 'p1' ? 'player' : 'worker'], t = s[seat === 'p1' ? 'worker' : 'player'];
-      gm.x = 500; gm.facing = 1; t.x = 735; t.facing = -1;
+      gm.x = 500; gm.facing = 1; t.x = 680; t.facing = -1;
       const sess = new FightSession('street', false, s, undefined, undefined, reg);
       let lastExec = 0;
       for (let i = 0; i < 360; i++) {
-        if (!gm.action && !t.action && t.stun <= 0) t.x = gm.x + gm.facing * 235;
+        if (!gm.action && !t.action && t.stun <= 0) t.x = gm.x + gm.facing * 180;
         if (seat === 'p1') sess.stepRound({ p1: idleFightInput(), p2: frame({ block: true }) });
         else sess.stepFrame(frame({ block: true }));
         if (gm.action && (gm.action.exec ?? 0) !== lastExec) { kinds.add(gm.action.kind); lastExec = gm.action.exec ?? 0; }
@@ -1136,7 +1175,7 @@ test('production CPU corridor lies inside measured clean-contact interval and re
 
   // Response interval after finished Low Tumble: no special starts during shared specialPause.
   {
-    const f = cpuRoundFixture({ seat: 'p2', gap: 240, attackPause: 0, specialPause: 0 });
+    const f = cpuRoundFixture({ seat: 'p2', gap: 180, attackPause: 0, specialPause: 0 });
     let castEndStep = -1, sawStart = false;
     for (let i = 0; i < 600; i++) {
       // Standing guard invites the low roll; switch to low guard on the readable startup tell.
@@ -1194,7 +1233,7 @@ test('Versus PvP both seats, Versus CPU AI seats and active Free Practice human 
     round.start();
     const s = round.state as unknown as Fight;
     for (let i = 0; i < 300 && s.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
-    s.worker.x = 600; s.worker.facing = -1; s.player.x = 600 - 235; s.player.facing = 1;
+    s.worker.x = 600; s.worker.facing = -1; s.player.x = 600 - 180; s.player.facing = 1;
     let started = false;
     for (let i = 0; i < 400 && !started; i++) {
       round.stepCpuRound(frame({ block: true }));
@@ -1207,7 +1246,7 @@ test('Versus PvP both seats, Versus CPU AI seats and active Free Practice human 
   {
     const s = createFightState('street', false, { p1: 'grandma', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }, FIGHTERS);
     s.phase = 'fighting'; s.countdown = 0;
-    s.player.x = 600; s.player.facing = 1; s.worker.x = 600 + 235; s.worker.facing = -1;
+    s.player.x = 600; s.player.facing = 1; s.worker.x = 600 + 180; s.worker.facing = -1;
     const sess = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
     let started = false;
     for (let i = 0; i < 400 && !started; i++) {
@@ -1222,7 +1261,7 @@ test('Versus PvP both seats, Versus CPU AI seats and active Free Practice human 
   // Active Free Practice CPU dummy Grandma.
   const fp = prepareFreePractice({ player: 'boxer', dummy: 'grandma' }, 'cpu', FIGHTERS);
   const fs = sessionOf(fp);
-  fp.worker.x = 900; fp.worker.facing = -1; fp.player.x = 900 - 235; fp.player.facing = 1;
+  fp.worker.x = 900; fp.worker.facing = -1; fp.player.x = 900 - 180; fp.player.facing = 1;
   let fpStarted = false;
   for (let i = 0; i < 400 && !fpStarted; i++) {
     fs.stepFrame(frame({ block: true }));
@@ -1271,7 +1310,7 @@ test('Story queue chapter at mfc-queue keeps readable tell and usable recovery i
         const gap = Math.abs(p.x - gm.x), toG = gm.x > p.x ? 'right' : 'left';
         if (castStartStep >= 0) {
           if (mode === 'lowGuard') input = frame({ down: true, block: true });
-        } else if (gap > 272) {
+        } else if (gap > 198) {
           input = step % 6 === 5 ? frame({ block: true }) : frame({ [toG]: true });
         } else {
           input = frame({ block: true });

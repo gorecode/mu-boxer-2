@@ -259,6 +259,51 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     w.velocity = 0;
     return;
   }
+  // Grandma's Trolley Ride (#1137): the mounted rider spends the authored
+  // `slide.distance` across the active ride cels toward the finite cap, capped
+  // each step by the arena wall and the shared 140 px body gap. A contact
+  // (clean low trip or low block), an obstruction at the body gap or a wall
+  // stops the ride early: the action cuts straight to the braking cel so the
+  // remaining active travel and contact window never linger, then plays the
+  // distinct step-off and parked-cart recovery. The spent distance rides
+  // `action.slide` through hitstop, snapshots and replays.
+  if (live?.kind === 'grandmaTrolleyRide') {
+    if (dt <= 0 || s.phase !== 'fighting') { w.velocity = 0; return; }
+    const action = live, m = moves.grandmaTrolleyRide, slide = m.slide;
+    if (!slide) { context.fighter(id).motion.move(0, dt); return; }
+    const firstCel = slide.cels[0] ?? 0, lastCel = slide.cels.at(-1) ?? firstCel;
+    const slideStart = m.cels.slice(0, firstCel).reduce((sum, cel) => sum + cel.duration, 0);
+    const slideEnd = m.cels.slice(0, lastCel + 1).reduce((sum, cel) => sum + cel.duration, 0);
+    const used = action.slide ?? 0;
+    if (action.result !== undefined) {
+      action.time = Math.max(action.time, slideEnd);
+      action.slide = Math.max(used, slide.distance);
+      w.velocity = 0;
+      return;
+    }
+    if (!(action.time - dt < slideEnd - 1e-9 && action.time >= slideStart - 1e-9)) {
+      context.fighter(id).motion.move(0, dt);
+      return;
+    }
+    const target = slideTravel('grandmaTrolleyRide', Math.min(action.time, slideEnd), moves);
+    const desired = Math.max(0, target - used);
+    const other = s[id === 'player' ? 'worker' : 'player'];
+    const ahead = (other.x - w.x) * w.facing;
+    const allowedByBody = ahead > 0 ? Math.max(0, ahead - BODY_GAP) : Number.POSITIVE_INFINITY;
+    const delta = Math.min(desired, allowedByBody);
+    const before = w.x;
+    if (delta > 1e-9) context.fighter(id).motion.move(w.facing * delta / dt, dt);
+    else context.fighter(id).motion.move(0, dt);
+    const applied = Math.max(0, (w.x - before) * w.facing);
+    if (applied > 0) action.slide = used + applied;
+    w.velocity = applied / dt;
+    if (desired > 1e-6 && applied + 1e-6 < desired) {
+      action.time = Math.max(action.time, slideEnd);
+      action.slide = slide.distance;
+      w.velocity = 0;
+    }
+    return;
+  }
   // The Officer's closing baton lunge (#734) slides on one continuous ease
   // across its declared cels: a guarded contact stops the travel where the guard
   // met the thrust, and the body gap and the arena wall cap every step.
