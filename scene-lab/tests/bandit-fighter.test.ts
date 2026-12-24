@@ -115,7 +115,7 @@ test('the released Bandit registers once with the approved kit in the public pic
   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), ['bandit'], 'the released identity joins the player-facing rosters (#1042)');
   assert.equal(VERSUS_ROSTER.includes('bandit'), true, 'the public versus roster offers the released Bandit (#1042)');
   assert.equal(fighterPubliclyPickable('bandit'), true, 'the released declaration joins the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 155, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 156, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1042)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');

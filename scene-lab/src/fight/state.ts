@@ -124,6 +124,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     dirtFlick: { pending: { player: null, worker: null }, active: [], faceStun: { player: null, worker: null } },
     ticket: { pending: { player: null, worker: null }, active: [] },
     queue: { pending: { player: null, worker: null }, active: [] },
+    stool: { ground: { player: null, worker: null }, active: [] },
     umbrella: initialUmbrellaState(),
     trolley: initialTrolleyState(),
     shot: initialShotState(),

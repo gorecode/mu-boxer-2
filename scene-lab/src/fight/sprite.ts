@@ -6,6 +6,7 @@ import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight, FightView } from './types.ts';
@@ -190,6 +191,21 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     const x = fitVisibleX(frame, facing, anchoredX);
     const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) };
+    // Stool Backflip (#1142) draws each beat cel at its own rigid backward-turn angle
+    // around the same registered anchor. Because `SpriteDraw` rotates around the
+    // engine pivot 220 px above `(draw.x, draw.y)`, the draw origin compensates for
+    // that pivot so the source anchor lands at the exact model root X and anchor
+    // height used by `fighterGeometry` — drawn silhouette and hurt boxes coincide
+    // at every instant in both facings, with cel scale never warped.
+    if (f.action?.kind === 'grandmaStoolBackflip') {
+      const { cel } = celAt('grandmaStoolBackflip', f.action.time, catalog);
+      const a = stoolBackflipRotation(cel.pose);
+      const dx = stoolBackflipAnchorDx(cel.pose), lift = stoolBackflipAnchorLift(cel.pose);
+      draw.offsetX = 0; draw.squash = 1; draw.rotation = a;
+      draw.x = f.x + draw.facing * (dx + 220 * Math.sin(a));
+      draw.y = (combatData.arena.ground - (f.y + lift)) - 220 * (Math.cos(a) - 1);
+      return [draw];
+    }
     if (!spin && f.hairWhirlSpin > 0 && !reducedMotion) draw.squash = hairWhirlSpinSquash(f.hairWhirlSpin);
     return [draw];
   }

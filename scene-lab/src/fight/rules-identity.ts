@@ -812,30 +812,33 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
  * and a moment recorded before the change replays with another contact result.
- * Version 155 is the bump for Grandma's Trolley Ride special (#1137) on top
- * of the 154 rules line: the released Grandma descriptor gains the standing
- * `grandmaTrolleyRide` grant on the relative Forward → Forward + Lead Kick
- * chord with its own registered three-cel clip, the separate shared tartan
- * trolley prop, measured envelopes, a low front contact that trips into an
- * ordinary knockdown, bounded mounted ride travel with wall and body stops,
- * the shared owned trolley busy slot and the named `grandma` policy's
- * retreating/exposed approach-band selection, so a moment recorded before the
- * change replays under a different catalog and stays rejected. Version 154 was
- * the bump for Grandma's Umbrella Pop special (#1139) on top of the 153 rules
- * line: the released Grandma descriptor gains the standing `grandmaUmbrellaPop`
- * grant on the relative Forward → Back + Light chord with its own registered
- * two-cel clip, separate shared open/closed props, measured envelopes, canopy
- * mid pulse, guard push, shared owned umbrella slot and the named `grandma`
- * policy's short canopy-band selection, so a moment recorded before the change
- * replays under a different catalog and stays rejected. The same 153+ line
- * also carries Bandit's Running Headbutt special (#1125): the released Bandit
- * descriptor gains the standing `banditHeadlong` grant with its registered
- * five-cel set, measured envelopes, forehead mid zone and bounded slide travel
- * budget on the relative Forward → Forward + Heavy route, and the named bandit
- * policy gains its observed-retreat decision memory and route. Public pickers
- * and the Story route stay unchanged.
+ * Version 156 combines the 154 rules line with Grandma's Trolley Ride,
+ * Stool Backflip and Bandit's Running Headbutt specials plus Grandma's
+ * Umbrella Pop:
+ *
+ * - Trolley Ride (#1137) adds the standing `grandmaTrolleyRide` grant on the
+ *   relative Forward -> Forward + Lead Kick chord with its registered three-cel
+ *   clip, the separate shared tartan trolley prop, measured envelopes, a low
+ *   front contact into ordinary knockdown, bounded mounted ride travel with
+ *   wall and body stops, the shared owned trolley busy slot and the named
+ *   `grandma` policy's retreating/exposed approach-band selection.
+ * - Stool Backflip (#1142) adds the `grandmaStoolBackflip` grant and catalog
+ *   clip with its registered ten-pose set, measured envelopes, kicked stool
+ *   projectile tuning and state, the relative Forward -> Back + Heavy route
+ *   and the named `grandma` policy's boxed-in retreat-and-throw path.
+ * - Umbrella Pop (#1139) adds the standing `grandmaUmbrellaPop` grant on the
+ *   relative Forward -> Back + Light chord, its registered two-cel clip,
+ *   separate open/closed props, canopy mid pulse, guard push, shared owned
+ *   umbrella slot and the named `grandma` policy's short canopy-band path.
+ * - Running Headbutt (#1125) adds the standing `banditHeadlong` grant with its
+ *   registered five-cel set, measured envelopes, forehead mid zone and bounded
+ *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
+ *   the named bandit policy's observed-retreat decision memory and route.
+ *
+ * Any moment recorded before this change replays under a different catalog
+ * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 155;
+export const RULES_IDENTITY_VERSION = 156;
 
 export interface RulesIdentity { version: number; digest: string }
 

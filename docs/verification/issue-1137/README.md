@@ -19,7 +19,7 @@ prop WebP live in `scene-lab/public/art/fight/`:
   `grip [698,33]` and `front [1431,724]` for later trolley actions.
 - The unit test verifies the pinned SHA-256 sums, pixel-exact RGBA equality,
   manifest entries, calibrated hurt envelopes and the `trolley` prop's
-  independent dimensions. `RULES_IDENTITY_VERSION` is bumped to 155.
+  independent dimensions. `RULES_IDENTITY_VERSION` is bumped to 156 (combined with Stool Backflip and Umbrella Pop after merging current main).
 
 ## Move contract verified
 
@@ -80,7 +80,12 @@ prop WebP live in `scene-lab/public/art/fight/`:
   retreating or exposed target inside the committed approach band
   `GRANDMA_TROLLEY_MIN_GAP = 220` … `reach.trolleyRide = 823.175` (which
   includes the authored slide), with the shared special reuse pause open and
-  the trolley slot ready. It stops selecting the ride against a demonstrated
+  the trolley slot ready. After merging current main, the narrower Umbrella Pop
+  and boxed-in Stool Backflip corridors retain priority; Stool Backflip handles
+  a retreating/exposed challenger boxed against the rear wall in its 340..560
+  band, while Trolley Ride covers the rest of its approach band (the policy
+  cases stage gap 600 outside the Stool corridor; the live Story and Free
+  Practice runs drive around gap 760). It stops selecting the ride against a demonstrated
   crouching low guard, keeps legal normal/special alternatives when the move is
   denied or the trolley is busy, shares `specialPause`/`attackPause` with the
   other specials, and leaves a usable recovery answer window on both Warmup and
@@ -163,12 +168,19 @@ exact head SHA and check results are recorded in the PR body.
   profiles, and active Free Practice CPU dummy plus human trainee. On both
   Warmup and Street the live Story run also asserts that the CPU used ordinary
   legal alternatives outside the Trolley Ride selection.
-- `cd scene-lab && npm run check` passed after final edits: typecheck
-  (`tsc --noEmit` + `fighter-handoffs`), ESLint, `npm test` (3030 tests,
-  3030 passed, 0 failed) and production build.
+- `cd scene-lab && npm run check` passed on the merged main revision: typecheck
+  (`tsc --noEmit` + `fighter-handoffs`), ESLint, `npm test` (3051 tests,
+  3051 passed, 0 failed) and production build.
 - Browser run after final edits:
   `PREVIEW_PORT=4317 DEV_PORT=4318 MU_BOXER_PAGE_ORIGIN=http://127.0.0.1:4317 MU_BOXER_DEV_ORIGIN=http://127.0.0.1:4318 npx playwright test tests/grandma-trolley-ride.spec.ts`
   — 18 tests reported across desktop/mobile projects, 9 passed, 9 skipped by
   the existing project guards, 0 failed.
 - Browser runs used private harness ports `4317/4318` and verified the served
   checkout build; no temporary config is committed.
+- After merging current main, the full Trolley Ride and Umbrella Pop browser
+  suites passed (17 passed / 17 project-guard skips), and the combined Stool
+  Backflip + Trolley Ride policy regression runs passed: the three affected
+  Stool Backflip live CPU tests (`live Story queue chapter`, `Versus CPU named`,
+  `Free Practice routes human chord`) plus Trolley Ride Story/Free Practice and
+  mobile touch (8 passed / 6 project-guard skips). The replay refused-replacement
+  regression passed on both projects after waiting for arena art readiness.

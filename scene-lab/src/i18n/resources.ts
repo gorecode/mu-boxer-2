@@ -549,6 +549,7 @@ export const hud = {
     grandmaLowRise: 'КТО ПОСЛЕДНИЙ?',
     grandmaLowSweep: 'В ХВОСТ',
     grandmaTicket: 'ТАЛОН №111',
+    grandmaStoolBackflip: 'ТАБУРЕТКА И САЛЬТО',
     grandmaQueue: 'ЗДЕСЬ ОЧЕРЕДЬ',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
     grandmaUmbrellaPop: 'РАСКРЫТЬ ЗОНТ',
     grandmaTrolleyRide: 'НАЕЗД НА ТЕЛЕЖКЕ',

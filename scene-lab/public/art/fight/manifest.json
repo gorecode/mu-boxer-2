@@ -2890,6 +2890,87 @@
       "scale": 0.471
     }
   ],
+  "grandmaStoolBackflip": [
+    {
+      "width": 565,
+      "height": 843,
+      "anchorX": 287,
+      "anchorY": 836,
+      "scale": 0.322
+    },
+    {
+      "width": 460,
+      "height": 713,
+      "anchorX": 213,
+      "anchorY": 708,
+      "scale": 0.475
+    },
+    {
+      "width": 503,
+      "height": 660,
+      "anchorX": 250,
+      "anchorY": 655,
+      "scale": 0.469
+    },
+    {
+      "width": 503,
+      "height": 660,
+      "anchorX": 250,
+      "anchorY": 655,
+      "scale": 0.469
+    },
+    {
+      "width": 510,
+      "height": 523,
+      "anchorX": 227,
+      "anchorY": 518,
+      "scale": 0.47
+    },
+    {
+      "width": 510,
+      "height": 523,
+      "anchorX": 227,
+      "anchorY": 518,
+      "scale": 0.47
+    },
+    {
+      "width": 510,
+      "height": 523,
+      "anchorX": 227,
+      "anchorY": 518,
+      "scale": 0.47
+    },
+    {
+      "width": 510,
+      "height": 523,
+      "anchorX": 227,
+      "anchorY": 518,
+      "scale": 0.47
+    },
+    {
+      "width": 565,
+      "height": 843,
+      "anchorX": 287,
+      "anchorY": 836,
+      "scale": 0.322
+    },
+    {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425,
+      "anchorY": 1357,
+      "scale": 0.25
+    }
+  ],
+  "stoolProjectile": [
+    {
+      "width": 867,
+      "height": 942,
+      "anchorX": 438,
+      "anchorY": 469,
+      "scale": 0.209402
+    }
+  ],
   "grandmaUmbrellaPop": [
     {
       "width": 455,

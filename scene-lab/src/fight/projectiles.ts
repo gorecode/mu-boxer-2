@@ -9,12 +9,12 @@ import { releaseHeldVictim } from './dog.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, TicketFlight } from './types.ts';
+import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket' | 'queue';
+  kind: 'clod' | 'ticket' | 'queue' | 'stool';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -91,7 +91,9 @@ export class Projectiles {
   private sweeps = new Map<number, Sweep>();
   constructor(context: CombatContext) {
     this.context = context;
-    const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id), ...context.state.queue.active.map(barrier => barrier.id)];
+    const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id), ...context.state.queue.active.map(barrier => barrier.id),
+      ...context.state.stool.active.map(flight => flight.id),
+      ...OWNERS.map(owner => context.state.stool.ground[owner]?.id ?? 0)];
     this.seq = ids.length ? Math.max(...ids) : 0;
   }
   /** Narrow scenario/training entry: starts the release window; an interrupted owner spawns nothing. */
@@ -144,6 +146,25 @@ export class Projectiles {
     if (!this.canLaunchQueue(owner)) return;
     const remaining = Math.max(0, combatData.projectile.queue.startup - Math.max(0, startedAt));
     this.context.state.queue.pending[owner] = { owner, remaining };
+  }
+  /** Whether this owner has neither a placed stool nor a flying stool (#1142). */
+  canLaunchStool(owner: FighterId): boolean {
+    const st = this.context.state.stool;
+    return OWNERS.includes(owner) && !st.ground[owner] && !st.active.some(flight => flight.owner === owner) && this.context.state[owner].hp > 0;
+  }
+  /**
+   * Action hook (#1142): a started `grandmaStoolBackflip` places one stool on the
+   * floor at its center socket `launchAhead` ahead of the caster, owned by this
+   * execution (`exec`). An impossible window fails safely without a throw.
+   */
+  launchStoolForAction(owner: FighterId, startedAt: number, exec: number): void {
+    const tuning = combatData.projectile.stool;
+    if (!this.canLaunchStool(owner) || startedAt >= tuning.startup - EPS) return;
+    const f = this.context.state[owner];
+    this.context.state.stool.ground[owner] = {
+      id: ++this.seq, owner, exec, facing: f.facing,
+      x: f.x + f.facing * tuning.launchAhead, y: tuning.launchHeight,
+    };
   }
   /**
    * One world step on the fight clock; the host passes 0 while hitstop freezes the world, so the
@@ -221,6 +242,42 @@ export class Projectiles {
     for (const barrier of s.queue.active) {
       barrier.age += dt;
     }
+    // The kicked stools (#1142): ballistic short low arc and forward tumble on the
+    // unfrozen world clock; each flight sweeps from its previous center to its new one.
+    const stoolTuning = combatData.projectile.stool;
+    for (const flight of s.stool.active) {
+      flight.age += dt;
+      flight.vy -= stoolTuning.gravity * dt;
+      const sweep = { fromX: flight.x, fromY: flight.y };
+      flight.x += flight.vx * dt;
+      flight.y += flight.vy * dt;
+      flight.angle += flight.spin * dt;
+      this.sweeps.set(flight.id, { ...sweep, toX: flight.x, toY: flight.y });
+    }
+    // Placed stools (#1142): separation happens once at the take-off beat of the
+    // owning live execution. Before separation an interrupted owner (hit, stun,
+    // reaction, down, lost execution or non-fighting phase) loses the floor stool
+    // and never spawns its flight; after separation flight is independent.
+    for (const owner of OWNERS) {
+      const ground = s.stool.ground[owner];
+      if (!ground) continue;
+      const f = s[owner], action = f.action;
+      const ownedLive = !!action && action.kind === 'grandmaStoolBackflip' && (action.exec === undefined || action.exec === ground.exec);
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null || s.phase !== 'fighting' || !ownedLive) {
+        s.stool.ground[owner] = null;
+        continue;
+      }
+      if (action!.time >= stoolTuning.startup - EPS) {
+        s.stool.ground[owner] = null;
+        const flight: StoolFlight = {
+          id: ground.id, owner, facing: ground.facing, x: ground.x, y: ground.y,
+          vx: ground.facing * stoolTuning.forwardSpeed, vy: stoolTuning.upSpeed,
+          angle: 0, spin: stoolTuning.spin, age: 0,
+        };
+        s.stool.active.push(flight);
+        this.emit(flight.x, flight.y, { phase: 'spawn', id: flight.id, owner: flight.owner });
+      }
+    }
   }
   /**
    * Contacts of this step against each clod's non-owner; a downed, dying or invulnerable victim is
@@ -288,12 +345,30 @@ export class Projectiles {
         }
       }
     }
+    const stoolTuning = combatData.projectile.stool;
+    // The flying stool contacts (#1142): swept against the opponent's hurt zones on
+    // the short low arc; one blockable contact consumes the flight on either guard
+    // or clean hit. A low-profile miss continues to floor or arena-edge cleanup.
+    for (const flight of s.stool.active) {
+      const victim: FighterId = flight.owner === 'player' ? 'worker' : 'player';
+      const f = s[victim], sweep = this.sweeps.get(flight.id);
+      if (!sweep || f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
+      const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt, [], stoolTuning.radius);
+      if (!best) continue;
+      const point = at(sweep, best.t);
+      const guarded = f.blocking && (point.x - f.x) * f.facing > 0 &&
+        (stoolTuning.level === 'low' ? f.crouch : stoolTuning.level === 'overhead' ? !f.crouch : true);
+      contacts.push({ kind: 'stool', projectile: flight, victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: flight.facing });
+    }
     return contacts;
   }
   /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
   apply(contact: DirtFlickContact): void {
     if (contact.kind === 'ticket') return this.applyTicket(contact);
     if (contact.kind === 'queue') return this.applyQueue(contact);
+    if (contact.kind === 'stool') return this.applyStool(contact);
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
     const clod = contact.projectile, victimId = contact.victim, victim = s[victimId];
     const index = d.active.indexOf(clod);
@@ -395,6 +470,45 @@ export class Projectiles {
     acceptContact(sequence, planContact(sequence, tuning.damage), tuning.damage);
     emit('body', damage);
   }
+  /**
+   * Applies one gathered stool contact (#1142): one ordinary blockable outcome on
+   * the shared match state — clean contact deals its catalog damage, hitstun and
+   * push through the shared reaction and sequence, a held guard consumes the stool
+   * with 0 HP damage and the shared guard rules, and protection hand-back resolves
+   * the flight without damage or hit feedback. Always consumes the stool.
+   */
+  private applyStool(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.stool;
+    const victimId = contact.victim, victim = s[victimId];
+    const index = s.stool.active.findIndex(flight => flight.id === contact.projectile.id);
+    if (index >= 0) s.stool.active.splice(index, 1);
+    this.sweeps.delete(contact.projectile.id);
+    const emit = (outcome: DirtFlickOutcome, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact', id: contact.projectile.id, owner: contact.projectile.owner, outcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      emit('suppressed', 0);
+      return;
+    }
+    if (contact.outcome === 'blocked') {
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      this.context.fighter(victimId).defense.block(tuning.damage);
+      victim.stop = Math.max(victim.stop, tuning.stop[0]);
+      victim.knockback = contact.direction * tuning.push * 4;
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    const scale = s.match.controllers[seatOf(contact.projectile.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[0]);
+    this.context.fighter(victimId).reaction.hit(faceHit(tuning.hitstun, tuning.push), contact.direction, .19);
+    acceptContact(sequence, planContact(sequence, tuning.damage), tuning.damage);
+    emit('body', damage);
+  }
   /** Removes flights and barriers that ended this step without a contact. */
   expire(): void {
     const s = this.context.state;
@@ -434,6 +548,21 @@ export class Projectiles {
         this.sweeps.delete(ticket.id);
       }
     }
+    // The kicked stool cleanup (#1142): after rising off the launch point it ends
+    // cleanly on the floor (`ground`), at the arena edges (`arena`) or by its own
+    // finite TTL (`ttl`), so a whiff never leaves a lingering projectile.
+    const stoolTuning = combatData.projectile.stool;
+    for (let i = s.stool.active.length - 1; i >= 0; i--) {
+      const flight = s.stool.active[i]!;
+      const reason = flight.age >= stoolTuning.ttl - EPS ? 'ttl'
+        : flight.age > EPS && flight.y <= stoolTuning.launchHeight ? 'ground'
+        : flight.x < combatData.arena.minX - stoolTuning.radius || flight.x > combatData.arena.maxX + stoolTuning.radius ? 'arena' : null;
+      if (reason) {
+        this.emit(flight.x, Math.max(0, flight.y), { phase: 'expire', id: flight.id, owner: flight.owner, reason });
+        s.stool.active.splice(i, 1);
+        this.sweeps.delete(flight.id);
+      }
+    }
   }
   /** Round end wipes every release window, every flight and both stun confirmations; the winner stays as resolved. */
   clearForRound(): void {
@@ -446,6 +575,9 @@ export class Projectiles {
     const q = this.context.state.queue;
     q.pending.player = null; q.pending.worker = null;
     q.active.length = 0;
+    const st = this.context.state.stool;
+    st.ground.player = null; st.ground.worker = null;
+    st.active.length = 0;
     this.sweeps.clear();
   }
   private release(owner: FighterId): void {

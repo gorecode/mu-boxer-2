@@ -127,13 +127,13 @@ function synapse(f: Round): void {
 
 test('Trolley Ride joins the catalog and Grandma grant with the calibrated low trip and shared trolley contract', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaTrolleyRide'), true);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaTrolleyRide']);
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaTrolleyRide']);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide']);
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide']);
   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
   assert.deepEqual(meleeRoute('grandmaTrolleyRide'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaTrolleyRide'), false, 'the trolley is a moving melee contact, not a projectile');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaTrolleyRide')), false, 'no recipe extends the ride');
-  assert.equal(RULES_IDENTITY_VERSION, 155);
+  assert.equal(RULES_IDENTITY_VERSION, 156);
   const move = moves.grandmaTrolleyRide;
   assert.deepEqual(move.cels.map(cel => cel.phase), ['windup', 'windup', 'active', 'active', 'active', 'active', 'settle', 'recovery', 'recovery']);
   assert.deepEqual(move.cels.map(cel => cel.pose), [0, 1, 1, 1, 1, 1, 1, 0, 2]);
@@ -750,7 +750,7 @@ test('the named production grandma policy starts Trolley Ride from legal retreat
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
         // A grounded target retreating inside the committed approach band.
-        const retreat = grandmaAiFight(seat, 500, { difficulty, onLeft });
+        const retreat = grandmaAiFight(seat, 600, { difficulty, onLeft });
         retreat.state.grandma[seat].seed = 0; retreat.state.grandma[seat].rngState = 0;
         const retreatX0 = retreat.grandma.x;
         primeRetreating(retreat);
@@ -765,9 +765,9 @@ test('the named production grandma policy starts Trolley Ride from legal retreat
         retreat.session.dispose();
 
         // A grounded target exposed in its own attack recovery.
-        const exposed = grandmaAiFight(seat, 500, { difficulty, onLeft });
+        const exposed = grandmaAiFight(seat, 600, { difficulty, onLeft });
         exposed.state.grandma[seat].seed = 0; exposed.state.grandma[seat].rngState = 0;
-        primeExposed(exposed, 500);
+        primeExposed(exposed, 600);
         aiStep(exposed, idle());
         assert.equal(exposed.grandma.action?.kind, 'grandmaTrolleyRide', `${difficulty} ${seat} ${onLeft ? 'right' : 'left'}: exposed recovering target starts Trolley Ride`);
         exposed.session.dispose();
@@ -818,7 +818,7 @@ test('denied or busy trolleys fall through to legal alternatives and a blocked r
     for (const seat of ['p1', 'p2'] as const) {
       // Missing grant: the policy never starts the forbidden move and still acts.
       const noRide = withoutGrant('grandma-no-ride', ['grandmaTrolleyRide']);
-      const denied = grandmaAiFight(seat, 500, { difficulty, registry: noRide, id: 'grandma-no-ride' });
+      const denied = grandmaAiFight(seat, 600, { difficulty, registry: noRide, id: 'grandma-no-ride' });
       denied.state.grandma[seat].seed = 0; denied.state.grandma[seat].rngState = 0;
       primeRetreating(denied);
       const deniedKinds = new Set<string>();
@@ -836,7 +836,7 @@ test('denied or busy trolleys fall through to legal alternatives and a blocked r
       denied.session.dispose();
 
       // Busy shared trolley slot: the special is refused and normal actions remain.
-      const busy = grandmaAiFight(seat, 500, { difficulty });
+      const busy = grandmaAiFight(seat, 600, { difficulty });
       busy.state.grandma[seat].seed = 0; busy.state.grandma[seat].rngState = 0;
       setTrolleyAvailability(busy.state, seat, 'busy');
       primeRetreating(busy);
@@ -852,7 +852,7 @@ test('denied or busy trolleys fall through to legal alternatives and a blocked r
       busy.session.dispose();
 
       // Blocked ride: the live player low-guards, then answers during the step-off recovery.
-      const play = grandmaAiFight(seat, 430, { difficulty });
+      const play = grandmaAiFight(seat, 600, { difficulty });
       play.state.grandma[seat].seed = 0; play.state.grandma[seat].rngState = 0;
       primeRetreating(play);
       aiStep(play, targetInputAway(play.grandma, play.target));

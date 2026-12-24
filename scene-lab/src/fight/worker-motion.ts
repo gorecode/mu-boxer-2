@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import { celAt, doublePlungeTravel, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
+import { stoolBackflipTravel } from './grandma-stool.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -163,6 +164,25 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
         context.fighter(id).motion.move(w.facing * delta / dt, dt);
       }
     }
+  }
+  // Grandma's Stool Backflip (#1142) spends its authored root displacement step
+  // by step along the committed facing: forward to the stool during the mount,
+  // flat on the seat during the perch, then backward along the somersault arc.
+  // The ordinary motion.move wall clamp caps every step, so a rear wall stops
+  // travel without warping scale, reversing cel rotation or pushing her through
+  // the wall; spent displacement rides the wall-clamped root itself.
+  if (w.action?.kind === 'grandmaStoolBackflip') {
+    if (dt > 0 && s.phase === 'fighting') {
+      const delta = stoolBackflipTravel(w.action.time) - stoolBackflipTravel(Math.max(0, w.action.time - dt));
+      if (Number.isFinite(delta) && Math.abs(delta) > 1e-9) {
+        context.fighter(id).motion.move(w.facing * delta / dt, dt);
+      } else {
+        w.velocity = 0;
+      }
+    } else {
+      w.velocity = 0;
+    }
+    return;
   }
   // The Bandit's Running Headbutt (#1125): the planted load and the recovery
   // spend no travel. During the run cels (`slide.cels`) the root slides smoothly
