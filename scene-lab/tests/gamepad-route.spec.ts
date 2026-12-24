@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { arena, beatOfficerWithPad, body, button, closeDistance, duration, installPad, openGame, press, winAngelikaWithPad, winAnimatorWithPad, winWithPad } from './gamepad-helpers.ts';
+import { arena, beatOfficerWithPad, body, button, closeDistance, duration, installPad, openGame, press, winAngelikaWithPad, winAnimatorWithPad, winBanditWithPad, winWithPad } from './gamepad-helpers.ts';
 
-test('the main route is playable with the pad alone: intro, menu, loss, retry, the released real fights, the temporary dummies and the finale', async ({ page }, info) => {
+test('the main route is playable with the pad alone: intro, menu, loss, retry, the released real fights, the temporary dummy and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop pad route');
   // The defender-side budget (#818) ends the pad's no-gap jab chains in terminal
   // knockdowns and protected hand-backs, so the route spends more simulation on the
@@ -107,17 +107,18 @@ test('the main route is playable with the pad alone: intro, menu, loss, retry, t
       await expect(arena(page)).toHaveAttribute('data-phase', 'win');
       await expect(arena(page)).not.toHaveAttribute('data-worker-ammo', '6');
       await press(page, 0);
-    } else if (stage === 'animator' || stage === 'slider' || stage === 'service') {
-      // The released Animator (#858), Slider (#943) and Angelika (#1090)
-      // chapters are real fights: the pad Boxer beats the named CPU.
+    } else if (stage === 'animator' || stage === 'slider' || stage === 'service' || stage === 'bandit') {
+      // The released Animator (#858), Slider (#943), Angelika (#1090) and
+      // Bandit (#1042) chapters are real fights: the pad Boxer beats the named CPU.
       await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-      await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', stage === 'service' ? 'angelika' : stage);
+      await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', stage === 'service' ? 'angelika' : stage === 'bandit' ? 'bandit' : stage);
       await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
       await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
       await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
       await page.clock.runFor(1800);
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
       if (stage === 'service') await winAngelikaWithPad(page);
+      else if (stage === 'bandit') await winBanditWithPad(page);
       else await winAnimatorWithPad(page);
       await expect(arena(page)).toHaveAttribute('data-phase', 'win');
       await expect(body(page)).toHaveAttribute('data-result', 'win');

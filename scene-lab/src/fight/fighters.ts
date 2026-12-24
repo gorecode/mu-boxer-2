@@ -808,27 +808,26 @@ const GRANDMA = {
 } as const satisfies FighterDescriptor;
 
 /**
- * The Bandit (Бандит) (#1043): the owner-approved base kit v1 staged as a
- * distinct defensive fighter on the DEV fight stand ahead of promotion #1042.
- * The twelve approved drawings (handoff fighters/bandit/base-v1, pinned at
- * ad48f3a) are the whole art: the two idle cels breathe as a 500 ms then
- * 360 ms loop on one shared standing envelope, the four ordered walking cels
- * play forward on advance and rewind on retreat over a 144 px stride (the
- * registered 104 scene-px cycle at camera 0.72), the crouch and both guards
- * ride the shared crouch and guard controls as declared state poses, and the
- * dedicated hurt, the airborne falling and the grounded/KO pose answer
- * ordinary contact through the shared reaction, knockdown and ending paths.
- * Every drawing keeps the handoff's own anchor and scale. Jump and every
- * offensive grant stay absent, and a generic CPU seat runs the neutral
- * default and starts nothing. Health and walk speed live in the catalog's
- * `dummy` slot. `publication` is staged against issue #1042, so the public
- * versus select, free-practice pickers and campaign rosters keep their
- * existing choices, while the stand lineup selector, the Animation Viewer
- * and every other DEV surface that stages the whole registry discover the
- * identity. The Story `queue` chapter keeps the public story-dummy
- * placeholder until #1042. The kit draws right-facing, so `facesLeft: false`
- * declares the art facing explicitly. The #1051 standing near-hand light
- * straight joins as its first catalog attack and the #1052 standing far-hand
+ * The Bandit (Бандит) (#1042): the owner-approved base kit v1 released as the
+ * distinct identity bandit. The twelve approved drawings (handoff
+ * fighters/bandit/base-v1, pinned at ad48f3a) are the whole art: the two idle
+ * cels breathe as a 500 ms then 360 ms loop on one shared standing envelope,
+ * the four ordered walking cels play forward on advance and rewind on retreat
+ * over a 144 px stride (the registered 104 scene-px cycle at camera 0.72), the
+ * crouch and both guards ride the shared crouch and guard controls as declared
+ * state poses, and the dedicated hurt, the airborne falling and the
+ * grounded/KO pose answer ordinary contact through the shared reaction,
+ * knockdown and ending paths. Every drawing keeps the handoff's own anchor and
+ * scale. Jump stays absent and health and walk speed live in the catalog's
+ * `dummy` slot. `publication` is released and `roster: true`, so the public
+ * versus select, free-practice seats and campaign rosters offer the identity
+ * like every other released fighter, while the stand lineup selector, the
+ * Animation Viewer, the Camera, Lighting and Get-up labs and every other DEV
+ * surface that stages the whole registry discover it through the same
+ * declaration. The public `bandit` Story chapter stages this descriptor as the
+ * real opponent in the manager's office before the epilogue. The kit draws
+ * right-facing, so `facesLeft: false` declares the art facing explicitly. The
+ * #1051 standing near-hand light straight joins as its first catalog attack and the #1052 standing far-hand
  * light straight as its second, and the #1053 standing downward heavy joins
  * as its first Heavy: the declared Light button resolves through the shared
  * hand alternation and standing melee route to the approved
@@ -890,7 +889,8 @@ const GRANDMA = {
  * kit: the closing straights through the shared hand alternation, the downward
  * heavy, both standing kicks and the crouching straight, rising heavy, low kick
  * and sweep, paced by the seeded opening draw and the readable recovery
- * windows. Public pickers, Story and Versus release stay #1042.
+ * windows. The released descriptor serves the public pickers, the manager's
+ * office Story chapter, Versus and Free Practice.
  */
 const BANDIT = {
   id: 'bandit',
@@ -910,8 +910,8 @@ const BANDIT = {
   grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
   policy: 'bandit',
   getup: 'natural',
-  publication: { state: 'staged', issue: 1042 },
-  roster: false,
+  publication: { state: 'released' },
+  roster: true,
   name: { key: 'bandit' },
   portrait: 'art/fight/bandit-0.webp',
 } as const satisfies FighterDescriptor;

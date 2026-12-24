@@ -149,11 +149,12 @@ export async function winWithPad(page: Page): Promise<void> {
 }
 
 /**
- * Wins the released Angelika Story fight (#1090) with pad input: the padded
- * Boxer closes on foot, holds the crouching guard with the left bumper while
- * the named CPU acts, and presses the low light in the free windows.
+ * Wins a Story fight against a shorter or still-standing named CPU with pad
+ * input: the padded Boxer closes on foot, holds the crouching guard with the
+ * left bumper while the named CPU acts, and presses the low light in the free
+ * windows.
  */
-export async function winAngelikaWithPad(page: Page): Promise<void> {
+async function winCrouchingPressureWithPad(page: Page): Promise<void> {
   const arenaEl = arena(page);
   for (let i = 0; i < 3000; i++) {
     if (await arenaEl.getAttribute('data-phase') !== 'fighting') break;
@@ -183,6 +184,16 @@ export async function winAngelikaWithPad(page: Page): Promise<void> {
     for (const index of [0, 4, 13, 14, 15]) pad.setButton(index, false);
   });
   await page.clock.runFor(3000);
+}
+
+/** Wins the released Angelika Story fight (#1090) through the crouching pressure route. */
+export async function winAngelikaWithPad(page: Page): Promise<void> {
+  await winCrouchingPressureWithPad(page);
+}
+
+/** Wins the released Bandit Story fight (#1042) through the crouching pressure route. */
+export async function winBanditWithPad(page: Page): Promise<void> {
+  await winCrouchingPressureWithPad(page);
 }
 
 /**
@@ -259,12 +270,11 @@ export async function winSliderFight(page: Page): Promise<void> {
 }
 
 /**
- * Wins the released Angelika Story fight (#1090) with real keyboard input:
- * her standing silhouette sits below the Boxer's high jab line, so the Boxer
- * closes on foot, holds the crouching guard while the CPU attacks and answers
- * free windows with the grounded low strike.
+ * Wins a Story fight against a low or still-standing named CPU with real
+ * keyboard input: the Boxer closes on foot, holds the crouching guard while
+ * the CPU attacks and answers free windows with the grounded low strike.
  */
-export async function winAngelikaFight(page: Page): Promise<void> {
+async function winCrouchingPressureFight(page: Page): Promise<void> {
   const arenaEl = arena(page);
   await arenaEl.focus();
   const attr = async (key: string): Promise<string> => (await arenaEl.getAttribute(`data-${key}`)) ?? '';
@@ -294,6 +304,16 @@ export async function winAngelikaFight(page: Page): Promise<void> {
   for (const key of [...held]) await setKey(key, false);
   await page.keyboard.up('KeyJ');
   await page.clock.runFor(3000);
+}
+
+/** Wins the released Angelika Story fight (#1090) through the crouching pressure route. */
+export async function winAngelikaFight(page: Page): Promise<void> {
+  await winCrouchingPressureFight(page);
+}
+
+/** Wins the released Bandit Story fight (#1042) through the crouching pressure route. */
+export async function winBanditFight(page: Page): Promise<void> {
+  await winCrouchingPressureFight(page);
 }
 
 /**

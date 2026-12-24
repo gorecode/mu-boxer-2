@@ -1385,8 +1385,8 @@
 }
 @media (hover: none), (pointer: coarse) { .versus-strip-nav { display: none; } }
 .versus-select-roster {
-  display: flex; align-items: stretch; gap: 5px;
-  flex: 0 1 auto; min-width: 0; min-height: 0; width: min(100%, 650px); max-width: 650px;
+  display: flex; align-items: stretch; gap: 4px;
+  flex: 0 1 auto; min-width: 0; min-height: 0; width: min(100%, 760px); max-width: 760px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
   padding: 1px 1px 4px;
   scrollbar-width: thin; scrollbar-color: #b17c4d #29201b;
@@ -1602,22 +1602,24 @@
 }
 
 @media (min-width: 1320px) {
-  /* Six released cards fit whole beside the full seat actions on wide desktops. */
+  /* Seven released cards fit whole beside the full seat actions on wide desktops. */
+  .versus-select { --section-label: clamp(100px, 9.5vw, 150px); }
   .versus-select-dock {
-    grid-template-columns: var(--section-label) minmax(0, 2.5fr) minmax(0, 1.6fr);
+    grid-template-columns: var(--section-label) minmax(0, 1fr) minmax(0, 380px);
     column-gap: clamp(8px, 1vw, 16px);
+    padding-inline: clamp(12px, 1.3vw, 20px);
   }
 }
 
 @media (max-width: 1100px) {
-  /* Six released cards need the roster row; seat actions keep a full-width row. */
+  /* Seven released cards need the roster row; seat actions keep a full-width row. */
   .versus-select { --section-label: 200px; }
   .versus-select-dock {
     grid-template-columns: var(--section-label) minmax(0, 1fr);
     grid-template-areas: 'ftitle roster' 'players players';
     row-gap: 6px;
   }
-  .versus-select-roster { width: min(100%, 650px); max-width: 650px; }
+  .versus-select-roster { width: min(100%, 760px); max-width: 760px; }
   .versus-select-players { width: 100%; max-width: none; justify-self: stretch; }
   .versus-select-ready { padding-inline: 4px; }
 }

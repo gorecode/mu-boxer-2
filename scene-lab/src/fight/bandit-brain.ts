@@ -11,7 +11,7 @@ import type { BanditPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the staged Bandit (#1050). It drives either CPU seat
+ * The named CPU policy of the released Bandit (#1050, #1042). It drives either CPU seat
  * through the shared gate with the registered grounded normals alone: the close
  * standing straights through the shared hand alternation, the downward heavy,
  * both standing kicks, and the crouching straight, rising heavy, low kick and

@@ -120,7 +120,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near straight registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged Bandit straight moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 151, 'the Bandit straight moves the rules identity');
   assert.equal(spriteSets.banditNearStraight.count, 3, 'the registered set carries the reused idle, the hand-load prep and the near-straight contact');
   const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditNearStraight');
   assert.equal(clip.set, 'banditNearStraight');
@@ -222,11 +222,11 @@ test('the active zone follows the visible near sleeve and contact point in the m
   assert.equal(contact.hurt[0]!.bottom, 0, 'the strike cel keeps the grounded envelope');
 });
 
-test('the staged descriptor answers the standing Light and the Animation Viewer lists the straight', () => {
+test('the released descriptor answers the standing Light and the Animation Viewer lists the straight', () => {
   const d = FIGHTERS.descriptor('bandit');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the staged attacks are granted');
-  assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the released attacks are granted');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released identity joins the public pickers (#1042)');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
   const route = versusGuideEntries('bandit', FIGHTERS).filter(entry => entry.move === 'banditNearStraight');
@@ -237,7 +237,7 @@ test('the staged descriptor answers the standing Light and the Animation Viewer 
   assert.ok(scene, 'the Animation Viewer stages the near-straight scene');
   assert.equal(scene!.label, 'Короткий прямой', 'the viewer card carries the pinned move name');
   assert.equal(scene!.kind, 'attack');
-  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
+  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the released opponent declares the guard outcomes');
 });
 
 test('the plain standing Light starts the straight in both seats and both facings', () => {

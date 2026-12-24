@@ -10,11 +10,10 @@ import { FightSession } from '../src/fight/session.ts';
 import type { DirectionFrame, Fight, InputEvent, PressButton } from '../src/fight/types.ts';
 import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from '../src/game/route.ts';
 
-const TEMPORARY_STAGES = ['queue', 'bandit'] as const;
+const TEMPORARY_STAGES = ['queue'] as const;
 
 const AUTHORED: Record<(typeof TEMPORARY_STAGES)[number], { opponent: string; arena: string }> = {
   queue: { opponent: 'Бабка', arena: 'mfc-queue' },
-  bandit: { opponent: 'Бандит', arena: 'mfc-manager-office' },
 };
 
 const neutral = (): DirectionFrame => directionFrame(idleInput());
@@ -36,7 +35,7 @@ function sessionFor(id: StageId): { session: FightSession; s: Fight } {
   return { session, s };
 }
 
-test('the two remaining temporary Story stages author their narrative name, story-dummy identity and arena', () => {
+test('the one remaining temporary Story stage authors its narrative name, story-dummy identity and arena', () => {
   for (const id of TEMPORARY_STAGES) {
     const stage = stageById(id);
     const encounter = stage.encounter;
@@ -129,6 +128,46 @@ test('the released Slider chapter stages the real Slider fight without the tempo
   assert.ok(s.worker.x < startX, 'the engagement closes the spawn gap');
   assert.equal(slideHit, true, 'the Story slide reaches the idle Boxer');
   session.dispose();
+});
+
+test('the released Bandit chapter stages the real manager-office fight without the temporary label (#1042)', () => {
+  const stage = stageById('bandit');
+  assert.equal(stage.encounter?.kind, 'fight');
+  assert.deepEqual(stage.encounter, { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' });
+  assert.equal(FIGHTERS.descriptor(stage.encounter!.character).id, 'bandit');
+  assert.equal(FIGHTERS.descriptor('bandit').policy, 'bandit', 'the Story CPU seat runs the named Bandit policy');
+  assert.equal(FIGHTERS.descriptor('bandit').publication.state, 'released');
+  assert.equal(stageArena(stage), 'mfc-manager-office');
+  assert.equal(ARENAS.resolveFor('story', stage.encounter!.arena).id, 'mfc-manager-office');
+  assert.equal(temporaryEncounter(stage), false);
+  assert.equal(stage.next, 'epilogue', 'a real victory advances directly to the epilogue');
+  for (const seat of ['p1', 'p2'] as const) {
+    const s = createFightState('street', false, {
+      p1: seat === 'p1' ? 'bandit' : 'boxer',
+      p2: seat === 'p2' ? 'bandit' : 'boxer',
+      controllers: { p1: seat === 'p1' ? 'ai' : 'human', p2: seat === 'p2' ? 'ai' : 'human' },
+    });
+    const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
+    session.start();
+    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.dummy.hp : 200);
+    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.dummy.hp : 200);
+    for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
+    assert.equal(s.phase, 'fighting');
+    const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;
+    const startGap = Math.abs(other.x - me.x);
+    let started: string | null = null;
+    let hit = false;
+    for (let i = 0; i < 6000 && !hit; i++) {
+      if (seat === 'p1') session.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
+      else session.stepFrame(idleFightInput());
+      if (started === null && me.action) started = me.action.kind;
+      hit ||= s.events.some(event => event.type === 'hit' && event.target === (seat === 'p1' ? 'worker' : 'player'));
+    }
+    assert.ok(started && FIGHTERS.descriptor('bandit').grants.includes(started as never), `${seat}: the bandit named CPU starts its grounded kit`);
+    assert.ok(Math.abs(other.x - me.x) < startGap, `${seat}: the bandit CPU walks in from its spawn`);
+    assert.ok(other.hp < other.maxHp, `${seat}: the bandit CPU reaches the idle Boxer`);
+    session.dispose();
+  }
 });
 
 test('the released Angelika chapter stages the real service fight without the temporary label (#1090)', () => {

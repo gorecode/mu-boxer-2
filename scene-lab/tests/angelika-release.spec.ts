@@ -212,7 +212,7 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   // unmirrored and answers the real Light key with the near-hand slap.
   await openVersus(page);
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public picker offers the released Angelika').toHaveCount(6);
+  await expect(cards, 'the public picker offers the released roster with Angelika and Bandit').toHaveCount(7);
   await expect(page.locator('#versus-card-angelika')).toBeVisible();
   await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();

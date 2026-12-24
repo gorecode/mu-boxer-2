@@ -55,7 +55,7 @@ test('the proof registry registers the fourth fighter through the one registry p
   assert.deepEqual(idleRegistry.ids, ['boxer', 'worker', 'officer', 'scout'], 'declaration order, shipping fighters first');
   assert.deepEqual(fighterRoster(idleRegistry), ['boxer', 'worker', 'scout'], 'the scout is selectable everywhere; the campaign Officer alone stays out');
   assert.deepEqual(fighterIds(idleRegistry), ['boxer', 'worker', 'officer', 'scout']);
-  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator', 'slider', 'angelika'], 'the built-in registry stays untouched by the proof (#1090)');
+  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator', 'slider', 'bandit', 'angelika'], 'the built-in registry stays untouched by the proof (#1042, #1090)');
   const scout = idleRegistry.descriptor('scout');
   assert.equal(scout.art.spriteSet, 'officer');
   assert.deepEqual([...scout.art.idle.poses], [1], 'the scout owns the second Officer cel — an idle identity no shipping fighter declares');
@@ -318,7 +318,7 @@ test('story stays authored: the route data references registered ids and the sam
 
 test('the fixture stays out of every built-in membership list', () => {
   assert.deepEqual(fighterIds(), ['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma', 'bandit', 'angelika']);
-  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator', 'slider', 'angelika']);
+  assert.deepEqual(fighterRoster(), ['boxer', 'worker', 'animator', 'slider', 'bandit', 'angelika']);
 });
 
 /**
