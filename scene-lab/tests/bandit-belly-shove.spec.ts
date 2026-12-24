@@ -645,3 +645,75 @@ test('touch panel on non-training stand runs Back → Forward + Light as real fi
   await page.screenshot({ path: path.join(shots, 'belly-shove-touch-390x844-game-camera-ru.png') });
   expect(errors).toEqual([]);
 });
+
+test('fighter silhouette and basic contact matchup check: Boxer vs standing unguarded Bandit with documented low/kick answers (#1123)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop game-camera silhouette and contact check');
+  test.setTimeout(240_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await settings(page);
+  await page.clock.install({ time: new Date('2026-12-24T09:00:00Z') });
+  await page.goto(`${origin}/game.html?lang=ru`);
+  await page.clock.pauseAt(new Date('2026-12-24T10:00:00Z'));
+  await openVersusTwoHuman(page, 'boxer', 'bandit');
+  await expect(arena(page)).toHaveAttribute('data-player-character', 'boxer');
+  await expect(arena(page)).toHaveAttribute('data-worker-character', 'bandit');
+  expect(Number(await attr(page, 'player-x'))).toBeLessThan(Number(await attr(page, 'worker-x')));
+
+  await walkTo(page, 'KeyD', 160);
+  expect(Number(await attr(page, 'worker-y'))).toBe(0);
+  expect(Number(await attr(page, 'player-y'))).toBe(0);
+  await expect(arena(page)).toHaveAttribute('data-worker-action', '');
+  await expect(arena(page)).toHaveAttribute('data-worker-blocking', 'false');
+  await page.screenshot({ path: path.join(shots, 'silhouette-matchup-standing-idle-1366x768-ru.png') });
+
+  // Bandit's approved standing silhouette crown is 370.9 world px: Boxer's standing jab (bottom 420) passes over it
+  // (pre-existing base-v1 silhouette; documented Bandit matchup answers in #1117 are low strikes and kicks).
+  const hpIdle = await hpNow(page, 'worker');
+  await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
+  await actionBecomes(page, 'player', 'jab');
+  await page.clock.runFor(95);
+  await page.screenshot({ path: path.join(shots, 'silhouette-basic-jab-passes-over-1366x768-ru.png') });
+  await actionClears(page, 'player');
+  await page.clock.runFor(200);
+  expect(await hpNow(page, 'worker'), 'documented base-v1 high jab passes above Bandit crown').toBe(hpIdle);
+
+  // Readable basic mid leg route (KeyN leadKick, bottom 285..420) reaches Bandit's mid band for its catalog 15 damage.
+  await walkTo(page, 'KeyD', 160);
+  await page.keyboard.down('KeyN'); await page.clock.runFor(30); await page.keyboard.up('KeyN');
+  await actionBecomes(page, 'player', 'leadKick');
+  await page.clock.runFor(95);
+  await page.screenshot({ path: path.join(shots, 'silhouette-lead-kick-contact-1366x768-ru.png') });
+  await actionClears(page, 'player');
+  await page.clock.runFor(250);
+  expect(await hpNow(page, 'worker'), 'standing lead kick reaches standing Bandit at close range').toBe(hpIdle - 15);
+
+  // Different height: KeyS+KeyJ low body strike (bottom 153..223, level low) also reaches standing Bandit.
+  await walkTo(page, 'KeyD', 160);
+  await page.keyboard.down('KeyS');
+  await page.clock.runFor(60);
+  await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
+  await actionBecomes(page, 'player', 'low');
+  await page.clock.runFor(185);
+  await page.screenshot({ path: path.join(shots, 'silhouette-low-strike-contact-1366x768-ru.png') });
+  await page.keyboard.up('KeyS');
+  await actionClears(page, 'player');
+  await page.clock.runFor(300);
+  const hpAfterLow = await hpNow(page, 'worker');
+  expect(hpAfterLow, 'low strike reaches Bandit for its catalog 11 damage').toBe(hpIdle - 15 - 11);
+
+  // Out-of-range attempts beyond every basic strike's reach (and step) confirm misses without damage.
+  await walkTo(page, 'KeyA', 500, false);
+  expect(await gap(page)).toBeGreaterThanOrEqual(490);
+  await page.keyboard.down('KeyN'); await page.clock.runFor(30); await page.keyboard.up('KeyN');
+  await actionClears(page, 'player');
+  await page.clock.runFor(200);
+  await page.keyboard.down('KeyS'); await page.clock.runFor(50);
+  await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
+  await page.keyboard.up('KeyS');
+  await actionClears(page, 'player');
+  await page.clock.runFor(300);
+  expect(await hpNow(page, 'worker'), 'out-of-range low and kick attempts miss cleanly').toBe(hpAfterLow);
+  await page.screenshot({ path: path.join(shots, 'silhouette-out-of-range-miss-1366x768-ru.png') });
+  expect(errors).toEqual([]);
+});
