@@ -1,0 +1,375 @@
+[
+ {
+  "key": "grandmaUmbrellaPop",
+  "index": 0,
+  "id": "grandma-umbrella-pop-umb-ready",
+  "pose": "umb-ready",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-ready.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "e47731315b3fd481a273f295494fdff7bd3e6a5ffd381a4a13a35b322d1a7edc",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-pop-0.webp",
+  "runtime_sha256": "7c151832ace1022eec17a7c4ece5bb8f202ddd02e5ef0d2163ea9423953ef40e",
+  "decoded_rgba_sha256": "f8b1c236ae6c17b4d5f1bb49d6f422071c2d2a85ba1497c0e3cc886150a41399",
+  "decoded_alpha_sha256": "0ce9cb11b45a8d387e7bd93854c80419690e78b18f0ea00dc24f27ef75809ad1",
+  "decoded_opaque_rgba_sha256": "72140e2097ab85e62da7f20f7d3a77149f4009cbaa857fdf1ad9a842f49dcfbe",
+  "registration": {
+   "width": 455,
+   "height": 705,
+   "anchorX": 255,
+   "anchorY": 700,
+   "scale": 0.48
+  },
+  "provisional_scale": 0.48,
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "sockets": {
+   "grip": [
+    398,
+    335
+   ],
+   "leadSole": [
+    385,
+    694
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   450,
+   700
+  ],
+  "transparent": 139141,
+  "sole_above_anchor": 0.48,
+  "crown": 333.6,
+  "hurt": [
+   {
+    "left": -120.0,
+    "bottom": 0.0,
+    "right": 93.6,
+    "top": 83.7
+   },
+   {
+    "left": -100.3,
+    "bottom": 83.7,
+    "right": 82.1,
+    "top": 168.9
+   },
+   {
+    "left": -74.4,
+    "bottom": 168.9,
+    "right": 83.5,
+    "top": 254.1
+   },
+   {
+    "left": -41.3,
+    "bottom": 254.1,
+    "right": 71.0,
+    "top": 333.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 93.6,
+    "back": 120.0,
+    "top": 333.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 120.0,
+    "back": 93.6,
+    "top": 333.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaUmbrellaPop",
+  "index": 1,
+  "id": "grandma-umbrella-pop-umb-press",
+  "pose": "umb-press",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-press.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "f9e583d24f575a3aee4b69836b07f50b08d03e704034feefb0b39a9f99761c15",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-pop-1.webp",
+  "runtime_sha256": "746d33c522c90cdb81621292207d88219ec8f5b0e6e1a38c192bbbeebf41bfba",
+  "decoded_rgba_sha256": "5d230a64ef6ca8a21c1c84fc344c3bd66050e7a6b30878e57be2b6cab9ff9c86",
+  "decoded_alpha_sha256": "be891b3192688ad7c8eecc7ee0d74a2b515accb148864462fb83af36806546b8",
+  "decoded_opaque_rgba_sha256": "532e2b24d8081f797dea9a7cf3c7284462e67529a90256af25577a8f27e90b01",
+  "registration": {
+   "width": 588,
+   "height": 705,
+   "anchorX": 282,
+   "anchorY": 700,
+   "scale": 0.466
+  },
+  "provisional_scale": 0.466,
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "sockets": {
+   "grip": [
+    553,
+    214
+   ],
+   "leadSole": [
+    388,
+    695
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   583,
+   700
+  ],
+  "transparent": 214747,
+  "sole_above_anchor": 0.466,
+  "crown": 323.9,
+  "hurt": [
+   {
+    "left": -129.1,
+    "bottom": 0.0,
+    "right": 84.8,
+    "top": 83.7
+   },
+   {
+    "left": -110.4,
+    "bottom": 83.7,
+    "right": 71.8,
+    "top": 168.9
+   },
+   {
+    "left": -86.7,
+    "bottom": 168.9,
+    "right": 140.3,
+    "top": 254.1
+   },
+   {
+    "left": -37.7,
+    "bottom": 254.1,
+    "right": 65.7,
+    "top": 323.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 140.3,
+    "back": 129.1,
+    "top": 323.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 129.1,
+    "back": 140.3,
+    "top": 323.9,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "umbrellaClosed",
+  "index": 0,
+  "id": "umb-closed",
+  "pose": "umb-closed",
+  "source": "handoff/fighters/grandma/specials-v2/props/umb-closed.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "0417f211d49fe847c7ad4665154c028b3c3595f86f0bc1928981cca2a53d1025",
+  "source_sheet_sha256": "132ad767e364ea494664f4c800753c9f93b6a7106d37f40dae34a63d4e47787c",
+  "calibration": 1.35,
+  "preview_camera": 0.58,
+  "preview_width": 120,
+  "preview_scale": 0.27771349,
+  "runtime": "scene-lab/public/art/fight/umbrella-closed.webp",
+  "runtime_sha256": "e3ef058d84a62df7685e0edb3562bacfdaa4c40882cd7b3d4d6328e715774454",
+  "decoded_rgba_sha256": "b89c313fd9b04227031e840ff9b18d545c6b11e78d4bdf92f06037f4d4a7f897",
+  "registration": {
+   "width": 745,
+   "height": 141,
+   "anchorX": 75,
+   "anchorY": 36,
+   "scale": 0.37491321,
+   "previewScale": 0.27771349
+  },
+  "sockets": {
+   "grip": [
+    75,
+    36
+   ],
+   "center": [
+    379,
+    53
+   ],
+   "tip": [
+    739,
+    58
+   ]
+  },
+  "bbox": [
+   0,
+   0,
+   745,
+   141
+  ]
+ },
+ {
+  "key": "umbrellaOpen",
+  "index": 0,
+  "id": "umb-open",
+  "pose": "umb-open",
+  "source": "handoff/fighters/grandma/specials-v2/props/umb-open.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "d636c7e7b397ffe44ee2938565d690c3adfdf785ad917ea9fa8875d598a9d181",
+  "source_sheet_sha256": "132ad767e364ea494664f4c800753c9f93b6a7106d37f40dae34a63d4e47787c",
+  "calibration": 1.35,
+  "preview_camera": 0.58,
+  "preview_width": 124,
+  "preview_scale": 0.29570277,
+  "runtime": "scene-lab/public/art/fight/umbrella-open.webp",
+  "runtime_sha256": "80603682c940d8c1dd94a61a0ef2cabe2f41ee1cc73201a79af1825996707abc",
+  "decoded_rgba_sha256": "5766118ee1e15d3745e13ec95d4f8ddf1b41ceb2da5e390c5671271d6e0514fb",
+  "registration": {
+   "width": 723,
+   "height": 673,
+   "anchorX": 366,
+   "anchorY": 604,
+   "scale": 0.39919874,
+   "previewScale": 0.29570277
+  },
+  "sockets": {
+   "grip": [
+    366,
+    604
+   ],
+   "canopy": [
+    366,
+    117
+   ]
+  },
+  "bbox": [
+   0,
+   0,
+   723,
+   673
+  ]
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-umbrella-pop-preview",
+  "source": "handoff/fighters/grandma/specials-v2/registration.json",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "calibration": {
+   "factor": 1.35,
+   "previewCamera": 0.58,
+   "stanceReference": "idle-a",
+   "previewCalibration": "Global 0.58 projection of registered cels. Runtime uses the matchup-approved Grandma calibration tracked in #1134. Landmarks use source PNG pixels; preview prop widths are staging data."
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/specials-v2/gifs/umbrella-pop.gif",
+   "slow": "handoff/fighters/grandma/specials-v2/gifs/umbrella-pop-slow.gif",
+   "frame_review": "handoff/fighters/grandma/specials-v2/audit/umbrella-pop.jpg",
+   "game_speed_sha256": "252bc02e9f2da10618f6376eaa001d8c42bbd1ad48d031c56589cb5e783b4e03",
+   "slow_sha256": "64e1b68742dffd27c699171e370d54df463627f7250ba081335a632e8b7b85d8"
+  },
+  "clips": {
+   "grandmaUmbrellaPop": {
+    "label": "the Umbrella Pop special",
+    "poses": [
+     "umb-ready",
+     "umb-press"
+    ],
+    "set": "grandmaUmbrellaPop",
+    "indices": [
+     0,
+     1
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    1,
+    1,
+    0
+   ]
+  },
+  "props": {
+   "umbClosed": {
+    "set": "umbrellaClosed",
+    "sockets": {
+     "grip": [
+      75,
+      36
+     ],
+     "center": [
+      379,
+      53
+     ],
+     "tip": [
+      739,
+      58
+     ]
+    }
+   },
+   "umbOpen": {
+    "set": "umbrellaOpen",
+    "sockets": {
+     "grip": [
+      366,
+      604
+     ],
+     "canopy": [
+      366,
+      117
+     ]
+    }
+   }
+  },
+  "propTrack": [
+   {
+    "prop": "closed",
+    "rotation": 36,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 1,
+    "bloom": 1.0
+   },
+   {
+    "prop": "open",
+    "rotation": -90,
+    "bloom": 0.55
+   },
+   {
+    "prop": "open",
+    "rotation": -90,
+    "bloom": 1.0
+   },
+   {
+    "prop": "open",
+    "rotation": -90,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 37,
+    "bloom": 1.0
+   }
+  ],
+  "hit": {
+   "zone": {
+    "left": 100.0,
+    "bottom": 121.2,
+    "right": 304.9,
+    "top": 334.7
+   },
+   "calibrated": {
+    "left": 135.0,
+    "bottom": 163.6,
+    "right": 411.6,
+    "top": 451.8
+   }
+  }
+ }
+]

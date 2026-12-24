@@ -2,6 +2,7 @@ import type { CombatContext } from './context.ts';
 import { endingTiming, idleInput } from './state.ts';
 import { freshSequence } from './sequence.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
+import { resetUmbrellaState } from './umbrella.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -37,6 +38,8 @@ export class RoundLifecycle {
     // The dog leaves at round end; the next round restores the call (#568).
     this.context.dogs.clearForRound();
     this.context.hairWhirl.clearForRound();
+    // Both umbrella slots return to hand at round end (#1139).
+    resetUmbrellaState(s);
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

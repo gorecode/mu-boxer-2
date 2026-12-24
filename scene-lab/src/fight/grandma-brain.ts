@@ -9,6 +9,7 @@ import type { Difficulty } from './difficulty.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { GrandmaPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
+import { umbrellaReady } from './umbrella.ts';
 
 /**
  * The named CPU policy of the staged Grandma (#1026). It drives either CPU
@@ -39,6 +40,7 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
+  'grandmaUmbrellaPop',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -49,7 +51,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -63,6 +65,9 @@ export const GRANDMA_QUEUE_MAX_GAP = 370;
 /** Measured range of Ticket No. 111 from its 150 px launch point over its 1.5 s flight. */
 export const GRANDMA_TICKET_MIN_GAP = 180;
 export const GRANDMA_TICKET_MAX_GAP = 1040;
+/** Short canopy band of Umbrella Pop: from the close canopy edge through the measured reach. */
+export const GRANDMA_UMBRELLA_MIN_GAP = 150;
+export const GRANDMA_UMBRELLA_MAX_GAP = 440;
 
 export interface GrandmaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -107,6 +112,7 @@ export interface GrandmaReaches {
   readonly lowNudge: number;
   readonly lowRise: number;
   readonly lowSweep: number;
+  readonly umbrellaPop: number;
 }
 
 export function grandmaReaches(context: CombatContext): GrandmaReaches {
@@ -120,6 +126,7 @@ export function grandmaReaches(context: CombatContext): GrandmaReaches {
     lowNudge: grandmaReach(context, 'grandmaLowNudge'),
     lowRise: grandmaReach(context, 'grandmaLowRise'),
     lowSweep: grandmaReach(context, 'grandmaLowSweep'),
+    umbrellaPop: grandmaReach(context, 'grandmaUmbrellaPop'),
   };
 }
 
@@ -157,7 +164,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -231,6 +238,7 @@ export class GrandmaBrain implements CpuPolicy {
 
   private readySoon(kind: GrandmaAttack, gap: number, reach: number): boolean {
     if (!this.complete(kind) || gap > reach) return false;
+    if (kind === 'grandmaUmbrellaPop' && !umbrellaReady(this.context.state, this.seat)) return false;
     if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
     if (kind === 'grandmaLowSweep' && this.memory.sweepPause > 0) return false;
     return true;
@@ -385,10 +393,24 @@ export class GrandmaBrain implements CpuPolicy {
     const specialReady = memory.specialPause <= 0;
     const inQueueBand = gap >= GRANDMA_QUEUE_MIN_GAP && gap <= GRANDMA_QUEUE_MAX_GAP;
     const inTicketBand = gap >= GRANDMA_TICKET_MIN_GAP && gap <= GRANDMA_TICKET_MAX_GAP;
+    const inUmbrellaBand = gap >= GRANDMA_UMBRELLA_MIN_GAP && gap <= GRANDMA_UMBRELLA_MAX_GAP && gap <= reach.umbrellaPop;
 
-    // The two specials claim their own real corridors beyond the quick standing
+    // A grounded challenger closing into the close canopy band is answered by
+    // the opening canopy before the ordinary palm mix: once the reuse window is
+    // open, the umbrella meets the advance at the short distance the art covers.
+    if (!targetGuarding && targetStanding && this.targetAdvancing() && inUmbrellaBand
+      && specialReady && canStart && this.readySoon('grandmaUmbrellaPop', gap, reach.umbrellaPop)
+      && umbrellaReady(s, this.seat)) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaUmbrellaPop')) return;
+      this.plant(dt);
+      return;
+    }
+
+    // The specials claim their own real corridors beyond the quick standing
     // reach: The Queue Starts Here in its short clearance band of a standing or
-    // crouching unguarded target, Ticket No. 111 as the ranged answer to a
+    // crouching unguarded target, Umbrella Pop in the short canopy band when a
+    // grounded challenger closes in, Ticket No. 111 as the ranged answer to a
     // standing unguarded target. They share one reuse pause and draw against
     // each other by seed, so they never cycle to lock an idle or guarding seat.
     if (!targetGuarding && (me.crouch || gap > quickStandingReach)) {

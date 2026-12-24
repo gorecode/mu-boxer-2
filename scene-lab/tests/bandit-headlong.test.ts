@@ -260,7 +260,7 @@ function inducePolicyHeadlong(f: CpuFixture, maxTicks = 900): { startTick: numbe
 }
 
 test('Running Headbutt joins the released Bandit catalog on Forward → Forward + Heavy with its measured tuning and one terminal hit cel', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 153, 'the rules identity moves for Running Headbutt');
+  assert.equal(RULES_IDENTITY_VERSION, 154, 'the rules identity moves for Running Headbutt');
   assert.ok((ATTACK_IDS as readonly string[]).includes('banditHeadlong'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditHeadlong'));
   assert.ok(fighterAttackGrants('bandit').includes('banditHeadlong'));

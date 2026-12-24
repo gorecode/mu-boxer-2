@@ -71,6 +71,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/dog-animation.ts': 'core',
   'fight/folder.ts': 'core',
   'fight/folder-prop.ts': 'core',
+  'fight/umbrella.ts': 'core',
   'fight/player-controller.ts': 'core',
   'fight/round.ts': 'core',
   'fight/worker-brain.ts': 'core',

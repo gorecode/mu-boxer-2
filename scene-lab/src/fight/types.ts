@@ -159,6 +159,11 @@ export interface DirtFlickState {
   active: DirtFlick[];
   faceStun: { player: DirtFlickStun | null; worker: DirtFlickStun | null };
 }
+/** One seat's shared umbrella slot: held in hand or away (e.g. in flight) for every umbrella action (#1139). */
+export type UmbrellaAvailability = 'held' | 'away';
+export interface UmbrellaSlot { availability: UmbrellaAvailability }
+/** Per-seat owned umbrella slots shared by Grandma's umbrella actions (#1139). */
+export interface UmbrellaState { slots: { player: UmbrellaSlot; worker: UmbrellaSlot } }
 /** Readonly outcome of one brick contact; the resolved guard or the clean hit. */
 export type BrickOutcome = 'hit' | 'blocked';
 /** Readonly event payload of the brick toss; `target` is the owner on release/expire and the struck fighter on contact. */
@@ -548,7 +553,7 @@ export interface GrandmaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | null;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -666,6 +671,8 @@ export interface Fight {
   ticket: TicketState;
   /** Grandma's queue barrier zones and windows (#1037); empty and inert until a started cast arms one. */
   queue: QueueState;
+  /** Per-seat shared umbrella availability (#1139): held until a follow-up umbrella action sends it away. */
+  umbrella: UmbrellaState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

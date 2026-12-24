@@ -18,6 +18,7 @@ import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { moves as baselineMoves } from '../fight/moves.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
+import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
@@ -607,6 +608,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
     canvas.dataset.workerBlocking = String(view.worker.blocking);
+    // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic
+    // contract the solo fight host keeps (#1139).
+    const playerUmbrella = umbrellaPropForFighter(view.player, baselineMoves);
+    const workerUmbrella = umbrellaPropForFighter(view.worker, baselineMoves);
+    canvas.dataset.playerUmbrella = playerUmbrella ? `${playerUmbrella.prop}@${playerUmbrella.rotation}:${playerUmbrella.bloom}` : '';
+    canvas.dataset.workerUmbrella = workerUmbrella ? `${workerUmbrella.prop}@${workerUmbrella.rotation}:${workerUmbrella.bloom}` : '';
+    canvas.dataset.playerUmbrellaSlot = view.umbrella.slots.player.availability;
+    canvas.dataset.workerUmbrellaSlot = view.umbrella.slots.worker.availability;
+    canvas.dataset.playerSpecialPause = view.grandma.p1.specialPause.toFixed(3);
+    canvas.dataset.workerSpecialPause = view.grandma.p2.specialPause.toFixed(3);
     // Case Closed's observable pass (#733): the live folder and its world point, the
     // same diagnostic contract the solo fight host keeps.
     const folder = view.folder.active[0];
