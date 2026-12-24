@@ -8,23 +8,26 @@ import {
   Keys, playAngelika, playAnimator, playBandit, playGrandma, playOfficer, playSlider, playWorker,
   type StageResult,
 } from './mvp-story-verification-helpers.ts';
+import { storyEvidencePath } from './verification-frames.ts';
 
 /**
  * MVP Story campaign verification (#1117): one fresh campaign on Warmup and
  * one on Street through the production game route with the seven real fighters.
  * Each bout records the opponent, its characteristic threat/cue, a successful
- * defense or evasion, the answer window and the finished result. The record is
- * written under docs/verification/issue-1117 together with short screenshots.
+ * defense or evasion, the answer window and the finished result. A normal run
+ * writes the record and short screenshots into that test's Playwright output
+ * directory; MVP_STORY_VERIFICATION_DIR redirects them to
+ * docs/verification/issue-1117 for an explicit refresh of the committed
+ * evidence (#1154).
  */
 const origin = harness.previewBase;
-const outDir = path.resolve(process.cwd(), '../docs/verification/issue-1117');
 const KEEP_CAPTURES = new Set([
   'worker-defense', 'precinct-shot-blocked', 'precinct-dog-guard', 'animator-defense',
   'slider-defense', 'slider-street-mistake', 'service-defense', 'queue-defense', 'bandit-defense',
 ]);
 test.use({ video: 'off' });
 
-async function shot(page: Page, name: string): Promise<void> {
+async function shot(page: Page, outDir: string, name: string): Promise<void> {
   await page.screenshot({ path: path.join(outDir, `${name}.jpg`), type: 'jpeg', quality: 82 });
 }
 
@@ -97,7 +100,7 @@ async function verifyFightShell(page: Page, meta: StageMeta, difficulty: 'warmup
   };
 }
 
-async function idleLossAndRetry(page: Page, meta: StageMeta, difficulty: 'warmup' | 'street'): Promise<Record<string, unknown>> {
+async function idleLossAndRetry(page: Page, outDir: string, meta: StageMeta, difficulty: 'warmup' | 'street'): Promise<Record<string, unknown>> {
   const tokenBefore = Number(await body(page).getAttribute('data-token'));
   for (let i = 0; i < 900; i++) {
     if ((await body(page).getAttribute('data-result')) === 'loss') break;
@@ -118,7 +121,7 @@ async function idleLossAndRetry(page: Page, meta: StageMeta, difficulty: 'warmup
     workerHp: Number(await page.locator('#worker-health').getAttribute('aria-valuenow')),
     retryOffered: true, continueHidden: true,
   };
-  await shot(page, `${difficulty}-bandit-loss-1366x768-ru`);
+  await shot(page, outDir, `${difficulty}-bandit-loss-1366x768-ru`);
   await page.locator('#restart').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', meta.stage);
@@ -128,7 +131,7 @@ async function idleLossAndRetry(page: Page, meta: StageMeta, difficulty: 'warmup
   await waitForFighting(page);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
-  await shot(page, `${difficulty}-bandit-retry-1366x768-ru`);
+  await shot(page, outDir, `${difficulty}-bandit-retry-1366x768-ru`);
   return {
     loss, retry: {
       stage: meta.stage, opponent: meta.character, arena: meta.arena, screen: 'fight',
@@ -141,6 +144,7 @@ async function idleLossAndRetry(page: Page, meta: StageMeta, difficulty: 'warmup
 async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 'street'): Promise<void> {
   test.skip(info.project.name !== 'desktop', 'desktop production Story verification');
   test.setTimeout(600_000);
+  const outDir = path.dirname(storyEvidencePath(info, `story-${difficulty}.json`));
   mkdirSync(outDir, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -162,7 +166,7 @@ async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 's
   const captures: string[] = [];
   const capture = async (name: string): Promise<void> => {
     const file = `${difficulty}-${name}-1366x768-ru.jpg`;
-    await shot(page, `${difficulty}-${name}-1366x768-ru`);
+    await shot(page, outDir, `${difficulty}-${name}-1366x768-ru`);
     captures.push(file);
   };
 
@@ -207,7 +211,7 @@ async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 's
     };
     let stageLossRetry: Record<string, unknown> | null = null;
     if (meta.stage === 'bandit' && difficulty === 'street') {
-      stageLossRetry = await idleLossAndRetry(page, meta, difficulty);
+      stageLossRetry = await idleLossAndRetry(page, outDir, meta, difficulty);
       lossRetry = stageLossRetry;
     }
     const keys = new Keys(page);
@@ -244,7 +248,7 @@ async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 's
     (resultWithShell as Record<string, unknown>).checkpointAdvance = transition;
 
     if (next === 'epilogue') {
-      await shot(page, `${difficulty}-bandit-story-epilogue-1366x768-ru`);
+      await shot(page, outDir, `${difficulty}-bandit-story-epilogue-1366x768-ru`);
       captures.push(`${difficulty}-bandit-story-epilogue-1366x768-ru.jpg`);
       epilogue = { screen: 'cutscene', stage: 'epilogue', scene: 'epilogue', load: 'ready', checkpoint: await storedCampaign(page) };
       // Let the epilogue play through its real completion path.
@@ -260,7 +264,7 @@ async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 's
         titleCardEnded: true,
       };
       expect(clearedStage, 'completed campaign clears the resumable checkpoint').toBeNull();
-      await shot(page, `${difficulty}-completed-1366x768-ru`);
+      await shot(page, outDir, `${difficulty}-completed-1366x768-ru`);
       captures.push(`${difficulty}-completed-1366x768-ru.jpg`);
       await page.locator('#back-to-menu').click();
       await expect(body(page)).toHaveAttribute('data-screen', 'menu');
@@ -273,7 +277,7 @@ async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 's
       await expect(page.locator('#new-game')).toBeVisible();
       await expect(page.locator('#settings')).toBeFocused();
       menuAfter = { screen: 'menu', continueOffered: false, newGameVisible: true, settingsRoundTrip: true, settingsFocused: true };
-      await shot(page, `${difficulty}-menu-completed-1366x768-ru`);
+      await shot(page, outDir, `${difficulty}-menu-completed-1366x768-ru`);
       captures.push(`${difficulty}-menu-completed-1366x768-ru.jpg`);
       break;
     }
@@ -309,7 +313,7 @@ async function runCampaign(page: Page, info: TestInfo, difficulty: 'warmup' | 's
     renderScale: 1,
     stages: results, lossRetry, reloads, epilogue, completed, menuAfter, captures, errors,
   };
-  writeFileSync(path.join(outDir, `story-${difficulty}.json`), `${JSON.stringify(record, null, 2)}\n`);
+  writeFileSync(storyEvidencePath(info, `story-${difficulty}.json`), `${JSON.stringify(record, null, 2)}\n`);
 }
 
 test('MVP Story campaign verification — Warmup', async ({ page }, info) => {
