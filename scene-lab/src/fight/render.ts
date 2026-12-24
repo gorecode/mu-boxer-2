@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { celAt, strikeAt, strikeMove, type MoveCatalog } from './moves.ts';
 import { fighterGeometry, fighterFaceZones } from './geometry.ts';
+import { BOXER_BODY_JAB_GEOMETRY, boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
 import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
@@ -484,8 +485,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel);
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
@@ -521,14 +522,14 @@ export class FightRenderer {
     }
     if (f.action && !this.reducedMotion) {
       const m = this.catalog()[f.action.kind], t = f.action.time;
-      const hit = celAt(f.action.kind, t, this.catalog()).cel.hit[0];
+      const hit = boxerBodyJab ? BOXER_BODY_JAB_GEOMETRY.hit[0] : celAt(f.action.kind, t, this.catalog()).cel.hit[0];
       // A ranged active cel owns no strike zone (#261): its effect is the flying clod, not a melee swing arc.
       if (hit && strikeAt(f.action.kind, t, this.catalog()) >= 0) {
         c.save(); c.globalAlpha = .28 * (1 - (t - m.windup) / m.active);
         c.strokeStyle = '#ffd1aa'; c.lineWidth = worker ? 5 : 8;
         const kick = f.action.kind === 'leadKick' || f.action.kind === 'rearKick' || f.action.kind === 'doublePiston' || f.action.kind === 'heelSlide' || f.action.kind === 'crouchKick' || f.action.kind === 'crouchSweep';
         const level = strikeMove(f.action.kind, strikeAt(f.action.kind, t, this.catalog()), this.catalog()).level;
-        const y = ground - f.y - (kick ? (hit.bottom + hit.top) / 2 : level === 'low' ? 115 : 405);
+        const y = ground - f.y - (kick || boxerBodyJab ? (hit.bottom + hit.top) / 2 : level === 'low' ? 115 : 405);
         c.beginPath(); c.moveTo(f.x + f.facing * 90, y - 15);
         if (kick) c.quadraticCurveTo(f.x + f.facing * hit.right * .6, y, f.x + f.facing * hit.right, y);
         else if (f.action.kind === 'rising') c.quadraticCurveTo(f.x + f.facing * 115, ground - f.y - 430, f.x + f.facing * 126, ground - f.y - 520);
@@ -803,7 +804,8 @@ export class FightRenderer {
     c.save(); c.lineWidth = 2;
     for (const f of [s.worker, s.player]) {
       const character = s.match[f === s.worker ? 'p2' : 'p1'], isWorker = character === 'worker';
-      const geometry = fighterGeometry(f, isWorker, this.catalog(), character, this.fighters);
+      const boxerBodyJab = boxerBodyJabForSlot(s, f === s.worker ? 'worker' : 'player', this.catalog(), this.fighters);
+      const geometry = fighterGeometry(f, isWorker, this.catalog(), character, this.fighters, boxerBodyJab);
       for (const kind of ['hurt', 'hit'] as const) {
         c.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
         c.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
@@ -923,7 +925,8 @@ export class FightRenderer {
       const summonCel = descriptor.art.spriteSet === 'officer' && caller.hp > 0 && caller.stun <= 0 && !caller.reaction
         ? officerSummonCel(s.dogSummon, drawn.slot,
           dogCallTiming(s.difficulty, s.match.controllers[drawn.slot === 'player' ? 'p1' : 'p2'] === 'ai')) : null;
-      this.fighter(s[drawn.slot], drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel);
+      const boxerBodyJab = boxerBodyJabForSlot(s, drawn.slot, this.catalog(), this.fighters);
+      this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab);
     }
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);

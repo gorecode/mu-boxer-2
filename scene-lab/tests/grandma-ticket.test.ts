@@ -12,6 +12,7 @@ import { directionFrame, idleInput } from '../src/fight/state.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { scaleBoxes } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's Ticket No. 111 special (#1036): the registered two-cel cast answers
@@ -152,7 +153,7 @@ test('the two casting cels match the pinned handoff sources, checksums, registra
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP');
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L');
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256);
-    assert.deepEqual(manifest[entry.index], entry.hurt, `${name}: the geometry table carries the measured envelope`);
+    assert.deepEqual(manifest[entry.index], scaleBoxes(entry.hurt), `${name}: the calibrated geometry table carries the scaled measured envelope`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${name}: the anchor keeps the boots on the kit ground line`);
   }
   // The ticket sprite derives from the approved story card, lossless at its registered size.

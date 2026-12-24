@@ -5,6 +5,7 @@ import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './bo
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
+import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight, FightView } from './types.ts';
@@ -134,7 +135,7 @@ export function fitVisibleX(frame: SpriteFrame, facing: number, x: number): numb
 /**
  * Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform.
  */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null, boxerBodyJab = false): SpriteDraw[] {
   // The draw family is the character's, resolved through the registry: the
   // mirrored worker-family path and the pose resolver follow the seat's
   // occupant, never the slot name. The `worker` flag only picks the default
@@ -177,7 +178,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       // so the boot anchor stays on its ground line while the body rotates.
       const x = fighterAnchor(f, ending, flight).x + facing * squash * 220 * Math.sin(tip);
       const y = combatData.arena.ground - f.y + 220 * (1 - Math.cos(tip));
-      return [{ ...base(worker, category, index, 0, manifest[category][index], x, y, facing, hurt), squash, rotation: tip }];
+      return [{ ...base(worker, category, index, 0, calibrateGrandmaFrame(character, manifest[category][index]), x, y, facing, hurt), squash, rotation: tip }];
     }
     // The live walk drawing resolves as a sprite set and index together (#543):
     // the declared walk clip's set while a cycle is live, the declared base set
@@ -185,7 +186,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     // (#569) is a base-set cel and owns the drawing while the call runs.
     const spin = hairWhirlSpinDraw(character, f);
     const selected = spin ?? summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const frame = manifest[selected.category][selected.index]!;
+    const frame = calibrateGrandmaFrame(character, manifest[selected.category][selected.index]!);
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     const x = fitVisibleX(frame, facing, anchoredX);
     const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) };
@@ -207,7 +208,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     return sprites;
   }
   // The drawing comes from the selection shared with the animation viewer; only the placement lives here.
-  let { category, index } = spriteSelection(f, family, changing, catalog);
+  let { category, index } = spriteSelection(f, family, changing, catalog, boxerBodyJab);
   // Confirmed Slider jab contacts (#948) swap the Boxer onto the pinned comic
   // recoil. The drawing faces left, so the live facing is the opposite of the
   // Boxer's own right-facing convention.
@@ -215,7 +216,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   if (sliderReact) { category = 'sliderJabReact'; index = 0; }
   const whirlSpin = hairWhirlSpinDraw(character, f);
   if (whirlSpin) { category = whirlSpin.category; index = whirlSpin.index; }
-  const pose = sliderReact ? 0 : changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const pose = sliderReact ? 0 : changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog, boxerBodyJab);
   const drawFacing = sliderReact ? -f.facing : facing;
   const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
   const breath = reducedMotion || !family ? 0 : idle ? Math.sin(time * 3.7 + (family ? 2 : 0)) * 2 : 0;

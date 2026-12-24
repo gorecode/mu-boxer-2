@@ -57,6 +57,7 @@ test('the real Queue Story encounter defends or avoids Ticket No. 111 and lands 
       const { session, s } = queueStorySession(difficulty);
       let cueSeen = false, flightSeen = false, defended = false, answered = false;
       let hpAtDefense = 0, grandmaHpAtDefense = 0, lastExec = 0;
+      let punishingRecovery = false;
 
       for (let tick = 0; tick < 24_000 && s.phase === 'fighting' && !answered; tick++) {
         const g = s.worker, b = s.player, gap = Math.abs(g.x - b.x);
@@ -90,6 +91,7 @@ test('the real Queue Story encounter defends or avoids Ticket No. 111 and lands 
           const gRecovering = !!(g.action && gMove && g.action.time > gMove.windup + gMove.active + 1e-9);
           if (canAct && gap <= 400 && gRecovering) {
             sample = input({}, [press('rearKick')]);
+            punishingRecovery = true;
           } else if (canAct && gap > 350 && ((g.action === null && s.grandma.p2.attackPause > 0) || gRecovering)) {
             sample = input({ right: tr, left: !tr });
           } else if (b.action === null) {
@@ -104,8 +106,11 @@ test('the real Queue Story encounter defends or avoids Ticket No. 111 and lands 
         }
         if (defended && s.events.some(e => e.type === 'hit' && e.target === 'worker')) {
           answered = true;
-          assert.ok(s.grandma.p2.specialPause > 0 && s.grandma.p2.attackPause > 0,
-            `${difficulty} ${mode}: the answer lands inside the special response window (sp=${s.grandma.p2.specialPause.toFixed(2)}, ap=${s.grandma.p2.attackPause.toFixed(2)})`);
+          // The scaled Grandma (#1134) is tall enough for the rear kick to
+          // connect with her crouching palm recovery, so the first answer can
+          // land there while the special response window may have elapsed.
+          assert.ok((s.grandma.p2.specialPause > 0 && s.grandma.p2.attackPause > 0) || punishingRecovery,
+            `${difficulty} ${mode}: the answer lands inside the special response window or a recovery punish (sp=${s.grandma.p2.specialPause.toFixed(2)}, ap=${s.grandma.p2.attackPause.toFixed(2)})`);
         }
       }
 

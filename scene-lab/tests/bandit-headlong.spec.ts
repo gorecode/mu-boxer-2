@@ -717,16 +717,17 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await expect(arena(page)).toHaveAttribute('data-worker-blocking', 'false');
   await page.screenshot({ path: path.join(shots, 'silhouette-matchup-standing-idle-1366x768-ru.png') });
 
-  // Documented Bandit base-v1 silhouette crown (370.9 world px): Boxer's standing jab (bottom 420) passes over it;
-  // the documented Bandit matchup answers in #1117 are low strikes and kicks.
+  // Bandit's standing crown is 370.9 world px; since #1134 Boxer's close standing Light calibrates to the
+  // approved boxer-8 body jab against short standing opponents and lands on Bandit's body for 9 damage.
   const hpIdle = await hpNow(page, 'worker');
   await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
   await actionBecomes(page, 'player', 'jab');
   await page.clock.runFor(95);
-  await page.screenshot({ path: path.join(shots, 'silhouette-basic-jab-passes-over-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots, 'silhouette-close-jab-contact-1366x768-ru.png') });
   await actionClears(page, 'player');
   await page.clock.runFor(200);
-  expect(await hpNow(page, 'worker'), 'documented base-v1 high jab passes above Bandit crown').toBe(hpIdle);
+  const hpAfterJab = await hpNow(page, 'worker');
+  expect(hpAfterJab, 'calibrated close standing jab reaches standing Bandit for 9 damage').toBe(hpIdle - 9);
 
   await walkTo(page, 'p1', 160);
   await page.keyboard.down('KeyN'); await page.clock.runFor(30); await page.keyboard.up('KeyN');
@@ -735,7 +736,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await page.screenshot({ path: path.join(shots, 'silhouette-lead-kick-contact-1366x768-ru.png') });
   await actionClears(page, 'player');
   await page.clock.runFor(250);
-  expect(await hpNow(page, 'worker'), 'standing lead kick reaches standing Bandit at close range').toBe(hpIdle - 15);
+  expect(await hpNow(page, 'worker'), 'standing lead kick reaches standing Bandit at close range').toBe(hpAfterJab - 15);
 
   await walkTo(page, 'p1', 160);
   await page.keyboard.down('KeyS');
@@ -748,7 +749,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await actionClears(page, 'player');
   await page.clock.runFor(300);
   const hpAfterLow = await hpNow(page, 'worker');
-  expect(hpAfterLow, 'low strike reaches Bandit for its catalog 11 damage').toBe(hpIdle - 15 - 11);
+  expect(hpAfterLow, 'low strike reaches Bandit for its catalog 11 damage').toBe(hpAfterJab - 15 - 11);
 
   await page.keyboard.down('KeyA');
   for (let i = 0; i < 300 && await gap(page) < 500; i++) await page.clock.runFor(40);

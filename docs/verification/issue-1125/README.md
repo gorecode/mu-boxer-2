@@ -35,6 +35,10 @@
 
 ## Verification summary
 
+Post-merge verification on `origin/main` `66ccfbaa` (#1134 Grandma scale and standing body-jab calibration): `npm run check` passed on merged tree, and `tests/bandit-headlong.spec.ts` + `tests/boxer-standing-jab-calibration.spec.ts` ran together on private ports — **21 passed, 0 failed** (`EXIT=0`). Silhouette check updated to the calibrated close body-jab contact (`silhouette-close-jab-contact-1366x768-ru.png`, `-9` damage).
+
+Pre-merge runs on this branch:
+
 - `python3 scripts/factory/lfs_gate.py preflight` passed before asset work.
 - `cd scene-lab && npm run check` (typecheck + `fighter-handoffs.ts`, full `eslint`, unit suite, `vite build`) — **passed**, including **2998/2998 unit tests** (`tests/bandit-headlong.test.ts` adds **26 tests**; all existing unit tests updated for version/grant/clip list literals pass).
 - New browser suite `tests/bandit-headlong.spec.ts` on private harness ports — **all 10 scenarios pass**:

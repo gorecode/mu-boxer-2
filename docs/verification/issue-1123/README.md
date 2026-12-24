@@ -86,9 +86,9 @@ belly lead, hands back, controls below/beside the arena without covering bodies)
 | `belly-shove-story-win-1366x768-ru.png` | 1366×768 | ru | Same Story fight won via `winBanditFight` | Existing `win` result and `#fight-continue` preserved |
 | `belly-shove-story-epilogue-1366x768-ru.png` | 1366×768 | ru | After clicking `#fight-continue` | Preserved `epilogue` cutscene stage and `#game-scene` `data-scene="epilogue"` |
 | `silhouette-matchup-standing-idle-1366x768-ru.png` | 1366×768 | ru | Public Versus `boxer` (P1) vs unguarded `bandit` (P2) standing idle, game camera + HUD | Same floor line (`y = 0` both); Bandit's heavyset head crown (370.9 world px) below Boxer's standing jab height |
-| `silhouette-basic-jab-passes-over-1366x768-ru.png` | 1366×768 | ru | Same lineup, real keyboard `KeyJ` standing jab at close gap (~160 px) | Active `jab` pose (`bottom 420..493`) passes above Bandit's `370.9` crown; HP unchanged (pre-existing base-v1 silhouette) |
-| `silhouette-lead-kick-contact-1366x768-ru.png` | 1366×768 | ru | Same lineup, real keyboard `KeyN` standing Lead Kick (`mid`, `bottom 285..420`) | Boot meets Bandit's upper body; `-15` damage (`90 → 75`), Bandit hurt reaction, HUD «ПРЯМАЯ ПЕРЕДНЕЙ НОГОЙ» |
-| `silhouette-low-strike-contact-1366x768-ru.png` | 1366×768 | ru | Same lineup, real keyboard `KeyS+KeyJ` low body strike (`low`, `bottom 153..223`) | Fist meets Bandit's belly/shirt; `-11` damage (`75 → 64`), Bandit hurt reaction, HUD «ПО НОГАМ» |
+| `silhouette-close-jab-contact-1366x768-ru.png` | 1366×768 | ru | Same lineup, real keyboard `KeyJ` standing Light at close gap (~160 px) | After #1134, the close standing Light draws the calibrated `boxer-8` body jab and reaches Bandit for `-9` damage (`90 → 81`), Bandit hurt reaction |
+| `silhouette-lead-kick-contact-1366x768-ru.png` | 1366×768 | ru | Same lineup, real keyboard `KeyN` standing Lead Kick (`mid`, `bottom 285..420`) | Boot meets Bandit's upper body; `-15` damage (`81 → 66`), Bandit hurt reaction, HUD «ПРЯМАЯ ПЕРЕДНЕЙ НОГОЙ» |
+| `silhouette-low-strike-contact-1366x768-ru.png` | 1366×768 | ru | Same lineup, real keyboard `KeyS+KeyJ` low body strike (`low`, `bottom 153..223`) | Fist meets Bandit's belly/shirt; `-11` damage (`66 → 55`), Bandit hurt reaction, HUD «ПО НОГАМ» |
 | `silhouette-out-of-range-miss-1366x768-ru.png` | 1366×768 | ru | Same lineup, both attacks retried out of range (`gap >= 490`) | Both whiff with zero HP change |
 | `comparison-pinned-vs-game-camera.png` | composite 1800×1238 | ru | Pinned overlay vs four runtime game-camera panels | Same drawing, scale, floor line and silhouette lead |
 
@@ -101,14 +101,16 @@ observed results are automated in `tests/bandit-belly-shove.spec.ts` (`fighter
 silhouette and basic contact matchup check`).
 
 Bandit's approved base-v1 standing silhouette crown is `370.9` world px, so
-Boxer's standing high `jab` (`hit bottom 420..top 493`, also `cross` `397` and
-`heavy` `397`) passes over his head at close range. This silhouette predates #1123
-(#1043 base kit) and its matchup brief and readable alternatives are documented in
-`docs/verification/issue-1117/README.md` (Bandit chapter answers use `KeyS+KeyJ`
-low strike; Bandit's own normals are body-height strikes). Verified alternatives
-on this head: real keyboard `KeyN` (`leadKick`, mid `285..420`, `-15` HP) and
-`KeyS+KeyJ` (`low`, `153..223`, `-11` HP) both land on standing Bandit with visible
-contact at the struck body part, and both miss at `gap >= 490`. Bandit's new
+before #1134 Boxer's standing high `jab` (`hit bottom 420..top 493`, also `cross`
+`397` and `heavy` `397`) passed over his head at close range. That silhouette
+predates #1123 (#1043 base kit), and #1134 now calibrates Boxer's close standing
+Light to the approved `boxer-8` body jab against the upright short opponents
+(Angelika, Grandma and Bandit), landing `-9` HP without changing Bandit's art or
+hurt envelope. The documented Bandit matchup alternatives in
+`docs/verification/issue-1117/README.md` remain: real keyboard `KeyN` (`leadKick`,
+mid `285..420`, `-15` HP) and `KeyS+KeyJ` (`low`, `153..223`, `-11` HP) both land
+on standing Bandit with visible contact at the struck body part, and the low
+strike and kick miss at `gap >= 490`. Bandit's new
 `banditBellyShove` hurt envelopes keep crowns `352.6..361.0` on the same scale, and
 `leadKick` also hits/interrupts `belly-load` startup (verified above).
 

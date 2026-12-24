@@ -17,6 +17,7 @@ import { versusGuideEntries } from '../src/game/versus-guide.ts';
 import { characterById } from '../src/animation-viewer/catalog.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { GRANDMA_SCALE, scaleBoxes } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's standing near-hand light palm «Тише» (#1027): the approved
@@ -114,8 +115,8 @@ test('the near palm registers the exact clip, the measured envelopes and the lig
   assert.equal(move.level, 'mid', 'the palm is a mid');
   assert.deepEqual(move.cels.find(cel => cel.phase === 'active')!.hit, combatData.geometry.grandmaNearPalm.length ? move.cels[1]!.hit : [], 'the calibrated palm zone rides the active cel');
   const zone = move.cels[1]!.hit[0]!;
-  assert.ok(zone.right <= 110 && zone.left > 0, 'the palm zone reaches only the drawn near sleeve');
-  assert.ok(zone.bottom > 180 && zone.top < 320, 'the palm zone stays on the mid band at chest height');
+  assert.ok(zone.right <= 110 * GRANDMA_SCALE && zone.left > 0, 'the palm zone reaches only the drawn near sleeve');
+  assert.ok(zone.bottom > 180 * GRANDMA_SCALE && zone.top < 320 * GRANDMA_SCALE, 'the palm zone stays on the mid band at chest height');
 });
 
 test('the approved cels are certified against the pinned attack package, checksums and the lossless ledger', () => {
@@ -165,9 +166,9 @@ test('the approved cels are certified against the pinned attack package, checksu
   const contact = records as Array<LedgerRecord & { contact_scene?: { x: number; height: number }; hit?: Array<{ left: number; bottom: number; right: number; top: number }> }>;
   const zone = moves.grandmaNearPalm.cels[1]!.hit[0]!;
   const point = contact[2]!.contact_scene!;
-  assert.ok(zone.left <= point.x && point.x <= zone.right && zone.bottom <= point.height && point.height <= zone.top,
+  assert.ok(zone.left <= point.x * GRANDMA_SCALE && point.x * GRANDMA_SCALE <= zone.right && zone.bottom <= point.height * GRANDMA_SCALE && point.height * GRANDMA_SCALE <= zone.top,
     'the calibrated zone covers the handoff contact point on the drawn palm');
-  assert.deepEqual(contact[2]!.hit, [JSON.parse(JSON.stringify(zone))], 'the ledger records the same calibrated palm zone');
+  assert.deepEqual(scaleBoxes(contact[2]!.hit!), [JSON.parse(JSON.stringify(zone))], 'the ledger records the same calibrated palm zone');
 });
 
 test('the staged descriptor answers the standing Light and the standing Lead Kick through the shared routes', () => {

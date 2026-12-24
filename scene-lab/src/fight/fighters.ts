@@ -1,4 +1,5 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
+import { scaleGrandmaDistance } from './grandma-scale.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import {
   ANIMATOR_POSE_REGISTRATION, ANGELIKA_POSE_REGISTRATION, BANDIT_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
@@ -730,7 +731,9 @@ const SLIDER = {
  * guard controls as declared state poses, and the dedicated hurt, the airborne
  * falling and the grounded/KO pose answer ordinary contact through the shared
  * reaction, knockdown and ending paths. Every drawing keeps the handoff's own
- * anchor and scale. Jump stays absent. The two standing Light palms (#1027,
+ * anchor; the runtime applies the #1134 scale calibration around that anchor
+ * (draw scale, stride, hurt envelopes, attack zones and advances together).
+ * Jump stays absent. The two standing Light palms (#1027,
  * #1028) answer through the shared hand alternation, and the #1030 standing
  * lead-kick scuff answers the declared neutral Lead Kick press. Health lives
  * in the catalog's `dummy` slot. `publication` is released and `roster: true`,
@@ -793,7 +796,7 @@ const GRANDMA = {
   art: {
     spriteSet: 'grandma',
     idle: { poses: [0, 1], durationsMs: [500, 360] },
-    walk: { poses: [2, 3, 4, 5], stride: 160 },
+    walk: { poses: [2, 3, 4, 5], stride: scaleGrandmaDistance(160) },
     reactions: 'idle',
     states: { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
     poses: GRANDMA_POSE_REGISTRATION,

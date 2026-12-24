@@ -16,6 +16,7 @@ import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapsh
 import { fighterSprites } from '../src/fight/sprite.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { GRANDMA_SCALE, scaleGrandmaDistance } from '../src/fight/grandma-scale.ts';
 import { VERSUS_ROSTER } from '../src/game/versus-select.ts';
 import { stageById } from '../src/game/route.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent, MatchConfig, PressButton } from '../src/fight/types.ts';
@@ -121,7 +122,7 @@ test('the released Grandma registers once with the approved kit in the public pi
   assert.equal(d.geometry, 'grandma');
   assert.equal(d.art.spriteSet, 'grandma');
   assert.deepEqual(d.art.idle, { poses: [0, 1], durationsMs: [500, 360] }, 'the two idle cels breathe on the pinned timings');
-  assert.deepEqual(d.art.walk, { set: 'grandma', poses: [2, 3, 4, 5], stride: 160 }, 'the four ordered walking cels play one 160 px stride');
+  assert.deepEqual(d.art.walk, { set: 'grandma', poses: [2, 3, 4, 5], stride: scaleGrandmaDistance(160) }, 'the four ordered walking cels play the calibrated 216 px stride');
   assert.deepEqual(d.art.states, { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
     'the crouch, both guards, the hurt and the fall/grounded pair ride the shared states');
   assert.equal(d.art.reactions, 'idle');
@@ -226,7 +227,7 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   const geometry = combatData.geometry;
   const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.map(box => box.top));
   const flat = geometry.grandma;
-  assert.equal(topOf(flat), 339.2, 'the idle envelope reaches the drawn silhouette');
+  assert.equal(topOf(flat), 339.2 * GRANDMA_SCALE, 'the calibrated idle envelope reaches the drawn silhouette');
   assert.equal(flat[0]!.bottom, 0, 'the envelope starts at the ground line');
   for (let i = 1; i < flat.length; i++) {
     assert.equal(flat[i]!.bottom, flat[i - 1]!.top, `band ${i} continues the envelope`);
@@ -237,19 +238,19 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   assert.ok(topOf(geometry.grandmaStates[7]!) > standingTop * 0.9, 'the standing guard keeps the full standing height');
   assert.ok(topOf(geometry.grandmaStates[8]!) < standingTop * 0.85, 'the low guard stays clearly low');
   assert.ok(topOf(geometry.grandmaStates[9]!) > standingTop * 0.9, 'the hurt pose keeps a standing reach');
-  assert.ok(topOf(geometry.grandmaStates[11]!) < 160, 'the grounded silhouette lies low');
+  assert.ok(topOf(geometry.grandmaStates[11]!) < 160 * GRANDMA_SCALE, 'the grounded silhouette lies low');
   const groundedWidth = geometry.grandmaStates[11]!.reduce((width, box) => Math.max(width, box.right - box.left), 0);
-  assert.ok(groundedWidth > 300, 'the grounded body spans its drawn width');
+  assert.ok(groundedWidth > 300 * GRANDMA_SCALE, 'the grounded body spans its drawn width');
   for (let index = 0; index < 4; index++) {
     const boxes = geometry.grandmaWalk[index]!;
     assert.equal(boxes[0]!.bottom, 0, `walk cel ${index + 1} keeps the ground line`);
-    assert.ok(topOf(boxes) > 320, `walk cel ${index + 1} keeps the standing height`);
+    assert.ok(topOf(boxes) > 320 * GRANDMA_SCALE, `walk cel ${index + 1} keeps the standing height`);
   }
   const ledger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/grandma-base-v1/runtime-assets.json', import.meta.url), 'utf8')) as LedgerRecord[];
   const world = (record: LedgerRecord): Bounds => ({
-    left: (record.bbox[0]! - record.registration.anchorX) * record.registration.scale,
-    right: (record.bbox[2]! - record.registration.anchorX) * record.registration.scale,
-    top: (record.registration.anchorY - record.bbox[1]!) * record.registration.scale,
+    left: (record.bbox[0]! - record.registration.anchorX) * record.registration.scale * GRANDMA_SCALE,
+    right: (record.bbox[2]! - record.registration.anchorX) * record.registration.scale * GRANDMA_SCALE,
+    top: (record.registration.anchorY - record.bbox[1]!) * record.registration.scale * GRANDMA_SCALE,
   });
   const allTables: ReadonlyArray<ReadonlyArray<{ left: number; right: number; top: number }>> =
     [flat, ...Object.values(geometry.grandmaStates).map(entry => entry!), ...geometry.grandmaWalk];

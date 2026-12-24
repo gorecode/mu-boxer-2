@@ -1,5 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { fighterGeometry } from './geometry.ts';
+import { boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { entryT } from './projectiles.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
@@ -191,7 +192,7 @@ export class Folders {
     const s = this.context.state, victimId = other(folder.owner), victim = s[victimId];
     if (victim.hp <= 0 || victim.reaction === 'down' || victim.invulnerable > 0) return null;
     const character = s.match[seatOf(victimId)];
-    const hurt = fighterGeometry(victim, character === 'worker', this.context.moves, character, this.context.fighters).hurt;
+    const hurt = fighterGeometry(victim, character === 'worker', this.context.moves, character, this.context.fighters, boxerBodyJabForSlot(s, victimId, this.context.moves, this.context.fighters)).hurt;
     let best: number | null = null;
     for (const box of hurt) {
       const t = entryT(sweep, box, combatData.folder.radius);
