@@ -148,6 +148,15 @@ export interface QueueState {
   pending: { player: QueuePending | null; worker: QueuePending | null };
   active: QueueBarrier[];
 }
+/** One placed stool standing on the floor before separation, anchored by its registered center socket (`y` height above ground). */
+export interface StoolGround { id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1; x: number; y: number }
+/** One kicked stool tumbling forward on its short low arc: `y` height above ground, `angle` forward clockwise tumble in radians. */
+export interface StoolFlight { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; y: number; vx: number; vy: number; angle: number; spin: number; age: number }
+/** Session-owned stool state (#1142): at most one placed pre-launch stool and at most one live flying stool per owner. */
+export interface StoolState {
+  ground: { player: StoolGround | null; worker: StoolGround | null };
+  active: StoolFlight[];
+}
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
 /** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
@@ -548,7 +557,7 @@ export interface GrandmaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | null;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaStoolBackflip' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -666,6 +675,8 @@ export interface Fight {
   ticket: TicketState;
   /** Grandma's queue barrier zones and windows (#1037); empty and inert until a started cast arms one. */
   queue: QueueState;
+  /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */
+  stool: StoolState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

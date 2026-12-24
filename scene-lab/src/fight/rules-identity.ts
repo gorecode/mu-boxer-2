@@ -818,8 +818,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * forehead mid zone and bounded slide travel budget on the relative Forward →
  * Forward + Heavy route, and the named bandit policy gains its observed-retreat
  * decision memory and route. Public pickers and the Story route stay unchanged.
+ *
+ * Version 154 (#1142) adds Grandma's Stool Backflip: the `grandmaStoolBackflip`
+ * grant and catalog clip, its registered ten-pose set and measured envelopes,
+ * the kicked stool projectile tuning and state, the relative Forward → Back +
+ * Heavy route and the named `grandma` policy's boxed-in retreat-and-throw path.
  */
-export const RULES_IDENTITY_VERSION = 153;
+export const RULES_IDENTITY_VERSION = 154;
 
 export interface RulesIdentity { version: number; digest: string }
 

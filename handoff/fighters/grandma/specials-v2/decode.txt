@@ -1,0 +1,9 @@
+trolley-ride: 10 timeline entries × 2 facings × 2 speeds
+trolley-wrap: 14 timeline entries × 2 facings × 2 speeds
+umbrella-pop: 8 timeline entries × 2 facings × 2 speeds
+umbrella-poke: 7 timeline entries × 2 facings × 2 speeds
+umbrella-boomerang: 14 timeline entries × 2 facings × 2 speeds
+stool-backflip: 11 timeline entries × 2 facings × 2 speeds
+umbrella-flight: 16 timeline entries × 2 facings × 2 speeds
+low-tumble: 10 timeline entries × 2 facings × 2 speeds
+360 fully decoded entries, exact reference palette pixels and frame durations.

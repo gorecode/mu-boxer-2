@@ -1,0 +1,2 @@
+PASS: all 90 unique timeline positions, sprite/canopy bounds, mirrored pixels, attachment windows, cart/stool foot supports, flight clearance, floor tangent and projectile direction.
+PASS: 32 GIF streams independently decoded with ffprobe, 360 frames in total.

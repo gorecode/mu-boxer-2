@@ -1,0 +1,1110 @@
+{
+  "baseRevision": "176be84ab8ce1524da0a9fba58bc1b3f1198f09e",
+  "previewCalibration": "Global 0.58 projection of registered cels. Runtime uses the matchup-approved Grandma calibration tracked in #1134. Landmarks use source PNG pixels; preview prop widths are staging data.",
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.25,
+      "anchor": [
+        425,
+        1357
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            541,
+            146
+          ],
+          [
+            585,
+            246
+          ]
+        ],
+        "face-width": [
+          [
+            433,
+            184
+          ],
+          [
+            601,
+            180
+          ]
+        ]
+      },
+      "sha256": "1c9521416f9035d7d8c9f4c27a9878d0c715e9b84c8f65a594be0c0d7eeb229a"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.322,
+      "anchor": [
+        287,
+        836
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            473,
+            131
+          ],
+          [
+            514,
+            209
+          ]
+        ],
+        "face-width": [
+          [
+            381,
+            168
+          ],
+          [
+            535,
+            163
+          ]
+        ]
+      },
+      "sha256": "1ce0a5e05881f5cafbadcb47d4719198efca1f3450322972c7d0845db6a20dbd"
+    },
+    "point": {
+      "file": "poses/point.png",
+      "scale": 0.438,
+      "anchor": [
+        247.95,
+        757
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            310,
+            99
+          ],
+          [
+            334,
+            160
+          ]
+        ],
+        "face-width": [
+          [
+            227,
+            138
+          ],
+          [
+            344,
+            120
+          ]
+        ]
+      },
+      "sha256": "e36213aad1faf8aa76d71539cfc3b6e7e04ab60a8367b941db57ddbafc73fd8b"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.25,
+      "anchor": [
+        425,
+        1357
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            541,
+            146
+          ],
+          [
+            585,
+            246
+          ]
+        ],
+        "face-width": [
+          [
+            433,
+            184
+          ],
+          [
+            601,
+            180
+          ]
+        ]
+      },
+      "reuse": "idle-a"
+    },
+    "crouch": {
+      "file": "poses/crouch.png",
+      "scale": 0.322,
+      "anchor": [
+        287,
+        836
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            473,
+            131
+          ],
+          [
+            514,
+            209
+          ]
+        ],
+        "face-width": [
+          [
+            381,
+            168
+          ],
+          [
+            535,
+            163
+          ]
+        ]
+      },
+      "reuse": "crouch"
+    },
+    "point": {
+      "file": "poses/point.png",
+      "scale": 0.438,
+      "anchor": [
+        247.95,
+        757
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            310,
+            99
+          ],
+          [
+            334,
+            160
+          ]
+        ],
+        "face-width": [
+          [
+            227,
+            138
+          ],
+          [
+            344,
+            120
+          ]
+        ]
+      },
+      "reuse": "point"
+    },
+    "cart-mount": {
+      "file": "poses/cart-mount.png",
+      "scale": 0.495,
+      "anchor": [
+        272,
+        707
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            381,
+            108
+          ],
+          [
+            408,
+            164
+          ]
+        ],
+        "face-width": [
+          [
+            325,
+            141
+          ],
+          [
+            412,
+            138
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          388,
+          327
+        ],
+        "raisedSole": [
+          403,
+          579
+        ],
+        "supportSole": [
+          94,
+          697
+        ]
+      },
+      "sourceSheetSha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1"
+    },
+    "cart-ride": {
+      "file": "poses/cart-ride.png",
+      "scale": 0.455,
+      "anchor": [
+        208,
+        670
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            344,
+            102
+          ],
+          [
+            379,
+            162
+          ]
+        ],
+        "face-width": [
+          [
+            283,
+            137
+          ],
+          [
+            383,
+            134
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          356,
+          296
+        ],
+        "rearSole": [
+          142,
+          660
+        ],
+        "leadSole": [
+          277,
+          662
+        ]
+      },
+      "sourceSheetSha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1"
+    },
+    "cart-release": {
+      "file": "poses/cart-release.png",
+      "scale": 0.48,
+      "anchor": [
+        406,
+        666
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            502,
+            98
+          ],
+          [
+            528,
+            160
+          ]
+        ],
+        "face-width": [
+          [
+            439,
+            129
+          ],
+          [
+            532,
+            128
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          646,
+          256
+        ],
+        "leadSole": [
+          528,
+          658
+        ]
+      },
+      "sourceSheetSha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1"
+    },
+    "umb-ready": {
+      "file": "poses/umb-ready.png",
+      "scale": 0.48,
+      "anchor": [
+        255,
+        700
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            361,
+            98
+          ],
+          [
+            396,
+            156
+          ]
+        ],
+        "face-width": [
+          [
+            311,
+            135
+          ],
+          [
+            395,
+            122
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          398,
+          335
+        ],
+        "leadSole": [
+          385,
+          694
+        ]
+      },
+      "sourceSheetSha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317"
+    },
+    "umb-press": {
+      "file": "poses/umb-press.png",
+      "scale": 0.466,
+      "anchor": [
+        282,
+        700
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            394,
+            98
+          ],
+          [
+            422,
+            162
+          ]
+        ],
+        "face-width": [
+          [
+            324,
+            143
+          ],
+          [
+            420,
+            136
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          553,
+          214
+        ],
+        "leadSole": [
+          388,
+          695
+        ]
+      },
+      "sourceSheetSha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317"
+    },
+    "umb-thrust": {
+      "file": "poses/umb-thrust.png",
+      "scale": 0.477,
+      "anchor": [
+        349,
+        673
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            554,
+            103
+          ],
+          [
+            585,
+            160
+          ]
+        ],
+        "face-width": [
+          [
+            487,
+            144
+          ],
+          [
+            582,
+            133
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          748,
+          202
+        ],
+        "leadSole": [
+          494,
+          666
+        ]
+      },
+      "sourceSheetSha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317"
+    },
+    "umb-throw-load": {
+      "file": "poses/umb-throw-load.png",
+      "scale": 0.485,
+      "anchor": [
+        259,
+        701
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            376,
+            98
+          ],
+          [
+            411,
+            155
+          ]
+        ],
+        "face-width": [
+          [
+            320,
+            134
+          ],
+          [
+            414,
+            128
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          145,
+          157
+        ]
+      },
+      "sourceSheetSha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71"
+    },
+    "umb-throw-send": {
+      "file": "poses/umb-throw-send.png",
+      "scale": 0.478,
+      "anchor": [
+        283,
+        687
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            406,
+            92
+          ],
+          [
+            429,
+            156
+          ]
+        ],
+        "face-width": [
+          [
+            336,
+            131
+          ],
+          [
+            434,
+            131
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          581,
+          188
+        ]
+      },
+      "sourceSheetSha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71"
+    },
+    "umb-throw-catch": {
+      "file": "poses/umb-throw-catch.png",
+      "scale": 0.485,
+      "anchor": [
+        228,
+        659
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            381,
+            95
+          ],
+          [
+            410,
+            153
+          ]
+        ],
+        "face-width": [
+          [
+            312,
+            128
+          ],
+          [
+            413,
+            124
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          499,
+          223
+        ]
+      },
+      "sourceSheetSha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71"
+    },
+    "stool-mount": {
+      "file": "poses/stool-mount.png",
+      "scale": 0.475,
+      "anchor": [
+        213,
+        708
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            339,
+            107
+          ],
+          [
+            362,
+            173
+          ]
+        ],
+        "face-width": [
+          [
+            275,
+            146
+          ],
+          [
+            360,
+            141
+          ]
+        ]
+      },
+      "sockets": {
+        "raisedSole": [
+          385,
+          613
+        ],
+        "supportSole": [
+          78,
+          702
+        ]
+      },
+      "sourceSheetSha256": "3298df833136b3059fd3b0f470a73466e852081d5ed044fb1d70407507567cda"
+    },
+    "stool-perch": {
+      "file": "poses/stool-perch.png",
+      "scale": 0.469,
+      "anchor": [
+        250,
+        655
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            468,
+            111
+          ],
+          [
+            493,
+            172
+          ]
+        ],
+        "face-width": [
+          [
+            404,
+            142
+          ],
+          [
+            496,
+            138
+          ]
+        ]
+      },
+      "sockets": {
+        "rearSole": [
+          227,
+          650
+        ],
+        "leadSole": [
+          341,
+          649
+        ]
+      },
+      "sourceSheetSha256": "3298df833136b3059fd3b0f470a73466e852081d5ed044fb1d70407507567cda"
+    },
+    "stool-tuck": {
+      "file": "poses/stool-tuck.png",
+      "scale": 0.47,
+      "anchor": [
+        227,
+        518
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            247,
+            98
+          ],
+          [
+            274,
+            157
+          ]
+        ],
+        "face-width": [
+          [
+            185,
+            139
+          ],
+          [
+            277,
+            130
+          ]
+        ]
+      },
+      "sockets": {
+        "toe": [
+          493,
+          358
+        ]
+      },
+      "sourceSheetSha256": "3298df833136b3059fd3b0f470a73466e852081d5ed044fb1d70407507567cda"
+    },
+    "flight-up": {
+      "file": "poses/flight-up.png",
+      "scale": 0.501,
+      "anchor": [
+        184,
+        699
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            274,
+            150
+          ],
+          [
+            296,
+            204
+          ]
+        ],
+        "face-width": [
+          [
+            213,
+            188
+          ],
+          [
+            293,
+            177
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          303,
+          35
+        ]
+      },
+      "sourceSheetSha256": "389f7b4c5025939c1b6f3c6eec6a84dca788ef152aaa010b57f01e543e14e2e3"
+    },
+    "flight-land": {
+      "file": "poses/flight-land.png",
+      "scale": 0.483,
+      "anchor": [
+        153,
+        571
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            297,
+            93
+          ],
+          [
+            316,
+            155
+          ]
+        ],
+        "face-width": [
+          [
+            227,
+            135
+          ],
+          [
+            317,
+            131
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          375,
+          69
+        ],
+        "supportSole": [
+          94,
+          568
+        ]
+      },
+      "sourceSheetSha256": "389f7b4c5025939c1b6f3c6eec6a84dca788ef152aaa010b57f01e543e14e2e3"
+    },
+    "roll-tuck": {
+      "file": "poses/roll-tuck.png",
+      "scale": 0.484,
+      "anchor": [
+        159,
+        401
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            276,
+            173
+          ],
+          [
+            289,
+            221
+          ]
+        ],
+        "face-width": [
+          [
+            216,
+            199
+          ],
+          [
+            288,
+            199
+          ]
+        ]
+      },
+      "sockets": {
+        "boot": [
+          267,
+          391
+        ]
+      },
+      "sourceSheetSha256": "389f7b4c5025939c1b6f3c6eec6a84dca788ef152aaa010b57f01e543e14e2e3",
+      "shortened": {
+        "eye-to-chin": "Chin tucked toward and partly occluded by both wrists and knees."
+      }
+    },
+    "cart-catch": {
+      "file": "poses/cart-release.png",
+      "scale": 0.48,
+      "anchor": [
+        406,
+        666
+      ],
+      "segments": {
+        "eye-to-chin": [
+          [
+            502,
+            98
+          ],
+          [
+            528,
+            160
+          ]
+        ],
+        "face-width": [
+          [
+            439,
+            129
+          ],
+          [
+            532,
+            128
+          ]
+        ]
+      },
+      "sockets": {
+        "grip": [
+          646,
+          256
+        ],
+        "leadSole": [
+          528,
+          658
+        ]
+      }
+    }
+  },
+  "checks": {
+    "eye-to-chin": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.22
+    },
+    "face-width": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.2
+    }
+  },
+  "props": {
+    "umb-closed": {
+      "file": "props/umb-closed.png",
+      "previewWidth": 120,
+      "sockets": {
+        "grip": [
+          75,
+          36
+        ],
+        "center": [
+          379,
+          53
+        ],
+        "tip": [
+          739,
+          58
+        ]
+      },
+      "sourceSheetSha256": "132ad767e364ea494664f4c800753c9f93b6a7106d37f40dae34a63d4e47787c"
+    },
+    "umb-open": {
+      "file": "props/umb-open.png",
+      "previewWidth": 124,
+      "sockets": {
+        "grip": [
+          366,
+          604
+        ],
+        "canopy": [
+          366,
+          117
+        ]
+      },
+      "sourceSheetSha256": "132ad767e364ea494664f4c800753c9f93b6a7106d37f40dae34a63d4e47787c"
+    },
+    "stool": {
+      "file": "props/stool.png",
+      "previewWidth": 78,
+      "sockets": {
+        "floor": [
+          436,
+          941
+        ],
+        "center": [
+          438,
+          469
+        ],
+        "seat": [
+          438,
+          101
+        ]
+      },
+      "sourceSheetSha256": "1e0a3647b2dea22474f43b503b5368b84f37c106d71af6d76f013f3a6c512cae"
+    },
+    "cart": {
+      "file": "props/cart.png",
+      "previewWidth": 190,
+      "sockets": {
+        "floor": [
+          457,
+          999
+        ],
+        "deck": [
+          457,
+          783
+        ],
+        "grip": [
+          698,
+          33
+        ],
+        "front": [
+          1431,
+          724
+        ]
+      },
+      "sourceSheetSha256": "4ce6b5734a593d5005f8e57d3f21902c1ba583fa94bdeffd4f22b4c40068e926"
+    }
+  },
+  "paletteSwatches": {
+    "cart-mount": {
+      "coatRgb": [
+        118,
+        69,
+        64
+      ],
+      "coatHue": 5.6,
+      "coatSample": [
+        265,
+        416
+      ]
+    },
+    "cart-ride": {
+      "coatRgb": [
+        156,
+        93,
+        85
+      ],
+      "coatHue": 6.8,
+      "coatSample": [
+        178,
+        392
+      ]
+    },
+    "cart-release": {
+      "coatRgb": [
+        139,
+        84,
+        76
+      ],
+      "coatHue": 7.6,
+      "coatSample": [
+        346,
+        404
+      ]
+    },
+    "umb-ready": {
+      "coatRgb": [
+        60,
+        40,
+        37
+      ],
+      "coatHue": 7.8,
+      "coatSample": [
+        240,
+        300
+      ]
+    },
+    "umb-press": {
+      "coatRgb": [
+        111,
+        64,
+        61
+      ],
+      "coatHue": 3.6,
+      "coatSample": [
+        242,
+        442
+      ]
+    },
+    "umb-thrust": {
+      "coatRgb": [
+        134,
+        78,
+        71
+      ],
+      "coatHue": 6.7,
+      "coatSample": [
+        321,
+        406
+      ]
+    },
+    "umb-throw-load": {
+      "coatRgb": [
+        158,
+        91,
+        84
+      ],
+      "coatHue": 5.7,
+      "coatSample": [
+        240,
+        440
+      ]
+    },
+    "umb-throw-send": {
+      "coatRgb": [
+        88,
+        57,
+        52
+      ],
+      "coatHue": 8.3,
+      "coatSample": [
+        253,
+        380
+      ]
+    },
+    "umb-throw-catch": {
+      "coatRgb": [
+        46,
+        34,
+        32
+      ],
+      "coatHue": 8.6,
+      "coatSample": [
+        190,
+        371
+      ]
+    },
+    "stool-mount": {
+      "coatRgb": [
+        135,
+        76,
+        69
+      ],
+      "coatHue": 6.4,
+      "coatSample": [
+        162,
+        451
+      ]
+    },
+    "stool-perch": {
+      "coatRgb": [
+        147,
+        87,
+        77
+      ],
+      "coatHue": 8.6,
+      "coatSample": [
+        203,
+        392
+      ]
+    },
+    "stool-tuck": {
+      "coatRgb": [
+        83,
+        54,
+        49
+      ],
+      "coatHue": 8.8,
+      "coatSample": [
+        145,
+        324
+      ]
+    },
+    "flight-up": {
+      "coatRgb": [
+        127,
+        76,
+        68
+      ],
+      "coatHue": 8.1,
+      "coatSample": [
+        165,
+        408
+      ]
+    },
+    "flight-land": {
+      "coatRgb": [
+        126,
+        79,
+        72
+      ],
+      "coatHue": 7.8,
+      "coatSample": [
+        118,
+        421
+      ]
+    },
+    "roll-tuck": {
+      "coatRgb": [
+        166,
+        99,
+        89
+      ],
+      "coatHue": 7.8,
+      "coatSample": [
+        131,
+        149
+      ]
+    }
+  }
+}

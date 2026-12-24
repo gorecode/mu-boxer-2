@@ -87,7 +87,9 @@ const manifest: SpriteManifest = {
   dirtClod: [{ width: 78, height: 66, anchorX: 39, anchorY: 33, scale: 1.22 }],
   grandmaTicket: [{ width: 900, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 }],
   grandmaQueue: [{ width: 900, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 }],
+  grandmaStoolBackflip: Array.from({ length: 10 }, () => ({ width: 503, height: 660, anchorX: 250, anchorY: 655, scale: 0.469 })),
   ticketProjectile: [{ width: 410, height: 452, anchorX: 205, anchorY: 226, scale: 0.2 }],
+  stoolProjectile: [{ width: 867, height: 942, anchorX: 438, anchorY: 469, scale: 0.209402 }],
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

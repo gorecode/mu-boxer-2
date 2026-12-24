@@ -810,6 +810,17 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const ticket = fight.ticket.active[0];
     hud.dataset('tickets', String(fight.ticket.active.length));
     hud.dataset('ticketX', ticket ? ticket.x.toFixed(1) : '');
+    // Stool Backflip's diagnostic contract (#1142): placed floor stools and flying tumbling stools.
+    const stoolFlight = fight.stool.active[0];
+    const stoolGround = fight.stool.ground.player ?? fight.stool.ground.worker ?? null;
+    hud.dataset('stools', String(fight.stool.active.length));
+    hud.dataset('stoolX', stoolFlight ? stoolFlight.x.toFixed(1) : '');
+    hud.dataset('stoolY', stoolFlight ? stoolFlight.y.toFixed(1) : '');
+    hud.dataset('stoolAngle', stoolFlight ? stoolFlight.angle.toFixed(3) : '');
+    hud.dataset('stoolAge', stoolFlight ? stoolFlight.age.toFixed(3) : '');
+    hud.dataset('stoolGround', stoolGround ? '1' : '0');
+    hud.dataset('stoolGroundX', stoolGround ? stoolGround.x.toFixed(1) : '');
+    hud.dataset('stoolGroundY', stoolGround ? stoolGround.y.toFixed(1) : '');
     // Case Closed's diagnostic contract (#733): the live pass and its world point.
     const flight = fight.folder.active[0];
     hud.dataset('folders', String(fight.folder.active.length));

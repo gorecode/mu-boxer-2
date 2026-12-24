@@ -1,5 +1,6 @@
 import type { Fighter, FightSignal } from '../types.ts';
 import { actionDeadline, doublePlungeHeight, edgeReturnHeight, hopBiteHeight, hopHeight, kneeJumpHeight, pounceHeight, risingHop, shotAimPoseStart, thrustPlan, type Attack, type MoveCatalog } from '../moves.ts';
+import { stoolBackflipHeight } from '../grandma-stool.ts';
 
 export class ActionComponent {
   private readonly state: Fighter;
@@ -10,10 +11,11 @@ export class ActionComponent {
   private readonly armBrick: (startedAt: number, exec: number) => void;
   private readonly armQueue: (startedAt: number) => void;
   private readonly armTicket: (startedAt: number) => void;
+  private readonly armStool: (startedAt: number, exec: number) => void;
   private readonly issueExec: () => number;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, armTicket: (startedAt: number) => void, armQueue: (startedAt: number) => void, issueExec: () => number) {
-    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.armTicket = armTicket; this.armQueue = armQueue; this.issueExec = issueExec;
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, armTicket: (startedAt: number) => void, armQueue: (startedAt: number) => void, armStool: (startedAt: number, exec: number) => void, issueExec: () => number) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.armTicket = armTicket; this.armQueue = armQueue; this.armStool = armStool; this.issueExec = issueExec;
   }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
@@ -36,6 +38,8 @@ export class ActionComponent {
     // The Ticket No. 111 cast (#1036): the release window belongs to this execution too.
     if (kind === 'grandmaTicket') this.armTicket(options.time ?? 0);
     if (kind === 'grandmaQueue') this.armQueue(options.time ?? 0);
+    // Stool Backflip (#1142): the placed floor stool belongs to this execution until separation or interruption.
+    if (kind === 'grandmaStoolBackflip') this.armStool(options.time ?? 0, exec);
   }
   advance(dt: number, emit: (type: FightSignal) => void): void {
     const f = this.state;
@@ -120,6 +124,15 @@ export class ActionComponent {
     if (f.action.kind === 'sliderDoublePlunge') {
       const before = f.y;
       f.y = doublePlungeHeight(f.action.time); f.vy = 0;
+      if (before === 0 && f.y > 0) emit('jump');
+      if (before > 0 && f.y === 0) emit('land');
+    }
+    // Stool Backflip (#1142) rides its authored mount, seat perch and backward-flip
+    // elevation: the perch holds the stool seat height and the body touches down at
+    // the start of the landing crouch, then stays planted through recovery.
+    if (f.action.kind === 'grandmaStoolBackflip') {
+      const before = f.y;
+      f.y = stoolBackflipHeight(f.action.time); f.vy = 0;
       if (before === 0 && f.y > 0) emit('jump');
       if (before > 0 && f.y === 0) emit('land');
     }
