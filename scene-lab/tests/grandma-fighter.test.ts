@@ -113,7 +113,7 @@ test('the released Grandma registers once with the approved kit in the public pi
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1020)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaStoolBackflip'], 'the base grants plus the standing palms, the scuff, the boot, the crouching kit and both specials');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip'], 'the base grants plus the standing palms, the scuff, the boot, the crouching kit and both specials');
   assert.equal(d.policy, 'grandma', 'the released identity names its own CPU policy (#1026, #1020)');
   assert.equal(d.roster, true);
   assert.deepEqual(fighterVitals('grandma'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },

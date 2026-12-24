@@ -2,6 +2,7 @@ import { FightCamera, fightCameraFraming, hudCanvasInset } from './camera.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
+import { umbrellaPropForFighter } from './umbrella.ts';
 import { dashPhase } from './dash.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
 import { createElement, useRef } from 'react';
@@ -793,12 +794,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Facing`, String(fighter.facing));
       hud.dataset(`${name}Contacts`, fighter.action?.contacts?.join(',') ?? '');
       hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
+      const umbrella = umbrellaPropForFighter(fighter, session.moves);
+      hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
       hud.dataset(`${name}Guard`, String(fighter.guard));
       hud.dataset(`${name}Dodge`, String(fighter.dodge));
       hud.dataset(`${name}Dash`, fighter.dash ? `${dashPhase(fighter.dash)}@${fighter.dash.time.toFixed(3)}` : '');
       hud.dataset(`${name}DashCooldown`, fighter.dashCooldown.toFixed(2));
       const dog = fight.dogSummon.active[name];
       hud.dataset(`${name}Dog`, dog ? `${dog.phase}@${dog.callTime.toFixed(3)}${dog.outcome ? `:${dog.outcome}` : ''}` : '');
+      hud.dataset(`${name}SpecialPause`, fight.grandma[seat].specialPause.toFixed(3));
+      hud.dataset(`${name}AttackPause`, fight.grandma[seat].attackPause.toFixed(3));
     }
     // The dirt clod's diagnostic contract (#261): the flying projectile and the confirmed face effect.
     const clod = fight.dirtFlick.active[0];
@@ -821,6 +826,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('stoolGround', stoolGround ? '1' : '0');
     hud.dataset('stoolGroundX', stoolGround ? stoolGround.x.toFixed(1) : '');
     hud.dataset('stoolGroundY', stoolGround ? stoolGround.y.toFixed(1) : '');
+    hud.dataset('playerUmbrellaSlot', fight.umbrella.slots.player.availability);
+    hud.dataset('workerUmbrellaSlot', fight.umbrella.slots.worker.availability);
     // Case Closed's diagnostic contract (#733): the live pass and its world point.
     const flight = fight.folder.active[0];
     hud.dataset('folders', String(fight.folder.active.length));

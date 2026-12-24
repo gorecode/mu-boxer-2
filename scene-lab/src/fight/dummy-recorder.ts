@@ -283,6 +283,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditLowSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // The Belly Shove special (#1123) rides its recognizer's relative Back → Forward + Light chord.
   banditBellyShove: [...BACK_FORWARD, relPress('light')],
+  // The Umbrella Pop special (#1139) rides its recognizer's relative Forward → Back + Light chord.
+  grandmaUmbrellaPop: [...FORWARD_BACK, relPress('light')],
   // The Running Headbutt special (#1125) rides its recognizer's relative Forward → Forward + Heavy chord.
   banditHeadlong: [...DOUBLE_FORWARD, relPress('heavy')],
   // Angelika's crouching light palm shove (#1098) rides its recognizer's held-Down Light press.

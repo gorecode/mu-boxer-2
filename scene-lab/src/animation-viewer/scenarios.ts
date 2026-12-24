@@ -157,6 +157,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     ? move === 'animatorBrickPocket' ? brickWhiffDistance() : ARENA_SPAN
     : move === 'shotDown' ? 415
       : move === 'grandmaLowRise' || move === 'angelikaCrouchSlipNudge' ? 150
+      : move === 'grandmaUmbrellaPop' ? 300
       : move === 'angelikaCrouchSweep' ? 140
       // Running Headbutt (#1125) travels its 222 px run budget before its one
       // forehead contact; staging inside the run's own connecting start band

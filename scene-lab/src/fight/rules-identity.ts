@@ -812,19 +812,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
  * and a moment recorded before the change replays with another contact result.
- * The same version 153 rules line on this branch also carries Bandit's Running
- * Headbutt special (#1125): the released Bandit descriptor gains the standing
- * banditHeadlong grant with its registered five-cel set, measured envelopes,
- * forehead mid zone and bounded slide travel budget on the relative Forward →
- * Forward + Heavy route, and the named bandit policy gains its observed-retreat
- * decision memory and route. Public pickers and the Story route stay unchanged.
+ * Version 154 (#1139) adds Grandma's Umbrella Pop: the standing `grandmaUmbrellaPop`
+ * grant on relative Forward -> Back + Light, its registered two-cel clip, separate
+ * open/closed props, canopy mid pulse, shared umbrella slot and policy path.
  *
- * Version 154 (#1142) adds Grandma's Stool Backflip: the `grandmaStoolBackflip`
- * grant and catalog clip, its registered ten-pose set and measured envelopes,
- * the kicked stool projectile tuning and state, the relative Forward → Back +
- * Heavy route and the named `grandma` policy's boxed-in retreat-and-throw path.
+ * Version 155 (#1142) combines version 154 with Grandma's Stool Backflip: the
+ * `grandmaStoolBackflip` grant and catalog clip, its registered ten-pose set and
+ * measured envelopes, the kicked stool projectile tuning and state, the relative
+ * Forward -> Back + Heavy route and the named `grandma` policy's boxed-in
+ * retreat-and-throw path, alongside the Umbrella Pop rules above.
  */
-export const RULES_IDENTITY_VERSION = 154;
+export const RULES_IDENTITY_VERSION = 155;
 
 export interface RulesIdentity { version: number; digest: string }
 

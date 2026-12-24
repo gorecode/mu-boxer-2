@@ -118,9 +118,9 @@ function playOut(b: Round, first: FightEvent[] = [], other: FightInput = idleFig
 
 test('the ticket cast joins the catalog once, granted to Grandma as a ranged attack, outside every recipe', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaTicket'), true, 'the ticket cast is a catalog attack');
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaStoolBackflip'],
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip'],
     'the staged kit names the three palms, the scuff, the boot, the crouching palm, the crouching kick and the ticket cast');
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaStoolBackflip'],
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip'],
     'Grandma owns the three palms, the scuff, the boot, the crouching palm, the crouching kick and the ticket cast');
   assert.deepEqual(FIGHTERS.descriptor('grandma').commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the ticket rides the declared Light button');
   assert.deepEqual(RANGED_ATTACK_IDS.includes('grandmaTicket'), true, 'the cast is a ranged attack: its cels carry no strike zone');

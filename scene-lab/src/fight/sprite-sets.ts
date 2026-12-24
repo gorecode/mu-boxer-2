@@ -155,6 +155,11 @@ export const grandmaLowRiseCount = 2;
 /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture, in its own two-cel set. */
 export const grandmaTicketCount = 2;
 export const grandmaQueueCount = 2;
+/** The approved Grandma Umbrella Pop special (#1139): the closed ready pose and the bloom/contact pose, in its own two-cel set. */
+export const grandmaUmbrellaPopCount = 2;
+/** The shared open/closed umbrella props (#1139): separate prop sprites, not fighter poses. */
+export const umbrellaClosedCount = 1;
+export const umbrellaOpenCount = 1;
 /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
 export const grandmaLowSweepCount = 2;
 /** The approved Grandma Stool Backflip special (#1142): ten pose slots for placement, mount, seat perch, push release, four backward-turn keys, landing and stance return. */
@@ -425,6 +430,12 @@ export const spriteSets = {
   dirtClod: { count: 1 },
   /** Ticket No. 111 projectile sprite of Grandma's approved special (#1036; not a fighter pose). */
   ticketProjectile: { count: 1 },
+  /** The approved Grandma Umbrella Pop clip (#1139): closed ready and bloom/contact drawings. */
+  grandmaUmbrellaPop: { count: grandmaUmbrellaPopCount },
+  /** The shared closed umbrella prop of Grandma's umbrella actions (#1139; separate sprite). */
+  umbrellaClosed: { count: umbrellaClosedCount },
+  /** The shared open umbrella canopy prop of Grandma's umbrella actions (#1139; separate sprite). */
+  umbrellaOpen: { count: umbrellaOpenCount },
   /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
   stoolProjectile: { count: 1 },
 } as const;
@@ -479,6 +490,7 @@ export const grandmaClipSets = {
   grandmaTicket: 'grandmaTicket',
   grandmaQueue: 'grandmaQueue',
   grandmaLowSweep: 'grandmaLowSweep',
+  grandmaUmbrellaPop: 'grandmaUmbrellaPop',
   grandmaStoolBackflip: 'grandmaStoolBackflip',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
