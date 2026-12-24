@@ -2,7 +2,7 @@ import type { VoluntaryAbility } from './abilities.ts';
 import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { RANGED_ATTACK_IDS } from './combat-data.ts';
-import { lightKindOf } from './commands.ts';
+import { lightHandOf, lightKindOf } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
@@ -11,9 +11,10 @@ import type { BanditPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
- * The named CPU policy of the released Bandit (#1050, #1042). It drives either CPU seat
- * through the shared gate with the registered grounded normals alone: the close
- * standing straights through the shared hand alternation, the downward heavy,
+ * The named CPU policy of the released Bandit (#1050, #1042, #1123). It drives either
+ * CPU seat through the shared gate with the registered grounded normals and the
+ * close-range Belly Shove reset on observed crowding or post-exchange light pressure:
+ * the close standing straights through the shared hand alternation, the downward heavy,
  * both standing kicks, and the crouching straight, rising heavy, low kick and
  * sweep. The seat walks into genuine reach on foot, raises the standing guard
  * (or the crouching low guard against a low strike) for a readable incoming
@@ -51,10 +52,23 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
+export type BanditChoice = BanditAttack | 'banditBellyShove';
+/** Belly Shove (#1123) is only selected inside this genuinely close gap band, never as a far approach. */
+export const BANDIT_SHOVE_MAX_GAP = 205;
+/** Close spacing in which a free, standing opponent builds the crowding read. */
+const SHOVE_CROWD_GAP = 188;
+/** Stepping out beyond this gap clears the crowding read. */
+const SHOVE_CROWD_RESET_GAP = 225;
+/** Close spacing in which repeated player light presses after an exchange are observed. */
+const SHOVE_PRESS_OBSERVE_GAP = 215;
+/** Seconds a close light-exchange window stays open after an observed light or straight contact. */
+const SHOVE_EXCHANGE_WINDOW = 1.8;
+
 export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['banditNearStraight'], ['banditFarStraight'], ['banditHeavyDrop'], ['banditShoeNudge'], ['banditShoePress'],
   ['crouch', 'banditLowStraight'], ['crouch', 'banditLowRising'], ['crouch', 'banditLowShoe'], ['crouch', 'banditLowSweep'],
+  ['banditBellyShove'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -76,11 +90,27 @@ export interface BanditPacingProfile {
   readonly heavyYield: number;
   /** Combat seconds of the low sweep's knockdown response window and reuse pause. */
   readonly sweepYield: number;
+  /** Reuse pause after a Belly Shove resolves before the special can be offered again. */
+  readonly shoveCooldown: number;
+  /** Response window after a clean Belly Shove contact. */
+  readonly shoveYield: number;
+  /** Readable response window after a blocked Belly Shove (never below neutralGap). */
+  readonly shoveBlockYield: number;
+  /** Punishable response window after a whiffed Belly Shove (never below neutralGap). */
+  readonly shoveWhiffYield: number;
+  /** Observed close crowding seconds needed before Belly Shove is offered. */
+  readonly shoveCrowdSeconds: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
-  warmup: { neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6 },
-  street: { neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8 },
+  warmup: {
+    neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6,
+    shoveCooldown: 4.5, shoveYield: 0.9, shoveBlockYield: 1.1, shoveWhiffYield: 1.2, shoveCrowdSeconds: 0.85,
+  },
+  street: {
+    neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
+    shoveCooldown: 2.4, shoveYield: 0.6, shoveBlockYield: 0.75, shoveWhiffYield: 0.85, shoveCrowdSeconds: 0.4,
+  },
 };
 
 export function banditPacing(difficulty: Difficulty): BanditPacingProfile {
@@ -88,7 +118,7 @@ export function banditPacing(difficulty: Difficulty): BanditPacingProfile {
 }
 
 /** Genuine policy reach of one move: its measured catalog reach less the safety margin. */
-export function banditReach(context: CombatContext, kind: BanditAttack): number {
+export function banditReach(context: CombatContext, kind: BanditChoice): number {
   return context.moves[kind].range - BANDIT_CONTACT_SLACK;
 }
 
@@ -158,7 +188,7 @@ export class BanditBrain implements CpuPolicy {
 
   private get memory(): BanditPolicyMemory { return this.context.state.bandit[this.seat]; }
 
-  private complete(kind: BanditAttack): boolean {
+  private complete(kind: BanditChoice): boolean {
     return this.context.abilities.granted(this.context.state.match[this.seat]).includes(kind);
   }
 
@@ -210,7 +240,7 @@ export class BanditBrain implements CpuPolicy {
     return true;
   }
 
-  private penalty(kind: BanditAttack): number {
+  private penalty(kind: BanditChoice): number {
     return kind === this.memory.lastKind ? 0.35 : 1;
   }
 
@@ -271,15 +301,68 @@ export class BanditBrain implements CpuPolicy {
     return candidates[candidates.length - 1]!.kind;
   }
 
-  /** Starts one chosen grounded normal through the shared gate and records its execution. */
-  private start(kind: BanditAttack): boolean {
+  /** Starts one chosen move through the shared gate and records its execution. */
+  private start(kind: BanditChoice): boolean {
     if (!requestMelee(this.context, this.seat, kind)) return false;
     const action = this.context.state[seatSlot[this.seat]].action, memory = this.memory;
     memory.lastKind = kind;
     memory.lastResult = null;
     memory.liveExec = action?.exec ?? 0;
     memory.burstUsed += 1;
+    if (kind === 'banditBellyShove') {
+      memory.crowdTime = 0;
+      memory.lightPresses = 0;
+    }
     return true;
+  }
+
+  private targetAdvancing(): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return p.walk !== null && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+  }
+
+  /**
+   * Updates the observed close-pressure reads that gate Belly Shove (#1123):
+   * close crowding and advance on the fight clock, cleared by stepping out or a
+   * facing change behind Bandit, and repeated enemy light starts after an open
+   * light exchange. Purely deterministic state and timers; saved moments and
+   * replays carry every field through the per-seat policy memory.
+   */
+  private observePressure(dt: number): void {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    const memory = this.memory;
+    memory.shovePause = Math.max(0, memory.shovePause - dt);
+    memory.shoveResponse = Math.max(0, memory.shoveResponse - dt);
+    memory.lightExchange = Math.max(0, memory.lightExchange - dt);
+    if (memory.lightExchange <= 0) memory.lightPresses = 0;
+    const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
+    const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
+    if (inFront && gap <= SHOVE_CROWD_GAP && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
+      memory.crowdTime = Math.min(5, memory.crowdTime + dt);
+    } else if (gap > SHOVE_CROWD_RESET_GAP || !inFront) memory.crowdTime = 0;
+    else memory.crowdTime = Math.max(0, memory.crowdTime - dt);
+    if (p.action && p.y === 0 && lightHandOf(p.action.kind) !== null) {
+      const exec = p.action.exec ?? 0;
+      if (exec > 0 && exec !== memory.lastLightExec) {
+        memory.lastLightExec = exec;
+        const afterExchange = memory.lightExchange > 0;
+        memory.lightExchange = SHOVE_EXCHANGE_WINDOW;
+        if (afterExchange && gap <= SHOVE_PRESS_OBSERVE_GAP) memory.lightPresses = Math.min(8, memory.lightPresses + 1);
+        else if (!afterExchange) memory.lightPresses = 0;
+      }
+    }
+  }
+
+  /** Whether the close space-reset special may be claimed on observed crowding or post-exchange light pressure. */
+  private shoveReady(gap: number): boolean {
+    const s = this.context.state, memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditBellyShove') || memory.shovePause > 0 || memory.shoveResponse > 0) return false;
+    const maxGap = Math.min(BANDIT_SHOVE_MAX_GAP, banditReach(this.context, 'banditBellyShove'));
+    if (gap > maxGap) return false;
+    const warmup = s.difficulty === 'warmup';
+    const pressed = memory.lightPresses >= (warmup ? 2 : 1);
+    const crowded = memory.crowdTime >= pacing.shoveCrowdSeconds;
+    return pressed || crowded;
   }
 
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
@@ -294,6 +377,21 @@ export class BanditBrain implements CpuPolicy {
     const outcome = memory.lastResult ?? 'whiff';
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
+    if (kind === 'banditBellyShove') {
+      const yieldWindow = outcome === 'block' ? pacing.shoveBlockYield : outcome === 'whiff' ? pacing.shoveWhiffYield : pacing.shoveYield;
+      memory.shovePause = Math.max(memory.shovePause, pacing.shoveCooldown);
+      memory.shoveResponse = Math.max(memory.shoveResponse, yieldWindow);
+      memory.attackPause = Math.max(memory.attackPause, yieldWindow);
+      memory.burstUsed = 0;
+      memory.crowdTime = 0;
+      memory.lightPresses = 0;
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
+    if ((kind === 'banditNearStraight' || kind === 'banditFarStraight') && (outcome === 'hit' || outcome === 'block')) {
+      memory.lightExchange = Math.max(memory.lightExchange, SHOVE_EXCHANGE_WINDOW);
+    }
     const heavy = isHeavyCommitment(kind), sweep = kind === 'banditLowSweep';
     if (heavy) memory.heavyPause = Math.max(memory.heavyPause, pacing.heavyYield);
     if (sweep) memory.sweepPause = Math.max(memory.sweepPause, pacing.sweepYield);
@@ -316,6 +414,7 @@ export class BanditBrain implements CpuPolicy {
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
+    this.observePressure(dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -329,6 +428,18 @@ export class BanditBrain implements CpuPolicy {
     if (me.hp <= 0 || p.hp <= 0 || me.stun > 0 || me.reaction || me.y > 0 || me.dash || s.phase !== 'fighting') {
       this.plant(dt);
       return;
+    }
+    if (memory.shoveResponse > 0) {
+      // The declared post-shove response window stays genuinely open: Bandit plants
+      // to recover without raising a fresh guard or starting an answer until it elapses.
+      me.crouch = false;
+      this.plant(dt);
+      return;
+    }
+    const shoveTargetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    if (shoveTargetReady && this.shoveReady(Math.abs(p.x - me.x))) {
+      if (me.crouch) me.crouch = false;
+      if (this.start('banditBellyShove')) return;
     }
     const threat = incomingThreat(this.context, this.seat);
     if (threat && this.guard(threat.level)) {
