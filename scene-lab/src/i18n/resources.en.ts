@@ -547,6 +547,7 @@ export const hud = {
     grandmaLowSweep: 'TO THE BACK',
     grandmaTicket: 'TICKET NO. 111',
     grandmaStoolBackflip: 'STOOL BACKFLIP',
+    grandmaLowTumble: 'LOW TUMBLE',
     grandmaQueue: 'THE QUEUE STARTS HERE',    banditNearStraight: 'SHORT STRAIGHT',
     grandmaUmbrellaPop: 'UMBRELLA POP',
     grandmaTrolleyRide: 'TROLLEY RIDE',

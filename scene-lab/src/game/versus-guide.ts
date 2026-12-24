@@ -396,6 +396,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaLowTumble', group: 'punches', move: 'grandmaLowTumble', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'light' }],
+    copy: {
+      ru: { label: 'Кувырок под ноги', use: 'Низкий кувырок вперёд под ударом: бабушка приседает, отталкивается носками и складывается в плотный клубок, прокатываясь на одном обороте по полу под высокой дугой к ногам противника. Один низкий контакт сбивает с ног, после чего она разворачивается в короткое восстановление на своей стороне.', limit: 'Только с земли из стойки: вперёд → вперёд + Light. Один блокируемый низкий контакт на кувырок: его держит только присевший блок, высокие удары проходят над клубком, а низкие и достающие средние останавливают. Без неуязвимости и без перехода на другую сторону; после контакта или промаха следует наказуемое восстановление.' },
+      en: { label: 'Low Tumble', use: 'A low forward somersault under the strike: Grandma crouches, pushes off her toes into a tight ball and rolls along the floor through one progressive turn beneath high strikes to the opponent\'s feet. One low contact knocks down, then she uncoils into a short recovery on her own side.', limit: 'Grounded and standing only, on the relative Forward → Forward + Light chord. One blockable low contact per roll: only a crouching guard holds it, high geometry passes over the curled ball, and lows and reaching mids can stop it. No invulnerability and no side transfer; contact, block or whiff all leave punishable recovery.' },
+    },
+  },
+  {
     id: 'grandmaLowSweep', group: 'kicks', move: 'grandmaLowSweep', steps: [{ hold: ['down'], button: 'rearKick' }],
     copy: {
       ru: { label: 'В хвост', use: 'Подсечка из приседа: бабушка подаётся всем корпусом вперёд и проносит поднятую стопу низко над полом перед собой, наклон читается до контакта, возврат поднимает подготовку и ставит стопу обратно в присед.', limit: 'Только с земли из приседа: вниз + Rear Kick. Одна подсечка — один исход на приём; короткий провод корпуса объявлен, без связки. Низкую полосу держит только присевший блок, чистое попадание сбивает с ног, промах и блок оставляют позицию и окно для ответа, подготовка и возврат не наносят урон.' },

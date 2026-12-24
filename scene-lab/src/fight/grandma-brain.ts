@@ -47,7 +47,7 @@ import { trolleyReady } from './trolley.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap',
+  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -58,7 +58,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'], ['grandmaLowTumble'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -85,6 +85,9 @@ export const GRANDMA_STOOL_MIN_GAP = 340;
 export const GRANDMA_STOOL_MAX_GAP = 560;
 /** Maximum distance (world px) from Grandma to her rear arena wall for her to read herself as boxed in. */
 export const GRANDMA_STOOL_BOXED_WALL_MAX = 150;
+/** Low Tumble (#1144) short-range corridor inside its measured clean-contact interval [140..790] and clear of Stool Backflip's [340..560] band. */
+export const GRANDMA_TUMBLE_MIN_GAP = 150;
+export const GRANDMA_TUMBLE_MAX_GAP = 210;
 
 export interface GrandmaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -184,7 +187,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap' || kind === 'grandmaLowTumble';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -474,6 +477,25 @@ export class GrandmaBrain implements CpuPolicy {
       && specialReady && canStart && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
       if (me.crouch) { me.crouch = false; this.plant(dt); return; }
       if (this.start('grandmaTrolleyRide')) return;
+      this.plant(dt);
+      return;
+    }
+
+    // Low Tumble (#1144) short-range roll: its own short [150, 210] px band inside
+    // its measured clean-contact interval, strictly below Trolley Ride's [220..]
+    // approach start and Stool Backflip's [340, 560] retreat band. Inside that band
+    // it rolls under a held standing high guard to the feet. It refuses a held low
+    // guard, never repeats after a blocked roll and never attacks wake-up
+    // (`targetReady` above); `canStart` also answers a high-guarding target inside
+    // its recovery window. It shares `specialPause` / `specialYield` for response.
+    const inTumbleBand = gap >= GRANDMA_TUMBLE_MIN_GAP && gap <= GRANDMA_TUMBLE_MAX_GAP;
+    const tumbleLine = Math.sign(p.x - me.x) === me.facing && (p.x - me.x) * me.facing > 0;
+    const tumbleLowGuard = targetCrouching && targetGuarding;
+    const tumbleBlockedRepeat = memory.lastKind === 'grandmaLowTumble' && memory.lastResult === 'block';
+    if (inTumbleBand && highGuard && tumbleLine && !tumbleLowGuard && !tumbleBlockedRepeat
+      && specialReady && canStart && this.complete('grandmaLowTumble')) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaLowTumble')) return;
       this.plant(dt);
       return;
     }

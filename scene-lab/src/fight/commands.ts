@@ -323,6 +323,23 @@ export function banditHeadlongChord(state: CommandState, input: Input, facing: n
 }
 
 /**
+ * Grandma's Low Tumble chord (#1144): grounded relative Forward → Forward + Light
+ * through the shared command history, so keyboard, pad and touch read the same
+ * double-tap window (`directionWindow`) and press window (`specialWindow`).
+ * Held Back, Down, Up, guard or both sides refuse it; relative Forward may be
+ * held or released at the press. A resolved chord consumes its direction stamps
+ * so one sequence starts one roll and never leaks into Ticket, Umbrella Pop or
+ * the standing palm alternation.
+ */
+export function grandmaLowTumbleChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.forwardDouble <= combatData.commands.specialWindow)) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The stance a melee route starts from (#716): the held crouch or the stance.
  */
 export type MeleeStance = 'standing' | 'crouched';
@@ -400,6 +417,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaLowRise: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaUmbrellaPop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaLowTumble: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   grandmaTrolleyRide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFarStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },

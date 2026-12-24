@@ -3028,6 +3028,71 @@
       "scale": 0.25
     }
   ],
+  "grandmaLowTumble": [
+    {
+      "width": 565,
+      "height": 843,
+      "anchorX": 287,
+      "anchorY": 836,
+      "scale": 0.322
+    },
+    {
+      "width": 320,
+      "height": 406,
+      "anchorX": 159,
+      "anchorY": 401,
+      "scale": 0.484
+    },
+    {
+      "width": 320,
+      "height": 406,
+      "anchorX": 159,
+      "anchorY": 401,
+      "scale": 0.484
+    },
+    {
+      "width": 320,
+      "height": 406,
+      "anchorX": 159,
+      "anchorY": 401,
+      "scale": 0.484
+    },
+    {
+      "width": 320,
+      "height": 406,
+      "anchorX": 159,
+      "anchorY": 401,
+      "scale": 0.484
+    },
+    {
+      "width": 320,
+      "height": 406,
+      "anchorX": 159,
+      "anchorY": 401,
+      "scale": 0.484
+    },
+    {
+      "width": 320,
+      "height": 406,
+      "anchorX": 159,
+      "anchorY": 401,
+      "scale": 0.484
+    },
+    {
+      "width": 565,
+      "height": 843,
+      "anchorX": 287,
+      "anchorY": 836,
+      "scale": 0.322
+    },
+    {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425,
+      "anchorY": 1357,
+      "scale": 0.25
+    }
+  ],
   "trolley": [
     {
       "width": 1436,

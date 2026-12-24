@@ -275,6 +275,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaQueue: [...DOUBLE_FORWARD, relPress('heavy')],
   // The Stool Backflip special (#1142) rides its recognizer's relative Forward → Back + Heavy chord.
   grandmaStoolBackflip: [...FORWARD_BACK, relPress('heavy')],
+  // The Low Tumble special (#1144) rides its recognizer's relative Forward → Forward + Light chord.
+  grandmaLowTumble: [...DOUBLE_FORWARD, relPress('light')],
   // The Bandit crouching light straight (#1056) rides its recognizer's held-Down Light press.
   banditLowStraight: [relDir(REL_DOWN), relPress('light')],
   // The Bandit crouching Lead Kick (#1058) rides its recognizer's held-Down Lead Kick press.
