@@ -10,12 +10,12 @@ import { isTrolleyAction, setTrolleyAvailability } from './trolley.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute } from './types.ts';
+import type { BanditWaveFlight, DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap';
+  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -25,6 +25,14 @@ interface Sweep { fromX: number; fromY: number; toX: number; toY: number }
 const EPS = 1e-9;
 const OWNERS = ['player', 'worker'] as const;
 const seatOf = (id: FighterId): Seat => id === 'player' ? 'p1' : 'p2';
+
+/** Floor footprint of one released Bandit Ground Wave hazard along its committed heading (#1126). */
+export function banditWaveBox(x: number, facing: 1 | -1): Box {
+  const t = combatData.projectile.banditWave;
+  const left = facing === 1 ? x + t.hitNear : x - t.hitFar;
+  const right = facing === 1 ? x + t.hitFar : x - t.hitNear;
+  return { left, bottom: 0, right, top: t.hitTop };
+}
 /** The existing hurt response of a light non-launch hit, carrying the confirmed face stun instead of move data. */
 const faceHit = (stun: number, push = 0): MoveDefinition => ({
   cels: [], windup: 0, active: 0, recovery: 0, range: 0,
@@ -97,6 +105,11 @@ export class Projectiles {
       ...OWNERS.map(owner => context.state.stool.ground[owner]?.id ?? 0),
       ...OWNERS.map(owner => context.state.trolley.wraps[owner]?.id ?? 0)];
     this.seq = ids.length ? Math.max(...ids) : 0;
+    const bw = context.state.banditWave;
+    if (bw) {
+      bw.seq = Math.max(bw.seq, ...bw.active.map(wave => wave.id), 0);
+      for (const wave of bw.active) bw.lastExec[wave.owner] = Math.max(bw.lastExec[wave.owner], wave.exec);
+    }
   }
   /** Narrow scenario/training entry: starts the release window; an interrupted owner spawns nothing. */
   launch(owner: FighterId): void {
@@ -211,6 +224,7 @@ export class Projectiles {
       }
     }
     this.sweeps.clear();
+    this.stepBanditWaves(dt);
     this.stepTrolleyWraps(dt);
     for (const clod of d.active) {
       clod.age += dt;
@@ -400,10 +414,36 @@ export class Projectiles {
         victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: route.facing,
       });
     }
+    // The released Ground Wave floor hazards (#1126): one bounded low contact against a grounded,
+    // non-downed, non-invulnerable defender outside the wake-up sequence. Airborne targets are
+    // crossed harmlessly and the wave keeps travelling its one lifecycle.
+    const waveTuning = combatData.projectile.banditWave;
+    for (const wave of s.banditWave.active) {
+      if (wave.resolved) continue;
+      const victim: FighterId = wave.owner === 'player' ? 'worker' : 'player';
+      const victimSeat = seatOf(victim), f = s[victim];
+      if (f.hp <= 0 || f.y > EPS || f.reaction === 'down' || f.reaction === 'getup' || f.invulnerable > 0) continue;
+      if (seatRuntime(s, victimSeat).getup.state) continue;
+      const character = s.match[victimSeat], worker = character === 'worker';
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const box = banditWaveBox(wave.x, wave.facing);
+      const hurt = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt;
+      const zone = hurt.find(b => b.left < box.right && b.right > box.left && b.bottom < box.top && b.top > box.bottom);
+      if (!zone) continue;
+      const guarded = f.blocking && (wave.x - f.x) * f.facing > 0 &&
+        (waveTuning.level === 'low' ? f.crouch : waveTuning.level === 'overhead' ? !f.crouch : true);
+      const pointX = (Math.max(box.left, zone.left) + Math.min(box.right, zone.right)) / 2;
+      contacts.push({
+        kind: 'banditWave',
+        projectile: { id: wave.id, owner: wave.owner, facing: wave.facing, x: wave.x, y: 0, vx: wave.facing * waveTuning.forwardSpeed, vy: 0, age: wave.age },
+        victim, outcome: guarded ? 'blocked' : 'body', x: pointX, y: waveTuning.hitTop / 2, direction: wave.facing,
+      });
+    }
     return contacts;
   }
   /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
   apply(contact: DirtFlickContact): void {
+    if (contact.kind === 'banditWave') return this.applyBanditWave(contact);
     if (contact.kind === 'ticket') return this.applyTicket(contact);
     if (contact.kind === 'queue') return this.applyQueue(contact);
     if (contact.kind === 'stool') return this.applyStool(contact);
@@ -603,6 +643,67 @@ export class Projectiles {
     acceptContact(sequence, planContact(sequence, tuning.damage), tuning.damage);
     emit('body', damage);
   }
+  /**
+   * Applies one gathered Ground Wave contact (#1126): consumes contact eligibility once,
+   * deals clean catalog damage and light push through the shared sequence on an unguarded
+   * target, or the shared low-guard block path (0 HP damage, smaller guard push, meter cost)
+   * when the defender crouch-blocks it. Protection hand-back suppresses the contact without
+   * damage or feedback. Never touches Bandit's own action result or melee strike counters.
+   */
+  private applyBanditWave(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.banditWave;
+    const wave = s.banditWave.active.find(item => item.id === contact.projectile.id);
+    if (!wave || wave.resolved) return;
+    wave.resolved = true; wave.resolvedAt = wave.age;
+    const victimId = contact.victim, victim = s[victimId];
+    const emit = (outcome: DirtFlickOutcome, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact', id: wave.id, owner: wave.owner, outcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      wave.outcome = null;
+      emit('suppressed', 0);
+      return;
+    }
+    const ownerFighter = s[wave.owner];
+    if (contact.outcome === 'blocked') {
+      wave.outcome = 'block';
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      const held = this.context.fighter(victimId).defense.block(tuning.damage);
+      victim.stop = Math.max(victim.stop, tuning.stop[1]);
+      victim.knockback = contact.direction * tuning.guardPush * 12;
+      if (held) ownerFighter.stop = Math.max(ownerFighter.stop, tuning.stop[0]);
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    wave.outcome = 'hit';
+    const scale = s.match.controllers[seatOf(wave.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[1]);
+    ownerFighter.stop = Math.max(ownerFighter.stop, tuning.stop[0]);
+    const hitMove: MoveDefinition = {
+      cels: [], windup: 0, active: 0, recovery: 0, range: 0,
+      damage: tuning.damage, level: tuning.level, push: tuning.push, hitstun: tuning.hitstun,
+      stop: tuning.stop, reaction: 'light', lift: 0,
+    };
+    const plan = planContact(sequence, 0);
+    if (plan.terminal) {
+      this.context.fighter(victimId).reaction.terminal({ stun: tuning.hitstun, push: tuning.push }, contact.direction, .19);
+      releaseHeldVictim(s, victimId);
+    } else {
+      this.context.fighter(victimId).reaction.hit(hitMove, contact.direction, .19);
+    }
+    acceptContact(sequence, plan, 0);
+    const runtime = seatRuntime(s, seatOf(victimId));
+    runtime.comboQueue = []; runtime.series = []; runtime.comboActive = false; runtime.combo = 0; runtime.comboDamage = 0;
+    if (plan.terminal && runtime.getup.policy !== null && victim.hp > 0) {
+      runtime.getup.state = { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 };
+    }
+    emit('body', damage);
+  }
   /** Removes flights and barriers that ended this step without a contact. */
   expire(): void {
     const s = this.context.state;
@@ -655,6 +756,27 @@ export class Projectiles {
         this.emit(flight.x, Math.max(0, flight.y), { phase: 'expire', id: flight.id, owner: flight.owner, reason });
         s.stool.active.splice(i, 1);
         this.sweeps.delete(flight.id);
+      }
+    }
+    // Ground Wave cleanup (#1126): a resolved wave leaves after its visual fade tail with no
+    // further contact eligibility; an unhit wave despawns on wall contact, at its declared
+    // travel range, or by TTL backstop — never bouncing off a wall.
+    const waveTuning = combatData.projectile.banditWave;
+    for (let i = s.banditWave.active.length - 1; i >= 0; i--) {
+      const wave = s.banditWave.active[i]!;
+      if (wave.resolved) {
+        const faded = wave.resolvedAt !== null && wave.age - wave.resolvedAt >= waveTuning.fade - EPS;
+        const action = s[wave.owner].action, ownerDone = !action || action.exec !== wave.exec;
+        if ((faded && ownerDone) || wave.age >= waveTuning.ttl - EPS) s.banditWave.active.splice(i, 1);
+        continue;
+      }
+      const box = banditWaveBox(wave.x, wave.facing);
+      const atWall = wave.facing === 1 ? box.right >= combatData.arena.maxX - EPS : box.left <= combatData.arena.minX + EPS;
+      const spentRange = Math.abs(wave.x - wave.originX) >= waveTuning.range - EPS;
+      const reason = spentRange || wave.age >= waveTuning.ttl - EPS ? 'ttl' : atWall ? 'arena' : null;
+      if (reason) {
+        this.emit(wave.x, 0, { phase: 'expire', id: wave.id, owner: wave.owner, reason });
+        s.banditWave.active.splice(i, 1);
       }
     }
   }
@@ -719,6 +841,41 @@ export class Projectiles {
       if (route.age >= tuning.ttl - EPS && s.trolley.wraps[owner] === route) this.finishTrolleyWrap(route, true);
     }
   }
+  /**
+   * Ground Wave hazard step and emission (#1126) on the unfrozen fight clock: hitstop and pause
+   * pass `dt = 0` and freeze both travel and age. Emission happens once per execution at the
+   * knuckle-floor release boundary while the caster is still legally committed; an interrupted
+   * windup spawns nothing. Once spawned a wave lives independently of Bandit's later hits or
+   * action state.
+   */
+  private stepBanditWaves(dt: number): void {
+    if (dt <= 0 || this.context.state.phase !== 'fighting') return;
+    const s = this.context.state, tuning = combatData.projectile.banditWave, arena = combatData.arena;
+    for (const wave of s.banditWave.active) {
+      wave.age += dt;
+      if (!wave.resolved) {
+        const nextX = wave.x + wave.facing * tuning.forwardSpeed * dt;
+        const endX = wave.originX + wave.facing * tuning.range;
+        wave.x = wave.facing === 1 ? Math.min(endX, nextX) : Math.max(endX, nextX);
+      }
+    }
+    for (const owner of OWNERS) {
+      const f = s[owner], action = f.action;
+      if (!action || action.kind !== 'banditGroundWave' || action.exec === undefined) continue;
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null || f.stop > 0 || f.y > EPS) continue;
+      if (action.time < tuning.release - EPS || action.exec <= s.banditWave.lastExec[owner]) continue;
+      const ownLive = s.banditWave.active.filter(wave => wave.owner === owner && !wave.resolved).length;
+      if (ownLive >= tuning.maxActivePerOwner) continue;
+      const originX = Math.min(arena.maxX, Math.max(arena.minX, f.x + f.facing * tuning.launchAhead));
+      const wave: BanditWaveFlight = {
+        id: ++s.banditWave.seq, owner, exec: action.exec, facing: f.facing,
+        originX, x: originX, age: 0, resolved: false, resolvedAt: null, outcome: null,
+      };
+      s.banditWave.lastExec[owner] = action.exec;
+      s.banditWave.active.push(wave);
+      this.emit(wave.x, 0, { phase: 'spawn', id: wave.id, owner });
+    }
+  }
   private finishTrolleyWrap(route: TrolleyWrapRoute, expired: boolean): void {
     const s = this.context.state;
     if (s.trolley.wraps[route.owner] !== route) return;
@@ -744,6 +901,7 @@ export class Projectiles {
     st.active.length = 0;
     this.context.state.trolley.wraps.player = null;
     this.context.state.trolley.wraps.worker = null;
+    this.context.state.banditWave.active.length = 0;
     this.sweeps.clear();
   }
   private release(owner: FighterId): void {

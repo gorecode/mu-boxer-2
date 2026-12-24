@@ -63,6 +63,7 @@ const manifest: SpriteManifest = {
   banditLowSweep: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditBellyShove: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditHeadlong: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  banditGroundWave: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   grandmaLowRise: Array.from({ length: 2 }, (_, i) => ({ width: 980 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   grandmaLowSweep: Array.from({ length: 2 }, (_, i) => ({ width: 1010 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   slider: Array.from({ length: 11 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
@@ -97,6 +98,7 @@ const manifest: SpriteManifest = {
   grandmaLowTumble: Array.from({ length: 9 }, () => ({ width: 320, height: 406, anchorX: 159, anchorY: 401, scale: 0.484 })),
   ticketProjectile: [{ width: 410, height: 452, anchorX: 205, anchorY: 226, scale: 0.2 }],
   stoolProjectile: [{ width: 867, height: 942, anchorX: 438, anchorY: 469, scale: 0.209402 }],
+  banditWaveFx: [{ width: 694, height: 133, anchorX: 347, anchorY: 133, scale: 0.333333 }],
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

@@ -72,6 +72,7 @@ export class TrainingControls {
     dirt.active.length = 0; dirt.faceStun.player = null; dirt.faceStun.worker = null;
     const st = this.context.state.stool;
     st.ground.player = null; st.ground.worker = null; st.active.length = 0;
+    s.banditWave.active.length = 0;
     resetTrolleyState(s);
     actor.action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
     if (kind === 'rising') actor.state.y = risingHop(actor.state.action!.time, this.context.moves);
@@ -88,6 +89,7 @@ export class TrainingControls {
     // A practice reset returns both seats to a fresh exchange: the sequence budgets clear with it (#818).
     s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
+    s.banditWave.active.length = 0;
   }
   /**
    * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
@@ -179,6 +181,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.dirtFlick.active.length = 0;
   s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
   s.stool.ground.player = null; s.stool.ground.worker = null; s.stool.active.length = 0;
+  s.banditWave.active.length = 0;
   resetShotState(s);
   resetFolderState(s);
   resetBrickState(s);

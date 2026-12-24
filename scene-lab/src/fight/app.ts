@@ -833,6 +833,15 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('stoolGround', stoolGround ? '1' : '0');
     hud.dataset('stoolGroundX', stoolGround ? stoolGround.x.toFixed(1) : '');
     hud.dataset('stoolGroundY', stoolGround ? stoolGround.y.toFixed(1) : '');
+    // Ground Wave diagnostic contract (#1126): live floor hazard origin, position, heading and outcome.
+    const wave = fight.banditWave.active.find(item => !item.resolved) ?? fight.banditWave.active[0] ?? null;
+    hud.dataset('banditWaves', String(fight.banditWave.active.length));
+    hud.dataset('banditWaveX', wave ? wave.x.toFixed(1) : '');
+    hud.dataset('banditWaveOrigin', wave ? wave.originX.toFixed(1) : '');
+    hud.dataset('banditWaveFacing', wave ? String(wave.facing) : '');
+    hud.dataset('banditWaveAge', wave ? wave.age.toFixed(3) : '');
+    hud.dataset('banditWaveResolved', wave ? String(wave.resolved) : '');
+    hud.dataset('banditWaveOutcome', wave?.outcome ?? '');
     hud.dataset('playerUmbrellaSlot', fight.umbrella.slots.player.availability);
     hud.dataset('workerUmbrellaSlot', fight.umbrella.slots.worker.availability);
     hud.dataset('playerTrolleySlot', fight.trolley.slots.player.availability);

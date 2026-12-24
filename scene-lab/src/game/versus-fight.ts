@@ -622,6 +622,15 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.stoolGround = stoolGround ? '1' : '0';
     canvas.dataset.stoolGroundX = stoolGround ? stoolGround.x.toFixed(1) : '';
     canvas.dataset.stoolGroundY = stoolGround ? stoolGround.y.toFixed(1) : '';
+    // Ground Wave diagnostic contract (#1126), the same keys the solo fight host writes.
+    const groundWave = view.banditWave.active.find(item => !item.resolved) ?? view.banditWave.active[0] ?? null;
+    canvas.dataset.banditWaves = String(view.banditWave.active.length);
+    canvas.dataset.banditWaveX = groundWave ? groundWave.x.toFixed(1) : '';
+    canvas.dataset.banditWaveOrigin = groundWave ? groundWave.originX.toFixed(1) : '';
+    canvas.dataset.banditWaveFacing = groundWave ? String(groundWave.facing) : '';
+    canvas.dataset.banditWaveAge = groundWave ? groundWave.age.toFixed(3) : '';
+    canvas.dataset.banditWaveResolved = groundWave ? String(groundWave.resolved) : '';
+    canvas.dataset.banditWaveOutcome = groundWave?.outcome ?? '';
     // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic
     // contract the solo fight host keeps (#1139).
     const playerUmbrella = umbrellaPropForFighter(view.player, baselineMoves);

@@ -848,10 +848,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
  *   the named bandit policy's observed-retreat decision memory and route.
  *
+ * Version 159 adds Bandit's Ground Wave (#1126): the released Bandit descriptor gains
+ * the standing `banditGroundWave` grant on relative Back → Forward + Heavy with its
+ * registered clip and measured envelopes, the `projectile.banditWave` low floor-hazard
+ * tuning and independent wave state, and the named bandit policy's observed-standoff
+ * decision memory and route.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 158;
+export const RULES_IDENTITY_VERSION = 159;
 
 export interface RulesIdentity { version: number; digest: string }
 

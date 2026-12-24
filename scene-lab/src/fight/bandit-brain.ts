@@ -2,7 +2,7 @@ import type { VoluntaryAbility } from './abilities.ts';
 import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { RANGED_ATTACK_IDS, combatData } from './combat-data.ts';
-import { lightHandOf, lightKindOf } from './commands.ts';
+import { lightHandOf, lightKindOf, meleeRoute } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
@@ -54,7 +54,10 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
-export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong';
+export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave';
+/** Ground Wave (#1126) policy mid/far standoff band: disjoint from close shove and headlong run bands. */
+export const BANDIT_WAVE_MIN_GAP = 430;
+export const BANDIT_WAVE_MAX_GAP = 860;
 /** Running Headbutt (#1125) policy start-gap band: the 222 px run budget ends inside the forehead's connecting reach. */
 export const BANDIT_HEADLONG_MIN_GAP = 378;
 export const BANDIT_HEADLONG_MAX_GAP = 398;
@@ -79,6 +82,7 @@ export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['crouch', 'banditLowStraight'], ['crouch', 'banditLowRising'], ['crouch', 'banditLowShoe'], ['crouch', 'banditLowSweep'],
   ['banditBellyShove'],
   ['banditHeadlong'],
+  ['banditGroundWave'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -120,6 +124,22 @@ export interface BanditPacingProfile {
   readonly headlongWhiffYield: number;
   /** Observed seconds of player backing away required before Running Headbutt commits. */
   readonly headlongRetreatSeconds: number;
+  /** Reuse pause after a Ground Wave resolves before the special can be offered again. */
+  readonly waveCooldown: number;
+  /** Response window after a clean Ground Wave contact. */
+  readonly waveYield: number;
+  /** Readable response window after a low-blocked Ground Wave (never below neutralGap). */
+  readonly waveBlockYield: number;
+  /** Response window after a missed, jumped-over or unemitted Ground Wave. */
+  readonly waveWhiffYield: number;
+  /** Observed seconds of sustained mid/far standoff required before Ground Wave is offered. */
+  readonly waveStandoffSeconds: number;
+  /** Seconds between sampled Ground Wave decision draws while the corridor is ready. */
+  readonly waveThinkInterval: number;
+  /** Probability of committing on one sampled Ground Wave decision draw. */
+  readonly waveChance: number;
+  /** Consecutive non-hit wave outcomes (blocked or missed) after which repeats stop. */
+  readonly waveDefeatLimit: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
@@ -127,11 +147,13 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6,
     shoveCooldown: 4.5, shoveYield: 0.9, shoveBlockYield: 1.1, shoveWhiffYield: 1.2, shoveCrowdSeconds: 0.85,
     headlongCooldown: 5.0, headlongYield: 0.95, headlongBlockYield: 1.2, headlongWhiffYield: 1.3, headlongRetreatSeconds: 0.34,
+    waveCooldown: 5.5, waveYield: 0.95, waveBlockYield: 1.35, waveWhiffYield: 1.15, waveStandoffSeconds: 1.4, waveThinkInterval: 0.4, waveChance: 0.6, waveDefeatLimit: 2,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
     shoveCooldown: 2.4, shoveYield: 0.6, shoveBlockYield: 0.75, shoveWhiffYield: 0.85, shoveCrowdSeconds: 0.4,
     headlongCooldown: 2.8, headlongYield: 0.65, headlongBlockYield: 0.85, headlongWhiffYield: 0.95, headlongRetreatSeconds: 0.22,
+    waveCooldown: 3.0, waveYield: 0.65, waveBlockYield: 1.05, waveWhiffYield: 0.85, waveStandoffSeconds: 0.8, waveThinkInterval: 0.25, waveChance: 0.85, waveDefeatLimit: 2,
   },
 };
 
@@ -336,6 +358,7 @@ export class BanditBrain implements CpuPolicy {
       memory.lightPresses = 0;
     }
     if (kind === 'banditHeadlong') memory.retreatTime = 0;
+    if (kind === 'banditGroundWave') { memory.waveStandoff = 0; memory.waveThink = banditPacing(this.context.state.difficulty).waveThinkInterval; }
     return true;
   }
 
@@ -366,6 +389,9 @@ export class BanditBrain implements CpuPolicy {
     memory.lightExchange = Math.max(0, memory.lightExchange - dt);
     memory.headlongPause = Math.max(0, memory.headlongPause - dt);
     memory.headlongResponse = Math.max(0, memory.headlongResponse - dt);
+    memory.wavePause = Math.max(0, memory.wavePause - dt);
+    memory.waveResponse = Math.max(0, memory.waveResponse - dt);
+    memory.waveThink = Math.max(0, memory.waveThink - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
     if (this.targetRetreating() && inFront && gap >= 240 && gap <= 470) {
@@ -374,6 +400,14 @@ export class BanditBrain implements CpuPolicy {
       memory.retreatTime = 0;
     } else {
       memory.retreatTime = Math.max(0, memory.retreatTime - dt * HEADLONG_RETREAT_DECAY);
+    }
+    const standoffFree = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction;
+    if (inFront && standoffFree && gap >= BANDIT_WAVE_MIN_GAP - 20 && gap <= BANDIT_WAVE_MAX_GAP) {
+      memory.waveStandoff = Math.min(10, memory.waveStandoff + dt);
+    } else if (!inFront || gap < 320 || p.y > 0) {
+      memory.waveStandoff = 0;
+    } else {
+      memory.waveStandoff = Math.max(0, memory.waveStandoff - dt);
     }
     const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
     if (inFront && gap <= SHOVE_CROWD_GAP && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
@@ -420,10 +454,61 @@ export class BanditBrain implements CpuPolicy {
     return memory.retreatTime >= pacing.headlongRetreatSeconds;
   }
 
+  /** Whether the seat holds mid/far standoff spacing to read a Ground Wave window (no active cooldown or live wave). */
+  private waveStandoffHold(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditGroundWave') || meleeRoute('banditGroundWave')?.stance !== 'standing') return false;
+    if (memory.wavePause > 0 || memory.waveResponse > 0 || memory.waveDefeats >= pacing.waveDefeatLimit) return false;
+    if (gap < BANDIT_WAVE_MIN_GAP || gap > BANDIT_WAVE_MAX_GAP) return false;
+    if ((p.x - me.x) * me.facing <= 0) return false;
+    if (p.blocking && p.crouch) return false;
+    if (!(p.hp > 0 && p.y === 0)) return false;
+    return !s.banditWave.active.some(wave => wave.owner === seatSlot[this.seat] && !wave.resolved);
+  }
+
+  /** Whether Ground Wave may be claimed after a sustained mid/far standoff into a lane the wave can reach. */
+  private waveReady(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditGroundWave') || meleeRoute('banditGroundWave')?.stance !== 'standing') return false;
+    if (memory.wavePause > 0 || memory.waveResponse > 0 || memory.attackPause > 0 || memory.waveThink > 0) return false;
+    if (memory.waveDefeats >= pacing.waveDefeatLimit) return false;
+    if (gap < BANDIT_WAVE_MIN_GAP || gap > BANDIT_WAVE_MAX_GAP) return false;
+    if ((p.x - me.x) * me.facing <= 0) return false;
+    if (memory.waveStandoff < pacing.waveStandoffSeconds) return false;
+    // Where the wave can actually arrive and touch a grounded target along the committed heading.
+    const tuning = combatData.projectile.banditWave;
+    const targetFromOrigin = (p.x - me.x) * me.facing - tuning.launchAhead;
+    if (targetFromOrigin <= 0 || targetFromOrigin - tuning.hitFar > tuning.range) return false;
+    if (!(p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0)) return false;
+    if (p.blocking && p.crouch) return false; // holding low guard defeats the wave
+    if (s.banditWave.active.some(wave => wave.owner === seatSlot[this.seat] && !wave.resolved)) return false;
+    return true;
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
     if (memory.liveExec === 0) return false;
+    if (memory.lastKind === 'banditGroundWave') {
+      // The wave's own outcome drives the post-wave response window and reuse cooldown: read the
+      // live wave record directly (also while the cast clip is still on screen) before its fade.
+      const wave = s.banditWave.active.find(item => item.owner === seatSlot[this.seat] && item.exec === memory.liveExec);
+      if (wave && !wave.resolved) return false;
+      if (!wave && action && action.exec === memory.liveExec) return false;
+      const pacing = banditPacing(s.difficulty);
+      const waveOutcome = wave ? (wave.outcome === 'block' ? 'block' : wave.outcome === 'hit' ? 'hit' : 'whiff') : 'whiff';
+      const yieldWindow = waveOutcome === 'block' ? pacing.waveBlockYield : waveOutcome === 'whiff' ? pacing.waveWhiffYield : pacing.waveYield;
+      memory.wavePause = Math.max(memory.wavePause, pacing.waveCooldown);
+      memory.waveResponse = Math.max(memory.waveResponse, yieldWindow, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.waveResponse);
+      memory.burstUsed = 0;
+      memory.waveStandoff = 0;
+      memory.waveThink = pacing.waveThinkInterval;
+      memory.waveDefeats = waveOutcome === 'hit' ? 0 : Math.min(64, memory.waveDefeats + 1);
+      memory.liveExec = 0;
+      memory.lastResult = waveOutcome;
+      return true;
+    }
     if (action && action.exec === memory.liveExec) {
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       return false;
@@ -495,7 +580,7 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (memory.shoveResponse > 0 || memory.headlongResponse > 0) {
+    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0)) {
       // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
       me.crouch = false;
@@ -531,6 +616,25 @@ export class BanditBrain implements CpuPolicy {
     if (canStart && this.headlongReady(gap)) {
       if (me.crouch) me.crouch = false;
       if (this.start('banditHeadlong')) return;
+    }
+    // Ground Wave (#1126): sustained mid/far standoff into a lane the wave can reach, sampled on
+    // the policy's replayable rng state and refused into held low guard. While the standoff is
+    // still ripening (or awaiting the next sampled draw) Bandit holds spacing and plants instead
+    // of walking the gap closed; on a blocked/cooling wave or closer band the melee kit takes over.
+    if (this.waveStandoffHold(gap)) {
+      if (this.waveReady(gap)) {
+        const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
+        memory.rngState = state;
+        memory.waveThink = pacing.waveThinkInterval;
+        if (value / 0x100000000 < pacing.waveChance) {
+          if (me.crouch) me.crouch = false;
+          me.blocking = false;
+          if (this.start('banditGroundWave')) return;
+        }
+      }
+      if (me.crouch) me.crouch = false;
+      this.plant(dt);
+      return;
     }
     const granted = this.context.abilities.granted(s.match[this.seat]);
     const canCrouch = granted.includes('crouch') && BANDIT_CROUCH_ATTACKS.some(kind => granted.includes(kind));

@@ -48,7 +48,8 @@ export function freePracticeBoundary(fight: FightView): boolean {
     && fight.brickToss.active.length === 0
     && !fight.brickToss.pending.player && !fight.brickToss.pending.worker
     && fight.stool.active.length === 0 && !fight.stool.ground.player && !fight.stool.ground.worker
-    && !fight.trolley.wraps.player && !fight.trolley.wraps.worker;
+    && !fight.trolley.wraps.player && !fight.trolley.wraps.worker
+    && fight.banditWave.active.length === 0;
 }
 
 /** The part of the live session the free trainer needs; `session.training` satisfies it. */
