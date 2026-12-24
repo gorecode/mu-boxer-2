@@ -96,19 +96,19 @@ function settle(f: Fixture): FightEvent[] {
   return events;
 }
 
-test('the staged Angelika registers once with the approved kit and stays out of the public pickers', () => {
+test('the released Angelika registers once with the approved kit in the public pickers', () => {
   assert.deepEqual([...fighterIds()].slice(-1), ['angelika'], 'Angelika registers once, after the shipped fighters');
-  assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), [], 'the staged identity stays out of the player-facing rosters');
-  assert.equal(VERSUS_ROSTER.includes('angelika'), false, 'the public versus roster keeps its existing choices');
-  assert.equal(fighterPubliclyPickable('angelika'), false, 'a staged declaration stays out of the pickers (#876, #1090)');
-  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moves the rules identity');
+  assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), ['angelika'], 'the released identity joins the player-facing rosters (#1090)');
+  assert.equal(VERSUS_ROSTER.includes('angelika'), true, 'the public versus roster offers the released Angelika (#1090)');
+  assert.equal(fighterPubliclyPickable('angelika'), true, 'the released declaration joins the pickers (#876, #1090)');
+  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('angelika');
-  assert.deepEqual(d.publication, { state: 'staged', issue: 1090 }, 'the staged fighter names the #1090 promotion issue');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'walk, crouch, block and all nine staged attacks are the grants');
-  assert.equal(d.policy, 'angelika', 'the staged identity names its own CPU policy (#1091)');
+  assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1090)');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the released attacks');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'walk, crouch, block and all nine released attacks are the grants');
+  assert.equal(d.policy, 'angelika', 'the released identity names its own CPU policy (#1091)');
   assert.equal(d.getup, 'natural', 'a downed Angelika takes the shared natural rise');
-  assert.equal(d.roster, false);
+  assert.equal(d.roster, true);
   assert.deepEqual(fighterVitals('angelika'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
     'health and speed live in the existing catalog dummy slot');
   assert.equal(d.control, 'worker');
@@ -130,10 +130,11 @@ test('the staged Angelika registers once with the approved kit and stays out of 
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
   const service = stageById('service');
-  assert.equal(service.encounter?.character, 'story-dummy', 'the public service chapter keeps the placeholder until #1090');
+  assert.equal(service.encounter?.character, 'angelika', 'the public service chapter stages the released Angelika (#1090)');
+  assert.equal(service.encounter?.temporary, undefined, 'the service encounter is a live fight, not a stand-in');
   assert.equal(service.encounter?.arena, 'dressing-room', 'the service encounter keeps its dressing-room arena');
   const viewer = viewerCharacters().find(character => character.id === 'angelika');
-  assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
+  assert.ok(viewer, 'the shared viewer catalog discovers the released identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
     ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],    'the viewer exposes the staged attacks and the base states');
 });

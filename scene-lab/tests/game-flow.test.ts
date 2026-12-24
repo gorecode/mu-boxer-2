@@ -66,7 +66,7 @@ function precinctFight(): FlowState {
   return finishCutscene(cutscene);
 }
 
-test('route is the approved ordered chain with four real fights and three temporary story-dummy fights', () => {
+test('route is the approved ordered chain with five real fights and two temporary story-dummy fights', () => {
   assert.deepEqual(stages.map((stage) => stage.id), [
     'prologue', 'worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit', 'epilogue',
   ]);
@@ -86,7 +86,7 @@ test('route is the approved ordered chain with four real fights and three tempor
     precinct: { opponent: 'Участковый', character: 'officer', arena: 'precinct-office', temporary: false },
     animator: { opponent: 'Аниматор', character: 'animator', arena: 'shopfront', temporary: false },
     slider: { opponent: 'Неформал', character: 'slider', arena: 'underpass', temporary: false },
-    service: { opponent: 'Анжелика', character: 'story-dummy', arena: 'dressing-room', temporary: true },
+    service: { opponent: 'Анжелика', character: 'angelika', arena: 'dressing-room', temporary: false },
     queue: { opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
     bandit: { opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true },
   } as const;
@@ -341,7 +341,6 @@ test('the Officer fight continues into the Animator chapter only from its win re
 
 test('each temporary Story encounter enters its authored dummy fight from cutscene end and skip', () => {
   const expected = {
-    service: { opponent: 'Анжелика', arena: 'dressing-room', next: 'queue' },
     queue: { opponent: 'Бабка', arena: 'mfc-queue', next: 'bandit' },
     bandit: { opponent: 'Бандит', arena: 'mfc-manager-office', next: 'epilogue' },
   } as const;
@@ -378,7 +377,7 @@ test('each temporary Story encounter enters its authored dummy fight from cutsce
 });
 
 test('temporary Story fights retry loss and draw on the same identity and arena, and reject stale tokens', () => {
-  for (const stage of ['service', 'queue', 'bandit'] as const) {
+  for (const stage of ['queue', 'bandit'] as const) {
     for (const outcome of ['loss', 'draw'] as const) {
       let state = act(createFlowState(), { type: 'resume-chapter', stage });
       const cutsceneToken = token(state);
@@ -411,6 +410,50 @@ test('temporary Story fights retry loss and draw on the same identity and arena,
       const won = act(resumed, { type: 'fight-result', token: token(resumed), outcome: 'win' });
       assert.deepEqual(act(won, { type: 'fight-retry', token: token(won) }).screen, won.screen);
     }
+  }
+});
+
+test('the released Angelika service fight enters from cutscene end and skip, retries loss and draw, and advances to queue only on win', () => {
+  for (const transition of ['scene-end', 'scene-skip'] as const) {
+    const cutscene = act(createFlowState(), { type: 'resume-chapter', stage: 'service' });
+    assert.equal(cutscene.screen.kind, 'cutscene');
+    const context = ready(cutscene);
+    const fight = act(context, { type: transition, token: token(context) });
+    assert.equal(fight.screen.kind, 'fight');
+    assert.equal(currentStage(fight), 'service');
+    assert.equal(fight.screen.kind === 'fight' && fight.screen.load, 'loading');
+    assert.equal(fight.screen.kind === 'fight' && fight.screen.result, null);
+    assert.equal(fightOpponent(stageById('service')), 'angelika');
+    assert.equal(stageOpponent(stageById('service')), 'Анжелика');
+    assert.equal(fightArena(stageById('service').id), 'dressing-room');
+    assert.equal(temporaryEncounter(stageById('service')), false);
+    assert.equal(currentStage(fight), 'service');
+  }
+  for (const outcome of ['loss', 'draw'] as const) {
+    let state = act(createFlowState(), { type: 'resume-chapter', stage: 'service' });
+    const cutsceneToken = token(state);
+    state = ready(state);
+    state = act(state, { type: 'scene-skip', token: cutsceneToken });
+    const fight = ready(state);
+    const launchToken = token(fight);
+    const failed = act(fight, { type: 'fight-result', token: launchToken, outcome });
+    assert.equal(failed.screen.kind === 'fight' && failed.screen.result, outcome);
+    assert.equal(failed.campaign, 'service');
+    assert.deepEqual(act(failed, { type: 'fight-continue', token: launchToken }).screen, failed.screen);
+    const retry = act(failed, { type: 'fight-retry', token: launchToken });
+    assert.equal(retry.screen.kind, 'fight');
+    assert.equal(currentStage(retry), 'service');
+    assert.equal(retry.screen.kind === 'fight' && retry.screen.load, 'loading');
+    assert.equal(retry.screen.kind === 'fight' && retry.screen.result, null);
+    assert.equal(fightOpponent(stageById(currentStage(retry)!)), 'angelika', 'the retry keeps the released Angelika identity');
+    assert.equal(fightArena(stageById('service').id), 'dressing-room', 'the retry keeps the dressing-room arena');
+    assert.notEqual(token(retry), launchToken);
+    assert.deepEqual(act(retry, { type: 'fight-result', token: launchToken, outcome: 'win' }).screen, retry.screen, 'a stale result cannot advance the retry');
+    const won = act(ready(retry), { type: 'fight-result', token: token(ready(retry)), outcome: 'win' });
+    const next = act(won, { type: 'fight-continue', token: token(won) });
+    assert.equal(next.screen.kind, 'cutscene');
+    assert.equal(currentStage(next), 'queue', 'a service win advances to the Queue chapter');
+    assert.equal(stageOpponent(stageById('queue')), 'Бабка');
   }
 });
 
@@ -696,6 +739,14 @@ test('skipping a chapter cutscene opens its fight, and skipping the finale opens
   assert.equal(fightOpponent(stageById('slider')), 'slider', 'the Slider chapter is a real fight (#943)');
   assert.equal(temporaryEncounter(stageById('slider')), false);
   assert.equal(sliderFight.screen.kind === 'fight' && sliderFight.screen.result, null);
+  const serviceState = reach('service');
+  const serviceFight = act(serviceState, { type: 'scene-skip', token: token(serviceState) });
+  assert.equal(serviceFight.screen.kind, 'fight');
+  assert.equal(currentStage(serviceFight), 'service');
+  assert.equal(fightArena(currentStage(serviceFight)!), 'dressing-room');
+  assert.equal(fightOpponent(stageById('service')), 'angelika', 'the Angelika chapter is a real fight (#1090)');
+  assert.equal(temporaryEncounter(stageById('service')), false);
+  assert.equal(serviceFight.screen.kind === 'fight' && serviceFight.screen.result, null);
   const finale = reach('epilogue');
   assert.deepEqual(act(finale, { type: 'scene-skip', token: token(finale) }).screen, { kind: 'completed' });
 });
@@ -711,7 +762,7 @@ test('every temporary Story fight exits to the menu, and the next entry restarts
     return state;
   };
 
-  for (const id of ['service', 'queue', 'bandit'] as const) {
+  for (const id of ['queue', 'bandit'] as const) {
     let state = ready(reachFight(id));
     const launch = token(state);
     assert.equal(state.screen.kind, 'fight');

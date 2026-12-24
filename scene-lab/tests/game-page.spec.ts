@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, press, selectPad, winAnimatorFight, winPassiveWithKeys, winSliderFight, winWithPad, type PadWindow } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winAngelikaFight, winAnimatorFight, winPassiveWithKeys, winSliderFight, winWithPad, type PadWindow } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
@@ -277,7 +277,7 @@ async function expectReachable(page: Page, selector: string): Promise<void> {
   expect(reachable, `${selector} is the hit target at its centre`).toBe(true);
 }
 
-test('a full run: menu, backstory, a new game, seven fights in order, the real Animator and Slider wins, three temporary dummy wins and the finale', async ({ page }, info) => {
+test('a full run: menu, backstory, a new game, seven fights in order, the real Animator, Slider and Angelika wins, two temporary dummy wins and the finale', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop full run');
   test.setTimeout(300_000);
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -438,8 +438,36 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'service');
 
+  // The Angelika chapter is a real fight now (#1090): the released identity,
+  // its dummy-slot vitals and the named CPU policy, without the temporary label.
+  await playStage(page, 'service', { screen: 'fight', stage: 'service' });
+  fightStages.push('service');
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(body(page)).toHaveAttribute('data-arena', 'dressing-room');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'dressing-room');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', 'service');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'dressing-room');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'angelika');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Анжелика');
+  await expect(body(page)).toHaveAttribute('data-opponent', 'Анжелика');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНЖЕЛИКА');
+  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await page.screenshot({ path: info.outputPath('angelika-fight-1366x768-ru.png') });
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await winAngelikaFight(page);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'win');
+  await expect(body(page)).toHaveAttribute('data-result', 'win');
+  await expect(page.locator('#fight-continue')).toBeVisible();
+  await expect(page.locator('#restart')).toBeHidden();
+  await page.locator('#fight-continue').click();
+  await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
+  await expect(body(page)).toHaveAttribute('data-stage', 'queue');
+
   const temporary = [
-    { stage: 'service', opponent: 'Анжелика', arena: 'dressing-room' },
     { stage: 'queue', opponent: 'Бабка', arena: 'mfc-queue' },
     { stage: 'bandit', opponent: 'Бандит', arena: 'mfc-manager-office' },
   ] as const;
@@ -478,8 +506,8 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
     await expect(body(page)).toHaveAttribute('data-stage', stage === 'bandit' ? 'epilogue' : temporary[temporary.findIndex(entry => entry.stage === stage) + 1]!.stage);
   }
   expect(fightStages).toEqual(['worker', 'precinct', 'animator', 'slider', 'service', 'queue', 'bandit']);
-  expect(passiveOpponents).toEqual(Array(3).fill('story-dummy'));
-  expect(temporaryArenas).toEqual(['dressing-room', 'mfc-queue', 'mfc-manager-office']);
+  expect(passiveOpponents).toEqual(Array(2).fill('story-dummy'));
+  expect(temporaryArenas).toEqual(['mfc-queue', 'mfc-manager-office']);
 
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');

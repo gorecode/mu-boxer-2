@@ -149,6 +149,43 @@ export async function winWithPad(page: Page): Promise<void> {
 }
 
 /**
+ * Wins the released Angelika Story fight (#1090) with pad input: the padded
+ * Boxer closes on foot, holds the crouching guard with the left bumper while
+ * the named CPU acts, and presses the low light in the free windows.
+ */
+export async function winAngelikaWithPad(page: Page): Promise<void> {
+  const arenaEl = arena(page);
+  for (let i = 0; i < 3000; i++) {
+    if (await arenaEl.getAttribute('data-phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    const gap = Math.abs(wx - px);
+    const toward = gap > 150;
+    const threaten = ((await arenaEl.getAttribute('data-worker-action')) ?? '') !== '';
+    const playerAction = (await arenaEl.getAttribute('data-player-action')) ?? '';
+    await page.evaluate(([left, right, down, block]) => {
+      const pad = (window as unknown as PadWindow).__pad;
+      pad.setButton(14, left as boolean);
+      pad.setButton(15, right as boolean);
+      pad.setButton(13, down as boolean);
+      pad.setButton(4, block as boolean);
+    }, [toward && wx < px, toward && wx > px, !toward || threaten, threaten]);
+    if (!toward && !threaten && playerAction === '') {
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
+      await page.clock.runFor(30);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, false));
+      await page.clock.runFor(20);
+    } else {
+      await page.clock.runFor(20);
+    }
+  }
+  await page.evaluate(() => {
+    const pad = (window as unknown as PadWindow).__pad;
+    for (const index of [0, 4, 13, 14, 15]) pad.setButton(index, false);
+  });
+  await page.clock.runFor(3000);
+}
+
+/**
  * Wins the released Animator Story fight (#858) with the pad: the named CPU
  * guards live threats and paces its own starts, so the pad Boxer holds the
  * bumper guard and answers every committed CPU action with sampled South
@@ -219,6 +256,44 @@ export async function winPassiveWithKeys(page: Page, onHurt?: () => Promise<void
  */
 export async function winSliderFight(page: Page): Promise<void> {
   await winAnimatorFight(page);
+}
+
+/**
+ * Wins the released Angelika Story fight (#1090) with real keyboard input:
+ * her standing silhouette sits below the Boxer's high jab line, so the Boxer
+ * closes on foot, holds the crouching guard while the CPU attacks and answers
+ * free windows with the grounded low strike.
+ */
+export async function winAngelikaFight(page: Page): Promise<void> {
+  const arenaEl = arena(page);
+  await arenaEl.focus();
+  const attr = async (key: string): Promise<string> => (await arenaEl.getAttribute(`data-${key}`)) ?? '';
+  const held = new Set<string>();
+  const setKey = async (key: string, down: boolean): Promise<void> => {
+    if (down && !held.has(key)) { await page.keyboard.down(key); held.add(key); }
+    if (!down && held.has(key)) { await page.keyboard.up(key); held.delete(key); }
+  };
+  for (let i = 0; i < 3000; i++) {
+    if (await attr('phase') !== 'fighting') break;
+    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
+    const gap = Math.abs(wx - px);
+    const toward = gap > 150;
+    const threaten = (await attr('worker-action')) !== '';
+    await setKey('KeyA', toward && wx < px);
+    await setKey('KeyD', toward && wx > px);
+    await setKey('KeyL', threaten);
+    await setKey('KeyS', !toward || threaten);
+    if (!toward && !threaten && await attr('player-action') === '' && await attr('player-reaction') === '') {
+      await page.keyboard.down('KeyJ');
+      await page.clock.runFor(30);
+      await page.keyboard.up('KeyJ');
+    } else {
+      await page.clock.runFor(20);
+    }
+  }
+  for (const key of [...held]) await setKey(key, false);
+  await page.keyboard.up('KeyJ');
+  await page.clock.runFor(3000);
 }
 
 /**

@@ -429,7 +429,7 @@ test('shared validation is distinct from mode eligibility and lists filter by mo
   assert.equal(catalog.resolveFor('practice', 'cpu-only').id, 'cpu-only');
 });
 
-test('story looks up the authored arena on every real fight, including the three remaining temporary encounters', () => {
+test('story looks up the authored arena on every real fight, including the two remaining temporary encounters', () => {
   const expected: Record<string, string | null> = {
     prologue: null,
     worker: 'courtyard',
@@ -457,12 +457,15 @@ test('story looks up the authored arena on every real fight, including the three
   assert.equal(stageById('service').next, 'queue');
   assert.equal(stageById('queue').next, 'bandit');
   assert.equal(stageById('bandit').next, 'epilogue');
-  for (const id of ['service', 'queue', 'bandit'] as const) {
+  for (const id of ['queue', 'bandit'] as const) {
     const stage = stageById(id);
     assert.equal(stage.encounter?.kind, 'fight');
     assert.equal(stage.encounter?.character, 'story-dummy');
     assert.equal(temporaryEncounter(stage), true);
   }
+  assert.equal(stageById('service').encounter?.kind, 'fight');
+  assert.equal(stageById('service').encounter?.character, 'angelika', 'the service chapter is a real fight (#1090)');
+  assert.equal(temporaryEncounter(stageById('service')), false);
   assert.equal(stageById('animator').encounter?.kind, 'fight');
   assert.equal(stageById('animator').encounter?.character, 'animator', 'the Animator chapter is a real fight (#858)');
   assert.equal(temporaryEncounter(stageById('animator')), false);

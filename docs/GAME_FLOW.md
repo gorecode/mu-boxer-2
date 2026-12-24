@@ -15,9 +15,9 @@
 | `prologue` | `prologue` | — | `worker` |
 | `worker` | `worker` | настоящий бой с Рабочим | `precinct` |
 | `precinct` | `precinct` | настоящий бой с Участковым | `animator` |
-| `animator` | `animator` | бой с временным `story-dummy` за Аниматора | `slider` |
-| `slider` | `slider` | бой с временным `story-dummy` за Неформала | `service` |
-| `service` | `service` | бой с временным `story-dummy` за Анжелику | `queue` |
+| `animator` | `animator` | настоящий бой с Аниматором | `slider` |
+| `slider` | `slider` | настоящий бой с Неформалом | `service` |
+| `service` | `service` | бой с Анжеликой (`angelika`) | `queue` |
 | `queue` | `queue` | бой с временным `story-dummy` за Бабку | `bandit` |
 | `bandit` | `bandit` | бой с временным `story-dummy` за Бандита | `epilogue` |
 | `epilogue` | `epilogue` | — | конец прохождения |
@@ -182,7 +182,7 @@ const app: FightApp = createFightApp({
 ```
 
 - Маршрут хранит рассказочное имя `encounter.opponent` отдельно от регистрации
-  бойца `encounter.character`. У пяти глав с `temporary: true` бой идёт против
+  бойца `encounter.character`. У двух глав с `temporary: true` бой идёт против
   `story-dummy` на своей арене; в оболочке видна локализованная подпись
   «Временный противник: манекен» / “Temporary opponent: dummy”. Бой без контакта
   на таймере даёт ничью (доли здоровья), а не победу из-за меньшего max HP.

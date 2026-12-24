@@ -1365,7 +1365,7 @@
   font: inherit; font-size: clamp(20px, 2.4vw, 32px); line-height: 1; text-transform: uppercase;
   color: var(--paper); white-space: nowrap;
 }
-.versus-select-fighter-title { grid-area: ftitle; align-self: center; }
+.versus-select-fighter-title { grid-area: ftitle; align-self: center; white-space: normal; line-height: .98; }
 .versus-select-section-seat { color: var(--p1); font-size: .72em; margin-left: .18em; }
 /* A horizontal strip with its mouse navigation (#900): the strip keeps every
    scroll contract of its own, and the flanking buttons exist only while its
@@ -1386,7 +1386,7 @@
 @media (hover: none), (pointer: coarse) { .versus-strip-nav { display: none; } }
 .versus-select-roster {
   display: flex; align-items: stretch; gap: 5px;
-  flex: 0 1 auto; min-width: 0; min-height: 0; width: min(100%, 576px); max-width: 576px;
+  flex: 0 1 auto; min-width: 0; min-height: 0; width: min(100%, 650px); max-width: 650px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
   padding: 1px 1px 4px;
   scrollbar-width: thin; scrollbar-color: #b17c4d #29201b;
@@ -1418,7 +1418,7 @@
 .versus-select-name {
   position: relative; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   padding: 2px 1px 1px; background: transparent; color: var(--paper);
-  font: inherit; font-size: clamp(11px, 1vw, 14px); line-height: 1.05; text-align: center;
+  font: inherit; font-size: clamp(11px, .95vw, 13px); line-height: 1.05; text-align: center;
   text-transform: uppercase; overflow-wrap: anywhere;
 }
 .versus-select-marks {
@@ -1601,15 +1601,23 @@
   position: absolute; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; clip-path: inset(50%); font-size: 1rem;
 }
 
+@media (min-width: 1320px) {
+  /* Six released cards fit whole beside the full seat actions on wide desktops. */
+  .versus-select-dock {
+    grid-template-columns: var(--section-label) minmax(0, 2.5fr) minmax(0, 1.6fr);
+    column-gap: clamp(8px, 1vw, 16px);
+  }
+}
+
 @media (max-width: 1100px) {
-  /* Five shipped cards need the roster row; seat actions keep a full-width row. */
+  /* Six released cards need the roster row; seat actions keep a full-width row. */
   .versus-select { --section-label: 200px; }
   .versus-select-dock {
     grid-template-columns: var(--section-label) minmax(0, 1fr);
     grid-template-areas: 'ftitle roster' 'players players';
     row-gap: 6px;
   }
-  .versus-select-roster { width: min(100%, 576px); max-width: 576px; }
+  .versus-select-roster { width: min(100%, 650px); max-width: 650px; }
   .versus-select-players { width: 100%; max-width: none; justify-self: stretch; }
   .versus-select-ready { padding-inline: 4px; }
 }
