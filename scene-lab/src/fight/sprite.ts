@@ -134,7 +134,7 @@ export function fitVisibleX(frame: SpriteFrame, facing: number, x: number): numb
 /**
  * Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform.
  */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null, boxerBodyJab = false): SpriteDraw[] {
   // The draw family is the character's, resolved through the registry: the
   // mirrored worker-family path and the pose resolver follow the seat's
   // occupant, never the slot name. The `worker` flag only picks the default
@@ -207,7 +207,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     return sprites;
   }
   // The drawing comes from the selection shared with the animation viewer; only the placement lives here.
-  let { category, index } = spriteSelection(f, family, changing, catalog);
+  let { category, index } = spriteSelection(f, family, changing, catalog, boxerBodyJab);
   // Confirmed Slider jab contacts (#948) swap the Boxer onto the pinned comic
   // recoil. The drawing faces left, so the live facing is the opposite of the
   // Boxer's own right-facing convention.
@@ -215,7 +215,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
   if (sliderReact) { category = 'sliderJabReact'; index = 0; }
   const whirlSpin = hairWhirlSpinDraw(character, f);
   if (whirlSpin) { category = whirlSpin.category; index = whirlSpin.index; }
-  const pose = sliderReact ? 0 : changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const pose = sliderReact ? 0 : changing && !f.reaction ? 5 : family ? workerPose(f, catalog) : boxerPose(f, catalog, boxerBodyJab);
   const drawFacing = sliderReact ? -f.facing : facing;
   const idle = !f.action && !f.reaction && f.stun <= 0 && f.y === 0 && !f.crouch;
   const breath = reducedMotion || !family ? 0 : idle ? Math.sin(time * 3.7 + (family ? 2 : 0)) * 2 : 0;

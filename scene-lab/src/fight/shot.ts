@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { shotPressure } from './difficulty.ts';
 import { fighterGeometry } from './geometry.ts';
+import { boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { entryT } from './projectiles.ts';
 import { opponentSeat, seatController, seatRuntime, seatSlot } from './state.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
@@ -84,7 +85,7 @@ const sweepContact = (context: CombatContext, shot: ShotFlight,
   const s = context.state, victimId = other(shot.owner), victim = s[victimId];
   if (victim.hp <= 0 || victim.reaction === 'down' || victim.invulnerable > 0) return null;
   const character = s.match[seatOf(victimId)];
-  const hurt = fighterGeometry(victim, character === 'worker', context.moves, character, context.fighters).hurt;
+  const hurt = fighterGeometry(victim, character === 'worker', context.moves, character, context.fighters, boxerBodyJabForSlot(s, victimId, context.moves, context.fighters)).hurt;
   let best: number | null = null;
   for (const box of hurt) {
     const t = entryT({ fromX, fromY, toX, toY }, box, 0);

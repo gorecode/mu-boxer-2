@@ -794,8 +794,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * so a moment recorded before the change replays under a different catalog and
  * stays rejected. Public pickers and the Story service placeholder stay
  * unchanged until #1090.
- */
-export const RULES_IDENTITY_VERSION = 151;
+ * Version 152 is that bump for the Boxer's close standing-jab matchup
+ * calibration (#1134): when the opponent stands upright and grounded with
+ * standing hurt geometry ending below the Boxer's standard 420..493 jab band,
+ * the active jab frame draws the existing approved boxer-8 body-jab drawing
+ * and collides with that same drawing's measured hurt and hit geometry, so
+ * the short released opponents received a readable close contact without
+ * changing their approved art, scale or hurt envelopes, and a moment recorded
+ * before the change replays with another contact result. */
+export const RULES_IDENTITY_VERSION = 152;
 
 export interface RulesIdentity { version: number; digest: string }
 

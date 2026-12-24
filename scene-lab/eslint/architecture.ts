@@ -38,6 +38,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/commands.ts': 'core',
   'fight/difficulty.ts': 'core',
   'fight/geometry.ts': 'core',
+  'fight/matchup-calibration.ts': 'core',
   'fight/history.ts': 'core',
   'fight/lessons.ts': 'core',
   'fight/free-practice.ts': 'core',

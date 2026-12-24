@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { apply, fighterSprites, spriteMatrix, type SpriteDraw, type SpriteManifest } from './sprite.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
+import { boxerBodyJabForSlot } from './matchup-calibration.ts';
 import type { FightView } from './types.ts';
 
 const ARENA_W = combatData.arena.width;
@@ -23,11 +24,13 @@ export function previewFighterDraws(state: FightView, manifest: SpriteManifest, 
   const flight = state.transfer;
   const progress = flight ? flight.time / flight.duration : undefined;
   const rise = state.getup.state?.phase === 'getup' ? state.getup.state.progress : undefined;
+  const p1BodyJab = boxerBodyJabForSlot(state, 'player', undefined, fighters);
+  const p2BodyJab = boxerBodyJabForSlot(state, 'worker', undefined, fighters);
   return [
     ...fighterSprites(state.player, false, manifest, state.time, state.ending, reducedMotion, false,
-      flight?.victim === 'player' ? progress : undefined, rise, undefined, state.match.p1, fighters),
+      flight?.victim === 'player' ? progress : undefined, rise, undefined, state.match.p1, fighters, null, p1BodyJab),
     ...fighterSprites(state.worker, true, manifest, state.time, state.ending, reducedMotion, state.brain.stageTime > 0,
-      flight?.victim === 'worker' ? progress : undefined, undefined, undefined, state.match.p2, fighters),
+      flight?.victim === 'worker' ? progress : undefined, undefined, undefined, state.match.p2, fighters, null, p2BodyJab),
   ];
 }
 
