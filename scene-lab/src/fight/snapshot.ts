@@ -682,16 +682,22 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): BanditPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'seed', 'rngState']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'seed', 'rngState']);
     return {
       attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
+      shovePause: s.num(m.shovePause, 0, 10, 'shovePause'),
+      shoveResponse: s.num(m.shoveResponse, 0, 10, 'shoveResponse'),
+      crowdTime: s.num(m.crowdTime, 0, 10, 'crowdTime'),
+      lightPresses: s.int(m.lightPresses, 0, 64, 'lightPresses'),
+      lightExchange: s.num(m.lightExchange, 0, 10, 'lightExchange'),
+      lastLightExec: s.int(m.lastLightExec, 0, 1e9, 'lastLightExec'),
       seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
     };

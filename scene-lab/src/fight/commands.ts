@@ -226,6 +226,21 @@ export function sliderManeWindmillChord(state: CommandState, input: Input, facin
 }
 
 /**
+ * The Bandit's Belly Shove chord (#1123): grounded relative Back → Forward +
+ * Light from the standing stance, read without a held Back, Down, Up, guard or
+ * both sides and after any newer double-forward tap (`backForward >= forwardDouble`).
+ * A resolved chord consumes its taps so one sequence starts one shove and the
+ * next plain Light press returns to ordinary hand alternation.
+ */
+export function banditBellyShoveChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The stance a melee route starts from (#716): the held crouch or the stance.
  */
 export type MeleeStance = 'standing' | 'crouched';
@@ -307,6 +322,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   banditHeavyDrop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditShoeNudge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditShoePress: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  banditBellyShove: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditLowStraight: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowRising: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowShoe: { stance: 'crouched', entry: 'standalone', transition: 'hold' },

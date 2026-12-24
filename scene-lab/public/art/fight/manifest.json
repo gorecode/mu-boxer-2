@@ -2822,5 +2822,35 @@
       "anchorY": 1284,
       "scale": 0.167
     }
+  ],
+  "banditBellyShove": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 524,
+      "height": 826,
+      "anchorX": 251,
+      "anchorY": 811,
+      "scale": 0.447
+    },
+    {
+      "width": 611,
+      "height": 826,
+      "anchorX": 294,
+      "anchorY": 811,
+      "scale": 0.443
+    },
+    {
+      "width": 429,
+      "height": 741,
+      "anchorX": 221,
+      "anchorY": 727,
+      "scale": 0.507
+    }
   ]
 }

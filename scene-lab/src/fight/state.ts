@@ -100,7 +100,7 @@ export function initialSliderMemory(): Fight['slider'] {
 }
 /** A new round starts without the previous Bandit pause, burst, guard streak, reuse timers or draw state (#1050). */
 export function initialBanditMemory(): Fight['bandit'] {
-  const ready: BanditPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, seed: 0, rngState: 0 };
+  const ready: BanditPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shovePause: 0, shoveResponse: 0, crowdTime: 0, lightPresses: 0, lightExchange: 0, lastLightExec: 0, seed: 0, rngState: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 /** A new round starts without the previous Grandma pause, burst, guard streak, reuse timers or draw state (#1026). */

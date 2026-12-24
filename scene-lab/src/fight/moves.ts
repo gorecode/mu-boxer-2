@@ -19,7 +19,7 @@ export type RecoveryOutcome = 'hit' | 'block' | 'miss';
 export interface RecoveryExtensions { hit?: number; block?: number; miss?: number }
 export type { HopTuning, PounceTuning } from './combat-data.ts';
 export type { KneeJumpTuning } from './combat-data.ts';
-export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; pounce?: PounceTuning; hop?: HopTuning; kneeJump?: KneeJumpTuning; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
+export interface Move { cels: Cel[]; readonly windup: number; readonly active: number; readonly recovery: number; readonly range: number; damage: number; level: 'high' | 'mid' | 'low' | 'overhead'; push: number; guardPush?: number; hitstun: number; stop: [number, number]; reaction: 'light' | 'heavy' | 'launch' | 'down'; lift: number; recoveryExtensions?: RecoveryExtensions; strikes?: Partial<Pick<Move, 'damage' | 'level' | 'push' | 'hitstun' | 'stop' | 'reaction' | 'lift'>>[]; pounce?: PounceTuning; hop?: HopTuning; kneeJump?: KneeJumpTuning; travel?: ThrustTravel; advance?: MoveAdvance; slide?: MoveSlide }
 export type EditableMoveCatalog = Record<Attack, Move>;
 export type MoveCatalog = DeepReadonly<EditableMoveCatalog>;
 export type MoveDefinition = DeepReadonly<Move>;
@@ -512,6 +512,7 @@ export function createMoveCatalog(snapshot: CelsSnapshot = defaults): EditableMo
     const data = moves[kind];
     return [kind, sequence(structuredClone(snapshot[kind]), {
       damage: data.damage, level: data.level, push: data.push, hitstun: data.hitstun,
+      ...(data.guardPush !== undefined ? { guardPush: data.guardPush } : {}),
       stop: [...data.stop], reaction: data.reaction, lift: data.lift,
       ...(data.recoveryExtensions ? { recoveryExtensions: { ...data.recoveryExtensions } as Move['recoveryExtensions'] } : {}),
       ...(data.strikes ? { strikes: structuredClone(data.strikes) as Move['strikes'] } : {}),

@@ -123,6 +123,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditLowRising: index => `bandit-low-rising-${index}.webp`,
   banditLowShoe: index => `bandit-low-shoe-${index}.webp`,
   banditLowSweep: index => `bandit-low-sweep-${index}.webp`,
+  banditBellyShove: index => `bandit-belly-shove-${index}.webp`,
   angelikaCrouchShoo: index => `angelika-crouch-shoo-${index}.webp`,
   angelikaCrouchElbow: index => `angelika-crouch-elbow-${index}.webp`,
   angelikaCrouchSlipNudge: index => `angelika-crouch-slip-nudge-${index}.webp`,

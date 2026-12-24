@@ -98,7 +98,7 @@ export class ContactResolver {
       const held = this.context.fighter(c.to).defense.block(m.damage);
       event(held ? 'block' : 'break', m.damage);
       a.stop = Math.max(a.stop, .025); b.stop = Math.max(b.stop, .04);
-      b.knockback = c.direction * (c.kind === 'shove' ? 480 : 140);
+      b.knockback = c.direction * (m.guardPush !== undefined ? m.guardPush * 12 : c.kind === 'shove' ? 480 : 140);
       // A no-gap blockstun or guard-break refresh denies the defensive turn the same way a hit does (#818);
       // a qualifying block keeps its usual HP and guard-meter outcome and never plans a terminal knockdown.
       acceptGuardRefresh(seatRuntime(s, toSeat).sequence);

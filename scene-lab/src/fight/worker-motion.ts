@@ -190,9 +190,9 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
   // no advance and stays planted on the stance the left reached.
   const advance = w.action ? moves[w.action.kind].advance : undefined;
   if (w.action && advance && dt > 0 && s.phase === 'fighting') {
-    const action = w.action;
-    const target = advance[Math.min(celAt(action.kind, action.time, moves).index, advance.length - 1)]!;
-    const used = action.slide ?? 0;
+    const action = w.action, used = action.slide ?? 0;
+    // A guarded Belly Shove (#1123) stops its remaining small step where the guard met it.
+    const target = action.result === 'block' && action.kind === 'banditBellyShove' ? used : advance[Math.min(celAt(action.kind, action.time, moves).index, advance.length - 1)]!;
     const other = s[id === 'player' ? 'worker' : 'player'];
     const gap = (other.x - w.x) * w.facing;
     const delta = Math.min(Math.max(0, target - used), Math.max(0, gap - BODY_GAP));
