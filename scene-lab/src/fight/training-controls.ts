@@ -72,6 +72,7 @@ export class TrainingControls {
     dirt.active.length = 0; dirt.faceStun.player = null; dirt.faceStun.worker = null;
     const st = this.context.state.stool;
     st.ground.player = null; st.ground.worker = null; st.active.length = 0;
+    resetTrolleyState(s);
     actor.action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
     if (kind === 'rising') actor.state.y = risingHop(actor.state.action!.time, this.context.moves);
     if (kind === 'grandmaStoolBackflip') actor.state.y = stoolBackflipHeight(actor.state.action!.time);

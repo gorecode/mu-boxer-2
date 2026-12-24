@@ -176,8 +176,26 @@ export interface UmbrellaState { slots: { player: UmbrellaSlot; worker: Umbrella
 /** One seat's shared trolley slot: ready or busy while a trolley route owns the cart (#1137). */
 export type TrolleyAvailability = 'ready' | 'busy';
 export interface TrolleySlot { availability: TrolleyAvailability }
-/** Per-seat owned trolley slots shared by Grandma's trolley actions (#1137). */
-export interface TrolleyState { slots: { player: TrolleySlot; worker: TrolleySlot } }
+/** One seat's independent Trolley Wrap route (#1138): outbound, off-screen transit, return and catch. */
+export interface TrolleyWrapRoute {
+  id: number; owner: 'player' | 'worker';
+  /** Committed launch bearing; the cart keeps it through outbound, transit and return. */
+  facing: 1 | -1;
+  phase: 'outbound' | 'transit' | 'return' | 'catch';
+  /** Grounded prop floor socket in world pixels. */
+  x: number;
+  /** Seconds elapsed in the current phase. */
+  time: number;
+  /** Seconds elapsed since release, bounded by the tuning TTL. */
+  age: number;
+  /** Outbound contact resolved once (clean hit or block); return is always harmless. */
+  contacted: boolean;
+}
+/** Per-seat owned trolley slots and independent wrap routes shared by Grandma's trolley actions (#1137, #1138). */
+export interface TrolleyState {
+  slots: { player: TrolleySlot; worker: TrolleySlot };
+  wraps: { player: TrolleyWrapRoute | null; worker: TrolleyWrapRoute | null };
+}
 /** Readonly outcome of one brick contact; the resolved guard or the clean hit. */
 export type BrickOutcome = 'hit' | 'blocked';
 /** Readonly event payload of the brick toss; `target` is the owner on release/expire and the struck fighter on contact. */
@@ -567,7 +585,7 @@ export interface GrandmaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | null;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;

@@ -1,0 +1,349 @@
+[
+ {
+  "key": "grandmaTrolleyWrap",
+  "index": 0,
+  "id": "grandma-trolley-wrap-cart-mount",
+  "pose": "cart-mount",
+  "source": "handoff/fighters/grandma/specials-v2/poses/cart-mount.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "a4a24321cd9848714ab836ffedee4d1ec76dcab02cacd4da21c75bcf920bccd9",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-trolley-wrap-0.webp",
+  "runtime_sha256": "5c68237ae7a1e78170099a0e755702f2e2e256d49ff1e5af0889ae34095ee636",
+  "decoded_rgba_sha256": "8a499e7abce1dcb0c3bdd40b86785dd29ecb275847fa35985ca911b3a06546d4",
+  "decoded_alpha_sha256": "a811983c922dc6342a366e124b093419d8f30d9e6dd2120bd176cb99b7f830d6",
+  "decoded_opaque_rgba_sha256": "8c5b0b235469e3c98460a6776973bea949f4966392e6ae9657e232d25dfaed8a",
+  "registration": {
+   "width": 483,
+   "height": 712,
+   "anchorX": 272,
+   "anchorY": 707,
+   "scale": 0.495
+  },
+  "provisional_scale": 0.495,
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   478,
+   707
+  ],
+  "transparent": 151972,
+  "sole_above_anchor": 0.495,
+  "crown": 348.0,
+  "hurt": [
+   {
+    "left": -132.2,
+    "bottom": 0.0,
+    "right": 102.0,
+    "top": 83.7
+   },
+   {
+    "left": -127.7,
+    "bottom": 83.7,
+    "right": 86.6,
+    "top": 168.9
+   },
+   {
+    "left": -113.4,
+    "bottom": 168.9,
+    "right": 88.6,
+    "top": 254.1
+   },
+   {
+    "left": -65.3,
+    "bottom": 254.1,
+    "right": 72.8,
+    "top": 348.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 102.0,
+    "back": 132.2,
+    "top": 348.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 132.2,
+    "back": 102.0,
+    "top": 348.0,
+    "bottom": 0
+   }
+  },
+  "reuse": "grandmaTrolleyRide[0] cart-mount",
+  "source_sheet_sha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1",
+  "sockets": {
+   "grip": [
+    388,
+    327
+   ],
+   "raisedSole": [
+    403,
+    579
+   ],
+   "supportSole": [
+    94,
+    697
+   ]
+  }
+ },
+ {
+  "key": "grandmaTrolleyWrap",
+  "index": 1,
+  "id": "grandma-trolley-wrap-cart-release",
+  "pose": "cart-release",
+  "source": "handoff/fighters/grandma/specials-v2/poses/cart-release.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "abbcbbaacf9d7c10d3911cb44fbb2a7b294d856fccea067691324d28d2aabf1d",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-trolley-wrap-1.webp",
+  "runtime_sha256": "950a65a4f9685db7547b6a573b8032855e086bf10ba03e2fb811535cd1ed5485",
+  "decoded_rgba_sha256": "cf1383a32195349d882ff40bf4f77ad2e2b855b7cf25f09f576330fde714a0c5",
+  "decoded_alpha_sha256": "8c2bd1772af71e3f1f54f9886dd2bb9ba5806e0df6acae66054fde996eba384a",
+  "decoded_opaque_rgba_sha256": "eb2af4cde36b528aec0ed2f348f93af857a52dfe37e526204a82f85d12bc540f",
+  "registration": {
+   "width": 736,
+   "height": 671,
+   "anchorX": 406,
+   "anchorY": 666,
+   "scale": 0.48
+  },
+  "provisional_scale": 0.48,
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   731,
+   666
+  ],
+  "transparent": 278355,
+  "sole_above_anchor": 0.48,
+  "crown": 317.8,
+  "hurt": [
+   {
+    "left": -192.5,
+    "bottom": 0.0,
+    "right": 100.8,
+    "top": 83.7
+   },
+   {
+    "left": -161.3,
+    "bottom": 83.7,
+    "right": 83.5,
+    "top": 168.9
+   },
+   {
+    "left": -108.0,
+    "bottom": 168.9,
+    "right": 156.0,
+    "top": 254.1
+   },
+   {
+    "left": -44.6,
+    "bottom": 254.1,
+    "right": 61.9,
+    "top": 317.8
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 156.0,
+    "back": 192.5,
+    "top": 317.8,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 192.5,
+    "back": 156.0,
+    "top": 317.8,
+    "bottom": 0
+   }
+  },
+  "catch_alias": "cart-catch",
+  "source_sheet_sha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1",
+  "sockets": {
+   "grip": [
+    646,
+    256
+   ],
+   "leadSole": [
+    528,
+    658
+   ]
+  }
+ },
+ {
+  "key": "grandmaTrolleyWrap",
+  "index": 2,
+  "id": "grandma-trolley-wrap-umb-throw-catch",
+  "pose": "umb-throw-catch",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-throw-catch.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "005416c7987795db495397179843ff35cc40dc84b2297542aa1ee6c137f1271f",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-trolley-wrap-2.webp",
+  "runtime_sha256": "01e783195eab17ad8a41cf55888dc210b47a5c7a4d0be886ceb351be4615f5ea",
+  "decoded_rgba_sha256": "ec9014409d3505adc36ea179fdc0b3d8eadd7ba18927b281af7d99f2ac575b44",
+  "decoded_alpha_sha256": "f4271ac71808cd788f498debb013586d21e22820bb7560ec2418c134f2f4cb90",
+  "decoded_opaque_rgba_sha256": "a18e08813058f4ae5842d49a4a0c5073c34f4624c1a32d4d57c6bd92c9b9dfaf",
+  "registration": {
+   "width": 543,
+   "height": 664,
+   "anchorX": 228,
+   "anchorY": 659,
+   "scale": 0.485
+  },
+  "provisional_scale": 0.485,
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   538,
+   659
+  ],
+  "transparent": 169363,
+  "sole_above_anchor": 0.485,
+  "crown": 317.7,
+  "hurt": [
+   {
+    "left": -108.2,
+    "bottom": 0.0,
+    "right": 122.7,
+    "top": 83.7
+   },
+   {
+    "left": -88.3,
+    "bottom": 83.7,
+    "right": 111.5,
+    "top": 168.9
+   },
+   {
+    "left": -63.5,
+    "bottom": 168.9,
+    "right": 150.4,
+    "top": 254.1
+   },
+   {
+    "left": -14.1,
+    "bottom": 254.1,
+    "right": 91.2,
+    "top": 317.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 150.3,
+    "back": 108.2,
+    "top": 317.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 108.2,
+    "back": 150.3,
+    "top": 317.7,
+    "bottom": 0
+   }
+  },
+  "source_sheet_sha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71",
+  "sockets": {
+   "grip": [
+    499,
+    223
+   ]
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-trolley-wrap-preview",
+  "source": "handoff/fighters/grandma/specials-v2/registration.json",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "calibration": {
+   "factor": 1.35,
+   "previewCamera": 0.58,
+   "stanceReference": "idle-a",
+   "previewCalibration": "Global 0.58 projection of registered cels. Runtime uses the matchup-approved Grandma calibration tracked in #1134. Landmarks use source PNG pixels; preview prop widths are staging data."
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/specials-v2/gifs/trolley-wrap.gif",
+   "slow": "handoff/fighters/grandma/specials-v2/gifs/trolley-wrap-slow.gif",
+   "frame_review": "handoff/fighters/grandma/specials-v2/audit/trolley-wrap.jpg",
+   "game_speed_sha256": "0bba5a9c4cd4fbbb6d3900c63ab3e966f053b4036d3a428ecc59bc7921c04536",
+   "slow_sha256": "c80e5ec64ca51da79ec8cdaac975a50bc1fcb6c409c61a354abb50a28c0cd8e9"
+  },
+  "clip": {
+   "key": "grandmaTrolleyWrap",
+   "label": "the Trolley Wrap special",
+   "poses": [
+    "cart-mount",
+    "cart-release",
+    "umb-throw-catch"
+   ],
+   "set": "grandmaTrolleyWrap",
+   "indices": [
+    0,
+    1,
+    2
+   ],
+   "clipCels": [
+    0,
+    1,
+    1
+   ],
+   "catchCels": [
+    2,
+    1
+   ]
+  },
+  "props": {
+   "cart": {
+    "set": "trolley",
+    "runtime": "scene-lab/public/art/fight/trolley.webp",
+    "source": "handoff/fighters/grandma/specials-v2/props/cart.png",
+    "source_sha256": "a0ff76aa7cfa8e723ee33f3b5c31fa30fb5d424b8422640064887bb3fa2cc4ed",
+    "sockets": {
+     "floor": [
+      457,
+      999
+     ],
+     "deck": [
+      457,
+      783
+     ],
+     "grip": [
+      698,
+      33
+     ],
+     "front": [
+      1431,
+      724
+     ]
+    },
+    "extents": {
+     "behind": 140.741,
+     "ahead": 301.5
+    }
+   }
+  },
+  "timing": {
+   "release": 0.25,
+   "transitDelay": 0.22,
+   "catchPrep": 0.1,
+   "catchStop": 0.14,
+   "advance": 48.276,
+   "launchAhead": 81.466,
+   "parkAhead": 81.466,
+   "outboundSpeed": 3497.347,
+   "returnSpeed": 2775.199
+  },
+  "hit": {
+   "zone": {
+    "near": 144.585,
+    "far": 301.185,
+    "top": 175.5
+   },
+   "relative": "cart floor socket ahead of bearing",
+   "low": true
+  }
+ }
+]

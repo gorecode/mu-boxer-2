@@ -217,17 +217,19 @@ test('the plain standing Heavy starts the double palm in both seats and both fac
 });
 
 test('every reserved stance and held direction stays refused, and a refused press never reaches the buffer', () => {
-  const b = branch('p1', MID);
   // The guard and a held sideways or up direction refuse the neutral press;
   // the held crouch is no longer one: the Down + Heavy press hands off to the
   // registered crouching heavy palm (#1033), covered by its own contract.
+  // Each variant starts with fresh directional history: a prior Back then
+  // Forward + Heavy is the separate Trolley Wrap chord (#1138).
   for (const held of [{ block: true }, { left: true }, { right: true }, { up: true }] as const) {
+    const b = branch('p1', MID);
     step(b, frame(held, [press('heavy')]));
     assert.equal(b.me.action, null, `${JSON.stringify(held)}: the standing press answers nothing`);
     assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
+    drain(b);
+    b.round.dispose();
   }
-  drain(b);
-  b.round.dispose();
 });
 
 test('the Heavy never moves the Light hand alternation', () => {

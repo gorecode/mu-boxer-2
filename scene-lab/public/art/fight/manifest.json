@@ -3036,5 +3036,28 @@
       "anchorY": 999,
       "scale": 0.30796753
     }
+  ],
+  "grandmaTrolleyWrap": [
+    {
+      "width": 483,
+      "height": 712,
+      "anchorX": 272,
+      "anchorY": 707,
+      "scale": 0.495
+    },
+    {
+      "width": 736,
+      "height": 671,
+      "anchorX": 406,
+      "anchorY": 666,
+      "scale": 0.48
+    },
+    {
+      "width": 543,
+      "height": 664,
+      "anchorX": 228,
+      "anchorY": 659,
+      "scale": 0.485
+    }
   ]
 }

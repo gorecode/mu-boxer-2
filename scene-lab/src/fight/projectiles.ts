@@ -6,15 +6,16 @@ import { boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { seatRuntime } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
+import { isTrolleyAction, setTrolleyAvailability } from './trolley.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight } from './types.ts';
+import type { DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket' | 'queue' | 'stool';
+  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -93,7 +94,8 @@ export class Projectiles {
     this.context = context;
     const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id), ...context.state.queue.active.map(barrier => barrier.id),
       ...context.state.stool.active.map(flight => flight.id),
-      ...OWNERS.map(owner => context.state.stool.ground[owner]?.id ?? 0)];
+      ...OWNERS.map(owner => context.state.stool.ground[owner]?.id ?? 0),
+      ...OWNERS.map(owner => context.state.trolley.wraps[owner]?.id ?? 0)];
     this.seq = ids.length ? Math.max(...ids) : 0;
   }
   /** Narrow scenario/training entry: starts the release window; an interrupted owner spawns nothing. */
@@ -209,6 +211,7 @@ export class Projectiles {
       }
     }
     this.sweeps.clear();
+    this.stepTrolleyWraps(dt);
     for (const clod of d.active) {
       clod.age += dt;
       clod.vy -= tuning.gravity * dt;
@@ -362,6 +365,41 @@ export class Projectiles {
         (stoolTuning.level === 'low' ? f.crouch : stoolTuning.level === 'overhead' ? !f.crouch : true);
       contacts.push({ kind: 'stool', projectile: flight, victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: flight.facing });
     }
+    // The independent Trolley Wrap outbound contact (#1138): one blockable low
+    // touch, once per use; the cart passes or contacts and keeps its full route.
+    const wrapTuning = combatData.projectile.trolleyWrap;
+    for (const owner of OWNERS) {
+      const route = s.trolley.wraps[owner];
+      if (!route || route.phase !== 'outbound' || route.contacted) continue;
+      const victim: FighterId = owner === 'player' ? 'worker' : 'player';
+      const f = s[victim], sweep = this.sweeps.get(route.id);
+      if (!sweep || f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
+      const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const hurt = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt;
+      const sweptLeft = route.facing === 1 ? sweep.fromX + wrapTuning.hitNear : sweep.toX - wrapTuning.hitFar;
+      const sweptRight = route.facing === 1 ? sweep.toX + wrapTuning.hitFar : sweep.fromX - wrapTuning.hitNear;
+      let point: { x: number; y: number } | null = null;
+      for (const box of hurt) {
+        if (box.bottom >= wrapTuning.hitTop || box.top <= 0) continue;
+        if (box.right < sweptLeft || box.left > sweptRight) continue;
+        const cartLeft = route.facing === 1 ? route.x + wrapTuning.hitNear : route.x - wrapTuning.hitFar;
+        const cartRight = route.facing === 1 ? route.x + wrapTuning.hitFar : route.x - wrapTuning.hitNear;
+        point = {
+          x: (Math.max(cartLeft, box.left) + Math.min(cartRight, box.right)) / 2,
+          y: Math.min(wrapTuning.hitTop, box.top) / 2,
+        };
+        break;
+      }
+      if (!point) continue;
+      const guarded = f.blocking && (route.x - f.x) * f.facing > 0 && f.crouch;
+      route.contacted = true;
+      contacts.push({
+        kind: 'trolleyWrap',
+        projectile: { id: route.id, owner: route.owner, facing: route.facing, x: route.x, y: 0, vx: route.facing * wrapTuning.outboundSpeed, vy: 0, age: route.age },
+        victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction: route.facing,
+      });
+    }
     return contacts;
   }
   /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
@@ -369,6 +407,7 @@ export class Projectiles {
     if (contact.kind === 'ticket') return this.applyTicket(contact);
     if (contact.kind === 'queue') return this.applyQueue(contact);
     if (contact.kind === 'stool') return this.applyStool(contact);
+    if (contact.kind === 'trolleyWrap') return this.applyTrolleyWrap(contact);
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
     const clod = contact.projectile, victimId = contact.victim, victim = s[victimId];
     const index = d.active.indexOf(clod);
@@ -471,6 +510,61 @@ export class Projectiles {
     emit('body', damage);
   }
   /**
+   * Applies one gathered Trolley Wrap outbound contact (#1138): one ordinary
+   * blockable low outcome on the shared match state — a clean contact trips
+   * into the ordinary knockdown and wake-up with the catalog tuning, a held
+   * crouching low guard blocks with no HP damage and the smaller guard push,
+   * and protection hand-back suppresses it. The independent route is never
+   * consumed or cut short by this contact; its return leg remains harmless.
+   */
+  private applyTrolleyWrap(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.trolleyWrap;
+    const victimId = contact.victim, victim = s[victimId];
+    const route = s.trolley.wraps[contact.projectile.owner];
+    if (!route) return;
+    const emit = (outcome: DirtFlickOutcome, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact', id: route.id, owner: route.owner, outcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      emit('suppressed', 0);
+      return;
+    }
+    if (contact.outcome === 'blocked') {
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      this.context.fighter(victimId).defense.block(tuning.damage);
+      victim.stop = Math.max(victim.stop, tuning.stop[0]);
+      victim.knockback = contact.direction * tuning.guardPush * 12;
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    const scale = s.match.controllers[seatOf(route.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[0]);
+    const trip: MoveDefinition = {
+      cels: [], windup: 0, active: 0, recovery: 0, range: 0,
+      damage: tuning.damage, level: tuning.level, push: tuning.push, hitstun: tuning.hitstun,
+      stop: tuning.stop, reaction: 'down', lift: 0,
+    };
+    const plan = planContact(sequence, 0);
+    if (plan.terminal) {
+      this.context.fighter(victimId).reaction.terminal({ stun: tuning.hitstun, push: tuning.push }, contact.direction, .19);
+      releaseHeldVictim(s, victimId);
+    } else {
+      this.context.fighter(victimId).reaction.hit(trip, contact.direction, .19);
+    }
+    acceptContact(sequence, plan, 0);
+    const runtime = seatRuntime(s, seatOf(victimId));
+    const knockdown = runtime.getup.policy !== null && victim.hp > 0;
+    runtime.getup.state = knockdown
+      ? { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 }
+      : null;
+    emit('body', damage);
+  }
+  /**
    * Applies one gathered stool contact (#1142): one ordinary blockable outcome on
    * the shared match state — clean contact deals its catalog damage, hitstun and
    * push through the shared reaction and sequence, a held guard consumes the stool
@@ -564,6 +658,76 @@ export class Projectiles {
       }
     }
   }
+  /**
+   * Independent Trolley Wrap route (#1138) on the unfrozen fight clock: the
+   * release boundary spawns the shared cart ahead of its owner, the outbound
+   * leg keeps its committed bearing to the far screen edge (contacts never cut
+   * it short), a readable off-screen delay precedes the re-entry from the
+   * opposite edge on the same bearing, and the return catches near the owner's
+   * current position. The catch is harmless; the route then clears and releases
+   * the shared trolley slot. A finite TTL cleans up an impossible straggler.
+   */
+  private stepTrolleyWraps(dt: number): void {
+    const s = this.context.state, tuning = combatData.projectile.trolleyWrap, arena = combatData.arena;
+    if (s.phase !== 'fighting') return;
+    for (const owner of OWNERS) {
+      const f = s[owner];
+      if (f.action?.kind === 'grandmaTrolleyWrap' && !s.trolley.wraps[owner]
+        && f.action.time >= tuning.release - EPS && f.hp > 0) {
+        const route = {
+          id: ++this.seq, owner, facing: f.facing, phase: 'outbound' as const,
+          x: f.x + f.facing * tuning.launchAhead, time: 0, age: 0, contacted: false,
+        };
+        s.trolley.wraps[owner] = route;
+        setTrolleyAvailability(s, owner === 'player' ? 'p1' : 'p2', 'busy');
+        this.emit(route.x, 0, { phase: 'spawn', id: route.id, owner });
+      }
+    }
+    for (const owner of OWNERS) {
+      const route = s.trolley.wraps[owner];
+      if (!route) continue;
+      if (route.age >= tuning.ttl - EPS) { this.finishTrolleyWrap(route, true); continue; }
+      if (dt <= 0) continue;
+      route.age += dt;
+      route.time += dt;
+      if (route.phase === 'outbound') {
+        const fromX = route.x;
+        const exitX = route.facing === 1 ? arena.width + tuning.cartBehind : -tuning.cartBehind;
+        let nextX = route.x + route.facing * tuning.outboundSpeed * dt;
+        let exited = false;
+        if (route.facing === 1 ? nextX >= exitX : nextX <= exitX) { nextX = exitX; exited = true; }
+        route.x = nextX;
+        this.sweeps.set(route.id, { fromX, fromY: 0, toX: nextX, toY: 0 });
+        if (exited) { route.phase = 'transit'; route.time = 0; }
+      } else if (route.phase === 'transit') {
+        if (route.time >= tuning.transitDelay - EPS) {
+          route.phase = 'return'; route.time = 0;
+          route.x = route.facing === 1 ? -tuning.cartAhead : arena.width + tuning.cartAhead;
+        }
+      } else if (route.phase === 'return') {
+        const ownerF = s[owner];
+        const nextX = route.x + route.facing * tuning.returnSpeed * dt;
+        const catchX = ownerF.x + ownerF.facing * tuning.parkAhead;
+        if ((catchX - nextX) * route.facing <= 0) {
+          route.x = catchX; route.phase = 'catch'; route.time = 0;
+        } else {
+          route.x = nextX;
+        }
+      } else if (route.phase === 'catch') {
+        if (route.time >= tuning.catchPrep + tuning.catchStop - EPS) { this.finishTrolleyWrap(route, false); continue; }
+      }
+      if (route.age >= tuning.ttl - EPS && s.trolley.wraps[owner] === route) this.finishTrolleyWrap(route, true);
+    }
+  }
+  private finishTrolleyWrap(route: TrolleyWrapRoute, expired: boolean): void {
+    const s = this.context.state;
+    if (s.trolley.wraps[route.owner] !== route) return;
+    s.trolley.wraps[route.owner] = null;
+    this.sweeps.delete(route.id);
+    const active = s[route.owner].action;
+    if (!active || !isTrolleyAction(active.kind)) setTrolleyAvailability(s, route.owner === 'player' ? 'p1' : 'p2', 'ready');
+    if (expired) this.emit(route.x, 0, { phase: 'expire', id: route.id, owner: route.owner, reason: 'ttl' });
+  }
   /** Round end wipes every release window, every flight and both stun confirmations; the winner stays as resolved. */
   clearForRound(): void {
     const d = this.context.state.dirtFlick;
@@ -578,6 +742,8 @@ export class Projectiles {
     const st = this.context.state.stool;
     st.ground.player = null; st.ground.worker = null;
     st.active.length = 0;
+    this.context.state.trolley.wraps.player = null;
+    this.context.state.trolley.wraps.worker = null;
     this.sweeps.clear();
   }
   private release(owner: FighterId): void {

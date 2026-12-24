@@ -19,7 +19,7 @@ import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { moves as baselineMoves } from '../fight/moves.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
-import { trolleyPropForFighter } from '../fight/trolley.ts';
+import { trolleyPropForFighter, trolleyWrapCatchPose } from '../fight/trolley.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
 import { FixedStepDriver, frameSeconds } from '../fight/time.ts';
@@ -634,6 +634,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const workerTrolley = trolleyPropForFighter(view.worker, baselineMoves);
     canvas.dataset.playerTrolley = playerTrolley ? `${playerTrolley.prop}@${playerTrolley.gear}:${playerTrolley.offsetX.toFixed(1)}` : '';
     canvas.dataset.workerTrolley = workerTrolley ? `${workerTrolley.prop}@${workerTrolley.gear}:${workerTrolley.offsetX.toFixed(1)}` : '';
+    for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
+      const wrap = view.trolley.wraps[name];
+      canvas.dataset[`${name}TrolleyWrap`] = wrap ? `${wrap.phase}@${wrap.x.toFixed(1)}:${wrap.time.toFixed(3)}:${wrap.contacted ? 1 : 0}` : '';
+      const catchPose = trolleyWrapCatchPose(fighter, wrap);
+      canvas.dataset[`${name}TrolleyCatch`] = catchPose === null ? '' : String(catchPose);
+    }
     canvas.dataset.playerTrolleySlot = view.trolley.slots.player.availability;
     canvas.dataset.workerTrolleySlot = view.trolley.slots.worker.availability;
     canvas.dataset.playerSpecialPause = view.grandma.p1.specialPause.toFixed(3);

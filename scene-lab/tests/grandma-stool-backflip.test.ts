@@ -195,9 +195,9 @@ test('pinned art and separate stool prop are lossless pixel-exact runtime WebPs 
 
 test('catalog registration, grant, ranged strike rules and measured pose registration are complete', () => {
   assert.equal(ATTACK_IDS.filter(id => id === 'grandmaStoolBackflip').length, 1);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide']);
-  assert.deepEqual(fighterAttackGrants('grandma'), [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide']);
-  assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide']);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap']);
+  assert.deepEqual(fighterAttackGrants('grandma'), [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap']);
+  assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap']);
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaStoolBackflip'), true, 'ranged cast: cels carry no strike zones');
   assert.equal(meleeRoute('grandmaStoolBackflip'), null, 'projectile move without melee route (like Ticket and Queue)');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaStoolBackflip')), false, 'joins no finite combo recipe');
@@ -210,7 +210,7 @@ test('catalog registration, grant, ranged strike rules and measured pose registr
   assert.ok(Math.abs(move.windup + move.active + move.recovery - STOOL_BACKFLIP_TOTAL) < 1e-9);
   assert.ok(move.recovery >= 0.5, 'punishable landing and stance recovery');
   assert.equal(poseLimit('grandmaStoolBackflip'), 9);
-  assert.equal(RULES_IDENTITY_VERSION, 156);
+  assert.equal(RULES_IDENTITY_VERSION, 157);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaStoolBackflip!;
   for (let pose = 0; pose < 10; pose++) {
@@ -340,8 +340,13 @@ test('denied chords (guard, Down, Up, held Forward, slow taps, crouch, air, miss
     if (variant === 'forward') frames[3] = frame({ right: true }, [dirEvent({ right: true }), press('heavy')]);
     else frames[3] = frame({ up: true }, [dirEvent({ up: true }), press('heavy')]);
     for (const f of frames) stepSeats(h, f, idleFightInput());
-    assert.equal(h.s.player.action, null, `${variant} held at press refused`);
-    assert.equal(h.s.buffered, null, `${variant}: nothing buffered`);
+    assert.notEqual(h.s.player.action?.kind, 'grandmaStoolBackflip', `${variant} held at press refused Stool Backflip`);
+    if (variant === 'forward') {
+      assert.equal(h.s.player.action?.kind, 'grandmaTrolleyWrap', 'Back → Forward + Heavy with Forward held is Trolley Wrap (#1138)');
+    } else {
+      assert.equal(h.s.player.action, null, `${variant} held at press refused`);
+      assert.equal(h.s.buffered, null, `${variant}: nothing buffered`);
+    }
     assert.equal(h.s.stool.ground.player, null);
     h.session.dispose();
   }

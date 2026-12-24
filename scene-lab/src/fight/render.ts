@@ -20,7 +20,7 @@ import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
-import { TROLLEY_PROPS, trolleyPropForFighter } from './trolley.ts';
+import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -171,6 +171,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   umbrellaClosed: () => 'umbrella-closed.webp',
   umbrellaOpen: () => 'umbrella-open.webp',
   grandmaTrolleyRide: index => `grandma-trolley-ride-${index}.webp`,
+  grandmaTrolleyWrap: index => `grandma-trolley-wrap-${index}.webp`,
   trolley: () => 'trolley.webp',
   stoolProjectile: () => 'vfx/stool.webp',
 };
@@ -495,8 +496,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab);
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
@@ -584,20 +585,32 @@ export class FightRenderer {
    */
   private trolleys(s: Fight): void {
     const c = this.ctx;
-    for (const slot of ['player', 'worker'] as const) {
-      const f = s[slot];
-      const prop = trolleyPropForFighter(f, this.catalog());
-      if (!prop) continue;
-      const registration = TROLLEY_PROPS[prop.prop];
-      const images = this.assets[registration.set];
-      const frame = this.assets.manifest[registration.set][0];
-      if (!images?.length || !frame) continue;
+    const registration = TROLLEY_PROPS.cart;
+    const images = this.assets[registration.set];
+    const frame = this.assets.manifest[registration.set][0];
+    if (!images?.length || !frame) return;
+    const draw = (x: number, facing: number): void => {
       c.save();
-      c.translate(f.x + f.facing * prop.offsetX, combatData.arena.ground - f.y);
-      c.scale(f.facing, 1);
+      c.translate(x, combatData.arena.ground);
+      c.scale(facing, 1);
       c.scale(frame.scale, frame.scale);
       c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
       c.restore();
+    };
+    for (const slot of ['player', 'worker'] as const) {
+      const f = s[slot], route = s.trolley.wraps[slot];
+      // The independent Trolley Wrap cart owns its world floor socket across
+      // outbound, off-screen transit, return and catch. While a wrap action is
+      // still in its push windup, the same cart is staged ahead of its owner
+      // at the shared launch offset until the route takes over.
+      if (route) { draw(route.x, route.facing); continue; }
+      if (f.action?.kind === 'grandmaTrolleyWrap' && f.hp > 0) {
+        draw(f.x + f.facing * combatData.projectile.trolleyWrap.launchAhead, f.facing);
+        continue;
+      }
+      const prop = trolleyPropForFighter(f, this.catalog());
+      if (!prop) continue;
+      draw(f.x + f.facing * prop.offsetX, f.facing);
     }
   }
   /**
@@ -1013,7 +1026,8 @@ export class FightRenderer {
         ? officerSummonCel(s.dogSummon, drawn.slot,
           dogCallTiming(s.difficulty, s.match.controllers[drawn.slot === 'player' ? 'p1' : 'p2'] === 'ai')) : null;
       const boxerBodyJab = boxerBodyJabForSlot(s, drawn.slot, this.catalog(), this.fighters);
-      this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab);
+      const catchPose = trolleyWrapCatchPose(caller, s.trolley.wraps[drawn.slot]);
+      this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose);
     }
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
