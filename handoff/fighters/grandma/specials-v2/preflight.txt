@@ -1,0 +1,35 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS crouch: approved PNG and registration match crouch
+PASS point: approved PNG and registration match point
+PASS cart-mount: eye-to-chin = 30.77 world px, expected 21.30..33.32
+PASS cart-mount: face-width = 43.09 world px, expected 33.61..50.41
+PASS cart-ride: eye-to-chin = 31.61 world px, expected 21.30..33.32
+PASS cart-ride: face-width = 45.52 world px, expected 33.61..50.41
+PASS cart-release: eye-to-chin = 32.27 world px, expected 21.30..33.32
+PASS cart-release: face-width = 44.64 world px, expected 33.61..50.41
+PASS umb-ready: eye-to-chin = 32.52 world px, expected 21.30..33.32
+PASS umb-ready: face-width = 40.80 world px, expected 33.61..50.41
+PASS umb-press: eye-to-chin = 32.55 world px, expected 21.30..33.32
+PASS umb-press: face-width = 44.85 world px, expected 33.61..50.41
+PASS umb-thrust: eye-to-chin = 30.95 world px, expected 21.30..33.32
+PASS umb-thrust: face-width = 45.62 world px, expected 33.61..50.41
+PASS umb-throw-load: eye-to-chin = 32.44 world px, expected 21.30..33.32
+PASS umb-throw-load: face-width = 45.68 world px, expected 33.61..50.41
+PASS umb-throw-send: eye-to-chin = 32.51 world px, expected 21.30..33.32
+PASS umb-throw-send: face-width = 46.84 world px, expected 33.61..50.41
+PASS umb-throw-catch: eye-to-chin = 31.45 world px, expected 21.30..33.32
+PASS umb-throw-catch: face-width = 49.02 world px, expected 33.61..50.41
+PASS stool-mount: eye-to-chin = 33.20 world px, expected 21.30..33.32
+PASS stool-mount: face-width = 40.44 world px, expected 33.61..50.41
+PASS stool-perch: eye-to-chin = 30.92 world px, expected 21.30..33.32
+PASS stool-perch: face-width = 43.19 world px, expected 33.61..50.41
+PASS stool-tuck: eye-to-chin = 30.50 world px, expected 21.30..33.32
+PASS stool-tuck: face-width = 43.45 world px, expected 33.61..50.41
+PASS flight-up: eye-to-chin = 29.21 world px, expected 21.30..33.32
+PASS flight-up: face-width = 40.46 world px, expected 33.61..50.41
+PASS flight-land: eye-to-chin = 31.32 world px, expected 21.30..33.32
+PASS flight-land: face-width = 43.51 world px, expected 33.61..50.41
+PASS roll-tuck: eye-to-chin = 24.07 world px, expected 21.30..33.32
+PASS roll-tuck: face-width = 34.85 world px, expected 33.61..50.41
+PASS cart-catch: eye-to-chin = 32.27 world px, expected 21.30..33.32
+PASS cart-catch: face-width = 44.64 world px, expected 33.61..50.41
