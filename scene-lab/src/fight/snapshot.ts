@@ -4,7 +4,7 @@ import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_R
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type AngelikaPolicyMemory, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type UmbrellaState, type TrolleyState, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type StoolState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
+import { copyTraining, idleInput, moves, type AngelikaPolicyMemory, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type UmbrellaState, type UmbrellaFlightState, type TrolleyState, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type StoolState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
 import { initialScreamState, MAX_SCREAM_WAVES } from './scream.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
@@ -15,6 +15,7 @@ import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBe
 import { createFightState, initialAngelikaMemory, initialAnimatorMemory, initialBanditMemory, initialGrandmaMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
 import { initialHairWhirlState } from './hair-whirl.ts';
 import { initialUmbrellaState } from './umbrella.ts';
+import { initialUmbrellaFlightState } from './umbrella-flight.ts';
 import { initialTrolleyState } from './trolley.ts';
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
@@ -112,6 +113,8 @@ export interface SnapshotState {
   queue: QueueState;
   /** Grandma's placed and flying stools (#1142). */
   stool: StoolState;
+  /** Per-seat live Umbrella Flight control (#1143). */
+  umbrellaFlight?: UmbrellaFlightState;
   /** Per-seat shared umbrella availability (#1139); a file written before it loads every umbrella held. */
   umbrella?: UmbrellaState;
   /** Per-seat shared trolley availability (#1137); a file written before it loads every trolley ready. */
@@ -210,7 +213,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'umbrella', 'trolley', 'stool', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'angelika', 'hairWhirl'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'umbrella', 'umbrellaFlight', 'trolley', 'stool', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'angelika', 'hairWhirl'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -595,6 +598,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     queue: parseQueue(v.queue, { player: hero, worker: dummy }),
     // Files written before Grandma's Umbrella Pop (#1139) carry no umbrella field: both slots load held.
     umbrella: parseUmbrella(v.umbrella),
+    // Files written before Grandma's Umbrella Flight (#1143) carry no live flight record.
+    umbrellaFlight: parseUmbrellaFlight(v.umbrellaFlight, { player: hero, worker: dummy }, player, worker),
     // Files written before Grandma's Trolley Ride (#1137) carry no trolley field: both slots load ready.
     trolley: parseTrolley(v.trolley, { player: hero, worker: dummy }),
     // Stool Backflip stools (#1142): placed pre-launch and flying stools carry their exact owner and execution.
@@ -733,7 +738,7 @@ function parseGrandmaMemory(raw: unknown): Fight['grandma'] {
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaTicket', 'grandmaQueue', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaTicket', 'grandmaQueue', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -1438,6 +1443,47 @@ function parseUmbrella(raw: unknown): UmbrellaState {
 const copyUmbrella = (umbrella: UmbrellaState): UmbrellaState => ({
   slots: { player: { ...umbrella.slots.player }, worker: { ...umbrella.slots.worker } },
 });
+/** Live Umbrella Flight control records of both seats (#1143); a file before the field loads idle. */
+function parseUmbrellaFlight(raw: unknown, seats: { player: SeatContract; worker: SeatContract }, player: SnapshotFighter, worker: SnapshotFighter): UmbrellaFlightState {
+  if (raw === undefined) return initialUmbrellaFlightState();
+  const s = scope('Снимок: перелёт'), v = s.object(raw, 'umbrellaFlight');
+  s.keys(v, ['slots']);
+  const slotsRaw = s.object(v.slots, 'slots');
+  s.keys(slotsRaw, ['player', 'worker']);
+  const tuning = combatData.umbrellaFlight;
+  const slots: UmbrellaFlightState['slots'] = { player: null, worker: null };
+  for (const owner of ['player', 'worker'] as const) {
+    const value = slotsRaw[owner];
+    if (value === null || value === undefined) continue;
+    if (!seats[owner].grants.includes('grandmaUmbrellaFlight')) {
+      throw new SnapshotError(`Снимок: перелёт: ${owner}: у бойца «${seats[owner].id}» нет способности «grandmaUmbrellaFlight», поэтому полёт невозможен.`);
+    }
+    const fighter = owner === 'player' ? player : worker;
+    if (!fighter.action || fighter.action.kind !== 'grandmaUmbrellaFlight') {
+      throw new SnapshotError(`Снимок: перелёт: ${owner}: запись полёта без живого действия grandmaUmbrellaFlight.`);
+    }
+    const inner = scope(`Снимок: перелёт: ${owner}`), r = inner.object(value, owner);
+    inner.keys(r, ['owner', 'holdArmed', 'latched', 'descending', 'descendFrom', 'targetX']);
+    const named = inner.oneOf(r.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) inner.bad('owner');
+    const targetX = r.targetX === null ? null : inner.num(r.targetX, combatData.arena.minX, combatData.arena.maxX, 'targetX');
+    slots[owner] = {
+      owner: named,
+      holdArmed: inner.bool(r.holdArmed, 'holdArmed'),
+      latched: inner.bool(r.latched, 'latched'),
+      descending: inner.bool(r.descending, 'descending'),
+      descendFrom: inner.num(r.descendFrom, 0, tuning.ceiling, 'descendFrom'),
+      targetX,
+    };
+  }
+  return { slots };
+}
+const copyUmbrellaFlight = (flight: UmbrellaFlightState): UmbrellaFlightState => ({
+  slots: {
+    player: flight.slots.player ? { ...flight.slots.player } : null,
+    worker: flight.slots.worker ? { ...flight.slots.worker } : null,
+  },
+});
 /** Shared trolley availability and independent Trolley Wrap routes of both seats (#1137, #1138); a file before the fields loads every trolley ready with no route. */
 function parseTrolley(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): TrolleyState {
   if (raw === undefined) return initialTrolleyState();
@@ -1672,7 +1718,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), ticket: copyTicket(copy.ticket), queue: copyQueue(copy.queue), stool: copyStool(copy.stool), umbrella: copyUmbrella(copy.umbrella), trolley: copyTrolley(copy.trolley), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), ticket: copyTicket(copy.ticket), queue: copyQueue(copy.queue), stool: copyStool(copy.stool), umbrella: copyUmbrella(copy.umbrella), umbrellaFlight: copyUmbrellaFlight(copy.umbrellaFlight), trolley: copyTrolley(copy.trolley), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
@@ -1736,6 +1782,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick), ticket: copyTicket(state.ticket), queue: copyQueue(state.queue), stool: copyStool(state.stool ?? { ground: { player: null, worker: null }, active: [] }),
     umbrella: copyUmbrella(state.umbrella ?? initialUmbrellaState()),
+    umbrellaFlight: copyUmbrellaFlight(state.umbrellaFlight ?? initialUmbrellaFlightState()),
     trolley: copyTrolley(state.trolley ?? initialTrolleyState()),
     shot: copyShot(state.shot),
     folder: copyFolder(state.folder),

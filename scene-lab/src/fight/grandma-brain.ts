@@ -6,10 +6,11 @@ import { lightKindOf } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
-import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
+import { idleInput, opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { GrandmaPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { umbrellaReady } from './umbrella.ts';
+import { grandmaFlightDestinationX, umbrellaFlightBoundaries } from './umbrella-flight.ts';
 import { trolleyReady } from './trolley.ts';
 
 /**
@@ -47,7 +48,7 @@ import { trolleyReady } from './trolley.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap',
+  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -58,7 +59,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'], ['grandmaUmbrellaFlight'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -85,6 +86,9 @@ export const GRANDMA_STOOL_MIN_GAP = 340;
 export const GRANDMA_STOOL_MAX_GAP = 560;
 /** Maximum distance (world px) from Grandma to her rear arena wall for her to read herself as boxed in. */
 export const GRANDMA_STOOL_BOXED_WALL_MAX = 150;
+/** Umbrella Flight (#1143): grounded standing pressure inside the mid-range relocation band. */
+export const GRANDMA_FLIGHT_MIN_GAP = 580;
+export const GRANDMA_FLIGHT_MAX_GAP = 660;
 
 export interface GrandmaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -113,7 +117,7 @@ export function grandmaPacing(difficulty: Difficulty): GrandmaPacingProfile {
 }
 
 /** Genuine policy reach of one melee move: its measured catalog reach plus declared advance, less the safety margin. */
-export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue' | 'grandmaStoolBackflip'>): number {
+export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue' | 'grandmaStoolBackflip' | 'grandmaUmbrellaFlight'>): number {
   const move = context.moves[kind];
   const advance = move.advance?.length ? Math.max(...move.advance) : 0;
   const slide = move.slide?.distance ?? 0;
@@ -184,7 +188,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap' || kind === 'grandmaUmbrellaFlight';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -270,7 +274,7 @@ export class GrandmaBrain implements CpuPolicy {
 
   private readySoon(kind: GrandmaAttack, gap: number, reach: number): boolean {
     if (!this.complete(kind) || gap > reach) return false;
-    if (kind === 'grandmaUmbrellaPop' && !umbrellaReady(this.context.state, this.seat)) return false;
+    if ((kind === 'grandmaUmbrellaPop' || kind === 'grandmaUmbrellaFlight') && !umbrellaReady(this.context.state, this.seat)) return false;
     if ((kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap') && !trolleyReady(this.context.state, this.seat)) return false;
     if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
     if (kind === 'grandmaLowSweep' && this.memory.sweepPause > 0) return false;
@@ -378,6 +382,37 @@ export class GrandmaBrain implements CpuPolicy {
     return true;
   }
 
+  /** Drives one CPU-owned Umbrella Flight step: climb and fly to the chosen legal point, then release to land. */
+  private fly(): void {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], rt = seatRuntime(s, this.seat);
+    const action = me.action;
+    if (!action || action.kind !== 'grandmaUmbrellaFlight') return;
+    const live = s.umbrellaFlight.slots[slot];
+    if (!live) return;
+    if (live.targetX === null) live.targetX = grandmaFlightDestinationX(s, this.seat);
+    const held = idleInput();
+    const bounds = umbrellaFlightBoundaries(this.context.moves);
+    const tuning = combatData.umbrellaFlight;
+    if (action.time < bounds.startup) {
+      held.rearKick = true;
+      rt.held = held;
+      return;
+    }
+    if (action.time < bounds.steerEnd && !live.descending) {
+      const dx = live.targetX - me.x;
+      const horizontal = dx > 8 ? 1 : dx < -8 ? -1 : 0;
+      const climbing = me.y < tuning.ceiling - 4;
+      const arrived = horizontal === 0 && me.y >= tuning.ceiling - 8;
+      held.right = horizontal > 0;
+      held.left = horizontal < 0;
+      held.up = climbing;
+      held.rearKick = !arrived;
+      rt.held = held;
+      return;
+    }
+    rt.held = held;
+  }
+
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
     const rt = seatRuntime(s, this.seat), memory = this.memory;
@@ -388,6 +423,7 @@ export class GrandmaBrain implements CpuPolicy {
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
+      if (me.action.kind === 'grandmaUmbrellaFlight') this.fly();
       advanceWorkerTravel(this.context, slot, dt);
       return;
     }
@@ -465,6 +501,24 @@ export class GrandmaBrain implements CpuPolicy {
       return;
     }
 
+    // Umbrella Flight (#1143): under mid-range pressure from a grounded standing
+    // challenger inside the band — advancing, or pinned against an arena wall with
+    // no commit live — relocate over them to a legal point behind the rival or on
+    // the open side. Placed after the short-range Umbrella Pop and Stool Backflip
+    // corridors and gated off stationary/retreating free targets so the existing
+    // Ticket, Trolley Ride and Trolley Wrap openings keep their priorities; the
+    // lift-off tell and landing recovery hand the player a real window, and the
+    // shared special pause keeps a ranged follow-up from chaining instantly.
+    const wallPinned = Math.abs(p.x - combatData.arena.minX) < 1e-6 || Math.abs(p.x - combatData.arena.maxX) < 1e-6;
+    const inFlightBand = gap >= GRANDMA_FLIGHT_MIN_GAP && gap <= GRANDMA_FLIGHT_MAX_GAP;
+    if ((advancing || (wallPinned && !targetAction)) && targetStanding && !targetGuarding
+      && inFlightBand && specialReady && canStart
+      && this.complete('grandmaUmbrellaFlight') && umbrellaReady(s, this.seat)) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaUmbrellaFlight')) return;
+      this.plant(dt);
+      return;
+    }
 
     // A grounded retreating or exposed challenger inside the committed approach
     // band is answered by the mounted ride: the shared reusable slot keeps it

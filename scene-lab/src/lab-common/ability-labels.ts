@@ -50,6 +50,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   grandmaTicket: 'талон №111 (бросок талона)',
   grandmaQueue: 'здесь очередь (барьер очереди)',
   grandmaUmbrellaPop: 'раскрыть зонт (вперёд → назад + Light)',
+  grandmaUmbrellaFlight: 'перелёт на зонте (вперёд → назад + Rear Kick)',
   grandmaStoolBackflip: 'табуретка и сальто (бросок табуретки)',
   grandmaTrolleyRide: 'наезд на тележке (вперёд → вперёд + Lead Kick)',
   grandmaTrolleyWrap: 'тележка кругом (назад → вперёд + Heavy)',

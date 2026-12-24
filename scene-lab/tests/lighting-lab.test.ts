@@ -96,6 +96,7 @@ const manifest: SpriteManifest = {
   grandmaStoolBackflip: Array.from({ length: 10 }, () => ({ width: 503, height: 660, anchorX: 250, anchorY: 655, scale: 0.469 })),
   ticketProjectile: [{ width: 410, height: 452, anchorX: 205, anchorY: 226, scale: 0.2 }],
   stoolProjectile: [{ width: 867, height: 942, anchorX: 438, anchorY: 469, scale: 0.209402 }],
+  grandmaUmbrellaFlight: Array.from({ length: 4 }, () => ({ width: 410, height: 576, anchorX: 153, anchorY: 571, scale: 0.483 })),
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

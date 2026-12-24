@@ -843,10 +843,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
  *   the named bandit policy's observed-retreat decision memory and route.
  *
+ * Version 158 adds Grandma's Umbrella Flight (#1143) to the combined rules line:
+ * the standing `grandmaUmbrellaFlight` grant on the relative Forward -> Back +
+ * Rear Kick chord with its registered four-pose clip set, measured envelopes,
+ * shared open/closed umbrella props and one-umbrella availability slot, bounded
+ * steering over the arena and past the rival, release/timeout descent, shadowed
+ * altitude and the named `grandma` policy's advancing or wall-pinned mid-range relocation selection.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 157;
+export const RULES_IDENTITY_VERSION = 158;
 
 export interface RulesIdentity { version: number; digest: string }
 
