@@ -191,6 +191,11 @@ accepted player routes and the published revision separately from an art or
 stand result. A partially ready fighter keeps its open promotion issue when a
 stand slice closes.
 
+For base integration, sprite or hurt geometry changes, and public promotion,
+include [fighter silhouette and contact](../../../docs/FIGHTER_CREATION.md#fighter-silhouette-and-contact)
+in the task's visual acceptance. State the expected standing match-up and link
+any owner-approved exceptions.
+
 ## Назначение вёрстки и проверка макета
 
 Для задач вёрстки прочитай [памятку визуальной приёмки](references/visual-layout-acceptance.md).

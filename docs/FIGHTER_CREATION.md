@@ -26,6 +26,27 @@ fighter through the [shared fighter registry](FIGHTER_REGISTRY.md#adding-a-fight
 and verify that the fighter appears in the game modes and DEV tools. An idle-only
 fighter can be registered earlier as a work in progress.
 
+## Fighter silhouette and contact
+
+Apply this check when integrating or releasing a fighter or changing their
+sprite registration or hurt geometry. Use the actual fight stand for a base
+handoff and a public fight for a release. Free Practice can isolate a contact.
+
+1. Put the fighter and Boxer on the same floor line in their normal standing
+   stances. Inspect a frame with the gameplay camera and HUD at the intended
+   desktop size. Compare both whole silhouettes, their relative height and
+   their foot placement against the matchup brief.
+2. With the new fighter standing and unguarded, use real input to try a basic
+   standing mid attack and a basic attack at a different height. Try them at
+   close range, then use an out-of-range attempt to confirm a miss. Observe
+   the active pose, visible contact, reaction and health. Verify that the
+   rendered strike reaches the part of the body that receives the hit.
+3. Treat a basic mid that clears the head of a standing opponent at close range
+   as a mismatch unless the matchup brief documents the deliberate exception
+   and a readable alternative. Record the lineup, revision, input, observed
+   result and one or two representative frames. Capture another facing only
+   when it affects the result.
+
 ## Approved fighter handoff
 
 At the first owner approval of combat art for a new fighter, the lead files or
