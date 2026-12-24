@@ -142,9 +142,10 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.equal(profile.jump, false, 'jump stays unavailable');
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
-  const queue = stageById('queue');
-  assert.deepEqual(queue.encounter, { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
-    'the public Story queue keeps the placeholder until #1042');
+  const banditStory = stageById('bandit');
+  assert.deepEqual(banditStory.encounter, { kind: 'fight', opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true },
+    'the public Story bandit chapter keeps the placeholder until #1042');
+  assert.equal(stageById('queue').encounter?.character, 'grandma', 'the Story queue chapter released Grandma in #1020');
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),

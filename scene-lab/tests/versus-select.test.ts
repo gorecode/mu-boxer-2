@@ -43,7 +43,7 @@ const confirm = (seat: 'p1' | 'p2', token: number) => ({ type: 'confirm', seat, 
 describe('versus character select', () => {
   it('derives the public roster from the registry it is given', () => {
     assert.deepEqual([...versusRoster()], [...VERSUS_ROSTER]);
-    assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator', 'slider', 'angelika']);
+    assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'angelika']);
     assert.deepEqual([...versusRoster(longRosterRegistry())], [...LONG_ROSTER_IDS]);
 
     // A staged declaration stays out of the roster whatever its flags say.

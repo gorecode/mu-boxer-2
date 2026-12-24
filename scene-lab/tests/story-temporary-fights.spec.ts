@@ -13,7 +13,7 @@ const LABEL: Record<'ru' | 'en', string> = {
   en: 'Temporary opponent: dummy',
 };
 
-async function openSeeded(page: Page, locale: 'ru' | 'en' = 'ru', stage: 'queue' = 'queue'): Promise<void> {
+async function openSeeded(page: Page, locale: 'ru' | 'en' = 'ru', stage: 'bandit' = 'bandit'): Promise<void> {
   await page.addInitScript(({ locale, stage }) => {
     localStorage.setItem('mu-boxer.settings', JSON.stringify({
       version: 1, locale, difficulty: 'warmup', soundEnabled: false,
@@ -29,15 +29,15 @@ async function openSeeded(page: Page, locale: 'ru' | 'en' = 'ru', stage: 'queue'
 
 async function enterTemporaryFight(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'queue');
+  await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бабка');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
   await expect(temporaryLabel(page)).toHaveText(LABEL[locale]);
   await page.clock.runFor(1800);
@@ -174,12 +174,12 @@ test('the temporary opponent label stays readable and clear, pause works, and an
   const token = Number(await body(page).getAttribute('data-token'));
   await page.locator('#restart').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'queue');
+  await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   expect(Number(await body(page).getAttribute('data-token'))).toBe(token + 1);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бабка');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
   await expect(temporaryLabel(page)).toHaveText(LABEL.ru);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
@@ -221,25 +221,25 @@ test('a temporary Story art-load failure keeps the authored fight, retries the s
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let failPlate = true;
-  await page.route('**/art/fight/mfc-queue.webp', route => failPlate ? route.abort() : route.continue());
+  await page.route('**/art/fight/mfc-manager-office.webp', route => failPlate ? route.abort() : route.continue());
   await page.setViewportSize({ width: 390, height: 844 });
   await openSeeded(page, 'ru');
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'queue');
+  await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(body(page)).toHaveAttribute('data-load', 'error');
   await expect(body(page)).toHaveAttribute('data-result', '');
-  await expect(body(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(body(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
   await expect(page.locator('#retry')).toBeVisible();
   await expect(page.locator('#quit')).toBeVisible();
   await expectReachableInViewport(page, '#retry');
   await expectReachableInViewport(page, '#quit');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бабка');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
   await page.screenshot({ path: info.outputPath('temporary-art-error-390x844-ru.png') });
@@ -248,13 +248,13 @@ test('a temporary Story art-load failure keeps the authored fight, retries the s
   failPlate = false;
   await page.locator('#retry').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expect(body(page)).toHaveAttribute('data-stage', 'queue');
+  await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   expect(Number(await body(page).getAttribute('data-token'))).toBe(failedToken + 1);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
+  await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
   await expect(temporaryLabel(page)).toHaveText(LABEL.ru);
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бабка');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
   await expect(body(page)).toHaveAttribute('data-result', '');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -265,11 +265,11 @@ test('a temporary Story art-load failure keeps the authored fight, retries the s
 test('a temporary Story load error exits to the menu without launching the next stage', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story host');
   test.setTimeout(120_000);
-  await page.route('**/art/fight/mfc-queue.webp', route => route.abort());
+  await page.route('**/art/fight/mfc-manager-office.webp', route => route.abort());
   await page.setViewportSize({ width: 390, height: 844 });
   await openSeeded(page, 'ru');
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
+  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
@@ -281,5 +281,5 @@ test('a temporary Story load error exits to the menu without launching the next 
   await expect(cutscene(page)).toHaveCount(0);
   await expect(page.locator('#continue')).toBeVisible();
   const stored = await page.evaluate(() => localStorage.getItem('mu-boxer.campaign'));
-  expect(stored).toBe(JSON.stringify({ version: 1, stage: 'queue' }));
+  expect(stored).toBe(JSON.stringify({ version: 1, stage: 'bandit' }));
 });

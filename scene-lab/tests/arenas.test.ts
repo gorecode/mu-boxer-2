@@ -284,27 +284,16 @@ test('the mfc-queue entry uses the approved public-services queue handoff plate 
   assert.deepEqual(queue.encounter, {
     kind: 'fight',
     opponent: 'Бабка',
-    character: 'story-dummy',
-    temporary: true,
+    character: 'grandma',
     arena: 'mfc-queue',
   });
   assert.equal(queue.next, 'bandit');
-  assert.equal(temporaryEncounter(queue), true);
+  assert.equal(temporaryEncounter(queue), false);
   assert.equal(stageArena(queue), 'mfc-queue');
   assert.equal(encounterArena(queue.encounter!), 'mfc-queue');
   assert.equal(fightArena('queue'), 'mfc-queue');
   assert.equal(ARENAS.resolveFor('story', fightArena('queue')).image, mfcQueue.image);
   assert.equal(arenaImageUrl(fightArena('queue')), publicAssetUrl(mfcQueue.image));
-
-  // A future real fight upgrade keeps the authored route arena without a second selection rule.
-  const upgraded: Stage = {
-    id: 'queue',
-    scene: 'queue',
-    encounter: { kind: 'fight', opponent: 'Участковый', character: 'officer', arena: fightArena('queue') },
-    next: 'bandit',
-  };
-  assert.equal(stageArena(upgraded), 'mfc-queue');
-  assert.equal(ARENAS.resolveFor('story', stageArena(upgraded)!).image, mfcQueue.image);
 });
 
 test("the mfc-manager-office entry uses the approved manager's office handoff plate and thumbnail and serves every registered lineup", () => {
@@ -429,7 +418,7 @@ test('shared validation is distinct from mode eligibility and lists filter by mo
   assert.equal(catalog.resolveFor('practice', 'cpu-only').id, 'cpu-only');
 });
 
-test('story looks up the authored arena on every real fight, including the two remaining temporary encounters', () => {
+test('story looks up the authored arena on every real fight, including the one remaining temporary encounter', () => {
   const expected: Record<string, string | null> = {
     prologue: null,
     worker: 'courtyard',
@@ -457,7 +446,7 @@ test('story looks up the authored arena on every real fight, including the two r
   assert.equal(stageById('service').next, 'queue');
   assert.equal(stageById('queue').next, 'bandit');
   assert.equal(stageById('bandit').next, 'epilogue');
-  for (const id of ['queue', 'bandit'] as const) {
+  for (const id of ['bandit'] as const) {
     const stage = stageById(id);
     assert.equal(stage.encounter?.kind, 'fight');
     assert.equal(stage.encounter?.character, 'story-dummy');
@@ -466,6 +455,9 @@ test('story looks up the authored arena on every real fight, including the two r
   assert.equal(stageById('service').encounter?.kind, 'fight');
   assert.equal(stageById('service').encounter?.character, 'angelika', 'the service chapter is a real fight (#1090)');
   assert.equal(temporaryEncounter(stageById('service')), false);
+  assert.equal(stageById('queue').encounter?.kind, 'fight');
+  assert.equal(stageById('queue').encounter?.character, 'grandma', 'the queue chapter is a real fight (#1020)');
+  assert.equal(temporaryEncounter(stageById('queue')), false);
   assert.equal(stageById('animator').encounter?.kind, 'fight');
   assert.equal(stageById('animator').encounter?.character, 'animator', 'the Animator chapter is a real fight (#858)');
   assert.equal(temporaryEncounter(stageById('animator')), false);

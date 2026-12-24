@@ -191,7 +191,7 @@ test('the staged descriptor answers the standing Heavy through the shared route'
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
   assert.ok(d.grants.includes('grandmaDoublePalm'));
-  assert.equal(fighterPubliclyPickable('grandma'), false, 'the staged identity stays out of the public pickers until #1020');
+  assert.equal(fighterPubliclyPickable('grandma'), true, 'the released identity joins the public pickers (#1020)');
   const profile = humanProfile('grandma');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick']);
   const route = versusGuideEntries('grandma', FIGHTERS).filter(entry => entry.move === 'grandmaDoublePalm');

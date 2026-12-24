@@ -148,9 +148,9 @@ test('the named Grandma policy declares both seats and the complete authored kit
   assert.deepEqual([...fighterAttackGrants('grandma')], [...ALL_ATTACKS]);
   assert.equal(FIGHTERS.descriptor('grandma').policy, 'grandma');
   assert.equal(hasNamedPolicy('grandma'), true);
-  assert.equal(hasAiProfile('grandma'), true, 'the staged Grandma names her own CPU brain');
-  assert.equal(fighterPubliclyPickable('grandma'), false, 'the public pickers stay closed until #1020');
-  assert.deepEqual(FIGHTERS.descriptor('grandma').publication, { state: 'staged', issue: 1020 });
+  assert.equal(hasAiProfile('grandma'), true, 'the released Grandma names her own CPU brain');
+  assert.equal(fighterPubliclyPickable('grandma'), true, 'the released Grandma joins the public pickers (#1020)');
+  assert.deepEqual(FIGHTERS.descriptor('grandma').publication, { state: 'released' });
 
   assert.deepEqual(policyPaths('grandma', 'p1'), GRANDMA_POLICY_PATHS);
   assert.deepEqual(policyPaths('grandma', 'p2'), GRANDMA_POLICY_PATHS);
@@ -756,13 +756,13 @@ test('default Grandma training dummies stay passive while the cpu recipe runs th
   cpuSession.dispose();
 });
 
-test('the staged MFC Queue story route, Versus CPU and active Free Practice run the named policy', () => {
+test('the released MFC Queue story route, Versus CPU and active Free Practice run the named policy', () => {
   const story = stageById('queue');
   assert.equal(story.encounter?.kind, 'fight');
   assert.equal(story.encounter?.arena, 'mfc-queue');
   assert.equal(ARENAS.resolveFor('story', 'mfc-queue').id, 'mfc-queue');
-  assert.deepEqual(story.encounter, { kind: 'fight', opponent: 'Бабка', character: 'story-dummy', arena: 'mfc-queue', temporary: true },
-    'the public Story queue keeps the temporary placeholder until #1020');
+  assert.deepEqual(story.encounter, { kind: 'fight', opponent: 'Бабка', character: 'grandma', arena: 'mfc-queue' },
+    'the public Story queue stages the released Grandma (#1020)');
   const storyState = createFightState('street', false, { p1: 'boxer', p2: 'grandma', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   storyState.phase = 'fighting'; storyState.countdown = 0;
   storyState.player.x = 430; storyState.player.facing = 1; storyState.worker.x = 430 + 520; storyState.worker.facing = -1;

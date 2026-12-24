@@ -28,7 +28,7 @@ function officerFight(): Fight {
   return state;
 }
 
-test('the story route selects the Worker, Officer, Animator, Slider and Angelika, and the two remaining temporary dummy fights keep the narrative names', () => {
+test('the story route selects the Worker, Officer, Animator, Slider, Angelika and Grandma, and the remaining temporary dummy fight keeps its narrative name', () => {
   assert.equal(fightCharacter('worker'), 'worker');
   assert.equal(fightCharacter('precinct'), 'officer');
   assert.deepEqual(stages.find(stage => stage.id === 'precinct')!.encounter, {
@@ -47,8 +47,12 @@ test('the story route selects the Worker, Officer, Animator, Slider and Angelika
   }, 'the service chapter is a real fight (#1090)');
   assert.equal(fightCharacter('service'), 'angelika');
   assert.equal(temporaryEncounter(stages.find(stage => stage.id === 'service')!), false);
+  assert.deepEqual(stages.find(stage => stage.id === 'queue')!.encounter, {
+    kind: 'fight', opponent: 'Бабка', character: 'grandma', arena: 'mfc-queue',
+  }, 'the queue chapter is a real fight (#1020)');
+  assert.equal(fightCharacter('queue'), 'grandma');
+  assert.equal(temporaryEncounter(stages.find(stage => stage.id === 'queue')!), false);
   const temporary = {
-    queue: { opponent: 'Бабка', arena: 'mfc-queue' },
     bandit: { opponent: 'Бандит', arena: 'mfc-manager-office' },
   } as const;
   for (const [id, authored] of Object.entries(temporary) as Array<[keyof typeof temporary, typeof temporary[keyof typeof temporary]]>) {
