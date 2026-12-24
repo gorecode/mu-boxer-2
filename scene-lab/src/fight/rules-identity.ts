@@ -812,6 +812,18 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
  * and a moment recorded before the change replays with another contact result.
+ * Version 159 combines the version 157 rules line with Grandma's Low Tumble
+ * (#1144) and Grandma's Umbrella Flight (#1143): the `grandmaLowTumble` grant
+ * and melee knockdown clip with its registered nine-pose set, measured
+ * envelopes, relative Forward -> Forward + Light route and the named `grandma`
+ * policy's short [150, 210] px low-roll corridor; together with the standing
+ * `grandmaUmbrellaFlight` grant on the relative Forward -> Back + Rear Kick
+ * chord, its registered four-pose clip set, measured envelopes, shared
+ * open/closed umbrella props and one-umbrella availability slot, bounded
+ * steering over the arena and past the rival, release/timeout descent, shadowed
+ * altitude and the named `grandma` policy's advancing or wall-pinned mid-range
+ * relocation selection.
+ *
  * Version 157 adds Grandma's Trolley Wrap (#1138) to the combined rules line:
  * the standing `grandmaTrolleyWrap` grant on the relative Back -> Forward +
  * Heavy chord with its registered three-cel push clip and catch drawing, the
@@ -843,17 +855,10 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
  *   the named bandit policy's observed-retreat decision memory and route.
  *
- * Version 158 adds Grandma's Umbrella Flight (#1143) to the combined rules line:
- * the standing `grandmaUmbrellaFlight` grant on the relative Forward -> Back +
- * Rear Kick chord with its registered four-pose clip set, measured envelopes,
- * shared open/closed umbrella props and one-umbrella availability slot, bounded
- * steering over the arena and past the rival, release/timeout descent, shadowed
- * altitude and the named `grandma` policy's advancing or wall-pinned mid-range relocation selection.
- *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 158;
+export const RULES_IDENTITY_VERSION = 159;
 
 export interface RulesIdentity { version: number; digest: string }
 

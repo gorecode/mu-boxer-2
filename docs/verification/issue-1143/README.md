@@ -21,7 +21,7 @@ live in `scene-lab/public/art/fight/` with separate character and prop images:
   `closed@48` (fold) and clears on the stance return. The model test verifies
   pinned SHA-256 sums, lossless RGBA equality, manifest entries, #1134 scaled
   hurt envelopes and the shared prop sets. `RULES_IDENTITY_VERSION` is bumped
-  to 158.
+  to 159 (combined with #1144 Low Tumble after merging `origin/main`).
 
 ## Game-camera altitude resolution
 
@@ -185,13 +185,14 @@ recorded in the PR body.
   guide, all required viewports/rotation/English HUD/200% zoom, live Story
   Queue CPU on Warmup and Street, active Free Practice human + CPU, and the
   exported/imported training moment continuation.
-- `npm run check` from `scene-lab/` passed: typecheck (`tsc --noEmit` +
-  `fighter-handoffs`), ESLint, model tests `3070` pass / `0` fail, production
-  build.
-- Browser run: `PREVIEW_PORT=4317 DEV_PORT=4318
+- `npm run check` from `scene-lab/` passed after merging `origin/main`
+  (#1144 Low Tumble): typecheck (`tsc --noEmit` + `fighter-handoffs`), ESLint,
+  model tests `3091` pass / `0` fail, production build.
+- Browser run after merging `origin/main`: `PREVIEW_PORT=4317 DEV_PORT=4318
   MU_BOXER_PAGE_ORIGIN=http://127.0.0.1:4317
   MU_BOXER_DEV_ORIGIN=http://127.0.0.1:4318 npx playwright test
-  tests/grandma-umbrella-flight.spec.ts` — 22 entries, `11` passed / `11`
-  skipped by existing project guards / `0` failed. Private harness ports with
-  ownership markers verified the served checkout build; no temporary config is
-  committed.
+  tests/grandma-umbrella-flight.spec.ts tests/grandma-low-tumble.spec.ts` —
+  44 entries, `22` passed / `22` skipped by existing project guards / `0`
+  failed (`grandma-umbrella-flight.spec.ts` alone: `11` passed / `11` skipped).
+  Private harness ports with ownership markers verified the served checkout
+  build; no temporary config is committed.

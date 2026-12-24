@@ -158,6 +158,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     : move === 'shotDown' ? 415
       : move === 'grandmaLowRise' || move === 'angelikaCrouchSlipNudge' ? 150
       : move === 'grandmaUmbrellaPop' ? 300
+      : move === 'grandmaLowTumble' ? 640
       : move === 'grandmaTrolleyRide' ? 550
       // Trolley Wrap's cart rolls out, waits off-screen, returns and is caught; the
       // viewer stays long enough to show the full independent route. The block

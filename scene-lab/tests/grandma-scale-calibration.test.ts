@@ -68,8 +68,7 @@ test('Grandma runtime scale calibration raises her silhouette into Boxer standin
     assert.deepEqual(runtime, raw.map(scaleBox), `${label}: measured envelopes scale together`);
   };
   checkBoxes(combatData.geometry.grandma, source.geometry.grandma, 'idle envelope');
-  for (const key of ['grandmaStates', 'grandmaWalk', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaUmbrellaFlight', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight'] as const) {
-    const runtime = combatData.geometry[key] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
+  for (const key of ['grandmaStates', 'grandmaWalk', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight'] as const) {    const runtime = combatData.geometry[key] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
     const raw = source.geometry[key] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
     if (Array.isArray(runtime[0])) {
       assert.equal(runtime.length, raw.length, `${key}: frame count`);

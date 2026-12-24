@@ -2,6 +2,7 @@ import { combatData } from './combat-data.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import { celAt, doublePlungeTravel, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import { stoolBackflipTravel } from './grandma-stool.ts';
+import { lowTumbleTravel } from './grandma-tumble.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -182,6 +183,31 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     } else {
       w.velocity = 0;
     }
+    return;
+  }
+  // Grandma's Low Tumble (#1144) spends its authored forward ground-roll travel
+  // incrementally: on a low-guard block forward advance stops at the contact point
+  // so she uncoils in place on her entry side; otherwise each step is capped by
+  // the shared body gap ahead of her and the arena walls, so she never crosses the
+  // opponent (no side transfer) and never replays refused displacement. Her root
+  // height f.y stays 0 so the rotating curled cel stays tangent to the floor.
+  if (w.action?.kind === 'grandmaLowTumble') {
+    if (dt <= 0 || s.phase !== 'fighting') {
+      w.velocity = 0;
+      return;
+    }
+    if (w.action.result === 'block') {
+      w.velocity = 0;
+      context.fighter(id).motion.move(0, dt);
+      return;
+    }
+    const delta = lowTumbleTravel(w.action.time) - lowTumbleTravel(Math.max(0, w.action.time - dt));
+    const other = s[id === 'player' ? 'worker' : 'player'];
+    const ahead = (other.x - w.x) * w.facing;
+    const allowedByBody = ahead > 0 ? Math.max(0, ahead - BODY_GAP) : 0;
+    const step = Number.isFinite(delta) && delta > 1e-9 ? Math.min(delta, allowedByBody) : 0;
+    if (step > 1e-9) context.fighter(id).motion.move(w.facing * step / dt, dt);
+    else w.velocity = 0;
     return;
   }
   // The Bandit's Running Headbutt (#1125): the planted load and the recovery
