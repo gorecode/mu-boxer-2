@@ -7,7 +7,7 @@ import rawCombat from '../src/fight/combat-data.json' with { type: 'json' };
 import { celAt, moves, poseLimit, poseValid, strikeAt, type Box } from '../src/fight/moves.ts';
 import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
 import { AbilityGate } from '../src/fight/abilities.ts';
-import { lightKindOf, meleeRoute } from '../src/fight/commands.ts';
+import { meleeRoute } from '../src/fight/commands.ts';
 import {
   GRANDMA_STOOL_MAX_GAP, GRANDMA_STOOL_MIN_GAP, GRANDMA_POLICY_ABILITIES, GRANDMA_POLICY_PATHS, grandmaPacing,
 } from '../src/fight/grandma-brain.ts';
@@ -195,9 +195,9 @@ test('pinned art and separate stool prop are lossless pixel-exact runtime WebPs 
 
 test('catalog registration, grant, ranged strike rules and measured pose registration are complete', () => {
   assert.equal(ATTACK_IDS.filter(id => id === 'grandmaStoolBackflip').length, 1);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, [...BASE_ATTACKS, 'grandmaStoolBackflip']);
-  assert.deepEqual(fighterAttackGrants('grandma'), [...BASE_ATTACKS, 'grandmaStoolBackflip']);
-  assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_ATTACKS, 'grandmaStoolBackflip']);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip']);
+  assert.deepEqual(fighterAttackGrants('grandma'), [...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip']);
+  assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip']);
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaStoolBackflip'), true, 'ranged cast: cels carry no strike zones');
   assert.equal(meleeRoute('grandmaStoolBackflip'), null, 'projectile move without melee route (like Ticket and Queue)');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaStoolBackflip')), false, 'joins no finite combo recipe');
@@ -210,7 +210,7 @@ test('catalog registration, grant, ranged strike rules and measured pose registr
   assert.ok(Math.abs(move.windup + move.active + move.recovery - STOOL_BACKFLIP_TOTAL) < 1e-9);
   assert.ok(move.recovery >= 0.5, 'punishable landing and stance recovery');
   assert.equal(poseLimit('grandmaStoolBackflip'), 9);
-  assert.equal(RULES_IDENTITY_VERSION, 154);
+  assert.equal(RULES_IDENTITY_VERSION, 155);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaStoolBackflip!;
   for (let pose = 0; pose < 10; pose++) {
@@ -306,7 +306,8 @@ test('Queue, Ticket, plain Heavy, Down+Heavy, palms and kicks keep their routes 
   const fwdBackLight = trySeq([
     frame({}, [dirEvent(fwd)]), frame({}, [dirEvent({})]), frame({}, [dirEvent(back)]), frame(back, [press('light')]),
   ]);
-  assert.equal(fwdBackLight, lightKindOf('jab', false, false, true), 'Light on forward-back history stays plain palm, not Stool or Ticket');
+  assert.equal(fwdBackLight, 'grandmaUmbrellaPop', 'Forward → Back + Light belongs to Umbrella Pop (#1139), never Stool Backflip or Ticket');
+  assert.notEqual(fwdBackLight, 'grandmaStoolBackflip');
   const backFwdHeavy = trySeq([
     frame({}, [dirEvent(back)]), frame({}, [dirEvent({})]), frame({}, [dirEvent(fwd)]), frame(fwd, [press('heavy')]),
   ]);
