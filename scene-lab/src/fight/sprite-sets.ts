@@ -153,6 +153,11 @@ export const grandmaLowRiseCount = 2;
 /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture, in its own two-cel set. */
 export const grandmaTicketCount = 2;
 export const grandmaQueueCount = 2;
+/** The approved Grandma Umbrella Pop special (#1139): the closed ready pose and the bloom/contact pose, in its own two-cel set. */
+export const grandmaUmbrellaPopCount = 2;
+/** The shared open/closed umbrella props (#1139): separate prop sprites, not fighter poses. */
+export const umbrellaClosedCount = 1;
+export const umbrellaOpenCount = 1;
 /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
 export const grandmaLowSweepCount = 2;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
@@ -418,6 +423,12 @@ export const spriteSets = {
   dirtClod: { count: 1 },
   /** Ticket No. 111 projectile sprite of Grandma's approved special (#1036; not a fighter pose). */
   ticketProjectile: { count: 1 },
+  /** The approved Grandma Umbrella Pop clip (#1139): closed ready and bloom/contact drawings. */
+  grandmaUmbrellaPop: { count: grandmaUmbrellaPopCount },
+  /** The shared closed umbrella prop of Grandma's umbrella actions (#1139; separate sprite). */
+  umbrellaClosed: { count: umbrellaClosedCount },
+  /** The shared open umbrella canopy prop of Grandma's umbrella actions (#1139; separate sprite). */
+  umbrellaOpen: { count: umbrellaOpenCount },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -470,6 +481,7 @@ export const grandmaClipSets = {
   grandmaTicket: 'grandmaTicket',
   grandmaQueue: 'grandmaQueue',
   grandmaLowSweep: 'grandmaLowSweep',
+  grandmaUmbrellaPop: 'grandmaUmbrellaPop',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {

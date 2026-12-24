@@ -6,6 +6,7 @@ import { specialReady } from './cooldowns.ts';
 import { dogSummonCalling } from './dog.ts';
 import { folderReady } from './folder.ts';
 import { brickReady } from './bricks.ts';
+import { isUmbrellaAction, umbrellaReady } from './umbrella.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
 import { seatRuntime, seatSlot, opponentSeat } from './state.ts';
 import { FIGHTERS, type FighterRegistry, type RegisteredFighter, type VoluntaryAbility } from './fighters.ts';
@@ -17,7 +18,7 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'banditNearStraight', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'grandmaTicket', 'banditLowShoe', 'banditLowSweep', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'banditBellyShove'];
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'banditNearStraight', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'grandmaTicket', 'banditLowShoe', 'banditLowSweep', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'banditBellyShove', 'grandmaUmbrellaPop'];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
 
@@ -85,6 +86,10 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // and the spent timer does the same until it runs out — the same readiness
   // for the human and the CPU.
   if (ability === 'animatorBrickPocket' && (p.crouch || !brickReady(state, seat) || !specialReady(state, seat, 'brickToss'))) return false;
+  // Grandma's umbrella actions (#1139): each shares the seat's one umbrella slot,
+  // so a slot away in flight refuses every umbrella action without spending the
+  // request; the umbrella pop itself is a standing grounded route.
+  if (isUmbrellaAction(ability) && !umbrellaReady(state, seat)) return false;
   // The off-screen edge return (#896, #930) starts from the standing stance or
   // the held crouch, but only when its own corridor exists: the committed
   // departure clears the intended world edge and the landing behind the

@@ -27,7 +27,7 @@ export type PoseContactTable =
   | 'animator' | 'animatorStates' | 'animatorWalk' | 'animatorCrouchKick' | 'animatorHighKick' | 'animatorAirWheel' | 'animatorClawPounce' | 'animatorBrickPocket' | 'animatorEdgeReturn' | 'animatorStandingBite' | 'animatorCrouchingBite' | 'animatorHopDart' | 'animatorHopRise'
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
-  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
+  | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep' | 'grandmaUmbrellaPop'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditBellyShove'
   | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
@@ -500,6 +500,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     grandmaTicket: clipSet('grandmaTicket'),
     grandmaQueue: clipSet('grandmaQueue'),
     grandmaLowSweep: clipSet('grandmaLowSweep'),
+    grandmaUmbrellaPop: clipSet('grandmaUmbrellaPop'),
   },
 };
 

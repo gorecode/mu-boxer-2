@@ -86,6 +86,9 @@ const manifest: SpriteManifest = {
   dirtClod: [{ width: 78, height: 66, anchorX: 39, anchorY: 33, scale: 1.22 }],
   grandmaTicket: [{ width: 900, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 }],
   grandmaQueue: [{ width: 900, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 }],
+  grandmaUmbrellaPop: Array.from({ length: 2 }, (_, i) => ({ width: 500 + i, height: 700 + i, anchorX: 255 + i, anchorY: 700, scale: 0.48 })),
+  umbrellaClosed: [{ width: 745, height: 141, anchorX: 75, anchorY: 36, scale: 0.375 }],
+  umbrellaOpen: [{ width: 723, height: 673, anchorX: 366, anchorY: 604, scale: 0.399 }],
   ticketProjectile: [{ width: 410, height: 452, anchorX: 205, anchorY: 226, scale: 0.2 }],
 };
 function standing(worker = false): Fight {

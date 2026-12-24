@@ -18,6 +18,8 @@ import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from '
 import { bindReusedSpriteFrames, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
+import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -162,6 +164,9 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaTicket: index => `grandma-ticket-${index}.webp`,
   grandmaQueue: index => `grandma-queue-${index}.webp`,
   ticketProjectile: () => 'vfx/ticket.webp',
+  grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
+  umbrellaClosed: () => 'umbrella-closed.webp',
+  umbrellaOpen: () => 'umbrella-open.webp',
 };
 interface LoadRequest { category: SpriteCategory; index: number; url: string }
 /**
@@ -566,6 +571,36 @@ export class FightRenderer {
     c.closePath(); c.fill(); c.stroke(); c.restore();
   }
   /**
+   * Grandma's shared umbrella prop (#1139): the closed/open sprites follow the
+   * live `grandmaUmbrellaPop` cel around the same hand grip socket, proving the
+   * handle stays put through the bloom and fold-away. An interrupted action
+   * clears the prop with the action; a future away slot can hide it too.
+   */
+  private umbrellas(s: Fight): void {
+    const c = this.ctx;
+    for (const slot of ['player', 'worker'] as const) {
+      const f = s[slot];
+      const prop = umbrellaPropForFighter(f, this.catalog());
+      if (!prop) continue;
+      const registration = UMBRELLA_PROPS[prop.prop];
+      const images = this.assets[registration.set];
+      const frame = this.assets.manifest[registration.set][0];
+      if (!images?.length || !frame) continue;
+      const poseFrame = calibrateGrandmaFrame('grandma', this.assets.manifest.grandmaUmbrellaPop[prop.pose]!);
+      const gripX = (prop.grip[0] - poseFrame.anchorX) * poseFrame.scale;
+      const gripY = (poseFrame.anchorY - prop.grip[1]) * poseFrame.scale;
+      c.save();
+      c.translate(f.x, combatData.arena.ground - f.y);
+      c.scale(f.facing, 1);
+      c.translate(gripX, -gripY);
+      c.rotate(-prop.rotation * Math.PI / 180);
+      c.scale(prop.bloom, 1);
+      c.scale(frame.scale, frame.scale);
+      c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+      c.restore();
+    }
+  }
+  /**
    * Case Closed (#733): the held folder during the approved windup and every flying
    * pass. Both read the readonly state, so pause, hitstop and a restored moment show
    * the prop exactly where the model keeps it.
@@ -939,6 +974,7 @@ export class FightRenderer {
     for (const barrier of s.queue.active) this.queueBarrier(barrier);
     for (const brick of s.brickToss.active) this.brick(brick);
     this.folders(s);
+    this.umbrellas(s);
     this.screamWaves(s);
     this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }

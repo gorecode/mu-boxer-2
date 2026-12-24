@@ -354,6 +354,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaUmbrellaPop', group: 'punches', move: 'grandmaUmbrellaPop', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'light' }],
+    copy: {
+      ru: { label: 'Раскрыть зонт', use: 'Бабушка держит сложенный зонт прямо перед собой на высоте груди и раскрывает купол вперёд через пространство перед собой: один короткий блокируемый средний импульс с отталкиванием и заметным складыванием зонта обратно.', limit: 'Только с земли из стойки: вперёд → назад + Light. Один контакт на раскрытие, без замаха по воздуху, боковой волны, оставшегося барьера или отражения снарядов. Среднюю полосу держит любой блок; после раскрытия зонт складывается, оставляя окно для ответа.' },
+      en: { label: 'Umbrella Pop', use: 'Grandma holds the closed umbrella straight ahead at chest height and opens the canopy sideways through the space immediately in front of her: one short blockable mid pulse with push and a clear fold-away recovery.', limit: 'Grounded and standing only, on the relative Forward → Back + Light chord. One contact per opening, with no anti-air-only targeting, lateral wave, lingering barrier or projectile reflection. Either guard holds the mid band, and after the bloom the umbrella folds away leaving a punish window.' },
+    },
+  },
+  {
     id: 'grandmaTicket', group: 'punches', move: 'grandmaTicket', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'light' }],
     copy: {
       ru: { label: 'Талон №111', use: 'Бабушка подзывает к себе: подносит ладонь к лицу и показывает пальцем, и на высоте указки появляется талон с номером 111, который летит почти горизонтально до цели или до края арены.', limit: 'Только с земли из стойки: назад → вперёд + Light. Один талон — один исход на приём; жест каста сам не наносит урона. Талон читается на средней полосе, его держит блок, за краем арены или по времени он исчезает.' },

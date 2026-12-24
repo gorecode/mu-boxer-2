@@ -811,8 +811,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * (Angelika, Bandit) the active frame draws the existing approved boxer-8
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
- * and a moment recorded before the change replays with another contact result. */
-export const RULES_IDENTITY_VERSION = 153;
+ * and a moment recorded before the change replays with another contact result.
+ * Version 154 is that bump for Grandma's Umbrella Pop special (#1139): the
+ * released Grandma descriptor gains the standing `grandmaUmbrellaPop` grant
+ * on the relative Forward → Back + Light chord with its own registered
+ * two-cel clip, separate shared open/closed props, measured envelopes, canopy
+ * mid pulse, guard push, shared owned umbrella slot and the named `grandma`
+ * policy's short canopy-band selection, so a moment recorded before the
+ * change replays under a different catalog and stays rejected. */
+export const RULES_IDENTITY_VERSION = 154;
 
 export interface RulesIdentity { version: number; digest: string }
 

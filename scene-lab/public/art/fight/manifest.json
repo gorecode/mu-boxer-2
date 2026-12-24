@@ -2852,5 +2852,39 @@
       "anchorY": 727,
       "scale": 0.507
     }
+  ],
+  "grandmaUmbrellaPop": [
+    {
+      "width": 455,
+      "height": 705,
+      "anchorX": 255,
+      "anchorY": 700,
+      "scale": 0.48
+    },
+    {
+      "width": 588,
+      "height": 705,
+      "anchorX": 282,
+      "anchorY": 700,
+      "scale": 0.466
+    }
+  ],
+  "umbrellaClosed": [
+    {
+      "width": 745,
+      "height": 141,
+      "anchorX": 75,
+      "anchorY": 36,
+      "scale": 0.37491321
+    }
+  ],
+  "umbrellaOpen": [
+    {
+      "width": 723,
+      "height": 673,
+      "anchorX": 366,
+      "anchorY": 604,
+      "scale": 0.39919874
+    }
   ]
 }

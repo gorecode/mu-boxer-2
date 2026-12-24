@@ -241,6 +241,21 @@ export function banditBellyShoveChord(state: CommandState, input: Input, facing:
 }
 
 /**
+ * Grandma's Umbrella Pop chord (#1139): grounded relative Forward → Back +
+ * Light from the standing stance, read without a held Forward, Down, Up, guard
+ * or both sides and after any newer Back → Forward tap. A resolved chord
+ * consumes its taps so one sequence starts one bloom and the next plain Light
+ * returns to ordinary palm alternation.
+ */
+export function grandmaUmbrellaPopChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  if (!grounded || forward || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.forwardBack <= combatData.commands.specialWindow) || state.forwardBack < state.backForward) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The stance a melee route starts from (#716): the held crouch or the stance.
  */
 export type MeleeStance = 'standing' | 'crouched';
@@ -317,6 +332,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaLowNudge: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowRise: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+  grandmaUmbrellaPop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFarStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditHeavyDrop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
