@@ -173,6 +173,22 @@ export type UmbrellaAvailability = 'held' | 'away';
 export interface UmbrellaSlot { availability: UmbrellaAvailability }
 /** Per-seat owned umbrella slots shared by Grandma's umbrella actions (#1139). */
 export interface UmbrellaState { slots: { player: UmbrellaSlot; worker: UmbrellaSlot } }
+/** One seat's live Umbrella Flight control record (#1143): release arming and the descent start height. */
+export interface UmbrellaFlightLive {
+  owner: 'player' | 'worker';
+  /** The Rear Kick command was held at the lift-off boundary, so releasing it begins the descent early. */
+  holdArmed: boolean;
+  /** The lift-off boundary was observed and the command hold sampled. */
+  latched: boolean;
+  /** The bounded steering window ended and the descent owns the altitude. */
+  descending: boolean;
+  /** Altitude at the descent boundary, interpolated to the floor over the descent cel. */
+  descendFrom: number;
+  /** Committed horizontal destination of the named CPU policy, or null for human steering. */
+  targetX: number | null;
+}
+/** Per-seat live Umbrella Flight records (#1143); cleared with the action. */
+export interface UmbrellaFlightState { slots: { player: UmbrellaFlightLive | null; worker: UmbrellaFlightLive | null } }
 /** One seat's shared trolley slot: ready or busy while a trolley route owns the cart (#1137). */
 export type TrolleyAvailability = 'ready' | 'busy';
 export interface TrolleySlot { availability: TrolleyAvailability }
@@ -585,7 +601,7 @@ export interface GrandmaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | null;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -705,6 +721,8 @@ export interface Fight {
   queue: QueueState;
   /** Per-seat shared umbrella availability (#1139): held until a follow-up umbrella action sends it away. */
   umbrella: UmbrellaState;
+  /** Per-seat live Umbrella Flight control (#1143); null outside a live flight. */
+  umbrellaFlight: UmbrellaFlightState;
   /** Per-seat shared trolley availability (#1137): busy while a mounted or independent trolley route owns it. */
   trolley: TrolleyState;
   /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */

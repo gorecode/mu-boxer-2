@@ -191,9 +191,9 @@ test('pinned low-tumble art exports lossless pixel-exact runtime WebPs at handof
 
 test('catalog registration, melee low knockdown contract, grants and measured pose registration are complete', () => {
   assert.equal(ATTACK_IDS.filter(id => id === 'grandmaLowTumble').length, 1);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap']);
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble']);
-  assert.equal(FIGHTERS.descriptor('grandma').grants.at(-1), 'grandmaLowTumble');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight']);
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight']);
+  assert.equal(FIGHTERS.descriptor('grandma').grants.at(-1), 'grandmaUmbrellaFlight');
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaLowTumble'), false, 'melee body contact, not a projectile');
   assert.deepEqual(meleeRoute('grandmaLowTumble'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaLowTumble')), false, 'joins no finite combo recipe');
@@ -213,7 +213,7 @@ test('catalog registration, melee low knockdown contract, grants and measured po
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active - DT), 0);
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active), -1);
   assert.equal(poseLimit('grandmaLowTumble'), 8);
-  assert.equal(RULES_IDENTITY_VERSION, 158);
+  assert.equal(RULES_IDENTITY_VERSION, 159);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaLowTumble!;
   for (let pose = 0; pose < 9; pose++) {

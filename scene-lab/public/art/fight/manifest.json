@@ -3124,5 +3124,35 @@
       "anchorY": 659,
       "scale": 0.485
     }
+  ],
+  "grandmaUmbrellaFlight": [
+    {
+      "width": 410,
+      "height": 576,
+      "anchorX": 153,
+      "anchorY": 571,
+      "scale": 0.483
+    },
+    {
+      "width": 338,
+      "height": 704,
+      "anchorX": 184,
+      "anchorY": 699,
+      "scale": 0.501
+    },
+    {
+      "width": 455,
+      "height": 705,
+      "anchorX": 255,
+      "anchorY": 700,
+      "scale": 0.48
+    },
+    {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425,
+      "anchorY": 1357,
+      "scale": 0.25
+    }
   ]
 }

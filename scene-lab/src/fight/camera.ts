@@ -5,6 +5,8 @@ import { registeredPose } from './pose-registration.ts';
 import type { ViewTransform } from './render.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
 import { boxerBodyJabForSlot } from './matchup-calibration.ts';
+import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { fighterSprites, spriteDrawBounds, type SpriteManifest } from './sprite.ts';
 import type { CharacterId, FightView } from './types.ts';
 
@@ -131,6 +133,36 @@ function mergeBounds(into: Extent | null, next: Extent): Extent {
   return into ? mergeExtents(into, next) : next;
 }
 
+/** World bounds of the shared held umbrella prop of a live umbrella action (#1139/#1143). */
+function umbrellaBounds(
+  fight: FightView, slot: 'player' | 'worker', manifest: SpriteManifest, catalog: MoveCatalog,
+): Extent | null {
+  const f = fight[slot];
+  const prop = umbrellaPropForFighter(f, catalog);
+  if (!prop) return null;
+  const registration = UMBRELLA_PROPS[prop.prop];
+  const frame = manifest[registration.set]?.[0];
+  const poseFrame = manifest[prop.clip]?.[prop.pose];
+  if (!frame || !poseFrame) return null;
+  const calibratedPose = calibrateGrandmaFrame('grandma', poseFrame);
+  const gripX = (prop.grip[0] - calibratedPose.anchorX) * calibratedPose.scale;
+  const gripY = (calibratedPose.anchorY - prop.grip[1]) * calibratedPose.scale;
+  const angle = -prop.rotation * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const ix of [-frame.anchorX, frame.width - frame.anchorX]) {
+    for (const iy of [-frame.anchorY, frame.height - frame.anchorY]) {
+      const px = ix * frame.scale * prop.bloom, py = iy * frame.scale;
+      const rx = px * cos - py * sin, ry = px * sin + py * cos;
+      const wx = f.x + f.facing * (gripX + rx);
+      const wy = combatData.arena.ground - f.y - gripY + ry;
+      left = Math.min(left, wx); right = Math.max(right, wx);
+      top = Math.min(top, wy); bottom = Math.max(bottom, wy);
+    }
+  }
+  return { left, right, top, bottom };
+}
+
 function seatEnvelope(
   fight: FightView, slot: 'player' | 'worker', manifest: SpriteManifest,
   reducedMotion: boolean, catalog: MoveCatalog, fighters: FighterRegistry,
@@ -147,6 +179,8 @@ function seatEnvelope(
   for (const draw of fighterSprites(fighter, worker, manifest, fight.time, ending, reducedMotion, false, flight, rise, catalog, character, fighters, null, boxerBodyJab)) {
     bounds = mergeBounds(bounds, spriteDrawBounds(draw));
   }
+  const prop = umbrellaBounds(fight, slot, manifest, catalog);
+  if (prop) bounds = mergeBounds(bounds, prop);
   return bounds;
 }
 
@@ -170,6 +204,13 @@ export function fightCameraFraming(
   reducedMotion = false, catalog: MoveCatalog = baselineMoves, fighters: FighterRegistry = FIGHTERS,
 ): CameraFraming {
   const cues: Extent[] = [];
+  // The bounded Umbrella Flight (#1143) keeps its full canopy and floor shadow in frame.
+  for (const slot of ['player', 'worker'] as const) {
+    const f = fight[slot];
+    if (f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0) {
+      cues.push({ left: f.x - 150, right: f.x + 150, top: ARENA.ground, bottom: ARENA.ground + 32 });
+    }
+  }
   const cross = manifest.sliderScreamCross?.[0];
   for (const wave of fight.scream.waves) {
     for (const mark of screamWaveCrosses(wave)) {

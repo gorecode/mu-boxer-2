@@ -1,0 +1,384 @@
+[
+ {
+  "key": "grandmaUmbrellaFlight",
+  "index": 0,
+  "id": "grandma-umbrella-flight-flight-land",
+  "pose": "flight-land",
+  "source": "handoff/fighters/grandma/specials-v2/poses/flight-land.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "d543c334658083a513ef4a44da3c689196a764d6b540f080ce39b9ba3caf7b4a",
+  "source_sheet_sha256": "389f7b4c5025939c1b6f3c6eec6a84dca788ef152aaa010b57f01e543e14e2e3",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-flight-0.webp",
+  "runtime_sha256": "b98bcdcf577f9493c05ddd670864b2d5961be391a77fc23f9ee44986ba1229bc",
+  "decoded_rgba_sha256": "6408221fa383c96b34297eed315a8460e0e335ed1a9dd41a8c2a6dfd887ed747",
+  "decoded_alpha_sha256": "0aeff344fe00f8c71cd4091b8f2982894e45ea2007f6530522913068b52ba11b",
+  "decoded_opaque_rgba_sha256": "cbd4cec0967be0c347a18dd25bd5c87c3f6ad0f6e99fdad860d4944256bcdc99",
+  "registration": {
+   "width": 410,
+   "height": 576,
+   "anchorX": 153,
+   "anchorY": 571,
+   "scale": 0.483
+  },
+  "provisional_scale": 0.483,
+  "sockets": {
+   "grip": [
+    375,
+    69
+   ],
+   "supportSole": [
+    94,
+    568
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   405,
+   571
+  ],
+  "transparent": 91519,
+  "sole_above_anchor": 0.483,
+  "crown": 273.4,
+  "hurt": [
+   {
+    "left": -71.0,
+    "bottom": 0.0,
+    "right": 106.7,
+    "top": 83.7
+   },
+   {
+    "left": -71.5,
+    "bottom": 83.7,
+    "right": 107.2,
+    "top": 168.9
+   },
+   {
+    "left": -54.1,
+    "bottom": 168.9,
+    "right": 121.7,
+    "top": 254.1
+   },
+   {
+    "left": 4.8,
+    "bottom": 254.1,
+    "right": 112.5,
+    "top": 273.4
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 121.7,
+    "back": 71.5,
+    "top": 273.4,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 71.5,
+    "back": 121.7,
+    "top": 273.4,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaUmbrellaFlight",
+  "index": 1,
+  "id": "grandma-umbrella-flight-flight-up",
+  "pose": "flight-up",
+  "source": "handoff/fighters/grandma/specials-v2/poses/flight-up.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "2c7b6244c2d7355fc601b2debfb0d511c9000c9d5e7f6873ace4cebf1b5e3ae9",
+  "source_sheet_sha256": "389f7b4c5025939c1b6f3c6eec6a84dca788ef152aaa010b57f01e543e14e2e3",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-flight-1.webp",
+  "runtime_sha256": "e035ad3f1a774de5e765e4359ddb93d91b5a603a9f2ec0d2599e20680e25facd",
+  "decoded_rgba_sha256": "fb423da9c780e3ff75367d76ae0d1ba66888ec9be2d12cfc50dee05ccee06a96",
+  "decoded_alpha_sha256": "29e967f334bead598e09152b96114dadb9f3ff136f4394fd5a97386e68c3c712",
+  "decoded_opaque_rgba_sha256": "9d50a82c52ac62a7f76cc9566438b84b17f4c0763525106aa0f53a1092ff4f0b",
+  "registration": {
+   "width": 338,
+   "height": 704,
+   "anchorX": 184,
+   "anchorY": 699,
+   "scale": 0.501
+  },
+  "provisional_scale": 0.501,
+  "sockets": {
+   "grip": [
+    303,
+    35
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   333,
+   699
+  ],
+  "transparent": 111205,
+  "sole_above_anchor": 0.501,
+  "crown": 347.7,
+  "hurt": [
+   {
+    "left": -89.7,
+    "bottom": 0.0,
+    "right": 61.6,
+    "top": 83.7
+   },
+   {
+    "left": -84.2,
+    "bottom": 83.7,
+    "right": 68.6,
+    "top": 168.9
+   },
+   {
+    "left": -55.1,
+    "bottom": 168.9,
+    "right": 65.1,
+    "top": 254.1
+   },
+   {
+    "left": -31.1,
+    "bottom": 254.1,
+    "right": 74.6,
+    "top": 347.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 74.6,
+    "back": 89.7,
+    "top": 347.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 89.7,
+    "back": 74.6,
+    "top": 347.7,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaUmbrellaFlight",
+  "index": 2,
+  "id": "grandma-umbrella-flight-umb-ready",
+  "pose": "umb-ready",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-ready.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "e47731315b3fd481a273f295494fdff7bd3e6a5ffd381a4a13a35b322d1a7edc",
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-flight-2.webp",
+  "runtime_sha256": "7c151832ace1022eec17a7c4ece5bb8f202ddd02e5ef0d2163ea9423953ef40e",
+  "decoded_rgba_sha256": "f8b1c236ae6c17b4d5f1bb49d6f422071c2d2a85ba1497c0e3cc886150a41399",
+  "decoded_alpha_sha256": "0ce9cb11b45a8d387e7bd93854c80419690e78b18f0ea00dc24f27ef75809ad1",
+  "decoded_opaque_rgba_sha256": "72140e2097ab85e62da7f20f7d3a77149f4009cbaa857fdf1ad9a842f49dcfbe",
+  "registration": {
+   "width": 455,
+   "height": 705,
+   "anchorX": 255,
+   "anchorY": 700,
+   "scale": 0.48
+  },
+  "provisional_scale": 0.48,
+  "sockets": {
+   "grip": [
+    398,
+    335
+   ],
+   "leadSole": [
+    385,
+    694
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   450,
+   700
+  ],
+  "transparent": 139141,
+  "sole_above_anchor": 0.48,
+  "crown": 333.6,
+  "hurt": [
+   {
+    "left": -120.0,
+    "bottom": 0.0,
+    "right": 93.6,
+    "top": 83.7
+   },
+   {
+    "left": -100.3,
+    "bottom": 83.7,
+    "right": 82.1,
+    "top": 168.9
+   },
+   {
+    "left": -74.4,
+    "bottom": 168.9,
+    "right": 83.5,
+    "top": 254.1
+   },
+   {
+    "left": -41.3,
+    "bottom": 254.1,
+    "right": 71.0,
+    "top": 333.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 93.6,
+    "back": 120.0,
+    "top": 333.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 120.0,
+    "back": 93.6,
+    "top": 333.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaUmbrellaFlight",
+  "index": 3,
+  "id": "grandma-umbrella-flight-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/grandma/specials-v2/poses/idle-a.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "1c9521416f9035d7d8c9f4c27a9878d0c715e9b84c8f65a594be0c0d7eeb229a",
+  "source_sheet_sha256": null,
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-flight-3.webp",
+  "runtime_sha256": "2da249c85066e44b716c9997c44d1242dba4c1d4a2adb605334b986cafebda69",
+  "decoded_rgba_sha256": "dcaa564e383d62e283826724b921211a1edce15d61ec631d75d186906277b9b1",
+  "decoded_alpha_sha256": "057b74fa15af607dc974613df3999c73c5a675a1c53c860abf945fffb7d6bed6",
+  "decoded_opaque_rgba_sha256": "5ff2b3fb42544aafea4f9773f79d01451276a7caa7f4abd8377bed06b56431ac",
+  "registration": {
+   "width": 817,
+   "height": 1364,
+   "anchorX": 425,
+   "anchorY": 1357,
+   "scale": 0.25
+  },
+  "provisional_scale": 0.25,
+  "sockets": {},
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   0,
+   817,
+   1364
+  ],
+  "transparent": 434863,
+  "sole_above_anchor": 0.25,
+  "crown": 339.2,
+  "hurt": [
+   {
+    "left": -105.2,
+    "bottom": 0.0,
+    "right": 94.8,
+    "top": 83.7
+   },
+   {
+    "left": -101.0,
+    "bottom": 83.7,
+    "right": 96.8,
+    "top": 168.9
+   },
+   {
+    "left": -106.0,
+    "bottom": 168.9,
+    "right": 98.0,
+    "top": 254.1
+   },
+   {
+    "left": -106.0,
+    "bottom": 254.1,
+    "right": 93.2,
+    "top": 339.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 98.0,
+    "back": 106.0,
+    "top": 339.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 106.0,
+    "back": 98.0,
+    "top": 339.2,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-umbrella-flight-preview",
+  "source": "handoff/fighters/grandma/specials-v2/timeline.json",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "registration": "handoff/fighters/grandma/specials-v2/registration.json",
+  "calibration": {
+   "handoffCamScale": 0.58,
+   "groundScale": 1.35,
+   "runtimeGrandmaScale": "GRANDMA_SCALE (#1134)"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/specials-v2/gifs/umbrella-flight.gif",
+   "slow": "handoff/fighters/grandma/specials-v2/gifs/umbrella-flight-slow.gif",
+   "left": "handoff/fighters/grandma/specials-v2/gifs/umbrella-flight-left.gif",
+   "frame_review": "handoff/fighters/grandma/specials-v2/audit/umbrella-flight.jpg",
+   "arena_review": "handoff/fighters/grandma/specials-v2/audit/umbrella-flight-arena.jpg",
+   "game_speed_sha256": "a1c03b00120f2891aa2065f2804273718f1992f361e2c20ec81afb69e1c2690d",
+   "left_sha256": "ca5e97378acdc0ab7ec82da1893a75ccd1a3efbb1f86f186822f9b48791fd6cf",
+   "frame_review_sha256": "f326fd91082625962da460f26228b1d2cc1bb5e496b5f572ab61b3c7681aba6f"
+  },
+  "timelineHeights": [
+   0.0,
+   0.0,
+   53.53,
+   132.67,
+   293.28,
+   481.81,
+   574.91,
+   581.9,
+   446.9,
+   235.09,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "props": [
+   "umb-open",
+   "umb-closed"
+  ],
+  "timing": {
+   "startup": 0.29,
+   "steer": 1.2,
+   "descent": 0.2,
+   "landing": 0.13,
+   "fold": 0.1,
+   "stance": 0.15
+  },
+  "tuning": {
+   "steerSpeed": 700,
+   "climbSpeed": 180,
+   "ceiling": 140,
+   "floorAltitude": 20,
+   "liftoffAltitude": 56
+  }
+ }
+]

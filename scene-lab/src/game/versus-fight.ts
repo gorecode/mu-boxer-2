@@ -628,6 +628,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const workerUmbrella = umbrellaPropForFighter(view.worker, baselineMoves);
     canvas.dataset.playerUmbrella = playerUmbrella ? `${playerUmbrella.prop}@${playerUmbrella.rotation}:${playerUmbrella.bloom}` : '';
     canvas.dataset.workerUmbrella = workerUmbrella ? `${workerUmbrella.prop}@${workerUmbrella.rotation}:${workerUmbrella.bloom}` : '';
+    for (const [name, liveFlight] of [['player', view.umbrellaFlight.slots.player], ['worker', view.umbrellaFlight.slots.worker]] as const) {
+      canvas.dataset[`${name}Flight`] = liveFlight
+        ? `${liveFlight.latched ? (liveFlight.descending ? 'descending' : 'steering') : 'startup'}:${liveFlight.holdArmed ? 1 : 0}:${liveFlight.targetX === null ? '' : liveFlight.targetX.toFixed(1)}`
+        : '';
+    }
     canvas.dataset.playerUmbrellaSlot = view.umbrella.slots.player.availability;
     canvas.dataset.workerUmbrellaSlot = view.umbrella.slots.worker.availability;
     const playerTrolley = trolleyPropForFighter(view.player, baselineMoves);

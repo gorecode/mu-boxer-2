@@ -1,10 +1,12 @@
 import { moves } from './moves.ts';
-import type { DeepReadonly, DirectionFrame, Input, InputEvent } from './types.ts';
+import type { DeepReadonly, DirectionFrame, Input, InputEvent, PressButton } from './types.ts';
 import { idleInput } from './state.ts';
 
 /** One simulation tick: held directions, ordered presses and one-shot movement requests. */
 export interface FightInput {
   readonly held: Readonly<DirectionFrame>;
+  /** Attack buttons still physically held at this sample; absent when none are held. */
+  readonly buttons?: readonly PressButton[];
   readonly events: readonly DeepReadonly<InputEvent>[];
   readonly jump: boolean;
   readonly dodge: boolean;
@@ -18,7 +20,11 @@ export interface FightInput {
   readonly dog?: boolean;
 }
 
-export function heldInput(frame: FightInput): Input { return { ...idleInput(), ...frame.held }; }
+export function heldInput(frame: FightInput): Input {
+  const input: Input = { ...idleInput(), ...frame.held };
+  for (const button of frame.buttons ?? []) input[button] = true;
+  return input;
+}
 
 /** The neutral FightInput: nothing held, nothing pressed, no one-shot requests. */
 export function idleFightInput(): FightInput {
@@ -32,6 +38,8 @@ export function idleFightInput(): FightInput {
 export interface FightInputParts {
   /** The directions and block still held at the sample. */
   held: DirectionFrame;
+  /** Attack buttons still physically held at the sample. */
+  buttons?: readonly PressButton[];
   /** Ordered presses and direction frames since the previous sample. */
   events?: readonly InputEvent[];
   /** One-shot movement requests of this step. */
@@ -52,6 +60,7 @@ export interface FightInputParts {
 export function fightInput(parts: FightInputParts): FightInput {
   return {
     held: { ...parts.held },
+    ...(parts.buttons && parts.buttons.length ? { buttons: [...parts.buttons] } : {}),
     events: parts.events ? [...parts.events] : [],
     jump: parts.jump === true,
     dodge: parts.dodge === true,
@@ -67,10 +76,17 @@ export function copyFightInput(value: FightInput): FightInput {
     ['left', 'right', 'down', 'up', 'block'].every(key => typeof v[key] === 'boolean');
   const trace = (v: unknown): number | undefined | null => v === undefined ? undefined :
     typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null;
-  if (!record(value) || !keys(value, ['held', 'events', 'jump', 'dodge', 'dodgeContext', 'dog']) || !directions(value.held) ||
+  if (!record(value) || !keys(value, ['held', 'buttons', 'events', 'jump', 'dodge', 'dodgeContext', 'dog']) || !directions(value.held) ||
     !Array.isArray(value.events) || typeof value.jump !== 'boolean' || typeof value.dodge !== 'boolean' ||
     value.dodgeContext !== undefined && !directions(value.dodgeContext) ||
     value.dog !== undefined && typeof value.dog !== 'boolean') throw new RangeError('Invalid fight input');
+  const PRESS: readonly PressButton[] = ['light', 'heavy', 'leadKick', 'rearKick'];
+  const buttons = value.buttons === undefined ? undefined
+    : Array.isArray(value.buttons) && value.buttons.length <= 4
+      && value.buttons.every(button => typeof button === 'string' && PRESS.includes(button as PressButton))
+      && new Set(value.buttons).size === value.buttons.length
+      ? [...value.buttons] as PressButton[] : null;
+  if (buttons === null) throw new RangeError('Invalid fight input');
   const events: InputEvent[] = value.events.map((event: unknown): InputEvent => {
     if (record(event)) {
       if (event.type === 'directions' && keys(event, ['type', 'frame']) && directions(event.frame)) return { type: 'directions', frame: { ...event.frame } };
@@ -98,5 +114,5 @@ export function copyFightInput(value: FightInput): FightInput {
   const dog = value.dog === true ? { dog: true } : {};
   // The dodge press context rides only with a fresh press and is copied when present.
   const dodgeContext = value.dodge && value.dodgeContext !== undefined ? { dodgeContext: { ...value.dodgeContext } } : {};
-  return { held: { ...value.held }, events, jump: value.jump, dodge: value.dodge, ...dodgeContext, ...dog };
+  return { held: { ...value.held }, ...(buttons?.length ? { buttons: [...buttons] } : {}), events, jump: value.jump, dodge: value.dodge, ...dodgeContext, ...dog };
 }

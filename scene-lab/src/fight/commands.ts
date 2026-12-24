@@ -126,6 +126,22 @@ export function grandmaStoolBackflipChord(state: CommandState, input: Input, fac
   state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
   return true;
 }
+/**
+ * Grandma's Umbrella Flight chord (#1143): grounded relative Forward → Back +
+ * Rear Kick from the standing stance, reading the shared relative direction
+ * history so keyboard, pad and touch follow the same window and recency rules.
+ * Held Forward, Down, Up, guard or both sides refuse it; a resolved chord
+ * consumes all direction stamps so one sequence starts one lift-off and never
+ * leaves stamps for Stool Backflip, Queue, Ticket or plain Rear Kick. Held Back
+ * at the press is the natural end of the Forward → Back motion and stays legal.
+ */
+export function grandmaUmbrellaFlightChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  if (!grounded || input.block || input.down || input.up || input.left && input.right) return false;
+  if (forward || now - state.forwardBack > combatData.commands.specialWindow || state.forwardBack < state.backForward) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
 export function kickCommand(state: CommandState, input: Input, facing: number, now: number, grounded = true, rear = false): 'leadKick' | 'rearKick' | 'doublePiston' | 'heelSlide' | 'crouchKick' | 'crouchSweep' {
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (grounded && input.down && !rear) return back ? 'crouchSweep' : 'crouchKick';
@@ -418,6 +434,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaUmbrellaPop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   grandmaLowTumble: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaUmbrellaFlight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   grandmaTrolleyRide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFarStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },

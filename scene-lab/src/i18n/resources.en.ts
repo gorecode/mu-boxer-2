@@ -550,6 +550,7 @@ export const hud = {
     grandmaLowTumble: 'LOW TUMBLE',
     grandmaQueue: 'THE QUEUE STARTS HERE',    banditNearStraight: 'SHORT STRAIGHT',
     grandmaUmbrellaPop: 'UMBRELLA POP',
+    grandmaUmbrellaFlight: 'UMBRELLA FLIGHT',
     grandmaTrolleyRide: 'TROLLEY RIDE',
     grandmaTrolleyWrap: 'TROLLEY WRAP',
     angelikaNearPalm: 'SHOO!',
