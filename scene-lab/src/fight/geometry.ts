@@ -2,6 +2,7 @@ import { combatData } from './combat-data.ts';
 import { moves as baselineMoves, workerAttacks, type MoveCatalog } from './moves.ts';
 import { celAt, strikeAt, crouching, standing, deriveHurt, jabHurtByFrame, crossHurt, walkHurtByFrame, boxerHurtByPose, type Box } from './moves.ts';
 import { boxerPose, jabFrame, crossFrame, idleFallbackStatePose, idleFallbackWalkDraw, registeredDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
+import { BOXER_BODY_JAB_GEOMETRY, boxerBodyJabPoseActive } from './matchup-calibration.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
@@ -41,7 +42,7 @@ export function fighterFaceZones(f: Fighter, worker: boolean, catalog: MoveCatal
   });
   return local.map(world);
 }
-export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS): Geometry {
+export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, boxerBodyJab = false): Geometry {
   const family = drawFamily(character, fighters);
   const world = (b: Box): Box => ({
     left: f.x + (f.facing === 1 ? b.left : -b.right), right: f.x + (f.facing === 1 ? b.right : -b.left),
@@ -133,14 +134,17 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   const frame = family ? null : jabFrame(f, catalog);
   const step = family ? null : walkFrame(f, catalog);
   const workerStep = family ? workerWalkFrame(f) : null;
+  const bodyJab = boxerBodyJab && character === 'boxer' && boxerBodyJabPoseActive(f, catalog);
   const hurt = f.reaction === 'down' && f.y === 0 ? [{ left: -105, bottom: 0, right: 105, top: 85 }]
     : f.reaction === 'getup' ? crouching
     : frame !== null ? jabHurtByFrame[frame]
     : crossFrame(f, catalog) !== null ? crossHurt
     : step !== null ? walkHurtByFrame[step]
     : workerStep !== null ? combatData.geometry.worker[workerStep] ?? standing
+    : bodyJab ? BOXER_BODY_JAB_GEOMETRY.hurt
     : f.action?.kind === 'heavy' && cel?.pose === 12 ? boxerHurtByPose[boxerPose(f, catalog)] ?? cel.hurt
     : f.action?.kind === 'jab' && cel?.phase === 'recovery' && f.crouch ? crouching
     : cel?.hurt ?? (f.crouch ? crouching : standing);
-  return { hurt: hurt.map(world), hit: (f.action && strikeAt(f.action.kind, f.action.time, catalog) >= 0 ? cel?.hit ?? [] : []).map(world) };
+  const hit = bodyJab ? BOXER_BODY_JAB_GEOMETRY.hit : cel?.hit ?? [];
+  return { hurt: hurt.map(world), hit: (f.action && strikeAt(f.action.kind, f.action.time, catalog) >= 0 ? hit : []).map(world) };
 }

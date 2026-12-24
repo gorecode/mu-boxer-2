@@ -13,6 +13,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { GRANDMA_SCALE, scaleBox, scaleBoxes } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's standing rear-kick boot «Освободите проход» (#1031): the
@@ -124,7 +125,7 @@ test('the boot joins the catalog once, granted to Grandma on the declared Rear K
     'the boot is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaBoot, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaBoot, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 152, 'the rear-kick catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 153, 'the rear-kick catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
@@ -149,12 +150,12 @@ test('the two runtime cels match the pinned handoff sources, checksums, registra
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP');
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L');
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256);
-    assert.deepEqual(manifest[entry.index], entry.hurt, `${name}: the geometry table carries the measured envelope`);
+    assert.deepEqual(manifest[entry.index], scaleBoxes(entry.hurt), `${name}: the calibrated geometry table carries the scaled measured envelope`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${name}: the anchor keeps the boots on the kit ground line`);
   }
   // The contact cel carries the one measured raised-shoe zone; the preparation stays zone-free.
   const contact = record('boot').contact!;
-  assert.deepEqual(move.cels[1]!.hit, [{ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top }]);
+  assert.deepEqual(move.cels[1]!.hit, [scaleBox({ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top })]);
   assert.equal(move.cels[0]!.hit.length, 0, 'the kick-open preparation carries no zone');
   assert.equal(move.cels[2]!.hit.length, 0, 'the recoil holds no second zone');
   assert.equal(move.cels[3]!.hit.length, 0, 'the return carries no zone');
@@ -197,12 +198,12 @@ test('the clip plays the preview rhythm: a slower kick with one active contact a
 test('the raised shoe zone stays a mid kick above the low band, further forward than the scuff poke', () => {
   const zone = move.cels[1]!.hit[0]!;
   const scuffZone = scuff.cels[1]!.hit[0]!;
-  assert.ok(zone.right > 100, `the boot reaches forward of the root (${zone.right})`);
+  assert.ok(zone.right > 100 * GRANDMA_SCALE, `the boot reaches forward of the root (${zone.right})`);
   assert.ok(zone.right > scuffZone.right, `the boot is the slightly longer kick (${zone.right} vs ${scuffZone.right})`);
   assert.ok(zone.left > 0, 'the zone stays in front of the root');
-  assert.ok(zone.bottom >= 83.7, `the zone stays above the kit low-band edge (${zone.bottom})`);
+  assert.ok(zone.bottom >= 83.7 * GRANDMA_SCALE, `the zone stays above the kit low-band edge (${zone.bottom})`);
   assert.ok(zone.bottom > scuffZone.top, `the contact sits visibly higher than the scuff (${zone.bottom} vs top ${scuffZone.top})`);
-  assert.ok(zone.top <= 168.9, `the zone stays a mid kick below the kit mid-band edge (${zone.top})`);
+  assert.ok(zone.top <= 168.9 * GRANDMA_SCALE, `the zone stays a mid kick below the kit mid-band edge (${zone.top})`);
   for (const entry of records) {
     assert.ok(entry.pose_bounds.facingRight.back > 80, `${entry.pose}: the coat keeps its back extent, the root stays planted`);
   }

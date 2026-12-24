@@ -541,17 +541,12 @@ test('real Story finale host runs named CPU Belly Shove at mfc-manager-office an
   for (let tick = 0; tick < 1800 && !found; tick++) {
     const px = Number(await attr(page, 'player-x')), wx = Number(await attr(page, 'worker-x'));
     const toBandit = wx > px ? 'KeyD' : 'KeyA';
-    if (await attr(page, 'worker-action') === '' && await attr(page, 'player-action') === '') {
-      if (Math.abs(wx - px) > 182) {
-        await page.keyboard.down(toBandit);
-        await page.clock.runFor(40);
-        await page.keyboard.up(toBandit);
-      } else {
-        await page.keyboard.down('KeyJ');
-        await page.clock.runFor(24);
-        await page.keyboard.up('KeyJ');
-      }
+    if (await attr(page, 'worker-action') === '' && await attr(page, 'player-action') === '' && Math.abs(wx - px) > 160) {
+      await page.keyboard.down(toBandit);
+      await page.clock.runFor(40);
+      await page.keyboard.up(toBandit);
     } else {
+      // Stand within Bandit's crowding band without striking, so the named CPU chooses Belly Shove.
       await page.clock.runFor(16);
     }
     found = (await attr(page, 'worker-action')) === 'banditBellyShove';
@@ -667,16 +662,17 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await expect(arena(page)).toHaveAttribute('data-worker-blocking', 'false');
   await page.screenshot({ path: path.join(shots, 'silhouette-matchup-standing-idle-1366x768-ru.png') });
 
-  // Bandit's approved standing silhouette crown is 370.9 world px: Boxer's standing jab (bottom 420) passes over it
-  // (pre-existing base-v1 silhouette; documented Bandit matchup answers in #1117 are low strikes and kicks).
+  // Bandit's approved standing silhouette crown is 370.9 world px; since #1134 Boxer's close standing Light
+  // calibrates to the approved boxer-8 body jab against the short standing opponents and lands on his body.
   const hpIdle = await hpNow(page, 'worker');
   await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
   await actionBecomes(page, 'player', 'jab');
   await page.clock.runFor(95);
-  await page.screenshot({ path: path.join(shots, 'silhouette-basic-jab-passes-over-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots, 'silhouette-close-jab-contact-1366x768-ru.png') });
   await actionClears(page, 'player');
   await page.clock.runFor(200);
-  expect(await hpNow(page, 'worker'), 'documented base-v1 high jab passes above Bandit crown').toBe(hpIdle);
+  const hpAfterJab = await hpNow(page, 'worker');
+  expect(hpAfterJab, 'calibrated close standing jab reaches standing Bandit for 9 damage').toBe(hpIdle - 9);
 
   // Readable basic mid leg route (KeyN leadKick, bottom 285..420) reaches Bandit's mid band for its catalog 15 damage.
   await walkTo(page, 'KeyD', 160);
@@ -686,7 +682,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await page.screenshot({ path: path.join(shots, 'silhouette-lead-kick-contact-1366x768-ru.png') });
   await actionClears(page, 'player');
   await page.clock.runFor(250);
-  expect(await hpNow(page, 'worker'), 'standing lead kick reaches standing Bandit at close range').toBe(hpIdle - 15);
+  expect(await hpNow(page, 'worker'), 'standing lead kick reaches standing Bandit at close range').toBe(hpAfterJab - 15);
 
   // Different height: KeyS+KeyJ low body strike (bottom 153..223, level low) also reaches standing Bandit.
   await walkTo(page, 'KeyD', 160);
@@ -700,7 +696,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await actionClears(page, 'player');
   await page.clock.runFor(300);
   const hpAfterLow = await hpNow(page, 'worker');
-  expect(hpAfterLow, 'low strike reaches Bandit for its catalog 11 damage').toBe(hpIdle - 15 - 11);
+  expect(hpAfterLow, 'low strike reaches Bandit for its catalog 11 damage').toBe(hpAfterJab - 15 - 11);
 
   // Out-of-range attempts beyond every basic strike's reach (and step) confirm misses without damage.
   await walkTo(page, 'KeyA', 500, false);

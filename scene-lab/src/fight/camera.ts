@@ -4,6 +4,7 @@ import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { registeredPose } from './pose-registration.ts';
 import type { ViewTransform } from './render.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
+import { boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { fighterSprites, spriteDrawBounds, type SpriteManifest } from './sprite.ts';
 import type { CharacterId, FightView } from './types.ts';
 
@@ -142,7 +143,8 @@ function seatEnvelope(
   const rise = fight.getup.state?.phase === 'getup' ? fight.getup.state.progress : undefined;
   const flight = fight.transfer?.victim === slot ? Math.min(1, fight.transfer.time / fight.transfer.duration) : undefined;
   let bounds: Extent | null = null;
-  for (const draw of fighterSprites(fighter, worker, manifest, fight.time, ending, reducedMotion, false, flight, rise, catalog, character, fighters)) {
+  const boxerBodyJab = boxerBodyJabForSlot(fight, slot, catalog, fighters);
+  for (const draw of fighterSprites(fighter, worker, manifest, fight.time, ending, reducedMotion, false, flight, rise, catalog, character, fighters, null, boxerBodyJab)) {
     bounds = mergeBounds(bounds, spriteDrawBounds(draw));
   }
   return bounds;

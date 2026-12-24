@@ -2,6 +2,7 @@ import { combatData } from './combat-data.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 import { fighterFaceZones, fighterGeometry } from './geometry.ts';
+import { boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { seatRuntime } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
@@ -238,7 +239,8 @@ export class Projectiles {
       const f = s[victim], sweep = this.sweeps.get(clod.id);
       if (!sweep || f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
       const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
-      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character, this.context.fighters).hurt, fighterFaceZones(f, worker, this.context.moves, character, this.context.fighters), tuning.radius);
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt, fighterFaceZones(f, worker, this.context.moves, character, this.context.fighters), tuning.radius);
       if (!best) continue;
       const guarded = f.blocking && (clod.x - f.x) * f.facing > 0 &&
         (tuning.level === 'low' ? f.crouch : tuning.level === 'overhead' ? !f.crouch : true);
@@ -253,7 +255,8 @@ export class Projectiles {
       const f = s[victim], sweep = this.sweeps.get(ticket.id);
       if (!sweep || f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
       const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
-      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character, this.context.fighters).hurt, [], ticketTuning.radius);
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const best = firstContact(sweep, fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt, [], ticketTuning.radius);
       if (!best) continue;
       const guarded = f.blocking && (ticket.x - f.x) * f.facing > 0 &&
         (ticketTuning.level === 'low' ? f.crouch : ticketTuning.level === 'overhead' ? !f.crouch : true);
@@ -269,7 +272,8 @@ export class Projectiles {
       const f = s[victim];
       if (f.hp <= 0 || f.reaction === 'down' || f.invulnerable > 0) continue;
       const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
-      const zones = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters).hurt;
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const zones = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt;
       const barrierBox: Box = { left: barrier.x - queueTuning.radius, bottom: 0, right: barrier.x + queueTuning.radius, top: 600 };
       for (const zone of zones) {
         if (zone.left < barrierBox.right && zone.right > barrierBox.left && zone.bottom < barrierBox.top) {

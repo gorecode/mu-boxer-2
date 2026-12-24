@@ -8,6 +8,7 @@ import {
 } from './pose-registration.ts';
 import { animatorWalkBase, officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
+import { BOXER_BODY_JAB_POSE, boxerBodyJabPoseActive } from './matchup-calibration.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
 /**
@@ -329,12 +330,13 @@ export function walkFrame(f: Fighter, catalog: MoveCatalog = baselineMoves): num
   return boxerWalkIndex(f.walk);
 }
 
-export function boxerPose(f: Fighter, catalog: MoveCatalog = baselineMoves): number {
+export function boxerPose(f: Fighter, catalog: MoveCatalog = baselineMoves, bodyJab = false): number {
   if (f.hp === 0 || f.reaction === 'down') return 11;
   if (f.reaction === 'guard') return f.crouch ? 25 : 4;
   if (f.reaction || f.hurt > 0) return 6;
   if (f.action) {
     const cel = celAt(f.action.kind, f.action.time, catalog).cel;
+    if (bodyJab && f.action.kind === 'jab' && boxerBodyJabPoseActive(f, catalog)) return BOXER_BODY_JAB_POSE;
     if (f.action.kind === 'heavy' && cel.pose === 12 && f.action.hand === 'right') return 13;
     return cel.phase === 'recovery' && cel.pose === 0 && f.crouch ? 5 : cel.pose;
   }
@@ -415,10 +417,10 @@ export function dashSprite(f: Fighter, worker: boolean): SpriteSelection | null 
 
 export interface SpriteSelection { category: SpriteCategory; index: number }
 /** Тот же рисунок, что выбирает рендер боя; общий с просмотрщиком анимаций. */
-export function spriteSelection(f: Fighter, worker: boolean, changing = false, catalog: MoveCatalog = baselineMoves): SpriteSelection {
+export function spriteSelection(f: Fighter, worker: boolean, changing = false, catalog: MoveCatalog = baselineMoves, bodyJab = false): SpriteSelection {
   const dash = dashSprite(f, worker);
   if (dash) return dash;
-  const index = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog);
+  const index = changing && !f.reaction ? 5 : worker ? workerPose(f, catalog) : boxerPose(f, catalog, bodyJab);
   const clip = worker ? null : jabFrame(f, catalog);
   const cross = worker ? null : crossFrame(f, catalog);
   const step = worker ? null : walkFrame(f, catalog);
@@ -433,7 +435,7 @@ export function spriteSelection(f: Fighter, worker: boolean, changing = false, c
  * sprite marks read this one resolver, so a sprite key always names the
  * drawing actually on screen (#514).
  */
-export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId, time = 0, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves, summonCel: number | null = null): SpriteSelection {
+export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId, time = 0, fighters: FighterRegistry = FIGHTERS, catalog: MoveCatalog = baselineMoves, summonCel: number | null = null, bodyJab = false): SpriteSelection {
   const id = character ?? (worker ? 'worker' : 'boxer');
   const descriptor = fighters.descriptor(id);
   if (descriptor.art.reactions === 'idle') {
@@ -450,5 +452,5 @@ export function actorSprite(f: Fighter, worker: boolean, character?: CharacterId
     const elapsed = Math.max(0, 0.92 - f.hairWhirlSpin);
     return { category: 'sliderHairWhirlSpin', index: Math.floor(elapsed / .08) % 2 };
   }
-  return spriteSelection(f, worker, false, catalog);
+  return spriteSelection(f, worker, false, catalog, bodyJab);
 }

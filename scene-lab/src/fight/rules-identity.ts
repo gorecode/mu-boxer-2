@@ -801,8 +801,18 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * bandit policy gains its close pressure decision memory and route, so a moment
  * recorded before the change replays under a different catalog and stays
  * rejected. Public pickers and the Story route stay unchanged.
- */
-export const RULES_IDENTITY_VERSION = 152;
+ * Version 153 is that bump for the #1134 standing-matchup calibration. Grandma
+ * now draws every approved frame at the 1.35 runtime scale multiplier around
+ * its floor anchor with her hurt envelopes, attack zones, advance and stride
+ * scaled by the same factor, raising her standing silhouette from 339.2 to
+ * 457.92 world units beside Boxer's 570. Boxer's close standing Light still
+ * uses the ordinary high jab there; when an upright grounded opponent's
+ * standing hurt geometry ends below the Boxer's standard 420..493 jab band
+ * (Angelika, Bandit) the active frame draws the existing approved boxer-8
+ * body-jab drawing and collides with that same drawing's measured hurt and hit
+ * geometry. The approved art files and short opponents' scale stay untouched,
+ * and a moment recorded before the change replays with another contact result. */
+export const RULES_IDENTITY_VERSION = 153;
 
 export interface RulesIdentity { version: number; digest: string }
 

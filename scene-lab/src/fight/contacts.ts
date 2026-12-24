@@ -4,6 +4,7 @@ import type { CombatContext } from './context.ts';
 import type { Fight, FightSignal, Fighter, Seat } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, slideTravel, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
+import { boxerBodyJabCalibration } from './matchup-calibration.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 import { dashPhase } from './dash.ts';
@@ -63,7 +64,9 @@ export class ContactResolver {
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
     const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
-    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters), target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters);
+    const fromBodyJab = boxerBodyJabCalibration(a, b, fromCharacter, toCharacter, this.context.moves, this.context.fighters);
+    const toBodyJab = boxerBodyJabCalibration(b, a, toCharacter, fromCharacter, this.context.moves, this.context.fighters);
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters, fromBodyJab), target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters, toBodyJab);
     const hit = geometry.hit.find(h => target.hurt.some(b => overlaps(h, b)));
     if (!hit) return null;
     const m = strikeMove(attack.kind, strike, this.context.moves);

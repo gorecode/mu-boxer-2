@@ -13,6 +13,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { GRANDMA_SCALE, scaleBox, scaleBoxes, scaleGrandmaDistance } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's crouching sweep «В хвост» (#1035): the registered two-cel clip
@@ -128,7 +129,7 @@ test('the sweep joins the catalog once, granted to Grandma on the shared crouche
   assert.deepEqual(meleeRoute('grandmaLowSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the sweep is one standalone crouched route that holds its stance');
   assert.equal('slide' in combatData.moves.grandmaLowSweep, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 152, 'the crouching-sweep catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 153, 'the crouching-sweep catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
@@ -154,12 +155,12 @@ test('the two runtime cels match the pinned handoff sources, checksums, registra
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP');
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L');
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256);
-    assert.deepEqual(manifest[entry.index], entry.hurt, `${name}: the geometry table carries the measured envelope`);
+    assert.deepEqual(manifest[entry.index], scaleBoxes(entry.hurt), `${name}: the calibrated geometry table carries the scaled measured envelope`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${name}: the anchor keeps the boots on the kit ground line`);
   }
   // The contact cel carries the one measured sweep zone; the preparation stays zone-free.
   const contact = record('low-sweep').contact!;
-  assert.deepEqual(move.cels[1]!.hit, [{ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top }]);
+  assert.deepEqual(move.cels[1]!.hit, [scaleBox({ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top })]);
   assert.equal(move.cels[0]!.hit.length, 0, 'the low-kick-open preparation carries no zone');
   assert.equal(move.cels[2]!.hit.length, 0, 'the recoil holds no second zone');
   assert.equal(move.cels[3]!.hit.length, 0, 'the return carries no zone');
@@ -181,7 +182,7 @@ test('the clip plays the preview rhythm: one preparation, one active contact, a 
   assert.deepEqual(move.stop, [0.055, 0.085]);
   assert.equal(move.reaction, 'down', 'a clean grounded hit takes the ordinary knockdown');
   assert.equal(move.lift, 0);
-  assert.deepEqual(move.advance, [24, 24, 24, 24], 'the declared whole-body advance rides the registration');
+  assert.deepEqual(move.advance, [24, 24, 24, 24].map(scaleGrandmaDistance), 'the calibrated whole-body advance rides the registration');
   assert.ok(Math.abs(move.recovery - 0.24) < 1e-9, `the recoil and return sum to the pinned recovery (${move.recovery})`);
   // The strike exists exactly inside the active window; the preparation, the landing and every recovery step strike nothing.
   assert.equal(strikeAt('grandmaLowSweep', 0), -1);
@@ -199,10 +200,10 @@ test('the clip plays the preview rhythm: one preparation, one active contact, a 
 
 test('the sweep zone stays a short grounded low, forward of the root and inside the low band', () => {
   const zone = move.cels[1]!.hit[0]!;
-  assert.ok(zone.right > 60, `the sweep reaches forward of the root (${zone.right})`);
-  assert.ok(zone.right < 120, `the sweep stays a short grounded poke (${zone.right})`);
+  assert.ok(zone.right > 60 * GRANDMA_SCALE, `the sweep reaches forward of the root (${zone.right})`);
+  assert.ok(zone.right < 120 * GRANDMA_SCALE, `the sweep stays a short grounded poke (${zone.right})`);
   assert.ok(zone.left > 0, 'the zone stays in front of the root');
-  assert.ok(zone.top <= 83.7, `the zone stays inside the low band (${zone.top})`);
+  assert.ok(zone.top <= 83.7 * GRANDMA_SCALE, `the zone stays inside the low band (${zone.top})`);
   assert.ok(zone.bottom >= 0, `the zone rides on the floor band (${zone.bottom})`);
   for (const entry of records) {
     assert.ok(entry.crown < 339.2, `${entry.pose}: every phase keeps the crouched silhouette below the standing idle crown (${entry.crown})`);
@@ -301,7 +302,7 @@ test('a far press whiffs without a knockdown and preserves both positions', () =
   assert.equal(far.other.reaction, null, 'the whiff takes no knockdown');
   assert.equal(far.other.hp, combatData.fighters.player.hp, 'the whiff scores nothing');
   assert.equal(far.other.x, otherStart, 'the far target keeps its position');
-  assert.ok(Math.abs(far.me.x - start - 24) < 1.5, `the advance still carried the committed body (${(far.me.x - start).toFixed(2)})`);
+  assert.ok(Math.abs(far.me.x - start - scaleGrandmaDistance(24)) < 1.5, `the advance still carried the committed body (${(far.me.x - start).toFixed(2)})`);
   far.round.dispose();
 });
 
@@ -316,7 +317,7 @@ test('the declared advance carries the root forward by the pinned distance in bo
     events.push(...settle(b));
     assert.equal(b.me.action, null, `${seat}: the move completes`);
     const carried = (b.me.x - start) * (seat === 'p1' ? 1 : -1);
-    assert.ok(Math.abs(carried - 24) < 1.5, `${seat}: the whole body advances the pinned distance (${carried.toFixed(2)})`);
+    assert.ok(Math.abs(carried - scaleGrandmaDistance(24)) < 1.5, `${seat}: the whole body advances the pinned distance (${carried.toFixed(2)})`);
     assert.ok(carried > 0, `${seat}: the advance never runs backwards`);
     assert.equal(hand(), handBefore, `${seat}: the sweep never advances the shared hand alternation`);
     assert.ok(Math.abs(b.me.y) === 0, `${seat}: the sweep stays grounded`);

@@ -17,6 +17,7 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
 import { versusGuideEntries } from '../src/game/versus-guide.ts';
 import { characterById } from '../src/animation-viewer/catalog.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { GRANDMA_SCALE, scaleBox, scaleBoxes, scaleGrandmaDistance } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's standing heavy double-palm «Я занимала» (#1029): the approved
@@ -117,16 +118,16 @@ test('the double palm registers the exact clip, the measured envelopes and the h
   assert.equal(move.level, 'mid', 'the palm pair is a mid');
   assert.equal(move.reaction, 'heavy', 'the aftermath uses the shared heavy reaction');
   assert.equal(move.hitstun, 0.42, 'the heavy hitstun row');
-  assert.deepEqual(move.advance, [6, 6, 6, 6, 6], 'the staged small body shift rides the shared advance');
+  assert.deepEqual(move.advance, [6, 6, 6, 6, 6].map(scaleGrandmaDistance), 'the calibrated body shift rides the shared advance');
   const light = moves.grandmaNearPalm;
   assert.ok(move.windup > light.windup, 'the open preparation commits longer than the light palm');
   assert.ok(move.windup + move.active + move.recovery > light.windup + light.active + light.recovery,
     'the whole move commits longer than the light palm');
   const zone = move.cels[1]!.hit[0]!;
-  assert.ok(zone.right > 140 && zone.right <= 175, 'the palm pair reaches meaningfully past the light sleeve');
+  assert.ok(zone.right > 140 * GRANDMA_SCALE && zone.right <= 175 * GRANDMA_SCALE, 'the palm pair reaches meaningfully past the light sleeve');
   assert.ok(zone.left >= 0, 'the zone stays in front of the root');
-  assert.ok(zone.bottom > 140 && zone.top < 300, 'the palm pair stays on the mid band at belly-chest height');
-  assert.ok(zone.top - zone.bottom >= 40 && zone.right - zone.left >= 60, 'the one zone is big enough to cover both palms');
+  assert.ok(zone.bottom > 140 * GRANDMA_SCALE && zone.top < 300 * GRANDMA_SCALE, 'the palm pair stays on the mid band at belly-chest height');
+  assert.ok(zone.top - zone.bottom >= 40 * GRANDMA_SCALE && zone.right - zone.left >= 60 * GRANDMA_SCALE, 'the one zone is big enough to cover both palms');
 });
 
 test('the approved cels are certified against the pinned attack package, checksums and the lossless ledger', () => {
@@ -177,14 +178,14 @@ test('the approved cels are certified against the pinned attack package, checksu
   const typed = records as Array<LedgerRecord & { contact_scene?: { x: number; height: number }; palm_regions?: Array<{ left: number; bottom: number; right: number; top: number }>; hit?: Array<{ left: number; bottom: number; right: number; top: number }> }>;
   const contact = typed[2]!.contact_scene!;
   const zone = moves.grandmaDoublePalm.cels[1]!.hit[0]!;
-  assert.ok(zone.left <= contact.x && contact.x <= zone.right && zone.bottom <= contact.height && contact.height <= zone.top,
+  assert.ok(zone.left <= contact.x * GRANDMA_SCALE && contact.x * GRANDMA_SCALE <= zone.right && zone.bottom <= contact.height * GRANDMA_SCALE && contact.height * GRANDMA_SCALE <= zone.top,
     'the calibrated zone covers the handoff contact point on the together-opening palms');
   // Both measured palm regions live inside the same one zone: one contact.
-  for (const palm of typed[2]!.palm_regions ?? []) {
+  for (const palm of (typed[2]!.palm_regions ?? []).map(scaleBox)) {
     assert.ok(zone.left <= palm.left && palm.right <= zone.right && zone.bottom <= palm.bottom && palm.top <= zone.top,
       'the measured palm region rides the shared contact zone');
   }
-  assert.deepEqual(typed[2]!.hit, [JSON.parse(JSON.stringify(zone))], 'the ledger records the same calibrated palm-pair zone');
+  assert.deepEqual(scaleBoxes(typed[2]!.hit!), [JSON.parse(JSON.stringify(zone))], 'the ledger records the same calibrated palm-pair zone');
 });
 
 test('the staged descriptor answers the standing Heavy through the shared route', () => {
@@ -286,7 +287,7 @@ test('the committed shift advances the root once and respects the wall', () => {
     step(b, idleFightInput());
     reached = Math.max(reached, (b.me.x - rootBefore) * facing);
   }
-  assert.ok(reached > 0 && reached <= 6.5, `the body shift commits about the staged advance (got ${reached.toFixed(2)})`);
+  assert.ok(reached > 0 && reached <= 6.5 * GRANDMA_SCALE, `the body shift commits about the calibrated advance (got ${reached.toFixed(2)})`);
   b.round.dispose();
   // Pinned against the wall the shift clamps: no travel past the arena edge,
   // and the move still plays through its whole clock.

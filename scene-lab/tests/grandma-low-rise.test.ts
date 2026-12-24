@@ -13,6 +13,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { GRANDMA_SCALE, scaleBox, scaleBoxes } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's crouching heavy palm «Кто последний?» (#1033): the registered
@@ -127,7 +128,7 @@ test('the rise joins the catalog once, granted to Grandma on the shared crouched
     'the rise is one standalone crouched route that holds its stance');
   assert.equal('advance' in combatData.moves.grandmaLowRise, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowRise, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 152, 'the crouching-heavy catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 153, 'the crouching-heavy catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
@@ -153,12 +154,14 @@ test('the two runtime cels match the pinned handoff sources, checksums, registra
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP');
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L');
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256);
-    assert.deepEqual(manifest[entry.index], entry.hurt, `${name}: the geometry table carries the measured envelope`);
+    assert.deepEqual(manifest[entry.index], scaleBoxes(entry.hurt), `${name}: the calibrated geometry table carries the scaled measured envelope`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${name}: the anchor keeps the boots on the kit ground line`);
   }
   // The contact cel carries the one measured palm zone; the preparation stays zone-free.
   const contact = record('low-rise').contact!;
-  assert.deepEqual(move.cels[1]!.hit, [{ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top }]);
+  const crouchTop = Math.max(...combatData.geometry.crouching.map(box => box.top));
+  assert.deepEqual(move.cels[1]!.hit, [{ ...scaleBox({ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top }), bottom: crouchTop - 5 }],
+    'the calibrated raised-palm zone reaches the crouching silhouette top within the drawn hand');
   assert.equal(move.cels[0]!.hit.length, 0, 'the low-open preparation carries no zone');
   assert.equal(move.cels[2]!.hit.length, 0, 'the recoil holds no second zone');
   assert.equal(move.cels[3]!.hit.length, 0, 'the return carries no zone');
@@ -197,12 +200,12 @@ test('the clip plays the preview rhythm: one preparation, one active contact, a 
 
 test('the raised zone stays a short committed mid, forward of the planted root and above the crouching light palm', () => {
   const zone = move.cels[1]!.hit[0]!;
-  assert.ok(zone.right > 60, `the raised palm reaches forward of the root (${zone.right})`);
-  assert.ok(zone.right < 120, `the palm stays a short close-range rising poke (${zone.right})`);
+  assert.ok(zone.right > 60 * GRANDMA_SCALE, `the raised palm reaches forward of the root (${zone.right})`);
+  assert.ok(zone.right < 120 * GRANDMA_SCALE, `the palm stays a short close-range rising poke (${zone.right})`);
   assert.ok(zone.left > 0, 'the zone stays in front of the root');
-  assert.ok(zone.bottom >= 133.6, `the zone rides in the crouch kit upper band (${zone.bottom})`);
-  assert.ok(zone.bottom > 168.9, `the raised palm rides above the standing mid band edge (${zone.bottom})`);
-  assert.ok(zone.top <= 269.2, `the raised palm stays below the crouch kit crown edge (${zone.top})`);
+  assert.ok(zone.bottom >= 133.6 * GRANDMA_SCALE, `the zone rides in the crouch kit upper band (${zone.bottom})`);
+  assert.ok(zone.bottom > 168.9 * GRANDMA_SCALE, `the raised palm rides above the standing mid band edge (${zone.bottom})`);
+  assert.ok(zone.top <= 269.2 * GRANDMA_SCALE, `the raised palm stays below the crouch kit crown edge (${zone.top})`);
   for (const entry of records) {
     assert.ok(entry.crown < 339.2, `${entry.pose}: every phase keeps the crouched silhouette below the standing idle crown (${entry.crown})`);
     assert.ok(entry.pose_bounds.facingRight.back > 60, `${entry.pose}: the coat keeps its back extent, the root stays planted`);
