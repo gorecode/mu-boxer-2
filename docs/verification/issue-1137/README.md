@@ -76,8 +76,8 @@ prop WebP live in `scene-lab/public/art/fight/`:
   (legacy files load both slots ready) and preserve busy state through a
   mid-ride restore and Free Practice moment copy.
 - **Named `grandma` CPU**: `grandma-brain.ts` declares `grandmaTrolleyRide` on
-  its policy path and chooses it before ordinary alternatives for a grounded,
-  retreating or exposed target inside the committed approach band
+  its policy path and chooses it for a grounded, retreating or exposed target
+  (whiff recovery or hitstun) inside the committed approach band
   `GRANDMA_TROLLEY_MIN_GAP = 220` … `reach.trolleyRide = 823.175` (which
   includes the authored slide), with the shared special reuse pause open and
   the trolley slot ready. After merging current main, the narrower Umbrella Pop

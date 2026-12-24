@@ -424,7 +424,8 @@ export class GrandmaBrain implements CpuPolicy {
     const inUmbrellaBand = gap >= GRANDMA_UMBRELLA_MIN_GAP && gap <= GRANDMA_UMBRELLA_MAX_GAP && gap <= reach.umbrellaPop;
     const lowGuard = targetCrouching && targetGuarding;
     const retreating = this.targetRetreating();
-    const exposed = targetRecovering || p.stun > 0;
+    // Exposed means whiff recovery or hitstun; a connected hit's recovery is not this route's trigger.
+    const exposed = (targetRecovering && targetAction !== null && !targetAction.connected) || p.stun > 0;
     const inTrolleyBand = gap >= GRANDMA_TROLLEY_MIN_GAP && gap <= reach.trolleyRide;
 
     // A grounded challenger closing into the close canopy band is answered by

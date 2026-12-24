@@ -781,8 +781,8 @@ test('the production policy respects the approach-band boundaries and stops sele
   const atBoundary = (gap: number): string | null => {
     const f = grandmaAiFight('p2', 500, { difficulty: 'street' });
     f.state.grandma.p2.seed = 0; f.state.grandma.p2.rngState = 0;
-    primeExposed(f, gap);
     f.target.x = f.grandma.x + f.grandma.facing * gap;
+    f.target.stun = 0.25;
     aiStep(f, idle());
     const kind = f.grandma.action?.kind ?? null;
     f.session.dispose();
