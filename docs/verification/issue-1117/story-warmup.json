@@ -1,0 +1,1159 @@
+{
+  "issue": 1117,
+  "goal": "Verify counterplay across the complete MVP Story campaign",
+  "route": "/mu-boxer/game.html",
+  "entry": {
+    "route": "/mu-boxer/game.html",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "difficulty": "warmup",
+    "menu": {
+      "screen": "menu",
+      "continueOffered": false,
+      "newGameVisible": true,
+      "settingsVisible": true,
+      "versusVisible": true
+    },
+    "introToPrologue": {
+      "screen": "cutscene",
+      "stage": "prologue",
+      "load": "ready"
+    }
+  },
+  "difficulty": "warmup",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "locale": "ru",
+  "renderScale": 1,
+  "stages": [
+    {
+      "chapter": "worker",
+      "character": "worker",
+      "opponentName": "Рабочий",
+      "arena": "courtyard",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "spin",
+        "cue": {
+          "kind": "spin",
+          "time": 1.458,
+          "cel": "windup",
+          "actionTime": 0.008,
+          "gap": 740,
+          "windup": 0.65,
+          "active": 0.9
+        }
+      },
+      "defense": {
+        "kind": "spin",
+        "input": "KeyL standing guard",
+        "cue": {
+          "kind": "spin",
+          "time": 1.458,
+          "cel": "windup",
+          "actionTime": 0.008,
+          "gap": 740,
+          "windup": 0.65,
+          "active": 0.9
+        },
+        "cueTime": 1.458,
+        "contactTime": 2.692,
+        "playerBlock": "impact",
+        "playerReaction": "guard",
+        "guardAfter": 73,
+        "playerHp": 200,
+        "gap": 314,
+        "cueVisibleMs": 1234
+      },
+      "answer": {
+        "initiatedTime": 3,
+        "input": "KeyJ jab",
+        "workerActionAtStart": "spin",
+        "workerActionTimeAtStart": 1.558,
+        "gapAtStart": 140,
+        "initiatedInRecovery": true,
+        "action": "jab",
+        "landedTime": 3.092,
+        "workerHpBefore": 240,
+        "workerHpAfter": 231,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 140,
+        "latencyMsFromDefense": 400
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 21.817,
+        "playerHp": 194,
+        "workerHp": 0,
+        "actions": [
+          "spin",
+          "shove",
+          "poke",
+          "poke",
+          "poke",
+          "poke"
+        ],
+        "realMs": 22678
+      },
+      "rawActions": [
+        "spin",
+        "shove",
+        "poke",
+        "poke",
+        "poke",
+        "poke"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "worker",
+        "arena": "courtyard",
+        "opponentCharacter": "worker",
+        "opponentName": "Рабочий",
+        "hudName": "РАБОЧИЙ",
+        "temporary": false,
+        "token": 4
+      },
+      "checkpointAdvance": {
+        "from": "worker",
+        "to": "precinct",
+        "screen": "cutscene",
+        "cutscene": "precinct",
+        "load": "ready",
+        "checkpoint": "precinct",
+        "result": "win",
+        "continueOffered": true
+      }
+    },
+    {
+      "chapter": "precinct",
+      "character": "officer",
+      "opponentName": "Участковый",
+      "arena": "precinct-office",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "gun shot and shepherd call",
+        "cue": {
+          "shot": {
+            "kind": "shot",
+            "cueTime": 3.542,
+            "flightTime": 3.992,
+            "contactTime": 4.158,
+            "outcome": "blocked",
+            "hpBefore": 200,
+            "hpAfter": 200,
+            "guardBefore": 100,
+            "guardAfter": 65,
+            "cueVisibleMs": 617,
+            "playerBlock": "impact",
+            "playerReaction": "guard",
+            "gap": 519,
+            "shotX": "746.6",
+            "shotOwner": "worker",
+            "shotDistance": "13.8"
+          },
+          "dog": {
+            "startTime": 0.017,
+            "phases": [
+              "call@0.017",
+              "run@0.792",
+              "snap@0.840:guard",
+              "leave@0.840:guard"
+            ],
+            "outcome": "guard",
+            "outcomeTime": 2.792,
+            "callStartTime": 0.017,
+            "runTime": 0.792,
+            "clearedTime": 4.15,
+            "hpBefore": 200,
+            "hpAfter": 200,
+            "guardBefore": 100,
+            "guardAfter": 100,
+            "playerBlock": "high",
+            "playerReaction": "",
+            "snapDurationMs": 1358
+          }
+        }
+      },
+      "defense": {
+        "kind": "shot+dog sequence",
+        "shotGuard": {
+          "kind": "shot",
+          "cueTime": 3.542,
+          "flightTime": 3.992,
+          "contactTime": 4.158,
+          "outcome": "blocked",
+          "hpBefore": 200,
+          "hpAfter": 200,
+          "guardBefore": 100,
+          "guardAfter": 65,
+          "cueVisibleMs": 617,
+          "playerBlock": "impact",
+          "playerReaction": "guard",
+          "gap": 519,
+          "shotX": "746.6",
+          "shotOwner": "worker",
+          "shotDistance": "13.8"
+        },
+        "dogGuard": {
+          "startTime": 0.017,
+          "phases": [
+            "call@0.017",
+            "run@0.792",
+            "snap@0.840:guard",
+            "leave@0.840:guard"
+          ],
+          "outcome": "guard",
+          "outcomeTime": 2.792,
+          "callStartTime": 0.017,
+          "runTime": 0.792,
+          "clearedTime": 4.15,
+          "hpBefore": 200,
+          "hpAfter": 200,
+          "guardBefore": 100,
+          "guardAfter": 100,
+          "playerBlock": "high",
+          "playerReaction": "",
+          "snapDurationMs": 1358
+        },
+        "shotBlocks": 1,
+        "dogGuards": 1,
+        "hpBefore": 200,
+        "hpAfter": 200
+      },
+      "answer": {
+        "initiatedTime": 4.9,
+        "input": "KeyJ jab",
+        "workerActionAtStart": "batonLunge",
+        "workerActionTimeAtStart": 0.767,
+        "gapAtStart": 298,
+        "action": "jab",
+        "landedTime": 4.992,
+        "workerHpBefore": 240,
+        "workerHpAfter": 231,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 298,
+        "latencyMsFromDefense": 2200,
+        "defensesBeforeAnswer": 2
+      },
+      "shots": [
+        {
+          "kind": "shot",
+          "cueTime": 3.542,
+          "flightTime": 3.992,
+          "contactTime": 4.158,
+          "outcome": "blocked",
+          "hpBefore": 200,
+          "hpAfter": 200,
+          "guardBefore": 100,
+          "guardAfter": 65,
+          "cueVisibleMs": 617,
+          "playerBlock": "impact",
+          "playerReaction": "guard",
+          "gap": 519,
+          "shotX": "746.6",
+          "shotOwner": "worker",
+          "shotDistance": "13.8"
+        }
+      ],
+      "dogs": [
+        {
+          "startTime": 0.017,
+          "phases": [
+            "call@0.017",
+            "run@0.792",
+            "snap@0.840:guard",
+            "leave@0.840:guard"
+          ],
+          "outcome": "guard",
+          "outcomeTime": 2.792,
+          "callStartTime": 0.017,
+          "runTime": 0.792,
+          "clearedTime": 4.15,
+          "hpBefore": 200,
+          "hpAfter": 200,
+          "guardBefore": 100,
+          "guardAfter": 100,
+          "playerBlock": "high",
+          "playerReaction": "",
+          "snapDurationMs": 1358
+        }
+      ],
+      "repeats": {
+        "shotBlocks": 1,
+        "dogGuards": 1,
+        "defendedEvents": 2,
+        "controlSteps": 1
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 25.575,
+        "playerHp": 187,
+        "workerHp": 0,
+        "actions": [
+          "shot",
+          "batonLunge",
+          "batonLunge",
+          "lightLeft",
+          "lightRight",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "lightLeft",
+          "lightRight",
+          "lightLeft",
+          "baton",
+          "baton",
+          "baton",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "shot",
+          "baton",
+          "baton",
+          "baton",
+          "shot",
+          "shot",
+          "shot",
+          "shot"
+        ],
+        "realMs": 21852,
+        "observedAt": 4.158
+      },
+      "rawActions": [
+        "shot",
+        "batonLunge",
+        "batonLunge",
+        "lightLeft",
+        "lightRight",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "lightLeft",
+        "lightRight",
+        "lightLeft",
+        "baton",
+        "baton",
+        "baton",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "shot",
+        "baton",
+        "baton",
+        "baton",
+        "shot",
+        "shot",
+        "shot",
+        "shot"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "precinct",
+        "arena": "precinct-office",
+        "opponentCharacter": "officer",
+        "opponentName": "Участковый",
+        "hudName": "УЧАСТКОВЫЙ",
+        "temporary": false,
+        "token": 2
+      },
+      "checkpointAdvance": {
+        "from": "precinct",
+        "to": "animator",
+        "screen": "cutscene",
+        "cutscene": "animator",
+        "load": "ready",
+        "checkpoint": "animator",
+        "result": "win",
+        "continueOffered": true
+      }
+    },
+    {
+      "chapter": "animator",
+      "character": "animator",
+      "opponentName": "Аниматор",
+      "arena": "shopfront",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "close pressure sequence",
+        "cue": {
+          "kind": "animatorClawPounce",
+          "startTime": 0.017,
+          "actionTimeAtStart": 0.008,
+          "gap": 734,
+          "level": "mid",
+          "windup": 0.15,
+          "active": 0.7083333333333333,
+          "defended": true,
+          "ignored": false,
+          "contactTime": 0.675,
+          "playerBlock": "impact",
+          "playerReaction": "guard",
+          "guardAfter": 67,
+          "playerHp": 200
+        }
+      },
+      "defense": {
+        "kind": "animatorClawPounce",
+        "input": "KeyL standing guard",
+        "cueTime": 0.017,
+        "contactTime": 0.675,
+        "playerBlock": "impact",
+        "playerReaction": "guard",
+        "guardAfter": 67,
+        "playerHp": 200,
+        "gap": 321,
+        "cueVisibleMs": 658
+      },
+      "answer": {
+        "initiatedTime": 1.225,
+        "input": "KeyJ jab",
+        "workerActionAtStart": "animatorClawPounce",
+        "workerActionTimeAtStart": 1.225,
+        "gapAtStart": 186,
+        "initiatedInRecovery": true,
+        "recoveryRemainingMs": 10,
+        "action": "cross",
+        "landedTime": 1.35,
+        "workerHpBefore": 240,
+        "workerHpAfter": 230,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 186,
+        "latencyMsFromDefense": 675
+      },
+      "repeats": {
+        "hostileStarts": 2,
+        "defended": 1,
+        "actions": [
+          {
+            "kind": "animatorClawPounce",
+            "startTime": 0.017,
+            "actionTimeAtStart": 0.008,
+            "gap": 734,
+            "level": "mid",
+            "windup": 0.15,
+            "active": 0.7083333333333333,
+            "defended": true,
+            "ignored": false,
+            "contactTime": 0.675,
+            "playerBlock": "impact",
+            "playerReaction": "guard",
+            "guardAfter": 67,
+            "playerHp": 200
+          },
+          {
+            "kind": "animatorStandingBite",
+            "startTime": 1.675,
+            "actionTimeAtStart": 0,
+            "gap": 209,
+            "level": "mid",
+            "windup": 0.1,
+            "active": 0.075,
+            "defended": false,
+            "ignored": false
+          }
+        ]
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 8.433,
+        "playerHp": 200,
+        "workerHp": 0,
+        "actions": [
+          "animatorClawPounce",
+          "animatorStandingBite",
+          "animatorStandingBite"
+        ],
+        "realMs": 8619
+      },
+      "rawActions": [
+        "animatorClawPounce",
+        "animatorStandingBite",
+        "animatorStandingBite"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "animator",
+        "arena": "shopfront",
+        "opponentCharacter": "animator",
+        "opponentName": "Аниматор",
+        "hudName": "АНИМАТОР",
+        "temporary": false,
+        "token": 2
+      },
+      "checkpointAdvance": {
+        "from": "animator",
+        "to": "slider",
+        "screen": "cutscene",
+        "cutscene": "slider",
+        "load": "ready",
+        "checkpoint": "slider",
+        "result": "win",
+        "continueOffered": true
+      }
+    },
+    {
+      "chapter": "slider",
+      "character": "slider",
+      "opponentName": "Неформал",
+      "arena": "underpass",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "Underfoot slide",
+        "cue": {
+          "index": 1,
+          "cueTime": 4.358,
+          "cueCel": "windup",
+          "cueActionTime": 0.025,
+          "cueGap": 240,
+          "windupMs": 150,
+          "defended": true,
+          "hit": false,
+          "answered": true,
+          "ignored": false,
+          "contactTime": 4.483,
+          "playerBlock": "impact",
+          "playerReaction": "guard",
+          "guardAfter": 67,
+          "playerHp": 200,
+          "cueVisibleMs": 125
+        }
+      },
+      "defense": {
+        "kind": "sliderKneeSlide",
+        "input": "KeyS+KeyL low guard",
+        "cueTime": 4.358,
+        "contactTime": 4.483,
+        "cueCel": "windup",
+        "cueGap": 240,
+        "playerBlock": "impact",
+        "playerReaction": "guard",
+        "guardAfter": 67,
+        "playerHp": 200,
+        "gap": 149,
+        "cueVisibleMs": 125
+      },
+      "answer": {
+        "initiatedTime": 4.733,
+        "input": "KeyS+KeyJ low strike",
+        "workerActionAtStart": "sliderKneeSlide",
+        "workerActionTimeAtStart": 0.408,
+        "gapAtStart": 161,
+        "initiatedInRecovery": true,
+        "recoveryRemainingMs": 542,
+        "action": "low",
+        "landedTime": 4.917,
+        "workerHpBefore": 90,
+        "workerHpAfter": 79,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 162,
+        "latencyMsFromDefense": 434
+      },
+      "repeats": {
+        "slides": [
+          {
+            "index": 1,
+            "cueTime": 4.358,
+            "cueCel": "windup",
+            "cueActionTime": 0.025,
+            "cueGap": 240,
+            "windupMs": 150,
+            "defended": true,
+            "hit": false,
+            "answered": true,
+            "ignored": false,
+            "contactTime": 4.483,
+            "playerBlock": "impact",
+            "playerReaction": "guard",
+            "guardAfter": 67,
+            "playerHp": 200,
+            "cueVisibleMs": 125
+          },
+          {
+            "index": 2,
+            "cueTime": 7.333,
+            "cueCel": "windup",
+            "cueActionTime": 0,
+            "cueGap": 188,
+            "windupMs": 150,
+            "defended": true,
+            "hit": false,
+            "answered": false,
+            "ignored": false,
+            "contactTime": 7.483,
+            "playerBlock": "impact",
+            "playerReaction": "guard",
+            "guardAfter": 37.59999999999991,
+            "playerHp": 200,
+            "cueVisibleMs": 150
+          }
+        ],
+        "slideCount": 2,
+        "defenses": 2,
+        "answers": 1
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 12.783,
+        "playerHp": 200,
+        "workerHp": 0,
+        "actions": [
+          "sliderScream",
+          "sliderKneeSlide",
+          "sliderKneeSlide",
+          "sliderKneeSlide"
+        ],
+        "realMs": 10921
+      },
+      "rawActions": [
+        "sliderScream",
+        "sliderKneeSlide",
+        "sliderKneeSlide",
+        "sliderKneeSlide"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "slider",
+        "arena": "underpass",
+        "opponentCharacter": "slider",
+        "opponentName": "Неформал",
+        "hudName": "НЕФОРМАЛ",
+        "temporary": false,
+        "token": 2
+      },
+      "checkpointAdvance": {
+        "from": "slider",
+        "to": "service",
+        "screen": "cutscene",
+        "cutscene": "service",
+        "load": "ready",
+        "checkpoint": "service",
+        "result": "win",
+        "continueOffered": true
+      }
+    },
+    {
+      "chapter": "service",
+      "character": "angelika",
+      "opponentName": "Анжелика",
+      "arena": "dressing-room",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "grounded standing/crouching strike",
+        "cue": {
+          "kind": "angelikaNearPalm",
+          "startTime": 0.867,
+          "actionTimeAtStart": 0,
+          "gap": 158,
+          "level": "mid",
+          "windup": 0.06,
+          "active": 0.07,
+          "defended": true,
+          "ignored": false,
+          "contactTime": 0.933,
+          "playerBlock": "impact",
+          "playerReaction": "guard",
+          "guardAfter": 78,
+          "playerHp": 200
+        }
+      },
+      "defense": {
+        "kind": "angelikaNearPalm",
+        "input": "KeyS+KeyL low guard",
+        "cueTime": 0.867,
+        "contactTime": 0.933,
+        "playerBlock": "impact",
+        "playerReaction": "guard",
+        "guardAfter": 78,
+        "playerHp": 200,
+        "gap": 158,
+        "cueVisibleMs": 67
+      },
+      "answer": {
+        "initiatedTime": 1,
+        "input": "KeyS+KeyJ low strike",
+        "workerActionAtStart": "angelikaNearPalm",
+        "workerActionTimeAtStart": 0.142,
+        "gapAtStart": 164,
+        "initiatedInRecovery": true,
+        "recoveryRemainingMs": 248,
+        "action": "low",
+        "landedTime": 1.233,
+        "workerHpBefore": 90,
+        "workerHpAfter": 79,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 170,
+        "latencyMsFromDefense": 300
+      },
+      "repeats": {
+        "hostileStarts": 2,
+        "defended": 1,
+        "actions": [
+          {
+            "kind": "angelikaNearPalm",
+            "startTime": 0.867,
+            "actionTimeAtStart": 0,
+            "gap": 158,
+            "level": "mid",
+            "windup": 0.06,
+            "active": 0.07,
+            "defended": true,
+            "ignored": false,
+            "contactTime": 0.933,
+            "playerBlock": "impact",
+            "playerReaction": "guard",
+            "guardAfter": 78,
+            "playerHp": 200
+          },
+          {
+            "kind": "angelikaCrouchElbow",
+            "startTime": 1.8,
+            "actionTimeAtStart": 0,
+            "gap": 141,
+            "level": "mid",
+            "windup": 0.12,
+            "active": 0.09,
+            "defended": false,
+            "ignored": false
+          }
+        ]
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 14.7,
+        "playerHp": 174,
+        "workerHp": 0,
+        "actions": [
+          "angelikaNearPalm",
+          "angelikaCrouchElbow",
+          "angelikaCrouchElbow",
+          "angelikaFarBackhand",
+          "angelikaNearPalm",
+          "angelikaRehearsalKick",
+          "angelikaCrouchShoo",
+          "angelikaFarBackhand",
+          "angelikaToeNudge",
+          "angelikaNearPalm"
+        ],
+        "realMs": 15294
+      },
+      "rawActions": [
+        "angelikaNearPalm",
+        "angelikaCrouchElbow",
+        "angelikaCrouchElbow",
+        "angelikaFarBackhand",
+        "angelikaNearPalm",
+        "angelikaRehearsalKick",
+        "angelikaCrouchShoo",
+        "angelikaFarBackhand",
+        "angelikaToeNudge",
+        "angelikaNearPalm"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "service",
+        "arena": "dressing-room",
+        "opponentCharacter": "angelika",
+        "opponentName": "Анжелика",
+        "hudName": "АНЖЕЛИКА",
+        "temporary": false,
+        "token": 2
+      },
+      "checkpointAdvance": {
+        "from": "service",
+        "to": "queue",
+        "screen": "cutscene",
+        "cutscene": "queue",
+        "load": "ready",
+        "checkpoint": "queue",
+        "result": "win",
+        "continueOffered": true
+      }
+    },
+    {
+      "chapter": "queue",
+      "character": "grandma",
+      "opponentName": "Бабка",
+      "arena": "mfc-queue",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "Ticket No. 111",
+        "cue": {
+          "kind": "grandmaTicket",
+          "cueTime": 0.017,
+          "cel": "windup",
+          "actionTime": 0.008,
+          "gap": 740,
+          "windup": 0.16,
+          "active": 0.07
+        }
+      },
+      "defense": {
+        "kind": "grandmaTicket",
+        "input": "KeyL standing guard",
+        "cue": {
+          "kind": "grandmaTicket",
+          "cueTime": 0.017,
+          "cel": "windup",
+          "actionTime": 0.008,
+          "gap": 740,
+          "windup": 0.16,
+          "active": 0.07
+        },
+        "cueTime": 0.017,
+        "contactTime": 1.017,
+        "playerBlock": "impact",
+        "playerReaction": "guard",
+        "guardAfter": 81,
+        "playerHp": 200,
+        "gap": 561,
+        "cueVisibleMs": 1000,
+        "flightObserved": true
+      },
+      "answer": {
+        "initiatedTime": 3.083,
+        "input": "KeyM standing rear kick",
+        "workerActionAtStart": "grandmaTicket",
+        "workerActionTimeAtStart": 0.242,
+        "workerRecovering": true,
+        "workerSpecialResponseWindow": true,
+        "gapAtStart": 184,
+        "action": "rearKick",
+        "landedTime": 3.175,
+        "workerHpBefore": 90,
+        "workerHpAfter": 69,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 184,
+        "latencyMsFromDefense": 2158,
+        "inTicketOpening": true
+      },
+      "repeats": {
+        "rearKickPresses": 7,
+        "recoveryPresses": 7,
+        "actions": [
+          "grandmaTicket",
+          "grandmaTicket",
+          "grandmaDoublePalm",
+          "grandmaTicket",
+          "grandmaDoublePalm",
+          "grandmaQueue",
+          "grandmaBoot",
+          "grandmaTicket",
+          "grandmaDoublePalm"
+        ]
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 16.9,
+        "playerHp": 188,
+        "workerHp": 0,
+        "actions": [
+          "grandmaTicket",
+          "grandmaTicket",
+          "grandmaDoublePalm",
+          "grandmaTicket",
+          "grandmaDoublePalm",
+          "grandmaQueue",
+          "grandmaBoot",
+          "grandmaTicket",
+          "grandmaDoublePalm"
+        ],
+        "realMs": 15061
+      },
+      "rawActions": [
+        "grandmaTicket",
+        "grandmaTicket",
+        "grandmaDoublePalm",
+        "grandmaTicket",
+        "grandmaDoublePalm",
+        "grandmaQueue",
+        "grandmaBoot",
+        "grandmaTicket",
+        "grandmaDoublePalm"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "queue",
+        "arena": "mfc-queue",
+        "opponentCharacter": "grandma",
+        "opponentName": "Бабка",
+        "hudName": "БАБКА",
+        "temporary": false,
+        "token": 2
+      },
+      "checkpointAdvance": {
+        "from": "queue",
+        "to": "bandit",
+        "screen": "cutscene",
+        "cutscene": "bandit",
+        "load": "ready",
+        "checkpoint": "bandit",
+        "result": "win",
+        "continueOffered": true
+      }
+    },
+    {
+      "chapter": "bandit",
+      "character": "bandit",
+      "opponentName": "Бандит",
+      "arena": "mfc-manager-office",
+      "difficulty": "warmup",
+      "threat": {
+        "kind": "grounded office normal",
+        "cue": {
+          "kind": "banditHeavyDrop",
+          "startTime": 0.792,
+          "actionTimeAtStart": 0.008,
+          "gap": 206,
+          "level": "mid",
+          "windup": 0.14,
+          "active": 0.1,
+          "defended": true,
+          "ignored": false,
+          "contactTime": 0.925,
+          "playerBlock": "impact",
+          "playerReaction": "guard",
+          "guardAfter": 73,
+          "playerHp": 200
+        }
+      },
+      "defense": {
+        "kind": "banditHeavyDrop",
+        "input": "KeyS+KeyL low guard",
+        "cueTime": 0.792,
+        "contactTime": 0.925,
+        "playerBlock": "impact",
+        "playerReaction": "guard",
+        "guardAfter": 73,
+        "playerHp": 200,
+        "gap": 206,
+        "cueVisibleMs": 133
+      },
+      "answer": {
+        "initiatedTime": 1.033,
+        "input": "KeyS+KeyJ low strike",
+        "workerActionAtStart": "banditHeavyDrop",
+        "workerActionTimeAtStart": 0.258,
+        "gapAtStart": 215,
+        "initiatedInRecovery": true,
+        "recoveryRemainingMs": 312,
+        "action": "low",
+        "landedTime": 1.225,
+        "workerHpBefore": 90,
+        "workerHpAfter": 79,
+        "workerActionAtLanding": "",
+        "workerActionTimeAtLanding": 0,
+        "gapAtLanding": 218,
+        "latencyMsFromDefense": 300
+      },
+      "repeats": {
+        "hostileStarts": 2,
+        "defended": 1,
+        "actions": [
+          {
+            "kind": "banditHeavyDrop",
+            "startTime": 0.792,
+            "actionTimeAtStart": 0.008,
+            "gap": 206,
+            "level": "mid",
+            "windup": 0.14,
+            "active": 0.1,
+            "defended": true,
+            "ignored": false,
+            "contactTime": 0.925,
+            "playerBlock": "impact",
+            "playerReaction": "guard",
+            "guardAfter": 73,
+            "playerHp": 200
+          },
+          {
+            "kind": "banditLowRising",
+            "startTime": 2.758,
+            "actionTimeAtStart": 0.008,
+            "gap": 155,
+            "level": "mid",
+            "windup": 0.12,
+            "active": 0.09,
+            "defended": false,
+            "ignored": false
+          }
+        ]
+      },
+      "finish": {
+        "result": "win",
+        "endingReason": "ko",
+        "phase": "win",
+        "time": 16.267,
+        "playerHp": 172,
+        "workerHp": 0,
+        "actions": [
+          "banditHeavyDrop",
+          "banditLowRising",
+          "banditLowRising",
+          "banditNearStraight",
+          "banditFarStraight",
+          "banditHeavyDrop",
+          "banditNearStraight",
+          "banditShoePress",
+          "banditHeavyDrop"
+        ],
+        "realMs": 18114
+      },
+      "rawActions": [
+        "banditHeavyDrop",
+        "banditLowRising",
+        "banditLowRising",
+        "banditNearStraight",
+        "banditFarStraight",
+        "banditHeavyDrop",
+        "banditNearStraight",
+        "banditShoePress",
+        "banditHeavyDrop"
+      ],
+      "shell": {
+        "screen": "fight",
+        "stage": "bandit",
+        "arena": "mfc-manager-office",
+        "opponentCharacter": "bandit",
+        "opponentName": "Бандит",
+        "hudName": "БАНДИТ",
+        "temporary": false,
+        "token": 2
+      },
+      "checkpointAdvance": {
+        "from": "bandit",
+        "to": "epilogue",
+        "screen": "cutscene",
+        "cutscene": "epilogue",
+        "load": "ready",
+        "checkpoint": "epilogue",
+        "result": "win",
+        "continueOffered": true
+      }
+    }
+  ],
+  "lossRetry": null,
+  "reloads": [
+    {
+      "from": "worker",
+      "to": "precinct",
+      "checkpointBeforeReload": "precinct",
+      "menuContinueVisible": true,
+      "resumedScene": "precinct",
+      "load": "ready",
+      "screenAfterResume": "cutscene"
+    },
+    {
+      "from": "precinct",
+      "to": "animator",
+      "checkpointBeforeReload": "animator",
+      "menuContinueVisible": true,
+      "resumedScene": "animator",
+      "load": "ready",
+      "screenAfterResume": "cutscene"
+    },
+    {
+      "from": "animator",
+      "to": "slider",
+      "checkpointBeforeReload": "slider",
+      "menuContinueVisible": true,
+      "resumedScene": "slider",
+      "load": "ready",
+      "screenAfterResume": "cutscene"
+    },
+    {
+      "from": "slider",
+      "to": "service",
+      "checkpointBeforeReload": "service",
+      "menuContinueVisible": true,
+      "resumedScene": "service",
+      "load": "ready",
+      "screenAfterResume": "cutscene"
+    },
+    {
+      "from": "service",
+      "to": "queue",
+      "checkpointBeforeReload": "queue",
+      "menuContinueVisible": true,
+      "resumedScene": "queue",
+      "load": "ready",
+      "screenAfterResume": "cutscene"
+    },
+    {
+      "from": "queue",
+      "to": "bandit",
+      "checkpointBeforeReload": "bandit",
+      "menuContinueVisible": true,
+      "resumedScene": "bandit",
+      "load": "ready",
+      "screenAfterResume": "cutscene"
+    }
+  ],
+  "epilogue": {
+    "screen": "cutscene",
+    "stage": "epilogue",
+    "scene": "epilogue",
+    "load": "ready",
+    "checkpoint": "epilogue"
+  },
+  "completed": {
+    "screen": "completed",
+    "stage": null,
+    "backToMenuVisible": true,
+    "saveStage": null,
+    "saveCleared": true,
+    "titleCardEnded": true
+  },
+  "menuAfter": {
+    "screen": "menu",
+    "continueOffered": false,
+    "newGameVisible": true,
+    "settingsRoundTrip": true,
+    "settingsFocused": true
+  },
+  "captures": [
+    "warmup-worker-defense-1366x768-ru.jpg",
+    "warmup-precinct-dog-guard-1366x768-ru.jpg",
+    "warmup-precinct-shot-blocked-1366x768-ru.jpg",
+    "warmup-animator-defense-1366x768-ru.jpg",
+    "warmup-slider-defense-1366x768-ru.jpg",
+    "warmup-service-defense-1366x768-ru.jpg",
+    "warmup-queue-defense-1366x768-ru.jpg",
+    "warmup-bandit-defense-1366x768-ru.jpg",
+    "warmup-bandit-story-epilogue-1366x768-ru.jpg",
+    "warmup-completed-1366x768-ru.jpg",
+    "warmup-menu-completed-1366x768-ru.jpg"
+  ],
+  "errors": []
+}
