@@ -917,8 +917,8 @@ const BANDIT = {
 } as const satisfies FighterDescriptor;
 
 /**
- * Angelika (Анжелика) (#1092): the owner-approved base kit v1 staged on the DEV
- * fight stand ahead of promotion #1090. The twelve approved drawings (handoff
+ * Angelika (Анжелика) (#1090): the owner-approved base kit v1 released as the
+ * distinct identity angelika. The twelve approved drawings (handoff
  * fighters/angelika/base-v1, pinned at b531642) are the whole art: the two
  * idle cels breathe as a 480 ms then 360 ms loop on one shared standing
  * envelope, the four ordered walking cels play forward on advance and rewind
@@ -1002,15 +1002,17 @@ const BANDIT = {
  * shoos through the shared hand alternation, the standing shoulder bump, low
  * toe nudge and committed rehearsal kick, and the crouching palm shove, rising
  * elbow, low slipper nudge and knockdown sweep. The declared attacks serve the
- * real DEV controls, the Animation Viewer and the human Versus and Free
- * Practice seats after the #1090 release; public pickers and the Story service
- * placeholder stay staged until that promotion.
- * `publication` is staged against promotion issue #1090, so the public versus
- * select, free-practice pickers and campaign rosters keep their existing
- * choices, while the stand lineup selector, the Animation Viewer and every
- * other DEV surface that stages the whole registry discover the identity.
- * The public `service` chapter keeps the existing story-dummy
- * placeholder until #1090.
+ * public pickers, the Story service encounter, the DEV controls, the Animation
+ * Viewer and the human Versus and Free Practice seats. Jump stays absent, the
+ * combat keys remain empty-handed shared controls, and the approved kit keeps
+ * its release balance/profile and named difficulty pacing.
+ * `publication` is released and `roster: true`, so the public versus select,
+ * free-practice seats and campaign rosters offer the identity like every
+ * other released fighter, while the stand's lineup selector, the Animation
+ * Viewer, the Camera, Lighting and Get-up labs and every other DEV surface
+ * that stages the whole registry discover it through the same declaration.
+ * The public `service` chapter stages this descriptor as the real opponent in
+ * the dressing room after the Slider fight.
  */
 const ANGELIKA = {
   id: 'angelika',
@@ -1030,8 +1032,8 @@ const ANGELIKA = {
   grants: ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'],
   policy: 'angelika',
   getup: 'natural',
-  publication: { state: 'staged', issue: 1090 },
-  roster: false,
+  publication: { state: 'released' },
+  roster: true,
   name: { key: 'angelika' },
   portrait: 'art/fight/angelika-0.webp',
 } as const satisfies FighterDescriptor;

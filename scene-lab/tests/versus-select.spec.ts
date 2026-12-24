@@ -110,7 +110,7 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
@@ -146,6 +146,19 @@ test('english copy and the roster stay reachable across the acceptance viewports
     await page.setViewportSize(size);
     await openSelect(page, size.width === 390 ? 'en' : 'ru');
     await joinBoth(page);
+    const titleFits = await page.locator('.versus-select-fighter-title').evaluate(element => {
+      const title = element.getBoundingClientRect();
+      const roster = element.closest('.versus-select-dock')!.querySelector('.versus-select-roster')!.getBoundingClientRect();
+      const overlaps = title.left < roster.right - 1 && title.right > roster.left + 1
+        && title.top < roster.bottom - 1 && title.bottom > roster.top + 1;
+      return {
+        text: element.textContent ?? '',
+        inside: element.scrollWidth <= element.clientWidth + 1,
+        clear: !overlaps,
+      };
+    });
+    expect(titleFits.inside, `${size.width}x${size.height} roster title is not clipped (${titleFits.text})`).toBe(true);
+    expect(titleFits.clear, `${size.width}x${size.height} roster title stays clear of the cards`).toBe(true);
     await page.locator('#versus-ready-p1').click();
     await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
 
@@ -348,6 +361,49 @@ test('the released Slider takes each human seat and the CPU pick through the rea
   await chooseCpuOpponent(page, 'slider');
   await confirmArenaStep(page);
   await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Неформал');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+});
+
+test('the released Angelika takes each human seat and the CPU pick through the real select (#1090)', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-angelika').click();
+  await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p1', 'cursor');
+  await expect(page.locator('#versus-card-angelika .versus-select-marks')).toContainText('P1');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
+  await page.locator('#versus-ready-p2').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Анжелика против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'human');
+
+  await openSelect(page);
+  await joinBoth(page);
+  await page.locator('#versus-seat-p2').click();
+  await page.locator('#versus-card-angelika').click();
+  await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-angelika .versus-select-marks')).toContainText('P2');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+  // Starting the second human seat is covered by the public-launch acceptance.
+
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-angelika').click();
+  await page.locator('#versus-ready-p1').click();
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Анжелика против Боксёр');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
+
+  await openSelect(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-ready-p1').click();
+  await chooseCpuOpponent(page, 'angelika');
+  await confirmArenaStep(page);
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Боксёр против Анжелика');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 });
 

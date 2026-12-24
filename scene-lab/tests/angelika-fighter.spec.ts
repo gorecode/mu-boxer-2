@@ -5,21 +5,21 @@ import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 
 /**
- * The staged Angelika base kit on the real DEV surfaces (#1092): the stand's
- * lineup picker stages the registered identity in either seat, the declared
- * base controls answer real keyboard input (the two-cel idle, the four-cel
- * advance, the rewinding retreat, the crouch and both guards), ordinary
- * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
- * holds the grounded pose and Retry relaunches the same lineup. Jump, dodge
- * and the undeclared attack keys stay refused (the declared Light and Lead
- * Kick have their own attack specs, #1093 and #1096), and a CPU seat runs
- * the named Angelika policy that walks in and scores (#1091). The Animation Viewer stages the
- * identity through the selector and a direct link, the Camera, Lighting and
- * Get-up labs stage the registry lineup, the public pickers keep their
- * existing choices, and the public Story `service` chapter keeps the
- * story-dummy placeholder in the dressing room until #1090. The decoded
- * runtime images match the pinned handoff ledger. The evidence is the real
- * Canvas, reviewed by eye from the saved shots in docs/verification/issue-1092/.
+ * The released Angelika base kit on the real DEV surfaces (#1092, #1090):
+ * the stand's lineup picker stages the registered identity in either seat,
+ * the declared base controls answer real keyboard input (the two-cel idle,
+ * the four-cel advance, the rewinding retreat, the crouch and both guards),
+ * ordinary contact takes the dedicated hurt, falling, grounded and get-up
+ * poses, KO holds the grounded pose and Retry relaunches the same lineup.
+ * Jump, dodge and the undeclared attack keys stay refused (the declared Light
+ * and Lead Kick have their own attack specs, #1093 and #1096), and a CPU seat
+ * runs the named Angelika policy that walks in and scores (#1091). The
+ * Animation Viewer stages the identity through the selector and a direct link,
+ * the Camera, Lighting and Get-up labs stage the registry lineup, the public
+ * pickers offer the released identity, and the public Story `service` chapter
+ * stages Angelika in the dressing room. The decoded runtime images match the
+ * pinned handoff ledger. The evidence is the real Canvas, reviewed by eye from
+ * the saved shots in docs/verification/issue-1092/ and issue-1090/.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1092');
@@ -470,7 +470,7 @@ test('the Get-up lab stages the registry lineup with the staged identity', async
   expect(errors).toEqual([]);
 });
 
-test('the public pickers keep their existing choices and the Story service keeps the dressing-room placeholder', async ({ page }, info) => {
+test('the released Angelika joins public Versus and Free Practice and the Story service chapter stages her in the dressing room', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -481,8 +481,8 @@ test('the public pickers keep their existing choices and the Story service keeps
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster keeps the released fighters').toHaveCount(5);
-  await expect(page.locator('#versus-card-angelika')).toHaveCount(0);
+  await expect(cards, 'the public versus roster offers the released Angelika').toHaveCount(6);
+  await expect(page.locator('#versus-card-angelika'), 'the released Angelika has a public versus card').toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
   const arenaEl = page.locator('#arena');
@@ -496,7 +496,7 @@ test('the public pickers keep their existing choices and the Story service keeps
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker keeps the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider']);
+  expect(players, 'the free-practice picker offers the released Angelika').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'angelika']);
 
   await page.addInitScript(() => {
     localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'service' }));
@@ -510,10 +510,13 @@ test('the public pickers keep their existing choices and the Story service keeps
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'angelika');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Анжелика');
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'dressing-room');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-story-service-dressing-room-placeholder-1366x768-ru.png') });
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНЖЕЛИКА');
+  await page.locator('.arena-shell').screenshot({ path: path.resolve(process.cwd(), '../docs/verification/issue-1090/angelika-story-service-dressing-room-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

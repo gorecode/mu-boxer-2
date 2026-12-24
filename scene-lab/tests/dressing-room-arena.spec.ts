@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
-import { winPassiveWithKeys } from './gamepad-helpers.ts';
+import { winAngelikaFight } from './gamepad-helpers.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 
 const preview = harness.previewBase;
@@ -173,9 +173,9 @@ async function copyShot(info: TestInfo, name: string): Promise<void> {
   }
 }
 
-test('the Angelika chapter runs the temporary dummy fight in the dressing room and keeps its queue continuation', async ({ page }, info) => {
+test('the released Angelika chapter runs the real dressing-room fight and keeps its queue continuation (#1090)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -190,19 +190,30 @@ test('the Angelika chapter runs the temporary dummy fight in the dressing room a
   await expect(body(page)).toHaveAttribute('data-stage', 'service');
   await expect(body(page)).toHaveAttribute('data-arena', 'dressing-room');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'dressing-room');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Анжелика');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'dressing-room');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
+  await expect(page.locator('.worker-hud strong')).toHaveText('АНЖЕЛИКА');
   expect(requests).toContain(DRESSING_ROOM_PLATE);
   expect(requests).not.toContain(YARD_PLATE);
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
-  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+  // The named CPU closes and lands a grounded contact on the idle Boxer.
+  const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
+  let actionSeen = false;
+  for (let i = 0; i < 160 && Number(await page.locator('#player-health').getAttribute('aria-valuenow')) === boxerHp0; i++) {
+    await page.clock.runFor(50);
+    actionSeen ||= ((await arena(page).getAttribute('data-worker-action')) ?? '') !== '';
+  }
+  expect(actionSeen, 'the named CPU Angelika starts its grounded kit').toBe(true);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named CPU Angelika scores on the idle Boxer').toBeLessThan(boxerHp0);
+
+  await winAngelikaFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();

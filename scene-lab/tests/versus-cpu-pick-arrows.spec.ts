@@ -52,27 +52,34 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-worker');
 
-  // Slider: one backward press wraps from the first card to the released
-  // last card (#943), and the CPU visit launches it through the same route.
+  // Angelika: one backward press wraps from the first card to the released
+  // last card (#1090), and the CPU visit launches it through the same route.
   await openCpuPick(page);
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
+  await page.keyboard.press('Enter');
+  await confirmArenaStep(page);
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-angelika');
+
+  // Slider: two backward presses wrap past Angelika to the Slider card.
+  await openCpuPick(page);
+  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-slider');
 
-  // Officer: three backward presses wrap past the Slider and Animator to the Officer card.
+  // Officer: four backward presses wrap past Angelika, Slider and Animator to the Officer card.
   await openCpuPick(page);
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-officer');
 
   // Boxer: the P1 group still walks the pick, the forward presses reach the
-  // appended Slider, and the next forward press wraps back to the first.
+  // appended Angelika, and the next forward press wraps back to the first.
   await openCpuPick(page);
   await page.keyboard.press('KeyD');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
@@ -82,6 +89,8 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await expect(page.locator('#versus-card-animator')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');

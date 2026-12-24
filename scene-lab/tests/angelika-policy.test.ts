@@ -165,8 +165,8 @@ test('the named Angelika policy declares both seats and the complete grounded ki
   assert.equal(FIGHTERS.descriptor('angelika').policy, 'angelika');
   assert.equal(hasNamedPolicy('angelika'), true);
   assert.equal(hasAiProfile('angelika'), true, 'the staged Angelika names her own CPU brain');
-  assert.equal(fighterPubliclyPickable('angelika'), false, 'the public pickers stay closed until #1090');
-  assert.deepEqual(FIGHTERS.descriptor('angelika').publication, { state: 'staged', issue: 1090 });
+  assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
+  assert.deepEqual(FIGHTERS.descriptor('angelika').publication, { state: 'released' });
 
   assert.deepEqual(policyPaths('angelika', 'p1'), ANGELIKA_POLICY_PATHS);
   assert.deepEqual(policyPaths('angelika', 'p2'), ANGELIKA_POLICY_PATHS);
@@ -203,8 +203,8 @@ test('the named Angelika policy declares both seats and the complete grounded ki
   assert.ok(reach.crouchSweep >= 140, 'the sweep reaches the shared body separation');
   assert.deepEqual(
     { id: stageById('service').encounter?.character, arena: stageById('service').encounter?.arena, temporary: stageById('service').encounter?.temporary },
-    { id: 'story-dummy', arena: 'dressing-room', temporary: true },
-    'the public service route keeps its staged placeholder until #1090',
+    { id: 'angelika', arena: 'dressing-room', temporary: undefined },
+    'the public service route stages the released Angelika in the dressing room (#1090)',
   );
   assert.equal(ARENAS.resolveFor('story', 'dressing-room').id, 'dressing-room');
 });
@@ -725,13 +725,13 @@ test('default Angelika training dummies stay passive while the cpu recipe runs t
 });
 
 test('the service Story seat, either CPU Versus seat and active Free Practice run the named policy', () => {
-  // The service Story chapter keeps the staged placeholder; the same registry
-  // encounter identity drives the named policy on both rounds once released.
+  // The released service Story chapter stages Angelika in the dressing room;
+  // the same registry encounter identity drives the named policy.
   const story = stageById('service');
   assert.equal(story.encounter?.kind, 'fight');
   assert.equal(story.encounter?.arena, 'dressing-room');
-  assert.deepEqual(story.encounter, { kind: 'fight', opponent: 'Анжелика', character: 'story-dummy', arena: 'dressing-room', temporary: true },
-    'the public service chapter keeps the temporary placeholder until #1090');
+  assert.deepEqual(story.encounter, { kind: 'fight', opponent: 'Анжелика', character: 'angelika', arena: 'dressing-room' },
+    'the public service chapter stages the released Angelika (#1090)');
   for (const seat of ['p1', 'p2'] as const) {
     const f = roundFixture(seat, 'street', 7);
     let storyStart: string | null = null;

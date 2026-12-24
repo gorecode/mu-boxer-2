@@ -6,24 +6,18 @@ import { I18nextProvider } from 'react-i18next';
 import { i18n } from '../../src/i18n/index.ts';
 import { FightScreen } from '../../src/game/fight-screen.tsx';
 import type { FlowAction, FightScreen as FightState } from '../../src/game/flow.ts';
-import { stageArena, stageById, type Stage } from '../../src/game/route.ts';
+import { stageById } from '../../src/game/route.ts';
 
 /**
- * The staged service Story host (#1091): the real `FightScreen` the game page
- * mounts, given the shipped `service` stage upgraded from its temporary
- * `story-dummy` placeholder to the registered `angelika` opponent. The arena
- * is not restated here: the upgraded encounter carries the same authored
- * `dressing-room` id the shipped route entry declares, and no catalog override
- * is passed, so the production catalog and its shared loader serve the fight.
+ * The released service Story host (#1090): the real `FightScreen` the game
+ * page mounts, given the shipped `service` stage exactly as authored. The
+ * `angelika` opponent, `dressing-room` arena and production catalog resolve
+ * from the route data alone with no local upgrade or override.
  */
 const params = new URLSearchParams(location.search);
 i18n.changeLanguage(params.get('lang') === 'en' ? 'en' : 'ru');
 
-const shipped = stageById('service');
-const stage: Stage = {
-  ...shipped,
-  encounter: { kind: 'fight', opponent: 'Анжелика', character: 'angelika', arena: stageArena(shipped)! },
-};
+const stage = stageById('service');
 const log = document.getElementById('host-log');
 const root = createRoot(document.getElementById('game-root')!);
 

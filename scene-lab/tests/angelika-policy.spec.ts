@@ -2,12 +2,11 @@ import { expect, test } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 
 /**
- * The real Story chapter host smoke for the named Angelika CPU policy (#1091):
- * the shipped `service` stage is still the staged `story-dummy` placeholder
- * until #1090, so the fixture upgrades only the encounter to the registered
- * `angelika` identity and mounts the production `FightScreen`. The real host
- * resolves the authored dressing-room arena and runs the named CPU policy,
- * which walks in and lands a grounded hit on the idle Boxer.
+ * The real Story chapter host smoke for the released Angelika (#1090): the
+ * shipped `service` stage already authors the `angelika` identity in the
+ * `dressing-room` arena. The real host resolves the authored route data and
+ * runs the named CPU policy, which walks in and lands a grounded hit on the
+ * idle Boxer.
  */
 const host = harness.devUrl('/tests/fixtures/angelika-service-story.html');
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
+import { idleFightInput } from '../src/fight/control-input.ts';
 import { hasAiProfile, humanProfile } from '../src/fight/character.ts';
 import { commandState } from '../src/fight/commands.ts';
 import { FIGHTERS, defineFighterRegistry, fighterAttackGrants, type FighterDescriptor } from '../src/fight/fighters.ts';
@@ -404,6 +405,31 @@ test('the released Slider trains in every practice role: jabbing trainee, guarde
   walkIntoRange(g);
   assert.equal(until(g, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { light: true }, 600), true,
     'the supported guard recipe holds the Slider\'s own standing guard');
+  assert.equal(g.fight.worker.blocking, true);
+  assert.equal(g.fight.worker.hp, g.fight.worker.maxHp, 'a guarded jab never costs health');
+  sessionOf(g.fight).dispose();
+});
+
+test('the released Angelika trains in every practice role: slapping trainee, guarded and CPU dummy (#1090)', () => {
+  const t = free('angelika', 'worker', 'idle');
+  walkIntoRange(t);
+  // The real host input contract delivers the press event; the legacy DTO
+  // `light` flag collapses a shared alternation command to the old 'jab' name.
+  sessionOf(t.fight).stepFrame({ ...idleFightInput(), events: [{ type: 'press', button: 'light' }] });
+  assert.equal(t.fight.player.action?.kind, 'angelikaNearPalm', 'the Angelika trainee starts her own near-hand slap');
+  assert.equal(t.fight.player.maxHp, combatData.fighters.dummy.hp, 'the trainee keeps the declared dummy-slot vitals');
+  sessionOf(t.fight).dispose();
+  const ai = free('boxer', 'angelika', 'cpu');
+  assert.equal(dummyRecipeSupported('cpu', 'angelika'), true, 'the named policy backs the cpu recipe');
+  assert.equal(until(ai, x => x.fight.worker.action !== null, {}, 6000), true, 'the Angelika dummy plays its own policy');
+  assert.ok(fighterAttackGrants('angelika').includes(ai.fight.worker.action?.kind as never),
+    'the policy starts only its registered kit');
+  sessionOf(ai.fight).dispose();
+  const g = free('boxer', 'angelika', 'guard');
+  assert.equal(dummyRecipeSupported('guard', 'angelika'), true);
+  walkIntoRange(g);
+  assert.equal(until(g, x => x.fight.events.some(e => e.type === 'block' && e.target === 'worker'), { leadKick: true }, 600), true,
+    'the supported guard recipe holds the Angelika\'s own standing guard');
   assert.equal(g.fight.worker.blocking, true);
   assert.equal(g.fight.worker.hp, g.fight.worker.maxHp, 'a guarded jab never costs health');
   sessionOf(g.fight).dispose();
