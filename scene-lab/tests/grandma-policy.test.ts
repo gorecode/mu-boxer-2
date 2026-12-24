@@ -261,8 +261,8 @@ test('an unavailable grant or contact opportunity refuses the inaccessible move 
     f.session.dispose();
   }
 
-  // Missing both the ticket and the walk grant at range: the seat starts nothing and stays rooted.
-  const noTicketNoWalk = withoutGrants('grandma-no-ticket-walk', ['grandmaTicket', 'walk']);
+  // Missing the ticket, the trolley and the walk grant at range: the seat starts nothing and stays rooted.
+  const noTicketNoWalk = withoutGrants('grandma-no-ticket-walk', ['grandmaTicket', 'grandmaTrolleyRide', 'walk']);
   for (const seat of ['p1', 'p2'] as const) {
     const f = grandmaFight(seat, 600, { registry: noTicketNoWalk, id: 'grandma-no-ticket-walk' });
     const startX = f.grandma.x;

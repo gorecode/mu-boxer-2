@@ -271,6 +271,22 @@ export function grandmaUmbrellaPopChord(state: CommandState, input: Input, facin
 }
 
 /**
+ * Grandma's Trolley Ride chord (#1137): grounded relative Forward → Forward +
+ * Lead Kick from the standing stance, read without a held Back, Down, Up, guard
+ * or both sides and after any newer Back → Forward tap. Forward may still be
+ * held or released at the press. A resolved chord consumes its forward stamps
+ * so one sequence starts one ride and the next plain Lead Kick returns to the
+ * standing scuff.
+ */
+export function grandmaTrolleyRideChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.forwardDouble <= combatData.commands.specialWindow) || state.forwardDouble <= state.backForward) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The Bandit's Running Headbutt chord (#1125): grounded relative Forward →
  * Forward + Heavy from the standing stance, read without a held Back, Down,
  * Up, guard or both sides (`forwardDouble` set by the second relative Forward
@@ -367,6 +383,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   grandmaLowRise: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaLowSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   grandmaUmbrellaPop: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  grandmaTrolleyRide: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditNearStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFarStraight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditHeavyDrop: { stance: 'standing', entry: 'standalone', transition: 'hold' },

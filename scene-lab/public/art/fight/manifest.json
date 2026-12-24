@@ -3004,5 +3004,37 @@
       "anchorY": 604,
       "scale": 0.39919874
     }
+  ],
+  "grandmaTrolleyRide": [
+    {
+      "width": 483,
+      "height": 712,
+      "anchorX": 272,
+      "anchorY": 707,
+      "scale": 0.495
+    },
+    {
+      "width": 501,
+      "height": 675,
+      "anchorX": 208,
+      "anchorY": 670,
+      "scale": 0.455
+    },
+    {
+      "width": 817,
+      "height": 1364,
+      "anchorX": 425,
+      "anchorY": 1357,
+      "scale": 0.25
+    }
+  ],
+  "trolley": [
+    {
+      "width": 1436,
+      "height": 997,
+      "anchorX": 457,
+      "anchorY": 999,
+      "scale": 0.30796753
+    }
   ]
 }

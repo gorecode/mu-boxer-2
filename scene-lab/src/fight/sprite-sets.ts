@@ -160,6 +160,10 @@ export const grandmaUmbrellaPopCount = 2;
 /** The shared open/closed umbrella props (#1139): separate prop sprites, not fighter poses. */
 export const umbrellaClosedCount = 1;
 export const umbrellaOpenCount = 1;
+/** The approved Grandma Trolley Ride special (#1137): the mounted step-up and two-foot ride drawings, plus the reused idle-a beside the parked cart. */
+export const grandmaTrolleyRideCount = 3;
+/** The shared tartan trolley prop of Grandma's trolley actions (#1137; separate sprite). */
+export const trolleyCount = 1;
 /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
 export const grandmaLowSweepCount = 2;
 /** The approved Grandma Stool Backflip special (#1142): ten pose slots for placement, mount, seat perch, push release, four backward-turn keys, landing and stance return. */
@@ -436,6 +440,10 @@ export const spriteSets = {
   umbrellaClosed: { count: umbrellaClosedCount },
   /** The shared open umbrella canopy prop of Grandma's umbrella actions (#1139; separate sprite). */
   umbrellaOpen: { count: umbrellaOpenCount },
+  /** The approved Grandma Trolley Ride clip (#1137): the one-foot mount, two-foot ride and parked idle drawings. */
+  grandmaTrolleyRide: { count: grandmaTrolleyRideCount },
+  /** The shared tartan trolley prop of Grandma's trolley actions (#1137; separate sprite). */
+  trolley: { count: trolleyCount },
   /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
   stoolProjectile: { count: 1 },
 } as const;
@@ -492,6 +500,7 @@ export const grandmaClipSets = {
   grandmaLowSweep: 'grandmaLowSweep',
   grandmaUmbrellaPop: 'grandmaUmbrellaPop',
   grandmaStoolBackflip: 'grandmaStoolBackflip',
+  grandmaTrolleyRide: 'grandmaTrolleyRide',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {
@@ -614,6 +623,7 @@ const reusedFrames = [
   ['sliderManeWindmill', 3, 'slider', 0],
   ['sliderHairWhirl', 0, 'slider', 0],
   ['sliderHairWhirl', 3, 'slider', 0],
+  ['grandmaTrolleyRide', 2, 'grandma', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** Parses the manifest and binds exact reuse to the source frame's registration. */

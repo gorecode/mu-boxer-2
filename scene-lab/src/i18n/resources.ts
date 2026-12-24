@@ -552,6 +552,7 @@ export const hud = {
     grandmaStoolBackflip: 'ТАБУРЕТКА И САЛЬТО',
     grandmaQueue: 'ЗДЕСЬ ОЧЕРЕДЬ',    banditNearStraight: 'КОРОТКИЙ ПРЯМОЙ',
     grandmaUmbrellaPop: 'РАСКРЫТЬ ЗОНТ',
+    grandmaTrolleyRide: 'НАЕЗД НА ТЕЛЕЖКЕ',
     angelikaNearPalm: 'КЫШ!',
     angelikaFarBackhand: 'ЗА ДВЕРЬ!',
     banditFarStraight: 'ОТВЕТНЫЙ ПРЯМОЙ',

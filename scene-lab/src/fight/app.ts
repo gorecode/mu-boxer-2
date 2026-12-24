@@ -3,6 +3,7 @@ import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { umbrellaPropForFighter } from './umbrella.ts';
+import { trolleyPropForFighter } from './trolley.ts';
 import { dashPhase } from './dash.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
 import { createElement, useRef } from 'react';
@@ -796,6 +797,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
       const umbrella = umbrellaPropForFighter(fighter, session.moves);
       hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
+      const trolley = trolleyPropForFighter(fighter, session.moves);
+      hud.dataset(`${name}Trolley`, trolley ? `${trolley.prop}@${trolley.gear}:${trolley.offsetX.toFixed(1)}` : '');
       hud.dataset(`${name}Guard`, String(fighter.guard));
       hud.dataset(`${name}Dodge`, String(fighter.dodge));
       hud.dataset(`${name}Dash`, fighter.dash ? `${dashPhase(fighter.dash)}@${fighter.dash.time.toFixed(3)}` : '');
@@ -828,6 +831,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('stoolGroundY', stoolGround ? stoolGround.y.toFixed(1) : '');
     hud.dataset('playerUmbrellaSlot', fight.umbrella.slots.player.availability);
     hud.dataset('workerUmbrellaSlot', fight.umbrella.slots.worker.availability);
+    hud.dataset('playerTrolleySlot', fight.trolley.slots.player.availability);
+    hud.dataset('workerTrolleySlot', fight.trolley.slots.worker.availability);
     // Case Closed's diagnostic contract (#733): the live pass and its world point.
     const flight = fight.folder.active[0];
     hud.dataset('folders', String(fight.folder.active.length));

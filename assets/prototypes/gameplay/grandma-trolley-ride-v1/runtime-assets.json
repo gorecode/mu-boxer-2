@@ -1,0 +1,390 @@
+[
+ {
+  "key": "grandmaTrolleyRide",
+  "index": 0,
+  "id": "grandma-trolley-ride-cart-mount",
+  "pose": "cart-mount",
+  "source": "handoff/fighters/grandma/specials-v2/poses/cart-mount.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "a4a24321cd9848714ab836ffedee4d1ec76dcab02cacd4da21c75bcf920bccd9",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-trolley-ride-0.webp",
+  "runtime_sha256": "5c68237ae7a1e78170099a0e755702f2e2e256d49ff1e5af0889ae34095ee636",
+  "decoded_rgba_sha256": "8a499e7abce1dcb0c3bdd40b86785dd29ecb275847fa35985ca911b3a06546d4",
+  "decoded_alpha_sha256": "a811983c922dc6342a366e124b093419d8f30d9e6dd2120bd176cb99b7f830d6",
+  "decoded_opaque_rgba_sha256": "8c5b0b235469e3c98460a6776973bea949f4966392e6ae9657e232d25dfaed8a",
+  "registration": {
+   "width": 483,
+   "height": 712,
+   "anchorX": 272,
+   "anchorY": 707,
+   "scale": 0.495
+  },
+  "provisional_scale": 0.495,
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   478,
+   707
+  ],
+  "transparent": 151972,
+  "sole_above_anchor": 0.495,
+  "crown": 348.0,
+  "hurt": [
+   {
+    "left": -132.2,
+    "bottom": 0.0,
+    "right": 102.0,
+    "top": 83.7
+   },
+   {
+    "left": -127.7,
+    "bottom": 83.7,
+    "right": 86.6,
+    "top": 168.9
+   },
+   {
+    "left": -113.4,
+    "bottom": 168.9,
+    "right": 88.6,
+    "top": 254.1
+   },
+   {
+    "left": -65.3,
+    "bottom": 254.1,
+    "right": 72.8,
+    "top": 348.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 102.0,
+    "back": 132.2,
+    "top": 348.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 132.2,
+    "back": 102.0,
+    "top": 348.0,
+    "bottom": 0
+   }
+  },
+  "source_sheet_sha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1",
+  "sockets": {
+   "grip": [
+    388,
+    327
+   ],
+   "raisedSole": [
+    403,
+    579
+   ],
+   "supportSole": [
+    94,
+    697
+   ]
+  }
+ },
+ {
+  "key": "grandmaTrolleyRide",
+  "index": 1,
+  "id": "grandma-trolley-ride-cart-ride",
+  "pose": "cart-ride",
+  "source": "handoff/fighters/grandma/specials-v2/poses/cart-ride.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "6260abe3ca6ffb3f88ad2b09476c547efe1c1f1a5c7253ecb2885c9e8269883f",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-trolley-ride-1.webp",
+  "runtime_sha256": "1e640193fab23bbc74dfe528961a2a57106608b4dab404be0d9aebdcd0f0ae81",
+  "decoded_rgba_sha256": "ed7e0c8c239bb95cdfe58eec2a7b4a2ae73ad4600809c8ae2ff7573fe567ef5d",
+  "decoded_alpha_sha256": "886d4932e3ca344e559858678ce66d99d9d12394dc4592c6e2987ba7521d2499",
+  "decoded_opaque_rgba_sha256": "eea91b793d0188fa3aa4873b06fd85d0e337431c6695daf4559a4a90714b1647",
+  "registration": {
+   "width": 501,
+   "height": 675,
+   "anchorX": 208,
+   "anchorY": 670,
+   "scale": 0.455
+  },
+  "provisional_scale": 0.455,
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   496,
+   670
+  ],
+  "transparent": 151474,
+  "sole_above_anchor": 0.455,
+  "crown": 303.0,
+  "hurt": [
+   {
+    "left": -89.6,
+    "bottom": 0.0,
+    "right": 75.5,
+    "top": 83.7
+   },
+   {
+    "left": -92.4,
+    "bottom": 83.7,
+    "right": 130.6,
+    "top": 168.9
+   },
+   {
+    "left": -74.6,
+    "bottom": 168.9,
+    "right": 131.0,
+    "top": 254.1
+   },
+   {
+    "left": -17.7,
+    "bottom": 254.1,
+    "right": 81.9,
+    "top": 303.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 131.0,
+    "back": 92.4,
+    "top": 303.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 92.4,
+    "back": 131.0,
+    "top": 303.0,
+    "bottom": 0
+   }
+  },
+  "source_sheet_sha256": "e209b9fc0a9840c81451ceb9f2c36c42205f00f26b9228411fed62084051aea1",
+  "sockets": {
+   "grip": [
+    356,
+    296
+   ],
+   "leadSole": [
+    277,
+    662
+   ],
+   "rearSole": [
+    142,
+    660
+   ]
+  }
+ },
+ {
+  "key": "grandmaTrolleyRide",
+  "index": 2,
+  "id": "grandma-trolley-ride-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/grandma/specials-v2/poses/idle-a.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "1c9521416f9035d7d8c9f4c27a9878d0c715e9b84c8f65a594be0c0d7eeb229a",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-trolley-ride-2.webp",
+  "runtime_sha256": "2da249c85066e44b716c9997c44d1242dba4c1d4a2adb605334b986cafebda69",
+  "decoded_rgba_sha256": "dcaa564e383d62e283826724b921211a1edce15d61ec631d75d186906277b9b1",
+  "decoded_alpha_sha256": "057b74fa15af607dc974613df3999c73c5a675a1c53c860abf945fffb7d6bed6",
+  "decoded_opaque_rgba_sha256": "5ff2b3fb42544aafea4f9773f79d01451276a7caa7f4abd8377bed06b56431ac",
+  "registration": {
+   "width": 817,
+   "height": 1364,
+   "anchorX": 425,
+   "anchorY": 1357,
+   "scale": 0.25
+  },
+  "provisional_scale": 0.25,
+  "rgba_matches_source": true,
+  "bbox": [
+   1,
+   0,
+   817,
+   1364
+  ],
+  "transparent": 434863,
+  "sole_above_anchor": 0.25,
+  "crown": 339.2,
+  "hurt": [
+   {
+    "left": -105.2,
+    "bottom": 0.0,
+    "right": 94.8,
+    "top": 83.7
+   },
+   {
+    "left": -101.0,
+    "bottom": 83.7,
+    "right": 96.8,
+    "top": 168.9
+   },
+   {
+    "left": -106.0,
+    "bottom": 168.9,
+    "right": 98.0,
+    "top": 254.1
+   },
+   {
+    "left": -106.0,
+    "bottom": 254.1,
+    "right": 93.2,
+    "top": 339.2
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 98.0,
+    "back": 106.0,
+    "top": 339.2,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 106.0,
+    "back": 98.0,
+    "top": 339.2,
+    "bottom": 0
+   }
+  },
+  "reuse": "idle-a"
+ },
+ {
+  "key": "trolley",
+  "index": 0,
+  "id": "cart",
+  "pose": "cart",
+  "source": "handoff/fighters/grandma/specials-v2/props/cart.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "a0ff76aa7cfa8e723ee33f3b5c31fa30fb5d424b8422640064887bb3fa2cc4ed",
+  "source_sheet_sha256": "4ce6b5734a593d5005f8e57d3f21902c1ba583fa94bdeffd4f22b4c40068e926",
+  "calibration": 1.35,
+  "preview_camera": 0.58,
+  "preview_width": 190,
+  "preview_scale": 0.2281241,
+  "runtime": "scene-lab/public/art/fight/trolley.webp",
+  "runtime_sha256": "2ccb1f711767278705abb20a83a8e4cfc5b5350121a91b1fbd23d2d4650805c3",
+  "decoded_rgba_sha256": "73dee0337250fba4125e20f782245646e007b82861fe30b188957cca41b40040",
+  "registration": {
+   "width": 1436,
+   "height": 997,
+   "anchorX": 457,
+   "anchorY": 999,
+   "scale": 0.30796753,
+   "previewScale": 0.2281241
+  },
+  "sockets": {
+   "floor": [
+    457,
+    999
+   ],
+   "deck": [
+    457,
+    783
+   ],
+   "grip": [
+    698,
+    33
+   ],
+   "front": [
+    1431,
+    724
+   ]
+  },
+  "bbox": [
+   0,
+   0,
+   1436,
+   997
+  ]
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-trolley-ride-preview",
+  "source": "handoff/fighters/grandma/specials-v2/registration.json",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "calibration": {
+   "factor": 1.35,
+   "previewCamera": 0.58,
+   "stanceReference": "idle-a",
+   "previewCalibration": "Global 0.58 projection of registered cels. Runtime uses the matchup-approved Grandma calibration tracked in #1134. Landmarks use source PNG pixels; preview prop widths are staging data."
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/specials-v2/gifs/trolley-ride.gif",
+   "slow": "handoff/fighters/grandma/specials-v2/gifs/trolley-ride-slow.gif",
+   "frame_review": "handoff/fighters/grandma/specials-v2/audit/trolley-ride.jpg",
+   "game_speed_sha256": "988d146df4237ea9329806e30fcc73b431e609130472848ed3f7823721991016",
+   "slow_sha256": "f60e6610e920f6c0f6da6ae76ba6844395bb2828b286a179aa49a5d0e6ec555f"
+  },
+  "clips": {
+   "grandmaTrolleyRide": {
+    "label": "the Trolley Ride special",
+    "poses": [
+     "cart-mount",
+     "cart-ride",
+     "idle-a"
+    ],
+    "set": "grandmaTrolleyRide",
+    "indices": [
+     0,
+     1,
+     2
+    ]
+   },
+   "clipCels": [
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    2
+   ]
+  },
+  "props": {
+   "cart": {
+    "set": "trolley",
+    "sockets": {
+     "floor": [
+      457,
+      999
+     ],
+     "deck": [
+      457,
+      783
+     ],
+     "grip": [
+      698,
+      33
+     ],
+     "front": [
+      1431,
+      724
+     ]
+    }
+   }
+  },
+  "gearOffsets": {
+   "mount": 30.1,
+   "ride": 12.9,
+   "free": 57.7
+  },
+  "slideDistance": 334.5,
+  "hit": {
+   "zone": {
+    "left": 120.0,
+    "bottom": 0.0,
+    "right": 236.0,
+    "top": 130.0
+   },
+   "calibrated": {
+    "left": 162.0,
+    "bottom": 0.0,
+    "right": 318.6,
+    "top": 175.5
+   }
+  }
+ }
+]
