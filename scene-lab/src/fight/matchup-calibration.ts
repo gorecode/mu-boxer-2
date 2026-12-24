@@ -7,13 +7,13 @@ import type { CharacterId, FighterView as Fighter } from './types.ts';
  * Boxer's close standing-jab matchup calibration (#1134).
  *
  * The standard standing jab is an upright chest-height straight: its active
- * hit band starts at 420 and ends at 493, while the approved short opponents
- * (Grandma, Bandit, Angelika) stand upright with their hurt envelope ending at
- * 339.2, 370.9 and 313.7 world units. When the opponent is upright, grounded
- * and its character's standing silhouette ends below that band, the active
- * jab frame draws the existing approved boxer-8 body-jab drawing and collides
- * with that same drawing's measured hurt envelope and the matching measured
- * active zone of `low`'s active cel. The opponents' approved art, world scale
+ * hit band starts at 420 and ends at 493. Grandma's runtime scale calibration
+ * (#1134) raises her standing hurt top to 457.92, inside that band, so she
+ * keeps the ordinary high jab. The untouched sub-band opponents (Bandit 370.9
+ * and Angelika 313.7, upright and grounded) fall below the band: the active
+ * jab frame then draws the existing approved boxer-8 body-jab drawing and
+ * collides with that same drawing's measured hurt envelope and the matching
+ * measured active zone of `low`'s active cel. Their approved art, world scale
  * and hurt geometry stay untouched; the drawn body jab, its hurt geometry and
  * the ordinary light reaction stay aligned in both facings. Crouching,
  * airborne, downed and waking targets keep the standard high jab, so the

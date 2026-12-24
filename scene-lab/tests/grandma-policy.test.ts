@@ -125,9 +125,9 @@ interface Witness {
 const WITNESSES: readonly Witness[] = [
   { kind: 'grandmaNearPalm', stance: 'stand', gap: 145, crouched: false, seed: 0 },
   { kind: 'grandmaFarPalm', stance: 'stand', gap: 145, crouched: false, seed: 0, hand: 'cross' },
-  { kind: 'grandmaDoublePalm', stance: 'stand', gap: 160, crouched: false, seed: 2 },
-  { kind: 'grandmaScuff', stance: 'stand', gap: 145, crouched: false, seed: 1 },
-  { kind: 'grandmaBoot', stance: 'stand', gap: 165, crouched: false, seed: 0 },
+  { kind: 'grandmaDoublePalm', stance: 'stand', gap: 160, crouched: false, seed: 4 },
+  { kind: 'grandmaScuff', stance: 'stand', gap: 145, crouched: false, seed: 6 },
+  { kind: 'grandmaBoot', stance: 'stand', gap: 165, crouched: false, seed: 2 },
   { kind: 'grandmaLowRise', stance: 'crouch', gap: 145, crouched: true, seed: 0 },
   { kind: 'grandmaLowNudge', stance: 'crouch', gap: 145, crouched: true, seed: 1 },
   { kind: 'grandmaLowPalm', stance: 'crouch', gap: 145, crouched: true, seed: 2 },
@@ -623,7 +623,7 @@ test('a missed offense leaves its declared response window and scores nothing', 
   const cases = [
     { difficulty: 'warmup' as const, kind: 'grandmaNearPalm' as const, expected: grandmaPacing('warmup').neutralGap, gap: 145, seed: 0 },
     { difficulty: 'street' as const, kind: 'grandmaNearPalm' as const, expected: grandmaPacing('street').neutralGap, gap: 145, seed: 0 },
-    { difficulty: 'street' as const, kind: 'grandmaDoublePalm' as const, expected: grandmaPacing('street').heavyYield, gap: 160, seed: 2 },
+    { difficulty: 'street' as const, kind: 'grandmaDoublePalm' as const, expected: grandmaPacing('street').heavyYield, gap: 160, seed: 4 },
     { difficulty: 'street' as const, kind: 'grandmaLowSweep' as const, expected: grandmaPacing('street').sweepYield, gap: 145, seed: 12, crouch: true },
   ];
   for (const item of cases) {

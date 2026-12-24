@@ -84,13 +84,13 @@ async function tapLight(page: Page, code = 'KeyJ'): Promise<void> {
   await page.keyboard.up(code);
 }
 
-/** Retreats past the near palm's reach while staying inside the far palm's own reach band. */
+/** Retreats past the calibrated near palm's hit reach so the spent near slot whiffs; the following walk returns to close range. */
 async function retreatPastNear(page: Page): Promise<void> {
   await page.keyboard.down('KeyA');
-  for (let i = 0; i < 200 && await gap(page) < 176; i++) await page.clock.runFor(40);
+  for (let i = 0; i < 200 && await gap(page) < 235; i++) await page.clock.runFor(40);
   await page.keyboard.up('KeyA');
   await page.clock.runFor(150);
-  expect(await gap(page), 'the stance sits in the far-only band').toBeGreaterThan(172);
+  expect(await gap(page), 'the stance sits past the calibrated near palm reach').toBeGreaterThan(230);
 }
 
 /** Taps the Light key until the far palm takes the press; the shared alternation hands the odd slots to the near palm. */

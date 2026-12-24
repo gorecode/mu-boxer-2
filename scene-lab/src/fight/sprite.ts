@@ -5,6 +5,7 @@ import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './bo
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
+import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight, FightView } from './types.ts';
@@ -177,7 +178,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       // so the boot anchor stays on its ground line while the body rotates.
       const x = fighterAnchor(f, ending, flight).x + facing * squash * 220 * Math.sin(tip);
       const y = combatData.arena.ground - f.y + 220 * (1 - Math.cos(tip));
-      return [{ ...base(worker, category, index, 0, manifest[category][index], x, y, facing, hurt), squash, rotation: tip }];
+      return [{ ...base(worker, category, index, 0, calibrateGrandmaFrame(character, manifest[category][index]), x, y, facing, hurt), squash, rotation: tip }];
     }
     // The live walk drawing resolves as a sprite set and index together (#543):
     // the declared walk clip's set while a cycle is live, the declared base set
@@ -185,7 +186,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     // (#569) is a base-set cel and owns the drawing while the call runs.
     const spin = hairWhirlSpinDraw(character, f);
     const selected = spin ?? summon ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const frame = manifest[selected.category][selected.index]!;
+    const frame = calibrateGrandmaFrame(character, manifest[selected.category][selected.index]!);
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     const x = fitVisibleX(frame, facing, anchoredX);
     const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) };

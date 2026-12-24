@@ -13,14 +13,17 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import type { CharacterId, DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 
 /**
- * Boxer's close standing-jab matchup calibration (#1134): against the short
- * standing released opponents the active jab draws the existing boxer-8
- * body-jab drawing and collides with that same drawing's measured hurt/hit
- * geometry. The opponents' own art, scale and hurt envelopes stay untouched;
- * Worker keeps the ordinary high jab, crouching targets still duck it, and
- * the low inputs keep their own routes.
+ * Boxer's close standing-jab matchup calibration (#1134): against the upright
+ * sub-band opponents (Angelika, Bandit) the active jab draws the existing
+ * boxer-8 body-jab drawing and collides with that same drawing's measured
+ * hurt/hit geometry. Grandma's runtime scale calibration raises her standing
+ * hurt top into the ordinary high-jab band, so she keeps the ordinary jab;
+ * all three released short fighters still receive the close Light, Worker
+ * keeps the ordinary high jab, crouching targets still duck it, and the low
+ * inputs keep their own routes.
  */
 const SHORT: readonly CharacterId[] = ['angelika', 'grandma', 'bandit'];
+const BODY_JAB: readonly CharacterId[] = ['angelika', 'bandit'];
 const GAP = 177;
 
 const neutral = (): DirectionFrame => directionFrame(idleInput());
@@ -98,10 +101,14 @@ test('the calibrated body jab uses the existing boxer-8 drawing and its aligned 
     assert.deepEqual(standard.hit, [{ left: ox + (facing === 1 ? 55 : -273), right: ox + (facing === 1 ? 273 : -55), bottom: 420, top: 493 }], 'the ordinary jab keeps its high zone');
     assert.deepEqual(Box2(calibrated.hit[0]!), Box2({ left: ox + (facing === 1 ? 55 : -338), right: ox + (facing === 1 ? 338 : -55), bottom: 153, top: 223 }), 'the calibrated zone mirrors on both facings');
   }
+  for (const opponent of BODY_JAB) {
+    const d = duel('p1', opponent);
+    d.boxer.action = { kind: 'jab', time: moves.jab.windup + .02, connected: false };
+    assert.equal(boxerBodyJabCalibration(d.boxer, d.target, 'boxer', opponent), true, `${opponent}: sub-band target takes the body-jab calibration`);
+    assert.equal(boxerBodyJabForSlot(d.s, 'player'), true, `${opponent}: live slot resolves the body-jab calibration`);
+  }
   const d = duel('p1', 'angelika');
   d.boxer.action = { kind: 'jab', time: moves.jab.windup + .02, connected: false };
-  assert.equal(boxerBodyJabCalibration(d.boxer, d.target, 'boxer', 'angelika'), true);
-  assert.equal(boxerBodyJabForSlot(d.s, 'player'), true);
   assert.equal(boxerPose(d.boxer, moves, true), 8, 'the live calibrated drawing is the body jab');
   assert.deepEqual(spriteSelection(d.boxer, false, false, moves, true), { category: 'boxer', index: 8 }, 'the shared resolver draws boxer-8');
   assert.equal(boxerPose(d.boxer, moves, false), 2, 'the uncalibrated drawing remains the standing jab');
@@ -121,7 +128,7 @@ function Box2(box: { left: number; right: number; bottom: number; top: number })
   return { left: box.left, right: box.right, bottom: box.bottom, top: box.top };
 }
 
-test('close standing Light lands the calibrated jab on Angelika, Grandma and Bandit in both seats and facings', () => {
+test('close standing Light lands on Angelika, Grandma and Bandit in both seats and facings', () => {
   for (const opponent of SHORT) for (const seat of ['p1', 'p2'] as const) {
     const d = duel(seat, opponent);
     const before = d.target.hp;
@@ -133,6 +140,18 @@ test('close standing Light lands the calibrated jab on Angelika, Grandma and Ban
     assert.equal(d.target.hp, 81, `${seat} vs ${opponent}: a released 90 HP target lands on 81`);
     assert.equal(d.target.y, 0, `${seat} vs ${opponent}: the light reaction stays grounded`);
     assert.equal(d.sawLightReaction, true, `${seat} vs ${opponent}: the hit carries the ordinary light hurt reaction`);
+  }
+});
+
+test('Grandma keeps the ordinary high jab after her runtime scale calibration', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    const d = duel(seat, 'grandma');
+    d.boxer.action = { kind: 'jab', time: moves.jab.windup + .02, connected: false };
+    assert.equal(boxerBodyJabForSlot(d.s, seat === 'p1' ? 'player' : 'worker'), false, `${seat}: scaled Grandma no longer needs the body-jab drawing`);
+    assert.equal(boxerPose(d.boxer, moves, false), 2, `${seat}: the active frame draws the ordinary standing jab`);
+    const hit = fighterGeometry(d.boxer, false, moves, 'boxer', FIGHTERS, false);
+    const hurt = fighterGeometry(d.target, seat === 'p2', moves, 'grandma', FIGHTERS, false);
+    assert.equal(hit.hit.some(box => hurt.hurt.some(t => box.left <= t.right && box.right >= t.left && box.bottom <= t.top && box.top >= t.bottom)), true, `${seat}: the standard high jab zone overlaps the calibrated Grandma hurt envelope`);
   }
 });
 

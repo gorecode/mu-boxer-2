@@ -13,6 +13,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import type { Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { GRANDMA_SCALE, scaleBox, scaleBoxes } from '../src/fight/grandma-scale.ts';
 
 /**
  * Grandma's standing lead-kick scuff «За черту» (#1030): the registered
@@ -145,12 +146,12 @@ test('the two runtime cels match the pinned handoff sources, checksums, registra
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP');
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L');
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256);
-    assert.deepEqual(manifest[entry.index], entry.hurt, `${name}: the geometry table carries the measured envelope`);
+    assert.deepEqual(manifest[entry.index], scaleBoxes(entry.hurt), `${name}: the calibrated geometry table carries the scaled measured envelope`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${name}: the anchor keeps the boots on the kit ground line`);
   }
   // The contact cel carries the one measured shoe zone; the preparation stays zone-free.
   const contact = record('scuff').contact!;
-  assert.deepEqual(move.cels[1]!.hit, [{ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top }]);
+  assert.deepEqual(move.cels[1]!.hit, [scaleBox({ left: contact.left, bottom: contact.bottom, right: contact.right, top: contact.top })]);
   assert.equal(move.cels[0]!.hit.length, 0, 'the kick-open preparation carries no zone');
   assert.equal(move.cels[2]!.hit.length, 0, 'the recoil holds no second zone');
   assert.equal(move.cels[3]!.hit.length, 0, 'the return carries no zone');
@@ -189,11 +190,11 @@ test('the clip plays the preview rhythm: one preparation, one active contact, a 
 
 test('the shoe zone stays a short low poke near the floor, forward of the planted root', () => {
   const zone = move.cels[1]!.hit[0]!;
-  assert.ok(zone.right > 60, `the scuff reaches forward of the root (${zone.right})`);
-  assert.ok(zone.right < 130, `the scuff stays a short close-range poke (${zone.right})`);
+  assert.ok(zone.right > 60 * GRANDMA_SCALE, `the scuff reaches forward of the root (${zone.right})`);
+  assert.ok(zone.right < 130 * GRANDMA_SCALE, `the scuff stays a short close-range poke (${zone.right})`);
   assert.ok(zone.left > 0, 'the zone stays in front of the root');
   assert.ok(zone.bottom >= 0, `the zone reaches the floor band (${zone.bottom})`);
-  assert.ok(zone.top <= 83.7, `the zone stays below the kit low-band edge (${zone.top})`);
+  assert.ok(zone.top <= 83.7 * GRANDMA_SCALE, `the zone stays below the kit low-band edge (${zone.top})`);
   for (const entry of records) {
     assert.ok(entry.pose_bounds.facingRight.back > 80, `${entry.pose}: the coat keeps its back extent, the root stays planted`);
   }
