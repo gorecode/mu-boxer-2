@@ -1,0 +1,72 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS crouch: approved PNG and registration match crouch
+PASS walk-3: approved PNG and registration match walk-3
+PASS belly-load: eye-to-chin = 35.54 world px, expected 26.56..44.47
+PASS belly-load: face-width = 54.56 world px, expected 38.45..56.61
+PASS belly-hit: eye-to-chin = 41.30 world px, expected 26.56..44.47
+PASS belly-hit: face-width = 50.03 world px, expected 38.45..56.61
+PASS belly-out: eye-to-chin = 29.31 world px, expected 26.56..44.47
+PASS belly-out: face-width = 56.38 world px, expected 38.45..56.61
+PASS grab-open: eye-to-chin = 37.05 world px, expected 26.56..44.47
+PASS grab-open: face-width = 55.47 world px, expected 38.45..56.61
+PASS grab-hold: eye-to-chin = 36.98 world px, expected 26.56..44.47
+PASS grab-hold: face-width = 56.30 world px, expected 38.45..56.61
+PASS grab-release: eye-to-chin = 32.61 world px, expected 26.56..44.47
+PASS grab-release: face-width = 56.34 world px, expected 38.45..56.61
+PASS run-load: eye-to-chin = 40.76 world px, expected 26.56..44.47
+PASS run-load: face-width = 54.34 world px, expected 38.45..56.61
+PASS run-stride: eye-to-chin = 38.13 world px, expected 26.56..44.47
+PASS run-stride: face-width = 55.30 world px, expected 38.45..56.61
+PASS run-hit: eye-to-chin = 35.44 world px, expected 26.56..44.47
+PASS run-hit: face-width = 56.57 world px, expected 38.45..56.61
+PASS slam-load: eye-to-chin = 38.63 world px, expected 26.56..44.47
+PASS slam-load: face-width = 56.50 world px, expected 38.45..56.61
+PASS slam-hit: eye-to-chin = 33.74 world px, expected 26.56..44.47
+PASS slam-hit: face-width = 53.68 world px, expected 38.45..56.61
+PASS drop-ascent: eye-to-chin = 32.86 world px, expected 26.56..44.47
+PASS drop-ascent: face-width = 46.69 world px, expected 38.45..56.61
+PASS drop-descent: eye-to-chin = 37.09 world px, expected 26.56..44.47
+PASS drop-descent: face-width = 54.30 world px, expected 38.45..56.61
+PASS drop-land: eye-to-chin = 36.26 world px, expected 26.56..44.47
+PASS drop-land: face-width = 52.76 world px, expected 38.45..56.61
+PASS roll-load: eye-to-chin = 30.83 world px, expected 26.56..44.47
+PASS roll-load: face-width = 56.24 world px, expected 38.45..56.61
+SHORTENED roll-tuck: eye-to-chin = 24.23 world px, expected 26.56..44.47; inspect projection: Chin tucked and partially covered by the collar and folded knees.
+PASS roll-tuck: face-width = 51.35 world px, expected 38.45..56.61
+PASS can-draw: eye-to-chin = 31.35 world px, expected 26.56..44.47
+PASS can-draw: face-width = 53.06 world px, expected 38.45..56.61
+PASS can-tear: eye-to-chin = 37.10 world px, expected 26.56..44.47
+PASS can-tear: face-width = 54.98 world px, expected 38.45..56.61
+PASS can-heal: eye-to-chin = 32.78 world px, expected 26.56..44.47
+PASS can-heal: face-width = 54.47 world px, expected 38.45..56.61
+PASS tile-grab: eye-to-chin = 37.96 world px, expected 26.56..44.47
+PASS tile-grab: face-width = 56.18 world px, expected 38.45..56.61
+PASS tile-lift: eye-to-chin = 37.87 world px, expected 26.56..44.47
+PASS tile-lift: face-width = 56.33 world px, expected 38.45..56.61
+PASS tile-release: eye-to-chin = 36.32 world px, expected 26.56..44.47
+PASS tile-release: face-width = 52.36 world px, expected 38.45..56.61
+PASS grab-turn: eye-to-chin = 28.69 world px, expected 26.56..44.47
+PASS grab-turn: face-width = 54.69 world px, expected 38.45..56.61
+PASS can-draw-left: eye-to-chin = 34.92 world px, expected 26.56..44.47
+PASS can-draw-left: face-width = 42.78 world px, expected 38.45..56.61
+PASS can-tear-left: eye-to-chin = 33.98 world px, expected 26.56..44.47
+PASS can-tear-left: face-width = 53.45 world px, expected 38.45..56.61
+PASS run-pass: eye-to-chin = 26.83 world px, expected 26.56..44.47
+PASS run-pass: face-width = 46.48 world px, expected 38.45..56.61
+PASS can-heal-left: eye-to-chin = 28.04 world px, expected 26.56..44.47
+PASS can-heal-left: face-width = 50.51 world px, expected 38.45..56.61
+
+
+belly-shove: 6 × 2 decoded frames, no pixel or duration drift at either export speed
+side-throw: 7 × 2 decoded frames, no pixel or duration drift at either export speed
+headlong: 8 × 2 decoded frames, no pixel or duration drift at either export speed
+ground-wave: 7 × 2 decoded frames, no pixel or duration drift at either export speed
+sky-belly: 12 × 2 decoded frames, no pixel or duration drift at either export speed
+tumble: 9 × 2 decoded frames, no pixel or duration drift at either export speed
+floor-tile: 8 × 2 decoded frames, no pixel or duration drift at either export speed
+nine-can: 5 × 2 decoded frames, no pixel or duration drift at either export speed
+124 decoded frames across 16 GIFs.
+ffprobe: 124 durations across 16 GIFs at 832x480.
+Pinned input PNGs compared byte-for-byte; alpha, sockets and shared floor checked.
+The registration guard rejected both exact-input drift and an oversized descent cel.
+Preview witnesses: locked landing marker, the two side transfers and exactly one +8% meter update.
