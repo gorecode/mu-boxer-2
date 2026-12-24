@@ -4,7 +4,7 @@ import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_R
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
+import { copyTraining, idleInput, moves, type AngelikaPolicyMemory, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory } from './model.ts';
 import { initialScreamState, MAX_SCREAM_WAVES } from './scream.ts';
 import { type CelsSnapshot } from './moves.ts';
 import { initialDirtFlickMemory } from './dirt-flick-policy.ts';
@@ -12,7 +12,7 @@ import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
-import { createFightState, initialAnimatorMemory, initialBanditMemory, initialGrandmaMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
+import { createFightState, initialAngelikaMemory, initialAnimatorMemory, initialBanditMemory, initialGrandmaMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
 import { initialHairWhirlState } from './hair-whirl.ts';
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
@@ -155,6 +155,11 @@ export interface SnapshotState {
    */
   grandma: Fight['grandma'];
   /**
+   * Per-seat decision memory of the named Angelika CPU policy (#1091); a file written
+   * before the field loads empty, the state a moment recorded without it had.
+   */
+  angelika: Fight['angelika'];
+  /**
    * Live Hair Whirl capture and re-grab lock (#975); a file written before the
    * field loads idle, the state a moment recorded without it had.
    */
@@ -197,7 +202,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'hairWhirl'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'angelika', 'hairWhirl'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -604,6 +609,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     bandit: parseBanditMemory(v.bandit),
     // Files written before #1026 carry no Grandma policy memory: both seats load empty.
     grandma: parseGrandmaMemory(v.grandma),
+    // Files written before #1091 carry no Angelika policy memory: both seats load empty.
+    angelika: parseAngelikaMemory(v.angelika, time),
     // Files written before #975 carry no Hair Whirl field: no grab is live.
     hairWhirl: parseHairWhirl(v.hairWhirl),
     actionSeq, dashResidual,
@@ -710,6 +717,39 @@ function parseGrandmaMemory(raw: unknown): Fight['grandma'] {
       specialPause: s.num(m.specialPause, 0, 10, 'specialPause'),
       seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
+    };
+  };
+  return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
+}
+function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
+  if (raw === undefined) return initialAngelikaMemory();
+  const s = scope('Снимок: память Анжелики'), a = s.object(raw, 'angelika');
+  s.keys(a, ['p1', 'p2']);
+  const seat = (value: unknown, name: string): AngelikaPolicyMemory => {
+    const m = s.object(value, name);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions']);
+    const threatExec = s.int(m.threatExec, 0, 1e9, 'threatExec');
+    const threatLevel = s.nullable(m.threatLevel, value => s.oneOf(value, ['high', 'mid', 'low', 'overhead'] as const, 'threatLevel'));
+    const threatSince = s.num(m.threatSince, 0, time, 'threatSince');
+    const threatDecided = s.bool(m.threatDecided, 'threatDecided');
+    const threatRespond = s.bool(m.threatRespond, 'threatRespond');
+    if (threatRespond && !threatDecided) s.bad('threatRespond');
+    if (threatExec === 0 && (threatLevel !== null || threatSince !== 0 || threatDecided || threatRespond)) s.bad('threatExec');
+    if (threatExec !== 0 && threatLevel === null) s.bad('threatLevel');
+    return {
+      attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
+      burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
+      guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
+      liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep'] as const, 'lastKind')),
+      lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
+      heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
+      sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
+      shooStreak: s.int(m.shooStreak, 0, 64, 'shooStreak'),
+      seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
+      rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
+      threatExec, threatLevel, threatSince, threatDecided, threatRespond,
+      cueDecisions: s.int(m.cueDecisions, 0, 1e6, 'cueDecisions'),
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
@@ -1478,6 +1518,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
     bandit: { p1: { ...copy.bandit.p1 }, p2: { ...copy.bandit.p2 } },
     grandma: { p1: { ...copy.grandma.p1 }, p2: { ...copy.grandma.p2 } },
+    angelika: { p1: { ...copy.angelika.p1 }, p2: { ...copy.angelika.p2 } },
     hairWhirl: { live: copy.hairWhirl.live ? { ...copy.hairWhirl.live } : null, locked: { ...copy.hairWhirl.locked } },
     sequence: { total: copy.sequence.total, airborne: copy.sequence.airborne, handback: copy.sequence.handback },
   };
@@ -1546,6 +1587,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     slider: { p1: { ...state.slider.p1 }, p2: { ...state.slider.p2 } },
     bandit: { p1: { ...(state.bandit ?? initialBanditMemory()).p1 }, p2: { ...(state.bandit ?? initialBanditMemory()).p2 } },
     grandma: { p1: { ...(state.grandma ?? initialGrandmaMemory()).p1 }, p2: { ...(state.grandma ?? initialGrandmaMemory()).p2 } },
+    angelika: { p1: { ...(state.angelika ?? initialAngelikaMemory()).p1 }, p2: { ...(state.angelika ?? initialAngelikaMemory()).p2 } },
     hairWhirl: state.hairWhirl
       ? { live: state.hairWhirl.live ? { ...state.hairWhirl.live } : null, locked: { ...state.hairWhirl.locked } }
       : initialHairWhirlState(),

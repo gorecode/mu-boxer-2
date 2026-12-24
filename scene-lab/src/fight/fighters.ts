@@ -997,10 +997,14 @@ const BANDIT = {
  * the ground line, and the same registration returns through sweep-load and
  * crouch with the long sweep recovery while the held crouch carries the
  * whole clip; the plain neutral Rear Kick takes the rehearsal kick route
- * above. A generic CPU seat runs the neutral
- * default and starts nothing until the named `angelika` policy task (#1091);
- * the declared attacks serve the real DEV controls, the Animation Viewer and
- * the human Versus and Free Practice seats after the #1090 release.
+ * above. The named `angelika` CPU policy (#1091) drives either CPU seat
+ * through the shared gate with the complete grounded kit: the near and far
+ * shoos through the shared hand alternation, the standing shoulder bump, low
+ * toe nudge and committed rehearsal kick, and the crouching palm shove, rising
+ * elbow, low slipper nudge and knockdown sweep. The declared attacks serve the
+ * real DEV controls, the Animation Viewer and the human Versus and Free
+ * Practice seats after the #1090 release; public pickers and the Story service
+ * placeholder stay staged until that promotion.
  * `publication` is staged against promotion issue #1090, so the public versus
  * select, free-practice pickers and campaign rosters keep their existing
  * choices, while the stand lineup selector, the Animation Viewer and every
@@ -1024,6 +1028,7 @@ const ANGELIKA = {
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
   grants: ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'],
+  policy: 'angelika',
   getup: 'natural',
   publication: { state: 'staged', issue: 1090 },
   roster: false,

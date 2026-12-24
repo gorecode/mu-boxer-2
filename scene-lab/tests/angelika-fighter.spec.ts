@@ -12,9 +12,8 @@ import { skipIntro } from './cutscene-input.ts';
  * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
  * holds the grounded pose and Retry relaunches the same lineup. Jump, dodge
  * and the undeclared attack keys stay refused (the declared Light and Lead
- * Kick have their own attack specs, #1093 and #1096), and a CPU seat
- * runs the neutral default
- * without moving or starting anything. The Animation Viewer stages the
+ * Kick have their own attack specs, #1093 and #1096), and a CPU seat runs
+ * the named Angelika policy that walks in and scores (#1091). The Animation Viewer stages the
  * identity through the selector and a direct link, the Camera, Lighting and
  * Get-up labs stage the registry lineup, the public pickers keep their
  * existing choices, and the public Story `service` chapter keeps the
@@ -108,7 +107,7 @@ test.beforeAll(() => {
   mkdirSync(shots, { recursive: true });
 });
 
-test('the stand lineup picker stages Angelika and the neutral CPU seat stays passive', async ({ page }, info) => {
+test('the stand lineup picker stages Angelika and her named CPU policy walks in and scores', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -126,10 +125,14 @@ test('the stand lineup picker stages Angelika and the neutral CPU seat stays pas
 
   const spawnX = Number(await attr(page, 'worker-x'));
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
-  for (let i = 0; i < 100; i++) await page.clock.runFor(50);
-  expect(await attr(page, 'worker-action'), 'the neutral CPU starts nothing').toBe('');
-  expect(Number(await attr(page, 'worker-x')), 'the neutral CPU does not close the distance').toBe(spawnX);
-  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the passive CPU scores nothing').toBe(boxerHp0);
+  let actionSeen = false;
+  for (let i = 0; i < 100 && Number(await page.locator('#player-health').getAttribute('aria-valuenow')) === boxerHp0; i++) {
+    await page.clock.runFor(50);
+    actionSeen ||= (await attr(page, 'worker-action')) !== '';
+  }
+  expect(actionSeen, 'the named CPU Angelika starts an attack').toBe(true);
+  expect(Number(await attr(page, 'worker-x')), 'the named CPU Angelika walks in toward the Boxer').toBeLessThan(spawnX);
+  expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named CPU Angelika scores on the idle Boxer').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });
 
