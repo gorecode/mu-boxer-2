@@ -788,8 +788,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * different Angelika catalog and stays rejected. Public pickers and the
  * Story service placeholder stay unchanged until #1090; the named CPU proof
  * stays #1091.
+ * Version 151 is that bump for the named Angelika CPU policy (#1091): the staged
+ * identity names its own `angelika` brain with per-seat decision memory, the
+ * shared cue observation and the grounded kit's paced draw and recovery fields,
+ * so a moment recorded before the change replays under a different catalog and
+ * stays rejected. Public pickers and the Story service placeholder stay
+ * unchanged until #1090.
  */
-export const RULES_IDENTITY_VERSION = 150;
+export const RULES_IDENTITY_VERSION = 151;
 
 export interface RulesIdentity { version: number; digest: string }
 

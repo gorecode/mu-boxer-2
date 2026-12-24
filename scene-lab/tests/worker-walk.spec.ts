@@ -96,6 +96,9 @@ test('worker against worker: both seats walk from the keyboard groups, stop, str
   await page.waitForTimeout(400);
   await page.keyboard.press('KeyJ');
   await expect.poll(() => p2hp.textContent(), { timeout: 10_000 }).not.toBe(afterFirstPoke);
+  // Let the landed poke finish its recovery so the block check presses a fresh
+  // strike instead of a buffered one that could expire before the recovery ends.
+  await expect(page.locator('#arena')).toHaveAttribute('data-player-action', '');
 
   // P2 blocks the poke: the guard burns, the health does not.
   const beforeBlocked = await p2hp.textContent();

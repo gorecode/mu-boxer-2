@@ -101,12 +101,12 @@ test('the staged Angelika registers once with the approved kit and stays out of 
   assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), [], 'the staged identity stays out of the player-facing rosters');
   assert.equal(VERSUS_ROSTER.includes('angelika'), false, 'the public versus roster keeps its existing choices');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'a staged declaration stays out of the pickers (#876, #1090)');
-  assert.equal(RULES_IDENTITY_VERSION, 150, 'the staged identity moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moves the rules identity');
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.publication, { state: 'staged', issue: 1090 }, 'the staged fighter names the #1090 promotion issue');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'walk, crouch, block and all nine staged attacks are the grants');
-  assert.equal(d.policy, undefined, 'the CPU stays passive until its separate policy task');
+  assert.equal(d.policy, 'angelika', 'the staged identity names its own CPU policy (#1091)');
   assert.equal(d.getup, 'natural', 'a downed Angelika takes the shared natural rise');
   assert.equal(d.roster, false);
   assert.deepEqual(fighterVitals('angelika'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
@@ -379,7 +379,7 @@ test('undeclared attacks, jump and dodge stay refused; the declared buttons answ
   refused.session.dispose();
 });
 
-test('a CPU Angelika seat runs the neutral default and stays passive', () => {
+test('a CPU Angelika seat runs its named policy and closes the staged distance', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const match: MatchConfig = { p1: 'boxer', p2: 'angelika', controllers: { p1: 'human', p2: 'ai' } };
     const s = createFightState(difficulty, false, match);
@@ -392,15 +392,14 @@ test('a CPU Angelika seat runs the neutral default and stays passive', () => {
     for (let i = 0; i < 400 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
     const f: Fixture = { session, s, boxer: s.player, angelika: s.worker };
     const startX = f.angelika.x;
-    let moved = false, acted = false;
-    for (let i = 0; i < 900 && !moved && !acted; i++) {
+    let kind: string | null = null;
+    for (let i = 0; i < 1200 && kind === null; i++) {
       step(f);
-      moved = Math.abs(f.angelika.x - startX) > 1;
-      acted = f.angelika.action !== null;
+      kind = f.angelika.action?.kind ?? null;
     }
-    assert.equal(acted, false, `${difficulty}: the neutral CPU starts nothing`);
-    assert.equal(moved, false, `${difficulty}: the neutral CPU does not close the distance`);
-    assert.ok(f.angelika.hp > 0, `${difficulty}: the passive seat survives the idle round`);
+    assert.ok(kind, `${difficulty}: the named CPU Angelika starts its kit`);
+    assert.ok(FIGHTERS.descriptor('angelika').grants.includes(kind as never), `${difficulty}: the start belongs to the grounded kit`);
+    assert.ok(f.angelika.x < startX, `${difficulty}: the named CPU Angelika closes the gap on foot`);
     f.session.dispose();
   }
 });

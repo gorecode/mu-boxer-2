@@ -543,6 +543,40 @@ export interface GrandmaPolicyMemory {
   rngState: number;
 }
 
+/**
+ * Per-seat decision memory of the named Angelika CPU policy (#1091). Restore
+ * and replay keep the same response window, burst, guarded streak, live
+ * execution, reuse pauses, shooing streak, seeded draw state and pending cue
+ * observation the uninterrupted session had; a fresh round starts empty.
+ */
+export interface AngelikaPolicyMemory {
+  attackPause: number;
+  burstUsed: number;
+  guardedStreak: number;
+  liveExec: number;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | null;
+  lastResult: 'hit' | 'block' | 'whiff' | null;
+  /** Remaining seconds before the committed heavy moves may start again. */
+  heavyPause: number;
+  /** Remaining seconds before the low sweep may start again. */
+  sweepPause: number;
+  /** Completed consecutive shooing actions used to break extended poke pressure. */
+  shooStreak: number;
+  /** Per-round opening seed and its deterministic draw state. */
+  seed: number;
+  rngState: number;
+  /** Execution id of the observed incoming threat; 0 while none is live. */
+  threatExec: number;
+  /** Level of the observed incoming threat; null while none is live. */
+  threatLevel: 'high' | 'mid' | 'low' | 'overhead' | null;
+  /** Fight-clock second the current threat episode opened; 0 while none is live. */
+  threatSince: number;
+  threatDecided: boolean;
+  threatRespond: boolean;
+  /** Decided cue episodes of the round for the deliberate skip cadence. */
+  cueDecisions: number;
+}
+
 export interface AnimatorOutcomeRecord {
   /** The attack family of the resolved execution (per `animatorAttackFamily`). */
   family: string;
@@ -634,6 +668,8 @@ export interface Fight {
   bandit: { p1: BanditPolicyMemory; p2: BanditPolicyMemory };
   /** Per-seat decision memory of the named Grandma CPU policy (#1026); every seat starts a round empty. */
   grandma: { p1: GrandmaPolicyMemory; p2: GrandmaPolicyMemory };
+  /** Per-seat decision memory of the named Angelika CPU policy (#1091); every seat starts a round empty. */
+  angelika: { p1: AngelikaPolicyMemory; p2: AngelikaPolicyMemory };
   /** Live Hair Whirl capture and the per-slot re-grab lock (#975). */
   hairWhirl: HairWhirlState;
   training: { enabled: boolean; dummy: 'idle' | 'guard' | 'after-hit' | 'cpu'; firstHit: boolean; gap: boolean };

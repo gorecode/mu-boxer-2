@@ -10,7 +10,7 @@ import { initialFolderState } from './folder.ts';
 import { initialBrickState } from './bricks.ts';
 import { initialCooldownState } from './cooldowns.ts';
 import { freshSequence } from './sequence.ts';
-import type { AnimatorPolicyMemory, BanditPolicyMemory, GrandmaPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime, SliderPolicyMemory } from './types.ts';
+import type { AngelikaPolicyMemory, AnimatorPolicyMemory, BanditPolicyMemory, GrandmaPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime, SliderPolicyMemory } from './types.ts';
 export const endingTiming = combatData.round.ending;
 export const idleInput = (): Input => ({ left: false, right: false, down: false, block: false, jump: false, light: false, heavy: false });
 export function directionFrame(input: Input): DirectionFrame {
@@ -108,6 +108,11 @@ export function initialGrandmaMemory(): Fight['grandma'] {
   const ready: GrandmaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, specialPause: 0, seed: 0, rngState: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
+/** A new round starts without the previous Angelika pause, burst, guard streak, reuse timers, shooing streak, draw state or cue episode (#1091). */
+export function initialAngelikaMemory(): Fight['angelika'] {
+  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0 };
+  return { p1: { ...ready }, p2: { ...ready } };
+}
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
   return {
     phase: 'menu', resume: 'countdown', difficulty, ending: null, match,
@@ -127,6 +132,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     slider: initialSliderMemory(),
     bandit: initialBanditMemory(),
     grandma: initialGrandmaMemory(),
+    angelika: initialAngelikaMemory(),
     hairWhirl: { live: null, locked: { player: false, worker: false } },
     training: { enabled: training, dummy: 'idle', firstHit: false, gap: false }, brain: { timer: difficultyProfiles[difficulty].decideEvery, decisions: 0, intent: 'wait', defendUntil: 0, counter: false, stage: 1, stageTime: 0, pressure: 0, crouching: 0, waiting: 0, observedCrouch: false, observedClosing: false, observedIdle: false, observedRetreat: false, response: null, low: false, observedAttack: null, observedDistance: 740, recovering: false, observedOutcome: null, observedExec: null, punishUntil: 0, jabStreak: 0, recoverStreak: 0, thrustCooldown: 0, retreatMemory: 0, dirt: brainDirt(), history: [], prepared: null, hitSeq: 0, dash: initialDashMemory() }, actionSeq: 0, comboQueue: [], commands: commandState(), lightHand: 'jab', heavyHand: 'left', held: idleInput(), buffered: null, comboActive: false, dashRequested: false, dogRequested: false, sequence: freshSequence(),
     p2: { ...seatRuntimeState(), getup: { policy: fighterGetupPolicy(match.p2, fighters), state: null } },
