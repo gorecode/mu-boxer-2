@@ -452,9 +452,6 @@ export class GrandmaBrain implements CpuPolicy {
         if (specialReady && inTicketBand && this.complete('grandmaTicket') && this.ticketClear()) {
           specials.push({ kind: 'grandmaTicket', weight: 3 * (targetRecovering ? 1.5 : 1) * this.penalty('grandmaTicket') });
         }
-        if (!lowGuard && specialReady && inTrolleyBand && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
-          specials.push({ kind: 'grandmaTrolleyRide', weight: 2.5 * this.penalty('grandmaTrolleyRide') });
-        }
         if (specials.length > 0 && canStart) {
           if (me.crouch) { me.crouch = false; this.plant(dt); return; }
           const kind = this.select(specials);
@@ -466,9 +463,6 @@ export class GrandmaBrain implements CpuPolicy {
         const specials: Candidate[] = [];
         if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear()) {
           specials.push({ kind: 'grandmaQueue', weight: 3.5 * this.penalty('grandmaQueue') });
-        }
-        if (!lowGuard && specialReady && inTrolleyBand && this.readySoon('grandmaTrolleyRide', gap, reach.trolleyRide)) {
-          specials.push({ kind: 'grandmaTrolleyRide', weight: 3 * this.penalty('grandmaTrolleyRide') });
         }
         if (specials.length > 0 && canStart) {
           if (me.crouch) { me.crouch = false; this.plant(dt); return; }
