@@ -1,3 +1,4 @@
+import { combatData } from './combat-data.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import { celAt, doublePlungeTravel, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import type { Fight } from './types.ts';
@@ -162,6 +163,55 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
         context.fighter(id).motion.move(w.facing * delta / dt, dt);
       }
     }
+  }
+  // The Bandit's Running Headbutt (#1125): the planted load and the recovery
+  // spend no travel. During the run cels (`slide.cels`) the root slides smoothly
+  // along the committed facing toward the finite budget `slide.distance`,
+  // capped each step by the arena walls and the 140 px body gap, and the spent
+  // distance rides `action.slide` through hitstop, snapshots and replays.
+  // Touching the wall or being forced to the body gap while run budget still
+  // remains cuts the run straight to the braking recovery (skipping the active
+  // terminal cel, so an obstructed run lands no contact and its `miss` still
+  // resolves at the recovery end). An unobstructed run spends its full budget
+  // and reaches the one active `run-hit` forehead cel planted at that stop.
+  if (live?.kind === 'banditHeadlong') {
+    if (dt <= 0 || s.phase !== 'fighting') {
+      w.velocity = 0;
+      return;
+    }
+    const action = live, m = moves.banditHeadlong, slide = m.slide;
+    const firstCel = slide ? slide.cels[0] ?? 0 : 0;
+    const runStart = m.cels.slice(0, firstCel).reduce((sum, cel) => sum + cel.duration, 0);
+    const runEnd = m.windup, recoveryStart = m.windup + m.active;
+    const overlapsRun = action.time - dt < runEnd - 1e-9 && action.time >= runStart - 1e-9;
+    const used = action.slide ?? 0;
+    if (overlapsRun && slide && action.result === undefined) {
+      const target = slideTravel('banditHeadlong', Math.min(action.time, runEnd), moves);
+      const other = s[id === 'player' ? 'worker' : 'player'];
+      const ahead = (other.x - w.x) * w.facing;
+      // A body ahead in the committed direction caps travel at the shared body
+      // gap; a body already behind the runner never blocks forward ground.
+      const allowedByBody = ahead > 0 ? Math.max(0, ahead - BODY_GAP) : Number.POSITIVE_INFINITY;
+      const desired = Math.max(0, target - used);
+      const delta = Math.min(desired, allowedByBody);
+      const before = w.x;
+      if (delta > 1e-9) context.fighter(id).motion.move(w.facing * delta / dt, dt);
+      else context.fighter(id).motion.move(0, dt);
+      const applied = Math.max(0, (w.x - before) * w.facing);
+      if (applied > 0) action.slide = used + applied;
+      w.velocity = applied / dt;
+      const atWall = w.facing === 1 ? w.x >= combatData.arena.maxX - 1e-6 : w.x <= combatData.arena.minX + 1e-6;
+      const budgetRemains = desired > 1 && used + applied < slide.distance - 1;
+      const bodyStops = ahead > 0 && allowedByBody <= 1 && desired > 1;
+      if (budgetRemains && (atWall || bodyStops)) {
+        action.time = Math.max(action.time, recoveryStart);
+        w.velocity = 0;
+      }
+      return;
+    }
+    context.fighter(id).motion.move(0, dt);
+    w.velocity = 0;
+    return;
   }
   // The Officer's closing baton lunge (#734) slides on one continuous ease
   // across its declared cels: a guarded contact stops the travel where the guard

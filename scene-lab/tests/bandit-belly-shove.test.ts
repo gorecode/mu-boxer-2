@@ -242,8 +242,8 @@ function stepCpu(f: CpuFixture, humanSample: FightInput): FightEvent[] {
 test('the Belly Shove joins the released Bandit catalog on the standing Back → Forward + Light route with its measured tuning', () => {
   assert.equal(RULES_IDENTITY_VERSION, 153, 'the Belly Shove rules and policy memory bump the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditBellyShove'), true);
-  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove']);
-  assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove']);
+  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong']);
+  assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong']);
   assert.equal(fighterPubliclyPickable('bandit'), true);
   assert.deepEqual(meleeRoute('banditBellyShove'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditBellyShove'), null, 'the belly shove owns no light hand slot');
@@ -645,7 +645,7 @@ test('history edges, windows, stances, guard, air, facing changes and input prio
   noShoveRound.dispose();
 
   // Partial install with only the special granted: chord still works, plain Light does not invent the special.
-  const onlyShove: FighterDescriptor = { ...base, id: 'bandit-shove-only', grants: ['walk', 'block', 'banditBellyShove'] };
+  const onlyShove: FighterDescriptor = { ...base, id: 'bandit-shove-only', grants: ['walk', 'block', 'banditBellyShove', 'banditHeadlong'] };
   const onlyShoveRegistry = defineFighterRegistry([onlyShove, FIGHTERS.descriptor('boxer')]);
   const onlyRound = createPvPRound({ p1: 'bandit-shove-only', p2: 'boxer', p2Controller: 'human' }, onlyShoveRegistry);
   const s3 = beginRound(onlyRound);

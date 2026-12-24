@@ -127,6 +127,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditHeadlong', group: 'punches', move: 'banditHeadlong', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'С разбега', use: 'Бандит собирается в наклоне и с разбега несётся вперёд по выбранному направлению на ограниченную дистанцию, а в конце бега бьёт один раз лбом: в подготовке и раннем беге зоны удара нет, бьёт только лоб на средней высоте.', limit: 'Только с земли из стойки: вперёд → вперёд + Heavy. Один контакт, без переноса сторон и нокдауна; чистое попадание отталкивает, стена или упор в тело останавливают бег в явное торможение. Блок или раннее прерывание гасят разбег и оставляют окно для наказания, нейтральный Heavy сохраняет удар сверху.' },
+      en: { label: 'Running Headbutt', use: 'Bandit coils low and charges forward on his committed heading within a finite travel budget, then delivers one forehead headbutt at the end of the run: the load and early run have no hit zone, and only the forehead strikes at mid height.', limit: 'Grounded and standing only: Forward → Forward + Heavy. One contact, no crossing and no knockdown; a clean hit pushes away, and a wall or forced body separation stops the run into explicit braking recovery. A block or early interrupt kills momentum and opens a punish window; neutral Heavy keeps the overhead drop.' },
+    },
+  },
+  {
     id: 'angelikaToeNudge', group: 'kicks', move: 'angelikaToeNudge', steps: [{ button: 'leadKick' }],
     copy: {
       ru: { label: 'Подвинься', use: 'Стоячий короткий толчок носком тапка: передний тапок выходит вперёд на высоте голени, задняя опора принимает вес, корень на месте, корпус чуть отдаётся назад, и один блокируемый низкий контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },

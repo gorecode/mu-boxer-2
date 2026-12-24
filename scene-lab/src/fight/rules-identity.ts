@@ -811,7 +811,14 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * (Angelika, Bandit) the active frame draws the existing approved boxer-8
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
- * and a moment recorded before the change replays with another contact result. */
+ * and a moment recorded before the change replays with another contact result.
+ * The same version 153 rules line on this branch also carries Bandit's Running
+ * Headbutt special (#1125): the released Bandit descriptor gains the standing
+ * banditHeadlong grant with its registered five-cel set, measured envelopes,
+ * forehead mid zone and bounded slide travel budget on the relative Forward →
+ * Forward + Heavy route, and the named bandit policy gains its observed-retreat
+ * decision memory and route. Public pickers and the Story route stay unchanged.
+ */
 export const RULES_IDENTITY_VERSION = 153;
 
 export interface RulesIdentity { version: number; digest: string }
