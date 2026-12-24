@@ -159,6 +159,10 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       : move === 'grandmaLowRise' || move === 'angelikaCrouchSlipNudge' ? 150
       : move === 'grandmaUmbrellaPop' ? 300
       : move === 'angelikaCrouchSweep' ? 140
+      // Running Headbutt (#1125) travels its 222 px run budget before its one
+      // forehead contact; staging inside the run's own connecting start band
+      // lets hit and block meet at the terminal stop instead of body-gap brake.
+      : move === 'banditHeadlong' ? 392
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
@@ -546,7 +550,7 @@ function describePhase(fight: Fight, actor: Fighter): string {
   if (actor.reaction || actor.hurt > 0) return 'Получение удара';
   if (actor.action) {
     const { cel, index } = celAt(actor.action.kind, actor.action.time);
-    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'sliderKneeSlide', 'sliderKneeJump', 'sliderDoublePlunge', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise'].includes(actor.action.kind);
+    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'sliderKneeSlide', 'sliderKneeJump', 'sliderDoublePlunge', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise', 'banditHeadlong'].includes(actor.action.kind);
     const base = `${phaseNames[cel.phase]}${rootMove ? ' · движение корня' : ''}`;
     return moves[actor.action.kind].strikes ? `${base} · фаза ${index + 1}/${moves[actor.action.kind].cels.length}` : base;
   }

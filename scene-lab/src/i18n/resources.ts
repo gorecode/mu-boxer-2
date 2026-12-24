@@ -563,6 +563,7 @@ export const hud = {
     banditLowShoe: 'НИЗКИЙ УДАР НОГОЙ',
     banditLowSweep: 'ПОДСЕЧКА',
     banditBellyShove: 'ПУЗОМ ВПЕРЁД',
+    banditHeadlong: 'С РАЗБЕГА',
     angelikaToeNudge: 'ПОДВИНЬСЯ',
     angelikaCrouchShoo: 'НЕ МЕШАЙ',
     angelikaCrouchElbow: 'В ОЧЕРЕДЬ',

@@ -256,6 +256,25 @@ export function grandmaUmbrellaPopChord(state: CommandState, input: Input, facin
 }
 
 /**
+ * The Bandit's Running Headbutt chord (#1125): grounded relative Forward →
+ * Forward + Heavy from the standing stance, read without a held Back, Down,
+ * Up, guard or both sides (`forwardDouble` set by the second relative Forward
+ * tap inside `directionWindow` and still inside `specialWindow`). Forward may
+ * still be held or released at the press. Back → Forward clears `forwardDouble`
+ * and Forward → Back also clears `forwardDouble`, so the Belly Shove, ground
+ * shockwave and red-can histories never collide with this chord and their
+ * stamps stay untouched here. A resolved chord consumes its forward stamps so
+ * one sequence starts one headbutt.
+ */
+export function banditHeadlongChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.forwardDouble <= combatData.commands.specialWindow)) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * The stance a melee route starts from (#716): the held crouch or the stance.
  */
 export type MeleeStance = 'standing' | 'crouched';
@@ -339,6 +358,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   banditShoeNudge: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditShoePress: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditBellyShove: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  banditHeadlong: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditLowStraight: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowRising: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowShoe: { stance: 'crouched', entry: 'standalone', transition: 'hold' },

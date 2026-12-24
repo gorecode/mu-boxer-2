@@ -1,0 +1,449 @@
+[
+ {
+  "key": "banditHeadlong",
+  "index": 0,
+  "id": "bandit-headlong-idle-a",
+  "pose": "idle-a",
+  "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-headlong-0.webp",
+  "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+  "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+  "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+  "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "registration": {
+   "width": 810,
+   "height": 1525,
+   "anchorX": 420,
+   "anchorY": 1518,
+   "scale": 0.245
+  },
+  "provisional_scale": 0.245,
+  "rgba_matches_source": true,
+  "bbox": [
+   0,
+   4,
+   809,
+   1525
+  ],
+  "transparent": 431414,
+  "sole_above_anchor": 0.245,
+  "crown": 370.9,
+  "hurt": [
+   {
+    "left": -98.0,
+    "bottom": 0.0,
+    "right": 89.4,
+    "top": 91.6
+   },
+   {
+    "left": -102.9,
+    "bottom": 91.6,
+    "right": 92.9,
+    "top": 184.7
+   },
+   {
+    "left": -102.4,
+    "bottom": 184.7,
+    "right": 95.3,
+    "top": 277.8
+   },
+   {
+    "left": -91.6,
+    "bottom": 277.8,
+    "right": 93.3,
+    "top": 370.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 95.3,
+    "back": 102.9,
+    "top": 370.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 102.9,
+    "back": 95.3,
+    "top": 370.9,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditHeadlong",
+  "index": 1,
+  "id": "bandit-headlong-run-load",
+  "pose": "run-load",
+  "source": "handoff/fighters/bandit/specials-v1/poses/run-load.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "e564b1add575081b86cae84410d3021fd079c45c8ce14571ad33d3f9602c5325",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/run.png",
+  "source_sheet_sha256": "42a35d8fd5bcea8fb747d6d8f91068277e973be10245f15b84dde773d7f8b483",
+  "source_origin_for_padded_cel": [
+   -7,
+   -3
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-headlong-1.webp",
+  "runtime_sha256": "c9c06f6ae6f4221c5053dfacb1f837cec27a3fc71a54f9ffa94aed8b13bbbd91",
+  "decoded_rgba_sha256": "6f28e5ae8f79edbe9a0e3a895d12fbd5b47059d592bbe41f66c921b887dc7966",
+  "decoded_alpha_sha256": "8afc731e9bf6408cada8b072c4e280f24964a87bbaffdc687b2a4e822f9875dc",
+  "decoded_opaque_rgba_sha256": "8a2a28958d7039e0f42a2aecdf8cc8c77bb16caf907607748896a6e6b2d33c00",
+  "registration": {
+   "width": 557,
+   "height": 734,
+   "anchorX": 272,
+   "anchorY": 719,
+   "scale": 0.498
+  },
+  "provisional_scale": 0.498,
+  "rgba_matches_source": true,
+  "bbox": [
+   14,
+   15,
+   543,
+   720
+  ],
+  "transparent": 188308,
+  "sole_above_anchor": 0.498,
+  "crown": 350.6,
+  "hurt": [
+   {
+    "left": -128.5,
+    "bottom": 0.0,
+    "right": 106.1,
+    "top": 91.6
+   },
+   {
+    "left": -106.6,
+    "bottom": 91.6,
+    "right": 112.5,
+    "top": 184.7
+   },
+   {
+    "left": -97.6,
+    "bottom": 184.7,
+    "right": 135.0,
+    "top": 277.8
+   },
+   {
+    "left": -38.3,
+    "bottom": 277.8,
+    "right": 118.5,
+    "top": 350.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 135.0,
+    "back": 128.5,
+    "top": 350.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 128.5,
+    "back": 135.0,
+    "top": 350.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditHeadlong",
+  "index": 2,
+  "id": "bandit-headlong-run-stride",
+  "pose": "run-stride",
+  "source": "handoff/fighters/bandit/specials-v1/poses/run-stride.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "a73615e83bf211c4ea6b6b3c711499254caf23375fec16ba35a33e125b1bfd64",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/run.png",
+  "source_sheet_sha256": "42a35d8fd5bcea8fb747d6d8f91068277e973be10245f15b84dde773d7f8b483",
+  "source_origin_for_padded_cel": [
+   573,
+   0
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-headlong-2.webp",
+  "runtime_sha256": "911fa1e5239bc559962e8ab00df4ddc8d14c2dd2a95c75414507111cded5495a",
+  "decoded_rgba_sha256": "fea78dbf0b1df029d63e48ace6600d574a911221d3c853609167f440459d1816",
+  "decoded_alpha_sha256": "fa84c9b054944dbe219b33e3abb4a5b32c62efe5a053bc7adb3984a92387aa55",
+  "decoded_opaque_rgba_sha256": "8f7f8561bda987d8be10ef71c2bb2b57f1daf9135a948ca0f7586e1e16196a09",
+  "registration": {
+   "width": 744,
+   "height": 730,
+   "anchorX": 400,
+   "anchorY": 715,
+   "scale": 0.498
+  },
+  "provisional_scale": 0.498,
+  "rgba_matches_source": true,
+  "bbox": [
+   15,
+   14,
+   730,
+   715
+  ],
+  "transparent": 277568,
+  "sole_above_anchor": 0.498,
+  "crown": 349.1,
+  "hurt": [
+   {
+    "left": -191.7,
+    "bottom": 0.0,
+    "right": 164.3,
+    "top": 91.6
+   },
+   {
+    "left": -186.3,
+    "bottom": 91.6,
+    "right": 98.1,
+    "top": 184.7
+   },
+   {
+    "left": -185.8,
+    "bottom": 184.7,
+    "right": 135.5,
+    "top": 277.8
+   },
+   {
+    "left": -115.0,
+    "bottom": 277.8,
+    "right": 91.6,
+    "top": 349.1
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 164.3,
+    "back": 191.7,
+    "top": 349.1,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 191.7,
+    "back": 164.3,
+    "top": 349.1,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditHeadlong",
+  "index": 3,
+  "id": "bandit-headlong-run-pass",
+  "pose": "run-pass",
+  "source": "handoff/fighters/bandit/specials-v1/poses/run-pass.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "58a2ff579cd774f6cac61c29abbaaa2ff023ccc08f4e0e5566852dc1d5ea1536",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/run-pass.png",
+  "source_sheet_sha256": "dda9fa6825f0a0f8d67a81ee77b12bd059fce98404c040c00112c7f959536f02",
+  "source_origin_for_padded_cel": [
+   58,
+   -5
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-headlong-3.webp",
+  "runtime_sha256": "49756c09de1e741c1ede4967a99476054fd5aacf4b76dc6b5cdae436db0bc2cd",
+  "decoded_rgba_sha256": "64e523a62fbdab6d7c43ab0be0b5a7f1b9b18ff9e0747425c7e9f56b2ca2c2cb",
+  "decoded_alpha_sha256": "59cc4ed7b47c4c2b41f43e3d1e116077ec68d10cddc1745ca5f80de266f1459c",
+  "decoded_opaque_rgba_sha256": "22565a5d5920eea06c219f82a317ddeee561401f94fb1bd0eb59b294a16367a9",
+  "registration": {
+   "width": 1101,
+   "height": 1261,
+   "anchorX": 623,
+   "anchorY": 1246,
+   "scale": 0.293
+  },
+  "provisional_scale": 0.293,
+  "rgba_matches_source": true,
+  "bbox": [
+   14,
+   14,
+   1087,
+   1246
+  ],
+  "transparent": 735295,
+  "sole_above_anchor": 0.293,
+  "crown": 361.0,
+  "hurt": [
+   {
+    "left": -107.8,
+    "bottom": 0.0,
+    "right": 43.9,
+    "top": 91.6
+   },
+   {
+    "left": -174.6,
+    "bottom": 91.6,
+    "right": 60.9,
+    "top": 184.7
+   },
+   {
+    "left": -178.4,
+    "bottom": 184.7,
+    "right": 136.0,
+    "top": 277.8
+   },
+   {
+    "left": -118.1,
+    "bottom": 277.8,
+    "right": 99.6,
+    "top": 361.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 136.0,
+    "back": 178.4,
+    "top": 361.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 178.4,
+    "back": 136.0,
+    "top": 361.0,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "banditHeadlong",
+  "index": 4,
+  "id": "bandit-headlong-run-hit",
+  "pose": "run-hit",
+  "source": "handoff/fighters/bandit/specials-v1/poses/run-hit.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "467b779aa5810e9a879a14db52e48949ae53a290aa8ea16950a0392cf6938782",
+  "source_sheet": "handoff/fighters/bandit/specials-v1/source/run.png",
+  "source_sheet_sha256": "42a35d8fd5bcea8fb747d6d8f91068277e973be10245f15b84dde773d7f8b483",
+  "source_origin_for_padded_cel": [
+   1342,
+   106
+  ],
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/bandit-headlong-4.webp",
+  "runtime_sha256": "32b40ceb6379e492827e689e651da0c0c28a0143a57232a802dff556d7f78f76",
+  "decoded_rgba_sha256": "18cf92f98e5a4ceee423c11b50938e9a9457773d585c31b44dcbd38fd9cf4679",
+  "decoded_alpha_sha256": "41b88646f21aae5060867a6962482b91402497e0c745e0bbe13cfcd83c07b6f4",
+  "decoded_opaque_rgba_sha256": "0a21aa6d59c025fdb99d363e771383f141ca317c1cc82472cc29d7f75f2e235c",
+  "registration": {
+   "width": 837,
+   "height": 622,
+   "anchorX": 558,
+   "anchorY": 607,
+   "scale": 0.471
+  },
+  "provisional_scale": 0.471,
+  "rgba_matches_source": true,
+  "bbox": [
+   14,
+   14,
+   823,
+   608
+  ],
+  "transparent": 264401,
+  "sole_above_anchor": 0.471,
+  "crown": 279.3,
+  "hurt": [
+   {
+    "left": -256.2,
+    "bottom": 0.0,
+    "right": 62.2,
+    "top": 91.6
+   },
+   {
+    "left": -213.4,
+    "bottom": 91.6,
+    "right": 71.1,
+    "top": 184.7
+   },
+   {
+    "left": -180.4,
+    "bottom": 184.7,
+    "right": 124.8,
+    "top": 279.3
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 124.8,
+    "back": 256.2,
+    "top": 279.3,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 256.2,
+    "back": 124.8,
+    "top": 279.3,
+    "bottom": 0
+   }
+  },
+  "contact_scene": {
+   "x": 118.2,
+   "height": 244.0
+  },
+  "forehead_box": {
+   "left": 98.4,
+   "bottom": 237.9,
+   "right": 123.9,
+   "top": 261.9
+  },
+  "hands_box": {
+   "left": -119.6,
+   "bottom": 119.6,
+   "right": -14.6,
+   "top": 237.9
+  },
+  "hit": [
+   {
+    "left": 94.0,
+    "bottom": 234.0,
+    "right": 128.0,
+    "top": 265.0
+   }
+  ]
+ }
+]

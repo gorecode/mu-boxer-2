@@ -108,6 +108,8 @@ export const banditLowShoeCount = 3;
 export const banditLowSweepCount = 3;
 /** The approved Bandit Belly Shove special (#1123): the reused base idle-a cel plus belly-load, belly-hit and belly-out in its own four-cel set. */
 export const banditBellyShoveCount = 4;
+/** The approved Bandit Running Headbutt special (#1125): the reused base idle-a cel plus run-load, run-stride, run-pass and run-hit in its own five-cel set. */
+export const banditHeadlongCount = 5;
 /** The approved Angelika base kit v1 (#1092): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const angelikaCount = 12;
 /** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
@@ -381,7 +383,8 @@ export const spriteSets = {
   banditLowShoe: { count: banditLowShoeCount },
   /** The approved Bandit crouching Rear Kick sweep (#1059): the reused crouch cel, the low-kick-load preparation and the low-sweep contact at the pinned handoff anchors. */
   banditLowSweep: { count: banditLowSweepCount },
-  banditBellyShove: { count: banditBellyShoveCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  banditBellyShove: { count: banditBellyShoveCount },
+  banditHeadlong: { count: banditHeadlongCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
   sliderJabs: { count: sliderJabCount },
@@ -500,6 +503,7 @@ export const banditClipSets = {
   banditLowShoe: 'banditLowShoe',
   banditLowSweep: 'banditLowSweep',
   banditBellyShove: 'banditBellyShove',
+  banditHeadlong: 'banditHeadlong',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
 export function banditClipPoseLimit(kind: string): number {
@@ -584,6 +588,7 @@ const reusedFrames = [
   ['banditLowShoe', 0, 'bandit', 6],
   ['banditLowSweep', 0, 'bandit', 6],
   ['banditBellyShove', 0, 'bandit', 0],
+  ['banditHeadlong', 0, 'bandit', 0],
   ['angelikaNearPalm', 0, 'angelika', 0],
   ['angelikaFarBackhand', 0, 'angelika', 0],
   ['angelikaToeNudge', 0, 'angelika', 0],

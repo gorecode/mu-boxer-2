@@ -140,13 +140,14 @@ results are recorded in the PR body.
   two-human P1/P2, Animation Viewer and pause guide, all required viewports,
   rotation, English HUD, the 200% zoom equivalent, live Queue Story CPU on both
   profiles, and active Free Practice CPU dummy plus human trainee.
-- `npm run check` from `scene-lab/` passed: typecheck (`tsc --noEmit` +
-  `fighter-handoffs`), ESLint, model tests `2993` pass / `0` fail, production
-  build.
-- Related browser regression suites
-  `tests/grandma-release.spec.ts tests/grandma-fighter.spec.ts
-  tests/combat-guide-layout.spec.ts tests/fight-layout.spec.ts` passed:
-  `32` passed, `32` skipped by existing project guards, `0` failed.
+- `npm run check` from `scene-lab/` passed after merging current `main`:
+  typecheck (`tsc --noEmit` + `fighter-handoffs`), ESLint, model tests `3019`
+  pass / `0` fail, production build.
+- Browser run after merging current `main`:
+  `PREVIEW_PORT=4317 DEV_PORT=4318 npx playwright test
+  tests/grandma-umbrella-pop.spec.ts tests/bandit-headlong.spec.ts` — 36 tests,
+  `18` passed / `18` skipped by existing project guards / `0` failed, including
+  the merged Bandit Running Headbutt suite as a shared-file regression check.
 - Browser runs used private harness ports `PREVIEW_PORT=4317 DEV_PORT=4318`
   with `MU_BOXER_PAGE_ORIGIN=http://127.0.0.1:4317` and
   `MU_BOXER_DEV_ORIGIN=http://127.0.0.1:4318`, and verified the served checkout
