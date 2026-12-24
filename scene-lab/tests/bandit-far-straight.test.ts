@@ -127,7 +127,7 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 test('the far straight joins the catalog, the shared light slots and the measured light tuning', () => {
   assert.equal(RULES_IDENTITY_VERSION, 151, 'the far-hand straight moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditFarStraight'), true, 'the far straight is a catalog attack');
-  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the staged kit names both standing light straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the released kit names both standing light straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'Bandit owns both standing straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(meleeRoute('banditFarStraight'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the far straight is one standalone standing route');
@@ -235,11 +235,11 @@ test('the active zone follows the visible far sleeve and contact point in the mi
   assert.equal(contact.hurt[0]!.bottom, 0, 'the strike cel keeps the grounded envelope');
 });
 
-test('the staged descriptor answers both standing Lights and the Animation Viewer and guide list the far straight', () => {
+test('the released descriptor answers both standing Lights and the Animation Viewer and guide list the far straight', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the straights, the downward heavy and both standing kicks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the staged attacks are granted');
-  assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the released attacks are granted');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released identity joins the public pickers (#1042)');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
   const route = versusGuideEntries('bandit', FIGHTERS).filter(entry => entry.move === 'banditFarStraight');
@@ -252,7 +252,7 @@ test('the staged descriptor answers both standing Lights and the Animation Viewe
   assert.ok(scene, 'the Animation Viewer stages the far-straight scene');
   assert.equal(scene!.label, 'Ответный прямой', 'the viewer card carries the pinned move name');
   assert.equal(scene!.kind, 'attack');
-  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
+  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the released opponent declares the guard outcomes');
 });
 
 test('two fresh Light presses alternate the near and far straights and match their visible poses', () => {

@@ -6,7 +6,7 @@ import { LONG_ROSTER_IDS, LONG_ROSTER_LAST_ID } from './fixtures/long-roster.ts'
 
 /**
  * Issue #900: every current fighter and every arena is easy to locate and
- * choose with a desktop mouse. The seven public cards fit whole with their
+ * choose with a desktop mouse. The eight public cards fit whole with their
  * portraits, seat markers and complete names; a strip whose content overflows
  * shows visible back/forward controls with a clear end state, and the pointer
  * alone reaches the last arena, Random and a later fighter of a longer
@@ -16,7 +16,7 @@ import { LONG_ROSTER_IDS, LONG_ROSTER_LAST_ID } from './fixtures/long-roster.ts'
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/design/issue-900');
 
-const SHIPPED = ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'angelika'] as const;
+const SHIPPED = ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika'] as const;
 const LAST_ARENA = { ru: { id: 'mfc-manager-office', name: 'Кабинет начальника МФЦ' }, en: { id: 'mfc-manager-office', name: "Manager's Office" } } as const;
 const RANDOM_ARENA = { ru: 'Случайная арена', en: 'Random arena' } as const;
 
@@ -136,7 +136,7 @@ async function pageToEnd(page: Page, control: string, strip: string, direction: 
   return clicks;
 }
 
-test('the seven public fighters fit whole with portrait, seat marker and complete name at both desktop sizes', async ({ page }, info) => {
+test('the eight public fighters fit whole with portrait, seat marker and complete name at both desktop sizes', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop pointer');
   test.setTimeout(180_000);
   mkdirSync(shots, { recursive: true });

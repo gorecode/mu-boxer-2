@@ -17,7 +17,7 @@ import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapsh
 import { createFightState, opponentSeat, seatRuntime, seatSlot } from '../src/fight/state.ts';
 import { ARENAS } from '../src/fight/arenas.ts';
 import { moves } from '../src/fight/moves.ts';
-import { stageById } from '../src/game/route.ts';
+import { stageById, temporaryEncounter } from '../src/game/route.ts';
 import type { Difficulty } from '../src/fight/difficulty.ts';
 import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight/types.ts';
 
@@ -53,7 +53,7 @@ function stanceInput(stance: Stance): FightInput {
   return stance === 'crouch' ? idle({ down: true }) : stance === 'guard' ? idle({ block: true }) : idle();
 }
 
-/** A live fight under the production Bandit policy; the opposing Boxer is human and takes only the staged sample. */
+/** A live fight under the production Bandit policy; the opposing Boxer is human and takes only the sampled input. */
 function banditFight(seat: Seat, gap: number, options: {
   difficulty?: Difficulty;
   onLeft?: boolean;
@@ -151,9 +151,9 @@ test('the named Bandit policy declares both seats and the complete grounded norm
   assert.deepEqual([...fighterAttackGrants('bandit')], [...ALL_NORMALS]);
   assert.equal(FIGHTERS.descriptor('bandit').policy, 'bandit');
   assert.equal(hasNamedPolicy('bandit'), true);
-  assert.equal(hasAiProfile('bandit'), true, 'the staged Bandit names its own CPU brain');
-  assert.equal(fighterPubliclyPickable('bandit'), false, 'the public pickers stay closed until #1042');
-  assert.deepEqual(FIGHTERS.descriptor('bandit').publication, { state: 'staged', issue: 1042 });
+  assert.equal(hasAiProfile('bandit'), true, 'the released Bandit names its own CPU brain');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released Bandit joins the public pickers (#1042)');
+  assert.deepEqual(FIGHTERS.descriptor('bandit').publication, { state: 'released' });
 
   assert.deepEqual(policyPaths('bandit', 'p1'), BANDIT_POLICY_PATHS);
   assert.deepEqual(policyPaths('bandit', 'p2'), BANDIT_POLICY_PATHS);
@@ -622,13 +622,14 @@ test('default Bandit training dummies stay passive while the cpu recipe runs the
 });
 
 test('the manager office Story route, Versus CPU and active Free Practice run the named policy', () => {
-  // The staged Story encounter's arena is already the manager's office; the
-  // same registry identity and policy entry will drive the real chapter (#1042).
+  // The released Story encounter stages the real Bandit in the manager's office.
   const story = stageById('bandit');
   assert.equal(story.encounter?.kind, 'fight');
-  assert.equal(story.encounter?.arena, 'mfc-manager-office');
+  assert.deepEqual(story.encounter, { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' },
+    'the manager office Story chapter stages the released Bandit (#1042)');
+  assert.equal(temporaryEncounter(story), false);
   assert.equal(ARENAS.resolveFor('story', 'mfc-manager-office').id, 'mfc-manager-office');
-  const storyState = createFightState('street', false, { p1: 'boxer', p2: 'bandit', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
+  const storyState = createFightState('street', false, { p1: 'boxer', p2: story.encounter!.character, controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   storyState.phase = 'fighting'; storyState.countdown = 0;
   storyState.player.x = 430; storyState.player.facing = 1; storyState.worker.x = 430 + CLOSE; storyState.worker.facing = -1;
   const storySession = new FightSession('street', false, storyState, undefined, undefined, FIGHTERS);
@@ -656,7 +657,7 @@ test('the manager office Story route, Versus CPU and active Free Practice run th
   assert.equal(versus.match.p2, 'bandit');
   round.dispose();
 
-  // Active Free Practice CPU dummy: the staged Bandit answers through the same policy.
+  // Active Free Practice CPU dummy: the released Bandit answers through the same policy.
   const practice = prepareFreePractice({ player: 'boxer', dummy: 'bandit' }, 'cpu');
   practice.player.x = 600; practice.player.facing = 1; practice.worker.x = 600 + CLOSE; practice.worker.facing = -1;
   const practiceSession = sessionOf(practice);

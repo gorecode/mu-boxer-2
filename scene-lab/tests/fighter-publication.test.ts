@@ -53,15 +53,17 @@ test('every authored production declaration states its publication and the picke
   assert.equal(fighterPubliclyPickable('slider'), true, 'the released Slider joins the public pickers (#943)');
   assert.deepEqual(FIGHTERS.descriptor('grandma').publication, { state: 'released' }, 'the released Grandma (#1020) keeps ordinary play');
   assert.equal(fighterPubliclyPickable('grandma'), true, 'the released Grandma joins the public pickers (#1020)');
+  assert.deepEqual(FIGHTERS.descriptor('bandit').publication, { state: 'released' }, 'the released Bandit (#1042) keeps ordinary play');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released Bandit joins the public pickers (#1042)');
   assert.deepEqual(FIGHTERS.descriptor('angelika').publication, { state: 'released' }, 'the released Angelika (#1090) keeps ordinary play');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released Angelika joins the public pickers (#1090)');
-  assert.deepEqual([...fighterRoster()], ['boxer', 'worker', 'animator', 'slider', 'grandma', 'angelika'],
+  assert.deepEqual([...fighterRoster()], ['boxer', 'worker', 'animator', 'slider', 'grandma', 'bandit', 'angelika'],
     'campaign rosters stay released-only: the Officer keeps his separate roster:false setting and the placeholder stays out');
-  for (const id of ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'angelika']) {
+  for (const id of ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika']) {
     assert.equal(fighterPubliclyPickable(id), true, `${id} stays publicly pickable`);
   }
   assert.equal(fighterPubliclyPickable('story-dummy'), false, 'the placeholder never reaches the public pickers');
-  assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'angelika'], 'the versus choices stay the released fighters');
+  assert.deepEqual([...VERSUS_ROSTER], ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika'], 'the versus choices stay the released fighters');
   assert.deepEqual([...fighterIds()], ['boxer', 'worker', 'officer', 'story-dummy', 'animator', 'slider', 'grandma', 'bandit', 'angelika'], 'DEV surfaces keep discovering every registered fighter');
 });
 
@@ -145,23 +147,17 @@ test('the publication state stays out of the rules identity, so older lineups, m
     'a publication-only change digests the same rules: persisted ids validate against the same registry identity');
 });
 
-test('the authored Story route stages released policy-bearing fighters and explicit temporary stand-ins', () => {
+test('the authored Story route stages only released policy-bearing fighters and no temporary stand-in', () => {
   const encounters = stages.flatMap(stage => stage.encounter?.kind === 'fight' ? [stage.encounter] : []);
   assert.equal(encounters.length, 7, 'the shipped route keeps its seven fights');
   for (const encounter of encounters) {
-    if (encounter.temporary === true) {
-      assert.equal(encounter.temporary, true, 'the stand-in flag stays explicit');
-      assert.equal(encounter.character, 'story-dummy', 'the temporary stand-in stays the placeholder');
-      assert.equal(FIGHTERS.descriptor(encounter.character).publication.state, 'placeholder');
-      assert.equal(hasNamedPolicy('story-dummy'), false, 'the placeholder answers the neutral default and starts nothing');
-    } else {
-      assert.equal(FIGHTERS.descriptor(encounter.character).publication.state, 'released', `${encounter.character} is released`);
-      assert.equal(hasNamedPolicy(encounter.character), true, `${encounter.character} runs its own brain, not the neutral default`);
-    }
+    assert.equal(encounter.temporary, undefined, `${encounter.character} is not a temporary stand-in`);
+    assert.equal(FIGHTERS.descriptor(encounter.character).publication.state, 'released', `${encounter.character} is released`);
+    assert.equal(hasNamedPolicy(encounter.character), true, `${encounter.character} runs its own brain, not the neutral default`);
   }
-  assert.deepEqual(encounters.filter(encounter => encounter.temporary !== true).map(encounter => encounter.character).sort(),
-    ['angelika', 'animator', 'grandma', 'officer', 'slider', 'worker'], 'every live encounter names a released, policy-bearing fighter');
-  assert.equal(encounters.filter(encounter => encounter.temporary === true).length, 1);
+  assert.deepEqual(encounters.map(encounter => encounter.character).sort(),
+    ['angelika', 'animator', 'bandit', 'grandma', 'officer', 'slider', 'worker'], 'every live encounter names a released, policy-bearing fighter');
+  assert.equal(encounters.filter(encounter => encounter.temporary === true).length, 0);
   assert.equal(stageById('prologue').encounter, null, 'a pure scene keeps no encounter');
 });
 
@@ -216,21 +212,22 @@ type FixtureStandInId = TemporaryStandInIdsOf<FixtureDeclarations>;
 // Positive derivations: the union splits by publication state and policy.
 const fixtureLive: readonly FixtureLiveId[] = ['fixture-live'];
 const fixtureStandIns: readonly FixtureStandInId[] = ['fixture-stand-in'];
-const productionLive: readonly LiveStoryOpponentId[] = ['worker', 'officer', 'animator', 'slider', 'grandma', 'angelika'];
+const productionLive: readonly LiveStoryOpponentId[] = ['worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika'];
 const productionStandIns: readonly TemporaryStandInId[] = ['story-dummy'];
 void [fixtureLive, fixtureStandIns, productionLive, productionStandIns];
 
 // Positive: a live named CPU opponent and the explicit temporary dummy.
 const liveAnimator: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Аниматор', character: 'animator', arena: 'shopfront' };
-const temporaryDummy: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true };
+const temporaryDummy: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Манекен', character: 'story-dummy', arena: 'underpass', temporary: true };
 const liveSlider: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Неформал', character: 'slider', arena: 'underpass' };
 const liveGrandma: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Бабка', character: 'grandma', arena: 'mfc-queue' };
+const liveBandit: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' };
 const liveAngelika: AuthoredStoryEncounter = { kind: 'fight', opponent: 'Анжелика', character: 'angelika', arena: 'dressing-room' };
 const fixtureTemporary: AuthoredStoryEncounter<FixtureLiveId, FixtureStandInId> =
   { kind: 'fight', opponent: 'Манекен', character: 'fixture-stand-in', arena: 'underpass', temporary: true };
 const fixtureLiveOpponent: AuthoredStoryEncounter<FixtureLiveId, FixtureStandInId> =
   { kind: 'fight', opponent: 'Разведчик', character: 'fixture-live', arena: 'courtyard' };
-void [liveAnimator, liveSlider, liveAngelika, liveGrandma, temporaryDummy, fixtureTemporary, fixtureLiveOpponent];
+void [liveAnimator, liveSlider, liveAngelika, liveGrandma, liveBandit, temporaryDummy, fixtureTemporary, fixtureLiveOpponent];
 
 // @ts-expect-error an intended WIP without its promotion issue must not compile (#876)
 const stagedWithoutIssue = { ...RELEASED_DECLARATION, id: 'fixture-wip-no-issue', publication: { state: 'staged' } } as const satisfies FighterDescriptor;

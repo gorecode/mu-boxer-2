@@ -150,7 +150,7 @@ test('the crouching Rear Kick sweep joins the catalog on the shared crouched rou
   assert.equal(RULES_IDENTITY_VERSION, 151, 'the crouching Rear Kick sweep moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowSweep'), true, 'the crouching sweep is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
-    'the staged kit names the standing kit and all four crouching attacks');
+    'the released kit names the standing kit and all four crouching attacks');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'Bandit owns the standing kit and the four crouching attacks');
   assert.deepEqual(meleeRoute('banditLowSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
@@ -269,12 +269,12 @@ test('the active zone follows the visible working leg near floor height and keep
   assert.deepEqual(pinned.plantedSoleAudit['low-kick-load']!.previewSoleDeltaPx, [2.36, -2.36], 'the pinned preview sole audit stays tight');
 });
 
-test('the staged descriptor answers the crouching sweep and the viewer and guide list it', () => {
+test('the released descriptor answers the crouching sweep and the viewer and guide list it', () => {
   const d = FIGHTERS.descriptor('bandit');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'the base controls, the standing kit and the crouching attacks are granted');
-  assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released identity joins the public pickers (#1042)');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
   assert.equal(profile.block, true);
@@ -290,18 +290,15 @@ test('the staged descriptor answers the crouching sweep and the viewer and guide
   assert.ok(scene, 'the Animation Viewer stages the sweep scene');
   assert.equal(scene!.label, 'Подсечка', 'the viewer card carries the pinned move name');
   assert.equal(scene!.kind, 'attack');
-  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
+  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the released opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
     ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-    'the viewer exposes the base states and every staged attack');
-  // When #1042 flips publication, the shared registry already carries the
-  // sweep grant into human Versus and Free Practice.
-  const released = { ...d, publication: { state: 'released' as const }, roster: true };
-  const releasedRegistry = defineFighterRegistry([FIGHTERS.descriptor('boxer'), released]);
-  assert.equal(fighterPubliclyPickable('bandit', releasedRegistry), true, 'a released Bandit becomes publicly pickable');
-  assert.deepEqual(fighterRoster(releasedRegistry), ['boxer', 'bandit'], 'the public roster includes the released Bandit');
-  assert.ok(releasedRegistry.descriptor('bandit').grants.includes('banditLowSweep'), 'the released descriptor carries the sweep grant');
-  const round = createPvPRound({ p1: 'bandit', p2: 'boxer', p2Controller: 'human' }, releasedRegistry);
+    'the viewer exposes the base states and every released attack');
+  // The released descriptor carries the sweep grant into human Versus and Free Practice.
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released Bandit is publicly pickable (#1042)');
+  assert.ok(fighterRoster().includes('bandit'), 'the public roster includes the released Bandit');
+  assert.ok(d.grants.includes('banditLowSweep'), 'the released descriptor carries the sweep grant');
+  const round = createPvPRound({ p1: 'bandit', p2: 'boxer', p2Controller: 'human' }, FIGHTERS);
   round.start();
   const s = round.state as unknown as Fight;
   for (let i = 0; i < 200 && s.phase !== 'fighting'; i++) round.stepFrame({ p1: idleFightInput(), p2: idleFightInput() });

@@ -2,9 +2,9 @@ import { FIGHTERS, defineFighterRegistry, type FighterDescriptor, type FighterRe
 import { i18n } from '../../src/i18n/index.ts';
 
 /**
- * Test-only longer fighter registry (#900): the five shipped pickable fighters
- * plus four more declared through the same validated path, so the roster strip
- * has to navigate a list longer than the shipped one. The extras reuse the
+ * Test-only longer fighter registry (#900): five shipped fighters plus four
+ * more declared through the same validated path, so the roster strip has to
+ * navigate a list longer than the shipped one. The extras reuse the
  * shipped descriptors' art, control and grants under their own ids and names;
  * no production page imports this module.
  */

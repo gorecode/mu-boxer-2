@@ -61,36 +61,42 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-angelika');
 
-  // Grandma: two backward presses wrap past Angelika to the released Grandma (#1020).
+  // Bandit: two backward presses wrap past Angelika to the released Bandit (#1042).
   await openCpuPick(page);
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#versus-card-bandit')).toHaveAttribute('data-p2', 'cursor');
+  await page.keyboard.press('Enter');
+  await confirmArenaStep(page);
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-bandit');
+
+  // Grandma: three backward presses wrap past Angelika and Bandit to the released Grandma (#1020).
+  await openCpuPick(page);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-grandma')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-grandma');
 
-  // Slider: three backward presses wrap past Angelika and Grandma to the Slider card.
+  // Slider: four backward presses wrap past Angelika, Bandit and Grandma to the Slider card.
   await openCpuPick(page);
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-slider');
 
-  // Officer: five backward presses wrap past Angelika, Grandma, Slider and Animator to the Officer card.
+  // Officer: six backward presses wrap past Angelika, Bandit, Grandma, Slider and Animator to the Officer card.
   await openCpuPick(page);
-  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('Enter');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-officer');
 
   // Boxer: the P1 group still walks the pick, the forward presses pass Grandma
-  // and reach Angelika, and the next forward press wraps back to the first.
+  // and Bandit and reach Angelika, and the next forward press wraps back to the first.
   await openCpuPick(page);
   await page.keyboard.press('KeyD');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
@@ -102,6 +108,8 @@ test('arrows select and confirm every CPU opponent through the focused picker', 
   await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-grandma')).toHaveAttribute('data-p2', 'cursor');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-bandit')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
   await page.keyboard.press('ArrowRight');

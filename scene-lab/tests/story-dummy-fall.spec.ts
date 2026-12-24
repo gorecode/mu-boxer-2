@@ -2,7 +2,6 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { skipIntro } from './cutscene-input.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 /**
@@ -34,15 +33,6 @@ const hpNow = async (page: Page): Promise<number> =>
 
 async function openStoryFight(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.addInitScript(() => {
-    localStorage.setItem('mu-boxer.settings', JSON.stringify({
-      version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false,
-      dev: { showHitboxes: false, combatCameraEnabled: false },
-    }));
-    // The still-temporary Bandit chapter stages the mannequin fight: the
-    // released Grandma chapter runs the real fight (#1020).
-    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'bandit' }));
-  });
   await page.addInitScript((manifest: unknown) => {
     const frames = (manifest as { storyDummy: Array<{ visibleBounds?: number[] }> }).storyDummy;
     const probe = window as ProbeWindow;
@@ -70,13 +60,10 @@ async function openStoryFight(page: Page): Promise<void> {
     });
   }, manifestJson);
   await page.clock.install({ time: new Date('2026-12-16T09:00:00Z') });
-  await page.goto(`${origin}/game.html`);
+  await page.goto(harness.devUrl('/tests/fixtures/temporary-story-dummy.html?lang=ru'));
   await page.clock.pauseAt(new Date('2026-12-16T10:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });

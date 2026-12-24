@@ -5,18 +5,20 @@ import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 
 /**
- * The staged Bandit base kit on the real DEV surfaces (#1043): the stand's
- * lineup picker stages the registered identity in either seat, the declared
- * base controls answer real keyboard input (the two-cel idle, the four-cel
- * advance, the rewinding retreat, the crouch and both guards), ordinary
- * contact takes the dedicated hurt, falling, grounded and get-up poses, KO
- * holds the grounded pose and Retry relaunches the same lineup. Jump and every
- * attack stay refused. The Animation Viewer stages the identity through the
- * selector and a direct link, the Camera, Lighting and Get-up labs stage the
- * registry lineup, the public pickers keep their existing choices, and the
- * Story bandit chapter keeps the story-dummy placeholder until #1042. The decoded
- * runtime images match the pinned handoff ledger. The evidence is the real
- * Canvas, reviewed by eye from the saved shots in docs/verification/issue-1043/.
+ * The released Bandit base kit on the real DEV surfaces (#1043, #1042): the
+ * stand's lineup picker stages the registered identity in either seat, the
+ * declared base controls answer real keyboard input (the two-cel idle, the
+ * four-cel advance, the rewinding retreat, the crouch and both guards),
+ * ordinary contact takes the dedicated hurt, falling, grounded and get-up
+ * poses, KO holds the grounded pose and Retry relaunches the same lineup.
+ * Jump and undeclared buttons stay refused while the approved grounded normals
+ * answer the declared attack keys. The Animation Viewer stages the identity
+ * through the selector and a direct link, the Camera, Lighting and Get-up labs
+ * stage the registry lineup, the public pickers offer the released fighters,
+ * and the Story bandit chapter stages the released Bandit in the manager's
+ * office. The decoded runtime images match the pinned handoff ledger. The
+ * evidence is the real Canvas, reviewed by eye from the saved shots in
+ * docs/verification/issue-1043/ and issue-1042/.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1043');
@@ -103,7 +105,7 @@ test.beforeAll(() => {
   mkdirSync(shots, { recursive: true });
 });
 
-test('the stand lineup picker stages Bandit and his named CPU policy walks in and scores', async ({ page }, info) => {
+test('the stand lineup picker offers the released Bandit and his named CPU policy walks in and scores', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -132,7 +134,7 @@ test('the stand lineup picker stages Bandit and his named CPU policy walks in an
   expect(errors).toEqual([]);
 });
 
-test('the staged base controls answer the stand with real keyboard input in the first seat', async ({ page }, info) => {
+test('the released base controls answer the stand with real keyboard input in the first seat', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -214,14 +216,14 @@ test('the staged base controls answer the stand with real keyboard input in the 
     expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), `${key} scores nothing`).toBe(opponentHp);
     expect(Number(await attr(page, 'player-y')), `${key} leaves Bandit grounded`).toBe(0);
   }
-  // The declared Light route answers the staged near-hand straight even from
+  // The declared Light route answers the released near-hand straight even from
   // afar (a clean whiff); the held crouch answers Heavy with the rising heavy,
   // Lead Kick with the crouching low kick and Rear Kick with the crouching
   // sweep.
   const gap0 = Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x'));
   await page.keyboard.press('KeyJ');
   await page.clock.runFor(40);
-  expect(await attr(page, 'player-action'), 'Light starts the staged near-hand straight').toBe('banditNearStraight');
+  expect(await attr(page, 'player-action'), 'Light starts the released near-hand straight').toBe('banditNearStraight');
   await page.clock.runFor(500);
   expect(await attr(page, 'player-action'), 'the whiffed straight recovers to idle').toBe('');
   expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the far whiff scores nothing').toBe(opponentHp);
@@ -230,7 +232,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   // registered downward heavy, also as a clean whiff from afar.
   await page.keyboard.press('KeyK');
   await page.clock.runFor(40);
-  expect(await attr(page, 'player-action'), 'Heavy starts the staged downward heavy').toBe('banditHeavyDrop');
+  expect(await attr(page, 'player-action'), 'Heavy starts the released downward heavy').toBe('banditHeavyDrop');
   await page.clock.runFor(900);
   expect(await attr(page, 'player-action'), 'the whiffed downward heavy recovers to idle').toBe('');
   expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the heavy whiff scores nothing').toBe(opponentHp);
@@ -238,7 +240,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   // registered short kick, also as a clean whiff from afar.
   await page.keyboard.press('KeyN');
   await page.clock.runFor(40);
-  expect(await attr(page, 'player-action'), 'Lead Kick starts the staged short kick').toBe('banditShoeNudge');
+  expect(await attr(page, 'player-action'), 'Lead Kick starts the released short kick').toBe('banditShoeNudge');
   await page.clock.runFor(700);
   expect(await attr(page, 'player-action'), 'the whiffed short kick recovers to idle').toBe('');
   expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the kick whiff scores nothing').toBe(opponentHp);
@@ -246,7 +248,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   // registered heavy kick, also as a clean whiff from afar.
   await page.keyboard.press('KeyM');
   await page.clock.runFor(40);
-  expect(await attr(page, 'player-action'), 'Rear Kick starts the staged heavy kick').toBe('banditShoePress');
+  expect(await attr(page, 'player-action'), 'Rear Kick starts the released heavy kick').toBe('banditShoePress');
   await page.clock.runFor(900);
   expect(await attr(page, 'player-action'), 'the whiffed heavy kick recovers to idle').toBe('');
   expect(Number(await page.locator('#worker-health').getAttribute('aria-valuenow')), 'the rear kick whiff scores nothing').toBe(opponentHp);
@@ -317,7 +319,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
     await page.clock.runFor(30);
   }
   expect(risen, 'the natural rise returns to an idle cel').toBe(true);
-  expect(await hpNow(page), 'the staged fighter gets up').toBeGreaterThan(0);
+  expect(await hpNow(page), 'the released fighter gets up').toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -371,7 +373,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
-  expect(await hpNow(page), 'Retry restores the staged health').toBe(90);
+  expect(await hpNow(page), 'Retry restores the declared health').toBe(90);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-retry-p2-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
@@ -439,7 +441,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   await frame.screenshot({ path: path.join(shots, 'bandit-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the staged kit offers its attack scenes and base states').toEqual(
+  expect(scenes, 'the released kit offers its attack scenes and base states').toEqual(
     ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=bandit&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'bandit:guard');
@@ -448,7 +450,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   expect(errors).toEqual([]);
 });
 
-test('the Lighting lab stages the registry lineup with the staged identity', async ({ page }, info) => {
+test('the Lighting lab stages the registry lineup with the released identity', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'lab route on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -474,7 +476,7 @@ test('the Lighting lab stages the registry lineup with the staged identity', asy
   expect(errors).toEqual([]);
 });
 
-test('the Camera lab stages the registry lineup with the staged identity', async ({ page }, info) => {
+test('the Camera lab stages the registry lineup with the released identity', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'lab route on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -492,7 +494,7 @@ test('the Camera lab stages the registry lineup with the staged identity', async
   expect(errors).toEqual([]);
 });
 
-test('the Get-up lab stages the registry lineup with the staged identity', async ({ page }, info) => {
+test('the Get-up lab stages the registry lineup with the released identity', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'lab route on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -510,7 +512,7 @@ test('the Get-up lab stages the registry lineup with the staged identity', async
   expect(errors).toEqual([]);
 });
 
-test('the public pickers keep Bandit staged out and the Story bandit chapter keeps the placeholder', async ({ page }, info) => {
+test('the public pickers offer the released Bandit and the Story bandit chapter stages him in the manager office', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production roster routes on the desktop project');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -521,8 +523,8 @@ test('the public pickers keep Bandit staged out and the Story bandit chapter kee
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster offers the released fighters').toHaveCount(7);
-  await expect(page.locator('#versus-card-bandit')).toHaveCount(0);
+  await expect(cards, 'the public versus roster offers the released fighters').toHaveCount(8);
+  await expect(page.locator('#versus-card-bandit'), 'the released Bandit has a public versus card').toHaveCount(1);
   await expect(page.locator('#versus-card-grandma')).toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
@@ -537,7 +539,7 @@ test('the public pickers keep Bandit staged out and the Story bandit chapter kee
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'angelika']);
+  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika']);
 
   await page.addInitScript(() => {
     localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'bandit' }));
@@ -552,11 +554,13 @@ test('the public pickers keep Bandit staged out and the Story bandit chapter kee
   await skipIntro(page);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-stage', 'bandit');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'mfc-manager-office');
-  await page.locator('.arena-shell').screenshot({ path: info.outputPath('bandit-story-bandit-placeholder-1366x768-ru.png') });
+  await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
+  await page.locator('.arena-shell').screenshot({ path: info.outputPath('bandit-story-bandit-manager-office-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

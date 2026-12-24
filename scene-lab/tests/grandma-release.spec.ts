@@ -371,7 +371,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
   // 1. Human P1 Grandma vs human P2 Boxer: right-facing kit, unmirrored, answers real keyboard Light.
   await openVersus(page);
   const cards = page.locator('.versus-select-card');
-  await expect(cards).toHaveCount(7);
+  await expect(cards).toHaveCount(8);
   await expect(page.locator('#versus-card-grandma')).toBeVisible();
   await expect(page.locator('#versus-card-grandma img')).toHaveJSProperty('complete', true);
   await page.locator('#versus-mode-two').click();

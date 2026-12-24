@@ -148,7 +148,7 @@ test('the crouching Lead Kick joins the catalog on the shared crouched route wit
   assert.equal(RULES_IDENTITY_VERSION, 151, 'the crouching Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowShoe'), true, 'the crouching Lead Kick is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
-    'the staged kit names the standing kit and all three crouching attacks');
+    'the released kit names the standing kit and all three crouching attacks');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'Bandit owns the standing kit and the three crouching attacks');
   assert.deepEqual(meleeRoute('banditLowShoe'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
@@ -266,12 +266,12 @@ test('the active zone follows the visible working shoe near floor height and kee
   assert.deepEqual(pinned.plantedSoleAudit['low-kick-load']!.previewSoleDeltaPx, [2.36, -2.36], 'the pinned preview sole audit stays tight');
 });
 
-test('the staged descriptor answers the crouching Lead Kick and the viewer and guide list the low kick', () => {
+test('the released descriptor answers the crouching Lead Kick and the viewer and guide list the low kick', () => {
   const d = FIGHTERS.descriptor('bandit');
-  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
+  assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'],
     'the base controls, the standing kit and the crouching attacks are granted');
-  assert.equal(fighterPubliclyPickable('bandit'), false, 'the staged identity stays out of the public pickers until #1042');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released identity joins the public pickers (#1042)');
   const profile = humanProfile('bandit');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the declared attack commands');
   assert.equal(profile.jump, false);
@@ -286,10 +286,10 @@ test('the staged descriptor answers the crouching Lead Kick and the viewer and g
   assert.ok(scene, 'the Animation Viewer stages the low-kick scene');
   assert.equal(scene!.label, 'Низкий удар ногой', 'the viewer card carries the pinned move name');
   assert.equal(scene!.kind, 'attack');
-  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
+  assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the released opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
     ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-    'the viewer exposes the base states and every staged attack');
+    'the viewer exposes the base states and every released attack');
 });
 
 test('the held Down + Lead Kick press starts the crouching low kick in both seats and both facings', () => {

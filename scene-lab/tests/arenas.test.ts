@@ -328,12 +328,11 @@ test("the mfc-manager-office entry uses the approved manager's office handoff pl
   assert.deepEqual(bandit.encounter, {
     kind: 'fight',
     opponent: 'Бандит',
-    character: 'story-dummy',
-    temporary: true,
+    character: 'bandit',
     arena: 'mfc-manager-office',
   });
   assert.equal(bandit.next, 'epilogue');
-  assert.equal(temporaryEncounter(bandit), true);
+  assert.equal(temporaryEncounter(bandit), false, 'the Bandit chapter is a real fight (#1042)');
   assert.equal(stageArena(bandit), 'mfc-manager-office');
   assert.equal(encounterArena(bandit.encounter!), 'mfc-manager-office');
   assert.equal(fightArena('bandit'), 'mfc-manager-office');
@@ -418,7 +417,7 @@ test('shared validation is distinct from mode eligibility and lists filter by mo
   assert.equal(catalog.resolveFor('practice', 'cpu-only').id, 'cpu-only');
 });
 
-test('story looks up the authored arena on every real fight, including the one remaining temporary encounter', () => {
+test('story looks up the authored arena on every real fight, with no temporary encounter remaining', () => {
   const expected: Record<string, string | null> = {
     prologue: null,
     worker: 'courtyard',
@@ -446,12 +445,9 @@ test('story looks up the authored arena on every real fight, including the one r
   assert.equal(stageById('service').next, 'queue');
   assert.equal(stageById('queue').next, 'bandit');
   assert.equal(stageById('bandit').next, 'epilogue');
-  for (const id of ['bandit'] as const) {
-    const stage = stageById(id);
-    assert.equal(stage.encounter?.kind, 'fight');
-    assert.equal(stage.encounter?.character, 'story-dummy');
-    assert.equal(temporaryEncounter(stage), true);
-  }
+  assert.equal(stageById('bandit').encounter?.kind, 'fight');
+  assert.equal(stageById('bandit').encounter?.character, 'bandit', 'the bandit chapter is a real fight (#1042)');
+  assert.equal(temporaryEncounter(stageById('bandit')), false);
   assert.equal(stageById('service').encounter?.kind, 'fight');
   assert.equal(stageById('service').encounter?.character, 'angelika', 'the service chapter is a real fight (#1090)');
   assert.equal(temporaryEncounter(stageById('service')), false);

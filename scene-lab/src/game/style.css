@@ -1385,7 +1385,7 @@
 }
 @media (hover: none), (pointer: coarse) { .versus-strip-nav { display: none; } }
 .versus-select-roster {
-  display: flex; align-items: stretch; gap: 5px;
+  display: flex; align-items: stretch; gap: 4px;
   flex: 0 1 auto; min-width: 0; min-height: 0; width: min(100%, 650px); max-width: 650px;
   overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
   padding: 1px 1px 4px;
@@ -1602,26 +1602,28 @@
 }
 
 @media (min-width: 1320px) {
-  /* Seven released cards fit whole beside untruncated seat actions and section title on wide desktops. */
+  /* Eight released cards fit whole beside untruncated seat actions and section title on wide desktops. */
   .versus-select { --section-label: 138px; }
   .versus-select-dock {
-    grid-template-columns: var(--section-label) minmax(0, 1.75fr) minmax(0, 1fr);
-    column-gap: clamp(8px, .7vw, 12px);
-    padding: 8px 12px;
+    grid-template-columns: var(--section-label) minmax(0, 1fr) minmax(0, clamp(404px, calc(30vw - 6px), 460px));
+    column-gap: 6px;
+    padding: 8px 8px;
   }
-  .versus-select-roster { width: min(100%, 738px); max-width: 738px; }
-  .versus-select-name { font-size: clamp(11px, .9vw, 12.5px); }
+  .versus-select-roster { width: min(100%, 830px); max-width: 830px; }
+  .versus-select-name { font-size: clamp(11px, .8vw, 12px); }
 }
 
 @media (max-width: 1100px) {
-  /* Seven released cards need the roster row; seat actions keep a full-width row. */
+  /* Eight released cards need the roster row; seat actions keep a full-width row. */
   .versus-select { --section-label: 200px; }
   .versus-select-dock {
     grid-template-columns: var(--section-label) minmax(0, 1fr);
     grid-template-areas: 'ftitle roster' 'players players';
     row-gap: 6px;
+    column-gap: 8px;
+    padding-inline: 10px;
   }
-  .versus-select-roster { width: min(100%, 650px); max-width: 650px; }
+  .versus-select-roster { width: min(100%, 830px); max-width: 830px; }
   .versus-select-players { width: 100%; max-width: none; justify-self: stretch; }
   .versus-select-ready { padding-inline: 4px; }
 }

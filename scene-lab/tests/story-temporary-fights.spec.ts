@@ -1,11 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { skipIntro } from './cutscene-input.ts';
 
-const origin = harness.previewBase;
-const gameUrl = `${origin}/game.html?renderScale=0.25`;
+const fixtureUrl = (locale: 'ru' | 'en') =>
+  harness.devUrl(`/tests/fixtures/temporary-story-dummy.html?lang=${locale}&renderScale=0.25`);
 const body = (page: Page) => page.locator('body');
-const cutscene = (page: Page) => page.locator('#game-scene');
 const arena = (page: Page) => page.locator('#arena');
 const temporaryLabel = (page: Page) => page.locator('#fight-temporary-opponent');
 const LABEL: Record<'ru' | 'en', string> = {
@@ -14,24 +12,15 @@ const LABEL: Record<'ru' | 'en', string> = {
 };
 
 async function openSeeded(page: Page, locale: 'ru' | 'en' = 'ru', stage: 'bandit' = 'bandit'): Promise<void> {
-  await page.addInitScript(({ locale, stage }) => {
-    localStorage.setItem('mu-boxer.settings', JSON.stringify({
-      version: 1, locale, difficulty: 'warmup', soundEnabled: false,
-      dev: { showHitboxes: false, combatCameraEnabled: true },
-    }));
-    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage }));
-  }, { locale, stage });
+  void stage;
   await page.clock.install({ time: new Date('2026-12-15T09:00:00Z') });
-  await page.goto(gameUrl);
+  await page.goto(fixtureUrl(locale));
   await page.clock.pauseAt(new Date('2026-12-15T10:00:00Z'));
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
 }
 
 async function enterTemporaryFight(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
@@ -225,9 +214,6 @@ test('a temporary Story art-load failure keeps the authored fight, retries the s
   await page.setViewportSize({ width: 390, height: 844 });
   await openSeeded(page, 'ru');
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(body(page)).toHaveAttribute('data-load', 'error');
@@ -269,16 +255,13 @@ test('a temporary Story load error exits to the menu without launching the next 
   await page.setViewportSize({ width: 390, height: 844 });
   await openSeeded(page, 'ru');
   await page.locator('#continue').click();
-  await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
-  await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-load', 'error');
   await expect(body(page)).toHaveAttribute('data-result', '');
   await expectReachableInViewport(page, '#quit');
   await page.locator('#quit').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  await expect(cutscene(page)).toHaveCount(0);
+  await expect(page.locator('#game-scene')).toHaveCount(0);
   await expect(page.locator('#continue')).toBeVisible();
   const stored = await page.evaluate(() => localStorage.getItem('mu-boxer.campaign'));
   expect(stored).toBe(JSON.stringify({ version: 1, stage: 'bandit' }));

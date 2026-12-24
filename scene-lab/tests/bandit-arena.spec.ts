@@ -4,7 +4,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { scenes } from '../src/scenes.ts';
-import { winPassiveWithKeys } from './gamepad-helpers.ts';
+import { winBanditFight } from './gamepad-helpers.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 
@@ -199,25 +199,27 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   }
 }
 
-async function expectTemporaryFight(page: Page): Promise<void> {
+async function expectReleasedBanditFight(page: Page): Promise<void> {
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await expect(body(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-arena', 'mfc-manager-office');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-name', 'Бандит');
-  await expect(page.locator('#game-fight')).toHaveAttribute('data-temporary', 'true');
-  await expect(page.locator('#fight-temporary-opponent')).toHaveText('Временный противник: манекен');
+  await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
+  await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office');
-  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
+  await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
+  await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
+  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 }
 
-test('production Bandit natural cutscene end starts the temporary fight on mfc-manager-office and continues to epilogue', async ({ page }, info) => {
+test('production Bandit natural cutscene end starts the released fight on mfc-manager-office and continues to epilogue (#1042)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -230,9 +232,9 @@ test('production Bandit natural cutscene end starts the temporary fight on mfc-m
   await expect(body(page)).toHaveAttribute('data-stage', 'bandit');
   await page.clock.runFor(duration('bandit') + 500);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expectTemporaryFight(page);
+  await expectReleasedBanditFight(page);
   expect(requests).toContain(BANDIT_PLATE);
-  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+  await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();
@@ -243,9 +245,9 @@ test('production Bandit natural cutscene end starts the temporary fight on mfc-m
   expect(errors).toEqual([]);
 });
 
-test('production Bandit cutscene skip starts the temporary fight on mfc-manager-office and continues to epilogue', async ({ page }, info) => {
+test('production Bandit cutscene skip starts the released fight on mfc-manager-office and continues to epilogue (#1042)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production story route on the desktop project');
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequests(page);
@@ -257,9 +259,9 @@ test('production Bandit cutscene skip starts the temporary fight on mfc-manager-
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
-  await expectTemporaryFight(page);
+  await expectReleasedBanditFight(page);
   expect(requests).toContain(BANDIT_PLATE);
-  expect(await winPassiveWithKeys(page), 'the mannequin hurt pose answered a real contact').toBe(true);
+  await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await page.locator('#fight-continue').click();

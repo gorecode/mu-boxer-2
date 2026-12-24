@@ -19,7 +19,7 @@
 | `slider` | `slider` | настоящий бой с Неформалом | `service` |
 | `service` | `service` | бой с Анжеликой (`angelika`) | `queue` |
 | `queue` | `queue` | бой с Бабкой (`grandma`) | `bandit` |
-| `bandit` | `bandit` | бой с временным `story-dummy` за Бандита | `epilogue` |
+| `bandit` | `bandit` | бой с Бандитом (`bandit`) | `epilogue` |
 | `epilogue` | `epilogue` | — | конец прохождения |
 
 `nextStage`, `stageById`, `firstStageId` и `isStageId` — helpers для адаптеров и
@@ -182,10 +182,11 @@ const app: FightApp = createFightApp({
 ```
 
 - Маршрут хранит рассказочное имя `encounter.opponent` отдельно от регистрации
-  бойца `encounter.character`. У одной главы с `temporary: true` бой идёт против
-  `story-dummy` на своей арене; в оболочке видна локализованная подпись
-  «Временный противник: манекен» / “Temporary opponent: dummy”. Бой без контакта
-  на таймере даёт ничью (доли здоровья), а не победу из-за меньшего max HP.
+  бойца `encounter.character`. Все семь глав идут против зарегистрированных
+  бойцов; временный `story-dummy` с флагом `temporary: true` остаётся отдельной
+  фикстурой/заглушкой с локализованной подписью «Временный противник: манекен» /
+  “Temporary opponent: dummy”. Бой без контакта на таймере даёт ничью (доли
+  здоровья), а не победу из-за меньшего max HP.
 - `onReady` вызывается после загрузки рисунков; оболочка отправляет `stage-ready`
   и вызывает `app.start()`. Ошибка загрузки даёт `onError`/`stage-error`; повтор —
   `app.load()`, выход — `onQuit`. Ошибка не считается победой.

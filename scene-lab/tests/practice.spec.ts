@@ -1449,6 +1449,65 @@ test('free practice: the released Angelika stages as trainee and partner with he
   expect(errors).toEqual([]);
 });
 
+test('free practice: the released Bandit stages as trainee and partner with his own kit (#1042)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  const freeAttr = async (key: string) => attr(page, `free-${key}`);
+  const runTo = async (read: () => Promise<string>, want: string): Promise<void> => {
+    for (let i = 0; i < 400 && await read() !== want; i++) await page.clock.runFor(20);
+  };
+  await open(page);
+
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await runTo(() => attr(page, 'practice-mode'), 'free');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  const setup = page.locator('#practice-free-setup');
+  await page.keyboard.press('Escape');
+  await expect(setup).toBeVisible();
+  await setup.locator('[data-player=bandit]').click();
+  await runTo(() => freeAttr('player'), 'bandit');
+  await expect(setup).toBeVisible();
+  await setup.locator('[data-dummy=bandit]').click();
+  await runTo(() => freeAttr('dummy'), 'bandit');
+  await expect(setup).toBeVisible();
+  await expect(arena(page)).toHaveAttribute('data-free-player', 'bandit');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy', 'bandit');
+  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('БАНДИТ');
+  await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('БАНДИТ');
+  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#player-hp')).toHaveText('90 / 90');
+  const shots = path.resolve(process.cwd(), '../docs/verification/issue-1042');
+  mkdirSync(shots, { recursive: true });
+  await page.screenshot({ path: path.join(shots, 'release-free-practice-bandit-1366x768-ru.png') });
+
+  await setup.locator('[data-mode=cpu]').click();
+  await runTo(() => freeAttr('dummy-mode'), 'cpu');
+  await expect(setup.locator('[data-mode=cpu]')).toBeEnabled();
+  await expect(page.locator('#practice-free-ai-note')).toBeHidden();
+  await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  await page.keyboard.press('j');
+  let straight = false;
+  for (let i = 0; i < 40 && !straight; i++) {
+    await page.clock.runFor(30);
+    straight = await attr(page, 'player-action') === 'banditNearStraight';
+  }
+  expect(straight, 'the Bandit trainee starts the near-hand straight').toBe(true);
+
+  await page.locator('#practice-free-swap').click();
+  await runTo(() => attr(page, 'free-side'), 'right');
+  await page.clock.runFor(50);
+  await expect(arena(page)).toHaveAttribute('data-free-side', 'right');
+  await expect(page.locator('.fighter-hud.player-hud strong')).toHaveText('БАНДИТ');
+  expect(errors).toEqual([]);
+});
+
 test('free practice: the released Slider stages as trainee and partner with its own kit (#943)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));

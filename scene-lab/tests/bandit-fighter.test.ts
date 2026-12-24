@@ -110,19 +110,19 @@ function settle(f: Fixture): FightEvent[] {
   return events;
 }
 
-test('the staged Bandit registers once with the approved kit and stays out of the public pickers', () => {
+test('the released Bandit registers once with the approved kit in the public pickers', () => {
   assert.deepEqual([...fighterIds()].slice(-1), ['angelika'], 'Angelika registers once, after the shipped fighters');
-  assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), [], 'the staged identity stays out of the player-facing rosters');
-  assert.equal(VERSUS_ROSTER.includes('bandit'), false, 'the public versus roster keeps its existing choices');
-  assert.equal(fighterPubliclyPickable('bandit'), false, 'a staged declaration stays out of the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moves the rules identity');
+  assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), ['bandit'], 'the released identity joins the player-facing rosters (#1042)');
+  assert.equal(VERSUS_ROSTER.includes('bandit'), true, 'the public versus roster offers the released Bandit (#1042)');
+  assert.equal(fighterPubliclyPickable('bandit'), true, 'the released declaration joins the pickers (#876, #1042)');
+  assert.equal(RULES_IDENTITY_VERSION, 151, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('bandit');
-  assert.deepEqual(d.publication, { state: 'staged', issue: 1042 }, 'the staged fighter names the #1042 promotion issue');
+  assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1042)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
   assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'], 'the base controls and the staged attacks are granted');
-  assert.equal(d.policy, 'bandit', 'the staged identity names its own CPU policy (#1050)');
+  assert.equal(d.policy, 'bandit', 'the released identity names its own CPU policy (#1050)');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
-  assert.equal(d.roster, false);
+  assert.equal(d.roster, true);
   assert.deepEqual(fighterVitals('bandit'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
     'health and speed live in the existing catalog dummy slot');
   assert.equal(d.control, 'worker');
@@ -143,8 +143,9 @@ test('the staged Bandit registers once with the approved kit and stays out of th
   assert.equal(profile.dodge, false, 'dodge stays unavailable');
   assert.ok(profile.walkSpeed > 0, 'ground movement is declared');
   const banditStory = stageById('bandit');
-  assert.deepEqual(banditStory.encounter, { kind: 'fight', opponent: 'Бандит', character: 'story-dummy', arena: 'mfc-manager-office', temporary: true },
-    'the public Story bandit chapter keeps the placeholder until #1042');
+  assert.deepEqual(banditStory.encounter, { kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office' },
+    'the public Story bandit chapter stages the released Bandit in the manager\'s office (#1042)');
+  assert.equal(banditStory.next, 'epilogue', 'the real Bandit victory advances directly to the epilogue');
   assert.equal(stageById('queue').encounter?.character, 'grandma', 'the Story queue chapter released Grandma in #1020');
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
@@ -321,7 +322,7 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   }
 });
 
-test('the staged Bandit holds its base states through the shared controls', () => {
+test('the released Bandit holds its base states through the shared controls', () => {
   const f = humanBanditFixture('street', 500);
   const idle = idleFallbackPose('bandit', f.bandit, f.s.time, FIGHTERS);
   assert.ok(idle === 0 || idle === 1, 'the idle draws one of the two breathing cels');
@@ -370,7 +371,7 @@ test('the staged Bandit holds its base states through the shared controls', () =
   f.session.dispose();
 });
 
-test('buttons outside the staged kit stay refused on the human seat', () => {
+test('buttons outside the released kit stay refused on the human seat', () => {
   const refused = humanBanditFixture('street', 500);
   const boxerHp = refused.boxer.hp;
   for (let i = 0; i < 12; i++) step(refused, { ...frame({ down: true }), jump: true });
@@ -383,7 +384,7 @@ test('buttons outside the staged kit stay refused on the human seat', () => {
   refused.session.dispose();
 });
 
-test('a CPU Bandit seat runs its named policy and closes the staged distance', () => {
+test('a CPU Bandit seat runs its named policy and closes the spawned distance', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const f = cpuBanditFixture(difficulty, 420);
     const startX = f.bandit.x;
@@ -405,7 +406,7 @@ test('the ordinary hit takes the dedicated hurt pose and clears back to the idle
   assert.equal(idleFallbackStatePose('bandit', f.bandit, FIGHTERS), 9, 'the dedicated hurt pose answers the standing hit');
   settle(f);
   assert.equal(idleFallbackStatePose('bandit', f.bandit, FIGHTERS), null, 'the hurt clears back to the idle stance');
-  assert.ok(f.bandit.hp > 0, 'the staged fighter survives the light contact');
+  assert.ok(f.bandit.hp > 0, 'the released fighter survives the light contact');
   f.session.dispose();
 });
 
@@ -468,7 +469,7 @@ test('the ordinary knockdown settles the grounded pose and rises naturally', () 
   }
   assert.ok(grounded, 'the grounded pose settles exactly on the floor');
   assert.equal(idleFallbackStatePose('bandit', f.bandit, FIGHTERS), null, 'the natural rise returns to the idle stance');
-  assert.ok(f.bandit.hp > 0, 'the staged fighter gets up');
+  assert.ok(f.bandit.hp > 0, 'the released fighter gets up');
   f.session.dispose();
 });
 
@@ -530,7 +531,7 @@ test('the registered identity round-trips through the training-moment and replay
   assert.equal(idleFallbackStatePose('bandit', f.bandit, FIGHTERS), null, 'the exchange settles before the capture');
   const snapshot: TrainingSnapshot = parseTrainingSnapshot(serializeTrainingSnapshot(f.s, { speed: 1, hitboxes: false }));
   const restored = restoreTrainingSnapshot(snapshot);
-  assert.equal(restored.match.p2, 'bandit', 'the restored moment keeps the staged seat');
+  assert.equal(restored.match.p2, 'bandit', 'the restored moment keeps the released seat');
   assert.equal(restored.worker.hp, f.bandit.hp);
   assert.equal(idleFallbackStatePose('bandit', restored.worker, FIGHTERS), null, 'the restored body resolves the same registered idle stance');
   const restoredSession = new FightSession(restored.difficulty, restored.training.enabled, restored, undefined, undefined, FIGHTERS);
@@ -558,7 +559,7 @@ test('the registered identity round-trips through the training-moment and replay
   }
   const file = serializeFightReplay(recorder.snapshot(replaySession.state, replaySession.profile()));
   const parsedReplay = parseFightReplay(file, { build: LOCAL_BUILD, fighters: FIGHTERS });
-  assert.equal(parsedReplay.config.match?.p2, 'bandit', 'the replay keeps the staged Bandit seat identity');
+  assert.equal(parsedReplay.config.match?.p2, 'bandit', 'the replay keeps the released Bandit seat identity');
   const runner = new FightReplayRunner(parsedReplay, FIGHTERS);
   runner.run();
   assert.equal(runner.stepIndex, parsedReplay.steps);

@@ -466,3 +466,21 @@ export async function winAnimatorFight(page: Page): Promise<void> {
   await page.keyboard.up('KeyL');
   await page.clock.runFor(3000);
 }
+
+
+/**
+ * Wins the released Bandit Story fight (#1042) with real keyboard input on the
+ * same grounded crouching guard and low-strike route that answers a compact
+ * named CPU silhouette.
+ */
+export async function winBanditFight(page: Page): Promise<void> {
+  await winAngelikaFight(page);
+}
+
+/**
+ * Wins the released Bandit Story fight (#1042) with emulated pad input on the
+ * same grounded crouching guard and low-strike route.
+ */
+export async function winBanditWithPad(page: Page): Promise<void> {
+  await winAngelikaWithPad(page);
+}

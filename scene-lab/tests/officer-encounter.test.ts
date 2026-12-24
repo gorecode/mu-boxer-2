@@ -9,7 +9,7 @@ import { moves } from '../src/fight/moves.ts';
 import { validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
 import { FightSession } from '../src/fight/session.ts';
 import type { Fight } from '../src/fight/types.ts';
-import { fightCharacter, fightOpponent, stageOpponent, stages, temporaryEncounter } from '../src/game/route.ts';
+import { fightCharacter, stages, temporaryEncounter } from '../src/game/route.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 
 const manifest: SpriteManifest = validateSpriteManifest(manifestJson);
@@ -28,7 +28,7 @@ function officerFight(): Fight {
   return state;
 }
 
-test('the story route selects the Worker, Officer, Animator, Slider, Angelika and Grandma, and the remaining temporary dummy fight keeps its narrative name', () => {
+test('the story route selects the Worker, Officer, Animator, Slider, Angelika, Grandma and Bandit with no temporary dummy fight', () => {
   assert.equal(fightCharacter('worker'), 'worker');
   assert.equal(fightCharacter('precinct'), 'officer');
   assert.deepEqual(stages.find(stage => stage.id === 'precinct')!.encounter, {
@@ -52,19 +52,12 @@ test('the story route selects the Worker, Officer, Animator, Slider, Angelika an
   }, 'the queue chapter is a real fight (#1020)');
   assert.equal(fightCharacter('queue'), 'grandma');
   assert.equal(temporaryEncounter(stages.find(stage => stage.id === 'queue')!), false);
-  const temporary = {
-    bandit: { opponent: 'Бандит', arena: 'mfc-manager-office' },
-  } as const;
-  for (const [id, authored] of Object.entries(temporary) as Array<[keyof typeof temporary, typeof temporary[keyof typeof temporary]]>) {
-    const stage = stages.find(entry => entry.id === id)!;
-    assert.equal(fightCharacter(id), 'story-dummy');
-    assert.equal(stage.encounter?.kind, 'fight');
-    assert.equal(stage.encounter?.character, 'story-dummy');
-    assert.equal(fightOpponent(stage), 'story-dummy');
-    assert.equal(stageOpponent(stage), authored.opponent);
-    assert.equal(stage.encounter?.arena, authored.arena);
-    assert.equal(temporaryEncounter(stage), true);
-  }
+  assert.deepEqual(stages.find(stage => stage.id === 'bandit')!.encounter, {
+    kind: 'fight', opponent: 'Бандит', character: 'bandit', arena: 'mfc-manager-office',
+  }, 'the Bandit chapter is a real fight (#1042)');
+  assert.equal(fightCharacter('bandit'), 'bandit');
+  assert.equal(temporaryEncounter(stages.find(stage => stage.id === 'bandit')!), false);
+  for (const stage of stages) assert.equal(temporaryEncounter(stage), false, `${stage.id} is not a temporary stand-in`);
   assert.throws(() => fightCharacter('prologue'), /no real fight/);
   assert.throws(() => fightCharacter('epilogue'), /no real fight/);
 });

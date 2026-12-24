@@ -454,7 +454,7 @@ test('the released Grandma joins public Versus and Free Practice and the Story q
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster offers the released Grandma').toHaveCount(7);
+  await expect(cards, 'the public versus roster offers the released Grandma').toHaveCount(8);
   await expect(page.locator('#versus-card-grandma'), 'the released Grandma has a public versus card').toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
@@ -467,7 +467,7 @@ test('the released Grandma joins public Versus and Free Practice and the Story q
   await expect(arenaEl).toHaveAttribute('data-practice-mode', 'free', { timeout: 15_000 });
   await page.keyboard.press('Escape');
   await expect(page.locator('#practice-free-setup')).toBeVisible();
-  const releasedIds = ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'angelika'];
+  const releasedIds = ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika'];
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
   expect(players, 'the free-practice trainee picker offers the released fighters').toEqual(releasedIds);
