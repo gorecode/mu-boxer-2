@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { combatData } from '../src/fight/combat-data.ts';
 import { createPvPRound, type PvPRound } from '../src/fight/pvp.ts';
-import { FIGHTERS } from '../src/fight/fighters.ts';
+import { FIGHTERS, fighterPubliclyPickable, fighterVitals } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
 import { createFightState, directionFrame, idleInput } from '../src/fight/state.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
@@ -198,5 +198,107 @@ test('crouching short targets still duck the high standing jab, keeping the vert
     const events = playBoxer(d, frame({}, [press('light')]), targetCrouch);
     assert.equal(events.filter(event => event.type === 'hit').length, 0, `${seat} vs ${opponent}: a crouching target ducks the standing Light`);
     assert.equal(d.target.hp, 90, `${seat} vs ${opponent}: the ducked jab scores nothing`);
+  }
+});
+
+interface StandingLightMatchupException {
+  /** Owner decision that makes the close miss deliberate rather than a defect. */
+  readonly approval: string;
+  /** Documented readable ordinary alternative for the close exchange. */
+  readonly alternative: string;
+}
+
+/**
+ * Explicit, owner-approved exceptions to Boxer's close standing Light
+ * connecting. No exceptions are in effect after #1134: Grandma's calibrated
+ * scale and Boxer's body-jab calibration make the neutral close Light land on
+ * every released playable opponent. A future exception must cite the owner's
+ * decision and the documented readable alternative (docs/FIGHTER_CREATION.md).
+ */
+const OWNER_APPROVED_EXCEPTIONS: Readonly<Partial<Record<CharacterId, StandingLightMatchupException>>> = {};
+/** Staging separation well beyond the ordinary standing Light reach; this is not a hitbox measurement. */
+const FAR_GAP = 520;
+
+function assertReadyPair(d: Duel, opponent: CharacterId, seat: 'p1' | 'p2'): void {
+  const label = `${seat} vs ${opponent}`;
+  assert.equal(d.s.phase, 'fighting', `${label}: round is live`);
+  assert.equal(d.s.ending, null, `${label}: no round ending is active`);
+  for (const [name, fighter] of [['Boxer', d.boxer], ['opponent', d.target]] as const) {
+    assert.equal(fighter.y, 0, `${label}: ${name} is grounded`);
+    assert.equal(fighter.action, null, `${label}: ${name} is actionable without an action`);
+    assert.equal(fighter.reaction, null, `${label}: ${name} has no reaction`);
+    assert.equal(fighter.stun, 0, `${label}: ${name} is not stunned`);
+    assert.equal(fighter.hurt, 0, `${label}: ${name} is not in hitstun`);
+    assert.equal(fighter.stop, 0, `${label}: ${name} has no hitstop`);
+    assert.equal(fighter.hp, fighter.maxHp, `${label}: ${name} starts at full HP`);
+  }
+  assert.equal(d.target.crouch, false, `${label}: the opponent stays upright`);
+  assert.equal(d.target.blocking, false, `${label}: the opponent stays unguarded`);
+  assert.equal(d.boxer.crouch, false, `${label}: Boxer starts from the upright neutral stance`);
+  assert.equal(d.boxer.blocking, false, `${label}: Boxer starts from neutral without guard`);
+  assert.equal(d.boxer.hp, fighterVitals('boxer', FIGHTERS).hp, `${label}: Boxer starts on the catalog vitals`);
+  assert.equal(d.target.hp, fighterVitals(opponent, FIGHTERS).hp, `${label}: the opponent starts on its catalog vitals`);
+  const towardOpponent = d.boxer.x < d.target.x ? 1 : -1;
+  assert.equal(d.boxer.facing, towardOpponent, `${label}: Boxer faces the opponent`);
+  assert.equal(d.target.facing, -towardOpponent as 1 | -1, `${label}: the opponent faces Boxer`);
+}
+
+function playStandingLight(d: Duel): { hits: FightEvent[]; sawLightReaction: boolean } {
+  const hits: FightEvent[] = [];
+  let sawLightReaction = false;
+  const take = (sample: FightInput): void => {
+    for (const event of step(d, sample)) if (event.type === 'hit') hits.push(event);
+    if (d.target.reaction === 'light') sawLightReaction = true;
+  };
+  take(frame({}, [press('light')]));
+  for (let i = 0; i < 160 && d.boxer.action !== null; i++) take(idleFightInput());
+  return { hits, sawLightReaction };
+}
+
+test('every released playable opponent takes neutral close standing Light and misses out of range', () => {
+  // Registry-driven so each future released fighter joins the same matchup matrix.
+  const opponents = FIGHTERS.ids.filter(id => id !== 'boxer' && fighterPubliclyPickable(id, FIGHTERS));
+  assert.ok(['angelika', 'grandma', 'bandit', 'worker'].every(id => opponents.includes(id)),
+    'the repaired short opponents and the Worker control are in the registry-driven matrix');
+  for (const exceptionId of Object.keys(OWNER_APPROVED_EXCEPTIONS)) {
+    assert.ok(opponents.includes(exceptionId), `${exceptionId}: an explicit matchup exception must name a released playable opponent`);
+  }
+
+  for (const opponent of opponents) {
+    const exception = OWNER_APPROVED_EXCEPTIONS[opponent];
+    for (const seat of ['p1', 'p2'] as const) {
+      const close = duel(seat, opponent);
+      assertReadyPair(close, opponent, seat);
+      const before = close.target.hp;
+      const { hits, sawLightReaction } = playStandingLight(close);
+      if (exception) {
+        assert.equal(hits.length, 0, `${seat} vs ${opponent}: owner-approved exception (${exception.approval}) keeps the close Light a deliberate miss`);
+        assert.equal(close.target.hp, before, `${seat} vs ${opponent}: the deliberate miss leaves HP unchanged`);
+        assert.equal(sawLightReaction, false, `${seat} vs ${opponent}: the deliberate miss plays no hurt reaction`);
+      } else {
+        assert.equal(hits.length, 1, `${seat} vs ${opponent}: neutral close standing Light makes one contact`);
+        const hit = hits[0]!;
+        assert.equal(hit.type, 'hit', `${seat} vs ${opponent}: the contact is a clean hit`);
+        assert.equal(hit.target, seat === 'p1' ? 'worker' : 'player', `${seat} vs ${opponent}: the hit lands on the P2-side opponent`);
+        assert.equal(hit.attack, 'jab', `${seat} vs ${opponent}: the ordinary neutral Light starts the standing jab`);
+        assert.equal(hit.power, moves.jab.damage, `${seat} vs ${opponent}: the ordinary Light damage applies`);
+        assert.equal(close.target.hp, before - moves.jab.damage, `${seat} vs ${opponent}: HP drops by the landed Light power`);
+        assert.equal(close.target.hp, fighterVitals(opponent, FIGHTERS).hp - moves.jab.damage, `${seat} vs ${opponent}: the opponent keeps its catalog HP base`);
+        assert.equal(sawLightReaction, true, `${seat} vs ${opponent}: the ordinary light hurt reaction plays`);
+        assert.equal(close.target.y, 0, `${seat} vs ${opponent}: the light reaction keeps the opponent grounded`);
+      }
+      assert.equal(close.boxer.hp, close.boxer.maxHp, `${seat} vs ${opponent}: Boxer takes no contact from the neutral opponent`);
+      close.round.dispose();
+
+      const far = duel(seat, opponent, FAR_GAP);
+      assertReadyPair(far, opponent, seat);
+      const farBefore = far.target.hp;
+      const farAttempt = playStandingLight(far);
+      assert.equal(farAttempt.hits.length, 0, `${seat} vs ${opponent}: neutral standing Light misses out of range at ${FAR_GAP}`);
+      assert.equal(far.target.hp, farBefore, `${seat} vs ${opponent}: out-of-range Light leaves HP unchanged`);
+      assert.equal(farAttempt.sawLightReaction, false, `${seat} vs ${opponent}: out-of-range Light leaves no hurt reaction`);
+      assert.equal(far.boxer.hp, far.boxer.maxHp, `${seat} vs ${opponent}: out-of-range Light leaves Boxer untouched`);
+      far.round.dispose();
+    }
   }
 });
