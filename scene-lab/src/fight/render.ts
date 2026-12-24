@@ -110,6 +110,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   bandit: index => `bandit-${index}.webp`,
   angelika: index => `angelika-${index}.webp`,
   angelikaFarBackhand: index => `angelika-far-backhand-${index}.webp`,
+  angelikaRehearsalKick: index => `angelika-rehearsal-kick-${index}.webp`,
   angelikaToeNudge: index => `angelika-toe-nudge-${index}.webp`,
   banditNearStraight: index => `bandit-near-straight-${index}.webp`,
   angelikaNearPalm: index => `angelika-near-palm-${index}.webp`,

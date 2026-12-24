@@ -150,10 +150,10 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 test('the crouching rear-kick sweep joins the catalog on the shared crouched route with the measured low-sweep tuning', () => {
   assert.equal(RULES_IDENTITY_VERSION, 150, 'the crouching rear-kick sweep moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchSweep'), true, 'the crouching rear-kick sweep is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep'],
-    'the staged Angelika names the far-hand backhand, the standing Lead Kick, the crouching light palm shove, the standing shoulder bump, the crouching rising elbow and the crouching rear-kick sweep');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep'],
-    'Angelika owns the six staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'],
+    'the staged Angelika names the near-hand shooing slap, the far-hand backhand, the standing Lead Kick, the crouching light palm shove, the standing shoulder bump, the crouching rising elbow, the crouching Lead Kick, the rehearsal standing Rear Kick and the crouching rear-kick sweep');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'],
+    'Angelika owns the nine staged attacks');
   assert.deepEqual(meleeRoute('angelikaCrouchSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching rear-kick sweep is one standalone crouched route that holds its stance');
   assert.equal(lightHandOf('angelikaCrouchSweep'), null, 'the kick takes no standing Light hand slot');
@@ -287,8 +287,7 @@ test('the active zone follows the sweeping slipper at the marked floor-level con
 test('the staged descriptor answers the crouching Rear Kick and the viewer and guide list the sweep', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep'],
-    'the base controls and the six staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the base controls and all nine staged attacks are granted');
   assert.equal(d.policy, undefined, 'the CPU stays neutral until its separate policy task #1091');
   assert.equal(fighterPubliclyPickable('angelika'), false, 'the staged identity stays out of the public pickers until #1090');
   const profile = humanProfile('angelika');
@@ -307,8 +306,7 @@ test('the staged descriptor answers the crouching Rear Kick and the viewer and g
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-    'the viewer exposes the staged attacks and every base state');
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],    'the viewer exposes the staged attacks and every base state');
 });
 
 test('the held Down + Rear Kick press starts the crouching sweep in both seats and both facings', () => {
@@ -530,13 +528,13 @@ test('refused stances and commands leave the buffer and the standing side select
   const b = branch('p1');
   forceHand(b, 'cross');
   const hand0 = handOf(b);
-  // The neutral standing Rear Kick answers nothing while no standing rear
-  // kick is staged (#1101); the crouching sweep still needs its held Down.
+  // The plain neutral Rear Kick press takes the #1097 rehearsal kick route
+  // (its own spec); the crouching sweep still needs its held Down.
   step(b, standKick());
-  assert.equal(b.me.action, null, 'the neutral Rear Kick press starts nothing');
-  assert.equal(b.s.buffered ?? null, null, 'the refused press buffers nothing');
-  assert.equal(handOf(b), hand0, 'the refused press never advances the side selector');
-  step(b, idleFightInput());
+  assert.equal((b.me.action as { kind?: string } | null)?.kind, 'angelikaRehearsalKick', 'the neutral Rear Kick press takes the rehearsal kick route');
+  for (let i = 0; i < 160 && b.me.action !== null; i++) step(b, idleFightInput());
+  assert.equal(b.me.action, null, 'the rehearsal kick returns to idle');
+  assert.equal(handOf(b), hand0, 'the rehearsal kick never advances the side selector');
   for (const [label, sample] of [
     ['held guard with Down', frame({ block: true, down: true }, [press('rearKick')])],
     ['held guard', frame({ block: true }, [press('rearKick')])],

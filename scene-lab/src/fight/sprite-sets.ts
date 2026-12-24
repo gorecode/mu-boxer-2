@@ -122,6 +122,8 @@ export const angelikaCrouchElbowCount = 3;
 export const angelikaCrouchShooCount = 3;
 /** The approved Angelika crouching Lead Kick (#1100): the reused crouch cel plus the low-kick-load preparation and the crouch-slip-nudge contact, in its own three-cel set. */
 export const angelikaCrouchSlipNudgeCount = 3;
+/** The approved Angelika standing Rear Kick (#1097): the reused idle cel plus the rear-load preparation and the rehearsal-kick contact, in its own three-cel set. */
+export const angelikaRehearsalKickCount = 3;
 /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel plus the sweep-load preparation and the crouch-sweep contact, in its own three-cel set. */
 export const angelikaCrouchSweepCount = 3;
 /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel plus the heavy-load preparation and the shoulder-bump contact, in its own three-cel set. */
@@ -343,6 +345,8 @@ export const spriteSets = {
   angelikaCrouchElbow: { count: angelikaCrouchElbowCount },
   /** The approved Angelika crouching Lead Kick (#1100): the reused crouch cel, the low-kick-load preparation and the crouch-slip-nudge contact at the pinned handoff anchors. */
   angelikaCrouchSlipNudge: { count: angelikaCrouchSlipNudgeCount },
+  /** The approved Angelika standing Rear Kick (#1097): the reused idle cel, the rear-load preparation and the rehearsal-kick contact at the pinned handoff anchors. */
+  angelikaRehearsalKick: { count: angelikaRehearsalKickCount },
   /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel, the sweep-load preparation and the crouch-sweep contact at the pinned handoff anchors. */
   angelikaCrouchSweep: { count: angelikaCrouchSweepCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
@@ -495,6 +499,7 @@ export const angelikaClipSets = {
   angelikaShoulderBump: 'angelikaShoulderBump',
   angelikaCrouchElbow: 'angelikaCrouchElbow',
   angelikaCrouchSlipNudge: 'angelikaCrouchSlipNudge',
+  angelikaRehearsalKick: 'angelikaRehearsalKick',
   angelikaCrouchSweep: 'angelikaCrouchSweep',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
@@ -568,6 +573,7 @@ const reusedFrames = [
   ['angelikaCrouchShoo', 0, 'angelika', 6],
   ['angelikaCrouchElbow', 0, 'angelika', 6],
   ['angelikaCrouchSlipNudge', 0, 'angelika', 6],
+  ['angelikaRehearsalKick', 0, 'angelika', 0],
   ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
   ['animatorEdgeReturn', 0, 'animator', 0],

@@ -777,13 +777,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * replays under a different fighter catalog and stays rejected. The named
  * CPU proof stays #1091 and the public release stays #1090.
  * Version 150 is that bump for the staged Angelika's near-hand shooing slap
- * (#1093): the staged identity's declared Light button also resolves standing
- * through the shared hand alternation — now across the granted near palm and
- * the far-hand backhand (#1094) — to the `angelikaNearPalm` grant with its
- * registered clip, measured envelopes and one close mid contact, so a moment
- * recorded before the change replays under a different Angelika catalog and
- * stays rejected. Public pickers and the Story service placeholder stay
- * unchanged until #1090; the named CPU proof stays #1091.
+ * (#1093) and the standing Rear Kick (#1097): the staged identity's declared
+ * Light button also resolves standing through the shared hand alternation —
+ * now across the granted near palm and the far-hand backhand (#1094) — to
+ * the `angelikaNearPalm` grant with its registered clip, measured envelopes
+ * and one close mid contact, and the plain neutral Rear Kick takes the
+ * `angelikaRehearsalKick` grant with its committed kick timing, measured
+ * envelopes, one blockable mid contact at waist height and front-slipper
+ * planted support, so a moment recorded before the change replays under a
+ * different Angelika catalog and stays rejected. Public pickers and the
+ * Story service placeholder stay unchanged until #1090; the named CPU proof
+ * stays #1091.
  */
 export const RULES_IDENTITY_VERSION = 150;
 

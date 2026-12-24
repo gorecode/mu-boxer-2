@@ -177,7 +177,8 @@ function drawBoxes(): void {
       screen.strokeStyle = kind === 'hit' ? '#ff4264' : '#42e8ef';
       screen.fillStyle = kind === 'hit' ? '#ff426433' : '#42e8ef18';
       for (const box of geometry[kind]) {
-        const [x1, y1] = worldToScreen(box.left, box.bottom), [x2, y2] = worldToScreen(box.right, box.top);
+        const [x1, y1] = worldToScreen(box.left, FLOOR - box.top);
+        const [x2, y2] = worldToScreen(box.right, FLOOR - box.bottom);
         screen.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
         screen.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
       }

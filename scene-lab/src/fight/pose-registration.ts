@@ -29,7 +29,7 @@ export type PoseContactTable =
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue' | 'grandmaTicket' | 'grandmaLowSweep'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -653,6 +653,15 @@ export const BANDIT_POSE_REGISTRATION: PoseRegistration = {
  * standing silhouette bands. The sole contact cel carries the measured
  * front-shoulder zone around the marked contact while the root takes its
  * short committed advance; the preparation, recoil and return stay inactive.
+ * The #1097 standing Rear Kick joins as the registered three-cel
+ * `angelikaRehearsalKick` clip of this same registration: the reused approved
+ * idle-a cel keeps the base kit's standing envelope verbatim, and the
+ * rear-load preparation and rehearsal-kick contact register at their pinned
+ * normals-package anchors and scales, each bound to its own measured standing
+ * silhouette bands. The sole contact cel carries the measured waist-height
+ * slipper mid zone at the marked contact while the front supporting slipper
+ * stays on the shared ground line and the root stays planted; its preparation
+ * and return stay inactive.
  * The #1093 near-hand shooing slap joins as the registered three-cel
  * `angelikaNearPalm` clip of the same registration: the light-load
  * preparation and the near-palm contact register at their pinned
@@ -682,6 +691,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     angelikaShoulderBump: clipSet('angelikaShoulderBump'),
     angelikaCrouchElbow: clipSet('angelikaCrouchElbow'),
     angelikaCrouchSlipNudge: clipSet('angelikaCrouchSlipNudge'),
+    angelikaRehearsalKick: clipSet('angelikaRehearsalKick'),
     angelikaCrouchSweep: clipSet('angelikaCrouchSweep'),
   },
 };

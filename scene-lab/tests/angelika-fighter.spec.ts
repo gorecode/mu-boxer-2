@@ -207,12 +207,14 @@ test('the staged base controls answer the stand with real keyboard input in the 
   expect(['0', '1'], 'the guard release returns to an idle cel').toContain(await attr(page, 'player-pose'));
 
   // The staged kit declares the Light slap (#1093), the Lead Kick toe nudge
-  // (#1096) and the held Down + Light crouching palm shove (#1098), each with
-  // its own attack spec; every other attack key, the jump key and their
-  // held-crouch chords stay refused on the real input route, and the Boxer
-  // opponent stays untouched.
+  // (#1096), the held Down + Light crouching palm shove (#1098), the standing
+  // Heavy shoulder bump (#1095), the held Down + Lead Kick crouching slipper
+  // nudge (#1100), the Rear Kick rehearsal kick (#1097, its own spec) and the
+  // held Down + Rear Kick crouching sweep (#1101, its own spec); the jump and
+  // dodge keys and their held-crouch chords stay refused on the real input
+  // route, and the Boxer opponent stays untouched.
   const opponentHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
-  for (const key of ['Space', 'KeyU', 'KeyM']) {
+  for (const key of ['Space', 'KeyU']) {
     await page.keyboard.down('KeyS');
     await page.keyboard.press(key);
     await page.keyboard.up('KeyS');
@@ -392,9 +394,8 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await frame.screenshot({ path: path.join(shots, 'angelika-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
-  expect(scenes, 'the viewer offers the staged attacks and the base states').toEqual(
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
-  );
+  expect(scenes, 'the viewer offers all staged attacks and the base states').toEqual(
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);

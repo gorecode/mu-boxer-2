@@ -14,11 +14,11 @@ import { harness } from '../browser-harness.ts';
  * clock replays crouch → sweep-load → crouch-sweep → recoil → sweep-load →
  * crouch, releasing Down before the command refuses and releasing it during
  * the committed clip finishes the clip and stands after it, a held Rear Kick
- * never doubles the execution, and the neutral Rear Kick answers nothing while
- * no standing rear kick is staged. The stand move list names «Сцена закрыта»
- * with its Down + Rear Kick command and the Animation Viewer stages and
- * mirrors both facings. Public pickers, the Story queue and the named CPU
- * policy stay their own tasks (#1090, #1091).
+ * never doubles the execution, and the neutral Rear Kick keeps the #1097
+ * standing rehearsal-kick route of its own spec. The stand move list names
+ * «Сцена закрыта» with its Down + Rear Kick command and the Animation Viewer
+ * stages both attacks and mirrors both facings. Public pickers, the Story
+ * queue and the named CPU policy stay their own tasks (#1090, #1091).
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1101');
@@ -271,13 +271,14 @@ test('releasing Down before the command refuses and the neutral Rear Kick and Li
   await actionClears(page, 'player');
   expect(await attr(page, 'player-action'), 'the standing clips return to idle').toBe('');
 
-  // The neutral Rear Kick press answers nothing while no standing rear kick is
-  // staged (#1101); the crouching sweep below still needs its held Down.
+  // The neutral Rear Kick press takes the #1097 rehearsal kick route (its
+  // own spec); the crouching sweep below still needs its held Down.
   const hpAfterStanding = await hpNow(page, 'worker');
   await tapKey(page);
-  await page.clock.runFor(300);
-  expect(await attr(page, 'player-action'), 'the neutral Rear Kick press starts nothing').toBe('');
-  expect(await hpNow(page, 'worker'), 'the refused press scores nothing beyond the standing clip').toBe(hpAfterStanding);
+  await actionBecomes(page, 'player', 'angelikaRehearsalKick');
+  await actionClears(page, 'player');
+  expect(await attr(page, 'player-action'), 'the standing clip returns to idle').toBe('');
+  expect(await hpNow(page, 'worker'), 'the standing kick scores its own single contact').toBe(hpAfterStanding - 12);
   await walkTo(page, 'KeyD', 140);
 
   // Releasing Down before the command returns to standing and the Rear Kick press is refused.

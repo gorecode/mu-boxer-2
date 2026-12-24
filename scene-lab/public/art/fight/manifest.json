@@ -2777,6 +2777,29 @@
       "scale": 0.323
     }
   ],
+  "angelikaRehearsalKick": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 622,
+      "height": 797,
+      "anchorX": 99.19900000000007,
+      "anchorY": 786,
+      "scale": 0.403
+    },
+    {
+      "width": 980,
+      "height": 1174,
+      "anchorX": 122.01499999999999,
+      "anchorY": 1161,
+      "scale": 0.269
+    }
+  ],
   "angelikaCrouchSweep": [
     {
       "width": 442,
