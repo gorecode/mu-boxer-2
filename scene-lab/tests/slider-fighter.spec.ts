@@ -467,8 +467,9 @@ test('the public pickers offer the released Slider in Versus and Free Practice',
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster gains the released Slider').toHaveCount(5);
+  await expect(cards, 'the public versus roster offers the released Angelika').toHaveCount(6);
   await expect(page.locator('#versus-card-slider')).toHaveCount(1);
+  await expect(page.locator('#versus-card-angelika')).toHaveCount(1);
 
   await page.goto(`${origin}/practice.html`);
   const arenaEl = page.locator('#arena');
@@ -482,7 +483,7 @@ test('the public pickers offer the released Slider in Versus and Free Practice',
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker gains the released Slider in declaration order').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider']);
+  expect(players, 'the free-practice picker offers the released fighters in declaration order').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'angelika']);
   expect(errors).toEqual([]);
 });
 

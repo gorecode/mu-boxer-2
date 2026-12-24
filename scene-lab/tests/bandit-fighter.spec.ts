@@ -521,7 +521,7 @@ test('the public pickers keep their existing choices and the Story queue keeps t
   await page.goto(`${origin}/game.html?versusSelect=1&lang=ru`);
   await expect(page.locator('#versus-select')).toBeVisible();
   const cards = page.locator('.versus-select-card');
-  await expect(cards, 'the public versus roster keeps the released fighters').toHaveCount(5);
+  await expect(cards, 'the public versus roster offers the released Angelika').toHaveCount(6);
   await expect(page.locator('#versus-card-bandit')).toHaveCount(0);
 
   await page.goto(`${origin}/practice.html`);
@@ -536,7 +536,7 @@ test('the public pickers keep their existing choices and the Story queue keeps t
   await expect(page.locator('#practice-free-setup')).toBeVisible();
   const players = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLButtonElement>('#practice-free-setup [data-player]')].map(button => button.dataset.player ?? ''));
-  expect(players, 'the free-practice picker keeps the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider']);
+  expect(players, 'the free-practice picker offers the released fighters').toEqual(['boxer', 'worker', 'officer', 'animator', 'slider', 'angelika']);
 
   await page.addInitScript(() => {
     localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'queue' }));
