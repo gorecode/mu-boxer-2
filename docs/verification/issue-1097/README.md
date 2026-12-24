@@ -30,6 +30,19 @@ the exporter is `assets/prototypes/gameplay/angelika-rehearsal-kick-v1/export_ru
 | `angelika-rehearsal-kick-viewer-whiff-side-m1-1366x768-ru.png` | Viewer `out=whiff&side=-1` | Mirrored isolated contact drawing: bent knee, waist-height extension and front supporting slipper |
 | `angelika-rehearsal-kick-touch-p1-360x800-ru.png` | P1 Angelika vs Boxer, touch viewport | Real touch taps on the remappable Rear Kick panel control start the rehearsal kick and land its single contact |
 
+## Animation Viewer hitboxes
+
+Full 1366×768 Russian viewport, 1.5× zoom, frame 23 (the whiff contact cel)
+with hitboxes enabled.
+
+- [Before at `9918df42`, facing right](viewer-boxes-before-right.png).
+- [After the projection correction, facing right](viewer-boxes-after-right.png).
+- [After the projection correction, facing left](viewer-boxes-after-left.png).
+
+The cyan hurtboxes now follow the sprite. The red contact box covers the
+slipper in both facings. The browser test checks body and contact height,
+mirroring, and the absence of an active box in preparation and recovery.
+
 ## Review notes
 
 - Captures regenerated for the current merge head after the four base-conflict

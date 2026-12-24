@@ -434,6 +434,55 @@ test('the mirrored second seat and Animation Viewer stage the rehearsal kick in 
   expect(errors).toEqual([]);
 });
 
+test('the viewer projects the kick boxes at floor-relative height in both facings', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'canvas box evidence at 1366×768');
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const frame = page.locator('#viewer-canvas');
+  const hitCenters: number[] = [];
+
+  for (const side of [1, -1]) {
+    await page.goto(`${origin}/animations.html?char=angelika&id=angelikaRehearsalKick&out=whiff&side=${side}&zoom=1&t=0.1`);
+    await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
+    await expect(frame).toHaveAttribute('data-side', String(side));
+    const boxes = page.locator('#viewer-boxes');
+    if (!await boxes.isVisible()) await page.locator('#viewer-settings > summary').click();
+    await boxes.check();
+
+    for (const [seconds, cel, active] of [[0.10, 1, false], [0.19, 2, true], [0.39, 1, false]] as const) {
+      await page.locator('#viewer-range').evaluate((range, step) => {
+        const input = range as HTMLInputElement;
+        input.value = String(step);
+        input.dispatchEvent(new Event('input'));
+      }, Math.round(seconds * 120));
+      await expect(frame).toHaveAttribute('data-sprite', `angelikaRehearsalKick-${cel}`);
+      const pixels = await frame.evaluate((canvas: HTMLCanvasElement) => {
+        const { width } = canvas;
+        const data = canvas.getContext('2d')!.getImageData(0, 480, width, 360).data;
+        let body = 0, contact = 0, contactX = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] === 66 && data[i + 1] === 232 && data[i + 2] === 239) body++;
+          const pixel = i / 4;
+          const y = 480 + Math.floor(pixel / width);
+          if (y >= 625 && y <= 675 && data[i] === 255 && data[i + 1] === 66 && data[i + 2] === 100) {
+            contact++;
+            contactX += pixel % width;
+          }
+        }
+        return { body, contact, contactX };
+      });
+      expect(pixels.body, 'cyan boxes stay on the grounded body').toBeGreaterThan(50);
+      if (active) {
+        expect(pixels.contact, 'red box appears at the kick slipper during contact').toBeGreaterThan(30);
+        hitCenters.push(pixels.contactX / pixels.contact);
+      } else {
+        expect(pixels.contact, 'no contact box during preparation or recovery').toBe(0);
+      }
+    }
+  }
+  expect(Math.abs(hitCenters[0]! + hitCenters[1]! - 1599), 'contact mirrors with the actor').toBeLessThan(3);
+});
+
 test('the DEV touch panel taps Rear Kick for the rehearsal kick', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'mobile touch project and viewport evidence');
   test.setTimeout(180_000);
