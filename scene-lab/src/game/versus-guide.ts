@@ -375,6 +375,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaStoolBackflip', group: 'punches', move: 'grandmaStoolBackflip', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Табуретка и сальто', use: 'Бабушка ставит табуретку, запрыгивает на неё обеими ногами и с места сальто назад выбивает её вперёд: кувыркающаяся табуретка летит по короткой низкой дуге, а сам сальто урона не наносит.', limit: 'Только с земли из стойки: вперёд → назад + Heavy. Табуретка — один блокируемый снаряд с одним исходом; перед выпуском прерывание убирает табуретку без выстрела, приземление оставляет наказуемый возврат, нейтральный Heavy и «Здесь очередь» сохраняют свои команды.' },
+      en: { label: 'Stool Backflip', use: 'Grandma places a short stool, hops onto it with both feet on the seat and kicks it forward as she backflips away: the tumbling stool flies on a short low arc as one projectile while the backward flip itself deals no damage.', limit: 'Grounded and standing only, on the relative Forward → Back + Heavy chord. The stool is one blockable projectile with one outcome; an interruption before launch removes it without a throw, landing leaves punishable recovery, and neutral Heavy and The Queue Starts Here keep their own commands.' },
+    },
+  },
+  {
     id: 'grandmaLowSweep', group: 'kicks', move: 'grandmaLowSweep', steps: [{ hold: ['down'], button: 'rearKick' }],
     copy: {
       ru: { label: 'В хвост', use: 'Подсечка из приседа: бабушка подаётся всем корпусом вперёд и проносит поднятую стопу низко над полом перед собой, наклон читается до контакта, возврат поднимает подготовку и ставит стопу обратно в присед.', limit: 'Только с земли из приседа: вниз + Rear Kick. Одна подсечка — один исход на приём; короткий провод корпуса объявлен, без связки. Низкую полосу держит только присевший блок, чистое попадание сбивает с ног, промах и блок оставляют позицию и окно для ответа, подготовка и возврат не наносят урон.' },

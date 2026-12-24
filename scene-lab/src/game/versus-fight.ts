@@ -608,6 +608,19 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
     canvas.dataset.workerBlocking = String(view.worker.blocking);
+    canvas.dataset.playerFacing = String(view.player.facing);
+    canvas.dataset.workerFacing = String(view.worker.facing);
+    canvas.dataset.playerActionTime = String(view.player.action?.time ?? 0);
+    canvas.dataset.workerActionTime = String(view.worker.action?.time ?? 0);
+    // Stool Backflip diagnostic contract (#1142), the same keys the solo fight host writes.
+    const stoolFlight = view.stool.active[0];
+    const stoolGround = view.stool.ground.player ?? view.stool.ground.worker ?? null;
+    canvas.dataset.stools = String(view.stool.active.length);
+    canvas.dataset.stoolX = stoolFlight ? stoolFlight.x.toFixed(1) : '';
+    canvas.dataset.stoolY = stoolFlight ? stoolFlight.y.toFixed(1) : '';
+    canvas.dataset.stoolGround = stoolGround ? '1' : '0';
+    canvas.dataset.stoolGroundX = stoolGround ? stoolGround.x.toFixed(1) : '';
+    canvas.dataset.stoolGroundY = stoolGround ? stoolGround.y.toFixed(1) : '';
     // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic
     // contract the solo fight host keeps (#1139).
     const playerUmbrella = umbrellaPropForFighter(view.player, baselineMoves);

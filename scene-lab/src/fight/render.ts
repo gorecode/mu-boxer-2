@@ -164,10 +164,12 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   dirtClod: () => 'vfx/dirt-clod.webp',
   grandmaTicket: index => `grandma-ticket-${index}.webp`,
   grandmaQueue: index => `grandma-queue-${index}.webp`,
+  grandmaStoolBackflip: index => `grandma-stool-backflip-${index}.webp`,
   ticketProjectile: () => 'vfx/ticket.webp',
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
   umbrellaClosed: () => 'umbrella-closed.webp',
   umbrellaOpen: () => 'umbrella-open.webp',
+  stoolProjectile: () => 'vfx/stool.webp',
 };
 interface LoadRequest { category: SpriteCategory; index: number; url: string }
 /**
@@ -699,6 +701,23 @@ export class FightRenderer {
     c.restore();
   }
   /**
+   * Grandma's stool prop (#1142): one approved drawing at its registered center
+   * socket anchor and constant world scale, rotated by its tumble angle around
+   * that center. Drawn from readonly ground or flight state so pause, hitstop
+   * and restored moments place it identically.
+   */
+  private stool(x: number, y: number, angle: number, facing: 1 | -1): void {
+    const c = this.ctx, frame = this.assets.manifest.stoolProjectile[0];
+    if (!frame || !this.assets.stoolProjectile[0]) return;
+    c.save();
+    c.translate(x, combatData.arena.ground - y);
+    c.scale(facing, 1);
+    c.rotate(angle);
+    c.scale(frame.scale, frame.scale);
+    c.drawImage(this.assets.stoolProjectile[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+    c.restore();
+  }
+  /**
    * The flying brick (#891): the approved chipped masonry prop at its world
    * position, mirrored by the launch facing and spinning around its pinned
    * center anchor at one constant rate. Drawn from the readonly state, so
@@ -952,6 +971,11 @@ export class FightRenderer {
     // The run-through stays behind the victim; the tug meets the shin in front of it.
     for (const dog of dogs) if (!dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (!lock.front) drawSpriteDraw(c, lock.draw, this.assets);
+    // Placed floor stools sit under Grandma's boots on the seat (#1142).
+    for (const owner of ['player', 'worker'] as const) {
+      const ground = s.stool.ground[owner];
+      if (ground) this.stool(ground.x, ground.y, 0, ground.facing);
+    }
     if (s.phase === 'fighting') for (const slot of plan.cues) this.workerCue(s[slot]);
     for (const drawn of plan.order) {
       const progress = flight && flight.victim === drawn.slot ? flight.progress : undefined;
@@ -968,6 +992,7 @@ export class FightRenderer {
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
     for (const clod of s.dirtFlick.active) this.clod(clod);
     for (const ticket of s.ticket.active) this.ticket(ticket);
+    for (const flight of s.stool.active) this.stool(flight.x, flight.y, flight.angle, flight.facing);
     for (const owner of ['player', 'worker'] as const) {
       const pending = s.queue.pending[owner];
       if (pending) this.queuePending({ x: s[owner].x + s[owner].facing * combatData.projectile.queue.launchAhead });

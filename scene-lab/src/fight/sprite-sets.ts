@@ -161,7 +161,9 @@ export const grandmaUmbrellaPopCount = 2;
 export const umbrellaClosedCount = 1;
 export const umbrellaOpenCount = 1;
 /** The approved Grandma crouching sweep (#1035): the low-kick-open preparation and the grounded sweep contact, in its own two-cel set. */
-export const grandmaLowSweepCount = 2;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
+export const grandmaLowSweepCount = 2;
+/** The approved Grandma Stool Backflip special (#1142): ten pose slots for placement, mount, seat perch, push release, four backward-turn keys, landing and stance return. */
+export const grandmaStoolBackflipCount = 10;/** The approved Slider base kit v2 (#944): the stance-A idle, the four ordered walking cels, the crouch, both rock-horns guards, the dedicated hurt, the falling and the grounded/KO cel. */
 export const sliderCount = 11;
 /** The four ordered walking cels inside the base set; the per-cel walk envelopes follow this ordinal. */
 export const sliderWalkCount = 4;
@@ -365,6 +367,8 @@ export const spriteSets = {
   grandmaLowSweep: { count: grandmaLowSweepCount },
   /** The approved Grandma crouching Lead Kick (#1034): the low-kick-open preparation and the low-nudge contact at the kit's crouch registration. */
   grandmaLowNudge: { count: grandmaLowNudgeCount },
+  /** The approved Grandma Stool Backflip special (#1142): placement, mount, perch, push, four flip keys, landing and stance return. */
+  grandmaStoolBackflip: { count: grandmaStoolBackflipCount },
   /** The approved Bandit near-hand light straight (#1051): the reused idle cel, the hand-load preparation and the near-straight contact at the pinned handoff anchors. */
   banditNearStraight: { count: banditNearStraightCount },
   /** The approved Bandit far-hand light straight (#1052): the reused idle cel, the hand-load preparation and the far-straight contact at the pinned handoff anchors. */
@@ -432,6 +436,8 @@ export const spriteSets = {
   umbrellaClosed: { count: umbrellaClosedCount },
   /** The shared open umbrella canopy prop of Grandma's umbrella actions (#1139; separate sprite). */
   umbrellaOpen: { count: umbrellaOpenCount },
+  /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
+  stoolProjectile: { count: 1 },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -485,6 +491,7 @@ export const grandmaClipSets = {
   grandmaQueue: 'grandmaQueue',
   grandmaLowSweep: 'grandmaLowSweep',
   grandmaUmbrellaPop: 'grandmaUmbrellaPop',
+  grandmaStoolBackflip: 'grandmaStoolBackflip',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Grandma clip draws: its own frame set, else the base `grandma` set. */
 export function grandmaClipPoseLimit(kind: string): number {
