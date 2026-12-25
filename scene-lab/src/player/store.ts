@@ -12,6 +12,7 @@ import {
   sceneImages,
   sceneLink,
   visualAt,
+  visualImages,
   type CompiledScene,
 } from '../scene.ts';
 import { chapterAt, compileFilm } from '../film.ts';
@@ -24,7 +25,12 @@ export interface PlayerServices {
   createAudio(
     onError: () => void,
   ): Pick<SceneAudio, 'setActive' | 'setMuted' | 'setVolume' | 'speak' | 'play' | 'dispose'>;
-  loadImages(sources: string[], signal: AbortSignal): Promise<void>;
+  /**
+   * Loads every source of one attempt. `onLoaded` reports each source the
+   * moment it is decoded; a loader that omits it still resolves with all of
+   * them, which keeps the whole-scene contract for the hosts that need it.
+   */
+  loadImages(sources: string[], signal: AbortSignal, onLoaded?: (source: string) => void): Promise<void>;
   now(): number;
   writeLink(hash: string): void;
   writeView(compact: boolean): void;
@@ -33,6 +39,34 @@ export interface PlayerServices {
 /** The compact player is a URL option of the single scenes page, not a second page. */
 export function readCompactView(search: string): boolean {
   return new URLSearchParams(search).get('view') === 'compact';
+}
+
+/**
+ * Where a scene changes the art it paints, with the sources each stretch needs.
+ * Built once per scene, so the per-frame paintable lookup stays a short walk
+ * over a few dozen entries instead of recomputing the visual stack.
+ */
+const FRAME_PLANS = new WeakMap<CompiledScene, { starts: number[]; sources: string[][] }>();
+function framePlan(scene: CompiledScene): { starts: number[]; sources: string[][] } {
+  const cached = FRAME_PLANS.get(scene);
+  if (cached) return cached;
+  const starts: number[] = [];
+  const sources: string[][] = [];
+  const seen = new Set<number>();
+  const add = (at: number): void => {
+    if (seen.has(at)) return;
+    seen.add(at);
+    starts.push(at);
+    sources.push(visualImages(scene, at));
+  };
+  for (const cue of scene.cues) {
+    add(cue.start);
+    for (const shot of cue.shots ?? []) add(cue.start + shot.at);
+  }
+  const order = starts.map((_, index) => index).sort((left, right) => starts[left]! - starts[right]!);
+  const plan = { starts: order.map(index => starts[index]!), sources: order.map(index => sources[index]!) };
+  FRAME_PLANS.set(scene, plan);
+  return plan;
 }
 
 /** One art load attempt is bounded by the same accepted limit as the fight art load. */
@@ -62,17 +96,27 @@ export class PlayerStore {
   private audioGeneration = 0;
   private speechKey = '';
   private previous = 0;
+  /**
+   * Frame-first art: the screen is ready once the art of the current frame is
+   * in, and the rest of the scene keeps downloading behind the playback. The
+   * stand keeps the whole-scene contract, so its start button still waits for
+   * every illustration.
+   */
+  private readonly progressive: boolean;
+  /** Sources of the current attempt that are decoded and paintable. */
+  private loadedArt = new Set<string>();
 
-  constructor(scenes: CompiledScene[], compact: boolean, hash: string, services: PlayerServices) {
+  constructor(scenes: CompiledScene[], compact: boolean, hash: string, services: PlayerServices, progressive = false) {
     this.scenes = scenes;
     this.film = compileFilm(scenes);
     this.compact = compact;
     this.services = services;
+    this.progressive = progressive;
     const initial = readSceneLink(hash, [...scenes, this.film.scene]);
     this.timeline = observableTimeline(initial.scene);
     this.timeline.seek(initial.time);
     this.notice = '';
-    makeObservable<this, 'notice' | 'audioUnavailable'>(this, {
+    makeObservable<this, 'notice' | 'audioUnavailable' | 'loadedArt'>(this, {
       timeline: observableRef,
       started: observable,
       loadState: observable,
@@ -83,6 +127,7 @@ export class PlayerStore {
       compact: observable,
       notice: observable,
       audioUnavailable: observable,
+      loadedArt: observableRef,
       status: computed,
       error: computed,
       animation: observableRef,
@@ -145,7 +190,7 @@ export class PlayerStore {
     return this.scene.cues.indexOf(this.cue);
   }
   get visual() {
-    return visualAt(this.scene, this.timeline.time, true);
+    return visualAt(this.scene, this.paintableTime(), true);
   }
   get startLabel() {
     if (this.loadState === 'error') return 'Иллюстрация не загрузилась';
@@ -193,10 +238,22 @@ export class PlayerStore {
     this.clearLoadTimer();
     const controller = new AbortController();
     this.loadController = controller;
+    this.loadedArt = new Set<string>();
     this.notice = '';
     this.loadState = 'loading';
+    // A frame-first attempt asks for the art of the frame it opens on alone and
+    // only then for the rest of the scene, so the screen never waits behind
+    // illustrations the player has not reached yet.
+    const frame = visualImages(this.scene, this.timeline.time);
+    const rest = sceneImages(this.scene).filter((source) => !frame.includes(source));
+    const sources = [...frame, ...rest];
+    // The accepted limit covers what the screen must show before it can start.
+    // A frame-first screen that already shows its frame keeps the attempt open:
+    // art behind the playback has its own limit once the picture needs it, so a
+    // slow first batch cannot fail a scene the player is watching.
     const deadline = setTimeout(() => {
       if (this.loadController !== controller) return;
+      if (this.loadState === 'ready') return;
       controller.abort(new DOMException('Player art load timed out', 'TimeoutError'));
       this.imageFailed();
     }, PLAYER_ART_LOAD_TIMEOUT_MS);
@@ -208,12 +265,24 @@ export class PlayerStore {
       if (this.loadTimer === deadline) this.loadTimer = undefined;
       return true;
     };
-    void this.services
-      .loadImages(sceneImages(this.scene), controller.signal)
+    const request = (list: string[]): Promise<void> =>
+      this.services.loadImages(list, controller.signal, (source) => {
+        if (this.loadController !== controller || controller.signal.aborted) return;
+        runInAction(() => {
+          this.loadedArt = new Set(this.loadedArt).add(source);
+        });
+        this.readyFrame();
+      });
+    const attempt = this.progressive && rest.length > 0
+      ? request(frame).then(() => request(rest))
+      : request(sources);
+    void attempt
       .then(() => {
         if (!settle()) return;
         runInAction(() => {
-          if (!controller.signal.aborted) this.loadState = 'ready';
+          if (controller.signal.aborted) return;
+          this.loadedArt = new Set(sources);
+          this.loadState = 'ready';
         });
       })
       .catch(() => {
@@ -225,6 +294,50 @@ export class PlayerStore {
       });
   }
 
+  /** Frame-first readiness: the current frame paints, so the screen may start. */
+  private readyFrame(): void {
+    if (!this.progressive || this.loadState !== 'loading' || !this.artReadyAt(this.timeline.time)) return;
+    runInAction(() => {
+      this.loadState = 'ready';
+      this.clearLoadTimer();
+    });
+  }
+
+  /**
+   * Whether every image the stage paints at `time` is decoded. Always true for
+   * a whole-scene attempt, which is ready only once all of them are in.
+   */
+  artReadyAt(time: number): boolean {
+    if (!this.progressive) return true;
+    const scene = this.scene;
+    const at = Math.max(0, Math.min(scene.duration, time));
+    return visualImages(scene, at).every((source) => this.loadedArt.has(source));
+  }
+
+  /**
+   * The position the picture paints. A frame-first attempt whose art for the
+   * current moment is still downloading keeps the last frame it could paint, so
+   * the stage never shows an empty picture while the story keeps its clock.
+   */
+  private paintableTime(): number {
+    const time = this.timeline.time;
+    if (!this.progressive) return time;
+    const { starts, sources } = framePlan(this.scene);
+    let index = starts.length - 1;
+    while (index >= 0 && starts[index]! > time) index -= 1;
+    if (index < 0) return 0;
+    const loaded = this.loadedArt;
+    for (let candidate = index; candidate >= 0; candidate -= 1) {
+      const required = sources[candidate]!;
+      let ready = true;
+      for (let position = 0; position < required.length; position += 1) {
+        if (!loaded.has(required[position]!)) { ready = false; break; }
+      }
+      if (ready) return candidate === index ? time : starts[candidate]!;
+    }
+    return 0;
+  }
+
   private clearLoadTimer(): void {
     if (this.loadTimer !== undefined) clearTimeout(this.loadTimer);
     this.loadTimer = undefined;
@@ -233,7 +346,7 @@ export class PlayerStore {
   private refreshAnimation(): void {
     this.animation = this.animations
       .get(this.source.id)
-      ?.at(this.timeline.time - (this.chapter?.start ?? 0), this.reducedMotion);
+      ?.at(this.paintableTime() - (this.chapter?.start ?? 0), this.reducedMotion);
   }
 
   tick(now: number): void {
