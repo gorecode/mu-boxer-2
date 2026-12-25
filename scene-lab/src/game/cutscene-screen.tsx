@@ -30,11 +30,6 @@ export interface CutsceneScreenProps {
   /** The single game-wide sound setting; applied live without restarting the scene. */
   soundEnabled: boolean;
   dispatch: (action: FlowAction) => void;
-  /**
-   * Reports that this launch has nothing left to download, so the shell can
-   * start warming what the player will need after the scene.
-   */
-  onArtIdle?: () => void;
 }
 
 const sceneFor = (screen: IntroScreen | CutsceneState) =>
@@ -78,7 +73,6 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   screen,
   soundEnabled,
   dispatch,
-  onArtIdle,
 }: CutsceneScreenProps) {
   const { kind, token } = screen;
   const intro = kind === 'intro';
@@ -362,14 +356,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     return () => window.removeEventListener('keydown', onEscape);
   }, []);
 
-  const { loadState, started, timeline, artComplete } = store;
-  const idle = useRef(onArtIdle);
-  useEffect(() => {
-    idle.current = onArtIdle;
-  });
-  useEffect(() => {
-    if (artComplete) idle.current?.();
-  }, [artComplete]);
+  const { loadState, started, timeline } = store;
   const loading = loadState === 'loading';
   const failed = loadState === 'error';
   failedRef.current = failed;

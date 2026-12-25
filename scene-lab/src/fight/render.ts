@@ -91,6 +91,8 @@ export interface AssetLoadOptions {
   lineup?: { p1: CharacterId; p2: CharacterId };
   /** Shared descriptor registry used to resolve the lineup's art; defaults to the shipped one. */
   fighters?: FighterRegistry;
+  /** Reports every resource of the batch that arrived, so a host can bound a stall instead of the whole batch. */
+  onProgress?: () => void;
 }
 /** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
 const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
@@ -202,7 +204,7 @@ interface LoadBatch {
   load(url: string): Promise<HTMLImageElement>;
   release(): void;
 }
-function loadBatch(signal?: AbortSignal): LoadBatch {
+function loadBatch(signal?: AbortSignal, onProgress?: () => void): LoadBatch {
   if (signal?.aborted) throw abortReason(signal);
   const controller = new AbortController();
   const forwardAbort = (): void => { controller.abort(abortReason(signal!)); };
@@ -210,6 +212,7 @@ function loadBatch(signal?: AbortSignal): LoadBatch {
   return {
     signal: controller.signal,
     load: (url: string) => loadImage(url, controller.signal)
+      .then((image) => { onProgress?.(); return image; })
       .catch((error: unknown) => { controller.abort(error); throw error; }),
     release: () => { signal?.removeEventListener('abort', forwardAbort); },
   };
@@ -259,27 +262,20 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
   const arenaEntry = arenas.resolve(options.arena);
   const arenaUrl = publicAssetUrl(arenaEntry.image);
   const categories = options.lineup ? lineupSpriteCategories(options.lineup, options.fighters ?? FIGHTERS) : spriteCategories;
-  const batch = loadBatch(options.signal);
+  const batch = loadBatch(options.signal, options.onProgress);
   try {
     const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: batch.signal });
     if (!response.ok) throw new AssetLoadError('hud:load.manifest');
     let manifest: SpriteManifest;
     try { manifest = validateSpriteManifest(await response.json(), categories); }
     catch { throw new AssetLoadError('hud:load.poses'); }
+    options.onProgress?.();
     const [arena, scoped] = await Promise.all([batch.load(arenaUrl), loadCategoryImages(categories, manifest, batch)]);
     const images = Object.fromEntries(spriteCategories.map(category => [category, [] as HTMLImageElement[]])) as SpriteImages;
     return { arena, arenaEntry, ...images, ...scoped, manifest };
   } finally {
     batch.release();
   }
-}
-/**
- * Loads the art of one presentation and drops it again, so a later launch finds
- * its arena and sprites already in the browser cache. A host that knows a fight
- * is coming calls this while the player is still in a cutscene.
- */
-export async function warmAssets(options: AssetLoadOptions = {}): Promise<void> {
-  await loadAssets(options);
 }
 /** One presentation particle of the impact bursts the renderer owns. */
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }

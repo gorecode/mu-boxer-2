@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ArenaRegistry } from '../fight/arenas.ts';
-import { stageArena, stageById, stageOpponent, temporaryEncounter, firstStageId, upcomingFightStage, type StageId } from './route.ts';
+import { stageArena, stageById, stageOpponent, temporaryEncounter, type StageId } from './route.ts';
 import { createFlowState, reduceFlow, type FlowAction, type MenuFocus, type Screen } from './flow.ts';
 import { campaignSaveSnapshot, publishCampaignSave, readStoredCampaign, subscribeCampaignSave, writeStoredCampaign, type CampaignSaveResult } from './campaign-store.ts';
 import { practiceEntryHref } from './navigation.ts';
@@ -9,7 +9,6 @@ import { devPortraits, devTools, type DevTool } from './dev-tools.ts';
 import { createGridKeyboard, gridStep, moveGridFocus } from './dev-grid.ts';
 import { createMenuKeyboard } from './menu-nav.ts';
 import { CutsceneScreen } from './cutscene-screen.tsx';
-import { warmUpcomingFight } from './fight-warmup.ts';
 import { FightScreen } from './fight-screen.tsx';
 import { VersusScreen } from './versus-screen.tsx';
 import { VersusSelectScreen } from './versus-select-screen.tsx';
@@ -447,23 +446,6 @@ export function GameApp({
   const versusSession = useMemo(() => (versusLive ? createVersusSession() : null), [versusLive]);
   useEffect(() => () => { versusSession?.dispose(); }, [versusSession]);
   useFlowDiagnostics(state);
-  // The story knows which fight comes next. Its art warms up behind a cutscene
-  // that has nothing left to download, so the launch finds it in place instead
-  // of competing with the scene the player is watching.
-  const storyStage = screen.kind === 'intro' ? firstStageId : screen.kind === 'cutscene' ? screen.stage : null;
-  const warmTarget = storyStage ? upcomingFightStage(storyStage) : null;
-  const warming = useRef<{ target: StageId; cancel: () => void } | null>(null);
-  const warmNextFight = useCallback(() => {
-    if (!warmTarget || warming.current?.target === warmTarget) return;
-    warming.current?.cancel();
-    warming.current = { target: warmTarget, cancel: warmUpcomingFight(warmTarget, arenas) };
-  }, [warmTarget, arenas]);
-  useEffect(() => {
-    if (warmTarget) return;
-    warming.current?.cancel();
-    warming.current = null;
-  }, [warmTarget]);
-  useEffect(() => () => warming.current?.cancel(), []);
   const padActive = (screen.kind !== 'fight' && screen.kind !== 'versus' && screen.kind !== 'versus-select') || ('load' in screen && screen.load === 'error');
   const padKey = `${screen.kind}:${'token' in screen ? screen.token : ''}:${'stage' in screen ? screen.stage : ''}`;
   const padLayer = screen.kind === 'menu' ? 'menu' : screen.kind === 'dev' ? 'dev' : 'page';
@@ -476,7 +458,7 @@ export function GameApp({
   return (
     <div className="game-root" id="game-root" ref={root}>
       {screen.kind === 'intro' || screen.kind === 'cutscene' ? (
-        <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} onArtIdle={warmNextFight} />
+        <CutsceneScreen screen={screen} soundEnabled={soundEnabled} dispatch={dispatch} />
       ) : screen.kind === 'versus' ? (
         <VersusScreen
           screen={screen}

@@ -4,7 +4,6 @@ import { configure } from 'mobx';
 import { compileScene, sceneImages, visualImages, type CompiledScene } from '../src/scene.ts';
 import { PLAYER_ART_LOAD_TIMEOUT_MS, PlayerStore, type PlayerServices } from '../src/player/store.ts';
 import { CutsceneAdapter, type CutsceneEvents } from '../src/game/cutscene-adapter.ts';
-import { upcomingFightStage } from '../src/game/route.ts';
 
 configure({ enforceActions: 'always' });
 const camera = { scale: 1, x: 50, y: 50 };
@@ -87,13 +86,6 @@ async function openFrameFirst(h: ReturnType<typeof setup>) {
   return h.attempts[1];
 }
 
-test('the route names the fight a story stage leads to', () => {
-  assert.equal(upcomingFightStage('prologue'), 'worker');
-  assert.equal(upcomingFightStage('worker'), 'worker');
-  assert.equal(upcomingFightStage('bandit'), 'bandit');
-  assert.equal(upcomingFightStage('epilogue'), null);
-});
-
 test('the frame set is the opening illustration plus every pinned art layer', () => {
   assert.deepEqual(sceneImages(scene), ['one.webp', 'three.webp']);
   assert.deepEqual(visualImages(scene, 0), ['one.webp']);
@@ -127,31 +119,33 @@ test('the stand still asks for the whole scene in one attempt', async () => {
   h.store.disconnect();
 });
 
-test('the picture holds on its painted frame and resumes without a jump', async () => {
+test('the clock keeps running while the picture stays on the last frame it can paint', async () => {
   const h = setup(true);
   const rest = await openFrameFirst(h);
   h.setNow(0);
   h.store.start();
   h.store.tick(500);
   assert.equal(h.store.timeline.time, 500);
+  assert.equal(h.store.visual.image, 'one.webp');
   // The next cue needs an illustration that is still downloading.
   h.store.tick(1200);
-  assert.equal(h.store.timeline.time, 500);
+  assert.equal(h.store.timeline.time, 1200);
+  assert.equal(h.store.cue.id, 'second');
+  assert.equal(h.store.visual.image, 'one.webp');
   assert.equal(h.store.timeline.playing, true);
   rest.load('three.webp');
-  h.store.tick(1300);
-  assert.equal(h.store.timeline.time, 600);
+  assert.equal(h.store.visual.image, 'three.webp');
   h.store.disconnect();
 });
 
-test('a seek onto art that is still downloading leaves the picture where it is', async () => {
+test('a seek onto art that is still downloading moves the clock and keeps the painted frame', async () => {
   const h = setup(true);
   const rest = await openFrameFirst(h);
   h.store.seek(1500);
-  assert.equal(h.store.timeline.time, 0);
-  rest.load('three.webp');
-  h.store.seek(1500);
   assert.equal(h.store.timeline.time, 1500);
+  assert.equal(h.store.visual.image, 'one.webp');
+  rest.load('three.webp');
+  assert.equal(h.store.visual.image, 'three.webp');
   h.store.disconnect();
 });
 
@@ -181,7 +175,7 @@ test('a required opening frame that never arrives still reaches recovery at the 
   }
 });
 
-test('a slow first batch cannot fail a screen that shows its frame, and missing art asks for recovery when the picture needs it', async () => {
+test('a slow first batch cannot fail a screen that already shows its frame', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const h = setup(true);
@@ -191,17 +185,12 @@ test('a slow first batch cannot fail a screen that shows its frame, and missing 
     h.setNow(0);
     h.store.start();
     // The rest of the scene is still downloading far behind the accepted limit.
-    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 3);
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 5);
     assert.equal(h.store.loadState, 'ready');
     assert.equal(h.store.error, undefined);
-    // The picture reaches the cue whose art never arrives and waits for it.
-    h.store.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 3 + 1500);
-    assert.equal(h.store.timeline.time, 0);
-    assert.equal(h.store.loadState, 'ready');
-    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS);
-    assert.equal(h.store.loadState, 'error');
-    assert.equal(h.store.error, 'image');
-    assert.equal(h.store.timeline.playing, false);
+    h.store.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 5);
+    assert.equal(h.store.timeline.time, 2000);
+    assert.equal(h.store.visual.image, 'one.webp');
     h.store.disconnect();
   } finally {
     mock.timers.reset();
@@ -225,7 +214,7 @@ test('an abandoned attempt cannot ready or fail a later one', async () => {
   h.store.disconnect();
 });
 
-test('the game shell starts on the opening frame and takes a cue jump once its art is in', async () => {
+test('the game shell starts on the opening frame and pages a cue whose art is still downloading', async () => {
   const attempts: Attempt[] = [];
   const events: string[] = [];
   const cutscene: CutsceneEvents = {
@@ -245,13 +234,11 @@ test('the game shell starts on the opening frame and takes a cue jump once its a
   attempts[0].load('one.webp');
   assert.deepEqual(events, ['ready']);
   await flush();
-  // The requested cue waits on the current frame until its own art arrives.
   assert.equal(adapter.nextCue(), 'advanced');
-  assert.equal(adapter.store.timeline.time, 0);
-  adapter.tick(0);
-  assert.equal(adapter.store.timeline.time, 0);
-  attempts[1].load('three.webp');
-  adapter.tick(0);
   assert.equal(adapter.store.timeline.time, 1000);
+  // The clock moved; the picture stays on the frame it can paint.
+  assert.equal(adapter.store.visual.image, 'one.webp');
+  attempts[1].load('three.webp');
+  assert.equal(adapter.store.visual.image, 'three.webp');
   adapter.dispose();
 });

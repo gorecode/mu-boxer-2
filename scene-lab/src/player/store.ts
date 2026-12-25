@@ -51,8 +51,6 @@ export class PlayerStore {
   timeline: Timeline;
   started = false;
   loadState: 'loading' | 'ready' | 'error' = 'loading';
-  /** Every illustration of the current scene is decoded; a frame-first screen is ready long before. */
-  artComplete = false;
   muted = false;
   volume = 0.65;
   reducedMotion = false;
@@ -79,8 +77,6 @@ export class PlayerStore {
   private readonly progressive: boolean;
   /** Sources of the current attempt that are decoded and paintable. */
   private loadedArt = new Set<string>();
-  /** Deadline of the art the picture is waiting for right now. */
-  private artWait?: ReturnType<typeof setTimeout>;
 
   constructor(scenes: CompiledScene[], compact: boolean, hash: string, services: PlayerServices, progressive = false) {
     this.scenes = scenes;
@@ -92,11 +88,10 @@ export class PlayerStore {
     this.timeline = observableTimeline(initial.scene);
     this.timeline.seek(initial.time);
     this.notice = '';
-    makeObservable<this, 'notice' | 'audioUnavailable'>(this, {
+    makeObservable<this, 'notice' | 'audioUnavailable' | 'loadedArt'>(this, {
       timeline: observableRef,
       started: observable,
       loadState: observable,
-      artComplete: observable,
       muted: observable,
       volume: observable,
       reducedMotion: observable,
@@ -104,6 +99,7 @@ export class PlayerStore {
       compact: observable,
       notice: observable,
       audioUnavailable: observable,
+      loadedArt: observableRef,
       status: computed,
       error: computed,
       animation: observableRef,
@@ -166,7 +162,7 @@ export class PlayerStore {
     return this.scene.cues.indexOf(this.cue);
   }
   get visual() {
-    return visualAt(this.scene, this.timeline.time, true);
+    return visualAt(this.scene, this.paintableTime(), true);
   }
   get startLabel() {
     if (this.loadState === 'error') return 'Иллюстрация не загрузилась';
@@ -203,7 +199,6 @@ export class PlayerStore {
     this.sessionGeneration++;
     this.loadController?.abort();
     this.clearLoadTimer();
-    this.clearArtWait();
     this.audio?.dispose();
     this.audio = undefined;
     for (const animation of this.animations.values()) animation.dispose();
@@ -213,11 +208,9 @@ export class PlayerStore {
   private load(): void {
     this.loadController?.abort();
     this.clearLoadTimer();
-    this.clearArtWait();
     const controller = new AbortController();
     this.loadController = controller;
     this.loadedArt = new Set<string>();
-    this.artComplete = false;
     this.notice = '';
     this.loadState = 'loading';
     // A frame-first attempt asks for the art of the frame it opens on alone and
@@ -247,7 +240,9 @@ export class PlayerStore {
     const request = (list: string[]): Promise<void> =>
       this.services.loadImages(list, controller.signal, (source) => {
         if (this.loadController !== controller || controller.signal.aborted) return;
-        this.loadedArt.add(source);
+        runInAction(() => {
+          this.loadedArt = new Set(this.loadedArt).add(source);
+        });
         this.readyFrame();
       });
     const attempt = this.progressive && rest.length > 0
@@ -258,9 +253,8 @@ export class PlayerStore {
         if (!settle()) return;
         runInAction(() => {
           if (controller.signal.aborted) return;
-          for (const source of sources) this.loadedArt.add(source);
+          this.loadedArt = new Set(sources);
           this.loadState = 'ready';
-          this.artComplete = true;
         });
       })
       .catch(() => {
@@ -293,28 +287,23 @@ export class PlayerStore {
   }
 
   /**
-   * Whether the picture may move to `time`. A frame-first attempt holds on its
-   * current frame while the art of the next one downloads, and asks for
-   * recovery when the art it needs does not arrive within the accepted limit.
+   * The position the picture paints. A frame-first attempt whose art for the
+   * current moment is still downloading keeps the last frame it could paint, so
+   * the stage never shows an empty picture while the story keeps its clock.
    */
-  private mayPaint(time: number): boolean {
-    if (!this.progressive) return true;
-    if (this.artReadyAt(time)) {
-      this.clearArtWait();
-      return true;
+  private paintableTime(): number {
+    const time = this.timeline.time;
+    if (!this.progressive || this.artReadyAt(time)) return time;
+    const scene = this.scene;
+    const starts: number[] = [];
+    for (const cue of scene.cues) {
+      starts.push(cue.start);
+      for (const shot of cue.shots ?? []) starts.push(cue.start + shot.at);
     }
-    if (this.loadState !== 'error' && this.artWait === undefined) {
-      this.artWait = setTimeout(() => {
-        this.artWait = undefined;
-        this.imageFailed();
-      }, PLAYER_ART_LOAD_TIMEOUT_MS);
+    for (const at of starts.sort((left, right) => right - left)) {
+      if (at <= time && this.artReadyAt(at)) return at;
     }
-    return false;
-  }
-
-  private clearArtWait(): void {
-    if (this.artWait !== undefined) clearTimeout(this.artWait);
-    this.artWait = undefined;
+    return 0;
   }
 
   private clearLoadTimer(): void {
@@ -325,18 +314,15 @@ export class PlayerStore {
   private refreshAnimation(): void {
     this.animation = this.animations
       .get(this.source.id)
-      ?.at(this.timeline.time - (this.chapter?.start ?? 0), this.reducedMotion);
+      ?.at(this.paintableTime() - (this.chapter?.start ?? 0), this.reducedMotion);
   }
 
   tick(now: number): void {
     if (!this.connected) return;
     const wasPlaying = this.timeline.playing;
-    const delta = Math.max(0, now - this.previous);
+    const sounds = this.timeline.advance(Math.max(0, now - this.previous));
     this.previous = now;
-    if (this.mayPaint(this.timeline.time + delta * this.timeline.rate)) {
-      const sounds = this.timeline.advance(delta);
-      for (const sound of sounds) this.audio?.play(sound);
-    }
+    for (const sound of sounds) this.audio?.play(sound);
     if (wasPlaying && !this.timeline.playing) void this.audio?.setActive(false);
     if (wasPlaying) {
       this.refreshAnimation();
@@ -392,9 +378,6 @@ export class PlayerStore {
   }
 
   seek(time: number): void {
-    if (!Number.isFinite(time)) throw new Error('Неверная позиция');
-    // A frame-first attempt never moves the picture onto art it cannot paint.
-    if (!this.mayPaint(time)) return;
     this.pause();
     this.timeline.seek(time);
     this.started = true;
@@ -479,7 +462,6 @@ export class PlayerStore {
   imageFailed(): void {
     this.loadController?.abort();
     this.clearLoadTimer();
-    this.clearArtWait();
     this.pause();
     this.loadState = 'error';
   }

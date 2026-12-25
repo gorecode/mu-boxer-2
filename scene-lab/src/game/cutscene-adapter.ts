@@ -41,8 +41,6 @@ export class CutsceneAdapter {
   private wantsPlay = false;
   private settled = false;
   private disposed = false;
-  /** A requested jump that waits for the art of its cue. */
-  private pendingCue?: { from: number; start: number };
 
   constructor(options: CutsceneAdapterOptions) {
     this.options = options;
@@ -78,7 +76,6 @@ export class CutsceneAdapter {
   skip(): void {
     if (this.disposed || this.settled) return;
     this.settled = true;
-    this.pendingCue = undefined;
     this.store.disconnect();
     this.options.events.skip();
   }
@@ -90,7 +87,6 @@ export class CutsceneAdapter {
   finish(): void {
     if (this.disposed || this.settled) return;
     this.settled = true;
-    this.pendingCue = undefined;
     this.store.disconnect();
     this.options.events.end();
   }
@@ -98,9 +94,7 @@ export class CutsceneAdapter {
   /**
    * Jump to the next cue and keep playing. `PlayerStore.move` pauses on the
    * new cue and writes the stand link, which this shell must not touch.
-   * The last cue finishes the launch instead of seeking past the end. A cue
-   * whose art is still downloading keeps the current frame and takes the jump
-   * as soon as that art can be painted.
+   * The last cue finishes the launch instead of seeking past the end.
    */
   nextCue(): 'advanced' | 'finished' | 'blocked' {
     if (this.disposed || this.settled || this.store.loadState !== 'ready') return 'blocked';
@@ -111,25 +105,10 @@ export class CutsceneAdapter {
       return 'finished';
     }
     this.wantsPlay = true;
-    this.pendingCue = { from: index, start: cues[index + 1].start };
     this.store.pause();
-    this.takePendingCue();
-    return 'advanced';
-  }
-
-  /** Takes the requested jump once its art can be painted, or keeps the frame while it downloads. */
-  private takePendingCue(): void {
-    const pending = this.pendingCue;
-    if (!pending) return;
-    if (this.store.cueIndex !== pending.from) {
-      this.pendingCue = undefined;
-      return;
-    }
-    if (!this.store.artReadyAt(pending.start)) return;
-    this.pendingCue = undefined;
-    this.store.pause();
-    this.store.timeline.seek(pending.start);
+    this.store.timeline.seek(cues[index + 1].start);
     this.store.start();
+    return 'advanced';
   }
 
   setSound(enabled: boolean): void {
@@ -139,7 +118,6 @@ export class CutsceneAdapter {
   tick(now: number): void {
     if (this.disposed) return;
     this.store.tick(now);
-    if (this.pendingCue) this.takePendingCue();
     const { timeline, scene } = this.store;
     if (this.settled || timeline.playing || timeline.time < scene.duration) return;
     this.settled = true;
@@ -150,7 +128,6 @@ export class CutsceneAdapter {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.pendingCue = undefined;
     this.loadReaction?.();
     this.loadReaction = undefined;
     this.store.disconnect();

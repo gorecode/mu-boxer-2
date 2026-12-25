@@ -31,7 +31,7 @@ const trackBlankPicture = (page: import('@playwright/test').Page) =>
 const blankMs = (page: import('@playwright/test').Page) =>
   page.evaluate(() => (window as unknown as { __blankMs: number }).__blankMs);
 
-test('a cutscene starts on its opening frame, holds for late art and never paints a blank picture', async ({ page }) => {
+test('a cutscene starts on its opening frame, keeps the painted frame for late art and never blanks', async ({ page }) => {
   test.setTimeout(90_000);
   let release!: () => void;
   const held = new Promise<void>((resolve) => { release = resolve; });
@@ -51,13 +51,12 @@ test('a cutscene starts on its opening frame, holds for late art and never paint
   await expect(body).toHaveAttribute('data-load', 'ready');
   await expect(scene).toHaveAttribute('data-cue', 'murder');
   await expect(art).toHaveAttribute('src', /intro-gym-v3\.webp$/);
-  // The first cue plays out and then waits for the illustration of the second.
-  await page.waitForTimeout(6_000);
-  await expect(scene).toHaveAttribute('data-cue', 'murder');
+  // The story keeps its clock into the cue whose illustration is still held
+  // back, and the picture stays on the frame it can paint.
+  await expect(scene).toHaveAttribute('data-cue', 'pistol', { timeout: 20_000 });
   await expect(art).toHaveAttribute('src', /intro-gym-v3\.webp$/);
   expect(await blankMs(page)).toBeLessThan(250);
   release();
-  await expect(scene).toHaveAttribute('data-cue', 'pistol');
   await expect(art).toHaveAttribute('src', /intro-arrest\.webp$/);
   await page.waitForTimeout(500);
   expect(await blankMs(page)).toBeLessThan(250);

@@ -141,7 +141,6 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/worker-hint.ts': 'presentation',
   'game/app.tsx': 'presentation',
   'game/cutscene-adapter.ts': 'presentation',
-  'game/fight-warmup.ts': 'presentation',
   'game/cutscene-hold.ts': 'presentation',
   'game/cutscene-screen.tsx': 'presentation',
   'game/dev-grid.ts': 'presentation',
