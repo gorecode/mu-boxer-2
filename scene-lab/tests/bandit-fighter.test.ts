@@ -115,11 +115,11 @@ test('the released Bandit registers once with the approved kit in the public pic
   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), ['bandit'], 'the released identity joins the player-facing rosters (#1042)');
   assert.equal(VERSUS_ROSTER.includes('bandit'), true, 'the public versus roster offers the released Bandit (#1042)');
   assert.equal(fighterPubliclyPickable('bandit'), true, 'the released declaration joins the pickers (#876, #1042)');
-  assert.equal(RULES_IDENTITY_VERSION, 160, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 161, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1042)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave'], 'the base controls and the staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly'], 'the base controls and the staged attacks are granted');
   assert.equal(d.policy, 'bandit', 'the released identity names its own CPU policy (#1050)');
   assert.equal(d.getup, 'natural', 'a downed Bandit takes the shared natural rise');
   assert.equal(d.roster, true);
@@ -150,7 +150,7 @@ test('the released Bandit registers once with the approved kit in the public pic
   const viewer = viewerCharacters().find(character => character.id === 'bandit');
   assert.ok(viewer, 'the shared viewer catalog discovers the staged identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and the staged attacks');
 });
 

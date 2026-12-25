@@ -864,10 +864,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * tuning and independent wave state, and the named bandit policy's observed-standoff
  * decision memory and route.
  *
+ * Version 161 adds Bandit's Offscreen belly drop (#1127): the released Bandit
+ * descriptor gains the standing `banditSkyBelly` grant on relative Forward → Back +
+ * Rear Kick with its registered five-cel clip, measured envelopes, committed
+ * exit-snapshot flight plan, landing-dust layer and one overhead landing hit, and
+ * the named bandit policy's observed-lull decision memory and route.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 160;
+export const RULES_IDENTITY_VERSION = 161;
 
 export interface RulesIdentity { version: number; digest: string }
 

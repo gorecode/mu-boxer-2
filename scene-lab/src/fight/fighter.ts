@@ -8,6 +8,7 @@ import { VitalityComponent } from './components/vitality.ts';
 import { DashComponent } from './components/dash.ts';
 import { seatRuntime } from './state.ts';
 import { advanceUmbrellaFlight, armUmbrellaFlight } from './umbrella-flight.ts';
+import { advanceSkyBelly } from './sky-belly.ts';
 
 export class FighterEntity {
   readonly id: FighterId;
@@ -49,6 +50,7 @@ export class FighterEntity {
     this.reaction.settle(!!this.seatGetup.state);
     this.action.advance(dt, type => this.context.emit(type, this.id));
     advanceUmbrellaFlight(this.context, this.id, dt);
+    advanceSkyBelly(this.context, this.id, dt);
     return true;
   }
 }

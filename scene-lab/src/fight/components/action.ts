@@ -43,6 +43,8 @@ export class ActionComponent {
     if (kind === 'grandmaStoolBackflip') this.armStool(options.time ?? 0, exec);
     // Umbrella Flight (#1143): the live control record belongs to this execution until it ends or is interrupted.
     if (kind === 'grandmaUmbrellaFlight') this.armFlight();
+    // Sky Belly (#1127): every start carries its own launch root and pending exit snapshot.
+    if (kind === 'banditSkyBelly') f.action.sky = { x0: f.x, landing: null };
   }
   advance(dt: number, emit: (type: FightSignal) => void): void {
     const f = this.state;

@@ -59,6 +59,15 @@ function edgeFlightOff(f: CameraFighter): boolean {
   return f.action?.kind === 'animatorEdgeReturn' && f.y > 0;
 }
 
+/** Sky Belly (#1127) also leaves the framed view while airborne above the floor so the camera stays on the arena. */
+function skyBellyOff(f: CameraFighter): boolean {
+  return f.action?.kind === 'banditSkyBelly' && f.y > 0;
+}
+
+function offscreenFlightOff(f: CameraFighter): boolean {
+  return edgeFlightOff(f) || skyBellyOff(f);
+}
+
 function rawExtent(f: CameraFighter): Extent {
   const down = f.hp === 0 || f.reaction === 'down';
   const half = down ? DOWN_HALF : STANDING_HALF;
@@ -67,7 +76,7 @@ function rawExtent(f: CameraFighter): Extent {
 }
 
 function fighterExtent(f: CameraFighter): Extent | null {
-  return edgeFlightOff(f) ? null : rawExtent(f);
+  return offscreenFlightOff(f) ? null : rawExtent(f);
 }
 
 function mergeExtents(a: Extent, b: Extent): Extent {
@@ -81,14 +90,14 @@ function fightExtent(s: CameraFight): Extent {
   const a = fighterExtent(s.player), b = fighterExtent(s.worker);
   // Both seats can be inside their own edge-return flight in a mirror match:
   // the framed view falls back to the full pair rather than an empty extent.
-  if (a === null && b === null) return mergeExtents(rawExtent(s.player), rawExtent(s.worker));
+  if (a === null && b === null) return mergeExtents(rawExtent({ ...s.player, y: skyBellyOff(s.player) ? 0 : s.player.y }), rawExtent({ ...s.worker, y: skyBellyOff(s.worker) ? 0 : s.worker.y }));
   if (a === null) return b!;
   if (b === null) return a!;
   return mergeExtents(a, b);
 }
 
 function framedFighterExtent(f: CameraFighter, drawn: Extent | null | undefined): Extent | null {
-  if (edgeFlightOff(f)) return null;
+  if (offscreenFlightOff(f)) return null;
   if (!drawn) return rawExtent(f);
   return {
     left: drawn.left - MARGIN, right: drawn.right + MARGIN,
@@ -102,8 +111,8 @@ function framingExtent(s: CameraFight, framing: CameraFraming): FramingExtent {
   let extent: Extent;
   if (a === null && b === null) {
     extent = mergeExtents(
-      framedFighterExtent({ ...s.player, action: null }, framing.player)!,
-      framedFighterExtent({ ...s.worker, action: null }, framing.worker)!,
+      framedFighterExtent({ ...s.player, action: null, y: skyBellyOff(s.player) ? 0 : s.player.y }, framing.player)!,
+      framedFighterExtent({ ...s.worker, action: null, y: skyBellyOff(s.worker) ? 0 : s.worker.y }, framing.worker)!,
     );
   } else if (a === null) extent = b!;
   else if (b === null) extent = a;
@@ -168,7 +177,7 @@ function seatEnvelope(
   reducedMotion: boolean, catalog: MoveCatalog, fighters: FighterRegistry,
 ): Extent | null {
   const fighter = fight[slot];
-  if (fighter.action?.kind === 'animatorEdgeReturn' && fighter.y > 0) return null;
+  if (offscreenFlightOff(fighter)) return null;
   const character: CharacterId = fight.match[slot === 'player' ? 'p1' : 'p2'];
   const worker = fighterControlFamily(character, fighters) === 'worker';
   const ending = fight.ending;
@@ -187,7 +196,7 @@ function seatEnvelope(
 function standingTop(fight: FightView, manifest: SpriteManifest, fighters: FighterRegistry): number {
   let top = ARENA.ground;
   for (const [slot, character] of [['player', fight.match.p1], ['worker', fight.match.p2]] as const) {
-    if (edgeFlightOff(fight[slot])) continue;
+    if (offscreenFlightOff(fight[slot])) continue;
     const art = fighters.descriptor(character).art;
     for (const pose of art.idle.poses) {
       const binding = art.poses ? registeredPose(art.poses, pose) : null;

@@ -846,6 +846,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('banditWaveAge', wave ? wave.age.toFixed(3) : '');
     hud.dataset('banditWaveResolved', wave ? String(wave.resolved) : '');
     hud.dataset('banditWaveOutcome', wave?.outcome ?? '');
+    for (const name of ['player', 'worker'] as const) {
+      const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;
+      hud.dataset(`${name}SkyLanding`, sky?.landing != null ? sky.landing.toFixed(1) : '');
+    }
     hud.dataset('playerUmbrellaSlot', fight.umbrella.slots.player.availability);
     hud.dataset('workerUmbrellaSlot', fight.umbrella.slots.worker.availability);
     hud.dataset('playerTrolleySlot', fight.trolley.slots.player.availability);

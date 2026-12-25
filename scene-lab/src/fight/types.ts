@@ -66,7 +66,7 @@ export interface Fighter {
   hp: number; maxHp: number; guard: number; crouch: boolean; blocking: boolean;
   // `exec` identifies one started move execution (#446): the id is issued when the action begins,
   // so an execution that never makes contact is one identifiable execution too; the hit history groups by it (#410).
-  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number; launched?: boolean; aimHold?: number; edge?: { d: 1 | -1; x0: number; landing: number } } | null;
+  guardDelay: number; dodge: number; dodgeCooldown: number; dodgeDirection: number; stun: number; invulnerable: number; action: { kind: Attack; time: number; connected: boolean; contacts?: number[]; result?: 'hit' | 'block'; opening?: 'hit' | 'block'; chain?: number; lunge?: number; hand?: 'left' | 'right'; slide?: number; exec?: number; launched?: boolean; aimHold?: number; edge?: { d: 1 | -1; x0: number; landing: number }; sky?: SkyBellyPlan } | null;
   /**
    * The side-change dash in flight (#441): elapsed time, the committed travel window and the
    * direction it moves in. `null` outside the dash; a taken hit, a guard break and the round end clear it.
@@ -577,12 +577,15 @@ export interface SliderPolicyMemory {
  * reuse pauses and seeded draw state the uninterrupted session had; a fresh
  * round starts empty.
  */
+/** Committed flight plan of Bandit's Sky Belly (#1127): launch root and the landing X snapshotted at sprite exit. */
+export interface SkyBellyPlan { x0: number; landing: number | null }
+
 export interface BanditPolicyMemory {
   attackPause: number;
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -616,6 +619,18 @@ export interface BanditPolicyMemory {
   waveDefeats: number;
   /** Remaining seconds before the next sampled Ground Wave decision draw. */
   waveThink: number;
+  /** Remaining seconds before Sky Belly may be selected again (#1127). */
+  skyPause: number;
+  /** Remaining seconds of the post-drop response interval before another special or attack. */
+  skyResponse: number;
+  /** Observed seconds of visible mid-range neutral lull with neither fighter attacking. */
+  skyLull: number;
+  /** Observed seconds of a stationary opponent at mid range without attacking. */
+  skyStill: number;
+  /** Consecutive Sky Belly resolutions that failed to land a clean hit; reset on a clean hit. */
+  skyDefeats: number;
+  /** Remaining seconds before the next sampled Sky Belly decision draw. */
+  skyThink: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;

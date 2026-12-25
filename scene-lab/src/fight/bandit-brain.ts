@@ -9,6 +9,7 @@ import type { Difficulty } from './difficulty.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { BanditPolicyMemory, Fighter, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
+import { legalSkyLandingX } from './sky-belly.ts';
 
 /**
  * The named CPU policy of the released Bandit (#1050, #1042, #1123, #1125). It drives
@@ -54,7 +55,10 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
-export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave';
+export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly';
+/** Sky Belly (#1127) policy mid-range band: disjoint from close Belly Shove (`<= 205`) and Ground Wave (`>= 430`). */
+export const BANDIT_SKY_MIN_GAP = 255;
+export const BANDIT_SKY_MAX_GAP = 410;
 /** Ground Wave (#1126) policy mid/far standoff band: disjoint from close shove and headlong run bands. */
 export const BANDIT_WAVE_MIN_GAP = 430;
 export const BANDIT_WAVE_MAX_GAP = 860;
@@ -83,6 +87,7 @@ export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['banditBellyShove'],
   ['banditHeadlong'],
   ['banditGroundWave'],
+  ['banditSkyBelly'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -140,6 +145,24 @@ export interface BanditPacingProfile {
   readonly waveChance: number;
   /** Consecutive non-hit wave outcomes (blocked or missed) after which repeats stop. */
   readonly waveDefeatLimit: number;
+  /** Reuse pause after Sky Belly resolves before the special can be offered again. */
+  readonly skyCooldown: number;
+  /** Response window after a clean Sky Belly contact. */
+  readonly skyYield: number;
+  /** Readable response window after a standing-blocked Sky Belly (never below neutralGap). */
+  readonly skyBlockYield: number;
+  /** Response window after a missed Sky Belly landing. */
+  readonly skyWhiffYield: number;
+  /** Observed seconds of visible mid-range neutral lull required before Sky Belly is offered. */
+  readonly skyLullSeconds: number;
+  /** Observed seconds of a stationary target pattern used by Street's Sky Belly read. */
+  readonly skyStillSeconds: number;
+  /** Seconds between sampled Sky Belly decision draws while the corridor is ready. */
+  readonly skyThinkInterval: number;
+  /** Probability of committing on one sampled Sky Belly decision draw. */
+  readonly skyChance: number;
+  /** Consecutive non-hit Sky Belly outcomes after which repeats stop. */
+  readonly skyDefeatLimit: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
@@ -148,12 +171,14 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     shoveCooldown: 4.5, shoveYield: 0.9, shoveBlockYield: 1.1, shoveWhiffYield: 1.2, shoveCrowdSeconds: 0.85,
     headlongCooldown: 5.0, headlongYield: 0.95, headlongBlockYield: 1.2, headlongWhiffYield: 1.3, headlongRetreatSeconds: 0.34,
     waveCooldown: 5.5, waveYield: 0.95, waveBlockYield: 2.5, waveWhiffYield: 1.15, waveStandoffSeconds: 1.4, waveThinkInterval: 0.4, waveChance: 0.6, waveDefeatLimit: 2,
+    skyCooldown: 7.0, skyYield: 1.0, skyBlockYield: 2.6, skyWhiffYield: 1.4, skyLullSeconds: 1.5, skyStillSeconds: 2.0, skyThinkInterval: 0.45, skyChance: 0.35, skyDefeatLimit: 2,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
     shoveCooldown: 2.4, shoveYield: 0.6, shoveBlockYield: 0.75, shoveWhiffYield: 0.85, shoveCrowdSeconds: 0.4,
     headlongCooldown: 2.8, headlongYield: 0.65, headlongBlockYield: 0.85, headlongWhiffYield: 0.95, headlongRetreatSeconds: 0.22,
     waveCooldown: 3.0, waveYield: 0.65, waveBlockYield: 2.05, waveWhiffYield: 0.85, waveStandoffSeconds: 0.8, waveThinkInterval: 0.25, waveChance: 0.85, waveDefeatLimit: 2,
+    skyCooldown: 3.4, skyYield: 0.75, skyBlockYield: 2.05, skyWhiffYield: 1.05, skyLullSeconds: 0.85, skyStillSeconds: 0.4, skyThinkInterval: 0.25, skyChance: 0.85, skyDefeatLimit: 2,
   },
 };
 
@@ -359,6 +384,7 @@ export class BanditBrain implements CpuPolicy {
     }
     if (kind === 'banditHeadlong') memory.retreatTime = 0;
     if (kind === 'banditGroundWave') { memory.waveStandoff = 0; memory.waveThink = banditPacing(this.context.state.difficulty).waveThinkInterval; }
+    if (kind === 'banditSkyBelly') { memory.skyLull = 0; memory.skyStill = 0; memory.skyThink = banditPacing(this.context.state.difficulty).skyThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
     return true;
   }
 
@@ -392,6 +418,9 @@ export class BanditBrain implements CpuPolicy {
     memory.wavePause = Math.max(0, memory.wavePause - dt);
     memory.waveResponse = Math.max(0, memory.waveResponse - dt);
     memory.waveThink = Math.max(0, memory.waveThink - dt);
+    memory.skyPause = Math.max(0, memory.skyPause - dt);
+    memory.skyResponse = Math.max(0, memory.skyResponse - dt);
+    memory.skyThink = Math.max(0, memory.skyThink - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
     if (this.targetRetreating() && inFront && gap >= 240 && gap <= 470) {
@@ -409,8 +438,18 @@ export class BanditBrain implements CpuPolicy {
     } else {
       memory.waveStandoff = Math.max(0, memory.waveStandoff - dt);
     }
+    // Visible neutral lull (#1127): both fighters stand free and planted in the mid band without attacking.
+    const mePlantedNeutral = !me.action && me.stun <= 0 && !me.reaction && me.y === 0 && !me.blocking && !me.crouch;
+    const targetLullNeutral = p.hp > 0 && p.y === 0 && !p.action && p.stun <= 0 && !p.reaction && Math.abs(p.velocity) <= 20;
+    if (mePlantedNeutral && targetLullNeutral && inFront && gap >= BANDIT_SKY_MIN_GAP - 25 && gap <= BANDIT_SKY_MAX_GAP + 25) {
+      memory.skyLull = Math.min(10, memory.skyLull + dt);
+      memory.skyStill = Math.abs(p.velocity) <= 20 ? Math.min(10, memory.skyStill + dt) : 0;
+    } else {
+      memory.skyLull = 0;
+      memory.skyStill = 0;
+    }
     const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
-    if (inFront && gap <= SHOVE_CROWD_GAP && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
+    if (inFront && gap <= SHOVE_CROWD_GAP && memory.skyResponse <= 0 && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
       memory.crowdTime = Math.min(5, memory.crowdTime + dt);
     } else if (gap > SHOVE_CROWD_RESET_GAP || !inFront) memory.crowdTime = 0;
     else memory.crowdTime = Math.max(0, memory.crowdTime - dt);
@@ -485,6 +524,36 @@ export class BanditBrain implements CpuPolicy {
     return true;
   }
 
+  /** Whether Bandit holds mid-range spacing while a visible neutral lull ripens (or a draw is due), instead of marching into close range first. */
+  private skyLullHold(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditSkyBelly') || me.y > 0 || me.stun > 0 || me.reaction) return false;
+    if (memory.skyPause > 0 || memory.skyResponse > 0 || memory.attackPause > 0) return false;
+    if (memory.skyDefeats >= pacing.skyDefeatLimit || memory.skyLull <= 0) return false;
+    if (gap < BANDIT_SKY_MIN_GAP || gap > BANDIT_SKY_MAX_GAP || (p.x - me.x) * me.facing <= 0) return false;
+    if (!(p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0)) return false;
+    if (p.action && p.action.time <= this.context.moves[p.action.kind].windup + this.context.moves[p.action.kind].active + 1e-9) return false;
+    return true;
+  }
+
+  /** Whether Sky Belly may be claimed on an observed mid-range lull with shared exit/landing gates and reuse budget. */
+  private skyReady(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditSkyBelly') || meleeRoute('banditSkyBelly')?.stance !== 'standing') return false;
+    if (memory.skyPause > 0 || memory.skyResponse > 0 || memory.skyThink > 0 || memory.attackPause > 0) return false;
+    if (memory.skyDefeats >= pacing.skyDefeatLimit) return false;
+    if (gap < BANDIT_SKY_MIN_GAP || gap > BANDIT_SKY_MAX_GAP || (p.x - me.x) * me.facing <= 0) return false;
+    const lullMet = s.difficulty === 'street'
+      ? (memory.skyLull >= pacing.skyLullSeconds || memory.skyStill >= pacing.skyStillSeconds)
+      : memory.skyLull >= pacing.skyLullSeconds;
+    if (!lullMet) return false;
+    // Shared landing condition: a grounded, unprotected target in front whose legal landing spot sits inside the walls.
+    if (!(p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0)) return false;
+    const landingX = legalSkyLandingX(p.x);
+    if (landingX < combatData.arena.minX || landingX > combatData.arena.maxX) return false;
+    return this.context.abilities.allows(s, this.seat, 'banditSkyBelly');
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
@@ -540,6 +609,19 @@ export class BanditBrain implements CpuPolicy {
       memory.lastResult = outcome;
       return true;
     }
+    if (kind === 'banditSkyBelly') {
+      const yieldWindow = outcome === 'block' ? pacing.skyBlockYield : outcome === 'whiff' ? pacing.skyWhiffYield : pacing.skyYield;
+      memory.skyPause = Math.max(memory.skyPause, pacing.skyCooldown);
+      memory.skyResponse = Math.max(memory.skyResponse, yieldWindow, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.skyResponse);
+      memory.burstUsed = 0;
+      memory.skyLull = 0;
+      memory.skyStill = 0;
+      memory.skyDefeats = outcome === 'hit' ? 0 : Math.min(64, memory.skyDefeats + 1);
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
     if ((kind === 'banditNearStraight' || kind === 'banditFarStraight') && (outcome === 'hit' || outcome === 'block')) {
       memory.lightExchange = Math.max(memory.lightExchange, SHOVE_EXCHANGE_WINDOW);
     }
@@ -580,7 +662,7 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0)) {
+    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0)) {
       // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
       me.crouch = false;
@@ -630,6 +712,24 @@ export class BanditBrain implements CpuPolicy {
           if (me.crouch) me.crouch = false;
           me.blocking = false;
           if (this.start('banditGroundWave')) return;
+        }
+      }
+      if (me.crouch) me.crouch = false;
+      this.plant(dt);
+      return;
+    }
+    // Sky Belly (#1127): while a mid-range neutral lull holds Bandit stands on his feet (visible lull) and
+    // takes sampled draws spaced by skyThinkInterval when ready. A declined draw advances the replayable rng
+    // state and waits inside the same lull for the next interval; any break of the lull resumes normal play.
+    if (canStart && this.skyLullHold(gap)) {
+      if (this.skyReady(gap)) {
+        const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
+        memory.rngState = state;
+        memory.skyThink = pacing.skyThinkInterval;
+        if (value / 0x100000000 < pacing.skyChance) {
+          if (me.crouch) me.crouch = false;
+          me.blocking = false;
+          if (this.start('banditSkyBelly')) return;
         }
       }
       if (me.crouch) me.crouch = false;

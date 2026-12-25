@@ -631,6 +631,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.banditWaveAge = groundWave ? groundWave.age.toFixed(3) : '';
     canvas.dataset.banditWaveResolved = groundWave ? String(groundWave.resolved) : '';
     canvas.dataset.banditWaveOutcome = groundWave?.outcome ?? '';
+    canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
+    canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic
     // contract the solo fight host keeps (#1139).
     const playerUmbrella = umbrellaPropForFighter(view.player, baselineMoves);

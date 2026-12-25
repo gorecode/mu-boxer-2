@@ -19,6 +19,7 @@ import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { skyBellyDust, skyBellyMarker, SKY_BELLY_DUST_SECONDS, SKY_BELLY_MARKER_RADIUS } from './sky-belly.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 
@@ -129,6 +130,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditBellyShove: index => `bandit-belly-shove-${index}.webp`,
   banditHeadlong: index => `bandit-headlong-${index}.webp`,
   banditGroundWave: index => `bandit-ground-wave-${index}.webp`,
+  banditSkyBelly: index => `bandit-sky-belly-${index}.webp`,
   angelikaCrouchShoo: index => `angelika-crouch-shoo-${index}.webp`,
   angelikaCrouchElbow: index => `angelika-crouch-elbow-${index}.webp`,
   angelikaCrouchSlipNudge: index => `angelika-crouch-slip-nudge-${index}.webp`,
@@ -178,6 +180,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   trolley: () => 'trolley.webp',
   stoolProjectile: () => 'vfx/stool.webp',
   banditWaveFx: () => 'vfx/bandit-wave.webp',
+  banditDustFx: () => 'vfx/bandit-landing-dust.webp',
 };
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
@@ -818,6 +821,55 @@ export class FightRenderer {
       c.restore();
     }
   }
+  /** The Bandit's locked Sky Belly landing marker (#1127): drawn on the floor plane before fighters
+   * from readonly action state, at the snapshotted landing X, until touchdown. */
+  private skyBellyFloorMarkers(s: Fight): void {
+    const c = this.ctx;
+    for (const f of [s.player, s.worker]) {
+      const marker = skyBellyMarker(f, this.catalog());
+      if (!marker) continue;
+      const rx = SKY_BELLY_MARKER_RADIUS, ry = rx * 0.21;
+      c.save();
+      c.translate(marker.x, combatData.arena.ground + 2);
+      // Soft outer halo makes the locked area read on dark and warm floor textures alike.
+      c.beginPath(); c.ellipse(0, 0, rx + 18, (rx + 18) * 0.21, 0, 0, Math.PI * 2);
+      c.fillStyle = `rgba(255, 220, 120, ${0.1 + marker.progress * 0.12})`; c.fill();
+      // Main locked danger ellipse: dark casing plus bright warm-gold core and readable fill.
+      c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      c.fillStyle = `rgba(255, 214, 110, ${0.24 + marker.progress * 0.12})`; c.fill();
+      c.lineWidth = 9; c.strokeStyle = '#1b1216'; c.stroke();
+      c.lineWidth = 4.5; c.strokeStyle = '#ffe08a'; c.stroke();
+      // Side ticks outside the ellipse remain visible beside the target's boots.
+      c.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        c.beginPath(); c.moveTo(side * (rx + 10), -ry * 0.75); c.lineTo(side * (rx + 10), ry * 0.45);
+        c.lineWidth = 7; c.strokeStyle = '#1b1216'; c.stroke();
+        c.lineWidth = 3.5; c.strokeStyle = '#ffe08a'; c.stroke();
+      }
+      // Inner countdown ellipse tightens toward the locked point as touchdown approaches.
+      const inner = Math.max(14, rx * (1 - marker.progress * 0.72));
+      c.beginPath(); c.ellipse(0, 0, inner, inner * 0.21, 0, 0, Math.PI * 2);
+      c.lineWidth = 2.5; c.strokeStyle = this.reducedMotion ? 'rgba(255, 243, 196, 0.9)' : `rgba(255, 243, 196, ${0.45 + marker.progress * 0.45})`;
+      c.stroke();
+      c.restore();
+    }
+  }
+  /** The approved landing-dust layer of Sky Belly (#1127): visual-only puff tail from touchdown on the action clock. */
+  private skyBellyDustLayer(s: Fight): void {
+    const images = this.assets.banditDustFx, frame = this.assets.manifest.banditDustFx?.[0];
+    if (!images?.length || !frame) return;
+    const c = this.ctx;
+    for (const f of [s.player, s.worker]) {
+      const dust = skyBellyDust(f, this.catalog());
+      if (!dust) continue;
+      c.save();
+      c.globalAlpha = Math.max(0, 1 - dust.age / SKY_BELLY_DUST_SECONDS);
+      c.translate(dust.x, combatData.arena.ground + 4);
+      c.scale(frame.scale, frame.scale);
+      c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+      c.restore();
+    }
+  }
   private screamWaves(s: Fight): void {
     const images = this.assets.sliderScreamCross, frame = this.assets.manifest.sliderScreamCross[0];
     if (!images?.length) return;
@@ -1027,6 +1079,7 @@ export class FightRenderer {
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
     if (this.shadows) for (const f of [s.player, s.worker]) {
+      if (skyBellyMarker(f, this.catalog())) continue; // The locked landing marker is the floor cue while the body is above it.
       const flying = f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;
       const radius = flying ? 145 * Math.max(.55, 1 - f.y / 1400) : 145;
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
@@ -1051,6 +1104,8 @@ export class FightRenderer {
     for (const lock of hair) if (!lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     // Bandit's floor shockwave stays in the low floor layer beneath fighter silhouettes (#1126).
     this.groundWaves(s);
+    // Bandit's locked Sky Belly marker sits in the floor layer beneath both silhouettes (#1127).
+    this.skyBellyFloorMarkers(s);
     // Placed floor stools sit under Grandma's boots on the seat (#1142).
     for (const owner of ['player', 'worker'] as const) {
       const ground = s.stool.ground[owner];
@@ -1082,6 +1137,7 @@ export class FightRenderer {
     for (const brick of s.brickToss.active) this.brick(brick);
     this.folders(s);
     this.umbrellas(s);
+    this.skyBellyDustLayer(s);
     this.screamWaves(s);
     this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
