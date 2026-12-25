@@ -260,11 +260,11 @@ function inducePolicyHeadlong(f: CpuFixture, maxTicks = 900): { startTick: numbe
 }
 
 test('Running Headbutt joins the released Bandit catalog on Forward → Forward + Heavy with its measured tuning and one terminal hit cel', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 161, 'the rules identity moves for Running Headbutt');
+  assert.equal(RULES_IDENTITY_VERSION, 162, 'the rules identity moves for Running Headbutt');
   assert.ok((ATTACK_IDS as readonly string[]).includes('banditHeadlong'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditHeadlong'));
   assert.ok(fighterAttackGrants('bandit').includes('banditHeadlong'));
-  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave']);
+  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly']);
   assert.deepEqual(meleeRoute('banditHeadlong'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditHeadlong'), null, 'Heavy-based special never moves the Light hand selector');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('banditHeadlong')), false, 'special joins no finite combo recipe');
@@ -975,6 +975,7 @@ test('policy never selects headlong without observed backing away, outside band,
         f.p.x = 800 + (pOnLeftOfMe ? -fixedGap : fixedGap); f.p.knockback = 0;
         f.state.bandit[seat].retreatTime = 0.8; // full observed-retreat credit, isolated distance-gate check
         f.state.bandit[seat].waveStandoff = 0; // pin Ground Wave standoff credit out of this headlong distance-gate check
+        f.state.bandit[seat].skyPause = 10; // pin Sky Belly cooldown out of this headlong distance-gate check
         stepCpu(f, idle());
         assert.equal(f.me.action, null, `${seat}: at gap ${fixedGap} neither headlong nor a normal starts`);
         f.p.hp = Math.max(f.p.hp, 200); f.me.hp = Math.max(f.me.hp, 80);

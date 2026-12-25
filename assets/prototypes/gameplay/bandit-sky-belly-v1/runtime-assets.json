@@ -1,0 +1,997 @@
+{
+ "key": "banditSkyBelly",
+ "fx_key": "banditDustFx",
+ "issue": 1127,
+ "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   832,
+   480
+  ],
+  "floor": 422,
+  "worldToPreviewPx": 0.68
+ },
+ "preview_timeline": [
+  {
+   "pose": "idle-a",
+   "x": 275,
+   "ms": 340,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "crouch",
+   "x": 275,
+   "ms": 180,
+   "phase": "Подсед",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-ascent",
+   "x": 282,
+   "ms": 80,
+   "phase": "Толчок",
+   "height": 32,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-ascent",
+   "x": 327,
+   "ms": 90,
+   "phase": "Взлёт",
+   "height": 159,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-ascent",
+   "x": 432,
+   "ms": 100,
+   "phase": "Вылет сверху",
+   "height": 440,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-descent",
+   "x": 568,
+   "ms": 370,
+   "phase": "Метка приземления",
+   "height": 490,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 568,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-descent",
+   "x": 568,
+   "ms": 70,
+   "phase": "Появление сверху",
+   "height": 318,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 568,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-descent",
+   "x": 568,
+   "ms": 80,
+   "phase": "Возврат в кадр",
+   "height": 190,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 568,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-descent",
+   "x": 568,
+   "ms": 70,
+   "phase": "Падение животом",
+   "height": 87,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 568,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 568,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "drop-land",
+   "x": 568,
+   "ms": 140,
+   "phase": "Приземление",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "down",
+   "tx": 576,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "landing-dust",
+   "ex": 568,
+   "ey": 422,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "crouch",
+   "x": 568,
+   "ms": 220,
+   "phase": "Подъём",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "down",
+   "tx": 621,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "idle-a",
+   "x": 552,
+   "ms": 390,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 678,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  }
+ ],
+ "cels": [
+  {
+   "key": "banditSkyBelly",
+   "index": 0,
+   "id": "bandit-sky-belly-idle-a",
+   "pose": "idle-a",
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-sky-belly-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+   "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "rgba_matches_source": true,
+   "bbox": [
+    0,
+    4,
+    809,
+    1525
+   ],
+   "transparent": 431414,
+   "sole_above_anchor": 0.245,
+   "crown": 370.9,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 95.3,
+     "back": 102.9,
+     "top": 370.9,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 102.9,
+     "back": 95.3,
+     "top": 370.9,
+     "bottom": 0
+    }
+   }
+  },
+  {
+   "key": "banditSkyBelly",
+   "index": 1,
+   "id": "bandit-sky-belly-crouch",
+   "pose": "crouch",
+   "source": "handoff/fighters/bandit/specials-v1/poses/crouch.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-sky-belly-1.webp",
+   "runtime_sha256": "2517ab13d7e7982ae82b2495b77ab610ebedf66ec9ae39508fc4e484791c13c7",
+   "decoded_rgba_sha256": "0bbfc557dbe25551c6ad6fb9cd036c30995c091825fccda1f4e8bc08dcebf847",
+   "decoded_alpha_sha256": "bdf9131a6f7cad42693af92acec84791a5df1ed265a772902d86f304de9fc7d5",
+   "decoded_opaque_rgba_sha256": "eae3aa990e665b7311ba12f8c715e07c3a00d23706d128db7800582101b651a5",
+   "registration": {
+    "width": 467,
+    "height": 578,
+    "anchorX": 256,
+    "anchorY": 572,
+    "scale": 0.451
+   },
+   "provisional_scale": 0.451,
+   "rgba_matches_source": true,
+   "bbox": [
+    1,
+    0,
+    464,
+    578
+   ],
+   "transparent": 89925,
+   "sole_above_anchor": 0.451,
+   "crown": 258.0,
+   "hurt": [
+    {
+     "left": -115.0,
+     "bottom": 0.0,
+     "right": 93.8,
+     "top": 127.9
+    },
+    {
+     "left": -114.1,
+     "bottom": 127.9,
+     "right": 83.0,
+     "top": 258.0
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 93.8,
+     "back": 115.0,
+     "top": 258.0,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 115.0,
+     "back": 93.8,
+     "top": 258.0,
+     "bottom": 0
+    }
+   }
+  },
+  {
+   "key": "banditSkyBelly",
+   "index": 2,
+   "id": "bandit-sky-belly-drop-ascent",
+   "pose": "drop-ascent",
+   "source": "handoff/fighters/bandit/specials-v1/poses/drop-ascent.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "dd7ab714c54c2bab3d69e9cd74dadd62b99f789b36bf7fa878863a8ccc38c42b",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/drop.png",
+   "source_sheet_sha256": "fd87cfed0c60e0b796f9784218670e05ab8b336c0382a9496463c92e79271a75",
+   "source_origin_for_padded_cel": [
+    -2,
+    -9
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-sky-belly-2.webp",
+   "runtime_sha256": "618dbc055d4bc35346bfe26ce2432457f61709e980b189caf9389e88844d59cd",
+   "decoded_rgba_sha256": "2d2a4c1a06cd3ad80a9143772b15926b45283de74a7198c19063a94340dceb4a",
+   "decoded_alpha_sha256": "8b49c973e37d825f82289f6f76a7d819e420e5831073d96e33619df79764ba91",
+   "decoded_opaque_rgba_sha256": "5bbc6f084c066db570f99335f5e69cc90f26f34725aa068150a88f9da8ffddad",
+   "registration": {
+    "width": 449,
+    "height": 737,
+    "anchorX": 198,
+    "anchorY": 722,
+    "scale": 0.515
+   },
+   "provisional_scale": 0.515,
+   "rgba_matches_source": true,
+   "bbox": [
+    14,
+    13,
+    435,
+    722
+   ],
+   "transparent": 159317,
+   "sole_above_anchor": 0.515,
+   "crown": 365.1,
+   "hurt": [
+    {
+     "left": -90.6,
+     "bottom": 0.0,
+     "right": 35.5,
+     "top": 91.6
+    },
+    {
+     "left": -90.1,
+     "bottom": 91.6,
+     "right": 88.1,
+     "top": 184.7
+    },
+    {
+     "left": -94.8,
+     "bottom": 184.7,
+     "right": 122.1,
+     "top": 277.8
+    },
+    {
+     "left": -62.3,
+     "bottom": 277.8,
+     "right": 110.7,
+     "top": 365.1
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 122.1,
+     "back": 94.8,
+     "top": 365.1,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 94.8,
+     "back": 122.1,
+     "top": 365.1,
+     "bottom": 0
+    }
+   }
+  },
+  {
+   "key": "banditSkyBelly",
+   "index": 3,
+   "id": "bandit-sky-belly-drop-descent",
+   "pose": "drop-descent",
+   "source": "handoff/fighters/bandit/specials-v1/poses/drop-descent.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "c1e714b84fd2e90da9f18917fb410e2a7d08240d751ee2e72492e43bd1e1b1ee",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/drop.png",
+   "source_sheet_sha256": "fd87cfed0c60e0b796f9784218670e05ab8b336c0382a9496463c92e79271a75",
+   "source_origin_for_padded_cel": [
+    431,
+    226
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-sky-belly-3.webp",
+   "runtime_sha256": "2d321454c2f09fe0c9f173eb151b2ee4e44b4ba4cd0f72ee6fba82b26f58a2d2",
+   "decoded_rgba_sha256": "6e5b1aaa848b244ab3fdc5c56525a2ea1c440f74dc2ee6d257e65319edb59073",
+   "decoded_alpha_sha256": "69b0db8513c68a7e66bfae6edd6a948066a7a840bcf2610f47ae0b98d5a396a3",
+   "decoded_opaque_rgba_sha256": "57afa6f29f5c173504726b25314a0a092790011e2c81ce6ebea37bd1267607cd",
+   "registration": {
+    "width": 916,
+    "height": 425,
+    "anchorX": 527,
+    "anchorY": 410,
+    "scale": 0.448
+   },
+   "provisional_scale": 0.448,
+   "rgba_matches_source": true,
+   "bbox": [
+    9,
+    14,
+    902,
+    410
+   ],
+   "transparent": 174328,
+   "sole_above_anchor": 0.448,
+   "crown": 177.4,
+   "hurt": [
+    {
+     "left": -232.1,
+     "bottom": 0.0,
+     "right": 168.0,
+     "top": 91.6
+    },
+    {
+     "left": -232.1,
+     "bottom": 91.6,
+     "right": 139.3,
+     "top": 177.4
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 168.0,
+     "back": 232.1,
+     "top": 177.4,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 232.1,
+     "back": 168.0,
+     "top": 177.4,
+     "bottom": 0
+    }
+   },
+   "belly_scene": {
+    "x": 9.9,
+    "height": 5.8
+   }
+  },
+  {
+   "key": "banditSkyBelly",
+   "index": 4,
+   "id": "bandit-sky-belly-drop-land",
+   "pose": "drop-land",
+   "source": "handoff/fighters/bandit/specials-v1/poses/drop-land.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "b141c9d94f0c0cd4d8c63886bb1292fbb3dd8ccbcee5e574b2b8617b50c65b66",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/drop.png",
+   "source_sheet_sha256": "fd87cfed0c60e0b796f9784218670e05ab8b336c0382a9496463c92e79271a75",
+   "source_origin_for_padded_cel": [
+    1334,
+    393
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-sky-belly-4.webp",
+   "runtime_sha256": "333e988a6adb31ab0d7eb3a6860cdf9b816e010ceb3bdd917c8fee0ecbcfa373",
+   "decoded_rgba_sha256": "5cc6078caf4da20f1354023201284992d745bf1dd2fb6ed23bff4d51e38f602c",
+   "decoded_alpha_sha256": "5c4f4e39e8b68f66aee6b8e67c96b61c73fc8e931f44e9feace3af7ace6e0aad",
+   "decoded_opaque_rgba_sha256": "700e53df3861df292e286c68a36441412e0b6828fb60289cb56bd3673d4e3354",
+   "registration": {
+    "width": 825,
+    "height": 326,
+    "anchorX": 475,
+    "anchorY": 311,
+    "scale": 0.443
+   },
+   "provisional_scale": 0.443,
+   "rgba_matches_source": true,
+   "bbox": [
+    9,
+    14,
+    810,
+    312
+   ],
+   "transparent": 90079,
+   "sole_above_anchor": 0.443,
+   "crown": 131.6,
+   "hurt": [
+    {
+     "left": -206.4,
+     "bottom": 0.0,
+     "right": 148.4,
+     "top": 91.6
+    },
+    {
+     "left": -106.3,
+     "bottom": 91.6,
+     "right": 140.9,
+     "top": 131.6
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 148.4,
+     "back": 206.4,
+     "top": 131.6,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 206.4,
+     "back": 148.4,
+     "top": 131.6,
+     "bottom": 0
+    }
+   }
+  }
+ ],
+ "dust_sprite": {
+  "key": "banditDustFx",
+  "index": 0,
+  "id": "bandit-sky-belly-landing-dust-fx",
+  "pose": "landing-dust",
+  "source": "handoff/fighters/bandit/specials-v1/fx/landing-dust.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "c03fdc2a7d31d0ef46ce9ccc3d1298b0c9350a3ba00864002d46531788bf4493",
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/vfx/bandit-landing-dust.webp",
+  "runtime_sha256": "a5ab9e641464e065a1551afda00d4367f59ffeff78c22ce2068019589a381b89",
+  "rgba_matches_source": true,
+  "worldScale": 0.32,
+  "sockets": {
+   "center": [
+    460,
+    80
+   ],
+   "floor": [
+    460,
+    161
+   ]
+  },
+  "worldWidth": 294.4,
+  "worldHeight": 51.52,
+  "registration": {
+   "width": 920,
+   "height": 161,
+   "anchorX": 460,
+   "anchorY": 161,
+   "scale": 0.32
+  }
+ },
+ "move": {
+  "damage": 14,
+  "level": "overhead",
+  "push": 60,
+  "guardPush": 24,
+  "hitstun": 0.65,
+  "stop": [
+   0.05,
+   0.08
+  ],
+  "reaction": "down",
+  "lift": 0,
+  "cels": [
+   {
+    "phase": "windup",
+    "duration": 0.18,
+    "pose": 1,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -115.0,
+      "bottom": 0.0,
+      "right": 93.8,
+      "top": 127.9
+     },
+     {
+      "left": -114.1,
+      "bottom": 127.9,
+      "right": 83.0,
+      "top": 258.0
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.08,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -90.6,
+      "bottom": 0.0,
+      "right": 35.5,
+      "top": 91.6
+     },
+     {
+      "left": -90.1,
+      "bottom": 91.6,
+      "right": 88.1,
+      "top": 184.7
+     },
+     {
+      "left": -94.8,
+      "bottom": 184.7,
+      "right": 122.1,
+      "top": 277.8
+     },
+     {
+      "left": -62.3,
+      "bottom": 277.8,
+      "right": 110.7,
+      "top": 365.1
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.09,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -90.6,
+      "bottom": 0.0,
+      "right": 35.5,
+      "top": 91.6
+     },
+     {
+      "left": -90.1,
+      "bottom": 91.6,
+      "right": 88.1,
+      "top": 184.7
+     },
+     {
+      "left": -94.8,
+      "bottom": 184.7,
+      "right": 122.1,
+      "top": 277.8
+     },
+     {
+      "left": -62.3,
+      "bottom": 277.8,
+      "right": 110.7,
+      "top": 365.1
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.1,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -90.6,
+      "bottom": 0.0,
+      "right": 35.5,
+      "top": 91.6
+     },
+     {
+      "left": -90.1,
+      "bottom": 91.6,
+      "right": 88.1,
+      "top": 184.7
+     },
+     {
+      "left": -94.8,
+      "bottom": 184.7,
+      "right": 122.1,
+      "top": 277.8
+     },
+     {
+      "left": -62.3,
+      "bottom": 277.8,
+      "right": 110.7,
+      "top": 365.1
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.75,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -232.1,
+      "bottom": 0.0,
+      "right": 168.0,
+      "top": 91.6
+     },
+     {
+      "left": -232.1,
+      "bottom": 91.6,
+      "right": 139.3,
+      "top": 177.4
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.07,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -232.1,
+      "bottom": 0.0,
+      "right": 168.0,
+      "top": 91.6
+     },
+     {
+      "left": -232.1,
+      "bottom": 91.6,
+      "right": 139.3,
+      "top": 177.4
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.08,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -232.1,
+      "bottom": 0.0,
+      "right": 168.0,
+      "top": 91.6
+     },
+     {
+      "left": -232.1,
+      "bottom": 91.6,
+      "right": 139.3,
+      "top": 177.4
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.07,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -232.1,
+      "bottom": 0.0,
+      "right": 168.0,
+      "top": 91.6
+     },
+     {
+      "left": -232.1,
+      "bottom": 91.6,
+      "right": 139.3,
+      "top": 177.4
+     }
+    ]
+   },
+   {
+    "phase": "active",
+    "duration": 0.14,
+    "pose": 4,
+    "hit": [
+     {
+      "left": -100,
+      "bottom": 0,
+      "right": 100,
+      "top": 200
+     }
+    ],
+    "hurt": [
+     {
+      "left": -206.4,
+      "bottom": 0.0,
+      "right": 148.4,
+      "top": 91.6
+     },
+     {
+      "left": -106.3,
+      "bottom": 91.6,
+      "right": 140.9,
+      "top": 131.6
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.22,
+    "pose": 1,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -115.0,
+      "bottom": 0.0,
+      "right": 93.8,
+      "top": 127.9
+     },
+     {
+      "left": -114.1,
+      "bottom": 127.9,
+      "right": 83.0,
+      "top": 258.0
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.39,
+    "pose": 0,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.0,
+      "bottom": 0.0,
+      "right": 89.4,
+      "top": 91.6
+     },
+     {
+      "left": -102.9,
+      "bottom": 91.6,
+      "right": 92.9,
+      "top": 184.7
+     },
+     {
+      "left": -102.4,
+      "bottom": 184.7,
+      "right": 95.3,
+      "top": 277.8
+     },
+     {
+      "left": -91.6,
+      "bottom": 277.8,
+      "right": 93.3,
+      "top": 370.9
+     }
+    ]
+   }
+  ]
+ },
+ "flight": {
+  "ascentEnd": 0.45,
+  "hiddenEnd": 1.2,
+  "touchdown": 1.42,
+  "landingEnd": 1.56,
+  "total": 2.17,
+  "markerWindowSeconds": 0.97,
+  "previewMarkerWindowSeconds": 0.59,
+  "markerRadius": 100,
+  "hitZone": {
+   "left": -100,
+   "bottom": 0,
+   "right": 100,
+   "top": 200
+  }
+ }
+}

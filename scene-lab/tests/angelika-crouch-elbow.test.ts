@@ -144,7 +144,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching rising elbow joins the catalog on the shared crouched route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 161, 'the crouching rising elbow moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 162, 'the crouching rising elbow moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchElbow'), true, 'the crouching rising elbow is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');

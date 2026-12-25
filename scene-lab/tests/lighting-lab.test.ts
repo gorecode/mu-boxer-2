@@ -64,6 +64,8 @@ const manifest: SpriteManifest = {
   banditBellyShove: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditHeadlong: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditGroundWave: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  banditSkyBelly: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  banditDustFx: [{ width: 920, height: 161, anchorX: 460, anchorY: 161, scale: 0.32 }],
   grandmaLowRise: Array.from({ length: 2 }, (_, i) => ({ width: 980 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   grandmaLowSweep: Array.from({ length: 2 }, (_, i) => ({ width: 1010 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   slider: Array.from({ length: 11 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),

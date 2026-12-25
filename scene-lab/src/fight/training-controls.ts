@@ -3,6 +3,7 @@ import type { Fighter, Fight } from './types.ts';
 import { risingHop, type Attack } from './moves.ts';
 import { stoolBackflipHeight } from './grandma-stool.ts';
 import { previewUmbrellaFlight, resetUmbrellaFlightState } from './umbrella-flight.ts';
+import { previewSkyBelly } from './sky-belly.ts';
 import { commandState } from './commands.ts';
 import { fighterMoveSeat } from './fighters.ts';
 import { idleInput } from './state.ts';
@@ -45,7 +46,7 @@ export class TrainingControls {
     s.p2.sequence = freshSequence();
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     const droppedStoolAction = s.worker.action?.kind === 'grandmaStoolBackflip';
-    const droppedFlightAction = s.worker.action?.kind === 'grandmaUmbrellaFlight';
+    const droppedFlightAction = s.worker.action?.kind === 'grandmaUmbrellaFlight' || s.worker.action?.kind === 'banditSkyBelly';
     Object.assign(s.worker, { action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, lowHurt: false, sliderJabReact: false, dash: null, dashCooldown: 0 });
     if (droppedStoolAction) { s.worker.y = 0; s.worker.vy = 0; s.stool.ground.worker = null; }
     if (droppedFlightAction) { s.worker.y = 0; s.worker.vy = 0; s.umbrellaFlight.slots.worker = null; }
@@ -82,6 +83,7 @@ export class TrainingControls {
     if (kind === 'rising') actor.state.y = risingHop(actor.state.action!.time, this.context.moves);
     if (kind === 'grandmaStoolBackflip') actor.state.y = stoolBackflipHeight(actor.state.action!.time);
     if (kind === 'grandmaUmbrellaFlight') previewUmbrellaFlight(s, actorId, actor.state.action!.time, this.context.moves);
+    if (kind === 'banditSkyBelly') previewSkyBelly(s, actorId, actor.state.action!.time, this.context.moves);
     if (kind === 'ram' && index >= 2) Object.assign(actor.state.action!, { contacts: [0], connected: true, result: 'hit', opening: 'hit' });
     s.training.dummy = 'idle'; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     s.combo = 0; s.comboActive = false; s.comboDamage = 0; s.series = []; s.linkDelay = 0; s.hitstop = 0; s.events = [];

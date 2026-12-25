@@ -206,7 +206,7 @@ const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
   'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'hairWhirlSpin', 'action', 'dash', 'dashCooldown'] as const;
-const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge'] as const;
+const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge', 'sky'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
   'observedOutcome', 'observedExec', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
@@ -337,6 +337,19 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
   } else if (v.edge !== undefined) {
     s.bad('edge');
   }
+  // Sky Belly (#1127) carries its launch root and the landing X snapshotted at exit
+  // (null before exit), all inside the arena wall bounds. Other kinds never carry it.
+  let sky: SnapshotAction['sky'] | undefined;
+  if (kind === 'banditSkyBelly') {
+    if (v.sky === undefined) s.bad('sky');
+    const raw = s.object(v.sky, 'sky');
+    sky = {
+      x0: s.num(raw.x0, combatData.arena.minX, combatData.arena.maxX, 'x0'),
+      landing: s.nullable(raw.landing, value => s.num(value, combatData.arena.minX, combatData.arena.maxX, 'landing')),
+    };
+  } else if (v.sky !== undefined) {
+    s.bad('sky');
+  }
   return {
     kind, time, connected,
     ...(v.chain === undefined ? {} : { chain: s.int(v.chain, 0, combatData.commands.maxChain, 'chain') }),
@@ -348,6 +361,7 @@ function parseAction(s: Scope, v: Data, allowed: readonly Attack[], profile: Cel
     ...(launched === undefined ? {} : { launched }),
     ...(aimHold === undefined ? {} : { aimHold }),
     ...(edge === undefined ? {} : { edge }),
+    ...(sky === undefined ? {} : { sky }),
   };
 }
 /**
@@ -702,13 +716,13 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): BanditPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'seed', 'rngState']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'seed', 'rngState']);
     return {
       attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -726,6 +740,12 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
       waveStandoff: m.waveStandoff === undefined ? 0 : s.num(m.waveStandoff, 0, 10, 'waveStandoff'),
       waveDefeats: m.waveDefeats === undefined ? 0 : s.int(m.waveDefeats, 0, 64, 'waveDefeats'),
       waveThink: m.waveThink === undefined ? 0 : s.num(m.waveThink, 0, 10, 'waveThink'),
+      skyPause: m.skyPause === undefined ? 0 : s.num(m.skyPause, 0, 10, 'skyPause'),
+      skyResponse: m.skyResponse === undefined ? 0 : s.num(m.skyResponse, 0, 10, 'skyResponse'),
+      skyLull: m.skyLull === undefined ? 0 : s.num(m.skyLull, 0, 10, 'skyLull'),
+      skyStill: m.skyStill === undefined ? 0 : s.num(m.skyStill, 0, 10, 'skyStill'),
+      skyDefeats: m.skyDefeats === undefined ? 0 : s.int(m.skyDefeats, 0, 64, 'skyDefeats'),
+      skyThink: m.skyThink === undefined ? 0 : s.num(m.skyThink, 0, 10, 'skyThink'),
       seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
     };
@@ -1733,7 +1753,7 @@ function assertBoundRules(rules: RulesIdentity, match: MatchConfig, fighters: Fi
   throw new SnapshotError('Снимок: момент записан другими правилами боя — урон, приёмы, команды, сложность или геометрия изменились после записи.');
 }
 
-const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}) });
+const copyAction = (action: SnapshotAction): SnapshotAction => ({ ...action, ...(action.contacts ? { contacts: [...action.contacts] } : {}), ...(action.sky ? { sky: { ...action.sky } } : {}) });
 const fighterData = (f: Fighter): SnapshotFighter => ({ ...f, action: f.action ? copyAction(f.action) : null });
 const copyGetup = (getup: Getup): Getup => ({ policy: getup.policy ? { ...getup.policy } : null, state: getup.state ? { ...getup.state } : null });
 const copyShot = (shot: ShotState): ShotState => ({

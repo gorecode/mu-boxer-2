@@ -141,6 +141,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditSkyBelly', group: 'kicks', move: 'banditSkyBelly', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Пузом с потолка', use: 'Бандит приседает и взмывает вверх целиком за край экрана, оставляя на полу светлую метку приземления, затем падает животом вниз на отмеченное место и бьёт один раз при приземлении.', limit: 'Только с земли из стойки: вперёд → назад + Rear Kick. Точка падения фиксируется при выходе из экрана и больше не двигается: уйти за пределы метки — главный ответ. Сверху бьёт только над землёй: её держит обычный стоячий блок, а присед под ударом не спасает. Подъём можно сбить ударом, на земле над экраном контакта нет, после посадки и блока остаётся ответное окно.' },
+      en: { label: 'Sky Belly Drop', use: 'Bandit crouches and vaults completely above the top of the screen, leaving a bright floor marker at the landing spot, then drops belly-first onto that spot with one landing impact.', limit: 'Grounded and standing only: Forward → Back + Rear Kick. The landing X locks as the sprite exits and never moves afterwards: stepping outside the marker is the main answer. Standard standing guard blocks the overhead, while crouching guard fails. Takeoff is interruptible, the hidden phase has no contact, and landing or blocking leaves a punish window.' },
+    },
+  },
+  {
     id: 'angelikaToeNudge', group: 'kicks', move: 'angelikaToeNudge', steps: [{ button: 'leadKick' }],
     copy: {
       ru: { label: 'Подвинься', use: 'Стоячий короткий толчок носком тапка: передний тапок выходит вперёд на высоте голени, задняя опора принимает вес, корень на месте, корпус чуть отдаётся назад, и один блокируемый низкий контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },

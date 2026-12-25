@@ -568,6 +568,7 @@ export const hud = {
     banditBellyShove: 'BELLY SHOVE',
     banditHeadlong: 'RUNNING HEADBUTT',
     banditGroundWave: 'GROUND WAVE',
+    banditSkyBelly: 'SKY BELLY DROP',
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',
     angelikaCrouchElbow: 'TO THE QUEUE',

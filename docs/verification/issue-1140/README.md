@@ -25,7 +25,7 @@ umbrella prop image:
 The model test exact-checks pinned SHA-256 sums, lossless RGBA equality,
 manifest entries, #1134 calibrated hurt envelopes, the five-cel prop track and
 the shared grip/availability contract. `RULES_IDENTITY_VERSION` is bumped to
-161, combining this branch with Bandit's Ground Wave (#1126) from `main`.
+162, combining this branch with Bandit's Ground Wave (#1126) and Bandit's Offscreen belly drop (#1127) from `main`.
 
 ## Move contract verified
 
