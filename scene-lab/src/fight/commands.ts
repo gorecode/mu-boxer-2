@@ -425,6 +425,14 @@ export function banditTumbleChord(state: CommandState, input: Input, facing: num
  * throw and never leaks into Sky Belly, plain Rear Kick or any sibling chord.
  * A denied chord consumes nothing.
  */
+export function banditSideThrowChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  if (!grounded || forward || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.forwardBack <= combatData.commands.specialWindow) || state.forwardBack < state.backForward) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
 export function banditFloorTileChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
@@ -543,6 +551,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   banditSkyBelly: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditTumble: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFloorTile: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  banditSideThrow: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditLowStraight: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowRising: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowShoe: { stance: 'crouched', entry: 'standalone', transition: 'hold' },

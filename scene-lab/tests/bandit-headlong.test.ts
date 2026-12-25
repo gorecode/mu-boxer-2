@@ -261,11 +261,11 @@ function inducePolicyHeadlong(f: CpuFixture, maxTicks = 900): { startTick: numbe
 }
 
 test('Running Headbutt joins the released Bandit catalog on Forward → Forward + Heavy with its measured tuning and one terminal hit cel', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166, 'the rules identity moves for Running Headbutt');
+  assert.equal(RULES_IDENTITY_VERSION, 167, 'the rules identity moves for Running Headbutt');
   assert.ok((ATTACK_IDS as readonly string[]).includes('banditHeadlong'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditHeadlong'));
   assert.ok(fighterAttackGrants('bandit').includes('banditHeadlong'));
-  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile']);
+  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow']);
   assert.deepEqual(meleeRoute('banditHeadlong'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditHeadlong'), null, 'Heavy-based special never moves the Light hand selector');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('banditHeadlong')), false, 'special joins no finite combo recipe');

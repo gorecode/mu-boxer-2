@@ -1,0 +1,736 @@
+{
+ "key": "banditSideThrow",
+ "issue": 1124,
+ "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+ "calibration": 1.0,
+ "runtime_scale": 1.32,
+ "preview_camera": {
+  "size": [
+   832,
+   480
+  ],
+  "floor": 422,
+  "worldToPreviewPx": 0.68
+ },
+ "preview_timeline": [
+  {
+   "pose": "idle-a",
+   "x": 395,
+   "ms": 340,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 545,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "grab-open",
+   "x": 395,
+   "ms": 210,
+   "phase": "Раскрыл руки",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 530,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "grab-hold",
+   "x": 395,
+   "ms": 140,
+   "phase": "Поймал",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "hurt",
+   "tx": 489,
+   "ty": 15,
+   "ta": 8,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "grab-turn",
+   "x": 395,
+   "ms": 100,
+   "phase": "Разворот с захватом",
+   "height": 0,
+   "angle": 0,
+   "facing": -1,
+   "target": "hurt",
+   "tx": 474,
+   "ty": 82,
+   "ta": -24,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "grab-release",
+   "x": 395,
+   "ms": 100,
+   "phase": "Бросок на другую сторону",
+   "height": 0,
+   "angle": 0,
+   "facing": -1,
+   "target": "hurt",
+   "tx": 317,
+   "ty": 25,
+   "ta": 60,
+   "tf": -1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "grab-release",
+   "x": 395,
+   "ms": 90,
+   "phase": "Падение цели",
+   "height": 0,
+   "angle": 0,
+   "facing": -1,
+   "target": "hurt",
+   "tx": 246,
+   "ty": 9,
+   "ta": 76,
+   "tf": -1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "idle-a",
+   "x": 395,
+   "ms": 460,
+   "phase": "Нокдаун и смена стороны",
+   "height": 0,
+   "angle": 0,
+   "facing": -1,
+   "target": "down",
+   "tx": 225,
+   "ty": 0,
+   "ta": 0,
+   "tf": -1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  }
+ ],
+ "slots": [
+  {
+   "key": "banditSideThrow",
+   "index": 0,
+   "id": "bandit-side-throw-0-grab-open",
+   "pose": "grab-open",
+   "source": "handoff/fighters/bandit/specials-v1/poses/grab-open.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "285201d300adff5bcf86d75d3f0a80ef6a6e3fd38cfc4fed503bd6686d8ab6f0",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/grab.png",
+   "source_sheet_sha256": "3660f4c533bf21354d6123ed4e7da4356657d8eb3c8f74fde7d4c49fc0cf607c",
+   "source_origin_for_padded_cel": [
+    15,
+    -7
+   ],
+   "calibration": 1.0,
+   "runtime_scale": 1.32,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-side-throw-0.webp",
+   "runtime_sha256": "7232406ebb02025784279dda8e3693ceb6329abc6aac4cdffd120fc80a219c6b",
+   "decoded_rgba_sha256": "cd69097e940feb43264c2fcc7cfd5ea5c03034cebd629da4e82471822651aad4",
+   "decoded_alpha_sha256": "6a58abb0b8b3cfe27a1a56bcaabd3105e6cda9b80e0054bf0963055e17b5fd89",
+   "decoded_opaque_rgba_sha256": "1c8441e6bc3f9a567367fae5cd4d1b52620325196271a24fdc5d8eef95d52eef",
+   "registration": {
+    "width": 689,
+    "height": 740,
+    "anchorX": 285,
+    "anchorY": 725,
+    "scale": 0.499
+   },
+   "provisional_scale": 0.499,
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "bbox": [
+    15,
+    14,
+    675,
+    725
+   ],
+   "transparent": 265910,
+   "sole_above_anchor": 0.499,
+   "crown": 354.8,
+   "hurt": [
+    {
+     "left": -134.7,
+     "bottom": 0.0,
+     "right": 122.8,
+     "top": 88.7
+    },
+    {
+     "left": -127.7,
+     "bottom": 88.7,
+     "right": 173.7,
+     "top": 177.4
+    },
+    {
+     "left": -117.8,
+     "bottom": 177.4,
+     "right": 194.6,
+     "top": 266.1
+    },
+    {
+     "left": -79.3,
+     "bottom": 266.1,
+     "right": 85.3,
+     "top": 354.8
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 194.6,
+     "back": 134.7,
+     "top": 354.8,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 134.7,
+     "back": 194.6,
+     "top": 354.8,
+     "bottom": 0
+    }
+   },
+   "drawFaces": "right",
+   "features": {}
+  },
+  {
+   "key": "banditSideThrow",
+   "index": 1,
+   "id": "bandit-side-throw-1-grab-hold",
+   "pose": "grab-hold",
+   "source": "handoff/fighters/bandit/specials-v1/poses/grab-hold.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "e28a9db2b2f6bd026d7291d3eaccbd0d710134d934aaac9990976a26ee9e0292",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/grab.png",
+   "source_sheet_sha256": "3660f4c533bf21354d6123ed4e7da4356657d8eb3c8f74fde7d4c49fc0cf607c",
+   "source_origin_for_padded_cel": [
+    756,
+    -7
+   ],
+   "calibration": 1.0,
+   "runtime_scale": 1.32,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-side-throw-1.webp",
+   "runtime_sha256": "729d7e2679b92ecc2edce116d00abe64106a95e3bf7b00851061f7f8b9879610",
+   "decoded_rgba_sha256": "11d64fd5de0934df6e9e668f3eb6d8243ca19c9907b2b6bbe2edf3251422caf3",
+   "decoded_alpha_sha256": "118ad237f915696f926eefc130a169c303db758bc26954263b81f7c5a87a35de",
+   "decoded_opaque_rgba_sha256": "cf4838b4393046c4f96e2e4ffdf63b0aed996bebe67f2180465a9e8592869781",
+   "registration": {
+    "width": 583,
+    "height": 738,
+    "anchorX": 278,
+    "anchorY": 723,
+    "scale": 0.495
+   },
+   "provisional_scale": 0.495,
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "bbox": [
+    14,
+    14,
+    569,
+    724
+   ],
+   "transparent": 200232,
+   "sole_above_anchor": 0.495,
+   "crown": 351.0,
+   "hurt": [
+    {
+     "left": -130.7,
+     "bottom": 0.0,
+     "right": 132.7,
+     "top": 87.8
+    },
+    {
+     "left": -125.7,
+     "bottom": 87.8,
+     "right": 104.9,
+     "top": 175.5
+    },
+    {
+     "left": -109.9,
+     "bottom": 175.5,
+     "right": 144.0,
+     "top": 263.2
+    },
+    {
+     "left": -75.2,
+     "bottom": 263.2,
+     "right": 83.2,
+     "top": 351.0
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 144.0,
+     "back": 130.7,
+     "top": 351.0,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 130.7,
+     "back": 144.0,
+     "top": 351.0,
+     "bottom": 0
+    }
+   },
+   "drawFaces": "right",
+   "features": {
+    "grip": {
+     "source": [
+      488,
+      287
+     ],
+     "world_x": 103.95,
+     "world_height": 215.82,
+     "runtime_x": 137.214,
+     "runtime_height": 284.882
+    }
+   }
+  },
+  {
+   "key": "banditSideThrow",
+   "index": 2,
+   "id": "bandit-side-throw-2-grab-turn",
+   "pose": "grab-turn",
+   "source": "handoff/fighters/bandit/specials-v1/poses/grab-turn.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "7ee8299d7f9ce56cb0eacaf415ecfac2b04494c8cddb7ba1406f2f2fc6af03c1",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/grab-turn.png",
+   "source_sheet_sha256": "edcc0446697d26434674fc263b6166db8ec6e60332e3fa1c2a281fcf9981a7d5",
+   "source_origin_for_padded_cel": [
+    126,
+    -8
+   ],
+   "calibration": 1.0,
+   "runtime_scale": 1.32,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-side-throw-2.webp",
+   "runtime_sha256": "b4e9a6d063c6f1ce3f05c3dade1a77c9503adf362cfd059ba22dd19c2fc74167",
+   "decoded_rgba_sha256": "a2a3f5ce20e5e04a169d95c46f98c9108d2ccc22a83830ce7b593dcefd9cdb41",
+   "decoded_alpha_sha256": "1ccd2e65df558bdb3e55f00e0f678e4f5df2498ceee351f1eb3143419a2d4c83",
+   "decoded_opaque_rgba_sha256": "2e7f8aec91741c532a36ecaf9f3ed86b51b60ca957ac2647db61bfdc264555fa",
+   "registration": {
+    "width": 1048,
+    "height": 1211,
+    "anchorX": 508,
+    "anchorY": 1196,
+    "scale": 0.306
+   },
+   "provisional_scale": 0.306,
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "bbox": [
+    14,
+    14,
+    1033,
+    1196
+   ],
+   "transparent": 628742,
+   "sole_above_anchor": 0.306,
+   "crown": 361.7,
+   "hurt": [
+    {
+     "left": -151.2,
+     "bottom": 0.0,
+     "right": 160.7,
+     "top": 90.4
+    },
+    {
+     "left": -131.0,
+     "bottom": 90.4,
+     "right": 117.2,
+     "top": 180.8
+    },
+    {
+     "left": -108.6,
+     "bottom": 180.8,
+     "right": 115.1,
+     "top": 271.3
+    },
+    {
+     "left": -105.0,
+     "bottom": 271.3,
+     "right": 120.3,
+     "top": 361.7
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 160.7,
+     "back": 151.2,
+     "top": 361.7,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 151.2,
+     "back": 160.7,
+     "top": 361.7,
+     "bottom": 0
+    }
+   },
+   "drawFaces": "left",
+   "features": {
+    "grip": {
+     "source": [
+      694,
+      237
+     ],
+     "world_x": 56.916,
+     "world_height": 293.454,
+     "runtime_x": 75.129,
+     "runtime_height": 387.359
+    }
+   }
+  },
+  {
+   "key": "banditSideThrow",
+   "index": 3,
+   "id": "bandit-side-throw-3-grab-release",
+   "pose": "grab-release",
+   "source": "handoff/fighters/bandit/specials-v1/poses/grab-release.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "fb1c775b122f946b79bce5d4e82be34c3ab825afd30d0d82ddbf4f6ff82b7f62",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/grab.png",
+   "source_sheet_sha256": "3660f4c533bf21354d6123ed4e7da4356657d8eb3c8f74fde7d4c49fc0cf607c",
+   "source_origin_for_padded_cel": [
+    1421,
+    -7
+   ],
+   "calibration": 1.0,
+   "runtime_scale": 1.32,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-side-throw-3.webp",
+   "runtime_sha256": "4485059e58dce6ed85ed74b2ead349537f36a3fa47627e18668bda5ede54e2f6",
+   "decoded_rgba_sha256": "6686612c6a22b7546c1c7ba93b4b81cf6280e2f2c1dfe683a9bfeff919ce6031",
+   "decoded_alpha_sha256": "beb27788038ccbf3c8b6d8f1405384aeece54c445a676ac380a825f002af91af",
+   "decoded_opaque_rgba_sha256": "5e5005ffa57ee9676b22e0edad1017bee93a10f99842353dbfdc3579dbadaae7",
+   "registration": {
+    "width": 676,
+    "height": 740,
+    "anchorX": 344,
+    "anchorY": 726,
+    "scale": 0.477
+   },
+   "provisional_scale": 0.477,
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "bbox": [
+    15,
+    14,
+    662,
+    726
+   ],
+   "transparent": 252284,
+   "sole_above_anchor": 0.477,
+   "crown": 339.6,
+   "hurt": [
+    {
+     "left": -130.7,
+     "bottom": 0.0,
+     "right": 151.7,
+     "top": 84.9
+    },
+    {
+     "left": -156.0,
+     "bottom": 84.9,
+     "right": 140.7,
+     "top": 169.8
+    },
+    {
+     "left": -156.9,
+     "bottom": 169.8,
+     "right": 135.5,
+     "top": 254.7
+    },
+    {
+     "left": -56.8,
+     "bottom": 254.7,
+     "right": 106.8,
+     "top": 339.6
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 151.7,
+     "back": 156.9,
+     "top": 339.6,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 156.9,
+     "back": 151.7,
+     "top": 339.6,
+     "bottom": 0
+    }
+   },
+   "drawFaces": "left",
+   "features": {
+    "release": {
+     "source": [
+      137,
+      386
+     ],
+     "world_x": -98.739,
+     "world_height": 162.18,
+     "runtime_x": -130.335,
+     "runtime_height": 214.078
+    }
+   }
+  },
+  {
+   "key": "banditSideThrow",
+   "index": 4,
+   "id": "bandit-side-throw-4-idle-a",
+   "pose": "idle-a",
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "runtime_scale": 1.32,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+   "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "rgba_matches_source": false,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 0
+   },
+   "bbox": [
+    0,
+    4,
+    809,
+    1525
+   ],
+   "transparent": 431414,
+   "sole_above_anchor": 0.245,
+   "crown": 370.9,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 95.3,
+     "back": 102.9,
+     "top": 370.9,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 102.9,
+     "back": 95.3,
+     "top": 370.9,
+     "bottom": 0
+    }
+   },
+   "drawFaces": "right",
+   "features": {}
+  }
+ ],
+ "uniqueWebps": {
+  "0": {
+   "path": "scene-lab/public/art/fight/bandit-side-throw-0.webp",
+   "sha256": "7232406ebb02025784279dda8e3693ceb6329abc6aac4cdffd120fc80a219c6b"
+  },
+  "1": {
+   "path": "scene-lab/public/art/fight/bandit-side-throw-1.webp",
+   "sha256": "729d7e2679b92ecc2edce116d00abe64106a95e3bf7b00851061f7f8b9879610"
+  },
+  "2": {
+   "path": "scene-lab/public/art/fight/bandit-side-throw-2.webp",
+   "sha256": "b4e9a6d063c6f1ce3f05c3dade1a77c9503adf362cfd059ba22dd19c2fc74167"
+  },
+  "3": {
+   "path": "scene-lab/public/art/fight/bandit-side-throw-3.webp",
+   "sha256": "4485059e58dce6ed85ed74b2ead349537f36a3fa47627e18668bda5ede54e2f6"
+  }
+ },
+ "reusedFrames": [
+  [
+   "banditSideThrow",
+   4,
+   "bandit",
+   0
+  ]
+ ],
+ "sockets": {
+  "hold": {
+   "source": [
+    488,
+    287
+   ],
+   "world_x": 103.95,
+   "world_height": 215.82,
+   "runtime_x": 137.214,
+   "runtime_height": 284.882
+  },
+  "turn": {
+   "source": [
+    694,
+    237
+   ],
+   "world_x": 56.916,
+   "world_height": 293.454,
+   "runtime_x": 75.129,
+   "runtime_height": 387.359
+  },
+  "release": {
+   "source": [
+    137,
+    386
+   ],
+   "world_x": -98.739,
+   "world_height": 162.18,
+   "runtime_x": -130.335,
+   "runtime_height": 214.078
+  },
+  "target_body_center": 270.0,
+  "clearance": 200.0,
+  "arc_peak": 125.0,
+  "body_gap": 140.0,
+  "band": {
+   "low": 350.0,
+   "high": 1250.0
+  }
+ },
+ "catch_zone": {
+  "left": 25.0,
+  "bottom": 0.0,
+  "right": 150.0,
+  "top": 365.0
+ },
+ "move": {
+  "damage": 16,
+  "level": "mid",
+  "push": 0,
+  "hitstun": 0.65,
+  "stop": [
+   0.055,
+   0.085
+  ],
+  "reaction": "down",
+  "lift": 300
+ },
+ "boundaries": {
+  "catchStart": 0.21,
+  "catchEnd": 0.35,
+  "release": 0.45,
+  "landing": 0.64,
+  "recoveryStart": 0.64,
+  "total": 1.1
+ }
+}

@@ -198,6 +198,25 @@ export interface BanditTileState {
   /** Unfrozen fight-clock (`s.time`) deadline until which a seat may not start another Floor slab. */
   cooldownUntil: { player: number; worker: number };
 }
+/** One live Close grab and side throw (#1124): attacker, held victim and the landing plan committed at catch. */
+export interface BanditThrowLive {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  /** Execution id of the owning `banditSideThrow` action. */
+  exec: number;
+  /** Whether the release boundary has applied damage and started the throw arc. */
+  released: boolean;
+  /** Attacker facing at the catch; facing resolves after release. */
+  facing: 1 | -1;
+  /** Whether a fair opposite-side landing slot fit at catch; false is the bounded same-side knockdown. */
+  swap: boolean;
+  /** Committed victim landing X chosen when the catch commits. */
+  landingX: number;
+}
+/** Session-owned Close grab and side throw state (#1124). */
+export interface SideThrowState {
+  live: BanditThrowLive | null;
+}
 
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
@@ -629,7 +648,7 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditSideThrow' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -699,6 +718,18 @@ export interface BanditPolicyMemory {
   tileDefeats: number;
   /** Remaining seconds before the next sampled Floor slab decision draw. */
   tileThink: number;
+  /** Remaining seconds before Close grab and side throw may be selected again (#1124). */
+  throwPause: number;
+  /** Readable response window after a side throw resolves before another special or attack. */
+  throwResponse: number;
+  /** Observed close guarded or paused seconds used to gate the command throw. */
+  throwRead: number;
+  /** Remaining seconds before the next sampled side-throw decision draw. */
+  throwThink: number;
+  /** Consecutive side-throw resolutions without a clean hit (missed); reset on a clean hit. */
+  throwDefeats: number;
+  /** Whether the opponent has shown an action or guard this round, qualifying a later pause read. */
+  throwSeenAction: boolean;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;
@@ -846,6 +877,8 @@ export interface Fight {
   /** Bandit's released floor shockwave hazards (#1126); independent of the caster once emitted. */
   banditWave: BanditWaveState;
   banditTile: BanditTileState;
+  /** Bandit's live Close grab and side throw hold/release (#1124). */
+  sideThrow: SideThrowState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

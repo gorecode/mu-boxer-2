@@ -918,8 +918,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * the #1134 boxer-8 body-jab fallback. Any moment recorded before this change
  * replays under a different catalog and stays rejected; public pickers and the
  * Story route stay unchanged.
+ *
+ * Version 167 adds Bandit's Close grab and side throw (#1124) to the 166 rules
+ * line: the standing `banditSideThrow` grant on the relative Forward → Back +
+ * Light chord with its six-cel registered clip, measured envelopes, front-only
+ * active catch zone, hand-socket aligned hold, release-boundary single damage,
+ * side-swap or bounded same-side knockdown, post-release facing resolution and
+ * the named `bandit` policy's observed guard/pause close-band route, sibling
+ * pacing and per-seat throw memory in moments and replays.
  */
-export const RULES_IDENTITY_VERSION = 166;
+export const RULES_IDENTITY_VERSION = 167;
 
 export interface RulesIdentity { version: number; digest: string }
 

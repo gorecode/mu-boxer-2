@@ -649,6 +649,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.banditTileResolved = floorSlab ? String(floorSlab.resolved) : '';
     canvas.dataset.banditTileOutcome = floorSlab?.outcome ?? '';
     canvas.dataset.banditTileCrack = String(banditTileCracks(view).length);
+    const liveSideThrow = view.sideThrow?.live ?? null;
+    canvas.dataset.sideThrow = liveSideThrow ? `${liveSideThrow.owner}>${liveSideThrow.target}` : '';
+    canvas.dataset.sideThrowReleased = liveSideThrow ? String(liveSideThrow.released) : '';
+    canvas.dataset.sideThrowSwap = liveSideThrow ? String(liveSideThrow.swap) : '';
+    canvas.dataset.sideThrowFacing = liveSideThrow ? String(liveSideThrow.facing) : '';
+    canvas.dataset.sideThrowLanding = liveSideThrow ? liveSideThrow.landingX.toFixed(1) : '';
     canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     canvas.dataset.transfer = view.transfer?.victim ?? '';
@@ -656,6 +662,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.transferEndX = view.transfer ? view.transfer.endX.toFixed(1) : '';
     canvas.dataset.playerTumbleResponse = view.bandit.p1.tumbleResponse.toFixed(3);
     canvas.dataset.workerTumbleResponse = view.bandit.p2.tumbleResponse.toFixed(3);
+    canvas.dataset.playerSideThrowResponse = view.bandit.p1.throwResponse.toFixed(3);
+    canvas.dataset.workerSideThrowResponse = view.bandit.p2.throwResponse.toFixed(3);
     canvas.dataset.playerBanditWaveResponse = view.bandit.p1.waveResponse.toFixed(3);
     canvas.dataset.workerBanditWaveResponse = view.bandit.p2.waveResponse.toFixed(3);
     // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic

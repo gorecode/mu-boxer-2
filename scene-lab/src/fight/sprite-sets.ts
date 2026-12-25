@@ -117,6 +117,8 @@ export const banditSkyBellyCount = 5;
 /** The approved Bandit Rolling knockdown and side transfer special (#1128): roll-load, five roll-tuck rotation slots and two reused base crouch recovery slots. */
 export const banditTumbleCount = 8;
 export const banditFloorTileCount = 7;
+/** The approved Bandit Close grab and side throw special (#1124): grab-open, grab-hold, grab-turn, grab-release and reused base idle-a. */
+export const banditSideThrowCount = 5;
 /** The approved Angelika base kit v1 (#1092): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const angelikaCount = 12;
 /** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
@@ -482,6 +484,8 @@ export const spriteSets = {
   grandmaUmbrellaBoomerang: { count: grandmaUmbrellaBoomerangCount },
   /** The Bandit's approved Floor slab throw («Кусок пола», #1129): grab, lift, open-hand release and reused follow-through cels. */
   banditFloorTile: { count: banditFloorTileCount },
+  /** The approved Bandit Close grab and side throw clip (#1124): open-arms tell, catch hold, turn, release and reused base idle stance. */
+  banditSideThrow: { count: banditSideThrowCount },
   /** The Bandit's Floor slab prop sprites (#1129): slab in flight, cosmetic floor crack and shatter chips; not fighter poses. */
   banditFloorTileFx: { count: 3 },
 } as const;
@@ -567,6 +571,7 @@ export const banditClipSets = {
   banditSkyBelly: 'banditSkyBelly',
   banditTumble: 'banditTumble',
   banditFloorTile: 'banditFloorTile',
+  banditSideThrow: 'banditSideThrow',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
 export function banditClipPoseLimit(kind: string): number {
@@ -692,6 +697,7 @@ const reusedFrames = [
   ['banditFloorTile', 4, 'banditBellyShove', 3],
   ['banditFloorTile', 5, 'bandit', 0],
   ['banditFloorTile', 6, 'bandit', 0],
+  ['banditSideThrow', 4, 'bandit', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** The canonical reused source slot for an exact-reuse frame, or undefined when the slot owns its own drawing. */

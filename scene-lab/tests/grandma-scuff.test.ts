@@ -121,7 +121,7 @@ test('the scuff joins the catalog once, granted to Grandma on the declared Lead 
     'the scuff is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaScuff, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaScuff, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 166, 'the rear-kick, crouching-light, crouching-heavy and bandit catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 167, 'the rear-kick, crouching-light, crouching-heavy and bandit catalog moves the rules identity');
 });
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
   assert.deepEqual(records.map(entry => entry.index), [0, 1]);

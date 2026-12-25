@@ -52,7 +52,8 @@ export function freePracticeBoundary(fight: FightView): boolean {
     && !fight.umbrellaFlight.slots.player && !fight.umbrellaFlight.slots.worker
     && fight.banditWave.active.length === 0
     && !fight.umbrellaBoomerang.routes.player && !fight.umbrellaBoomerang.routes.worker
-    && fight.banditTile.active.length === 0;
+    && fight.banditTile.active.length === 0
+    && fight.sideThrow.live === null;
 }
 
 /** The part of the live session the free trainer needs; `session.training` satisfies it. */

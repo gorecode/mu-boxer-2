@@ -181,6 +181,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       : move === 'banditSkyBelly' ? 320
       // Tumble (#1128) rolls its shared curve into one mid body contact inside its clean-hit band.
       : move === 'banditTumble' ? 430
+      // Side throw (#1124) catches close in front and throws the victim to the opposite side.
+      : move === 'banditSideThrow' ? 190
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
