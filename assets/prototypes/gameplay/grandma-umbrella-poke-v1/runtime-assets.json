@@ -1,0 +1,435 @@
+[
+ {
+  "key": "grandmaUmbrellaPoke",
+  "index": 0,
+  "id": "grandma-umbrella-poke-umb-ready",
+  "pose": "umb-ready",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-ready.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "e47731315b3fd481a273f295494fdff7bd3e6a5ffd381a4a13a35b322d1a7edc",
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-poke-0.webp",
+  "runtime_sha256": "7c151832ace1022eec17a7c4ece5bb8f202ddd02e5ef0d2163ea9423953ef40e",
+  "decoded_rgba_sha256": "f8b1c236ae6c17b4d5f1bb49d6f422071c2d2a85ba1497c0e3cc886150a41399",
+  "decoded_alpha_sha256": "0ce9cb11b45a8d387e7bd93854c80419690e78b18f0ea00dc24f27ef75809ad1",
+  "decoded_opaque_rgba_sha256": "72140e2097ab85e62da7f20f7d3a77149f4009cbaa857fdf1ad9a842f49dcfbe",
+  "registration": {
+   "width": 455,
+   "height": 705,
+   "anchorX": 255,
+   "anchorY": 700,
+   "scale": 0.48
+  },
+  "provisional_scale": 0.48,
+  "sockets": {
+   "grip": [
+    398,
+    335
+   ],
+   "leadSole": [
+    385,
+    694
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   450,
+   700
+  ],
+  "transparent": 139141,
+  "sole_above_anchor": 0.48,
+  "crown": 333.6,
+  "hurt": [
+   {
+    "left": -120.0,
+    "bottom": 0.0,
+    "right": 93.6,
+    "top": 83.7
+   },
+   {
+    "left": -100.3,
+    "bottom": 83.7,
+    "right": 82.1,
+    "top": 168.9
+   },
+   {
+    "left": -74.4,
+    "bottom": 168.9,
+    "right": 83.5,
+    "top": 254.1
+   },
+   {
+    "left": -41.3,
+    "bottom": 254.1,
+    "right": 71.0,
+    "top": 333.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 93.6,
+    "back": 120.0,
+    "top": 333.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 120.0,
+    "back": 93.6,
+    "top": 333.6,
+    "bottom": 0
+   }
+  },
+  "reuse": "grandmaUmbrellaPop[0]"
+ },
+ {
+  "key": "grandmaUmbrellaPoke",
+  "index": 1,
+  "id": "grandma-umbrella-poke-umb-press",
+  "pose": "umb-press",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-press.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "f9e583d24f575a3aee4b69836b07f50b08d03e704034feefb0b39a9f99761c15",
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-poke-1.webp",
+  "runtime_sha256": "746d33c522c90cdb81621292207d88219ec8f5b0e6e1a38c192bbbeebf41bfba",
+  "decoded_rgba_sha256": "5d230a64ef6ca8a21c1c84fc344c3bd66050e7a6b30878e57be2b6cab9ff9c86",
+  "decoded_alpha_sha256": "be891b3192688ad7c8eecc7ee0d74a2b515accb148864462fb83af36806546b8",
+  "decoded_opaque_rgba_sha256": "532e2b24d8081f797dea9a7cf3c7284462e67529a90256af25577a8f27e90b01",
+  "registration": {
+   "width": 588,
+   "height": 705,
+   "anchorX": 282,
+   "anchorY": 700,
+   "scale": 0.466
+  },
+  "provisional_scale": 0.466,
+  "sockets": {
+   "grip": [
+    553,
+    214
+   ],
+   "leadSole": [
+    388,
+    695
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   583,
+   700
+  ],
+  "transparent": 214747,
+  "sole_above_anchor": 0.466,
+  "crown": 323.9,
+  "hurt": [
+   {
+    "left": -129.1,
+    "bottom": 0.0,
+    "right": 84.8,
+    "top": 83.7
+   },
+   {
+    "left": -110.4,
+    "bottom": 83.7,
+    "right": 71.8,
+    "top": 168.9
+   },
+   {
+    "left": -86.7,
+    "bottom": 168.9,
+    "right": 140.3,
+    "top": 254.1
+   },
+   {
+    "left": -37.7,
+    "bottom": 254.1,
+    "right": 65.7,
+    "top": 323.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 140.3,
+    "back": 129.1,
+    "top": 323.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 129.1,
+    "back": 140.3,
+    "top": 323.9,
+    "bottom": 0
+   }
+  },
+  "reuse": "grandmaUmbrellaPop[1]"
+ },
+ {
+  "key": "grandmaUmbrellaPoke",
+  "index": 2,
+  "id": "grandma-umbrella-poke-umb-thrust",
+  "pose": "umb-thrust",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-thrust.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "0cf5a33f472b2166ac0cdc661e6405e8f765d8aab75b0ea5856a3fbaab002dff",
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-poke-2.webp",
+  "runtime_sha256": "6afcb4ccccf9b4813a1540f13c26067281bb19795a124a67758153dc31884140",
+  "decoded_rgba_sha256": "a34ac1e2df93b4fe464ecb6a9852b567f46bcf87d9e960be476c9336b7a58d6a",
+  "decoded_alpha_sha256": "b89e27d5413a3e7375c473731ed388fc4024a54be7809e4e21cda6c965d449d1",
+  "decoded_opaque_rgba_sha256": "a547ce035213162eee6327a81fd5f610bb6c2b31213bca41d77441781ede4506",
+  "registration": {
+   "width": 785,
+   "height": 678,
+   "anchorX": 349,
+   "anchorY": 673,
+   "scale": 0.477
+  },
+  "provisional_scale": 0.477,
+  "sockets": {
+   "grip": [
+    748,
+    202
+   ],
+   "leadSole": [
+    494,
+    666
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   4,
+   5,
+   780,
+   673
+  ],
+  "transparent": 317928,
+  "sole_above_anchor": 0.477,
+  "crown": 318.6,
+  "hurt": [
+   {
+    "left": -164.6,
+    "bottom": 0.0,
+    "right": 98.7,
+    "top": 83.7
+   },
+   {
+    "left": -125.0,
+    "bottom": 83.7,
+    "right": 97.3,
+    "top": 168.9
+   },
+   {
+    "left": -63.0,
+    "bottom": 168.9,
+    "right": 205.6,
+    "top": 254.1
+   },
+   {
+    "left": 1.4,
+    "bottom": 254.1,
+    "right": 113.5,
+    "top": 318.6
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 205.6,
+    "back": 164.6,
+    "top": 318.6,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 164.6,
+    "back": 205.6,
+    "top": 318.6,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-umbrella-poke-preview",
+  "source": "handoff/fighters/grandma/specials-v2/timeline.json",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "calibration": {
+   "factor": 1.35,
+   "previewCamera": 0.58,
+   "stanceReference": "idle-a"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/specials-v2/gifs/umbrella-poke.gif",
+   "slow": "handoff/fighters/grandma/specials-v2/gifs/umbrella-poke-slow.gif",
+   "left": "handoff/fighters/grandma/specials-v2/gifs/umbrella-poke-left.gif",
+   "frame_review": "handoff/fighters/grandma/specials-v2/audit/umbrella-poke.jpg",
+   "game_speed_sha256": "44be4c52ecd3b902c55129fe1a2844d4bbd76cf657950702441645e686195bd8",
+   "slow_sha256": "c403aa004b574c2c7bd69dadb5806b04fd868172e1504aea08e1dc3978a49509",
+   "left_sha256": "11a7667e488447dc4d39dc835aeb5724337b86965281e0e53a97b6fbba4526dc",
+   "frame_review_sha256": "def3f19591e7f5964589cb44425f94fcae324a45523360b9a2365dc65306d251"
+  },
+  "clips": {
+   "grandmaUmbrellaPoke": {
+    "label": "the Umbrella Poke special",
+    "poses": [
+     "umb-ready",
+     "umb-press",
+     "umb-thrust"
+    ],
+    "set": "grandmaUmbrellaPoke",
+    "indices": [
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  "props": {
+   "umbClosed": {
+    "set": "umbrellaClosed",
+    "tint": null,
+    "sockets": {
+     "grip": [
+      75,
+      36
+     ],
+     "center": [
+      379,
+      53
+     ],
+     "tip": [
+      739,
+      58
+     ]
+    }
+   }
+  },
+  "propTrack": [
+   {
+    "prop": "closed",
+    "rotation": 17,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 7,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 0,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 4,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 30,
+    "bloom": 1.0
+   }
+  ],
+  "gripSockets": {
+   "umbReady": {
+    "grip": [
+     748,
+     202
+    ],
+    "leadSole": [
+     494,
+     666
+    ]
+   },
+   "ready": {
+    "grip": [
+     398,
+     335
+    ],
+    "leadSole": [
+     385,
+     694
+    ]
+   },
+   "press": {
+    "grip": [
+     553,
+     214
+    ],
+    "leadSole": [
+     388,
+     695
+    ]
+   }
+  },
+  "tip": {
+   "pose": "umb-thrust",
+   "gripPose": [
+    748,
+    202
+   ],
+   "tipSource": [
+    739,
+    58
+   ],
+   "gripRaw": [
+    190.323,
+    224.667
+   ],
+   "tipRaw": [
+    374.725,
+    218.557
+   ],
+   "closedLengthRaw": 184.503
+  },
+  "hit": {
+   "zone": {
+    "left": 326.7,
+    "bottom": 182.6,
+    "right": 386.7,
+    "top": 254.6
+   },
+   "calibrated": {
+    "left": 441.045,
+    "bottom": 246.51,
+    "right": 522.045,
+    "top": 343.71
+   }
+  },
+  "advance": {
+   "raw": [
+    0.0,
+    34.483,
+    43.103,
+    43.103,
+    43.103
+   ],
+   "calibrated": [
+    0.0,
+    46.552,
+    58.189,
+    58.189,
+    58.189
+   ],
+   "timelineX": [
+    321,
+    341,
+    372,
+    354,
+    346
+   ]
+  },
+  "timing": {
+   "windup": 0.24,
+   "active": 0.09,
+   "recovery": 0.23,
+   "total": 0.56
+  }
+ }
+]

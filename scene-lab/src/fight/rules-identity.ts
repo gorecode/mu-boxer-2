@@ -855,10 +855,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
  *   the named bandit policy's observed-retreat decision memory and route.
  *
+ * Version 160 adds Grandma's Umbrella Poke (#1140) to the combined rules line:
+ * the standing `grandmaUmbrellaPoke` grant on the relative Back -> Forward +
+ * Lead Kick chord, its registered three-cel closed-umbrella clip and measured
+ * envelopes, the calibrated tip-only mid strike at medium range, the shared
+ * owned umbrella availability gate and the named `grandma` policy's tip-band
+ * step-check and whiff-punish corridor.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 159;
+export const RULES_IDENTITY_VERSION = 160;
 
 export interface RulesIdentity { version: number; digest: string }
 

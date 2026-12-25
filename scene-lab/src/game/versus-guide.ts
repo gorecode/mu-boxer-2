@@ -368,6 +368,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaUmbrellaPoke', group: 'punches', move: 'grandmaUmbrellaPoke', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Укол зонтом', use: 'Стоячий спецприём «Укол зонтом»: бабушка поднимает сложенный зонт, делает подшаг и выносит остриё вперёд на средней высоте — один блокируемый средний контакт остриём.', limit: 'Только с земли из стойки: назад → вперёд + Lead Kick. Один контакт на выпад; древко за остриём не бьёт, среднюю полосу держит любой блок. Промах оставляет заметное восстановление, а тот же зонт недоступен, пока занят другим приёмом с зонтом.' },
+      en: { label: 'Umbrella Poke', use: 'A standing special: Grandma raises the closed umbrella, steps in and extends its tip forward at mid height for one blockable mid contact with the tip only.', limit: 'Grounded and standing only, on the relative Back → Forward + Lead Kick chord. One contact per thrust; the shaft behind the tip does not hit and either guard holds the mid band. A whiff leaves a readable recovery, and the single umbrella is unavailable while away on another umbrella action.' },
+    },
+  },
+  {
     id: 'grandmaUmbrellaFlight', group: 'punches', move: 'grandmaUmbrellaFlight', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'rearKick' }],
     copy: {
       ru: { label: 'Перелёт на зонте', use: 'Бабушка раскрывает зонт над головой и взлетает, держась за ручку: в ограниченном полёте направления выбирают точку на арене по горизонтали и высоте, в том числе за спиной соперника. Отпускание задней кнопки, удерживаемой с взлёта, или предел времени опускает её на текущее место; полёт не наносит урона.', limit: 'Только с земли из стойки: вперёд → назад + Rear Kick. Старт и приземление уязвимы, зонт один и недоступен, пока занят другим приёмом с зонтом; после посадки и складывания управление возвращается, включая Талон №111 в сторону соперника. Короткое нажатие пролетает весь ограниченный полёт, удержание Rear Kick со взлёта и отпускание сажает раньше.' },

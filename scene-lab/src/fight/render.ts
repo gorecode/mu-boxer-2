@@ -169,6 +169,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaLowTumble: index => `grandma-low-tumble-${index}.webp`,
   ticketProjectile: () => 'vfx/ticket.webp',
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
+  grandmaUmbrellaPoke: index => `grandma-umbrella-poke-${index}.webp`,
   grandmaUmbrellaFlight: index => `grandma-umbrella-flight-${index}.webp`,
   umbrellaClosed: () => 'umbrella-closed.webp',
   umbrellaOpen: () => 'umbrella-open.webp',

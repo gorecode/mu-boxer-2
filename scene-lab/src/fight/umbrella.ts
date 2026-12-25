@@ -54,6 +54,28 @@ export interface UmbrellaPopCelProp {
   readonly bloom: number;
 }
 
+/** Hand grip sockets of the three `grandmaUmbrellaPoke` poses, in source pixels (#1140). */
+export const UMBRELLA_POKE_POSE_GRIPS: readonly (readonly [number, number])[] = [
+  [398, 335], // umb-ready
+  [553, 214], // umb-press
+  [748, 202], // umb-thrust
+];
+
+export interface UmbrellaPokeCelProp {
+  readonly prop: UmbrellaPropId;
+  readonly rotation: number;
+  readonly bloom: number;
+}
+
+/** Prop track of the five `grandmaUmbrellaPoke` cels, mirrored from the handoff timeline (#1140). */
+export const UMBRELLA_POKE_TRACK: readonly UmbrellaPokeCelProp[] = [
+  { prop: 'closed', rotation: 17, bloom: 1 }, // ready
+  { prop: 'closed', rotation: 7, bloom: 1 }, // step
+  { prop: 'closed', rotation: 0, bloom: 1 }, // tip thrust
+  { prop: 'closed', rotation: 4, bloom: 1 }, // retract
+  { prop: 'closed', rotation: 30, bloom: 1 }, // put away
+];
+
 /** Prop track of the six `grandmaUmbrellaPop` cels, mirrored from the handoff timeline. */
 export const UMBRELLA_POP_TRACK: readonly UmbrellaPopCelProp[] = [
   { prop: 'closed', rotation: 36, bloom: 1 },
@@ -65,7 +87,7 @@ export const UMBRELLA_POP_TRACK: readonly UmbrellaPopCelProp[] = [
 ];
 
 /** The umbrella actions that share the one owned slot and prop registration. */
-export const UMBRELLA_ACTION_IDS = ['grandmaUmbrellaPop', 'grandmaUmbrellaFlight'] as const satisfies readonly Attack[];
+export const UMBRELLA_ACTION_IDS = ['grandmaUmbrellaPop', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke'] as const satisfies readonly Attack[];
 
 export function isUmbrellaAction(ability: string): boolean {
   return (UMBRELLA_ACTION_IDS as readonly string[]).includes(ability);
@@ -97,7 +119,7 @@ export function setUmbrellaAvailability(s: Fight, seat: Seat, availability: 'hel
 export interface UmbrellaPropView {
   readonly prop: UmbrellaPropId;
   /** Frame set owning the character pose the prop follows. */
-  readonly clip: 'grandmaUmbrellaPop' | 'grandmaUmbrellaFlight';
+  readonly clip: 'grandmaUmbrellaPop' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaPoke';
   /** The character pose index inside the clip currently drawn. */
   readonly pose: number;
   readonly rotation: number;
@@ -150,6 +172,18 @@ export function umbrellaPropForFighter(f: FighterView, catalog: MoveCatalog): Um
       rotation: track.rotation,
       bloom: track.bloom,
       grip: UMBRELLA_POP_POSE_GRIPS[cel.pose] ?? UMBRELLA_POP_POSE_GRIPS[0]!,
+    };
+  }
+  if (action.kind === 'grandmaUmbrellaPoke') {
+    const { cel, index } = celAt(action.kind, action.time, catalog);
+    const track = UMBRELLA_POKE_TRACK[Math.min(index, UMBRELLA_POKE_TRACK.length - 1)] ?? UMBRELLA_POKE_TRACK[0]!;
+    return {
+      prop: track.prop,
+      clip: 'grandmaUmbrellaPoke',
+      pose: cel.pose,
+      rotation: track.rotation,
+      bloom: track.bloom,
+      grip: UMBRELLA_POKE_POSE_GRIPS[cel.pose] ?? UMBRELLA_POKE_POSE_GRIPS[0]!,
     };
   }
   if (action.kind !== 'grandmaUmbrellaFlight') return null;
