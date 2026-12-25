@@ -1056,7 +1056,15 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const controller = new AbortController();
     loadAbort = controller;
     const timedOut = (): boolean => controller.signal.reason instanceof DOMException && controller.signal.reason.name === 'TimeoutError';
-    const timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    // The accepted limit bounds a stalled load, not a slow one: every resource
+    // that arrives re-arms it, so a healthy connection that needs longer than
+    // the limit for the whole batch still reaches the arena.
+    let timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    const onProgress = (): void => {
+      if (controller.signal.aborted) return;
+      clearTimeout(timeout);
+      timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    };
     if (startButton) {
       startButton.disabled = true;
       // The loading label keeps its translation key on the element (#456): a
@@ -1068,7 +1076,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     setLoadNote({ key: 'hud:load.prepare' });
     try {
       const loaded = await loadAssets({
-        signal: controller.signal, arena: arena.id, arenas,
+        signal: controller.signal, arena: arena.id, arenas, onProgress,
         ...(options.artScope === 'lineup' ? { lineup, fighters } : {}),
       });
       if (closed || generation !== loadGeneration) return;
