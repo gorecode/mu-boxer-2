@@ -16,9 +16,10 @@ import type { ArenaId, ArenaRegistry } from '../fight/arenas.ts';
 import { endingTiming, roundSeed, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
-import { moves as baselineMoves } from '../fight/moves.ts';
+import { celAt, moves as baselineMoves } from '../fight/moves.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
+import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
 import { trolleyPropForFighter, trolleyWrapCatchPose } from '../fight/trolley.ts';
 import { fightHost, fightShell, applyArenaCanvasName, applyHudFighters, applyTouchFighter, applyTouchKeyHints, fighterTouchInputs } from '../fight/shell.ts';
 import { fighterDisplayName, fighterName } from '../fight/presentation.ts';
@@ -613,6 +614,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerFacing = String(view.worker.facing);
     canvas.dataset.playerActionTime = String(view.player.action?.time ?? 0);
     canvas.dataset.workerActionTime = String(view.worker.action?.time ?? 0);
+    canvas.dataset.playerStop = view.player.stop.toFixed(3);
+    canvas.dataset.workerStop = view.worker.stop.toFixed(3);
+    canvas.dataset.playerStun = view.player.stun.toFixed(3);
+    canvas.dataset.workerStun = view.worker.stun.toFixed(3);
+    canvas.dataset.playerGuard = String(view.player.guard);
+    canvas.dataset.workerGuard = String(view.worker.guard);
+    canvas.dataset.playerCel = view.player.action ? celAt(view.player.action.kind, view.player.action.time, baselineMoves).cel.phase : '';
+    canvas.dataset.workerCel = view.worker.action ? celAt(view.worker.action.kind, view.worker.action.time, baselineMoves).cel.phase : '';
     // Stool Backflip diagnostic contract (#1142), the same keys the solo fight host writes.
     const stoolFlight = view.stool.active[0];
     const stoolGround = view.stool.ground.player ?? view.stool.ground.worker ?? null;
@@ -635,10 +644,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic
     // contract the solo fight host keeps (#1139).
-    const playerUmbrella = umbrellaPropForFighter(view.player, baselineMoves);
-    const workerUmbrella = umbrellaPropForFighter(view.worker, baselineMoves);
-    canvas.dataset.playerUmbrella = playerUmbrella ? `${playerUmbrella.prop}@${playerUmbrella.rotation}:${playerUmbrella.bloom}` : '';
-    canvas.dataset.workerUmbrella = workerUmbrella ? `${workerUmbrella.prop}@${workerUmbrella.rotation}:${workerUmbrella.bloom}` : '';
+    for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {
+      const route = view.umbrellaBoomerang.routes[name];
+      const umbrella = umbrellaPropForFighter(fighter, baselineMoves, route);
+      canvas.dataset[`${name}Umbrella`] = umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '';
+      canvas.dataset[`${name}Boomerang`] = route
+        ? `${route.phase}@${route.x.toFixed(1)}:${route.y.toFixed(1)}:${route.time.toFixed(3)}:${route.age.toFixed(3)}:${route.outboundContacted ? 1 : 0}:${route.inboundContacted ? 1 : 0}`
+        : '';
+      const boomerangCatch = umbrellaBoomerangCatchPose(fighter, route);
+      canvas.dataset[`${name}BoomerangCatch`] = boomerangCatch === null ? '' : String(boomerangCatch);
+    }
     for (const [name, liveFlight] of [['player', view.umbrellaFlight.slots.player], ['worker', view.umbrellaFlight.slots.worker]] as const) {
       canvas.dataset[`${name}Flight`] = liveFlight
         ? `${liveFlight.latched ? (liveFlight.descending ? 'descending' : 'steering') : 'startup'}:${liveFlight.holdArmed ? 1 : 0}:${liveFlight.targetX === null ? '' : liveFlight.targetX.toFixed(1)}`

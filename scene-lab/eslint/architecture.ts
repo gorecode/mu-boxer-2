@@ -75,6 +75,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/folder-prop.ts': 'core',
   'fight/umbrella.ts': 'core',
   'fight/umbrella-flight.ts': 'core',
+  'fight/umbrella-boomerang.ts': 'core',
   'fight/sky-belly.ts': 'core',
   'fight/trolley.ts': 'core',
   'fight/player-controller.ts': 'core',

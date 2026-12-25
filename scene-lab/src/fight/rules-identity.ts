@@ -877,10 +877,19 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   layer and one overhead landing hit, and the named bandit policy's
  *   observed-lull decision memory and route.
  *
+ * Version 163 adds Grandma's Umbrella Boomerang (#1141) to the 162 rules line:
+ * the standing `grandmaUmbrellaBoomerang` grant on the relative Back ->
+ * Forward + Rear Kick chord with its four-pose registered clip, measured
+ * envelopes, shared closed-umbrella prop and one-umbrella away gate, the
+ * `projectile.umbrellaBoomerang` independent outbound arc / higher return
+ * lane / catch tuning and state, and the named `grandma` policy's standing
+ * medium-far outbound-opening candidate that keeps normal and trolley
+ * alternatives reachable.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 162;
+export const RULES_IDENTITY_VERSION = 163;
 
 export interface RulesIdentity { version: number; digest: string }
 

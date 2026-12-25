@@ -11,6 +11,7 @@ import { initialBrickState } from './bricks.ts';
 import { initialCooldownState } from './cooldowns.ts';
 import { initialUmbrellaState } from './umbrella.ts';
 import { initialUmbrellaFlightState } from './umbrella-flight.ts';
+import { initialUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { initialTrolleyState } from './trolley.ts';
 import { freshSequence } from './sequence.ts';
 import type { AngelikaPolicyMemory, AnimatorPolicyMemory, BanditPolicyMemory, GrandmaPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime, SliderPolicyMemory } from './types.ts';
@@ -129,6 +130,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     banditWave: { active: [], seq: 0, lastExec: { player: 0, worker: 0 } },
     umbrella: initialUmbrellaState(),
     umbrellaFlight: initialUmbrellaFlightState(),
+    umbrellaBoomerang: initialUmbrellaBoomerangState(),
     trolley: initialTrolleyState(),
     shot: initialShotState(),
     folder: initialFolderState(),

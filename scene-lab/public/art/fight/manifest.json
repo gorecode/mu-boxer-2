@@ -3262,5 +3262,35 @@
       "anchorY": 673,
       "scale": 0.477
     }
+  ],
+  "grandmaUmbrellaBoomerang": [
+    {
+      "width": 562,
+      "height": 706,
+      "anchorX": 259,
+      "anchorY": 701,
+      "scale": 0.485
+    },
+    {
+      "width": 647,
+      "height": 692,
+      "anchorX": 283,
+      "anchorY": 687,
+      "scale": 0.478
+    },
+    {
+      "width": 543,
+      "height": 664,
+      "anchorX": 228,
+      "anchorY": 659,
+      "scale": 0.485
+    },
+    {
+      "width": 588,
+      "height": 705,
+      "anchorX": 282,
+      "anchorY": 700,
+      "scale": 0.466
+    }
   ]
 }

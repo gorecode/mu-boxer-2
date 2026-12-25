@@ -1,6 +1,7 @@
 import { celAt, type MoveCatalog } from './moves.ts';
 import type { Attack } from './moves.ts';
-import type { Fight, FighterView, Seat, UmbrellaState } from './types.ts';
+import type { Fight, FighterView, Seat, UmbrellaBoomerangRoute, UmbrellaState } from './types.ts';
+import { UMBRELLA_BOOMERANG_POSE_GRIPS, UMBRELLA_BOOMERANG_TRACK, umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 
 /**
  * Grandma's single umbrella and its shared prop/availability contract (#1139).
@@ -87,7 +88,7 @@ export const UMBRELLA_POP_TRACK: readonly UmbrellaPopCelProp[] = [
 ];
 
 /** The umbrella actions that share the one owned slot and prop registration. */
-export const UMBRELLA_ACTION_IDS = ['grandmaUmbrellaPop', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke'] as const satisfies readonly Attack[];
+export const UMBRELLA_ACTION_IDS = ['grandmaUmbrellaPop', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang'] as const satisfies readonly Attack[];
 
 export function isUmbrellaAction(ability: string): boolean {
   return (UMBRELLA_ACTION_IDS as readonly string[]).includes(ability);
@@ -119,7 +120,7 @@ export function setUmbrellaAvailability(s: Fight, seat: Seat, availability: 'hel
 export interface UmbrellaPropView {
   readonly prop: UmbrellaPropId;
   /** Frame set owning the character pose the prop follows. */
-  readonly clip: 'grandmaUmbrellaPop' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaPoke';
+  readonly clip: 'grandmaUmbrellaPop' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaPoke' | 'grandmaUmbrellaBoomerang';
   /** The character pose index inside the clip currently drawn. */
   readonly pose: number;
   readonly rotation: number;
@@ -159,9 +160,21 @@ export const UMBRELLA_FLIGHT_TRACK: readonly (UmbrellaFlightCelProp | null)[] = 
  * interrupted action show exactly the prop the model keeps (none after an
  * interruption clears the action).
  */
-export function umbrellaPropForFighter(f: FighterView, catalog: MoveCatalog): UmbrellaPropView | null {
+export function umbrellaPropForFighter(f: FighterView, catalog: MoveCatalog, boomerang: UmbrellaBoomerangRoute | null = null): UmbrellaPropView | null {
   const action = f.action;
-  if (!action || f.hp <= 0) return null;
+  if (!action || f.hp <= 0) {
+    if (f.hp <= 0) return null;
+    const catchPose = umbrellaBoomerangCatchPose(f, boomerang);
+    if (catchPose === null) return null;
+    return {
+      prop: 'closed',
+      clip: 'grandmaUmbrellaBoomerang',
+      pose: catchPose,
+      rotation: 12,
+      bloom: 1,
+      grip: UMBRELLA_BOOMERANG_POSE_GRIPS[catchPose] ?? UMBRELLA_BOOMERANG_POSE_GRIPS[0]!,
+    };
+  }
   if (action.kind === 'grandmaUmbrellaPop') {
     const { cel, index } = celAt(action.kind, action.time, catalog);
     const track = UMBRELLA_POP_TRACK[Math.min(index, UMBRELLA_POP_TRACK.length - 1)] ?? UMBRELLA_POP_TRACK[0]!;
@@ -172,6 +185,19 @@ export function umbrellaPropForFighter(f: FighterView, catalog: MoveCatalog): Um
       rotation: track.rotation,
       bloom: track.bloom,
       grip: UMBRELLA_POP_POSE_GRIPS[cel.pose] ?? UMBRELLA_POP_POSE_GRIPS[0]!,
+    };
+  }
+  if (action.kind === 'grandmaUmbrellaBoomerang') {
+    const { cel, index } = celAt(action.kind, action.time, catalog);
+    const track = UMBRELLA_BOOMERANG_TRACK[Math.min(index, UMBRELLA_BOOMERANG_TRACK.length - 1)] ?? null;
+    if (!track) return null;
+    return {
+      prop: track.prop,
+      clip: 'grandmaUmbrellaBoomerang',
+      pose: cel.pose,
+      rotation: track.rotation,
+      bloom: track.bloom,
+      grip: UMBRELLA_BOOMERANG_POSE_GRIPS[cel.pose] ?? UMBRELLA_BOOMERANG_POSE_GRIPS[0]!,
     };
   }
   if (action.kind === 'grandmaUmbrellaPoke') {

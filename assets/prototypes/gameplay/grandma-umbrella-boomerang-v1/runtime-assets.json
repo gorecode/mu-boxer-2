@@ -1,0 +1,489 @@
+[
+ {
+  "key": "grandmaUmbrellaBoomerang",
+  "index": 0,
+  "id": "grandma-umbrella-boomerang-umb-throw-load",
+  "pose": "umb-throw-load",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-throw-load.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "23e417680d00763f784021d04128428d979c780f8b1a1e4667327c9fcb4c078a",
+  "source_sheet_sha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-boomerang-0.webp",
+  "runtime_sha256": "ca2f29e3e46cd294197582b1fd754139b82d856bad2101205e2c229c1303f060",
+  "decoded_rgba_sha256": "1ba24ca8abeaaf4cf2a0b6e84937388476c0936003314a7dd4f465784c4e06b2",
+  "decoded_alpha_sha256": "b892f6feb56b723ea9dd87bb0dfca140a7629b8bd900b6c52fb1d2e31d129128",
+  "decoded_opaque_rgba_sha256": "08b8dc0b85f5a722860b09a20b76638160595c9301815dbf93026f3253cf27bb",
+  "registration": {
+   "width": 562,
+   "height": 706,
+   "anchorX": 259,
+   "anchorY": 701,
+   "scale": 0.485
+  },
+  "provisional_scale": 0.485,
+  "sockets": {
+   "grip": [
+    145,
+    157
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   3,
+   557,
+   702
+  ],
+  "transparent": 184855,
+  "sole_above_anchor": 0.485,
+  "crown": 338.5,
+  "hurt": [
+   {
+    "left": -123.2,
+    "bottom": 0.0,
+    "right": 123.7,
+    "top": 83.7
+   },
+   {
+    "left": -107.7,
+    "bottom": 83.7,
+    "right": 107.7,
+    "top": 168.9
+   },
+   {
+    "left": -95.1,
+    "bottom": 168.9,
+    "right": 144.5,
+    "top": 254.1
+   },
+   {
+    "left": -87.3,
+    "bottom": 254.1,
+    "right": 75.7,
+    "top": 338.5
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 144.5,
+    "back": 123.2,
+    "top": 338.5,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 123.2,
+    "back": 144.5,
+    "top": 338.5,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaUmbrellaBoomerang",
+  "index": 1,
+  "id": "grandma-umbrella-boomerang-umb-throw-send",
+  "pose": "umb-throw-send",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-throw-send.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "7bc24d1e52d48a82a78f63f265fe945bdc13842683347b9601716eaafe9f9c61",
+  "source_sheet_sha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-boomerang-1.webp",
+  "runtime_sha256": "f57a804c75c22f851ec11d761fc869ac75466b16c6cf953b29f155edd8334b3a",
+  "decoded_rgba_sha256": "1365fc79123607d88a293cd2634cff74520255bc46be16bc8ceac2003f9dbc4e",
+  "decoded_alpha_sha256": "b4a2dcd56dad9c3ac2292a024c77ce31a125a61eb7930568e61da9c026116c4a",
+  "decoded_opaque_rgba_sha256": "8d5ef2a93ba60e410b6286522696c899083b2d7bcea6bfcb403414e36ac8d246",
+  "registration": {
+   "width": 647,
+   "height": 692,
+   "anchorX": 283,
+   "anchorY": 687,
+   "scale": 0.478
+  },
+  "provisional_scale": 0.478,
+  "sockets": {
+   "grip": [
+    581,
+    188
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   3,
+   3,
+   642,
+   687
+  ],
+  "transparent": 245038,
+  "sole_above_anchor": 0.478,
+  "crown": 327.0,
+  "hurt": [
+   {
+    "left": -133.8,
+    "bottom": 0.0,
+    "right": 128.6,
+    "top": 83.7
+   },
+   {
+    "left": -113.3,
+    "bottom": 83.7,
+    "right": 102.3,
+    "top": 168.9
+   },
+   {
+    "left": -73.6,
+    "bottom": 168.9,
+    "right": 171.6,
+    "top": 254.1
+   },
+   {
+    "left": -28.7,
+    "bottom": 254.1,
+    "right": 166.8,
+    "top": 327.0
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 171.6,
+    "back": 133.8,
+    "top": 327.0,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 133.8,
+    "back": 171.6,
+    "top": 327.0,
+    "bottom": 0
+   }
+  }
+ },
+ {
+  "key": "grandmaUmbrellaBoomerang",
+  "index": 2,
+  "id": "grandma-umbrella-boomerang-umb-throw-catch",
+  "pose": "umb-throw-catch",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-throw-catch.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "005416c7987795db495397179843ff35cc40dc84b2297542aa1ee6c137f1271f",
+  "source_sheet_sha256": "36c1229edfccd49a6d044a1081ca4e6f61cc6a5e96cb655b60985ce635a9be71",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-boomerang-2.webp",
+  "runtime_sha256": "01e783195eab17ad8a41cf55888dc210b47a5c7a4d0be886ceb351be4615f5ea",
+  "decoded_rgba_sha256": "ec9014409d3505adc36ea179fdc0b3d8eadd7ba18927b281af7d99f2ac575b44",
+  "decoded_alpha_sha256": "f4271ac71808cd788f498debb013586d21e22820bb7560ec2418c134f2f4cb90",
+  "decoded_opaque_rgba_sha256": "a18e08813058f4ae5842d49a4a0c5073c34f4624c1a32d4d57c6bd92c9b9dfaf",
+  "registration": {
+   "width": 543,
+   "height": 664,
+   "anchorX": 228,
+   "anchorY": 659,
+   "scale": 0.485
+  },
+  "provisional_scale": 0.485,
+  "sockets": {
+   "grip": [
+    499,
+    223
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   4,
+   538,
+   659
+  ],
+  "transparent": 169363,
+  "sole_above_anchor": 0.485,
+  "crown": 317.7,
+  "hurt": [
+   {
+    "left": -108.2,
+    "bottom": 0.0,
+    "right": 122.7,
+    "top": 83.7
+   },
+   {
+    "left": -88.3,
+    "bottom": 83.7,
+    "right": 111.5,
+    "top": 168.9
+   },
+   {
+    "left": -63.5,
+    "bottom": 168.9,
+    "right": 150.4,
+    "top": 254.1
+   },
+   {
+    "left": -14.1,
+    "bottom": 254.1,
+    "right": 91.2,
+    "top": 317.7
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 150.3,
+    "back": 108.2,
+    "top": 317.7,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 108.2,
+    "back": 150.3,
+    "top": 317.7,
+    "bottom": 0
+   }
+  },
+  "reuse": "grandmaTrolleyWrap[2] umb-throw-catch"
+ },
+ {
+  "key": "grandmaUmbrellaBoomerang",
+  "index": 3,
+  "id": "grandma-umbrella-boomerang-umb-press",
+  "pose": "umb-press",
+  "source": "handoff/fighters/grandma/specials-v2/poses/umb-press.png",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "source_sha256": "f9e583d24f575a3aee4b69836b07f50b08d03e704034feefb0b39a9f99761c15",
+  "source_sheet_sha256": "ee3664212bd973551a9abdfbe9cf717e9ec12ea764d44a90e03460b5cc30f317",
+  "calibration": 1.0,
+  "runtime": "scene-lab/public/art/fight/grandma-umbrella-boomerang-3.webp",
+  "runtime_sha256": "746d33c522c90cdb81621292207d88219ec8f5b0e6e1a38c192bbbeebf41bfba",
+  "decoded_rgba_sha256": "5d230a64ef6ca8a21c1c84fc344c3bd66050e7a6b30878e57be2b6cab9ff9c86",
+  "decoded_alpha_sha256": "be891b3192688ad7c8eecc7ee0d74a2b515accb148864462fb83af36806546b8",
+  "decoded_opaque_rgba_sha256": "532e2b24d8081f797dea9a7cf3c7284462e67529a90256af25577a8f27e90b01",
+  "registration": {
+   "width": 588,
+   "height": 705,
+   "anchorX": 282,
+   "anchorY": 700,
+   "scale": 0.466
+  },
+  "provisional_scale": 0.466,
+  "sockets": {
+   "grip": [
+    553,
+    214
+   ]
+  },
+  "rgba_matches_source": true,
+  "bbox": [
+   5,
+   5,
+   583,
+   700
+  ],
+  "transparent": 214747,
+  "sole_above_anchor": 0.466,
+  "crown": 323.9,
+  "hurt": [
+   {
+    "left": -129.1,
+    "bottom": 0.0,
+    "right": 84.8,
+    "top": 83.7
+   },
+   {
+    "left": -110.4,
+    "bottom": 83.7,
+    "right": 71.8,
+    "top": 168.9
+   },
+   {
+    "left": -86.7,
+    "bottom": 168.9,
+    "right": 140.3,
+    "top": 254.1
+   },
+   {
+    "left": -37.7,
+    "bottom": 254.1,
+    "right": 65.7,
+    "top": 323.9
+   }
+  ],
+  "pose_bounds": {
+   "facingRight": {
+    "front": 140.3,
+    "back": 129.1,
+    "top": 323.9,
+    "bottom": 0
+   },
+   "facingLeft": {
+    "front": 129.1,
+    "back": 140.3,
+    "top": 323.9,
+    "bottom": 0
+   }
+  },
+  "reuse": "grandmaUmbrellaPop[1] umb-press"
+ },
+ {
+  "key": "previewStaging",
+  "id": "grandma-umbrella-boomerang-preview",
+  "source": "handoff/fighters/grandma/specials-v2/timeline.json",
+  "source_revision": "0fd8cedbf271488e547cea79854be5ff28363e0c",
+  "calibration": {
+   "factor": 1.35,
+   "previewCamera": 0.58,
+   "stagingYOffset": 96,
+   "heightScale": 0.72,
+   "stanceReference": "idle-a"
+  },
+  "gif": {
+   "game_speed": "handoff/fighters/grandma/specials-v2/gifs/umbrella-boomerang.gif",
+   "slow": "handoff/fighters/grandma/specials-v2/gifs/umbrella-boomerang-slow.gif",
+   "left": "handoff/fighters/grandma/specials-v2/gifs/umbrella-boomerang-left.gif",
+   "frame_review": "handoff/fighters/grandma/specials-v2/audit/umbrella-boomerang.jpg",
+   "game_speed_sha256": "64834504a80c26bb5df07a6a0823b17f0bce55b6a5dcfc5b37062b0035a7019a",
+   "slow_sha256": "7741528bf310f76895cef37af33cf3b54585d458163ecbc0a1e6dbfe394044d4",
+   "left_sha256": "d78773463a16104cf96c275e827b1be4f19293e814ff6c10fb66a5ee84f13be4",
+   "frame_review_sha256": "7ba830b381215fac2f7a68e6f49c8fe64dbfea10b85d07baf2fea1790801d603"
+  },
+  "clips": {
+   "grandmaUmbrellaBoomerang": {
+    "poses": [
+     "umb-throw-load",
+     "umb-throw-send",
+     "umb-throw-catch",
+     "umb-press"
+    ],
+    "set": "grandmaUmbrellaBoomerang",
+    "actionCels": [
+     0,
+     1,
+     1
+    ],
+    "catchPoses": [
+     2,
+     3
+    ]
+   }
+  },
+  "props": {
+   "umbClosed": {
+    "set": "umbrellaClosed",
+    "sockets": {
+     "grip": [
+      75,
+      36
+     ],
+     "center": [
+      379,
+      53
+     ],
+     "tip": [
+      739,
+      58
+     ]
+    }
+   }
+  },
+  "propTrack": [
+   {
+    "prop": "closed",
+    "rotation": 158,
+    "bloom": 1.0
+   },
+   {
+    "prop": "closed",
+    "rotation": 16,
+    "bloom": 1.0
+   },
+   null
+  ],
+  "catchTrack": [
+   {
+    "pose": 2,
+    "rotation": 12
+   },
+   {
+    "pose": 3,
+    "rotation": 12
+   }
+  ],
+  "launch": {
+   "pose": "umb-throw-send",
+   "rotation": 16,
+   "ahead": 303.615,
+   "height": 347.293
+  },
+  "catch": {
+   "pose": "umb-throw-catch",
+   "rotation": 12,
+   "ahead": 290.245,
+   "height": 302.933
+  },
+  "timeline": {
+   "worldPoints": [
+    {
+     "cel": "umb-throw-send",
+     "x": 1080.0,
+     "height": 489.352,
+     "phase": "turn"
+    },
+    {
+     "cel": "idle-a",
+     "x": 975.259,
+     "height": 551.359,
+     "phase": "return-lane"
+    },
+    {
+     "cel": "idle-a",
+     "x": 698.276,
+     "height": 514.49,
+     "phase": "inbound"
+    },
+    {
+     "cel": "umb-throw-catch",
+     "x": 428.276,
+     "height": 429.021,
+     "phase": "reach"
+    }
+   ]
+  },
+  "timing": {
+   "release": 0.22,
+   "outbound": 0.28,
+   "inbound": 0.33,
+   "catchPrep": 0.06,
+   "catchStop": 0.1,
+   "totalAction": 0.28
+  },
+  "tuning": {
+   "release": 0.22,
+   "ttl": 2.5,
+   "launchAhead": 303.615,
+   "launchHeight": 347.293,
+   "launchRotation": 16,
+   "spinRate": 900.0,
+   "turnAhead": 1080.0,
+   "turnHeight": 489.352,
+   "outboundTime": 0.28,
+   "outboundBow": -25.0,
+   "returnLaneHeight": 551.359,
+   "returnMidHeight": 514.49,
+   "returnApproachHeight": 429.021,
+   "inboundTime": 0.33,
+   "returnSpeed": 2393.197,
+   "catchAhead": 290.245,
+   "catchHeight": 302.933,
+   "catchPrep": 0.06,
+   "catchStop": 0.1,
+   "radius": 55,
+   "damage": 12,
+   "hitstun": 0.42,
+   "stop": [
+    0.05,
+    0.075
+   ],
+   "push": 50,
+   "guardPush": 24,
+   "level": "mid",
+   "maxActivePerOwner": 1
+  }
+ }
+]

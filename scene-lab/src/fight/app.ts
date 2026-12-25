@@ -3,6 +3,7 @@ import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
 import { celAt } from './moves.ts';
 import { umbrellaPropForFighter } from './umbrella.ts';
+import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { dashPhase } from './dash.ts';
 import { FixedStepDriver, frameSeconds } from './time.ts';
@@ -790,13 +791,20 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Action`, fighter.action?.kind ?? '');
       hud.dataset(`${name}Reaction`, fighter.reaction ?? '');
       hud.dataset(`${name}Stop`, fighter.stop.toFixed(3));
+      hud.dataset(`${name}Stun`, fighter.stun.toFixed(3));
       hud.dataset(`${name}ActionTime`, String(fighter.action?.time ?? 0));
       hud.dataset(`${name}Hand`, fighter.action?.hand ?? '');
       hud.dataset(`${name}Facing`, String(fighter.facing));
       hud.dataset(`${name}Contacts`, fighter.action?.contacts?.join(',') ?? '');
       hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
-      const umbrella = umbrellaPropForFighter(fighter, session.moves);
+      const boomerangRoute = fight.umbrellaBoomerang.routes[name];
+      const umbrella = umbrellaPropForFighter(fighter, session.moves, boomerangRoute);
       hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
+      hud.dataset(`${name}Boomerang`, boomerangRoute
+        ? `${boomerangRoute.phase}@${boomerangRoute.x.toFixed(1)}:${boomerangRoute.y.toFixed(1)}:${boomerangRoute.time.toFixed(3)}:${boomerangRoute.age.toFixed(3)}:${boomerangRoute.outboundContacted ? 1 : 0}:${boomerangRoute.inboundContacted ? 1 : 0}`
+        : '');
+      const boomerangCatch = umbrellaBoomerangCatchPose(fighter, boomerangRoute);
+      hud.dataset(`${name}BoomerangCatch`, boomerangCatch === null ? '' : String(boomerangCatch));
       const liveFlight = fight.umbrellaFlight.slots[name];
       hud.dataset(`${name}Flight`, liveFlight
         ? `${liveFlight.latched ? (liveFlight.descending ? 'descending' : 'steering') : 'startup'}:${liveFlight.holdArmed ? 1 : 0}:${liveFlight.targetX === null ? '' : liveFlight.targetX.toFixed(1)}`

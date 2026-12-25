@@ -228,6 +228,29 @@ export interface TrolleyWrapRoute {
   /** Outbound contact resolved once (clean hit or block); return is always harmless. */
   contacted: boolean;
 }
+/** One seat's independent Umbrella Boomerang route (#1141): outbound arc, higher return lane and catch. */
+export interface UmbrellaBoomerangRoute {
+  id: number; owner: 'player' | 'worker';
+  /** Committed launch bearing; the outbound arc and return direction derive from it. */
+  facing: 1 | -1;
+  phase: 'outbound' | 'inbound' | 'catch';
+  /** Prop center socket in world pixels. */
+  x: number;
+  /** Prop center height above the floor in world pixels. */
+  y: number;
+  /** Handoff prop rotation in degrees; spins continuously while flying. */
+  angle: number;
+  /** Seconds elapsed in the current phase. */
+  time: number;
+  /** Seconds elapsed since release, bounded by the tuning TTL. */
+  age: number;
+  /** Root X and turn point captured at release; the route never re-aims outbound. */
+  launchX: number; turnX: number;
+  /** Each leg offers at most one blockable contact. */
+  outboundContacted: boolean; inboundContacted: boolean;
+}
+/** Per-seat independent Umbrella Boomerang routes (#1141). */
+export interface UmbrellaBoomerangState { routes: { player: UmbrellaBoomerangRoute | null; worker: UmbrellaBoomerangRoute | null } }
 /** Per-seat owned trolley slots and independent wrap routes shared by Grandma's trolley actions (#1137, #1138). */
 export interface TrolleyState {
   slots: { player: TrolleySlot; worker: TrolleySlot };
@@ -647,7 +670,7 @@ export interface GrandmaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaPoke' | null;
+  lastKind: 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaLowSweep' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaUmbrellaPop' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaPoke' | 'grandmaUmbrellaBoomerang' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -769,6 +792,8 @@ export interface Fight {
   umbrella: UmbrellaState;
   /** Per-seat live Umbrella Flight control (#1143); null outside a live flight. */
   umbrellaFlight: UmbrellaFlightState;
+  /** Per-seat independent Umbrella Boomerang routes (#1141); null outside a live throw. */
+  umbrellaBoomerang: UmbrellaBoomerangState;
   /** Per-seat shared trolley availability (#1137): busy while a mounted or independent trolley route owns it. */
   trolley: TrolleyState;
   /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */

@@ -4,6 +4,7 @@ import { freshSequence } from './sequence.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { resetUmbrellaState } from './umbrella.ts';
 import { resetUmbrellaFlightState } from './umbrella-flight.ts';
+import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { resetTrolleyState } from './trolley.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
@@ -43,6 +44,7 @@ export class RoundLifecycle {
     // Both umbrella slots return to hand at round end (#1139).
     resetUmbrellaState(s);
     resetUmbrellaFlightState(s);
+    resetUmbrellaBoomerangState(s);
     // Both trolley slots return to ready at round end (#1137).
     resetTrolleyState(s);
   }

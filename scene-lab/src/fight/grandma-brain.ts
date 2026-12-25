@@ -48,7 +48,7 @@ import { trolleyReady } from './trolley.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke',
+  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -59,7 +59,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'], ['grandmaLowTumble'], ['grandmaUmbrellaFlight'], ['grandmaUmbrellaPoke'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'], ['grandmaLowTumble'], ['grandmaUmbrellaFlight'], ['grandmaUmbrellaPoke'], ['grandmaUmbrellaBoomerang'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -92,6 +92,9 @@ export const GRANDMA_FLIGHT_MAX_GAP = 660;
 /** Umbrella Poke (#1140): tip-only medium-range band above the short Pop corridor inside its measured clean-contact interval. */
 export const GRANDMA_POKE_MIN_GAP = 450;
 export const GRANDMA_POKE_MAX_GAP = 580;
+/** Umbrella Boomerang (#1141): medium-far standing band where the shallow outbound arc offers a real opening above the Trolley Wrap corridor. */
+export const GRANDMA_BOOMERANG_MIN_GAP = 720;
+export const GRANDMA_BOOMERANG_MAX_GAP = 920;
 /** Low Tumble (#1144) short-range corridor inside its measured clean-contact interval [140..790] and clear of Stool Backflip's [340..560] band. */
 export const GRANDMA_TUMBLE_MIN_GAP = 150;
 export const GRANDMA_TUMBLE_MAX_GAP = 210;
@@ -122,7 +125,7 @@ export function grandmaPacing(difficulty: Difficulty): GrandmaPacingProfile {
 }
 
 /** Genuine policy reach of one melee move: its measured catalog reach plus declared advance, less the safety margin. */
-export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue' | 'grandmaStoolBackflip' | 'grandmaUmbrellaFlight'>): number {
+export function grandmaReach(context: CombatContext, kind: Exclude<GrandmaAttack, 'grandmaTicket' | 'grandmaQueue' | 'grandmaStoolBackflip' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaBoomerang'>): number {
   const move = context.moves[kind];
   const advance = move.advance?.length ? Math.max(...move.advance) : 0;
   const slide = move.slide?.distance ?? 0;
@@ -195,7 +198,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaUmbrellaPoke' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap' || kind === 'grandmaLowTumble' || kind === 'grandmaUmbrellaFlight';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaUmbrellaPoke' || kind === 'grandmaUmbrellaBoomerang' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap' || kind === 'grandmaLowTumble' || kind === 'grandmaUmbrellaFlight';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -477,6 +480,7 @@ export class GrandmaBrain implements CpuPolicy {
     const exposed = (targetRecovering && targetAction !== null && !targetAction.connected) || p.stun > 0;
     const inTrolleyBand = gap >= GRANDMA_TROLLEY_MIN_GAP && gap <= reach.trolleyRide;
     const inTrolleyWrapBand = gap >= GRANDMA_TROLLEY_WRAP_MIN_GAP && gap <= GRANDMA_TROLLEY_WRAP_MAX_GAP;
+    const inBoomerangBand = gap >= GRANDMA_BOOMERANG_MIN_GAP && gap <= GRANDMA_BOOMERANG_MAX_GAP;
 
     // A grounded challenger closing into the close canopy band is answered by
     // the opening canopy before the ordinary palm mix: once the reuse window is
@@ -596,6 +600,15 @@ export class GrandmaBrain implements CpuPolicy {
         if (specialReady && targetStanding && !targetCrouching && !advancing && inTrolleyWrapBand
           && this.complete('grandmaTrolleyWrap') && trolleyReady(s, this.seat)) {
           specials.push({ kind: 'grandmaTrolleyWrap', weight: 4 * this.penalty('grandmaTrolleyWrap') });
+        }
+        // Umbrella Boomerang (#1141): a standing unguarded target inside the
+        // outbound opening band competes by seed with the normal standing
+        // specials; it never waits for a guaranteed return and keeps the trolley
+        // and ordinary alternatives reachable. The shared umbrella slot stays
+        // held until the release spawns the route and returns only at the catch.
+        if (specialReady && targetStanding && !targetCrouching && inBoomerangBand
+          && this.complete('grandmaUmbrellaBoomerang') && umbrellaReady(s, this.seat)) {
+          specials.push({ kind: 'grandmaUmbrellaBoomerang', weight: 4 * this.penalty('grandmaUmbrellaBoomerang') });
         }
         if (specials.length > 0 && canStart) {
           if (me.crouch) { me.crouch = false; this.plant(dt); return; }

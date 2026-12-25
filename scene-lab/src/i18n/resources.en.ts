@@ -552,6 +552,7 @@ export const hud = {
     grandmaUmbrellaPop: 'UMBRELLA POP',
     grandmaUmbrellaPoke: 'UMBRELLA POKE',
     grandmaUmbrellaFlight: 'UMBRELLA FLIGHT',
+    grandmaUmbrellaBoomerang: 'UMBRELLA BOOMERANG',
     grandmaTrolleyRide: 'TROLLEY RIDE',
     grandmaTrolleyWrap: 'TROLLEY WRAP',
     angelikaNearPalm: 'SHOO!',

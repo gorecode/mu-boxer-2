@@ -16,6 +16,7 @@ import { resetDogSummonState } from './dog.ts';
 import { resetHairWhirlState } from './hair-whirl.ts';
 import { resetCooldownState } from './cooldowns.ts';
 import { resetUmbrellaState } from './umbrella.ts';
+import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { resetTrolleyState } from './trolley.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
@@ -79,6 +80,7 @@ export class TrainingControls {
     s.banditWave.active.length = 0;
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
+    resetUmbrellaBoomerangState(s);
     actor.action.play(kind, { time: time + (kind === 'spin' && index === 1 ? m.active * .2 : Math.min(STEP_SECONDS, m.cels[index].duration / 2)) });
     if (kind === 'rising') actor.state.y = risingHop(actor.state.action!.time, this.context.moves);
     if (kind === 'grandmaStoolBackflip') actor.state.y = stoolBackflipHeight(actor.state.action!.time);
@@ -197,6 +199,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetHairWhirlState(s);
   resetCooldownState(s);
   resetUmbrellaState(s);
+  resetUmbrellaBoomerangState(s);
   resetTrolleyState(s);
   s.training.firstHit = false; s.training.gap = false;
 }
