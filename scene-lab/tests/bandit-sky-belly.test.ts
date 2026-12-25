@@ -176,7 +176,7 @@ function inducePolicySky(f: ReturnType<typeof cpuStage>, humanSample: () => Figh
 }
 
 test('Sky Belly joins the released Bandit catalog on Forward → Back + Rear Kick with measured overhead landing tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 161);
+  assert.equal(RULES_IDENTITY_VERSION, 162);
   assert.ok(ATTACK_IDS.includes('banditSkyBelly'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditSkyBelly'));
   assert.ok(!RANGED_ATTACK_IDS.includes('banditSkyBelly'), 'landing is a melee contact zone, not an independent projectile');

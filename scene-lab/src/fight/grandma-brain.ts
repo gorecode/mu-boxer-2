@@ -9,7 +9,7 @@ import type { Difficulty } from './difficulty.ts';
 import { idleInput, opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { GrandmaPolicyMemory, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
-import { umbrellaReady } from './umbrella.ts';
+import { isUmbrellaAction, umbrellaReady } from './umbrella.ts';
 import { grandmaFlightDestinationX, umbrellaFlightBoundaries } from './umbrella-flight.ts';
 import { trolleyReady } from './trolley.ts';
 
@@ -48,7 +48,7 @@ import { trolleyReady } from './trolley.ts';
 export const GRANDMA_ATTACKS = [
   'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot',
   'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep',
-  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight',
+  'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke',
 ] as const;
 export type GrandmaAttack = (typeof GRANDMA_ATTACKS)[number];
 export const GRANDMA_STANDING_ATTACKS: readonly GrandmaAttack[] = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot'];
@@ -59,7 +59,7 @@ export const GRANDMA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['grandmaNearPalm'], ['grandmaFarPalm'], ['grandmaDoublePalm'], ['grandmaScuff'], ['grandmaBoot'],
   ['crouch', 'grandmaLowPalm'], ['crouch', 'grandmaLowNudge'], ['crouch', 'grandmaLowRise'], ['crouch', 'grandmaLowSweep'],
-  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'], ['grandmaLowTumble'], ['grandmaUmbrellaFlight'],
+  ['grandmaTicket'], ['grandmaQueue'], ['grandmaUmbrellaPop'], ['grandmaStoolBackflip'], ['grandmaTrolleyRide'], ['grandmaTrolleyWrap'], ['grandmaLowTumble'], ['grandmaUmbrellaFlight'], ['grandmaUmbrellaPoke'],
 ];
 export const GRANDMA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(GRANDMA_POLICY_PATHS.flat())];
 
@@ -89,6 +89,9 @@ export const GRANDMA_STOOL_BOXED_WALL_MAX = 150;
 /** Umbrella Flight (#1143): grounded standing pressure inside the mid-range relocation band. */
 export const GRANDMA_FLIGHT_MIN_GAP = 580;
 export const GRANDMA_FLIGHT_MAX_GAP = 660;
+/** Umbrella Poke (#1140): tip-only medium-range band above the short Pop corridor inside its measured clean-contact interval. */
+export const GRANDMA_POKE_MIN_GAP = 450;
+export const GRANDMA_POKE_MAX_GAP = 580;
 /** Low Tumble (#1144) short-range corridor inside its measured clean-contact interval [140..790] and clear of Stool Backflip's [340..560] band. */
 export const GRANDMA_TUMBLE_MIN_GAP = 150;
 export const GRANDMA_TUMBLE_MAX_GAP = 210;
@@ -137,6 +140,7 @@ export interface GrandmaReaches {
   readonly lowRise: number;
   readonly lowSweep: number;
   readonly umbrellaPop: number;
+  readonly umbrellaPoke: number;
   readonly trolleyRide: number;
 }
 
@@ -152,6 +156,7 @@ export function grandmaReaches(context: CombatContext): GrandmaReaches {
     lowRise: grandmaReach(context, 'grandmaLowRise'),
     lowSweep: grandmaReach(context, 'grandmaLowSweep'),
     umbrellaPop: grandmaReach(context, 'grandmaUmbrellaPop'),
+    umbrellaPoke: grandmaReach(context, 'grandmaUmbrellaPoke'),
     trolleyRide: grandmaReach(context, 'grandmaTrolleyRide'),
   };
 }
@@ -190,7 +195,7 @@ function isHeavyCommitment(kind: GrandmaAttack | null): boolean {
 }
 
 function isSpecial(kind: GrandmaAttack | null): boolean {
-  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap' || kind === 'grandmaLowTumble' || kind === 'grandmaUmbrellaFlight';
+  return kind === 'grandmaTicket' || kind === 'grandmaQueue' || kind === 'grandmaUmbrellaPop' || kind === 'grandmaUmbrellaPoke' || kind === 'grandmaStoolBackflip' || kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap' || kind === 'grandmaLowTumble' || kind === 'grandmaUmbrellaFlight';
 }
 
 export class GrandmaBrain implements CpuPolicy {
@@ -276,7 +281,7 @@ export class GrandmaBrain implements CpuPolicy {
 
   private readySoon(kind: GrandmaAttack, gap: number, reach: number): boolean {
     if (!this.complete(kind) || gap > reach) return false;
-    if ((kind === 'grandmaUmbrellaPop' || kind === 'grandmaUmbrellaFlight') && !umbrellaReady(this.context.state, this.seat)) return false;
+    if (isUmbrellaAction(kind) && !umbrellaReady(this.context.state, this.seat)) return false;
     if ((kind === 'grandmaTrolleyRide' || kind === 'grandmaTrolleyWrap') && !trolleyReady(this.context.state, this.seat)) return false;
     if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
     if (kind === 'grandmaLowSweep' && this.memory.sweepPause > 0) return false;
@@ -518,6 +523,21 @@ export class GrandmaBrain implements CpuPolicy {
       && this.complete('grandmaUmbrellaFlight') && umbrellaReady(s, this.seat)) {
       if (me.crouch) { me.crouch = false; this.plant(dt); return; }
       if (this.start('grandmaUmbrellaFlight')) return;
+      this.plant(dt);
+      return;
+    }
+
+    // Umbrella Poke (#1140): grounded standing tip-only mid at medium range,
+    // checking a step or punishing a recovering whiff inside the tip band.
+    // Placed after the short Pop, boxed Stool and mid Flight corridors so their
+    // existing priority is preserved, and before the mounted Trolley Ride answer.
+    const pokeLine = Math.sign(p.x - me.x) === me.facing && (p.x - me.x) * me.facing > 0;
+    const whiffRecovering = targetRecovering && targetAction !== null && !targetAction.connected;
+    const inPokeBand = gap >= GRANDMA_POKE_MIN_GAP && gap <= GRANDMA_POKE_MAX_GAP;
+    if (targetStanding && !targetGuarding && pokeLine && inPokeBand && (advancing || whiffRecovering)
+      && specialReady && canStart && this.readySoon('grandmaUmbrellaPoke', gap, reach.umbrellaPoke)) {
+      if (me.crouch) { me.crouch = false; this.plant(dt); return; }
+      if (this.start('grandmaUmbrellaPoke')) return;
       this.plant(dt);
       return;
     }

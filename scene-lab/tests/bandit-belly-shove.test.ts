@@ -240,7 +240,7 @@ function stepCpu(f: CpuFixture, humanSample: FightInput): FightEvent[] {
 }
 
 test('the Belly Shove joins the released Bandit catalog on the standing Back → Forward + Light route with its measured tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 161, 'the Belly Shove rules and policy memory bump the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 162, 'the Belly Shove rules and policy memory bump the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditBellyShove'), true);
   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly']);
   assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly']);

@@ -3239,5 +3239,28 @@
       "anchorY": 161,
       "scale": 0.32
     }
+  ],
+  "grandmaUmbrellaPoke": [
+    {
+      "width": 455,
+      "height": 705,
+      "anchorX": 255,
+      "anchorY": 700,
+      "scale": 0.48
+    },
+    {
+      "width": 588,
+      "height": 705,
+      "anchorX": 282,
+      "anchorY": 700,
+      "scale": 0.466
+    },
+    {
+      "width": 785,
+      "height": 678,
+      "anchorX": 349,
+      "anchorY": 673,
+      "scale": 0.477
+    }
   ]
 }

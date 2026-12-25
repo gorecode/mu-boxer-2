@@ -46,7 +46,7 @@ import type { Fight, Fighter, FightEvent, InputEvent, MatchConfig, PressButton, 
  */
 const SOURCE_REVISION = '0fd8cedbf271488e547cea79854be5ff28363e0c';
 const MANIFEST = manifestJson as Record<string, Array<{ width: number; height: number; anchorX: number; anchorY: number; scale: number }>>;
-const BASE_GRANTS = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight'];
+const BASE_GRANTS = ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke'];
 
 interface LedgerRecord {
   key: string; index: number; id: string; pose: string;
@@ -175,11 +175,11 @@ function boxedFlightFixture(seat: Seat, difficulty: Difficulty, options: { gap?:
 
 test('Umbrella Flight joins the catalog, Grandma grant and policy with registered measured poses and shared props', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaUmbrellaFlight'), true);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight']);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke']);
   assert.deepEqual(fighterAttackGrants('grandma'), BASE_GRANTS);
   assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_GRANTS]);
   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
-  assert.equal(RULES_IDENTITY_VERSION, 161);
+  assert.equal(RULES_IDENTITY_VERSION, 162);
   assert.ok((GRANDMA_ATTACKS as readonly string[]).includes('grandmaUmbrellaFlight'));
   assert.deepEqual(policyPaths('grandma', 'p1'), GRANDMA_POLICY_PATHS);
   assert.ok(GRANDMA_POLICY_PATHS.some(path => path.length === 1 && path[0] === 'grandmaUmbrellaFlight'));
@@ -325,7 +325,7 @@ test('the chord starts on both seats and facings while every existing Grandma co
     air.round.dispose();
   }
   // Missing grant never starts; away umbrella refuses; reset restores.
-  const noGrant = branch('p1', 320, { registry: withoutGrant('grandma-no-flight', ['grandmaUmbrellaFlight']), grandmaId: 'grandma-no-flight' });
+  const noGrant = branch('p1', 320, { registry: withoutGrant('grandma-no-flight', ['grandmaUmbrellaFlight', 'grandmaUmbrellaPoke']), grandmaId: 'grandma-no-flight' });
   playChord(noGrant);
   assert.notEqual(kindOf(noGrant.me), 'grandmaUmbrellaFlight', 'missing grant never starts flight');
   noGrant.round.dispose();
@@ -744,7 +744,7 @@ test('the named production grandma policy starts a legal relocation under pressu
       safe.session.dispose();
     }
     // Missing grant and away umbrella keep legal normal/special alternatives without flight.
-    for (const registry of [withoutGrant('grandma-no-flight', ['grandmaUmbrellaFlight'])]) {
+    for (const registry of [withoutGrant('grandma-no-flight', ['grandmaUmbrellaFlight', 'grandmaUmbrellaPoke'])]) {
       const denied = boxedFlightFixture(seat, 'street', { registry, id: 'grandma-no-flight' });
       primeAdvancing(denied);
       let deniedFlight = false;
@@ -804,7 +804,7 @@ test('the released MFC Queue Story route runs the CPU flight under pressure and 
     for (const withFlight of [true, false]) {
       const id = withFlight ? 'grandma' : 'grandma-no-flight';
       const match: MatchConfig = { p1: 'boxer', p2: id, controllers: { p1: 'human', p2: 'ai' } };
-      const registry = withFlight ? FIGHTERS : withoutGrant('grandma-no-flight', ['grandmaUmbrellaFlight']);
+      const registry = withFlight ? FIGHTERS : withoutGrant('grandma-no-flight', ['grandmaUmbrellaFlight', 'grandmaUmbrellaPoke']);
       const state = createFightState(difficulty, false, match, registry);
       const session = new FightSession(difficulty, false, state, undefined, undefined, registry);
       session.start();
