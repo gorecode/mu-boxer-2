@@ -19,6 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { ANGELIKA_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Angelika's far-hand backhand «За дверь!» (#1094): the three-cel
@@ -125,7 +126,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the far backhand registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166, 'the staged Angelika backhand moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 167, 'the staged Angelika backhand moves the rules identity');
   assert.equal(spriteSets.angelikaFarBackhand.count, 3, 'the registered set carries the reused idle, the light-load prep and the far-backhand contact');
   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaFarBackhand');
   assert.equal(clip.set, 'angelikaFarBackhand');
@@ -152,8 +153,8 @@ test('the far backhand registers the exact clip, the measured envelopes and the 
   assert.equal(move.lift, 0);
   assert.equal('advance' in combatData.moves.angelikaFarBackhand, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.angelikaFarBackhand, false, 'no slide travel is declared');
-  assert.equal(move.range, 180 + 65, 'the catalog reach follows the active zone');
-  assert.deepEqual(move.cels[1]!.hit, ledger[2]!.hit, 'the calibrated far-sleeve zone rides the active cel');
+  assert.equal(move.range, 180 * ANGELIKA_SCALE + 65, 'the catalog reach follows the active zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, ANGELIKA_SCALE), 'the calibrated far-sleeve zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
 });
 
@@ -184,13 +185,13 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.angelikaFarBackhand[entry.index], entry.hurt, `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.angelikaFarBackhand[entry.index], scaleBoxesBy(entry.hurt, ANGELIKA_SCALE), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the slippers on the ground line`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, baseLedger.find(record => record.id === 'angelika-idle-a')!.source_sha256,
     'the opening cel is the base kit idle-a drawing');
-  assert.deepEqual(idle.hurt, combatData.geometry.angelika, 'the reused idle cel keeps the base standing envelope');
+  assert.deepEqual(scaleBoxesBy(idle.hurt, ANGELIKA_SCALE), combatData.geometry.angelika, 'the reused idle cel keeps the base standing envelope');
   for (const entry of ledger.slice(1)) {
     assert.ok(entry.crown <= idle.crown + 2, `${entry.pose}: the shoulder turn never rises above the standing crown`);
   }
@@ -223,7 +224,7 @@ test('the active zone follows the visible hand and contact point under the stand
   const widestRight = (boxes: typeof idleEnvelope) => Math.max(...boxes.map(box => box.right));
   const width = (boxes: typeof idleEnvelope) => widestRight(boxes) - Math.min(...boxes.map(box => box.left));
   assert.ok(width(prepEnvelope) < width(idleEnvelope), 'the light-load prep gathers inside the standing silhouette');
-  assert.ok(width(strikeEnvelope) > width(idleEnvelope) + 4, 'the far backhand opens the stance through the strike');
+  assert.ok(width(strikeEnvelope) > width(idleEnvelope) + 4 * ANGELIKA_SCALE, 'the far backhand opens the stance through the strike');
   assert.ok(widestRight(strikeEnvelope) > widestRight(idleEnvelope), 'the backhand extends the forward reach past the idle front edge');
   assert.equal(contact.hurt[0]!.bottom, 0, 'the strike cel keeps the grounded envelope');
 });

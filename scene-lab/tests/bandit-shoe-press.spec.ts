@@ -195,8 +195,8 @@ test('the plain Rear Kick press lands one heavy kick on the standing dummy at th
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the heavy kick takes exactly one kick hit').toBe(hp0 - 12);
   const advanced = Number(await attr(page, 'player-x')) - rootX;
-  expect(advanced, 'the staged 5 px follow-through advances the root once').toBeGreaterThanOrEqual(3);
-  expect(advanced, 'the staged 5 px follow-through stays small').toBeLessThanOrEqual(6);
+  expect(advanced, 'the calibrated follow-through advances the root once').toBeGreaterThanOrEqual(5);
+  expect(advanced, 'the calibrated follow-through stays small').toBeLessThanOrEqual(8);
   expect(['0', '1'], 'the kick settles back into an idle cel').toContain(await attr(page, 'player-pose'));
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-shoe-press-aftermath-p1-1366x768-ru.png') });
   // The kick never moved the standing Light side selector: the next Light

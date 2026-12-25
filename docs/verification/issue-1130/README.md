@@ -6,9 +6,24 @@ Pinned art source: `handoff/fighters/bandit/specials-v1` at `8e40da6592e39c32f30
 
 All screenshots below are full-viewport Playwright captures at game camera on the
 production preview bundle (emulated browser viewports, emulated standard gamepad
-and CDP touch — not physical phone/pad hardware). The committed set is the curated
-key frames; `scene-lab/tests/bandit-nine-can.spec.ts` writes its full 35-frame set
-to this directory on each run. No pre-existing screenshot baselines were updated.
+and CDP touch — not physical phone/pad hardware). All 35 captured PNG frames are
+committed alongside the key-frame index below; `scene-lab/tests/bandit-nine-can.spec.ts`
+re-writes the set on each run. No pre-existing screenshot baselines were updated.
+
+Repair merge note: merged `origin/main` at `afd261cc` (#1160 short-fighter runtime
+scale calibration). Bandit draws and collides at `BANDIT_SCALE = 1.32`: both
+`geometry.banditNineCan` and `geometry.banditNineCanLeft` scale by `banditScale` in
+`calibrateFighterData`, frames calibrate via `calibrateFighterFrame` (canvas scale
+`0.509 * 1.32 = 0.67188` on `can-*`), and left-facing hurt envelopes scale by
+`BANDIT_SCALE` while still matching the unflipped drawn silhouette. Left can art is
+still drawn at canvas `scaleX = 1` (white `9` upright). Corridor 420–470 px stays
+interruptible by an attentive 0.15 s-reaction real-input player on the calibrated
+scale (re-verified by unit test); it meets Headlong's calibrated 465–505 band only in
+465–470, where observed player retreat still runs Headlong first.
+`RULES_IDENTITY_VERSION` is **167** (166 on main was #1160). Emulated pad and mobile
+touch heal witnesses run on non-training Warmup stand: Officer's real bullet drops
+Bandit below max HP and the device chord fires immediately once hit reaction/stun
+clears, completing the 0.58 s heal inside Warmup's post-hit recovery lull.
 
 ## Assumptions and tuning choices
 
@@ -52,18 +67,19 @@ to this directory on each run. No pre-existing screenshot baselines were updated
 ## Automated checks run locally
 
 - `npm run check` (`scene-lab/`) — typecheck (`tsc --noEmit` + `fighter-handoffs.ts`), ESLint,
-  unit tests (**3226 pass, 0 fail**, including 21 new `bandit-nine-can.test.ts` tests and all
-  updated rules-identity 166 pins) and `vite build`: exit 0.
+  unit tests (**3231 pass, 0 fail**, including 21 `bandit-nine-can.test.ts` tests and all
+  rules-identity 167 pins) and `vite build`: exit 0 on the merged tree.
 - `python3 scripts/factory/lfs_gate.py preflight` — Git LFS upload authorization verified;
   runtime WebP files are LFS-tracked and verified pixel-exact against the pinned PNGs.
 - `npx playwright test tests/bandit-nine-can.spec.ts --workers=2` (both `desktop` and `mobile`
-  projects, private preview/dev ports `4437`/`4438` from this worktree) — **14 passed,
-  14 expected project skips** (13 desktop + 1 mobile test).
-- Sibling browser regression: `bandit-fighter.spec.ts`, `bandit-low-rising.spec.ts`,
-  `bandit-low-shoe.spec.ts`, `bandit-low-straight.spec.ts`, `bandit-low-sweep.spec.ts`
-  (**50 passed**, 50 project skips) and guide specs `fight-guide.spec.ts`, `game-guide.spec.ts`,
-  `combat-guide-layout.spec.ts` (passed together with `bandit-fighter.spec.ts` prior to its
-  expected-list update; `bandit-fighter.spec.ts` re-run green after list update).
+  projects, private preview/dev ports `45137`/`45138` from this worktree on the merged tree) —
+  **14 passed, 14 expected project skips** (13 desktop + 1 mobile test).
+- Sibling browser regression on the merged tree: `fighter-scale-calibration.spec.ts`,
+  `bandit-fighter.spec.ts`, `bandit-low-rising.spec.ts`, `bandit-low-shoe.spec.ts`,
+  `bandit-low-straight.spec.ts`, `bandit-low-sweep.spec.ts` — **all non-skipped tests passed**
+  (their generated `docs/verification/issue-*` outputs were restored to main's versions).
+- Prior to the merge, guide specs `fight-guide.spec.ts`, `game-guide.spec.ts`,
+  `combat-guide-layout.spec.ts` also passed on this branch.
 
 ## Committed frames
 

@@ -14,6 +14,7 @@ import { reusedFrameSource, spriteSets, validateSpriteManifest } from '../src/fi
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
 import { idleFallbackSprite, registeredDraw } from '../src/fight/boxer-animation.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
+import { BANDIT_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { createFightState, directionFrame, idleInput, seatRuntime } from '../src/fight/state.ts';
 import { type FightInput } from '../src/fight/control-input.ts';
@@ -184,8 +185,8 @@ function induceCpuTile(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
   throw new Error(`policy never started banditFloorTile within ${maxTicks} ticks (gap ${Math.abs(f.p.x - f.me.x)})`);
 }
 
-test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules 165 intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166);
+test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules identity intact', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 167);
   assert.ok(ATTACK_IDS.includes('banditFloorTile'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditFloorTile'), 'slab resolves through the released projectile, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, ALL_ATTACKS);
@@ -273,8 +274,8 @@ test('asset ledger binds pinned sources, sheets, SHA-256, calibration, lossless 
     const binding = registeredClipPose(BANDIT_POSE_REGISTRATION, 'banditFloorTile', pose);
     assert.equal(binding.set, 'banditFloorTile');
     assert.equal(binding.frame, pose);
-    assert.deepEqual(poseContactBoxes(binding.contact), combatData.geometry.banditFloorTile[pose]);
-    assert.deepEqual(poseContactBoxes(binding.contact), ledger.slots[pose]!.hurt);
+    assert.deepEqual(poseContactBoxes(binding.contact), scaleBoxesBy(ledger.slots[pose]!.hurt, BANDIT_SCALE), `${pose}: measured envelope scales with Bandit`);
+    assert.deepEqual(combatData.geometry.banditFloorTile[pose], scaleBoxesBy(ledger.slots[pose]!.hurt, BANDIT_SCALE), `${pose}: runtime geometry table matches the calibrated ledger`);
   }
   assert.ok(fighterSpriteCategories('bandit').includes('banditFloorTile'));
   assert.ok(fighterSpriteCategories('bandit').includes('banditFloorTileFx'), 'hosts preload slab, crack and chips prop sprites');
@@ -508,8 +509,10 @@ test('startup interruption during bend or lift releases zero slabs, spends no re
     const hpBefore = f.me.hp;
     let sawHit = false, everSpawned = false;
     for (let i = 0; i < 160; i++) {
-      // Opponent Boxer presses jab repeatedly at close range to land a real interrupting hit.
-      f.step(idle(), i % 10 === 0 ? input({}, [press('light')]) : input({}, []));
+      // The low crouched tile bend ducks Boxer's high jab; the documented lower
+      // strike (held Down + Lead Kick) lands a real interrupting hit instead.
+      const boxer = input({ down: true }, i % 10 === 0 ? [press('leadKick')] : []);
+      f.step(idle(), boxer);
       if (f.me.hp < hpBefore) sawHit = true;
       if (f.s.banditTile.seq > 0 || f.s.banditTile.active.length > 0) everSpawned = true;
     }

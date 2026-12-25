@@ -178,8 +178,9 @@ test('the plain Rear Kick press lands one rehearsal kick on the standing dummy a
   await setDummy(page, 'idle');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'angelika');
   await expect(arena(page), 'the first seat faces right; the right-facing art stays unmirrored').toHaveAttribute('data-player-facing', '1');
-  await walkTo(page, 'KeyD', 160);
-  expect(await gap(page), 'the walk stops inside the rehearsal-kick reach').toBeLessThan(175);
+  await walkTo(page, 'KeyD', 280);
+  expect(await gap(page), 'the walk stops inside the calibrated rehearsal-kick reach').toBeLessThan(295);
+  expect(await gap(page), 'the walk stays beyond the calibrated kick near edge').toBeGreaterThanOrEqual(238);
   const rootX = Number(await attr(page, 'player-x'));
   const hp0 = await hpNow(page, 'worker');
   await tapKey(page, 'KeyM');
@@ -206,15 +207,15 @@ test('the plain Rear Kick press lands one rehearsal kick on the standing dummy a
   expect(errors).toEqual([]);
 });
 
-test('the close contact at normal body separation resolves one strike', async ({ page }, info) => {
+test('the calibrated close contact band resolves one strike', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p1: 'angelika', p2: 'boxer' });
   await launch(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 140);
-  expect(await gap(page), 'the walk stops at normal body separation').toBeLessThanOrEqual(141);
+  await walkTo(page, 'KeyD', 280);
+  expect(await gap(page), 'the walk stops inside the calibrated kick band').toBeLessThanOrEqual(295);
   const hp0 = await hpNow(page, 'worker');
   await tapKey(page, 'KeyM');
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
@@ -232,7 +233,7 @@ test('the standing guard holds the rehearsal kick and a far whiff leaves a usabl
   await load(page, { p1: 'angelika', p2: 'boxer' });
   await launch(page);
   await setDummy(page, 'guard');
-  await walkTo(page, 'KeyD', 160);
+  await walkTo(page, 'KeyD', 280);
   const hp0 = await hpNow(page, 'worker');
   await tapKey(page, 'KeyM');
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
@@ -243,10 +244,10 @@ test('the standing guard holds the rehearsal kick and a far whiff leaves a usabl
   await setDummy(page, 'idle');
   await page.clock.runFor(400);
   await page.keyboard.down('KeyA');
-  for (let i = 0; i < 600 && await gap(page) < 330; i++) await page.clock.runFor(40);
+  for (let i = 0; i < 600 && await gap(page) < 460; i++) await page.clock.runFor(40);
   await page.keyboard.up('KeyA');
   await page.clock.runFor(200);
-  expect(await gap(page), 'the retreat clears the rehearsal-kick reach').toBeGreaterThan(300);
+  expect(await gap(page), 'the retreat clears the calibrated rehearsal-kick reach').toBeGreaterThan(430);
   const farHp = await hpNow(page, 'worker');
   await tapKey(page, 'KeyM');
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
@@ -257,7 +258,7 @@ test('the standing guard holds the rehearsal kick and a far whiff leaves a usabl
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-rehearsal-kick-whiff-arena-p1-1366x768-ru.png') });
   // The recovery is usable: walking back in and pressing Rear Kick lands its single −12 hit again.
   await page.clock.runFor(120);
-  await walkTo(page, 'KeyD', 160);
+  await walkTo(page, 'KeyD', 280);
   await tapKey(page, 'KeyM');
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
   await actionClears(page, 'player');
@@ -285,7 +286,7 @@ test('the remapped Rear Kick key starts the rehearsal kick and the old key refus
   await load(page, { p1: 'angelika', p2: 'boxer' }, { rearKick: ['KeyO'] });
   await launch(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 160);
+  await walkTo(page, 'KeyD', 280);
   const hp0 = await hpNow(page, 'worker');
   await tapKey(page, 'KeyM');
   await page.clock.runFor(120);
@@ -306,7 +307,7 @@ test('the emulated pad Rear Kick starts the rehearsal kick on the shared route',
   await launch(page);
   await wakePad(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 160);
+  await walkTo(page, 'KeyD', 280);
   const hp0 = await hpNow(page, 'worker');
   await padButton(page, 3);
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
@@ -322,7 +323,7 @@ test('Retry relaunches without a stale action and scores the rehearsal kick exac
   await load(page, { p1: 'angelika', p2: 'boxer' });
   await launch(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 160);
+  await walkTo(page, 'KeyD', 280);
   await tapKey(page, 'KeyM');
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
   await actionClears(page, 'player');
@@ -335,7 +336,7 @@ test('Retry relaunches without a stale action and scores the rehearsal kick exac
   await arena(page).focus();
   expect(await attr(page, 'player-action'), 'the rebuilt round carries no stale action').toBe('');
   expect(await hpNow(page, 'worker'), 'the rebuilt round restores the dummy health').toBe(200);
-  await walkTo(page, 'KeyD', 160);
+  await walkTo(page, 'KeyD', 280);
   await tapKey(page, 'KeyM');
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');
   await actionClears(page, 'player');
@@ -458,15 +459,14 @@ test('the viewer projects the kick boxes at floor-relative height in both facing
       await expect(frame).toHaveAttribute('data-sprite', `angelikaRehearsalKick-${cel}`);
       const pixels = await frame.evaluate((canvas: HTMLCanvasElement) => {
         const { width } = canvas;
-        const data = canvas.getContext('2d')!.getImageData(0, 480, width, 360).data;
+        const top = 100;
+        const data = canvas.getContext('2d')!.getImageData(0, top, width, canvas.height - top).data;
         let body = 0, contact = 0, contactX = 0;
         for (let i = 0; i < data.length; i += 4) {
           if (data[i] === 66 && data[i + 1] === 232 && data[i + 2] === 239) body++;
-          const pixel = i / 4;
-          const y = 480 + Math.floor(pixel / width);
-          if (y >= 625 && y <= 675 && data[i] === 255 && data[i + 1] === 66 && data[i + 2] === 100) {
+          if (data[i] === 255 && data[i + 1] === 66 && data[i + 2] === 100) {
             contact++;
-            contactX += pixel % width;
+            contactX += (i / 4) % width;
           }
         }
         return { body, contact, contactX };
@@ -514,10 +514,10 @@ test('the DEV touch panel taps Rear Kick for the rehearsal kick', async ({ page 
   };
   const rightPoint = await center('right', 1);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rightPoint] });
-  for (let i = 0; i < 600 && await gap(page) > 160; i++) await page.clock.runFor(40);
+  for (let i = 0; i < 600 && await gap(page) > 280; i++) await page.clock.runFor(40);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.clock.runFor(200);
-  expect(await gap(page), 'the touch walk stops inside the rehearsal-kick reach').toBeLessThan(175);
+  expect(await gap(page), 'the touch walk stops inside the calibrated rehearsal-kick reach').toBeLessThan(295);
   const hp0 = await hpNow(page, 'worker');
   const kickPoint = await center('rearKick', 2);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [kickPoint] });

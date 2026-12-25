@@ -18,7 +18,7 @@ import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from '
 import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
-import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { calibrateGrandmaFrame } from './fighter-scale.ts';
 import { skyBellyDust, skyBellyMarker, SKY_BELLY_DUST_SECONDS, SKY_BELLY_MARKER_RADIUS } from './sky-belly.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';

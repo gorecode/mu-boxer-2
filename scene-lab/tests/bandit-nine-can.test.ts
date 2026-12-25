@@ -29,6 +29,7 @@ import {
   BANDIT_SKY_MAX_GAP, banditPacing,
 } from '../src/fight/bandit-brain.ts';
 import { banditNineCanReady } from '../src/fight/bandit-nine-can.ts';
+import { BANDIT_SCALE } from '../src/fight/fighter-scale.ts';
 import { stepIsolatedScene } from '../src/fight/scene-preview.ts';
 import { resolveScene } from '../src/animation-viewer/scenarios.ts';
 import { versusGuideEntries, versusEntryName } from '../src/game/versus-guide.ts';
@@ -178,8 +179,8 @@ function cpuStage(banditSeat: Seat, gap: number, options: { difficulty?: Difficu
   return { s, session, seat: banditSeat, me, p, step, meSlot, otherSlot };
 }
 
-test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 166', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166);
+test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 167', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 167);
   assert.ok(ATTACK_IDS.includes('banditNineCan'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditNineCan'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditNineCan'), 'non-strike active cel like Umbrella Flight: no melee strike zones');
@@ -277,10 +278,11 @@ test('supplied left-facing drawings are genuine left art with upright 9: unflipp
         assert.equal(draw.category, 'banditNineCanLeft', `left model facing draws banditNineCanLeft for pose ${pose}`);
         assert.equal(draw.index, pose);
         assert.equal(draw.facing, 1, 'canvas scaleX is 1: left drawing is NOT mirrored again, white 9 stays upright');
-        assert.equal(draw.frame, manifest.banditNineCanLeft[pose]);
-        // Every hurt box maps back to the ledger's image-space measurement of the unflipped drawing.
+        assert.deepEqual(draw.frame, { ...manifest.banditNineCanLeft[pose]!, scale: manifest.banditNineCanLeft[pose]!.scale * BANDIT_SCALE });
+        // Every hurt box maps back to the ledger's image-space measurement of the unflipped drawing at runtime scale.
         const expectedWorld = rec.hurtImageSpace.map(b => ({
-          left: f.x + b.left, right: f.x + b.right, bottom: f.y + b.bottom, top: f.y + b.top,
+          left: f.x + b.left * BANDIT_SCALE, right: f.x + b.right * BANDIT_SCALE,
+          bottom: f.y + b.bottom * BANDIT_SCALE, top: f.y + b.top * BANDIT_SCALE,
         }));
         assert.equal(geom.hurt.length, expectedWorld.length);
         for (let i = 0; i < expectedWorld.length; i++) {
@@ -808,7 +810,8 @@ test('named policy paths, route audit and pacing include Red 9 can with interrup
   assert.ok(w.canChance < s.canChance, 'Warmup commits less eagerly on sampled draws');
   assert.ok(w.canYield > s.canYield && w.canInterruptYield > s.canInterruptYield);
   assert.ok(w.canYield >= w.neutralGap && s.canYield >= s.neutralGap && s.canInterruptYield >= s.neutralGap);
-  assert.ok(BANDIT_CAN_MIN_GAP > BANDIT_SKY_MAX_GAP && BANDIT_CAN_MIN_GAP > BANDIT_HEADLONG_MAX_GAP, 'corridor disjoint above Sky Belly and Headlong');
+  assert.ok(BANDIT_CAN_MIN_GAP > BANDIT_SKY_MAX_GAP, 'corridor starts disjoint above Sky Belly band');
+  assert.ok(BANDIT_CAN_MIN_GAP <= BANDIT_HEADLONG_MIN_GAP && BANDIT_CAN_MAX_GAP <= BANDIT_HEADLONG_MAX_GAP, 'corridor overlaps Headlong only inside its retreat-only band (observed retreat still runs Headlong first)');
   assert.ok(BANDIT_CAN_MAX_GAP - BANDIT_CAN_MIN_GAP >= 40, 'corridor band has usable width');
   assert.ok(BANDIT_CAN_MAX_GAP <= BANDIT_HEADLONG_MIN_GAP + 120, 'corridor stays compact and interruptible');
 });

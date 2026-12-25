@@ -19,6 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { ANGELIKA_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Angelika's standing Rear Kick «Раз, два!» (#1097): the three-cel
@@ -95,7 +96,7 @@ interface Branch {
 }
 
 /** Angelika in either seat against a human-driven standing Boxer, at one gap. */
-function branch(seat: 'p1' | 'p2', gap = 150, options: { id?: string; registry?: typeof FIGHTERS } = {}): Branch {
+function branch(seat: 'p1' | 'p2', gap = 280, options: { id?: string; registry?: typeof FIGHTERS } = {}): Branch {
   const id = options.id ?? 'angelika';
   const registry = options.registry ?? FIGHTERS;
   const round = createPvPRound(seat === 'p1'
@@ -128,7 +129,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the rehearsal kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166, 'the standing Rear Kick joins the combined rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 167, 'the standing Rear Kick joins the combined rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaRehearsalKick'), true, 'the rehearsal kick is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged Angelika names all nine staged attacks');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns all nine staged attacks');
@@ -163,8 +164,8 @@ test('the rehearsal kick joins the catalog, the standing Rear Kick route and the
   assert.equal(move.lift, 0);
   assert.equal('advance' in combatData.moves.angelikaRehearsalKick, false, 'the planted-root kick declares no step advance');
   assert.equal('slide' in combatData.moves.angelikaRehearsalKick, false, 'no slide travel is declared');
-  assert.equal(move.range, 227.3 + 65, 'the catalog reach follows the active kick zone');
-  assert.deepEqual(move.cels[1]!.hit, ledger[2]!.hit, 'the calibrated kick zone rides the active cel');
+  assert.equal(move.range, 227.3 * ANGELIKA_SCALE + 65, 'the catalog reach follows the active kick zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, ANGELIKA_SCALE), 'the calibrated kick zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
 });
 
@@ -194,13 +195,13 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.angelikaRehearsalKick[entry.index], entry.hurt, `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.angelikaRehearsalKick[entry.index], scaleBoxesBy(entry.hurt, ANGELIKA_SCALE), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the supporting slipper on the ground line`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, baseLedger[0]!.source_sha256, 'the opening cel is the exact approved base idle-a drawing');
   assert.equal(idle.runtime_sha256, baseLedger[0]!.runtime_sha256, 'the reused runtime idle-a stays byte-identical to the base kit export');
-  assert.deepEqual(idle.hurt, combatData.geometry.angelika, 'the reused idle cel keeps the base standing envelope');
+  assert.deepEqual(scaleBoxesBy(idle.hurt, ANGELIKA_SCALE), combatData.geometry.angelika, 'the reused idle cel keeps the base standing envelope');
   assert.deepEqual(manifest.angelikaRehearsalKick[0], manifest.angelika[0], 'the runtime manifest reuses the base idle frame exactly');
   const expected = {
     'rear-load': { face: [23.64, 17.91, 28.61], hair: [58.8, 48.02, 74.96], slipper: [53.35, 38.47, 60.77] },
@@ -241,7 +242,7 @@ test('the active zone follows the kicking leg at the marked waist-height contact
   assert.ok(zone.left <= expectedX && expectedX <= zone.right && zone.bottom <= expectedHeight && expectedHeight <= zone.top,
     'the active zone covers the drawn contact point');
   assert.ok(zone.bottom >= 140 && zone.top <= 235.4, 'the zone stays at the waist-height mid band');
-  assert.ok(zone.left <= 200, 'the zone reaches a body at the shared 140 px separation');
+  assert.ok(zone.left * ANGELIKA_SCALE <= 280 + 65 && zone.right * ANGELIKA_SCALE >= 280 - 65, 'the calibrated zone reaches a body at its close contact gap');
   const envelope = contact.hurt;
   for (let i = 1; i < envelope.length; i++) assert.equal(envelope[i]!.bottom, envelope[i - 1]!.top, `band ${i} continues the envelope`);
   assert.equal(envelope[0]!.bottom, 0, 'the envelope starts at the ground line');
@@ -250,7 +251,7 @@ test('the active zone follows the kicking leg at the marked waist-height contact
   const strikeEnvelope = combatData.geometry.angelikaRehearsalKick[2]!;
   const widestRight = (boxes: readonly { left: number; right: number; top: number; bottom: number }[]) => Math.max(...boxes.map(box => box.right));
   const widestBack = (boxes: readonly { left: number; right: number; top: number; bottom: number }[]) => Math.min(...boxes.map(box => box.left));
-  assert.ok(widestRight(strikeEnvelope) > widestRight(combatData.geometry.angelika) + 100, 'the kick slipper extends past the standing silhouette');
+  assert.ok(widestRight(strikeEnvelope) > widestRight(combatData.geometry.angelika) + 100 * ANGELIKA_SCALE, 'the kick slipper extends past the standing silhouette');
   assert.ok(widestRight(prepEnvelope) < widestRight(strikeEnvelope), 'the prep stays chambered behind the contact extension');
   assert.ok(widestBack(strikeEnvelope) > widestBack(prepEnvelope), 'the contact pulls the back silhouette inside the loaded preparation');
   assert.equal(contact.hurt[0]!.bottom, 0, 'the strike cel keeps the grounded envelope');
@@ -350,7 +351,7 @@ test('the contact lives exactly inside the active window, resolves once and leav
   assert.equal(cel(move.windup + move.active + 0.10 + 0.14 + 0.01).pose, 0, 'the finish settles into idle-a');
 });
 
-test('the planted kick starts at the arena wall and lands at the shared 140 px separation', () => {
+test('the planted kick starts at the arena wall and lands at its calibrated close contact gap', () => {
   const walled = branch('p1', 140);
   walled.me.x = WALL_X;
   walled.me.facing = 1;
@@ -367,12 +368,12 @@ test('the planted kick starts at the arena wall and lands at the shared 140 px s
   assert.equal(walled.me.action, null, 'the walled kick still ends');
   walled.round.dispose();
 
-  const close = branch('p1', 140);
+  const close = branch('p1', 280);
   const hp0 = close.other.hp;
   const events = [step(close, rearKickPress()), ...drain(close)].flat();
   assert.equal(actionKind(close), undefined);
   assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'angelikaRehearsalKick').length, 1,
-    'the measured zone reaches a body at normal 140 px separation');
+    'the calibrated zone reaches a body at its close contact gap');
   assert.equal(close.other.hp, hp0 - 12, 'the close contact applies its single damage');
   close.round.dispose();
 });
@@ -393,7 +394,7 @@ test('the standing guard blocks the mid kick and a whiff leaves a reusable recov
   assert.equal(b.other.facing, facing, 'the block never swaps sides');
   b.round.dispose();
 
-  const far = branch('p1', 420);
+  const far = branch('p1', 520);
   const farHp = far.other.hp;
   step(far, rearKickPress());
   assert.equal(actionKind(far), 'angelikaRehearsalKick', 'the whiff press still starts the rehearsal kick');
@@ -402,7 +403,7 @@ test('the standing guard blocks the mid kick and a whiff leaves a reusable recov
   assert.equal(whiff.filter(event => event.type === 'miss').length, 1, 'the spent window resolves as one miss');
   assert.equal(far.me.action, null, 'the whiff completes its ordinary recovery');
   assert.equal(far.other.hp, farHp, 'the whiff scores nothing');
-  far.other.x = far.me.x + far.me.facing * 150;
+  far.other.x = far.me.x + far.me.facing * 280;
   step(far, rearKickPress());
   assert.equal(actionKind(far), 'angelikaRehearsalKick', 'the recovered seat can start the rehearsal kick again');
   assert.equal(drain(far).filter(event => event.type === 'hit' && event.attack === 'angelikaRehearsalKick').length, 1, 'the second kick press lands');
@@ -454,7 +455,7 @@ test('every refused stance, direction and button leaves the buffer and side sele
 
 test('the rehearsal kick never moves the Light hand selector or the generic heavy hand', () => {
   for (const [startingHand, startingHeavy] of [['jab', 'left'], ['cross', 'right']] as const) {
-    const b = branch('p1', 150);
+    const b = branch('p1');
     (seatRuntime(b.s, b.seat) as unknown as { lightHand: 'jab' | 'cross' }).lightHand = startingHand;
     (seatRuntime(b.s, b.seat) as unknown as { heavyHand: 'left' | 'right' }).heavyHand = startingHeavy;
     step(b, rearKickPress());
@@ -470,13 +471,13 @@ test('the rehearsal kick never moves the Light hand selector or the generic heav
 });
 
 test('a fresh round carries neither the action nor a duplicate damage event', () => {
-  const b = branch('p1', 150);
+  const b = branch('p1');
   step(b, rearKickPress());
   const first = drain(b);
   assert.equal(first.filter(event => event.type === 'hit' && event.attack === 'angelikaRehearsalKick').length, 1, 'the first round lands once');
   assert.equal(b.other.hp, combatData.fighters.player.hp - 12, 'the first round applies its one damage');
   b.round.dispose();
-  const retry = branch('p1', 150);
+  const retry = branch('p1');
   assert.equal(retry.me.action, null, 'the rebuilt round carries no stale action');
   assert.equal(handOf(retry), 'jab', 'the rebuilt round restores the shared hand selector');
   assert.equal(retry.other.hp, retry.other.maxHp, 'the rebuilt round restores health');
@@ -484,7 +485,7 @@ test('a fresh round carries neither the action nor a duplicate damage event', ()
   const events = drain(retry);
   assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'angelikaRehearsalKick').length, 1, 'the retry lands exactly once');
   assert.equal(retry.other.hp, combatData.fighters.player.hp - 12, 'the retry scores the same single damage');
-  retry.other.x = retry.me.x + retry.me.facing * 150;
+  retry.other.x = retry.me.x + retry.me.facing * 280;
   step(retry, rearKickPress());
   assert.equal(actionKind(retry), 'angelikaRehearsalKick', 'the recovered kick starts again');
   assert.equal(drain(retry).filter(event => event.type === 'hit' && event.attack === 'angelikaRehearsalKick').length, 1, 'the repeated kick lands once');

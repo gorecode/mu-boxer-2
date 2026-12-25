@@ -19,6 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's standing Rear Kick «Тяжёлый удар ногой» (#1055): the three-cel
@@ -131,7 +132,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the heavy kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166, 'the standing Rear Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 167, 'the standing Rear Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditShoePress'), true, 'the heavy kick is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan'], 'the released kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
@@ -165,10 +166,10 @@ test('the heavy kick joins the catalog, the standing Rear Kick route and the sha
   assert.deepEqual(move.stop, [0.05, 0.075]);
   assert.equal(move.reaction, 'heavy');
   assert.equal(move.lift, 0);
-  assert.deepEqual(move.advance, [5, 5, 5, 5, 5], 'the staged 5 px preview follow-through rides the shared advance accounting');
+  assert.deepEqual(move.advance, [5, 5, 5, 5, 5].map(value => value * BANDIT_SCALE), 'the staged 5 px preview follow-through rides the shared advance accounting');
   assert.equal('slide' in combatData.moves.banditShoePress, false, 'no slide travel is declared');
-  assert.equal(move.range, 142.3 + 65, 'the catalog reach follows the active shoe zone');
-  assert.deepEqual(move.cels[1]!.hit, ledger[2]!.hit, 'the calibrated raised-shoe zone rides the active cel');
+  assert.equal(move.range, 142.3 * BANDIT_SCALE + 65, 'the catalog reach follows the active shoe zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, BANDIT_SCALE), 'the calibrated raised-shoe zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
   assert.ok(move.windup > leadKick.windup && move.recovery > leadKick.recovery, 'the committed rear kick starts and recovers slower than the Lead Kick');
   assert.ok(move.windup + move.active + move.recovery > leadKick.windup + leadKick.active + leadKick.recovery,
@@ -204,12 +205,12 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.banditShoePress[entry.index], entry.hurt, `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.banditShoePress[entry.index], scaleBoxesBy(entry.hurt, BANDIT_SCALE), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the supporting sole on the ground line`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, '3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7', 'the opening cel is the base kit idle-a drawing');
-  assert.deepEqual(idle.hurt, combatData.geometry.bandit, 'the reused idle cel keeps the base standing envelope');
+  assert.deepEqual(scaleBoxesBy(idle.hurt, BANDIT_SCALE), combatData.geometry.bandit, 'the reused idle cel keeps the base standing envelope');
   assert.deepEqual(manifest.banditShoePress[0], manifest.bandit[0], 'the runtime manifest reuses the base idle frame exactly');
   for (const pose of ['kick-load', 'shoe-press'] as const) {
     const sourceFrame = pinned.frames[pose]!;
@@ -242,8 +243,8 @@ test('the active zone follows the visible raised shoe at mid-band height and hig
   assert.ok(zone.left <= expectedX && expectedX <= zone.right && zone.bottom <= expectedHeight && expectedHeight <= zone.top,
     'the active zone covers the drawn contact point');
   assert.ok(zone.bottom >= 120 && zone.top <= 220, 'the zone stays at the committed raised mid-band height');
-  assert.ok(zone.bottom > leadKick.cels[1]!.hit[0]!.top, 'the raised shoe contact sits visibly higher than the Lead Kick');
-  assert.ok(zone.right > leadKick.cels[1]!.hit[0]!.right, 'the raised shoe reaches further forward than the Lead Kick');
+  assert.ok(zone.bottom * BANDIT_SCALE > leadKick.cels[1]!.hit[0]!.top, 'the raised shoe contact sits visibly higher than the Lead Kick');
+  assert.ok(zone.right * BANDIT_SCALE > leadKick.cels[1]!.hit[0]!.right, 'the raised shoe reaches further forward than the Lead Kick');
   const envelope = contact.hurt;
   for (let i = 1; i < envelope.length; i++) assert.equal(envelope[i]!.bottom, envelope[i - 1]!.top, `band ${i} continues the envelope`);
   assert.equal(envelope[0]!.bottom, 0, 'the envelope starts at the ground line');
@@ -335,7 +336,7 @@ test('the contact lives exactly inside the active window, resolves once, and spe
       `${seat}: every hit event belongs to the one heavy-kick contact`);
     assert.equal(b.other.maxHp - b.other.hp, 12, `${seat}: the single contact applies its damage once`);
     assert.equal(b.other.y, 0, `${seat}: the mid keeps the target grounded`);
-    assert.ok(forward > 3.5 && forward <= 5.5, `${seat}: the authored 5 px follow-through advances the root once (${forward.toFixed(2)})`);
+    assert.ok(forward > 5 * BANDIT_SCALE - 0.5 && forward <= 5 * BANDIT_SCALE + 0.5, `${seat}: the authored 5 px follow-through advances the root once (${forward.toFixed(2)})`);
     const away = (b.other.x - otherX) * b.me.facing;
     assert.ok(away > 0, `${seat}: the push moves the target away (${away.toFixed(2)})`);
     b.round.dispose();

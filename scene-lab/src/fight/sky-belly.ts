@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { BANDIT_SCALE } from './fighter-scale.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import { clamp } from './math.ts';
 import { moves as baselineMoves, type MoveCatalog } from './moves.ts';
@@ -17,8 +18,8 @@ import type { Fight, FightView, SkyBellyPlan } from './types.ts';
 
 /** Root height in arena px above the floor during the hidden hold: full `drop-descent`/`drop-ascent` sprite above the viewport and above camera.top bounds. */
 export const SKY_BELLY_HIDDEN_Y = 975;
-/** Drawn floor marker radius in arena px; slightly wider than the 100 px landing impact half-width so outside the ring is outside the hit zone. */
-export const SKY_BELLY_MARKER_RADIUS = 124;
+/** Drawn floor marker radius in arena px; scales with Bandit and stays wider than the calibrated landing impact half-width so outside the ring is outside the hit zone. */
+export const SKY_BELLY_MARKER_RADIUS = 124 * BANDIT_SCALE;
 /** Seconds of visual landing-dust tail measured from touchdown on the action clock. */
 export const SKY_BELLY_DUST_SECONDS = 0.34;
 

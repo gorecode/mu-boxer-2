@@ -236,10 +236,10 @@ test('the standing dummy guard holds the mid slap and a far press whiffs', async
   await page.clock.runFor(400);
   // Retreat beyond the close reach before the whiff press.
   await page.keyboard.down('KeyA');
-  for (let i = 0; i < 600 && await gap(page) < 320; i++) await page.clock.runFor(40);
+  for (let i = 0; i < 600 && await gap(page) < 440; i++) await page.clock.runFor(40);
   await page.keyboard.up('KeyA');
   await page.clock.runFor(200);
-  expect(await gap(page), 'the retreat clears the close reach').toBeGreaterThan(300);
+  expect(await gap(page), 'the retreat clears the calibrated backhand reach').toBeGreaterThan(420);
   const farHp = await hpNow(page, 'worker');
   await startExpected(page, 'player', 'angelikaFarBackhand');
   await celShot(page, 'player', 'active', 'near-palm-whiff-p1-1366x768-ru.png');

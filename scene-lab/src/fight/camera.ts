@@ -5,7 +5,7 @@ import { registeredPose } from './pose-registration.ts';
 import type { ViewTransform } from './render.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
 import { boxerBodyJabForSlot } from './matchup-calibration.ts';
-import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { calibrateGrandmaFrame } from './fighter-scale.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { fighterSprites, spriteDrawBounds, type SpriteManifest } from './sprite.ts';
 import type { CharacterId, FightView } from './types.ts';

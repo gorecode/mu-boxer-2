@@ -57,7 +57,7 @@ export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraigh
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
 export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditNineCan';
-/** Red '9' can (#1130) policy commitment band: real interruptible separation above Sky Belly's 410 max and disjoint from Headlong's 378-398 run band; too close prefers ordinary neutral tools. */
+/** Red '9' can (#1130) policy commitment band: real interruptible separation above Sky Belly's 410 max; overlaps Headlong's 465–505 band only in 465–470, where observed player retreat still runs Headlong first. Too close prefers ordinary neutral tools. */
 export const BANDIT_CAN_MIN_GAP = 420;
 export const BANDIT_CAN_MAX_GAP = 470;
 /** Floor slab (#1129) policy long-range commitment band: disjoint above Ground Wave's 860 max so the two specials never loop on one hold. */
@@ -74,9 +74,9 @@ export const BANDIT_SKY_MAX_GAP = 410;
 /** Ground Wave (#1126) policy mid/far standoff band: disjoint from close shove and headlong run bands. */
 export const BANDIT_WAVE_MIN_GAP = 430;
 export const BANDIT_WAVE_MAX_GAP = 860;
-/** Running Headbutt (#1125) policy start-gap band: the 222 px run budget ends inside the forehead's connecting reach. */
-export const BANDIT_HEADLONG_MIN_GAP = 378;
-export const BANDIT_HEADLONG_MAX_GAP = 398;
+/** Running Headbutt (#1125) policy start-gap band: the calibrated run budget ends inside the forehead's connecting reach. */
+export const BANDIT_HEADLONG_MIN_GAP = 465;
+export const BANDIT_HEADLONG_MAX_GAP = 505;
 /** Observed retreat credit decays at this rate once the player stops backing away without advancing. */
 const HEADLONG_RETREAT_DECAY = 0.45;
 /** Wall clearance left at the end of a committed run route for the policy to call it available. */
@@ -507,7 +507,7 @@ export class BanditBrain implements CpuPolicy {
     memory.canResponse = Math.max(0, memory.canResponse - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
-    if (this.targetRetreating() && inFront && gap >= 240 && gap <= 470) {
+    if (this.targetRetreating() && inFront && gap >= 240 && gap <= BANDIT_HEADLONG_MAX_GAP + 75) {
       memory.retreatTime = Math.min(2.5, memory.retreatTime + dt);
     } else if (this.targetAdvancing() || !inFront || gap < 230) {
       memory.retreatTime = 0;
@@ -620,6 +620,7 @@ export class BanditBrain implements CpuPolicy {
   private waveStandoffHold(gap: number): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
     if (!this.complete('banditGroundWave') || meleeRoute('banditGroundWave')?.stance !== 'standing') return false;
+    if (this.targetRetreating() && gap <= BANDIT_HEADLONG_MAX_GAP + 75) return false;
     if (memory.wavePause > 0 || memory.waveResponse > 0 || memory.waveDefeats >= pacing.waveDefeatLimit) return false;
     if (gap < BANDIT_WAVE_MIN_GAP || gap > BANDIT_WAVE_MAX_GAP) return false;
     if ((p.x - me.x) * me.facing <= 0) return false;

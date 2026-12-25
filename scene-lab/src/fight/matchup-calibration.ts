@@ -7,17 +7,18 @@ import type { CharacterId, FighterView as Fighter } from './types.ts';
  * Boxer's close standing-jab matchup calibration (#1134).
  *
  * The standard standing jab is an upright chest-height straight: its active
- * hit band starts at 420 and ends at 493. Grandma's runtime scale calibration
- * (#1134) raises her standing hurt top to 457.92, inside that band, so she
- * keeps the ordinary high jab. The untouched sub-band opponents (Bandit 370.9
- * and Angelika 313.7, upright and grounded) fall below the band: the active
- * jab frame then draws the existing approved boxer-8 body-jab drawing and
- * collides with that same drawing's measured hurt envelope and the matching
- * measured active zone of `low`'s active cel. Their approved art, world scale
- * and hurt geometry stay untouched; the drawn body jab, its hurt geometry and
- * the ordinary light reaction stay aligned in both facings. Crouching,
- * airborne, downed and waking targets keep the standard high jab, so the
- * crouch duck and the usual knockdown rules stay unchanged.
+ * hit band starts at 420 and ends at 493. The runtime scale calibrations of
+ * the short released fighters (#1134, #1160) raise their standing hurt tops
+ * into that band — Grandma 457.92, Angelika 489.37, Bandit 489.59 — so they
+ * keep the ordinary high jab. An upright, grounded target whose standing
+ * silhouette still ends below the band (an uncalibrated staging fixture)
+ * receives the existing approved boxer-8 body-jab drawing and collides with
+ * that same drawing's measured hurt envelope and the matching measured active
+ * zone of `low`'s active cel. Its approved art, world scale and hurt geometry
+ * stay untouched; the drawn body jab, its hurt geometry and the ordinary light
+ * reaction stay aligned in both facings. Crouching, airborne, downed and
+ * waking targets keep the standard high jab, so the crouch duck and the usual
+ * knockdown rules stay unchanged.
  */
 export const BOXER_BODY_JAB_POSE = 8;
 /** The measured geometry of the reused approved body-jab drawing and its active zone. */

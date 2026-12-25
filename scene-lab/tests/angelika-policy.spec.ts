@@ -39,7 +39,7 @@ test('the real service Story host stages Angelika with the named CPU policy in t
   const workerX = Number(await arena.getAttribute('data-worker-x'));
   const playerX = Number(await arena.getAttribute('data-player-x'));
   expect(actionSeen, 'the named Story CPU Angelika starts a grounded action').toBe(true);
-  expect(Math.abs(workerX - playerX), 'the named Story CPU walked into its contact measure').toBeLessThan(200);
+  expect(Math.abs(workerX - playerX), 'the named Story CPU walked into its calibrated contact measure').toBeLessThan(230);
   expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named Story CPU scores on the idle Boxer').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });

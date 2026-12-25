@@ -37,21 +37,21 @@ const hpNow = async (page: Page, seat: 'player' | 'worker'): Promise<number> => 
 const P1_KEYS = { left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW'], light: ['KeyJ'], heavy: ['KeyK'], leadKick: ['KeyN'], rearKick: ['KeyM'], block: ['KeyL'], jump: ['Space'], dodge: ['KeyU'] };
 const P2_KEYS = { left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'], block: ['Digit5'], light: ['Digit1'], heavy: ['Digit2'], leadKick: ['Digit3'], rearKick: ['Digit4'], jump: ['Numpad0', 'Digit6'], dodge: ['NumpadDecimal', 'Digit7'] };
 
-const settings = (page: Page, options: { locale?: 'ru' | 'en' } = {}): Promise<void> =>
-  page.addInitScript(({ locale, p1, p2 }) => {
+const settings = (page: Page, options: { locale?: 'ru' | 'en'; difficulty?: 'street' | 'warmup' } = {}): Promise<void> =>
+  page.addInitScript(({ locale, difficulty, p1, p2 }) => {
     localStorage.setItem('mu-boxer.settings', JSON.stringify({
-      version: 1, locale, difficulty: 'street', soundEnabled: false,
+      version: 1, locale, difficulty, soundEnabled: false,
       dev: { showHitboxes: false, combatCameraEnabled: true },
       controls: { keyboard: { p1, p2 } },
     }));
-  }, { locale: options.locale ?? 'ru', p1: P1_KEYS, p2: P2_KEYS }).then(() => undefined);
+  }, { locale: options.locale ?? 'ru', difficulty: options.difficulty ?? 'street', p1: P1_KEYS, p2: P2_KEYS }).then(() => undefined);
 
 async function waitPhase(page: Page, phase: string): Promise<void> {
   for (let i = 0; i < 120 && (await attr(page, 'phase')) !== phase; i++) await page.clock.runFor(100);
   await expect(arena(page)).toHaveAttribute('data-phase', phase);
 }
 
-async function loadStand(page: Page, lineup: { p1?: string; p2?: string } = {}, options: { locale?: 'ru' | 'en' } = {}): Promise<void> {
+async function loadStand(page: Page, lineup: { p1?: string; p2?: string } = {}, options: { locale?: 'ru' | 'en'; difficulty?: 'street' | 'warmup' } = {}): Promise<void> {
   await settings(page, options);
   await page.clock.install({ time: new Date('2026-12-25T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
@@ -625,37 +625,40 @@ test('emulated pad relative Forward → Back + Heavy starts Red 9 can at game ca
       },
     };
   });
-  await loadStand(page, { p1: 'bandit', p2: 'officer' });
-  // Officer AI deals real bullet damage from range so Bandit drops below max HP with a long reload lull.
-  let hp = await hpNow(page, 'player');
-  for (let i = 0; i < 1200 && hp >= 90; i++) {
-    await page.clock.runFor(50);
-    hp = await hpNow(page, 'player');
-  }
-  expect(hp, 'Officer AI damaged Bandit below max HP through real play').toBeLessThan(90);
-
+  // Warmup stand gives Officer's first real bullet a clean post-hit recovery lull for the full 0.58 s cast.
+  await loadStand(page, { p1: 'bandit', p2: 'officer' }, { difficulty: 'warmup' });
   const padButton = (index: number, pressed: boolean) => page.evaluate(({ i, p }) => {
     (window as unknown as { __pads: { setButton(slot: number, index: number, pressed: boolean): void } }).__pads.setButton(0, i, p);
   }, { i: index, p: pressed });
 
+  // Wake and ready the emulated pad BEFORE the bullet lands so no pad-wake delay eats the lull.
   for (let attempt = 0; attempt < 5 && !(await page.locator('#gamepad-state').innerText()).includes('ГОТОВ'); attempt++) {
     await padButton(0, true);
     for (let f = 0; f < 4; f++) await page.clock.runFor(20);
     await padButton(0, false);
     for (let f = 0; f < 4; f++) await page.clock.runFor(20);
   }
-  await page.clock.runFor(250);
+  await page.clock.runFor(150);
   expect(await page.locator('#gamepad-state').innerText()).toContain('ГОТОВ');
-
-  await settleFree(page, 'player');
-  const hpBefore = await hpNow(page, 'player');
-  expect(hpBefore).toBeLessThan(90);
   await arena(page).focus();
 
-  // D-pad Right (15) relative Forward then D-pad Left (14) relative Back + Heavy (standard button 2) for facing right.
-  await padButton(15, true); await page.clock.runFor(40); await padButton(15, false); await page.clock.runFor(40);
-  await padButton(14, true); await page.clock.runFor(40); await padButton(14, false); await page.clock.runFor(28);
-  await padButton(2, true); await page.clock.runFor(30); await padButton(2, false);
+  // Officer AI deals real damage from range below max HP.
+  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(20);
+  // Cast immediately once the hit reaction/stun clears (no extra settle tail).
+  for (let i = 0; i < 150; i++) {
+    if ((await attr(page, 'player-reaction')) === '' && (await attr(page, 'player-action')) === '' && Number(await attr(page, 'player-stun') || '0') <= 0) break;
+    await page.clock.runFor(16);
+  }
+  const hpBefore = await hpNow(page, 'player');
+  expect(hpBefore, 'Officer AI damaged Bandit below max HP through real play').toBeLessThan(90);
+  expect(hpBefore).toBeGreaterThan(0);
+
+  // D-pad relative Forward then relative Back + Heavy (standard button 2) on current facing.
+  const facing = Number(await attr(page, 'player-facing')) === -1 ? -1 : 1;
+  const fwdBtn = facing === 1 ? 15 : 14, backBtn = facing === 1 ? 14 : 15;
+  await padButton(fwdBtn, true); await page.clock.runFor(28); await padButton(fwdBtn, false); await page.clock.runFor(20);
+  await padButton(backBtn, true); await page.clock.runFor(28);
+  await padButton(2, true); await page.clock.runFor(24); await padButton(2, false); await padButton(backBtn, false);
   await actionBecomes(page, 'player', 'banditNineCan');
   await canSpriteShot(page, 'player', 'banditNineCan:0', 'can-pad-draw-game-camera-1366x768-ru.png');
   await completeHealWitness(page, 'player', hpBefore, 'can-pad-heal-game-camera-1366x768-ru.png');
@@ -997,7 +1000,7 @@ test('touch panel on mobile project runs real finger Forward → Back + Heavy to
   test.skip(info.project.name !== 'mobile', 'mobile touch project and viewport evidence');
   test.setTimeout(300_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await settings(page);
+  await settings(page, { difficulty: 'warmup' });
   await page.clock.install({ time: new Date('2026-12-25T09:00:00Z') });
   await page.goto(`${origin}/fight.html`);
   await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
@@ -1025,26 +1028,25 @@ test('touch panel on mobile project runs real finger Forward → Back + Heavy to
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
 
-  // Officer AI bullet damages Bandit from afar while Bandit stands on his start mark (no keyboard used at all).
-  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(50);
-  // Let Bandit recover from the bullet hit reaction before casting; next Officer shot is seconds later.
-  for (let i = 0; i < 200; i++) {
-    const d = await diag(page);
-    if (!d.pAct && !d.pReact) break;
-    await page.clock.runFor(25);
+  // Officer AI deals real damage from afar (no keyboard used at all); cast immediately after reaction/stun clears
+  // so the full 0.58 s sequence completes inside Warmup's post-hit recovery lull.
+  for (let i = 0; i < 1200 && (await hpNow(page, 'player')) >= 90; i++) await page.clock.runFor(20);
+  for (let i = 0; i < 150; i++) {
+    if ((await attr(page, 'player-reaction')) === '' && (await attr(page, 'player-action')) === '' && Number(await attr(page, 'player-stun') || '0') <= 0) break;
+    await page.clock.runFor(16);
   }
-  await page.clock.runFor(220);
   const hpBefore = await hpNow(page, 'player');
-  expect(hpBefore, 'Officer shot damaged Bandit below max HP').toBeLessThan(90);
+  expect(hpBefore, 'Officer damaged Bandit below max HP').toBeLessThan(90);
+  expect(hpBefore).toBeGreaterThan(0);
 
   const touchChord = async (idBase: number) => {
     const facing = Number(await arena(page).getAttribute('data-player-facing')) || 1;
     const fwdBtn = facing === 1 ? 'right' : 'left', backBtn = facing === 1 ? 'left' : 'right';
-    await tap(fwdBtn, idBase, 40);
-    await page.clock.runFor(30);
-    await tap(backBtn, idBase + 1, 40);
+    await tap(fwdBtn, idBase, 36);
     await page.clock.runFor(20);
-    await tap('heavy', idBase + 2, 30);
+    await tap(backBtn, idBase + 1, 36);
+    await page.clock.runFor(16);
+    await tap('heavy', idBase + 2, 24);
   };
 
   await touchChord(10);
@@ -1060,14 +1062,15 @@ test('touch panel on mobile project runs real finger Forward → Back + Heavy to
   for (let i = 0; i < 100 && (await attr(page, 'player-action')) !== ''; i++) await page.clock.runFor(30);
   for (let i = 0; i < 100 && (await attr(page, 'player-reaction')) !== ''; i++) await page.clock.runFor(30);
   await page.clock.runFor(150);
-  const hpBeforeSecond = await hpNow(page, 'player');
+  const healedLedgerBefore = await attr(page, 'player-can-healed'), lastHealBefore = await attr(page, 'player-can-last-heal');
   await touchChord(40);
   for (let i = 0; i < 50; i++) {
     expect(await attr(page, 'player-action')).not.toBe('banditNineCan');
     await page.clock.runFor(20);
   }
   expect(await attr(page, 'player-can-charge')).toBe('0');
-  expect(await hpNow(page, 'player')).toBe(hpBeforeSecond);
+  expect(await attr(page, 'player-can-healed'), 'refused second touch chord pays no new heal').toBe(healedLedgerBefore);
+  expect(await attr(page, 'player-can-last-heal')).toBe(lastHealBefore);
   await page.screenshot({ path: path.join(shots, 'can-touch-spent-denied-390x844-ru.png') });
 
   await page.setViewportSize({ width: 844, height: 390 });

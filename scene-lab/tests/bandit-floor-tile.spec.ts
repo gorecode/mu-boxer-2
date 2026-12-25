@@ -449,12 +449,16 @@ test('public Versus: P2 facing-left chord, movement retreat beats slab, startup 
   for (let i = 0; i < 100 && (await attr(page, 'bandit-tiles')) !== '0'; i++) await page.clock.runFor(40);
   expect(await hpNow(page, 'player'), 'walking out of the slab lane beats it for 0 HP').toBe(hpRetreat0);
 
-  // Startup interruption: P2 Bandit starts cast close to P1; P1 Boxer jabs before hand-open release -> zero slabs emitted.
+  // Startup interruption: P2 Bandit starts cast close to P1; the crouched tile
+  // bend ducks P1's high jab, so P1 uses the lower strike (held Down + Lead Kick)
+  // before hand-open release -> zero slabs emitted.
   await page.clock.runFor(500);
   await positionAtGap(page, 165, 'p2');
   await keyboardTile(page, 'p2', false);
   await actionBecomes(page, 'worker', 'banditFloorTile');
-  await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
+  await page.keyboard.down('KeyS'); await page.clock.runFor(16);
+  await page.keyboard.down('KeyN'); await page.clock.runFor(16);
+  await page.keyboard.up('KeyN'); await page.keyboard.up('KeyS');
   let everSlabDuringInterrupt = false, sawWorkerHit = false;
   const workerHpStart = await hpNow(page, 'worker');
   for (let i = 0; i < 200; i++) {
@@ -462,7 +466,7 @@ test('public Versus: P2 facing-left chord, movement retreat beats slab, startup 
     await page.clock.runFor(12);
   }
   if ((await hpNow(page, 'worker')) < workerHpStart) sawWorkerHit = true;
-  expect(sawWorkerHit, 'P1 jab really hit P2 Bandit during startup').toBe(true);
+  expect(sawWorkerHit, 'P1 lower strike really hit P2 Bandit during startup').toBe(true);
   expect(everSlabDuringInterrupt, 'startup interruption prevented any slab release').toBe(false);
   expect(await attr(page, 'bandit-tile-crack')).toBe('0');
   await page.screenshot({ path: path.join(shots, 'slab-startup-interrupted-game-camera-1366x768-ru.png') });
