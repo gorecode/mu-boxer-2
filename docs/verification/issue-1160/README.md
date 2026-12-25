@@ -115,12 +115,14 @@ HP damage.
   far-backhand, near-palm, policy, rehearsal-kick and shoulder-bump; Bandit
   belly-shove, floor-tile, headlong, heavy-drop, low-sweep, shoe-press and
   tumble; `boxer-standing-jab-calibration.spec.ts`; and
-  `fighter-scale-calibration.spec.ts`) passed `126` tests with `12` skipped
-  desktop-only touch guards. New `fighter-scale-calibration.spec.ts` (`6`
-  tests) passed all stance, contact, miss, guard and facing checks above;
-  the merged Floor slab suite also passed with its startup interruption
-  using the low crouch-kick answer after the calibrated Bandit tile-bend
-  silhouette correctly ducks Boxer's high jab. Existing viewport
-  checks in the Angelika/Bandit attack specs cover `320×568`, `390×844`,
-  `844×390`, `768×1024`, `1366×768`, `1920×1080`, RU/EN and orientation
-  changes with the calibrated sprites and all passed in the same run.
+  `fighter-scale-calibration.spec.ts`): `125` passed and `12` skipped
+  desktop-only touch guards, with one initial asset-load timeout in
+  `angelika-near-palm.spec.ts` that passed on immediate rerun (`7` passed,
+  `1` skipped). New `fighter-scale-calibration.spec.ts` (`6` tests) passed
+  all stance, contact, miss, guard and facing checks above; the merged Floor
+  slab suite also passed with its startup interruption using the low
+  crouch-kick answer after the calibrated Bandit tile-bend silhouette
+  correctly ducks Boxer's high jab. Existing viewport checks in the
+  Angelika/Bandit attack specs cover `320×568`, `390×844`, `844×390`,
+  `768×1024`, `1366×768`, `1920×1080`, RU/EN and orientation changes with the
+  calibrated sprites and all passed in the same run.
