@@ -23,6 +23,7 @@ import { skyBellyDust, skyBellyMarker, SKY_BELLY_DUST_SECONDS, SKY_BELLY_MARKER_
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
+import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -185,6 +186,8 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   stoolProjectile: () => 'vfx/stool.webp',
   banditWaveFx: () => 'vfx/bandit-wave.webp',
   banditDustFx: () => 'vfx/bandit-landing-dust.webp',
+  banditFloorTile: index => `bandit-floor-tile-${index}.webp`,
+  banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
 };
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
@@ -828,6 +831,61 @@ export class FightRenderer {
    * and restored moments place it identically. Drawn in the low floor layer before fighters
    * so wave pixels never cover legs or knuckles.
    */
+  /** Cosmetic Floor slab floor dressing (#1129): crack and pry chips on the floor plane before fighters.
+   * Pure function of live cast action state; an interrupted cast leaves no mark and floor collision stays flat. */
+  private banditTileFloorLayer(s: Fight): void {
+    const c = this.ctx, fx = this.assets.banditFloorTileFx, manifest = this.assets.manifest.banditFloorTileFx;
+    const crackImage = fx?.[1], chipsImage = fx?.[2];
+    const crackFrame = manifest?.[1], chipsFrame = manifest?.[2];
+    if (!crackImage || !chipsImage || !crackFrame || !chipsFrame) return;
+    for (const mark of banditTileCracks(s)) {
+      if (mark.alpha <= 0) continue;
+      c.save();
+      c.translate(mark.x, combatData.arena.ground);
+      c.globalAlpha = mark.alpha;
+      c.scale(crackFrame.scale, crackFrame.scale);
+      c.drawImage(crackImage, -crackFrame.anchorX, -crackFrame.anchorY, crackFrame.width, crackFrame.height);
+      c.restore();
+    }
+    for (const chips of banditTileGrabChips(s)) {
+      if (chips.alpha <= 0) continue;
+      c.save();
+      c.translate(chips.x, combatData.arena.ground);
+      c.globalAlpha = chips.alpha;
+      c.scale(chipsFrame.scale, chipsFrame.scale);
+      c.drawImage(chipsImage, -chipsFrame.anchorX, -chipsFrame.anchorY, chipsFrame.width, chipsFrame.height);
+      c.restore();
+    }
+  }
+  /** Independent Floor slab projectiles and their shatter chips (#1129): approved slab sprite at fixed
+   * world scale and committed facing (no spin or zoom), drawn from readonly state so pause, hitstop,
+   * restored moments and replays place the slab identically. */
+  private banditSlabs(s: Fight): void {
+    const images = this.assets.banditFloorTileFx, manifest = this.assets.manifest.banditFloorTileFx;
+    const slabImage = images?.[0], chipsImage = images?.[2];
+    const slabFrame = manifest?.[0], chipsFrame = manifest?.[2];
+    if (!slabImage || !chipsImage || !slabFrame || !chipsFrame) return;
+    const c = this.ctx, tuning = combatData.projectile.banditTile;
+    for (const tile of s.banditTile.active) {
+      if (!tile.resolved) {
+        c.save();
+        c.translate(tile.x, combatData.arena.ground - tile.y);
+        c.scale(tile.facing, 1);
+        c.scale(slabFrame.scale, slabFrame.scale);
+        c.drawImage(slabImage, -slabFrame.anchorX, -slabFrame.anchorY, slabFrame.width, slabFrame.height);
+        c.restore();
+        continue;
+      }
+      const alpha = tile.resolvedAt !== null ? Math.max(0, 1 - (tile.age - tile.resolvedAt) / Math.max(tuning.fade, 1e-6)) : 0;
+      if (alpha <= 0) continue;
+      c.save();
+      c.translate(tile.x, combatData.arena.ground - tile.y);
+      c.globalAlpha = alpha;
+      c.scale(chipsFrame.scale, chipsFrame.scale);
+      c.drawImage(chipsImage, -chipsFrame.anchorX, -chipsFrame.anchorY, chipsFrame.width, chipsFrame.height);
+      c.restore();
+    }
+  }
   private groundWaves(s: Fight): void {
     const images = this.assets.banditWaveFx, frame = this.assets.manifest.banditWaveFx?.[0];
     if (!images?.length || !frame) return;
@@ -1128,6 +1186,7 @@ export class FightRenderer {
     for (const lock of hair) if (!lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     // Bandit's floor shockwave stays in the low floor layer beneath fighter silhouettes (#1126).
     this.groundWaves(s);
+    this.banditTileFloorLayer(s);
     // Bandit's locked Sky Belly marker sits in the floor layer beneath both silhouettes (#1127).
     this.skyBellyFloorMarkers(s);
     // Placed floor stools sit under Grandma's boots on the seat (#1142).
@@ -1160,6 +1219,7 @@ export class FightRenderer {
     }
     for (const barrier of s.queue.active) this.queueBarrier(barrier);
     for (const brick of s.brickToss.active) this.brick(brick);
+    this.banditSlabs(s);
     this.folders(s);
     this.umbrellas(s);
     this.skyBellyDustLayer(s);

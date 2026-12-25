@@ -176,11 +176,11 @@ function inducePolicySky(f: ReturnType<typeof cpuStage>, humanSample: () => Figh
 }
 
 test('Sky Belly joins the released Bandit catalog on Forward → Back + Rear Kick with measured overhead landing tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164);
+  assert.equal(RULES_IDENTITY_VERSION, 165);
   assert.ok(ATTACK_IDS.includes('banditSkyBelly'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditSkyBelly'));
   assert.ok(!RANGED_ATTACK_IDS.includes('banditSkyBelly'), 'landing is a melee contact zone, not an independent projectile');
-  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble']);
+  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile']);
   assert.deepEqual(FIGHTERS.descriptor('bandit').grants.slice(0, 3), ['walk', 'crouch', 'block']);
   assert.ok(!FIGHTERS.descriptor('bandit').grants.includes('jump'), 'Sky Belly uses special flight, never a general jump grant');
   assert.deepEqual(meleeRoute('banditSkyBelly'), { stance: 'standing', entry: 'standalone', transition: 'hold' });

@@ -3350,5 +3350,79 @@
       "anchorY": 700,
       "scale": 0.466
     }
+  ],
+  "banditFloorTile": [
+    {
+      "width": 602,
+      "height": 614,
+      "anchorX": 231,
+      "anchorY": 599,
+      "scale": 0.476
+    },
+    {
+      "width": 587,
+      "height": 736,
+      "anchorX": 279,
+      "anchorY": 721,
+      "scale": 0.454
+    },
+    {
+      "width": 852,
+      "height": 728,
+      "anchorX": 378,
+      "anchorY": 713,
+      "scale": 0.48
+    },
+    {
+      "width": 852,
+      "height": 728,
+      "anchorX": 378,
+      "anchorY": 713,
+      "scale": 0.48
+    },
+    {
+      "width": 429,
+      "height": 741,
+      "anchorX": 221,
+      "anchorY": 727,
+      "scale": 0.507
+    },
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    }
+  ],
+  "banditFloorTileFx": [
+    {
+      "width": 1982,
+      "height": 530,
+      "anchorX": 991,
+      "anchorY": 265,
+      "scale": 0.064
+    },
+    {
+      "width": 1901,
+      "height": 369,
+      "anchorX": 950,
+      "anchorY": 184,
+      "scale": 0.08
+    },
+    {
+      "width": 178,
+      "height": 103,
+      "anchorX": 89,
+      "anchorY": 51.5,
+      "scale": 0.4853
+    }
   ]
 }

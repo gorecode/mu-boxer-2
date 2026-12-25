@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { resetBanditTileState } from './bandit-floor-tile.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { aiWorkerControlled, clearPreparedDefense, recordOpponentHit } from './hit-memory.ts';
 import { fighterFaceZones, fighterGeometry } from './geometry.ts';
@@ -12,12 +13,12 @@ import { umbrellaBoomerangCatchX, umbrellaBoomerangOutboundHeight, umbrellaBoome
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { BanditWaveFlight, DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute, UmbrellaBoomerangRoute } from './types.ts';
+import type { BanditWaveFlight, DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute, UmbrellaBoomerangRoute, BanditTileFlight } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave' | 'umbrellaBoomerang';
+  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave' | 'banditTile' | 'umbrellaBoomerang';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -102,6 +103,7 @@ export class Projectiles {
   private sweeps = new Map<number, Sweep>();
   /** Sweeps of the returning umbrella routes tagged with the leg that produced them (#1141). */
   private boomerangSweeps = new Map<number, Sweep & { leg: 'outbound' | 'inbound' }>();
+  private tileContacts: DirtFlickContact[] = [];
   constructor(context: CombatContext) {
     this.context = context;
     const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id), ...context.state.queue.active.map(barrier => barrier.id),
@@ -232,6 +234,7 @@ export class Projectiles {
     this.boomerangSweeps.clear();
     this.stepUmbrellaBoomerangs(dt);
     this.stepBanditWaves(dt);
+    this.stepBanditTiles(dt);
     this.stepTrolleyWraps(dt);
     for (const clod of d.active) {
       clod.age += dt;
@@ -446,6 +449,10 @@ export class Projectiles {
         victim, outcome: guarded ? 'blocked' : 'body', x: pointX, y: waveTuning.hitTop / 2, direction: wave.facing,
       });
     }
+    if (this.tileContacts.length) {
+      contacts.push(...this.tileContacts);
+      this.tileContacts.length = 0;
+    }
     // The independent Umbrella Boomerang legs (#1141): each leg offers at most one
     // blockable mid contact on its own swept path; the leg that produced the sweep
     // is read from the tagged sweep so the reversal step never creates an extra hit.
@@ -484,6 +491,7 @@ export class Projectiles {
   }
   /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
   apply(contact: DirtFlickContact): void {
+    if (contact.kind === 'banditTile') return this.applyBanditTile(contact);
     if (contact.kind === 'banditWave') return this.applyBanditWave(contact);
     if (contact.kind === 'ticket') return this.applyTicket(contact);
     if (contact.kind === 'queue') return this.applyQueue(contact);
@@ -1041,6 +1049,164 @@ export class Projectiles {
     setUmbrellaAvailability(s, route.owner === 'player' ? 'p1' : 'p2', 'held');
     if (expired) this.emit(route.x, route.y, { phase: 'expire', id: route.id, owner: route.owner, reason: 'ttl' });
   }
+
+  /**
+   * Floor slab flight, contact sweep and hand-open release (#1129) on the unfrozen fight clock:
+   * hitstop and pause pass `dt = 0` and freeze flight, ages, fade and release boundary. A slab is
+   * released once per execution at `release` — the visible `tile-release` open-hand frame — while
+   * the caster is still legally committed; an interrupted lift or windup spawns nothing and spends
+   * no reuse cooldown. Once released the slab flies one fixed-direction low ballistic arc at its
+   * fixed world dimensions, never re-aims and finishes its own lifecycle even if Bandit is hit.
+   * Its swept rectangular body (fixed half extents `halfWidth`/`halfHeight`) contacts a non-downed,
+   * non-getting-up, non-invulnerable target at most once; floor, arena wall or TTL shatters it into
+   * a short visual-only chips tail. Contacts gather into `tileContacts` before any damage applies.
+   */
+  private stepBanditTiles(dt: number): void {
+    if (dt <= 0 || this.context.state.phase !== 'fighting') return;
+    const s = this.context.state, tuning = combatData.projectile.banditTile, arena = combatData.arena;
+    const keep: BanditTileFlight[] = [];
+    for (const tile of s.banditTile.active) {
+      tile.age += dt;
+      if (tile.resolved) {
+        const faded = tile.resolvedAt !== null && tile.age - tile.resolvedAt >= tuning.fade - EPS;
+        if (!faded && tile.age < tuning.ttl - EPS) keep.push(tile);
+      }
+    }
+    for (const tile of s.banditTile.active) {
+      if (tile.resolved) continue;
+      const victim: FighterId = tile.owner === 'player' ? 'worker' : 'player';
+      const victimSeat = seatOf(victim), f = s[victim];
+      const nextVy = tile.vy - tuning.gravity * dt;
+      const sweep = { fromX: tile.x, fromY: tile.y, toX: tile.x + tile.vx * dt, toY: tile.y + (tile.vy + nextVy) / 2 * dt };
+      let bestT: number | null = null;
+      if (f.hp > 0 && f.reaction !== 'down' && f.reaction !== 'getup' && f.invulnerable <= 0 && !seatRuntime(s, victimSeat).getup.state) {
+        const character = s.match[victimSeat], worker = character === 'worker';
+        const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+        const hurt = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt;
+        for (const box of hurt) {
+          const expanded: Box = {
+            left: box.left - tuning.halfWidth, right: box.right + tuning.halfWidth,
+            bottom: box.bottom - tuning.halfHeight, top: box.top + tuning.halfHeight,
+          };
+          const t = entryT(sweep, expanded, 0);
+          if (t !== null && (bestT === null || t < bestT - EPS)) bestT = t;
+        }
+      }
+      if (bestT !== null) {
+        const point = at(sweep, bestT);
+        tile.x = point.x; tile.y = Math.max(tuning.halfHeight, point.y); tile.vy = tile.vy - tuning.gravity * dt * bestT;
+        const guarded = f.blocking && (point.x - f.x) * f.facing > 0 &&
+          (tuning.level === 'low' ? f.crouch : tuning.level === 'overhead' ? !f.crouch : true);
+        this.tileContacts.push({
+          kind: 'banditTile',
+          projectile: { id: tile.id, owner: tile.owner, facing: tile.facing, x: point.x, y: tile.y, vx: tile.vx, vy: tile.vy, age: tile.age },
+          victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: tile.y, direction: tile.facing,
+        });
+        keep.push(tile);
+        continue;
+      }
+      const nextX = sweep.toX, nextY = sweep.toY;
+      const hitGround = nextY - tuning.halfHeight <= 0;
+      const atWall = tile.facing === 1 ? nextX + tuning.halfWidth >= arena.maxX - EPS : nextX - tuning.halfWidth <= arena.minX + EPS;
+      const reason = tile.age >= tuning.ttl - EPS ? 'ttl' : hitGround ? 'ground' : atWall ? 'arena' : null;
+      if (reason) {
+        this.emit(tile.x, Math.max(0, tile.y), { phase: 'expire', id: tile.id, owner: tile.owner, reason });
+        tile.resolved = true; tile.resolvedAt = tile.age; tile.outcome = null;
+        tile.x = atWall ? (tile.facing === 1 ? arena.maxX - tuning.halfWidth : arena.minX + tuning.halfWidth) : nextX;
+        tile.y = hitGround ? tuning.halfHeight : Math.max(tuning.halfHeight, nextY);
+        keep.push(tile);
+        continue;
+      }
+      tile.x = nextX; tile.y = nextY; tile.vy = nextVy;
+      keep.push(tile);
+    }
+    for (const owner of OWNERS) {
+      const f = s[owner], action = f.action;
+      if (!action || action.kind !== 'banditFloorTile' || action.exec === undefined) continue;
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null || f.stop > 0 || f.y > EPS) continue;
+      if (action.time < tuning.release - EPS || action.exec <= s.banditTile.lastExec[owner]) continue;
+      s.banditTile.lastExec[owner] = action.exec;
+      const ownLive = keep.filter(tile => tile.owner === owner && !tile.resolved).length;
+      if (ownLive >= tuning.maxActivePerOwner) continue;
+      const originX = Math.min(arena.maxX - tuning.halfWidth, Math.max(arena.minX + tuning.halfWidth, f.x + f.facing * tuning.launchAhead));
+      const tile: BanditTileFlight = {
+        id: ++s.banditTile.seq, owner, exec: action.exec, facing: f.facing,
+        originX, x: originX, y: tuning.launchHeight,
+        vx: f.facing * tuning.forwardSpeed, vy: tuning.upSpeed, age: 0,
+        resolved: false, resolvedAt: null, outcome: null,
+      };
+      keep.push(tile);
+      s.banditTile.cooldownUntil[owner] = s.time + tuning.reuseCooldown;
+      this.emit(originX, tuning.launchHeight, { phase: 'spawn', id: tile.id, owner });
+    }
+    s.banditTile.active = keep;
+  }
+  /**
+   * Applies one gathered Floor slab contact (#1129): consumes and shatters the slab once,
+   * deals clean mid catalog damage and push through the shared sequence on an unguarded
+   * target, or the shared guard path (0 HP damage, smaller guard push, meter cost) on a
+   * reached facing guard (mid level: standing or crouching guard). Protection hand-back
+   * suppresses damage and feedback without a hit. Never loops the slab into a combo.
+   */
+  private applyBanditTile(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.banditTile;
+    const tile = s.banditTile.active.find(item => item.id === contact.projectile.id && !item.resolved);
+    if (!tile) return;
+    tile.resolved = true; tile.resolvedAt = tile.age;
+    tile.x = contact.x; tile.y = Math.max(tuning.halfHeight, contact.y);
+    const victimId = contact.victim, victim = s[victimId];
+    const emit = (outcome: DirtFlickOutcome, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact', id: tile.id, owner: tile.owner, outcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      tile.outcome = null;
+      emit('suppressed', 0);
+      return;
+    }
+    const ownerFighter = s[tile.owner];
+    if (contact.outcome === 'blocked') {
+      tile.outcome = 'block';
+      if (victimId === 'worker' && aiWorkerControlled(s)) clearPreparedDefense(s);
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      const held = this.context.fighter(victimId).defense.block(tuning.damage);
+      victim.stop = Math.max(victim.stop, tuning.stop[1]);
+      victim.knockback = contact.direction * tuning.guardPush * 12;
+      if (held) ownerFighter.stop = Math.max(ownerFighter.stop, tuning.stop[0]);
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    tile.outcome = 'hit';
+    const scale = s.match.controllers[seatOf(tile.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[1]);
+    ownerFighter.stop = Math.max(ownerFighter.stop, tuning.stop[0]);
+    if (victimId === 'worker' && aiWorkerControlled(s)) recordOpponentHit(s, 'banditFloorTile', tuning.level, 0, tile.exec);
+    const hitMove: MoveDefinition = {
+      cels: [], windup: 0, active: 0, recovery: 0, range: 0,
+      damage: tuning.damage, level: tuning.level, push: tuning.push, hitstun: tuning.hitstun,
+      stop: tuning.stop, reaction: 'light', lift: 0,
+    };
+    const plan = planContact(sequence, 0);
+    if (plan.terminal) {
+      this.context.fighter(victimId).reaction.terminal({ stun: tuning.hitstun, push: tuning.push }, contact.direction, .19);
+      releaseHeldVictim(s, victimId);
+    } else {
+      this.context.fighter(victimId).reaction.hit(hitMove, contact.direction, .19);
+    }
+    acceptContact(sequence, plan, 0);
+    const runtime = seatRuntime(s, seatOf(victimId));
+    runtime.comboQueue = []; runtime.series = []; runtime.comboActive = false; runtime.combo = 0; runtime.comboDamage = 0;
+    if (plan.terminal && runtime.getup.policy !== null && victim.hp > 0) {
+      runtime.getup.state = { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 };
+    }
+    emit('body', damage);
+  }
+
+
   private finishTrolleyWrap(route: TrolleyWrapRoute, expired: boolean): void {
     const s = this.context.state;
     if (s.trolley.wraps[route.owner] !== route) return;
@@ -1067,6 +1233,8 @@ export class Projectiles {
     this.context.state.trolley.wraps.player = null;
     this.context.state.trolley.wraps.worker = null;
     this.context.state.banditWave.active.length = 0;
+    resetBanditTileState(this.context.state);
+    this.tileContacts.length = 0;
     this.context.state.umbrellaBoomerang.routes.player = null;
     this.context.state.umbrellaBoomerang.routes.worker = null;
     this.sweeps.clear();
