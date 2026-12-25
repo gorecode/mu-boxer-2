@@ -94,12 +94,12 @@ HP damage.
 ## Tests and checks run
 
 - `cd scene-lab && npm run check` — typecheck (including fighter handoffs),
-  ESLint, model tests (`3182` pass, `0` fail) and production build pass.
+  ESLint, model tests (`3210` pass, `0` fail) and production build pass.
 - New focused model coverage:
   `scene-lab/tests/fighter-scale-calibration.test.ts` (`5` tests) checks the
   scale constants and approved standing ratios, every Angelika/Bandit
-  geometry table, attack cel `hit`/`hurt`, `advance`, `slide`, stride, Tumble
-  travel/anchor offsets and Sky Belly marker; live draws keep calibrated frame
+  geometry table (including `banditFloorTile`), attack cel `hit`/`hurt`,
+  `advance`, `slide`, stride, Tumble travel/anchor offsets and Sky Belly marker; live draws keep calibrated frame
   scale around the registered floor anchor in idle, crouch, high/low guard,
   hurt and active strike poses with matching world hurt/hit boxes in both
   facings; Boxer close high `J` and `S+N` hits, guards and far misses in both
@@ -108,15 +108,19 @@ HP damage.
   facings.
 - Updated model suites for the new calibrated geometry and policy reads
   (`angelika-*`, `bandit-*`, `grandma-*`, `boxer-standing-jab-calibration`,
-  and dependent fighter/attack suites) are all green in the `3182` model run.
-- Targeted public desktop browser batch (14 specs: Angelika crouch-sweep,
+  and dependent fighter/attack suites, plus the merged Floor slab suite) are
+  all green in the `3210` model run. `RULES_IDENTITY_VERSION` is `166` for the
+  combined Floor slab + scale calibration catalog.
+- Targeted public desktop browser batch (15 specs: Angelika crouch-sweep,
   far-backhand, near-palm, policy, rehearsal-kick and shoulder-bump; Bandit
-  belly-shove, headlong, heavy-drop, low-sweep, shoe-press and tumble;
-  `boxer-standing-jab-calibration.spec.ts`; and
-  `fighter-scale-calibration.spec.ts`) passed `114` tests with `11` skipped
+  belly-shove, floor-tile, headlong, heavy-drop, low-sweep, shoe-press and
+  tumble; `boxer-standing-jab-calibration.spec.ts`; and
+  `fighter-scale-calibration.spec.ts`) passed `126` tests with `12` skipped
   desktop-only touch guards. New `fighter-scale-calibration.spec.ts` (`6`
-  tests) passed all stance, contact, miss, guard and facing checks above.
-  Existing viewport
+  tests) passed all stance, contact, miss, guard and facing checks above;
+  the merged Floor slab suite also passed with its startup interruption
+  using the low crouch-kick answer after the calibrated Bandit tile-bend
+  silhouette correctly ducks Boxer's high jab. Existing viewport
   checks in the Angelika/Bandit attack specs cover `320×568`, `390×844`,
   `844×390`, `768×1024`, `1366×768`, `1920×1080`, RU/EN and orientation
   changes with the calibrated sprites and all passed in the same run.

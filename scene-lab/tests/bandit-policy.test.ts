@@ -148,7 +148,7 @@ function stageWitness(f: Fixture, witness: Witness): FightInput {
 }
 
 test('the named Bandit policy declares both seats and the complete grounded normal kit', () => {
-  assert.deepEqual([...fighterAttackGrants('bandit')], [...ALL_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble']);
+  assert.deepEqual([...fighterAttackGrants('bandit')], [...ALL_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile']);
   assert.equal(FIGHTERS.descriptor('bandit').policy, 'bandit');
   assert.equal(hasNamedPolicy('bandit'), true);
   assert.equal(hasAiProfile('bandit'), true, 'the released Bandit names its own CPU brain');
@@ -270,7 +270,7 @@ test('an unavailable grant or contact opportunity refuses the inaccessible norma
 
 test('the production policy walks in from outside every reach and never starts before genuine contact range', () => {
   // Isolate the melee walk-in contract from Ground Wave (#1126) and Sky Belly (#1127) specials.
-  const meleeOnly = withoutGrants('bandit-melee-walk', ['banditGroundWave', 'banditSkyBelly', 'banditTumble']);
+  const meleeOnly = withoutGrants('bandit-melee-walk', ['banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile']);
   const reach = banditReaches({ moves } as unknown as Parameters<typeof banditReaches>[0]);
   const standingMaximum = Math.max(reach.farStraight, reach.heavyDrop, reach.shoePress, reach.shoeNudge, reach.nearStraight);
   for (const seat of ['p1', 'p2'] as const) {
@@ -287,7 +287,7 @@ test('the production policy walks in from outside every reach and never starts b
     f.session.dispose();
 
     // Without the walk grant the seat cannot close an out-of-reach distance and starts nothing.
-    const fixed = withoutGrants('bandit-rooted', ['walk', 'banditGroundWave', 'banditSkyBelly', 'banditTumble']);
+    const fixed = withoutGrants('bandit-rooted', ['walk', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile']);
     const rooted = banditFight(seat, FAR, { registry: fixed, id: 'bandit-rooted' });
     const x = rooted.bandit.x;
     for (let i = 0; i < 420; i++) {

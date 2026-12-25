@@ -40,6 +40,7 @@ import { settings } from './settings-store.ts';
 import { SettingsScreen } from './settings-screen.tsx';
 import { versusChordActions, versusGuideEntries, versusGuideRow } from './versus-guide.ts';
 import '../guide-rows.css';
+import { banditTileCracks } from '../fight/bandit-floor-tile.ts';
 
 function VersusPauseSettings({ onBack, padSnapshotOf }: {
   onBack: () => void;
@@ -638,6 +639,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.banditWaveAge = groundWave ? groundWave.age.toFixed(3) : '';
     canvas.dataset.banditWaveResolved = groundWave ? String(groundWave.resolved) : '';
     canvas.dataset.banditWaveOutcome = groundWave?.outcome ?? '';
+    const floorSlab = view.banditTile.active.find(item => !item.resolved) ?? view.banditTile.active[0] ?? null;
+    canvas.dataset.banditTiles = String(view.banditTile.active.length);
+    canvas.dataset.banditTileX = floorSlab ? floorSlab.x.toFixed(1) : '';
+    canvas.dataset.banditTileY = floorSlab ? floorSlab.y.toFixed(1) : '';
+    canvas.dataset.banditTileOrigin = floorSlab ? floorSlab.originX.toFixed(1) : '';
+    canvas.dataset.banditTileFacing = floorSlab ? String(floorSlab.facing) : '';
+    canvas.dataset.banditTileAge = floorSlab ? floorSlab.age.toFixed(3) : '';
+    canvas.dataset.banditTileResolved = floorSlab ? String(floorSlab.resolved) : '';
+    canvas.dataset.banditTileOutcome = floorSlab?.outcome ?? '';
+    canvas.dataset.banditTileCrack = String(banditTileCracks(view).length);
     canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     canvas.dataset.transfer = view.transfer?.victim ?? '';

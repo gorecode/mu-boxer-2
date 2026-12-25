@@ -896,20 +896,30 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * medium-far outbound-opening candidate that keeps normal and trolley
  * alternatives reachable.
  *
- * Version 165 is that bump for Angelika's and Bandit's runtime scale
- * calibration (#1160). Every approved frame of either fighter now draws at its
- * uniform multiplier around the registered floor anchor — Angelika 1.56
- * (standing hurt top 313.7 → 489.37) and Bandit 1.32 (370.9 → 489.59) beside
- * Boxer's 570 — with their measured hurt envelopes, attack hit zones, root
- * advances, slide distances and walk strides scaled by the same factor. Boxer's
- * close standing Light therefore uses the ordinary high jab against both
- * instead of the #1134 boxer-8 body-jab fallback, and a moment recorded before
- * the change replays under a different catalog and stays rejected.
+ * Version 165 adds Bandit's Floor slab projectile (#1129) to the 164 rules
+ * line: the registered seven-slot `banditFloorTile` cast with no melee strike
+ * joins Bandit's grants and ranged attacks on the standing Back → Forward +
+ * Rear Kick chord and releases one independent low-arc mid slab from the
+ * open-hand windup boundary through `projectile.banditTile` with
+ * one-slab-per-owner cap and release-keyed reuse cooldown; per-seat
+ * `banditTile` flights, reuse deadlines and Floor slab policy memory join
+ * moment state, and the named `bandit` policy gains its long-range separation
+ * route and response windows, alongside Boomerang's umbrella slot and route
+ * state.
  *
- * Any moment recorded before this change replays under a different catalog
- * and stays rejected. Public pickers and the Story route stay unchanged.
+ * Version 166 combines that Floor slab rules line with Angelika's and Bandit's
+ * runtime scale calibration (#1160). Every approved frame of either short
+ * fighter now draws at its uniform multiplier around the registered floor
+ * anchor — Angelika 1.56 (standing hurt top 313.7 → 489.37) and Bandit 1.32
+ * (370.9 → 489.59) beside Boxer's 570 — with their measured hurt envelopes,
+ * attack hit zones, root advances, slide distances and walk strides scaled by
+ * the same factor, including the registered Floor slab frames. Boxer's close
+ * standing Light therefore uses the ordinary high jab against both instead of
+ * the #1134 boxer-8 body-jab fallback. Any moment recorded before this change
+ * replays under a different catalog and stays rejected; public pickers and the
+ * Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 165;
+export const RULES_IDENTITY_VERSION = 166;
 
 export interface RulesIdentity { version: number; digest: string }
 

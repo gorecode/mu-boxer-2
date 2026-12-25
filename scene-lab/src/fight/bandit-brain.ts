@@ -56,7 +56,10 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
-export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble';
+export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile';
+/** Floor slab (#1129) policy long-range commitment band: disjoint above Ground Wave's 860 max so the two specials never loop on one hold. */
+export const BANDIT_TILE_MIN_GAP = 880;
+export const BANDIT_TILE_MAX_GAP = 1000;
 /** Tumble (#1128) cast-start gap band where the shared roll curve crosses neutral space and its mid body hit meets a target. */
 export const BANDIT_TUMBLE_MIN_GAP = 290;
 export const BANDIT_TUMBLE_MAX_GAP = 460;
@@ -95,6 +98,7 @@ export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['banditGroundWave'],
   ['banditSkyBelly'],
   ['banditTumble'],
+  ['banditFloorTile'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -192,6 +196,22 @@ export interface BanditPacingProfile {
   readonly approachBudget: number;
   /** Shared longer pause once the approach repeat-pressure budget is spent. */
   readonly approachYield: number;
+  /** Reuse pause after Floor slab resolves before the special can be offered again (#1129). */
+  readonly tileCooldown: number;
+  /** Response window after a clean Floor slab contact. */
+  readonly tileYield: number;
+  /** Readable response window after a guarded Floor slab (never below neutralGap). */
+  readonly tileBlockYield: number;
+  /** Response window after a missed, outrun or unemitted Floor slab. */
+  readonly tileWhiffYield: number;
+  /** Observed seconds of genuine long-range separation required before Floor slab is offered. */
+  readonly tileStandoffSeconds: number;
+  /** Seconds between sampled Floor slab decision draws while the corridor is ready. */
+  readonly tileThinkInterval: number;
+  /** Probability of committing on one sampled Floor slab decision draw. */
+  readonly tileChance: number;
+  /** Consecutive non-hit Floor slab outcomes (blocked or missed) after which repeats stop. */
+  readonly tileDefeatLimit: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
@@ -203,6 +223,7 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     skyCooldown: 7.0, skyYield: 1.0, skyBlockYield: 2.6, skyWhiffYield: 1.4, skyLullSeconds: 1.5, skyStillSeconds: 2.0, skyThinkInterval: 0.45, skyChance: 0.35, skyDefeatLimit: 2,
     tumbleCooldown: 4.8, tumbleYield: 1.0, tumbleBlockYield: 1.8, tumbleWhiffYield: 1.2, tumbleValueSeconds: 0.65, tumbleThinkInterval: 0.4, tumbleChance: 0.45, tumbleDefeatLimit: 2,
     approachRepeatPause: 3.4, approachBudget: 4, approachYield: 5.0,
+    tileCooldown: 6.0, tileYield: 1.0, tileBlockYield: 2.9, tileWhiffYield: 1.3, tileStandoffSeconds: 1.4, tileThinkInterval: 0.4, tileChance: 0.45, tileDefeatLimit: 2,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
@@ -212,6 +233,7 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     skyCooldown: 3.4, skyYield: 0.75, skyBlockYield: 2.05, skyWhiffYield: 1.05, skyLullSeconds: 0.85, skyStillSeconds: 0.4, skyThinkInterval: 0.25, skyChance: 0.85, skyDefeatLimit: 2,
     tumbleCooldown: 2.6, tumbleYield: 0.75, tumbleBlockYield: 1.3, tumbleWhiffYield: 0.9, tumbleValueSeconds: 0.35, tumbleThinkInterval: 0.25, tumbleChance: 0.85, tumbleDefeatLimit: 2,
     approachRepeatPause: 1.8, approachBudget: 4, approachYield: 2.8,
+    tileCooldown: 3.2, tileYield: 0.75, tileBlockYield: 2.5, tileWhiffYield: 1.1, tileStandoffSeconds: 0.85, tileThinkInterval: 0.28, tileChance: 0.8, tileDefeatLimit: 2,
   },
 };
 
@@ -420,6 +442,7 @@ export class BanditBrain implements CpuPolicy {
     if (kind === 'banditTumble' || kind === 'banditHeadlong') memory.approachUses = Math.min(64, memory.approachUses + 1);
     if (kind === 'banditGroundWave') { memory.waveStandoff = 0; memory.waveThink = banditPacing(this.context.state.difficulty).waveThinkInterval; }
     if (kind === 'banditSkyBelly') { memory.skyLull = 0; memory.skyStill = 0; memory.skyThink = banditPacing(this.context.state.difficulty).skyThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
+    if (kind === 'banditFloorTile') { memory.tileStandoff = 0; memory.tileThink = banditPacing(this.context.state.difficulty).tileThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
     return true;
   }
 
@@ -460,6 +483,9 @@ export class BanditBrain implements CpuPolicy {
     memory.tumbleResponse = Math.max(0, memory.tumbleResponse - dt);
     memory.tumbleThink = Math.max(0, memory.tumbleThink - dt);
     memory.approachPause = Math.max(0, memory.approachPause - dt);
+    memory.tilePause = Math.max(0, memory.tilePause - dt);
+    memory.tileResponse = Math.max(0, memory.tileResponse - dt);
+    memory.tileThink = Math.max(0, memory.tileThink - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
     if (this.targetRetreating() && inFront && gap >= 240 && gap <= BANDIT_HEADLONG_MAX_GAP + 75) {
@@ -501,6 +527,17 @@ export class BanditBrain implements CpuPolicy {
       memory.tumbleValue = Math.max(0, memory.tumbleValue - dt * 2);
     } else if (readSignal) {
       memory.tumbleValue = Math.min(10, memory.tumbleValue + dt);
+    }
+    // Floor slab (#1129) genuine long-range separation read: a grounded free target in front inside the
+    // long band where the slab arc still arrives airborne. Breaks when the player closes into the wave band
+    // or jumps; otherwise ripens to a bounded cap so commitment is paced, never instant on entering range.
+    const meSettledForSlab = Math.abs(me.velocity) <= 20 && !me.action;
+    if (inFront && standoffFree && meSettledForSlab && this.tileCorridor(gap)) {
+      memory.tileStandoff = Math.min(10, memory.tileStandoff + dt);
+    } else if (!inFront || gap < BANDIT_TILE_MIN_GAP || p.y > 0) {
+      memory.tileStandoff = 0;
+    } else {
+      memory.tileStandoff = Math.max(0, memory.tileStandoff - dt);
     }
     const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
     if (inFront && gap <= SHOVE_CROWD_GAP && memory.skyResponse <= 0 && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
@@ -552,7 +589,7 @@ export class BanditBrain implements CpuPolicy {
   private waveStandoffHold(gap: number): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
     if (!this.complete('banditGroundWave') || meleeRoute('banditGroundWave')?.stance !== 'standing') return false;
-    if (this.targetRetreating()) return false;
+    if (this.targetRetreating() && gap <= BANDIT_HEADLONG_MAX_GAP + 75) return false;
     if (memory.wavePause > 0 || memory.waveResponse > 0 || memory.waveDefeats >= pacing.waveDefeatLimit) return false;
     if (gap < BANDIT_WAVE_MIN_GAP || gap > BANDIT_WAVE_MAX_GAP) return false;
     if ((p.x - me.x) * me.facing <= 0) return false;
@@ -648,10 +685,61 @@ export class BanditBrain implements CpuPolicy {
     return this.context.abilities.allows(s, this.seat, 'banditTumble');
   }
 
+  /** Whether the long-range Floor slab corridor physically holds from these positions (no timers or grant check). */
+  private tileCorridor(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    if (gap < BANDIT_TILE_MIN_GAP || gap > BANDIT_TILE_MAX_GAP || (p.x - me.x) * me.facing <= 0) return false;
+    // Slab leading edge must still be above the floor when it reaches the target's near body line.
+    const tuning = combatData.projectile.banditTile;
+    const distanceFromSpawn = Math.max(0, gap - 128 - tuning.launchAhead);
+    const tArrive = distanceFromSpawn / tuning.forwardSpeed;
+    const bottomAtArrive = tuning.launchHeight - tuning.halfHeight + tuning.upSpeed * tArrive - 0.5 * tuning.gravity * tArrive * tArrive;
+    return bottomAtArrive > 0 && !(tuning.ttl <= tArrive);
+  }
+
+  /** Whether Floor slab holds long-range spacing while its separation read ripens or awaits the next draw. */
+  private tileHold(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditFloorTile') || meleeRoute('banditFloorTile')?.stance !== 'standing') return false;
+    if (me.y > 0 || me.stun > 0 || me.reaction) return false;
+    if (memory.tilePause > 0 || memory.tileResponse > 0 || memory.tileDefeats >= pacing.tileDefeatLimit) return false;
+    if (!this.tileCorridor(gap)) return false;
+    if (!(p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0) || seatRuntime(s, opponentSeat(this.seat)).getup.state) return false;
+    return !s.banditTile.active.some(tile => tile.owner === seatSlot[this.seat] && !tile.resolved);
+  }
+
+  /** Whether Floor slab may be claimed on observed long-range separation through shared gates and sampled draws. */
+  private tileReady(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.tileHold(gap) || Math.abs(me.velocity) > 20 || memory.attackPause > 0 || memory.tileThink > 0) return false;
+    if (memory.tileStandoff < pacing.tileStandoffSeconds) return false;
+    return this.context.abilities.allows(s, this.seat, 'banditFloorTile');
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
     if (memory.liveExec === 0) return false;
+    if (memory.lastKind === 'banditFloorTile') {
+      // Floor slab outcome drives the post-slab response window and reuse cooldown: read the live slab
+      // record directly (also after the cast clip ends) before its chips fade. Only a clean hit resets defeats.
+      const tile = s.banditTile.active.find(item => item.owner === seatSlot[this.seat] && item.exec === memory.liveExec);
+      if (tile && !tile.resolved) return false;
+      if (!tile && action && action.exec === memory.liveExec && action.kind === 'banditFloorTile') return false;
+      const pacing = banditPacing(s.difficulty);
+      const tileOutcome = tile ? (tile.outcome === 'block' ? 'block' : tile.outcome === 'hit' ? 'hit' : 'whiff') : 'whiff';
+      const yieldWindow = tileOutcome === 'block' ? pacing.tileBlockYield : tileOutcome === 'whiff' ? pacing.tileWhiffYield : pacing.tileYield;
+      memory.tilePause = Math.max(memory.tilePause, pacing.tileCooldown);
+      memory.tileResponse = Math.max(memory.tileResponse, yieldWindow, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.tileResponse);
+      memory.burstUsed = 0;
+      memory.tileStandoff = 0;
+      memory.tileThink = pacing.tileThinkInterval;
+      memory.tileDefeats = tileOutcome === 'hit' ? 0 : Math.min(64, memory.tileDefeats + 1);
+      memory.liveExec = 0;
+      memory.lastResult = tileOutcome;
+      return true;
+    }
     if (memory.lastKind === 'banditGroundWave') {
       // The wave's own outcome drives the post-wave response window and reuse cooldown: read the
       // live wave record directly (also while the cast clip is still on screen) before its fade.
@@ -773,7 +861,7 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || memory.tumbleResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0)) {
+    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || memory.tumbleResponse > 0 || memory.tileResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0) || (memory.lastKind === 'banditFloorTile' && memory.liveExec !== 0)) {
       // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
       me.crouch = false;
@@ -822,6 +910,23 @@ export class BanditBrain implements CpuPolicy {
           if (me.crouch) me.crouch = false;
           me.blocking = false;
           if (this.start('banditTumble')) return;
+        }
+      }
+      if (me.crouch) me.crouch = false;
+      this.plant(dt);
+      return;
+    }
+    // Floor slab (#1129): genuine long-range separation above Ground Wave's band. While the read ripens
+    // or awaits its sampled draw Bandit holds spacing on his feet instead of walking into the wave band.
+    if (this.tileHold(gap)) {
+      if (this.tileReady(gap)) {
+        const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
+        memory.rngState = state;
+        memory.tileThink = pacing.tileThinkInterval;
+        if (value / 0x100000000 < pacing.tileChance) {
+          if (me.crouch) me.crouch = false;
+          me.blocking = false;
+          if (this.start('banditFloorTile')) return;
         }
       }
       if (me.crouch) me.crouch = false;

@@ -148,11 +148,11 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 const otherSeat = (b: Branch): 'p1' | 'p2' => b.seat === 'p1' ? 'p2' : 'p1';
 
 test('the crouching Rear Kick sweep joins the catalog on the shared crouched route with the measured sweep tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 165, 'the crouching Rear Kick sweep moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 166, 'the crouching Rear Kick sweep moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowSweep'), true, 'the crouching sweep is a catalog attack');
-  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'],
+  assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile'],
     'the released kit names the standing kit and all four crouching attacks');
-  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'],
+  assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile'],
     'Bandit owns the standing kit and the four crouching attacks');
   assert.deepEqual(meleeRoute('banditLowSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching sweep is one standalone crouched route that holds its stance');
@@ -273,7 +273,7 @@ test('the active zone follows the visible working leg near floor height and keep
 test('the released descriptor answers the crouching sweep and the viewer and guide list it', () => {
   const d = FIGHTERS.descriptor('bandit');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the released attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'],
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile'],
     'the base controls, the standing kit and the crouching attacks are granted');
   assert.equal(fighterPubliclyPickable('bandit'), true, 'the released identity joins the public pickers (#1042)');
   const profile = humanProfile('bandit');
@@ -293,7 +293,7 @@ test('the released descriptor answers the crouching sweep and the viewer and gui
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the released opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the base states and every released attack');
   // The released descriptor carries the sweep grant into human Versus and Free Practice.
   assert.equal(fighterPubliclyPickable('bandit'), true, 'the released Bandit is publicly pickable (#1042)');
@@ -639,7 +639,7 @@ test('refused stances and commands leave the buffer and the standing side select
     assert.equal(b.me.action, null, `${label}: the press starts nothing`);
     assert.equal(b.s.buffered ?? null, null, `${label}: the refused press buffers nothing`);
     assert.equal(handOf(b), hand0, `${label}: the refused press never advances the side selector`);
-    step(b, idleFightInput());
+    for (let i = 0; i < 60; i++) step(b, idleFightInput()); // flush direction tap history between independent refusal samples
   }
   // Releasing Down and pressing Rear Kick on the same transition still refuses
   // until the held stance has released on a later step.

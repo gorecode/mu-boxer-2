@@ -20,6 +20,7 @@ import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { resetTrolleyState } from './trolley.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
+import { resetBanditTileState } from './bandit-floor-tile.ts';
 
 /** Explicit staging parameters of free practice (#285); the code is their only home. */
 export const FREE_PRACTICE_MARK_X = 600;
@@ -78,6 +79,7 @@ export class TrainingControls {
     const st = this.context.state.stool;
     st.ground.player = null; st.ground.worker = null; st.active.length = 0;
     s.banditWave.active.length = 0;
+    resetBanditTileState(s);
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
     resetUmbrellaBoomerangState(s);
@@ -99,6 +101,7 @@ export class TrainingControls {
     s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
     s.banditWave.active.length = 0;
+    resetBanditTileState(s);
   }
   /**
    * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
@@ -191,6 +194,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.dirtFlick.faceStun.player = null; s.dirtFlick.faceStun.worker = null;
   s.stool.ground.player = null; s.stool.ground.worker = null; s.stool.active.length = 0;
   s.banditWave.active.length = 0;
+    resetBanditTileState(s);
   resetShotState(s);
   resetFolderState(s);
   resetBrickState(s);
