@@ -55,7 +55,7 @@ const NINE_NORMALS = [
   'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress',
   'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep',
 ] as const;
-const ALL_ATTACKS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile'] as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan'] as const;
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 const tuning = combatData.projectile.banditTile;
@@ -185,7 +185,7 @@ function induceCpuTile(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
 }
 
 test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules 165 intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 165);
+  assert.equal(RULES_IDENTITY_VERSION, 166);
   assert.ok(ATTACK_IDS.includes('banditFloorTile'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditFloorTile'), 'slab resolves through the released projectile, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, ALL_ATTACKS);

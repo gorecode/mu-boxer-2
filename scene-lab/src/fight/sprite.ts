@@ -193,8 +193,11 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const selected = spin ?? summon ?? trolleyCatch ?? boomerangCatch ?? idleFallbackSprite(character, f, time, fighters, catalog);
     const frame = calibrateGrandmaFrame(character, manifest[selected.category][selected.index]!);
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
-    const x = fitVisibleX(frame, facing, anchoredX);
-    const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) };
+    // `banditNineCanLeft` drawings already face left (`drawFaces: 'left'`): draw them unmirrored
+    // (canvas scaleX = 1) so the body faces left and the white 9 is never mirrored (#1130).
+    const drawFacing = selected.category === 'banditNineCanLeft' ? 1 : facing;
+    const x = fitVisibleX(frame, drawFacing, anchoredX);
+    const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, drawFacing, hurt) };
     // Stool Backflip (#1142) draws each beat cel at its own rigid backward-turn angle
     // around the same registered anchor. Because `SpriteDraw` rotates around the
     // engine pivot 220 px above `(draw.x, draw.y)`, the draw origin compensates for

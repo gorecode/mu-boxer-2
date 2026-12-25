@@ -446,7 +446,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the released kit offers its attack scenes and base states').toEqual(
-    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
+    ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko']);
   await page.goto(`${origin}/animations.html?char=bandit&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'bandit:guard');
   await page.waitForTimeout(300);

@@ -896,6 +896,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * medium-far outbound-opening candidate that keeps normal and trolley
  * alternatives reachable.
  *
+ * Version 166 adds Bandit's Red '9' can and small recovery (#1130): the
+ * registered five-cel `banditNineCan` self-heal with no strike zone joins
+ * Bandit's grants and ranged non-strike ids on the standing relative
+ * Forward → Back + Heavy chord; one round charge spent at reveal, one 8%
+ * max-HP heal capped at max HP at the `can-heal` completion boundary and
+ * per-seat `banditNineCan` charge/pending-heal ledger join moment state;
+ * named `bandit` policy gains its sub-half-HP interruptible separation
+ * route, response windows and policy memory fields, and the supplied
+ * left-facing unmirrored can drawings bind `banditNineCanLeft`.
+ * Any moment recorded under version 165 or earlier stays rejected.
+ *
  * Version 165 combines main's version 164 (Grandma's Umbrella Boomerang, #1141)
  * with Bandit's Floor slab projectile (#1129): the
  * registered seven-slot `banditFloorTile` cast with no melee strike joins
@@ -908,7 +919,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * alongside Boomerang's umbrella slot and route state. Any moment recorded
  * before this change replays under a different catalog and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 165;
+export const RULES_IDENTITY_VERSION = 166;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -9,6 +9,7 @@ import {
 import { animatorWalkBase, officerWalkBase, type SpriteCategory } from './sprite-sets.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 import { BOXER_BODY_JAB_POSE, boxerBodyJabPoseActive } from './matchup-calibration.ts';
+import { banditNineCanLeftIndex } from './bandit-nine-can.ts';
 export type { SpriteCategory } from './sprite-sets.ts';
 
 /**
@@ -143,6 +144,20 @@ export function registeredDraw(character: CharacterId, f: Fighter, time: number,
   const action = f.action;
   if (action) {
     const { cel } = celAt(action.kind, action.time, catalog);
+    // Red '9' can (#1130): when model faces left, the three can cels draw their supplied
+    // left-facing art from `banditNineCanLeft` (unmirrored white 9) and collide with
+    // that drawing's own measured envelope (`hurt` stored in local right-facing convention
+    // so `geometry.world` restores exact image-space offsets at `f.facing === -1`).
+    if (action.kind === 'banditNineCan' && f.facing === -1) {
+      const left = banditNineCanLeftIndex(cel.pose);
+      if (left !== null) {
+        return {
+          category: 'banditNineCanLeft', index: left, pose: cel.pose,
+          hurt: poseContactBoxes({ table: 'banditNineCanLeft', entry: left }),
+          hit: strikeAt(action.kind, action.time, catalog) >= 0 ? cel.hit : [],
+        };
+      }
+    }
     const live = strikeAt(action.kind, action.time, catalog) >= 0;
     // The completed grounded pair (#948) shows the deadpan double-horns finish
     // through the existing recovery: the coda never extends the action, and a

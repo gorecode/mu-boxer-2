@@ -434,6 +434,25 @@ export function banditFloorTileChord(state: CommandState, input: Input, facing: 
 }
 
 /**
+ * Bandit's Red '9' can («Красная девятка», #1130) chord: grounded relative
+ * Forward → Back + Heavy through the shared directional-history grammar so
+ * keyboard, pad and touch read the same window and recency rules. Held Forward,
+ * Down, Up, guard or both sides refuse it; held Back at the press is the natural
+ * end of Forward → Back and stays legal. Disjoint from Ground Wave / Headlong
+ * (Back → Forward and Forward → Forward clear `forwardBack` / set `backForward` or
+ * `forwardDouble` later) and Sky Belly (`rearKick` vs Heavy). A resolved chord
+ * consumes all direction stamps so one sequence starts one can and never leaks
+ * into Ground Wave, Headlong or plain Heavy; a denied grammar consumes nothing.
+ */
+export function banditNineCanChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const forward = facing === 1 ? input.right && !input.left : input.left && !input.right;
+  if (!grounded || input.block || input.down || input.up || input.left && input.right) return false;
+  if (forward || !(now - state.forwardBack <= combatData.commands.specialWindow) || state.forwardBack < state.backForward) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * Grandma's Low Tumble chord (#1144): grounded relative Forward → Forward + Light
  * through the shared command history, so keyboard, pad and touch read the same
  * double-tap window (`directionWindow`) and press window (`specialWindow`).
@@ -543,6 +562,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   banditSkyBelly: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditTumble: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditFloorTile: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  banditNineCan: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   banditLowStraight: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowRising: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   banditLowShoe: { stance: 'crouched', entry: 'standalone', transition: 'hold' },

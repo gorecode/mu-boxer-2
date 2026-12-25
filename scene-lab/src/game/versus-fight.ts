@@ -8,7 +8,7 @@ import { deviceKey, keyboardActionOf, keyGroupsOfProfiles, padProfilesOf, type P
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { visibleFocusables } from '../input/pad-nav.ts';
 import { FightCamera, fightCameraFraming, hudCanvasInset } from '../fight/camera.ts';
-import { idleFallbackDrawData } from '../fight/boxer-animation.ts';
+import { idleFallbackDrawData, idleFallbackSprite } from '../fight/boxer-animation.ts';
 import { spaceOnControl, typingTarget } from '../fight/device-input.ts';
 import { FightAudio } from '../fight/fight-audio.ts';
 import { dashPhase } from '../fight/dash.ts';
@@ -743,6 +743,24 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
         ammoRow.setAttribute('aria-label', i18n.t('hud:ammo.aria', { name: fighterName(seated, matchup.fighters) }));
       }
       canvas.dataset[`${name}Ammo`] = left !== undefined && ownsShot ? String(left) : '';
+      // Red '9' can round charge cue (#1130): one visible charge count beside HP for can-owning seats.
+      const ownsCan = descriptor.grants.includes('banditNineCan');
+      const canRow = query(`${name}-can-charge`);
+      canRow?.toggleAttribute('hidden', !ownsCan);
+      canRow?.parentElement?.classList.toggle('has-can', ownsCan);
+      const canSeat = view.banditNineCan.seats[name];
+      if (canRow && ownsCan) {
+        const value = query(`${name}-can-charge-value`);
+        if (value) value.textContent = String(canSeat.charge);
+        canRow.parentElement?.classList.toggle('empty-can', canSeat.charge <= 0);
+        canRow.setAttribute('aria-label', i18n.t('hud:canCharge.aria', { name: fighterName(seated, matchup.fighters) }));
+      }
+      canvas.dataset[`${name}CanCharge`] = ownsCan ? String(canSeat.charge) : '';
+      canvas.dataset[`${name}CanPending`] = ownsCan ? String(canSeat.pendingExec) : '';
+      canvas.dataset[`${name}CanHealed`] = ownsCan ? String(canSeat.healedExec) : '';
+      canvas.dataset[`${name}CanLastHeal`] = ownsCan ? String(canSeat.lastHeal) : '';
+      const canSel = ownsCan && fighter.action?.kind === 'banditNineCan' ? idleFallbackSprite(seated, fighter, view.time, matchup.fighters, baselineMoves) : null;
+      canvas.dataset[`${name}CanSprite`] = canSel ? `${canSel.category}:${canSel.index}` : '';
     }
     const timer = query('timer');
     if (timer) timer.textContent = String(Math.ceil(view.remaining)).padStart(2, '0');

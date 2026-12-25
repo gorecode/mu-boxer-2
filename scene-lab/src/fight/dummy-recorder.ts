@@ -302,6 +302,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditFloorTile: [...BACK_FORWARD, relPress('rearKick')],
   // The Sky Belly special (#1127) rides its recognizer's relative Forward → Back + Rear Kick chord.
   banditSkyBelly: [...FORWARD_BACK, relPress('rearKick')],
+  // Red '9' can (#1130) rides its recognizer's relative Forward → Back + Heavy chord.
+  banditNineCan: [...FORWARD_BACK, relPress('heavy')],
   // The Umbrella Flight special (#1143) rides its recognizer's relative Forward → Back + Rear Kick chord.
   grandmaUmbrellaFlight: [...FORWARD_BACK, relPress('rearKick')],
   // The Umbrella Poke special (#1140) rides its recognizer's relative Back → Forward + Lead Kick chord.

@@ -24,6 +24,7 @@ import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
+import { banditNineCanHealCue } from './bandit-nine-can.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -187,6 +188,8 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditWaveFx: () => 'vfx/bandit-wave.webp',
   banditDustFx: () => 'vfx/bandit-landing-dust.webp',
   banditFloorTile: index => `bandit-floor-tile-${index}.webp`,
+  banditNineCan: index => `bandit-nine-can-${index}.webp`,
+  banditNineCanLeft: index => `bandit-nine-can-left-${index}.webp`,
   banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
 };
 /**
@@ -1248,6 +1251,13 @@ export class FightRenderer {
     for (const page of this.papers) this.paper(page);
     c.textAlign = 'center'; c.font = 'bold italic 24px Arial'; c.lineWidth = 4;
     for (const tag of this.tags) { c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, tag.x, tag.y); c.fillStyle = tag.color; c.fillText(tag.text, tag.x, tag.y); }
+    // Pure-state Red '9' can heal cue (#1130): derives from serialized heal state on the unfrozen fight clock.
+    for (const owner of ['player', 'worker'] as const) {
+      const cue = banditNineCanHealCue(s, owner);
+      if (!cue || cue.alpha <= 0) continue;
+      const cy = combatData.arena.ground - s[owner].y - cue.y;
+      c.globalAlpha = cue.alpha; c.strokeStyle = '#1e3024'; c.strokeText(cue.text, cue.x, cy); c.fillStyle = '#a8f0b2'; c.fillText(cue.text, cue.x, cy);
+    }
     c.globalAlpha = 1;
     if (this.seatMarkers) this.drawSeatMarkers(s, view);
     c.restore();

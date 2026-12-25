@@ -194,7 +194,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     ? Math.ceil(kind.cels.slice(0, lastActive).reduce((sum, cel) => sum + cel.duration, 0) / STEP) : Number.POSITIVE_INFINITY;
   const simpleLow = !kind.strikes && kind.level === 'low';
   // Дальняя атака (#261): сцена живёт дольше приёма — до реального исхода летящего комка.
-  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' && move !== 'banditFloorTile' ? clodFlightSeconds(distance) : 0;
+  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' && move !== 'banditFloorTile' && move !== 'banditNineCan' ? clodFlightSeconds(distance) : 0;
   const waveFlight = move === 'banditGroundWave' ? 1.25 : 0;
   const tileFlight = move === 'banditFloorTile' ? 1.0 : 0;
   // The double's second plain Light lands after the opening hit; its own step
