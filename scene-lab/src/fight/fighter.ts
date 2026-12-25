@@ -7,6 +7,7 @@ import { ReactionComponent } from './components/reaction.ts';
 import { VitalityComponent } from './components/vitality.ts';
 import { DashComponent } from './components/dash.ts';
 import { seatRuntime } from './state.ts';
+import { advanceUmbrellaFlight, armUmbrellaFlight } from './umbrella-flight.ts';
 
 export class FighterEntity {
   readonly id: FighterId;
@@ -28,6 +29,7 @@ export class FighterEntity {
       startedAt => context.projectiles.launchTicketForAction(this.id, startedAt),
       startedAt => context.projectiles.launchQueueForAction(this.id, startedAt),
       (startedAt, exec) => context.projectiles.launchStoolForAction(this.id, startedAt, exec),
+      () => armUmbrellaFlight(context.state, this.id),
       () => ++context.state.actionSeq);
     this.defense = new DefenseComponent(state); this.reaction = new ReactionComponent(state); this.vitality = new VitalityComponent(state);
     this.dash = new DashComponent(state, this.motion);
@@ -46,6 +48,7 @@ export class FighterEntity {
     this.motion.knockback(dt);
     this.reaction.settle(!!this.seatGetup.state);
     this.action.advance(dt, type => this.context.emit(type, this.id));
+    advanceUmbrellaFlight(this.context, this.id, dt);
     return true;
   }
 }

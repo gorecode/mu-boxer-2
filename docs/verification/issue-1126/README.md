@@ -3,7 +3,7 @@
 Issue: [gorecode/mu-boxer-2#1126](https://github.com/gorecode/mu-boxer-2/issues/1126)
 PR: [gorecode/mu-boxer-2#1153](https://github.com/gorecode/mu-boxer-2/pull/1153)
 Implementation commit: `055b61fb8df9a177e1294d5778bbc10207e67766` (evidence commit adds only screenshots/README and spec list isolation).
-Base `main` at branch start: `f421297b1644be4aa3fe239b7b2e4c768bc20173`. `RULES_IDENTITY_VERSION` is `159`.
+Base `main` at branch start: `f421297b1644be4aa3fe239b7b2e4c768bc20173`. `RULES_IDENTITY_VERSION` is `160` (bumped again on merge with `main`'s Umbrella Flight, which also claimed `159`).
 
 ## Pinned art and runtime asset ledger
 

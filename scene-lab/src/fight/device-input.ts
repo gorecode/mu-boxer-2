@@ -136,7 +136,8 @@ export function createDeviceInput(
     const dodgeContext = pendingDodgeContext; pendingDodgeContext = null;
     pendingDog = false;
     current.events = pendingEvents; pendingEvents = [];
-    return fightInput({ held: directionFrame(current), events: current.events, jump: current.jump, dodge: !!current.dodge,
+    const buttons = (['light', 'heavy', 'leadKick', 'rearKick'] as const).filter(button => current[button]);
+    return fightInput({ held: directionFrame(current), buttons, events: current.events, jump: current.jump, dodge: !!current.dodge,
       ...(current.dodge && dodgeContext ? { dodgeContext } : {}), dog });
   }
   function heldInput(): Input {

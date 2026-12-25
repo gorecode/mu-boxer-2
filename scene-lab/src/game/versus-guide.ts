@@ -375,6 +375,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaUmbrellaFlight', group: 'punches', move: 'grandmaUmbrellaFlight', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Перелёт на зонте', use: 'Бабушка раскрывает зонт над головой и взлетает, держась за ручку: в ограниченном полёте направления выбирают точку на арене по горизонтали и высоте, в том числе за спиной соперника. Отпускание задней кнопки, удерживаемой с взлёта, или предел времени опускает её на текущее место; полёт не наносит урона.', limit: 'Только с земли из стойки: вперёд → назад + Rear Kick. Старт и приземление уязвимы, зонт один и недоступен, пока занят другим приёмом с зонтом; после посадки и складывания управление возвращается, включая Талон №111 в сторону соперника. Короткое нажатие пролетает весь ограниченный полёт, удержание Rear Kick со взлёта и отпускание сажает раньше.' },
+      en: { label: 'Umbrella Flight', use: 'Grandma opens the umbrella above her head and lifts off while visibly holding its handle: during the bounded flight the directions choose a horizontal and vertical point in the arena, including behind the rival. Releasing the Rear Kick command held since lift-off or reaching the airtime cap lowers her at the current horizontal destination; the flight deals no contact damage.', limit: 'Grounded and standing only, on the relative Forward → Back + Rear Kick chord. Startup and landing are vulnerable, and the one owned umbrella is unavailable to the other umbrella moves while away; after landing and folding, control returns, including Ticket No. 111 facing the rival. A quick tap flies the full bounded airtime; holding Rear Kick past lift-off and releasing lands her early.' },
+    },
+  },
+  {
     id: 'grandmaTrolleyRide', group: 'kicks', move: 'grandmaTrolleyRide', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
     copy: {
       ru: { label: 'Наезд на тележке', use: 'Бабушка выкатывает клетчатую тележку, встаёт на подножку и едет на ней вперёд: обе ноги на платформе, низкий передний контакт тележкой сбивает стоящую цель с ног обычным нокдауном.', limit: 'Только с земли из стойки: вперёд → вперёд + Lead Kick. Один контакт; езда останавливается на контакте, низком блоке, стене или пределе разгона, затем бабушка сходит с тележки с заметным восстановлением.' },

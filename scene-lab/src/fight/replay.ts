@@ -57,6 +57,8 @@ export interface ReplayInputStep {
   step: number;
   /** Held frame when it changed at this step; otherwise the previous frame continues. */
   held?: DirectionFrame;
+  /** Held attack buttons when they changed at this step (empty array records a release). */
+  buttons?: PressButton[];
   /** One-shot movement requests of this step; recorded only when true. */
   jump?: boolean;
   dodge?: boolean;
@@ -207,6 +209,9 @@ const idleHeld = (): DirectionFrame => ({ left: false, right: false, down: false
 function sameHeld(a: DirectionFrame, b: DirectionFrame): boolean {
   return a.left === b.left && a.right === b.right && a.down === b.down && a.up === b.up && a.block === b.block;
 }
+function sameButtons(a: readonly PressButton[], b: readonly PressButton[]): boolean {
+  return a.length === b.length && a.every((button, index) => button === b[index]);
+}
 
 function cloneAction(action: FightView['player']['action']): ReplayActionState | null {
   if (!action) return null;
@@ -255,6 +260,7 @@ export class FightReplayRecorder {
   private truncated = false;
   private frozenFinal: ReplayFinalState | null = null;
   private held: DirectionFrame = idleHeld();
+  private buttons: PressButton[] = [];
   private lastPlayerAction: FightView['player']['action'] = null;
   private lastWorkerAction: FightView['player']['action'] = null;
   private readonly transitions: ReplayTransition[] = [];
@@ -302,19 +308,21 @@ export class FightReplayRecorder {
     if (this.truncated) return;
     if (this.steps >= MAX_REPLAY_STEPS) { this.truncated = true; return; }
 
-    const held = { ...input.held }, events = input.events.map(cloneEvent), jump = !!input.jump, dodge = !!input.dodge;
+    const held = { ...input.held }, buttons = [...(input.buttons ?? [])], events = input.events.map(cloneEvent), jump = !!input.jump, dodge = !!input.dodge;
     const dodgeContext = dodge && input.dodgeContext ? { ...input.dodgeContext } : null;
-    const changed = !sameHeld(held, this.held);
-    if (changed || jump || dodge || events.length) {
+    const changed = !sameHeld(held, this.held), buttonsChanged = !sameButtons(buttons, this.buttons);
+    if (changed || buttonsChanged || jump || dodge || events.length) {
       this.inputs.push({
         step: this.steps,
         ...(changed ? { held } : {}),
+        ...(buttonsChanged ? { buttons } : {}),
         ...(jump ? { jump: true } : {}),
         ...(dodge ? { dodge: true } : {}),
         ...(dodgeContext ? { dodgeContext } : {}),
         ...(events.length ? { events } : {}),
       });
       this.held = held;
+      this.buttons = buttons;
     }
 
     const player = fight.player.action, worker = fight.worker.action;
@@ -346,6 +354,7 @@ export class FightReplayRecorder {
       inputs: this.inputs.map(entry => ({
         step: entry.step,
         ...(entry.held ? { held: { ...entry.held } } : {}),
+        ...(entry.buttons ? { buttons: [...entry.buttons] } : {}),
         ...(entry.jump ? { jump: true } : {}),
         ...(entry.dodge ? { dodge: true } : {}),
         ...(entry.dodgeContext ? { dodgeContext: { ...entry.dodgeContext } } : {}),
@@ -487,11 +496,18 @@ function parseInputs(raw: unknown, steps: number, match: MatchConfig, fighters: 
   let previous = -1;
   return list.map((entry, index) => {
     const t = scope(`Файл боя: ввод ${index + 1}`), v = t.object(entry, 'input');
-    t.keys(v, ['step', 'held', 'jump', 'dodge', 'dodgeContext', 'events']);
+    t.keys(v, ['step', 'held', 'buttons', 'jump', 'dodge', 'dodgeContext', 'events']);
     const step = t.int(v.step, 0, steps - 1, 'step');
     if (step <= previous) throw new ReplayError('Файл боя: шаги ввода идут не по порядку.');
     previous = step;
     const held = v.held === undefined ? undefined : parseDirectionFrame(v.held, `Файл боя: ввод ${index + 1}: удержания`);
+    let buttons: PressButton[] | undefined;
+    if (v.buttons !== undefined) {
+      if (!Array.isArray(v.buttons) || v.buttons.length > PRESS_BUTTONS.length
+        || !v.buttons.every(button => typeof button === 'string' && PRESS_BUTTONS.includes(button as PressButton))
+        || new Set(v.buttons).size !== v.buttons.length) throw new ReplayError(`Файл боя: ввод ${index + 1}: кнопки`);
+      buttons = [...v.buttons] as PressButton[];
+    }
     const jump = v.jump === undefined ? undefined : t.bool(v.jump, 'jump');
     const dodge = v.dodge === undefined ? undefined : t.bool(v.dodge, 'dodge');
     // The dodge press context (#770) rides only beside its press: a lone frame is meaningless.
@@ -501,10 +517,11 @@ function parseInputs(raw: unknown, steps: number, match: MatchConfig, fighters: 
     // The human stream is seat p1: an attack macro must name a move its occupant grants.
     const events = v.events === undefined ? undefined : (t.array(v.events, 'events', 16) as unknown[]).map((event, eventIndex) =>
       parseInputEvent(event, `Файл боя: ввод ${index + 1}, событие ${eventIndex + 1}`, seatAttacks(match, 'player', fighters)));
-    if (!held && !jump && !dodge && !events?.length) throw new ReplayError('Файл боя: пустой шаг ввода.');
+    if (!held && !buttons && !jump && !dodge && !events?.length) throw new ReplayError('Файл боя: пустой шаг ввода.');
     return {
       step,
       ...(held ? { held } : {}),
+      ...(buttons ? { buttons } : {}),
       ...(jump ? { jump: true } : {}),
       ...(dodge ? { dodge: true } : {}),
       ...(dodgeContext ? { dodgeContext } : {}),
@@ -619,6 +636,7 @@ export class FightReplayRunner {
   private index = 0;
   private finished = false;
   private held: DirectionFrame = idleHeld();
+  private buttons: PressButton[] = [];
   private lastPlayerAction: FightView['player']['action'] = null;
   private lastWorkerAction: FightView['player']['action'] = null;
 
@@ -652,8 +670,10 @@ export class FightReplayRunner {
     // A sparse entry means the previous held frame and no device events; the initial frame is idle.
     const entry = this.inputs.get(step);
     if (entry?.held) this.held = { ...entry.held };
+    if (entry?.buttons) this.buttons = [...entry.buttons];
     return {
       held: { ...this.held },
+      ...(this.buttons.length ? { buttons: [...this.buttons] } : {}),
       events: (entry?.events ?? []).map(cloneEvent),
       jump: entry?.jump === true,
       dodge: entry?.dodge === true,

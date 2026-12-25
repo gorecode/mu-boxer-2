@@ -195,10 +195,9 @@ test('pinned art and separate stool prop are lossless pixel-exact runtime WebPs 
 
 test('catalog registration, grant, ranged strike rules and measured pose registration are complete', () => {
   assert.equal(ATTACK_IDS.filter(id => id === 'grandmaStoolBackflip').length, 1);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap']);
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble']);
-  assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble']);
-  assert.equal(RANGED_ATTACK_IDS.includes('grandmaStoolBackflip'), true, 'ranged cast: cels carry no strike zones');
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight']);
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight']);
+  assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_ATTACKS, 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight']);  assert.equal(RANGED_ATTACK_IDS.includes('grandmaStoolBackflip'), true, 'ranged cast: cels carry no strike zones');
   assert.equal(meleeRoute('grandmaStoolBackflip'), null, 'projectile move without melee route (like Ticket and Queue)');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaStoolBackflip')), false, 'joins no finite combo recipe');
   assert.equal(move.damage, 0, 'the backward flip itself deals no damage');
@@ -210,7 +209,7 @@ test('catalog registration, grant, ranged strike rules and measured pose registr
   assert.ok(Math.abs(move.windup + move.active + move.recovery - STOOL_BACKFLIP_TOTAL) < 1e-9);
   assert.ok(move.recovery >= 0.5, 'punishable landing and stance recovery');
   assert.equal(poseLimit('grandmaStoolBackflip'), 9);
-  assert.equal(RULES_IDENTITY_VERSION, 159);
+  assert.equal(RULES_IDENTITY_VERSION, 160);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaStoolBackflip!;
   for (let pose = 0; pose < 10; pose++) {

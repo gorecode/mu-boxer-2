@@ -203,7 +203,8 @@ export class ContactResolver {
     // corridor was validated at the request, so the one-step layout never
     // relocates a body mid-flight — the ordinary separation resumes at touchdown.
     const edgeFlight = (f: typeof p): boolean => f.action?.kind === 'animatorEdgeReturn' && f.y > 0;
-    if (!s.transfer && !crossing && !edgeFlight(p) && !edgeFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
+    const umbrellaFlight = (f: typeof p): boolean => f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;
+    if (!s.transfer && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
       // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
       // its recovery: the pair then separates at a bounded speed from the positions both bodies
       // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.

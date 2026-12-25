@@ -49,6 +49,7 @@ export function freePracticeBoundary(fight: FightView): boolean {
     && !fight.brickToss.pending.player && !fight.brickToss.pending.worker
     && fight.stool.active.length === 0 && !fight.stool.ground.player && !fight.stool.ground.worker
     && !fight.trolley.wraps.player && !fight.trolley.wraps.worker
+    && !fight.umbrellaFlight.slots.player && !fight.umbrellaFlight.slots.worker
     && fight.banditWave.active.length === 0;
 }
 

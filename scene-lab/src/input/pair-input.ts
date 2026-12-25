@@ -709,6 +709,18 @@ export class PairInputAdapter {
     return directionFrame(held);
   }
 
+  /** Attack buttons still physically held by the seat's devices, for the hold-to-release command contract. */
+  private heldButtons(seat: Seat): PressButton[] {
+    const state = this.seats[seat], held = new Set<PressButton>();
+    for (const [code, action] of state.keys) {
+      if (state.suppressedKeys.has(code)) continue;
+      if (TOUCH_PRESSES.includes(action)) held.add(action as PressButton);
+    }
+    for (const action of state.padHeld) if (TOUCH_PRESSES.includes(action)) held.add(action as PressButton);
+    for (const action of state.touch.values()) if (TOUCH_PRESSES.includes(action as PairAction)) held.add(action as PressButton);
+    return [...held];
+  }
+
   /** A copy of the seat's held frame: the panel snapshots it when a deferred press lands (#471). */
   heldFrameOf(seat: Seat): DirectionFrame {
     return this.heldFrame(seat);
@@ -774,7 +786,7 @@ export class PairInputAdapter {
     state.pendingDodgeContext = null;
     const dog = state.pendingDog;
     state.pendingDog = false;
-    return fightInput({ held: this.heldFrame(seat), events: pending, jump, dodge,
+    return fightInput({ held: this.heldFrame(seat), buttons: this.heldButtons(seat), events: pending, jump, dodge,
       ...(dodge && dodgeContext ? { dodgeContext } : {}), dog });
   }
 

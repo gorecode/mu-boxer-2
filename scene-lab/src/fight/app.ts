@@ -797,6 +797,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
       const umbrella = umbrellaPropForFighter(fighter, session.moves);
       hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
+      const liveFlight = fight.umbrellaFlight.slots[name];
+      hud.dataset(`${name}Flight`, liveFlight
+        ? `${liveFlight.latched ? (liveFlight.descending ? 'descending' : 'steering') : 'startup'}:${liveFlight.holdArmed ? 1 : 0}:${liveFlight.targetX === null ? '' : liveFlight.targetX.toFixed(1)}`
+        : '');
       const trolley = trolleyPropForFighter(fighter, session.moves);
       hud.dataset(`${name}Trolley`, trolley ? `${trolley.prop}@${trolley.gear}:${trolley.offsetX.toFixed(1)}` : '');
       const wrap = fight.trolley.wraps[name];

@@ -159,6 +159,8 @@ export const grandmaTicketCount = 2;
 export const grandmaQueueCount = 2;
 /** The approved Grandma Umbrella Pop special (#1139): the closed ready pose and the bloom/contact pose, in its own two-cel set. */
 export const grandmaUmbrellaPopCount = 2;
+/** The approved Grandma Umbrella Flight special (#1143): flight-land opening/landing, airborne flight-up, closed fold and stance return in its own four-cel set. */
+export const grandmaUmbrellaFlightCount = 4;
 /** The shared open/closed umbrella props (#1139): separate prop sprites, not fighter poses. */
 export const umbrellaClosedCount = 1;
 export const umbrellaOpenCount = 1;
@@ -458,8 +460,8 @@ export const spriteSets = {
   /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
   stoolProjectile: { count: 1 },
   /** The Bandit's low floor shockwave layer sprite (#1126): an independent VFX layer, not a fighter pose. */
-  banditWaveFx: { count: 1 },
-} as const;
+  banditWaveFx: { count: 1 },  /** The approved Grandma Umbrella Flight clip (#1143): opening/landing, airborne, closed fold and residence drawings. */
+  grandmaUmbrellaFlight: { count: grandmaUmbrellaFlightCount },} as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
 export const spriteCategories = Object.keys(spriteSets) as SpriteCategory[];
@@ -512,6 +514,7 @@ export const grandmaClipSets = {
   grandmaQueue: 'grandmaQueue',
   grandmaLowSweep: 'grandmaLowSweep',
   grandmaUmbrellaPop: 'grandmaUmbrellaPop',
+  grandmaUmbrellaFlight: 'grandmaUmbrellaFlight',
   grandmaStoolBackflip: 'grandmaStoolBackflip',
   grandmaLowTumble: 'grandmaLowTumble',
   grandmaTrolleyRide: 'grandmaTrolleyRide',
@@ -643,6 +646,8 @@ const reusedFrames = [
   ['sliderHairWhirl', 3, 'slider', 0],
   ['grandmaTrolleyRide', 2, 'grandma', 0],
   ['grandmaTrolleyWrap', 0, 'grandmaTrolleyRide', 0],
+  ['grandmaUmbrellaFlight', 2, 'grandmaUmbrellaPop', 0],
+  ['grandmaUmbrellaFlight', 3, 'grandma', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** The canonical reused source slot for an exact-reuse frame, or undefined when the slot owns its own drawing. */

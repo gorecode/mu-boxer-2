@@ -12,10 +12,11 @@ export class ActionComponent {
   private readonly armQueue: (startedAt: number) => void;
   private readonly armTicket: (startedAt: number) => void;
   private readonly armStool: (startedAt: number, exec: number) => void;
+  private readonly armFlight: () => void;
   private readonly issueExec: () => number;
   private get moves(): MoveCatalog { return this.catalog(); }
-  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, armTicket: (startedAt: number) => void, armQueue: (startedAt: number) => void, armStool: (startedAt: number, exec: number) => void, issueExec: () => number) {
-    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.armTicket = armTicket; this.armQueue = armQueue; this.armStool = armStool; this.issueExec = issueExec;
+  constructor(state: Fighter, catalog: () => MoveCatalog, armDirt: (startedAt: number) => void, armShot: (startedAt: number, exec: number) => void, armFolder: (startedAt: number, exec: number) => void, armBrick: (startedAt: number, exec: number) => void, armTicket: (startedAt: number) => void, armQueue: (startedAt: number) => void, armStool: (startedAt: number, exec: number) => void, armFlight: () => void, issueExec: () => number) {
+    this.state = state; this.catalog = catalog; this.armDirt = armDirt; this.armShot = armShot; this.armFolder = armFolder; this.armBrick = armBrick; this.armTicket = armTicket; this.armQueue = armQueue; this.armStool = armStool; this.armFlight = armFlight; this.issueExec = issueExec;
   }
   begin(kind: Attack, time = 0): void {
     const f = this.state;
@@ -40,6 +41,8 @@ export class ActionComponent {
     if (kind === 'grandmaQueue') this.armQueue(options.time ?? 0);
     // Stool Backflip (#1142): the placed floor stool belongs to this execution until separation or interruption.
     if (kind === 'grandmaStoolBackflip') this.armStool(options.time ?? 0, exec);
+    // Umbrella Flight (#1143): the live control record belongs to this execution until it ends or is interrupted.
+    if (kind === 'grandmaUmbrellaFlight') this.armFlight();
   }
   advance(dt: number, emit: (type: FightSignal) => void): void {
     const f = this.state;

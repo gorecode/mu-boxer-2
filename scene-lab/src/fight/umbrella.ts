@@ -65,7 +65,7 @@ export const UMBRELLA_POP_TRACK: readonly UmbrellaPopCelProp[] = [
 ];
 
 /** The umbrella actions that share the one owned slot and prop registration. */
-export const UMBRELLA_ACTION_IDS = ['grandmaUmbrellaPop'] as const satisfies readonly Attack[];
+export const UMBRELLA_ACTION_IDS = ['grandmaUmbrellaPop', 'grandmaUmbrellaFlight'] as const satisfies readonly Attack[];
 
 export function isUmbrellaAction(ability: string): boolean {
   return (UMBRELLA_ACTION_IDS as readonly string[]).includes(ability);
@@ -96,29 +96,72 @@ export function setUmbrellaAvailability(s: Fight, seat: Seat, availability: 'hel
 
 export interface UmbrellaPropView {
   readonly prop: UmbrellaPropId;
-  /** The character pose index inside `grandmaUmbrellaPop` currently drawn. */
+  /** Frame set owning the character pose the prop follows. */
+  readonly clip: 'grandmaUmbrellaPop' | 'grandmaUmbrellaFlight';
+  /** The character pose index inside the clip currently drawn. */
   readonly pose: number;
   readonly rotation: number;
   readonly bloom: number;
   readonly grip: readonly [number, number];
 }
 
+/** Hand grip sockets of the four `grandmaUmbrellaFlight` poses, in source pixels (#1143). */
+export const UMBRELLA_FLIGHT_POSE_GRIPS: readonly (readonly [number, number])[] = [
+  [375, 69], // flight-land
+  [303, 35], // flight-up
+  [398, 335], // umb-ready
+  [425, 1357], // idle-a (no prop drawn)
+];
+
+export interface UmbrellaFlightCelProp {
+  readonly prop: UmbrellaPropId;
+  readonly rotation: number;
+  readonly bloom: number;
+}
+
+/** Prop track of the eight `grandmaUmbrellaFlight` cels, mirrored from the handoff timeline (#1143). */
+export const UMBRELLA_FLIGHT_TRACK: readonly (UmbrellaFlightCelProp | null)[] = [
+  { prop: 'open', rotation: 0, bloom: 1 }, // open above her head
+  { prop: 'open', rotation: 0, bloom: 1 }, // lift-off
+  { prop: 'open', rotation: -7, bloom: 1 }, // climb
+  { prop: 'open', rotation: -10, bloom: 1 }, // bounded steering
+  { prop: 'open', rotation: 6, bloom: 1 }, // descent
+  { prop: 'open', rotation: 7, bloom: 1 }, // landing
+  { prop: 'closed', rotation: 48, bloom: 1 }, // fold
+  null, // stance return
+];
+
 /**
- * The prop a live `grandmaUmbrellaPop` draws at this instant, or null outside
- * that action. Pure state read: pause, hitstop, a restored moment and an
+ * The prop a live umbrella action draws at this instant, or null outside
+ * those actions. Pure state read: pause, hitstop, a restored moment and an
  * interrupted action show exactly the prop the model keeps (none after an
  * interruption clears the action).
  */
 export function umbrellaPropForFighter(f: FighterView, catalog: MoveCatalog): UmbrellaPropView | null {
   const action = f.action;
-  if (!action || action.kind !== 'grandmaUmbrellaPop' || f.hp <= 0) return null;
+  if (!action || f.hp <= 0) return null;
+  if (action.kind === 'grandmaUmbrellaPop') {
+    const { cel, index } = celAt(action.kind, action.time, catalog);
+    const track = UMBRELLA_POP_TRACK[Math.min(index, UMBRELLA_POP_TRACK.length - 1)] ?? UMBRELLA_POP_TRACK[0]!;
+    return {
+      prop: track.prop,
+      clip: 'grandmaUmbrellaPop',
+      pose: cel.pose,
+      rotation: track.rotation,
+      bloom: track.bloom,
+      grip: UMBRELLA_POP_POSE_GRIPS[cel.pose] ?? UMBRELLA_POP_POSE_GRIPS[0]!,
+    };
+  }
+  if (action.kind !== 'grandmaUmbrellaFlight') return null;
   const { cel, index } = celAt(action.kind, action.time, catalog);
-  const track = UMBRELLA_POP_TRACK[Math.min(index, UMBRELLA_POP_TRACK.length - 1)] ?? UMBRELLA_POP_TRACK[0]!;
+  const track = UMBRELLA_FLIGHT_TRACK[Math.min(index, UMBRELLA_FLIGHT_TRACK.length - 1)] ?? null;
+  if (!track) return null;
   return {
     prop: track.prop,
+    clip: 'grandmaUmbrellaFlight',
     pose: cel.pose,
     rotation: track.rotation,
     bloom: track.bloom,
-    grip: UMBRELLA_POP_POSE_GRIPS[cel.pose] ?? UMBRELLA_POP_POSE_GRIPS[0]!,
+    grip: UMBRELLA_FLIGHT_POSE_GRIPS[cel.pose] ?? UMBRELLA_FLIGHT_POSE_GRIPS[0]!,
   };
 }

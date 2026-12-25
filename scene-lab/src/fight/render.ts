@@ -170,6 +170,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaLowTumble: index => `grandma-low-tumble-${index}.webp`,
   ticketProjectile: () => 'vfx/ticket.webp',
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
+  grandmaUmbrellaFlight: index => `grandma-umbrella-flight-${index}.webp`,
   umbrellaClosed: () => 'umbrella-closed.webp',
   umbrellaOpen: () => 'umbrella-open.webp',
   grandmaTrolleyRide: index => `grandma-trolley-ride-${index}.webp`,
@@ -640,7 +641,7 @@ export class FightRenderer {
       const images = this.assets[registration.set];
       const frame = this.assets.manifest[registration.set][0];
       if (!images?.length || !frame) continue;
-      const poseFrame = calibrateGrandmaFrame('grandma', this.assets.manifest.grandmaUmbrellaPop[prop.pose]!);
+      const poseFrame = calibrateGrandmaFrame('grandma', this.assets.manifest[prop.clip][prop.pose]!);
       const gripX = (prop.grip[0] - poseFrame.anchorX) * poseFrame.scale;
       const gripY = (poseFrame.anchorY - prop.grip[1]) * poseFrame.scale;
       c.save();
@@ -1026,10 +1027,12 @@ export class FightRenderer {
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
     c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
     if (this.shadows) for (const f of [s.player, s.worker]) {
+      const flying = f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;
+      const radius = flying ? 145 * Math.max(.55, 1 - f.y / 1400) : 145;
       c.save(); c.translate(f.x, 823); c.scale(1, .19);
-      const shadow = c.createRadialGradient(0, 0, 5, 0, 0, 145);
+      const shadow = c.createRadialGradient(0, 0, 5, 0, 0, radius);
       shadow.addColorStop(0, '#160e22b8'); shadow.addColorStop(1, '#160e2200');
-      c.fillStyle = shadow; c.globalAlpha = Math.max(.3, 1 - f.y / 300); c.beginPath(); c.arc(0, 0, 145, 0, Math.PI * 2); c.fill(); c.restore();
+      c.fillStyle = shadow; c.globalAlpha = flying ? Math.max(.28, 1 - f.y / 900) : Math.max(.3, 1 - f.y / 300); c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill(); c.restore();
     }
     const plan = arenaSlotPlan(s, this.fighters);
     const flight = s.transfer ? { victim: s.transfer.victim, progress: s.transfer.time / s.transfer.duration } : null;

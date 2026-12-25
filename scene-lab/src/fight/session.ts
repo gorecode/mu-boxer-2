@@ -30,6 +30,7 @@ import { HairWhirls } from './hair-whirl.ts';
 import { Screams } from './scream.ts';
 import { RoundLifecycle } from './round.ts';
 import { syncTrolleyState, isTrolleyAction } from './trolley.ts';
+import { syncUmbrellaFlightState } from './umbrella-flight.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
 
@@ -420,6 +421,7 @@ export class FightSession {
     this.hairWhirl.step(frozen ? 0 : dt);
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
     this.contacts.separate(dt); this.round.finish();
+    syncUmbrellaFlightState(s);
     // The defender-side sequence closes after its finite release step: the protected
     // hand-back and an ordinary sequence both end here, before the next step's contacts (#818).
     settleSequences(s, frozen, startedFree);
