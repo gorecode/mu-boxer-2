@@ -42,6 +42,7 @@ export class RoundLifecycle {
     // The dog leaves at round end; the next round restores the call (#568).
     this.context.dogs.clearForRound();
     this.context.hairWhirl.clearForRound();
+    this.context.sideThrow.clearForRound();
     // Both umbrella slots return to hand at round end (#1139).
     resetUmbrellaState(s);
     resetUmbrellaFlightState(s);

@@ -218,6 +218,14 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     advanceTumbleTravel(context, id, dt);
     return;
   }
+  // Bandit's Close grab and side throw (#1124): the attacker stays planted at
+  // his cast root through the hold and release; the victim is aligned to the
+  // hand socket and thrown by the side-throw component.
+  if (w.action?.kind === 'banditSideThrow') {
+    if (dt > 0 && s.phase === 'fighting') context.fighter(id).motion.move(0, dt);
+    else w.velocity = 0;
+    return;
+  }
   // The Bandit's Running Headbutt (#1125): the planted load and the recovery
   // spend no travel. During the run cels (`slide.cels`) the root slides smoothly
   // along the committed facing toward the finite budget `slide.distance`,

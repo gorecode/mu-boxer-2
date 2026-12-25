@@ -6,8 +6,10 @@ import { lightKindOf } from './commands.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
+import { fighterGeometry, overlaps } from './geometry.ts';
+import { actionDeadline, type Attack } from './moves.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
-import type { AngelikaPolicyMemory, Seat } from './types.ts';
+import type { AngelikaPolicyMemory, Fighter, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 
 /**
@@ -35,8 +37,13 @@ import { advanceWorkerTravel } from './worker-motion.ts';
  *
  * Defense observes public cues through a visible reaction delay tuned by the
  * existing difficulty preset and deliberately skips some decided responses,
- * so reactions are readable rather than frame-perfect. The per-seat memory
- * (`Fight.angelika`) rides copies, saved moments and live replays.
+ * so reactions are readable rather than frame-perfect. Against a visible
+ * crouching launcher family she derives standing guard, a fast windup counter or
+ * measured foot spacing from her own guard reserve and live contact geometry,
+ * and punishes only non-hit launcher recovery a granted normal genuinely reaches
+ * and outlasts; Warmup skips some launcher reads into a fallback step back and
+ * keeps longer pauses between answers. The per-seat memory (`Fight.angelika`)
+ * rides copies, saved moments and live replays.
  */
 
 export const ANGELIKA_ATTACKS = [
@@ -85,12 +92,19 @@ export interface AngelikaPacingProfile {
   readonly reactionDelay: number;
   /** Every Nth decided cue episode deliberately skips its defensive response. */
   readonly responseSkipEvery: number;
+  /** Guard-meter reserve at or above which a live launcher meets the standing block instead of a counter or retreat. */
+  readonly guardReserve: number;
 }
 
 const PACING: Readonly<Record<Difficulty, AngelikaPacingProfile>> = {
-  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4 },
-  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5 },
+  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68 },
+  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56 },
 };
+
+/** Safety margin a counter strike's windup must beat inside the live launcher windup. */
+const COUNTER_TIME_SLACK = 0.04;
+/** Safety margin a recovery punish's windup must beat inside the opponent's remaining uncancellable recovery. */
+const PUNISH_TIME_SLACK = 0.05;
 
 export function angelikaPacing(difficulty: Difficulty): AngelikaPacingProfile {
   return PACING[difficulty];
@@ -176,6 +190,108 @@ function isHeavyCommitment(kind: AngelikaAttack | null): boolean {
 
 function isShoo(kind: AngelikaAttack | null): boolean {
   return kind !== null && ANGELIKA_SHOO_ATTACKS.includes(kind);
+}
+
+/** A grounded launch strike with upward lift (the crouching uppercut family). */
+function isLauncherMove(move: { readonly reaction: string; readonly lift: number; readonly level: string } | undefined): boolean {
+  return !!move && move.reaction === 'launch' && move.lift > 0 && move.level !== 'low';
+}
+
+interface LauncherCue {
+  readonly level: IncomingThreat['level'];
+  readonly damage: number;
+  /** Combat seconds left before the launcher's first active frame. */
+  readonly windupLeft: number;
+}
+
+/** Defensive hurt envelope: the union of her live pose and her neutral standing envelope, so walk-cycle frames never hide a threat. */
+function defenseHurt(context: CombatContext, seat: Seat) {
+  const s = context.state, me = s[seatSlot[seat]];
+  const stand: Fighter = { ...me, crouch: false, blocking: false, action: null, reaction: null, y: 0 };
+  return [
+    ...fighterGeometry(me, s.match[seat] === 'worker', context.moves, s.match[seat], context.fighters).hurt,
+    ...fighterGeometry(stand, s.match[seat] === 'worker', context.moves, s.match[seat], context.fighters).hurt,
+  ];
+}
+
+/** A live visible launcher in windup or active facing this seat within its real reach band and a small margin. */
+function liveLauncherCue(context: CombatContext, seat: Seat): LauncherCue | null {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || me.hp <= 0 || p.hp <= 0 || RANGED_ATTACK_IDS.includes(action.kind)) return null;
+  const move = context.moves[action.kind];
+  if (!isLauncherMove(move)) return null;
+  if (action.time > move.windup + move.active + 1e-9) return null;
+  if (action.connected && !move.strikes && action.kind !== 'spin') return null;
+  if ((me.x - p.x) * p.facing <= 0) return null;
+  // Observe a visible launcher swing from the first windup frame across its real
+  // reach band (plus a small margin), not only once it already overlaps a
+  // momentary walk pose — otherwise she walks into an outer windup unseen.
+  const reachLimit = launcherEdgeGap(context, seat, action.kind) + 20;
+  if (Math.abs(p.x - me.x) > reachLimit) return null;
+  return { level: move.level, damage: move.damage, windupLeft: Math.max(0, move.windup - action.time) };
+}
+
+/** Remaining combat seconds of an opponent's non-hit launcher recovery that cannot cancel into another start. */
+function uncancellableLauncherRecovery(context: CombatContext, seat: Seat): { windup: number; remaining: number } | null {
+  const s = context.state, p = s[seatSlot[opponentSeat(seat)]], action = p.action;
+  if (!action || action.result === 'hit') return null;
+  const move = context.moves[action.kind];
+  if (!isLauncherMove(move)) return null;
+  if (action.time <= move.windup + move.active + 1e-9) return null;
+  const remaining = actionDeadline(move, action.result) - action.time;
+  return remaining > 0 ? { windup: move.windup, remaining } : null;
+}
+
+/**
+ * Outer center-to-center distance at which a launcher kind's active strike zones
+ * still overlap this seat's defensive hurt envelope. Measured by placing that
+ * envelope at candidate gaps along the facing direction against the real hit boxes.
+ */
+function launcherEdgeGap(context: CombatContext, seat: Seat, kind: Attack): number {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]];
+  const move = context.moves[kind];
+  if (!move) return 0;
+  const hurt = defenseHurt(context, seat);
+  const hurtRelL = hurt.map(box => box.left - me.x), hurtRelR = hurt.map(box => box.right - me.x);
+  const side = Math.sign(me.x - p.x) || 1;
+  const hitsL: number[] = [], hitsR: number[] = [], hitsB: number[] = [], hitsT: number[] = [];
+  for (const cel of move.cels) {
+    if (cel.phase !== 'active') continue;
+    for (const box of cel.hit) {
+      hitsL.push(p.facing === 1 ? box.left : -box.right);
+      hitsR.push(p.facing === 1 ? box.right : -box.left);
+      hitsB.push(p.y + box.bottom);
+      hitsT.push(p.y + box.top);
+    }
+  }
+  let edge = 0;
+  for (let g = 130; g <= 650; g += 2) {
+    const offset = side * g;
+    for (let h = 0; h < hurt.length; h++) {
+      const hLeft = offset + hurtRelL[h]!, hRight = offset + hurtRelR[h]!;
+      const hBottom = hurt[h]!.bottom, hTop = hurt[h]!.top;
+      for (let b = 0; b < hitsL.length; b++) {
+        if (hitsL[b]! <= hRight && hitsR[b]! >= hLeft && hitsB[b]! <= hTop && hitsT[b]! >= hBottom) {
+          if (g > edge) edge = g;
+          break;
+        }
+      }
+    }
+  }
+  return edge;
+}
+
+/** Widest real launcher reach owned by the opponent against this seat's defensive envelope (0 when none is owned). */
+function opponentLauncherEdge(context: CombatContext, seat: Seat): number {
+  const s = context.state, granted = context.abilities.granted(s.match[opponentSeat(seat)]);
+  let edge = 0;
+  for (const ability of granted) {
+    if (!(ability in context.moves)) continue;
+    const kind = ability as Attack;
+    if (!isLauncherMove(context.moves[kind])) continue;
+    edge = Math.max(edge, launcherEdgeGap(context, seat, kind));
+  }
+  return edge;
 }
 
 export class AngelikaBrain implements CpuPolicy {
@@ -359,6 +475,134 @@ export class AngelikaBrain implements CpuPolicy {
     return true;
   }
 
+  /** Aligns the stance through the shared crouch request and then starts the chosen normal through the melee gate. */
+  private startInStance(kind: AngelikaAttack, stanceCrouch: boolean): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]];
+    if (me.crouch !== stanceCrouch
+      && !this.context.abilities.request(s, this.seat, 'crouch', () => { me.crouch = stanceCrouch; })) return false;
+    return this.start(kind);
+  }
+
+  /**
+   * Exact contact check on the move's first active contact step against the
+   * opponent's hurt envelope projected to that same instant: both action clocks
+   * advance together outside hitstop, so a launcher pose whose hurt envelope
+   * retracts (or extends its fist only once it is already active) never fools
+   * the reach check into an unreachable poke or a late trade.
+   */
+  private probeReaches(kind: AngelikaAttack, stanceCrouch: boolean): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    const move = this.context.moves[kind];
+    if (!move || (move.advance && move.advance.some(value => value !== 0))) return false;
+    const time = move.windup + 1 / 240;
+    const pMove = p.action ? this.context.moves[p.action.kind] : null;
+    const futureTime = p.action ? p.action.time + time : 0;
+    const pDeadline = p.action && pMove ? actionDeadline(pMove, p.action.result) : Infinity;
+    const stillActing = !!p.action && futureTime < pDeadline - 1e-9;
+    const target = { ...p, action: stillActing && p.action ? { ...p.action, time: futureTime } : null };
+    const targetHurt = fighterGeometry(target as Fighter, s.match[opponentSeat(this.seat)] === 'worker', this.context.moves, s.match[opponentSeat(this.seat)], this.context.fighters).hurt;
+    const probe = { ...me, crouch: stanceCrouch, blocking: false, action: { kind, time, connected: false, exec: 0, chain: 0 } } as Fighter;
+    const hit = fighterGeometry(probe, s.match[this.seat] === 'worker', this.context.moves, s.match[this.seat], this.context.fighters).hit;
+    return hit.some(box => targetHurt.some(part => overlaps(box, part)));
+  }
+
+  private crouchSwitchAllowed(stanceCrouch: boolean): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]];
+    return me.crouch === stanceCrouch || this.context.abilities.allows(s, this.seat, 'crouch');
+  }
+
+  /** Steps away from the opponent on foot through the shared walk gate. */
+  private walkAway(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]], abilities = this.context.abilities;
+    if (!abilities.declares(s.match[this.seat], 'walk')) return false;
+    if (me.crouch) me.crouch = false;
+    const away = Math.sign(me.x - p.x) || -me.facing;
+    const speed = characterWalkSpeed(s.match[this.seat], this.context.fighters);
+    return speed > 0 && abilities.request(s, this.seat, 'walk', () => { this.context.fighter(slot).motion.move(away * speed, dt); });
+  }
+
+  /**
+   * Answers a matured live launcher from her own guard reserve and real reach:
+   * a healthy guard takes the standing block, a lower guard prefers a fast counter
+   * poke that genuinely reaches before the launcher turns active, and when no
+   * counter fits she still absorbs one block her meter can survive or steps back
+   * on foot rather than walking into the launcher.
+   */
+  private answerLauncher(cue: LauncherCue, dt: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]];
+    const pacing = angelikaPacing(s.difficulty);
+    if (me.guard >= pacing.guardReserve && this.guard(cue.level)) { this.plant(dt); return true; }
+    if (this.counterLauncher(cue, dt)) return true;
+    if (me.guard > cue.damage + 14 && this.guard(cue.level)) { this.plant(dt); return true; }
+    if (this.walkAway(dt)) return true;
+    this.plant(dt);
+    return true;
+  }
+
+  /** A fast granted counter poke that genuinely reaches the target hurt before the launcher turns active. */
+  private counterLauncher(cue: LauncherCue, dt: number): boolean {
+    const me = this.context.state[seatSlot[this.seat]], p = this.context.state[seatSlot[opponentSeat(this.seat)]];
+    const counterKinds: AngelikaAttack[] = p.crouch
+      ? ['angelikaToeNudge', 'angelikaCrouchShoo']
+      : ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaCrouchShoo'];
+    const counters: Candidate[] = [];
+    const stanceOf = (kind: AngelikaAttack): boolean => (ANGELIKA_CROUCH_ATTACKS as readonly string[]).includes(kind);
+    for (const kind of counterKinds) {
+      const stanceCrouch = stanceOf(kind);
+      if (!this.complete(kind) || !this.crouchSwitchAllowed(stanceCrouch)) continue;
+      if (this.context.moves[kind].windup + COUNTER_TIME_SLACK > cue.windupLeft) continue;
+      if (!this.probeReaches(kind, stanceCrouch)) continue;
+      const base = kind === 'angelikaCrouchShoo' ? (me.crouch ? 3.5 : 2) : (me.crouch ? 2.5 : 3.5);
+      counters.push({ kind, weight: base });
+    }
+    if (counters.length === 0) return false;
+    const kind = this.select(counters);
+    if (!this.startInStance(kind, stanceOf(kind))) this.plant(dt);
+    return true;
+  }
+
+  /**
+   * Punishes a launcher stuck in non-hit recovery only with a granted normal that
+   * both overlaps the live target hurt envelope and begins its active window
+   * before the uncancellable recovery ends. When no such answer exists she holds
+   * position instead of throwing an unreachable poke into the next launcher.
+   */
+  private punishLauncherRecovery(recovery: { windup: number; remaining: number }, dt: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory;
+    // Warmup keeps her neutral/burst response pause even across the opponent's
+    // recovery, leaving a longer readable window between her answers.
+    if (s.difficulty === 'warmup' && memory.attackPause > 0) { this.plant(dt); return true; }
+    const pool: Candidate[] = [];
+    const offer = (kind: AngelikaAttack, base: number, ready = true): void => {
+      if (!ready || !this.complete(kind)) return;
+      const own = this.context.moves[kind];
+      const stanceCrouch = (ANGELIKA_CROUCH_ATTACKS as readonly string[]).includes(kind);
+      if (own.windup + PUNISH_TIME_SLACK > recovery.remaining) return;
+      // Our hit at windup stuns the target for own.hitstun; we must be free well
+      // before the target can start and bring active a fresh launcher after it.
+      const bodyFreeBudget = own.windup + own.hitstun + recovery.windup - COUNTER_TIME_SLACK;
+      if (actionDeadline(own, 'hit') > bodyFreeBudget) return;
+      if (!this.crouchSwitchAllowed(stanceCrouch)) return;
+      if (!this.probeReaches(kind, stanceCrouch)) return;
+      pool.push({ kind, weight: base });
+    };
+    offer('angelikaToeNudge', me.crouch ? 2.5 : 4);
+    offer('angelikaCrouchShoo', me.crouch ? 4 : 2.5);
+    offer('angelikaNearPalm', 2.2);
+    offer('angelikaRehearsalKick', 3, memory.heavyPause <= 0);
+    offer('angelikaCrouchElbow', 2.5, memory.heavyPause <= 0);
+    offer('angelikaCrouchSweep', 2.5, memory.sweepPause <= 0);
+    if (pool.length === 0) {
+      // Hold measured spacing during a recovery no owned answer reaches instead of walking into the next launcher.
+      this.plant(dt);
+      return true;
+    }
+    const kind = this.select(pool);
+    const stanceCrouch = (ANGELIKA_CROUCH_ATTACKS as readonly string[]).includes(kind);
+    if (!this.startInStance(kind, stanceCrouch)) this.plant(dt);
+    return true;
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
@@ -399,8 +643,19 @@ export class AngelikaBrain implements CpuPolicy {
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
+    const launcherCue = s.phase === 'fighting' ? liveLauncherCue(this.context, this.seat) : null;
     const threat = s.phase === 'fighting' ? incomingThreat(this.context, this.seat) : null;
-    const response = this.observeThreat(threat, pacing);
+    // A momentary graze miss on the same live launcher execution must not restart
+    // the visible reaction delay while its windup and active window are still live.
+    const pAction = p.action;
+    const pMove = pAction ? this.context.moves[pAction.kind] : undefined;
+    const sameLauncherLive = !launcherCue && pAction && pMove && memory.threatExec !== 0 && memory.threatLevel !== null
+      && memory.threatExec === pAction.exec && isLauncherMove(pMove)
+      && pAction.time <= pMove.windup + pMove.active + 1e-9 && (me.x - p.x) * p.facing > 0
+      ? { level: memory.threatLevel, damage: pMove.damage, windupLeft: Math.max(0, pMove.windup - pAction.time) }
+      : null;
+    const activeLauncher = launcherCue ?? sameLauncherLive;
+    const response = this.observeThreat(activeLauncher ? { level: activeLauncher.level } : threat, pacing);
     const charged = this.observeAction();
     if (me.action) {
       advanceWorkerTravel(this.context, slot, dt);
@@ -414,7 +669,17 @@ export class AngelikaBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (threat) {
+    if (activeLauncher) {
+      if (response === 'pending') { this.plant(dt); return; }
+      // Street reads every repeated launcher episode; Warmup's deliberate skipped
+      // read answers with a fallback walk-back instead, leaving a real opening.
+      if (response === 'guard' || s.difficulty === 'street') {
+        if (this.answerLauncher(activeLauncher, dt)) return;
+      }
+      if (this.walkAway(dt)) return;
+      this.plant(dt);
+      return;
+    } else if (threat) {
       if (response === 'pending') { this.plant(dt); return; }
       if (response === 'guard' && this.guard(threat.level)) { this.plant(dt); return; }
     }
@@ -425,6 +690,8 @@ export class AngelikaBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
+    const recovery = uncancellableLauncherRecovery(this.context, this.seat);
+    if (recovery && this.punishLauncherRecovery(recovery, dt)) return;
     const targetCrouching = !!p.crouch, targetStanding = !p.crouch;
     const highGuard = targetStanding && !!p.blocking;
     const targetAction = p.action;
@@ -448,6 +715,20 @@ export class AngelikaBrain implements CpuPolicy {
     const crouchMeasure = canCrouch && crouchGranted.length > 0
       ? Math.min(...crouchGranted.map(kind => reachOf(kind)))
       : 0;
+    if (canCrouch && targetCrouching && !p.blocking && !highGuard && gap > crouchMeasure && !targetRecovering
+      && (memory.attackPause > 0 || me.guard < pacing.guardReserve)) {
+      const launcherEdge = opponentLauncherEdge(this.context, this.seat);
+      if (launcherEdge > 0 && gap <= launcherEdge + 110) {
+        // A crouching non-guarding opponent inside launcher reach is not walked into
+        // while she is still in her response pause or short on guard: hold or take
+        // measured spacing just outside the launcher's real reach instead.
+        const spacingTarget = launcherEdge + 18;
+        if (gap < spacingTarget && this.walkAway(dt)) return;
+        if (me.crouch) me.crouch = false;
+        this.plant(dt);
+        return;
+      }
+    }
     const crouchLowGranted = ANGELIKA_CROUCH_LOW_ATTACKS.filter(kind => granted.includes(kind));
     const hasCrouchLow = canCrouch && crouchLowGranted.length > 0;
     const crouchLowReach = hasCrouchLow ? Math.max(...crouchLowGranted.map(kind => reachOf(kind))) : 0;

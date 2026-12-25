@@ -884,6 +884,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('banditTileResolved', slab ? String(slab.resolved) : '');
     hud.dataset('banditTileOutcome', slab?.outcome ?? '');
     hud.dataset('banditTileCrack', String(banditTileCracks(fight).length));
+    const liveThrow = fight.sideThrow?.live ?? null;
+    hud.dataset('sideThrow', liveThrow ? `${liveThrow.owner}>${liveThrow.target}` : '');
+    hud.dataset('sideThrowReleased', liveThrow ? String(liveThrow.released) : '');
+    hud.dataset('sideThrowSwap', liveThrow ? String(liveThrow.swap) : '');
+    hud.dataset('sideThrowFacing', liveThrow ? String(liveThrow.facing) : '');
+    hud.dataset('sideThrowLanding', liveThrow ? liveThrow.landingX.toFixed(1) : '');
     for (const name of ['player', 'worker'] as const) {
       const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;
       hud.dataset(`${name}SkyLanding`, sky?.landing != null ? sky.landing.toFixed(1) : '');
@@ -958,6 +964,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('buffered', fight.buffered?.kind ?? ''); hud.dataset('comboQueue', fight.comboQueue.join(','));
     hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0)); hud.dataset('transferEndX', fight.transfer ? fight.transfer.endX.toFixed(1) : '');
     hud.dataset('playerTumbleResponse', fight.bandit.p1.tumbleResponse.toFixed(3)); hud.dataset('workerTumbleResponse', fight.bandit.p2.tumbleResponse.toFixed(3));
+    hud.dataset('playerSideThrowResponse', fight.bandit.p1.throwResponse.toFixed(3)); hud.dataset('workerSideThrowResponse', fight.bandit.p2.throwResponse.toFixed(3));
     hud.dataset('playerBanditWaveResponse', fight.bandit.p1.waveResponse.toFixed(3)); hud.dataset('workerBanditWaveResponse', fight.bandit.p2.waveResponse.toFixed(3)); hud.dataset('playerBanditTileResponse', fight.bandit.p1.tileResponse.toFixed(3)); hud.dataset('workerBanditTileResponse', fight.bandit.p2.tileResponse.toFixed(3));
     const getup = fight.getup;
     hud.dataset('getupPolicy', getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off');

@@ -191,11 +191,11 @@ function induceCpuWave(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
 }
 
 test('Ground Wave joins the released Bandit catalog as a ranged floor-hazard cast with all nine normals and rules 159 intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 167);
+  assert.equal(RULES_IDENTITY_VERSION, 168);
   assert.ok(ATTACK_IDS.includes('banditGroundWave'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditGroundWave'), 'wave resolves through the live floor hazard, not melee strike zones');
-  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan']);
-  assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan']);
+  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
+  assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
   assert.deepEqual(meleeRoute('banditGroundWave'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditGroundWave'), null, 'the special never spends a light hand slot');
   assert.equal(poseLimit('banditGroundWave'), spriteSets.banditGroundWave.count - 1);

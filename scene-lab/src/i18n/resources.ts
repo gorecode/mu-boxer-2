@@ -580,6 +580,7 @@ export const hud = {
     banditTumble: 'КУВЫРКОМ',
     banditFloorTile: 'КУСОК ПОЛА',
     banditNineCan: 'КРАСНАЯ ДЕВЯТКА',
+    banditSideThrow: 'НА ДРУГУЮ СТОРОНУ',
     angelikaToeNudge: 'ПОДВИНЬСЯ',
     angelikaCrouchShoo: 'НЕ МЕШАЙ',
     angelikaCrouchElbow: 'В ОЧЕРЕДЬ',

@@ -127,6 +127,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditSideThrow', group: 'punches', move: 'banditSideThrow', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'light' }],
+    copy: {
+      ru: { label: 'На другую сторону', use: 'Бандит раскрывает руки коротким замахом, ловит стоящую цель перед собой и перебрасывает её через себя на другую сторону: удержание привязано к кисти, урон проходит один раз в момент броска, а цель падает обычным нокдауном.', limit: 'Только с земли из стойки: вперёд → назад + Light. Ловит только наземную активную цель впереди и пробивает стоячий и низкий блок; шаг назад, воздух, нокдаун и раннее прерывание оставляют его в промахе. У стены, где не помещается честный перенос на другую сторону, бросок кладёт цель на своей стороне; после броска и промаха остаётся окно для ответа.' },
+      en: { label: 'Side Throw', use: 'Bandit opens his arms in a short tell, catches a grounded opponent in front of him and throws them over to the other side: the hold follows the hand socket, damage lands once at the release, and the victim falls with an ordinary knockdown.', limit: 'Grounded and standing only: Forward → Back + Light. Catches only a grounded active opponent in front and beats held standing or low guard; a back step, airborne target, knockdown or early interrupt makes it miss. Near a wall where a fair side swap cannot fit, the throw lands the victim on the same side; a miss or resolved throw leaves a readable response window.' },
+    },
+  },
+  {
     id: 'banditHeadlong', group: 'punches', move: 'banditHeadlong', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
     copy: {
       ru: { label: 'С разбега', use: 'Бандит собирается в наклоне и с разбега несётся вперёд по выбранному направлению на ограниченную дистанцию, а в конце бега бьёт один раз лбом: в подготовке и раннем беге зоны удара нет, бьёт только лоб на средней высоте.', limit: 'Только с земли из стойки: вперёд → вперёд + Heavy. Один контакт, без переноса сторон и нокдауна; чистое попадание отталкивает, стена или упор в тело останавливают бег в явное торможение. Блок или раннее прерывание гасят разбег и оставляют окно для наказания, нейтральный Heavy сохраняет удар сверху.' },
