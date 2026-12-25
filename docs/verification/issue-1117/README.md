@@ -23,6 +23,13 @@ the cutscene, checks the saved checkpoint, reloads the page and resumes from
 the menu `Continue` before the next fight. Street lets the first attack of
 the mistake witnesses below land, then defends and answers the repeat.
 
+That command is the normal verification run: each test writes its
+`story-*.json` record and screenshots into its own Playwright output
+directory under `scene-lab/test-results/` and leaves this checked-in folder
+untouched. Refreshing the committed evidence is a separate explicit
+operation — set `MVP_STORY_VERIFICATION_DIR=../docs/verification/issue-1117`
+on the same command and commit only the intended run's files.
+
 A rerun replays the same route and checks; exact millisecond offsets and the
 chosen legal opener can vary slightly with load, while the committed run's
 values are quoted below and stored in `story-*.json`.
