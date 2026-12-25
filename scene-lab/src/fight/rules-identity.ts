@@ -877,10 +877,20 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   layer and one overhead landing hit, and the named bandit policy's
  *   observed-lull decision memory and route.
  *
+ * Version 163 combines the two Version 162 rules lines — Grandma's Umbrella
+ * Poke (#1140) on main and Bandit's Rolling knockdown and side transfer (#1128)
+ * — into one ruleset: alongside the standing `grandmaUmbrellaPoke` grant and
+ * policy corridor, the released Bandit descriptor gains the standing
+ * `banditTumble` grant on relative Forward → Forward + Lead Kick with its
+ * registered eight-slot rotation clip, measured rotated envelopes, one shared
+ * mid strike window, shared roll travel and bounded side-transfer landing on
+ * clean hit, and the named bandit policy's observed spacing/position-swap
+ * decision memory and shared approach budget.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 162;
+export const RULES_IDENTITY_VERSION = 163;
 
 export interface RulesIdentity { version: number; digest: string }
 

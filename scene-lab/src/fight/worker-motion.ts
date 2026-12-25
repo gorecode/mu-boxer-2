@@ -3,6 +3,7 @@ import type { CombatContext, FighterId } from './context.ts';
 import { celAt, doublePlungeTravel, edgeReturnX, hopBiteTravel, hopTravel, kneeJumpProgress, kneeJumpTravel, pounceProgress, pounceTravel, slideTravel, thrustPlan } from './moves.ts';
 import { stoolBackflipTravel } from './grandma-stool.ts';
 import { lowTumbleTravel } from './grandma-tumble.ts';
+import { advanceTumbleTravel } from './bandit-tumble.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -208,6 +209,13 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     const step = Number.isFinite(delta) && delta > 1e-9 ? Math.min(delta, allowedByBody) : 0;
     if (step > 1e-9) context.fighter(id).motion.move(w.facing * step / dt, dt);
     else w.velocity = 0;
+    return;
+  }
+  // Bandit's Rolling knockdown and side transfer (#1128): one shared roll
+  // phase drives root travel while block, body gap, walls and active side
+  // transport own their exact boundaries inside advanceTumbleTravel.
+  if (w.action?.kind === 'banditTumble') {
+    advanceTumbleTravel(context, id, dt);
     return;
   }
   // The Bandit's Running Headbutt (#1125): the planted load and the recovery
