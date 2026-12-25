@@ -191,7 +191,7 @@ function induceCpuWave(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
 }
 
 test('Ground Wave joins the released Bandit catalog as a ranged floor-hazard cast with all nine normals and rules 159 intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164);
+  assert.equal(RULES_IDENTITY_VERSION, 165);
   assert.ok(ATTACK_IDS.includes('banditGroundWave'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditGroundWave'), 'wave resolves through the live floor hazard, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble']);
@@ -383,7 +383,7 @@ test('after emission the wave finishes its one lifecycle even if Bandit is subse
   for (let i = 0; i < 200; i++) {
     const standOff = hitBandit ? 420 : 150;
     f.other.x = f.me.x - facing * standOff; f.other.facing = facing; f.other.knockback = 0;
-    const otherSample = !hitBandit && i < 4 ? input({}, [press('light')]) : idle();
+    const otherSample = !hitBandit && i < 4 ? input({}, [press('leadKick')]) : idle();
     f.step(idle(), otherSample);
     if (f.me.stun > 0 || f.me.reaction !== null) {
       if (!hitBandit) { xAtHit = wave.x; sawInterruptOfCast = f.me.action?.kind !== 'banditGroundWave'; }

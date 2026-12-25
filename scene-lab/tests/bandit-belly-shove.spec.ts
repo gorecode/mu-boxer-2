@@ -173,8 +173,8 @@ test('non-training stand at game camera: keyboard chord lands one -12 belly hit,
 
   expect(await hpNow(page, 'worker'), 'one clean belly hit takes exactly 12 HP').toBe(hp0 - 12);
   const advanced = Number(await attr(page, 'player-x')) - root0;
-  expect(advanced, 'the small root step moves forward measurably').toBeGreaterThan(8);
-  expect(advanced, 'the small root step stays bounded').toBeLessThan(20);
+  expect(advanced, 'the calibrated small root step moves forward measurably').toBeGreaterThan(10);
+  expect(advanced, 'the calibrated small root step stays bounded').toBeLessThan(26);
   expect(Number(await attr(page, 'player-y'))).toBe(0);
   await page.screenshot({ path: path.join(shots, 'belly-shove-aftermath-p1-game-camera-1366x768-ru.png') });
 
@@ -215,8 +215,8 @@ test('non-training stand at game camera: keyboard chord lands one -12 belly hit,
   await page.clock.runFor(100);
 
   // Far whiff outside the short reach completes without damage.
-  await walkTo(page, 'KeyA', 255, false);
-  expect(await gap(page)).toBeGreaterThanOrEqual(235);
+  await walkTo(page, 'KeyA', 340, false);
+  expect(await gap(page)).toBeGreaterThanOrEqual(310);
   const hpW0 = await hpNow(page, 'worker');
   await keyboardShove(page);
   await actionBecomes(page, 'player', 'banditBellyShove');

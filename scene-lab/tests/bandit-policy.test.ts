@@ -124,14 +124,14 @@ interface Witness {
  */
 const WITNESSES: readonly Witness[] = [
   { kind: 'banditNearStraight', stance: 'stand', gap: CLOSE, crouched: false, seed: 0 },
-  { kind: 'banditFarStraight', stance: 'stand', gap: 220, crouched: false, hand: 'cross' },
-  { kind: 'banditHeavyDrop', stance: 'stand', gap: 210, crouched: false },
-  { kind: 'banditShoeNudge', stance: 'stand', gap: 170, crouched: false, heavyPause: 99 },
-  { kind: 'banditShoePress', stance: 'stand', gap: 185, crouched: false, seed: 0 },
-  { kind: 'banditLowStraight', stance: 'crouch', gap: 235, crouched: true },
+  { kind: 'banditFarStraight', stance: 'stand', gap: 220, crouched: false, seed: 0, hand: 'cross' },
+  { kind: 'banditHeavyDrop', stance: 'stand', gap: 210, crouched: false, seed: 4 },
+  { kind: 'banditShoeNudge', stance: 'stand', gap: 170, crouched: false, seed: 2, heavyPause: 99 },
+  { kind: 'banditShoePress', stance: 'stand', gap: 185, crouched: false, seed: 2 },
+  { kind: 'banditLowStraight', stance: 'crouch', gap: 235, crouched: true, seed: 2 },
   { kind: 'banditLowRising', stance: 'crouch', gap: CLOSE, crouched: true, seed: 0 },
-  { kind: 'banditLowShoe', stance: 'guard', gap: 170, crouched: true, sweepPause: 99 },
-  { kind: 'banditLowSweep', stance: 'guard', gap: 210, crouched: true },
+  { kind: 'banditLowShoe', stance: 'guard', gap: 170, crouched: true, seed: 0, sweepPause: 99 },
+  { kind: 'banditLowSweep', stance: 'guard', gap: 210, crouched: true, seed: 2 },
 ];
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -245,7 +245,7 @@ test('an unavailable grant or contact opportunity refuses the inaccessible norma
   // of starting out-of-range or ungranted attacks.
   const noHeavyNoWalk = withoutGrants('bandit-no-heavy-walk', ['banditHeavyDrop', 'walk']);
   for (const seat of ['p1', 'p2'] as const) {
-    const f = banditFight(seat, 210, { registry: noHeavyNoWalk, id: 'bandit-no-heavy-walk' });
+    const f = banditFight(seat, 250, { registry: noHeavyNoWalk, id: 'bandit-no-heavy-walk' });
     const startX = f.bandit.x;
     for (let i = 0; i < 420; i++) {
       stepFight(f);

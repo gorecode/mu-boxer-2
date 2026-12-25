@@ -199,7 +199,7 @@ test('the plain standing Heavy press lands one shoulder bump on the idle dummy a
   expect(await hpNow(page, 'worker'), 'the shoulder bump takes exactly one heavy hit').toBe(hp0 - 14);
   const advanced = Number(await attr(page, 'player-x')) - rootX;
   expect(advanced, 'the authored lunge advances the root only a small controlled amount').toBeGreaterThanOrEqual(0);
-  expect(advanced, 'the authored lunge stays small and never walks through the target').toBeLessThanOrEqual(13);
+  expect(advanced, 'the calibrated lunge stays small and never walks through the target').toBeLessThanOrEqual(18);
   expect(['0', '1'], 'the bump settles back into an idle cel').toContain(await attr(page, 'player-pose'));
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-shoulder-bump-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);

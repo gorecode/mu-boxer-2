@@ -5,7 +5,7 @@ import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './bo
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
-import { calibrateGrandmaFrame } from './grandma-scale.ts';
+import { calibrateFighterFrame } from './fighter-scale.ts';
 import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
 import { lowTumbleAnchorDx, lowTumbleAnchorLift, lowTumbleRotation } from './grandma-tumble.ts';
 import { tumbleAnchorDx, tumbleAnchorLift, tumbleRotation } from './bandit-tumble.ts';
@@ -181,7 +181,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       // so the boot anchor stays on its ground line while the body rotates.
       const x = fighterAnchor(f, ending, flight).x + facing * squash * 220 * Math.sin(tip);
       const y = combatData.arena.ground - f.y + 220 * (1 - Math.cos(tip));
-      return [{ ...base(worker, category, index, 0, calibrateGrandmaFrame(character, manifest[category][index]), x, y, facing, hurt), squash, rotation: tip }];
+      return [{ ...base(worker, category, index, 0, calibrateFighterFrame(character, manifest[category][index]), x, y, facing, hurt), squash, rotation: tip }];
     }
     // The live walk drawing resolves as a sprite set and index together (#543):
     // the declared walk clip's set while a cycle is live, the declared base set
@@ -191,7 +191,7 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const trolleyCatch = trolleyCatchPose !== null && character === 'grandma' ? { category: 'grandmaTrolleyWrap' as const, index: trolleyCatchPose } : null;
     const boomerangCatch = boomerangCatchPose !== null && character === 'grandma' ? { category: 'grandmaUmbrellaBoomerang' as const, index: boomerangCatchPose } : null;
     const selected = spin ?? summon ?? trolleyCatch ?? boomerangCatch ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const frame = calibrateGrandmaFrame(character, manifest[selected.category][selected.index]!);
+    const frame = calibrateFighterFrame(character, manifest[selected.category][selected.index]!);
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     const x = fitVisibleX(frame, facing, anchoredX);
     const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, facing, hurt) };

@@ -19,6 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's standing Lead Kick «Короткий удар ногой» (#1054): the three-cel
@@ -129,7 +130,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the short kick joins the catalog, the standing Lead Kick route and the measured light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164, 'the standing Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 165, 'the standing Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditShoeNudge'), true, 'the short kick is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'], 'the released kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
@@ -165,8 +166,8 @@ test('the short kick joins the catalog, the standing Lead Kick route and the mea
   assert.equal(move.lift, 0);
   assert.equal('advance' in combatData.moves.banditShoeNudge, false, 'the root stays fixed with no authored advance');
   assert.equal('slide' in combatData.moves.banditShoeNudge, false, 'no slide travel is declared');
-  assert.equal(move.range, 127.5 + 65, 'the catalog reach follows the active shoe zone');
-  assert.deepEqual(move.cels[1]!.hit, ledger[2]!.hit, 'the calibrated shoe zone rides the active cel');
+  assert.equal(move.range, 127.5 * BANDIT_SCALE + 65, 'the catalog reach follows the active shoe zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, BANDIT_SCALE), 'the calibrated shoe zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
   const heavy = moves.banditHeavyDrop;
   assert.ok(move.windup < heavy.windup && move.recovery < heavy.recovery, 'the short kick starts and recovers faster than the downward heavy');
@@ -201,12 +202,12 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.banditShoeNudge[entry.index], entry.hurt, `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.banditShoeNudge[entry.index], scaleBoxesBy(entry.hurt, BANDIT_SCALE), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the supporting sole on the ground line`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, '3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7', 'the opening cel is the base kit idle-a drawing');
-  assert.deepEqual(idle.hurt, combatData.geometry.bandit, 'the reused idle cel keeps the base standing envelope');
+  assert.deepEqual(scaleBoxesBy(idle.hurt, BANDIT_SCALE), combatData.geometry.bandit, 'the reused idle cel keeps the base standing envelope');
   assert.deepEqual(manifest.banditShoeNudge[0], manifest.bandit[0], 'the runtime manifest reuses the base idle frame exactly');
   for (const pose of ['kick-load', 'shoe-nudge'] as const) {
     const sourceFrame = pinned.frames[pose]!;

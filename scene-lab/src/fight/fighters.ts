@@ -1,5 +1,5 @@
 import { combatData, freeze, WORKER_ATTACK_IDS, type Attack } from './combat-data.ts';
-import { scaleGrandmaDistance } from './grandma-scale.ts';
+import { scaleFighterDistance } from './fighter-scale.ts';
 import { CPU_POLICY_KEYS, isCpuPolicyKey, type CpuPolicyKey } from './cpu-policy-keys.ts';
 import {
   ANIMATOR_POSE_REGISTRATION, ANGELIKA_POSE_REGISTRATION, BANDIT_POSE_REGISTRATION, GRANDMA_POSE_REGISTRATION, OFFICER_POSE_REGISTRATION, PoseRegistrationError, SLIDER_POSE_REGISTRATION, STORY_DUMMY_POSE_REGISTRATION, registeredClip, registeredPose,
@@ -813,7 +813,7 @@ const GRANDMA = {
   art: {
     spriteSet: 'grandma',
     idle: { poses: [0, 1], durationsMs: [500, 360] },
-    walk: { poses: [2, 3, 4, 5], stride: scaleGrandmaDistance(160) },
+    walk: { poses: [2, 3, 4, 5], stride: scaleFighterDistance('grandma', 160) },
     reactions: 'idle',
     states: { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
     poses: GRANDMA_POSE_REGISTRATION,
@@ -840,8 +840,10 @@ const GRANDMA = {
  * ride the shared crouch and guard controls as declared state poses, and the
  * dedicated hurt, the airborne falling and the grounded/KO pose answer
  * ordinary contact through the shared reaction, knockdown and ending paths.
- * Every drawing keeps the handoff's own anchor and scale. Jump stays absent
- * and health and walk speed live in the catalog's `dummy` slot. `publication`
+ * Every drawing keeps the handoff's own anchor; the runtime applies the #1134
+ * scale calibration around that anchor (draw scale, stride, hurt envelopes,
+ * attack zones and advances together). Jump stays absent and health and walk
+ * speed live in the catalog's `dummy` slot. `publication`
  * is released and `roster: true`, so the public versus select, free-practice
  * seats and campaign rosters offer the identity like every other released
  * fighter, while the stand lineup selector, the Animation Viewer, the Camera,
@@ -924,7 +926,7 @@ const GRANDMA = {
  * opens a punish. The #1128 Rolling knockdown and side transfer («Кувырком»)
  * joins on the standing relative Forward → Forward + Lead Kick route from
  * the same pinned specials-v1 package: deep tuck, one shared forward
- * travel/rotation roll with fixed world scale, one blockable mid body hit
+ * travel/rotation roll with calibrated world scale, one blockable mid body hit
  * across the active roll frames into bounded side transfer and ordinary
  * knockdown (same-side knockdown when both landing slots cannot fit near a
  * wall), stopping in front on block into planted crouch recovery. The jump
@@ -945,7 +947,7 @@ const BANDIT = {
   art: {
     spriteSet: 'bandit',
     idle: { poses: [0, 1], durationsMs: [500, 360] },
-    walk: { poses: [2, 3, 4, 5], stride: 144 },
+    walk: { poses: [2, 3, 4, 5], stride: scaleFighterDistance('bandit', 144) },
     reactions: 'idle',
     states: { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
     poses: BANDIT_POSE_REGISTRATION,
@@ -967,12 +969,15 @@ const BANDIT = {
  * fighters/angelika/base-v1, pinned at b531642) are the whole art: the two
  * idle cels breathe as a 480 ms then 360 ms loop on one shared standing
  * envelope, the four ordered walking cels play forward on advance and rewind
- * on retreat over a 112 px stride (the registered 81 scene-px cycle at camera
- * 0.72), the crouch and both guards ride the shared crouch and guard controls
- * as declared state poses, and the dedicated hurt, the airborne falling and
- * the grounded/KO pose answer ordinary contact through the shared reaction,
- * knockdown and ending paths. Every drawing keeps the handoff's own anchor and
- * scale, and the gameplay facing mirrors the canonical right-facing art, so
+ * on retreat over a calibrated 112 px stride (the registered 81 scene-px cycle
+ * at camera 0.72 scaled by the #1160 runtime multiplier), the crouch and both
+ * guards ride the shared crouch and guard controls as declared state poses, and
+ * the dedicated hurt, the airborne falling and the grounded/KO pose answer
+ * ordinary contact through the shared reaction, knockdown and ending paths.
+ * Every drawing keeps the handoff's own anchor; the runtime applies the #1160
+ * scale calibration around that anchor (draw scale, stride, hurt envelopes,
+ * attack zones and advances together), and the gameplay facing mirrors the
+ * canonical right-facing art, so
  * `facesLeft: false` declares the art facing explicitly. Walk, crouch and
  * block answer the shared controls; jump stays absent. The #1094 far-hand
  * backhand joins as the declared Light button's plain neutral grounded press
@@ -1067,7 +1072,7 @@ const ANGELIKA = {
   art: {
     spriteSet: 'angelika',
     idle: { poses: [0, 1], durationsMs: [480, 360] },
-    walk: { poses: [2, 3, 4, 5], stride: 112 },
+    walk: { poses: [2, 3, 4, 5], stride: scaleFighterDistance('angelika', 112) },
     reactions: 'idle',
     states: { crouch: 6, blockHigh: 7, blockLow: 8, hurt: 9, falling: 10, down: 11 },
     poses: ANGELIKA_POSE_REGISTRATION,

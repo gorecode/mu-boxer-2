@@ -32,6 +32,7 @@ import { ARENAS } from '../src/fight/arenas.ts';
 import { changeLocale } from '../src/i18n/index.ts';
 import type { Difficulty } from '../src/fight/difficulty.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton, Seat } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxBy, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's Belly Shove («Пузом вперёд», #1123): the pinned specials-v1 art at
@@ -240,7 +241,7 @@ function stepCpu(f: CpuFixture, humanSample: FightInput): FightEvent[] {
 }
 
 test('the Belly Shove joins the released Bandit catalog on the standing Back → Forward + Light route with its measured tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164, 'the Belly Shove rules and policy memory bump the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 165, 'the Belly Shove rules and policy memory bump the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditBellyShove'), true);
   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble']);
   assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble']);
@@ -276,9 +277,9 @@ test('the Belly Shove joins the released Bandit catalog on the standing Back →
   assert.deepEqual(move.stop, [0.045, 0.07]);
   assert.equal(move.reaction, 'light');
   assert.equal(move.lift, 0);
-  assert.deepEqual(combatData.moves.banditBellyShove.advance, [4, 17, 17, 17, 17]);
+  assert.deepEqual(combatData.moves.banditBellyShove.advance, [4, 17, 17, 17, 17].map(value => value * BANDIT_SCALE));
   assert.equal('slide' in combatData.moves.banditBellyShove, false);
-  assert.equal(move.range, 132 + 65);
+  assert.equal(move.range, 132 * BANDIT_SCALE + 65);
   assert.equal(move.cels[1]!.hit.length, 1);
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: non-contact cel has no hit zone`);
 
@@ -317,7 +318,7 @@ test('the approved cels, source hashes, source sheets, calibration and lossless 
     assert.equal(webp.subarray(8, 12).toString('latin1'), 'WEBP');
     assert.equal(webp.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.pose}: lossless WebP encoding`);
     assert.equal(sha256(webp), entry.runtime_sha256);
-    assert.deepEqual(combatData.geometry.banditBellyShove[entry.index], entry.hurt, `${entry.pose}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.banditBellyShove[entry.index], scaleBoxesBy(entry.hurt, BANDIT_SCALE), `${entry.pose}: geometry table matches the ledger`);
     assert.ok(Math.abs(entry.sole_above_anchor) <= 8, `${entry.pose}: soles on the ground line`);
     assert.ok(entry.crown > 340, `${entry.pose}: standing silhouette height`);
     const frame = manifest.banditBellyShove[entry.index]!;
@@ -329,25 +330,30 @@ test('the approved cels, source hashes, source sheets, calibration and lossless 
   assert.equal(ledger[0]!.source_sha256, BASE_IDLE_SHA);
   assert.equal(ledger[0]!.source_sha256, baseSums.get('poses/idle-a.png'));
   assert.equal(ledger[0]!.source_sha256, pinned.approved['idle-a']?.sha256);
-  assert.deepEqual(ledger[0]!.hurt, combatData.geometry.bandit);
+  assert.deepEqual(scaleBoxesBy(ledger[0]!.hurt, BANDIT_SCALE), combatData.geometry.bandit);
   assert.deepEqual(manifest.banditBellyShove[0], manifest.bandit[0]);
 });
 
 test('the active hit zone covers the shirted belly and excludes both hands and the forehead in both facings', () => {
   const contact = ledger[2]!;
   const zone = moves.banditBellyShove.cels[1]!.hit[0]!;
-  assert.deepEqual(zone, contact.hit![0]!);
+  assert.deepEqual(zone, scaleBoxBy(contact.hit![0]!, BANDIT_SCALE));
+  const contactPoint = {
+    x: Number(((518 - 294) * 0.443).toFixed(1)) * BANDIT_SCALE,
+    height: Number(((811 - 341) * 0.443).toFixed(1)) * BANDIT_SCALE,
+  };
   assert.deepEqual(contact.contact_scene, {
     x: Number(((518 - 294) * 0.443).toFixed(1)),
     height: Number(((811 - 341) * 0.443).toFixed(1)),
   });
-  assert.ok(zone.left < contact.contact_scene!.x && contact.contact_scene!.x < zone.right
-    && zone.bottom < contact.contact_scene!.height && contact.contact_scene!.height < zone.top, 'the pinned belly point sits inside the zone');
-  assert.ok(zone.left <= contact.belly_box!.left && contact.belly_box!.right <= zone.right
-    && zone.bottom <= contact.belly_box!.bottom && contact.belly_box!.top <= zone.top, 'the drawn belly contact box sits inside the zone');
-  assert.ok(zone.bottom > 184.7 && zone.top < 277.8, 'the belly zone stays strictly in the standing mid band');
+  assert.ok(zone.left < contactPoint.x && contactPoint.x < zone.right
+    && zone.bottom < contactPoint.height && contactPoint.height < zone.top, 'the calibrated belly point sits inside the zone');
+  const belly = scaleBoxBy(contact.belly_box!, BANDIT_SCALE);
+  assert.ok(zone.left <= belly.left && belly.right <= zone.right
+    && zone.bottom <= belly.bottom && belly.top <= zone.top, 'the calibrated drawn belly contact box sits inside the zone');
+  assert.ok(zone.bottom > 184.7 * BANDIT_SCALE && zone.top < 277.8 * BANDIT_SCALE, 'the calibrated belly zone stays strictly in the standing mid band');
   for (const key of ['near_hand_box', 'far_hand_box', 'forehead_box'] as const) {
-    assert.equal(overlaps(zone, contact[key]!), false, `the belly zone never overlaps ${key}`);
+    assert.equal(overlaps(zone, scaleBoxBy(contact[key]!, BANDIT_SCALE)), false, `the belly zone never overlaps ${key}`);
   }
 
   // Live collision geometry on an active frame in both facings.
@@ -362,15 +368,15 @@ test('the active hit zone covers the shirted belly and excludes both hands and t
       const mirror = (box: Box): Box => b.me.facing === 1
         ? { left: b.me.x + box.left, right: b.me.x + box.right, bottom: box.bottom, top: box.top }
         : { left: b.me.x - box.right, right: b.me.x - box.left, bottom: box.bottom, top: box.top };
-      assert.equal(overlaps(geom.hit[0]!, mirror(contact.belly_box!)), true, `${seat} ${onLeft}: hits the drawn belly`);
+      assert.equal(overlaps(geom.hit[0]!, mirror(belly)), true, `${seat} ${onLeft}: hits the drawn belly`);
       for (const key of ['near_hand_box', 'far_hand_box', 'forehead_box'] as const) {
-        assert.equal(overlaps(geom.hit[0]!, mirror(contact[key]!)), false, `${seat} ${onLeft}: never hits ${key}`);
+        assert.equal(overlaps(geom.hit[0]!, mirror(scaleBoxBy(contact[key]!, BANDIT_SCALE))), false, `${seat} ${onLeft}: never hits ${key}`);
       }
       // A target envelope placed at the hands or forehead position would not be hit; one at the belly would.
-      const bellyTarget = [mirror(contact.belly_box!)];
+      const bellyTarget = [mirror(belly)];
       assert.equal(geom.hit.some(h => bellyTarget.some(t => overlaps(h, t))), true);
       for (const key of ['near_hand_box', 'far_hand_box', 'forehead_box'] as const) {
-        const limbTarget = [mirror(contact[key]!)];
+        const limbTarget = [mirror(scaleBoxBy(contact[key]!, BANDIT_SCALE))];
         assert.equal(geom.hit.some(h => limbTarget.some(t => overlaps(h, t))), false, `${seat} ${onLeft}: synthetic target on ${key} is untouched`);
       }
       b.round.dispose();
@@ -796,11 +802,16 @@ test('post-light-exchange pressing makes the named policy start Belly Shove in c
     for (const onLeft of [true, false]) {
       const counts: Record<Difficulty, number> = { warmup: 0, street: 0 };
       for (const difficulty of ['warmup', 'street'] as const) {
-        const f = cpuFight(seat, { difficulty, onLeft, gap: 191 });
+        const f = cpuFight(seat, { difficulty, onLeft, gap: 170 });
         let lastPress = -999, lastExec = 0, sawPreCrowdZero = false, sawExpectedLP = false;
         let shoves = 0;
         const needLP = difficulty === 'warmup' ? 2 : 1;
         for (let tick = 0; tick < 120 * 12; tick++) {
+          if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction && f.me.action === null) {
+            f.p.x = f.me.x + f.me.facing * 170;
+            f.p.facing = -f.me.facing as 1 | -1;
+            f.p.velocity = 0; f.p.knockback = 0;
+          }
           let sample = input();
           if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction && tick - lastPress >= 12) {
             lastPress = tick;
@@ -884,17 +895,23 @@ test('a blocked special leaves its readable response interval in both profiles a
       const f = cpuFight(seat, { difficulty, gap: 170 });
       let lastPress = -999, induced = false;
       for (let tick = 0; tick < 2400 && !induced; tick++) {
-        const toward = f.me.x - f.p.x > 0 ? { right: true } : { left: true };
-        let sample = input(Math.abs(f.me.x - f.p.x) > 182 ? toward : {});
+        if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction && f.me.action === null) {
+          f.p.x = f.me.x + f.me.facing * 170;
+          f.p.facing = -f.me.facing as 1 | -1;
+          f.p.velocity = 0; f.p.knockback = 0;
+        }
+        let sample = input();
         if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction && tick - lastPress >= 12 && Math.abs(f.me.x - f.p.x) <= 205) {
           lastPress = tick;
-          sample = input(Math.abs(f.me.x - f.p.x) > 182 ? toward : {}, [press('light')]);
+          sample = input({}, [press('light')]);
         }
         stepCpu(f, sample);
         f.p.hp = 200; f.me.hp = 90;
         if (f.me.action?.kind === 'banditBellyShove') induced = true;
       }
       assert.equal(induced, true, `${difficulty} ${seat}: shove induced by observed pressure`);
+      f.p.action = null; f.p.reaction = null; f.p.stun = 0; f.p.hurt = 0;
+      seatRuntime(f.state, f.seat === 'p1' ? 'p2' : 'p1').buffered = null;
       const hpP0 = f.p.hp;
       let blockedEvent = false, endOffset = -1, nextStartOffset = -1;
       let lastExec = f.me.action?.exec ?? 0;
@@ -924,7 +941,7 @@ test('stepping out whiffs the special and earns a punish in either profile, and 
     const pacing = banditPacing(difficulty);
     for (const seat of ['p1', 'p2'] as const) {
       for (const answer of ['stepOut', 'guardPunish'] as const) {
-        const f = cpuFight(seat, { difficulty, gap: 170 });
+        const f = cpuFight(seat, { difficulty, gap: 150 });
         let lastPress = -999, induced = false;
         for (let tick = 0; tick < 2400 && !induced; tick++) {
           const toward = f.me.x - f.p.x > 0 ? { right: true } : { left: true };
@@ -1064,6 +1081,11 @@ test('saved practice moments restore mid-shove and mid-response with identical c
       const f = cpuFight('p2', { difficulty, gap: 170, training: true });
       let lastPress = -999, induced = false;
       for (let tick = 0; tick < 2400 && !induced; tick++) {
+        if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction && f.me.action === null) {
+          f.p.x = f.me.x + f.me.facing * 170;
+          f.p.facing = -f.me.facing as 1 | -1;
+          f.p.velocity = 0; f.p.knockback = 0;
+        }
         let sample = input();
         if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction && tick - lastPress >= 12 && Math.abs(f.me.x - f.p.x) <= 205) {
           lastPress = tick;
@@ -1114,9 +1136,14 @@ test('a live recorded round containing Belly Shove replays with zero mismatches'
     const s = session.view() as unknown as Fight;
     for (let i = 0; i < 1200; i++) {
       let sample = input();
-      if (s.player.action === null && s.player.stun <= 0 && !s.player.reaction && i - lastPress >= 16) {
-        lastPress = i;
-        sample = input({}, [press('light')]);
+      const gap = Math.abs(s.worker.x - s.player.x);
+      const toward = s.worker.x > s.player.x ? { right: true } : { left: true };
+      if (s.player.action === null && s.player.stun <= 0 && !s.player.reaction) {
+        if (gap > 185) sample = input(toward);
+        else if (i - lastPress >= 16) {
+          lastPress = i;
+          sample = input({}, [press('light')]);
+        }
       }
       session.stepFrame(sample);
       recorder.record(session.state, sample);

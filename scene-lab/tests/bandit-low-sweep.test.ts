@@ -19,6 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's crouching Rear Kick sweep «Подсечка» (#1059): the three-cel
@@ -147,7 +148,7 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 const otherSeat = (b: Branch): 'p1' | 'p2' => b.seat === 'p1' ? 'p2' : 'p1';
 
 test('the crouching Rear Kick sweep joins the catalog on the shared crouched route with the measured sweep tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164, 'the crouching Rear Kick sweep moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 165, 'the crouching Rear Kick sweep moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowSweep'), true, 'the crouching sweep is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'],
     'the released kit names the standing kit and all four crouching attacks');
@@ -182,10 +183,10 @@ test('the crouching Rear Kick sweep joins the catalog on the shared crouched rou
   assert.deepEqual(move.stop, [0.055, 0.085]);
   assert.equal(move.reaction, 'down');
   assert.equal(move.lift, 0);
-  assert.deepEqual(combatData.moves.banditLowSweep.advance, [4, 16, 16, 16, 16], 'the measured whole-body advance follows the selected cels');
+  assert.deepEqual(combatData.moves.banditLowSweep.advance, [4, 16, 16, 16, 16].map(value => value * BANDIT_SCALE), 'the measured whole-body advance follows the calibrated cels');
   assert.equal('slide' in combatData.moves.banditLowSweep, false, 'no continuous slide travel is declared');
-  assert.equal(move.range, 160 + 65, 'the catalog reach follows the active low zone');
-  assert.deepEqual(move.cels[1]!.hit, ledger[2]!.hit, 'the calibrated working-leg low zone rides the active cel');
+  assert.equal(move.range, 160 * BANDIT_SCALE + 65, 'the catalog reach follows the active low zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, BANDIT_SCALE), 'the calibrated working-leg low zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
 });
 
@@ -222,13 +223,13 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.banditLowSweep[entry.index], entry.hurt, `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.banditLowSweep[entry.index], scaleBoxesBy(entry.hurt, BANDIT_SCALE), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the soles on the ground line`);
     assert.ok(entry.crown < 277.8, `${entry.id}: the crouched silhouette stays below the standing shoulder band`);
   }
   const crouch = ledger[0]!;
   assert.equal(crouch.source_sha256, 'c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b', 'the opening cel is the base kit crouch drawing');
-  assert.deepEqual(crouch.hurt, CROUCH, 'the reused crouch cel keeps the base crouch envelope');
+  assert.deepEqual(scaleBoxesBy(crouch.hurt, BANDIT_SCALE), CROUCH, 'the reused crouch cel keeps the base crouch envelope');
   assert.deepEqual(manifest.banditLowSweep[0], manifest.bandit[6], 'the runtime manifest reuses the base crouch frame exactly');
   assert.equal(ledger[1]!.source_sha256, '562e2ce6296e924049111f52ca3f5db68f6b4ef2bd73e087b271707d243262af', 'the preparation drawing is the pinned low-kick-load cel');
   assert.equal(ledger[2]!.source_sha256, 'ac676dd3b10941fa22365ab18ae2dd0932df5b1bd1d11387609a2d013b8644fc', 'the contact drawing is the pinned low-sweep cel');
@@ -339,7 +340,7 @@ test('the whole-body advance follows the selected cels, faces the right way and 
     const start = open.me.x;
     step(open, downKick());
     assert.equal(actionKind(open), 'banditLowSweep');
-    assert.ok(Math.abs((open.me.x - start) * open.me.facing - 4) < 1e-6, `${seat}: the preparation cel advances 4 px`);
+    assert.ok(Math.abs((open.me.x - start) * open.me.facing - 4 * BANDIT_SCALE) < 1e-6, `${seat}: the preparation cel advances its calibrated 4 px`);
     let atActive: number | null = null;
     let maxForward = 0;
     for (let i = 0; i < 200 && open.me.action !== null; i++) {
@@ -348,8 +349,8 @@ test('the whole-body advance follows the selected cels, faces the right way and 
       maxForward = Math.max(maxForward, forward);
       if (open.me.action && celAt('banditLowSweep', open.me.action.time, moves).index === 1 && atActive === null) atActive = forward;
     }
-    assert.ok(atActive !== null && Math.abs(atActive - 16) < 1e-6, `${seat}: the contact cel advances to 16 px (${atActive})`);
-    assert.ok(Math.abs(maxForward - 16) < 1e-6, `${seat}: the sweep advances 16 px total and holds it (${maxForward})`);
+    assert.ok(atActive !== null && Math.abs(atActive - 16 * BANDIT_SCALE) < 1e-6, `${seat}: the contact cel advances to its calibrated 16 px (${atActive})`);
+    assert.ok(Math.abs(maxForward - 16 * BANDIT_SCALE) < 1e-6, `${seat}: the sweep advances its calibrated 16 px total and holds it (${maxForward})`);
     open.round.dispose();
   }
 

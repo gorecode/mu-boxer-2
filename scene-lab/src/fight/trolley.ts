@@ -1,6 +1,6 @@
 import { combatData } from './combat-data.ts';
 import { celAt, type MoveCatalog } from './moves.ts';
-import { scaleGrandmaDistance } from './grandma-scale.ts';
+import { scaleGrandmaDistance } from './fighter-scale.ts';
 import type { Attack } from './moves.ts';
 import type { Fight, FighterView, Seat, TrolleyState, TrolleyWrapRoute } from './types.ts';
 

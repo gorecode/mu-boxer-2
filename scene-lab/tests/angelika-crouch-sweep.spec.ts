@@ -272,7 +272,13 @@ test('releasing Down before the command refuses and the neutral Rear Kick and Li
   expect(await attr(page, 'player-action'), 'the standing clips return to idle').toBe('');
 
   // The neutral Rear Kick press takes the #1097 rehearsal kick route (its
-  // own spec); the crouching sweep below still needs its held Down.
+  // own spec); the crouching sweep below still needs its held Down. The
+  // calibrated kick reaches from its longer contact band, so step out of
+  // body separation into that band first.
+  await page.keyboard.down('KeyA');
+  for (let i = 0; i < 600 && await gap(page) < 270; i++) await page.clock.runFor(40);
+  await page.keyboard.up('KeyA');
+  await page.clock.runFor(200);
   const hpAfterStanding = await hpNow(page, 'worker');
   await tapKey(page);
   await actionBecomes(page, 'player', 'angelikaRehearsalKick');

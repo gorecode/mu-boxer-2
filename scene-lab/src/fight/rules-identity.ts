@@ -896,10 +896,20 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * medium-far outbound-opening candidate that keeps normal and trolley
  * alternatives reachable.
  *
+ * Version 165 is that bump for Angelika's and Bandit's runtime scale
+ * calibration (#1160). Every approved frame of either fighter now draws at its
+ * uniform multiplier around the registered floor anchor — Angelika 1.56
+ * (standing hurt top 313.7 → 489.37) and Bandit 1.32 (370.9 → 489.59) beside
+ * Boxer's 570 — with their measured hurt envelopes, attack hit zones, root
+ * advances, slide distances and walk strides scaled by the same factor. Boxer's
+ * close standing Light therefore uses the ordinary high jab against both
+ * instead of the #1134 boxer-8 body-jab fallback, and a moment recorded before
+ * the change replays under a different catalog and stays rejected.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 164;
+export const RULES_IDENTITY_VERSION = 165;
 
 export interface RulesIdentity { version: number; digest: string }
 

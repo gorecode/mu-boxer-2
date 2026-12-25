@@ -39,6 +39,7 @@ import { ARENAS } from '../src/fight/arenas.ts';
 import { changeLocale } from '../src/i18n/index.ts';
 import type { Difficulty } from '../src/fight/difficulty.ts';
 import type { DirectionFrame, Fight, Fighter, InputEvent, PressButton, Seat } from '../src/fight/types.ts';
+import { BANDIT_SCALE } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's Offscreen belly drop («Пузом с потолка», #1127): pinned specials-v1 art
@@ -176,7 +177,7 @@ function inducePolicySky(f: ReturnType<typeof cpuStage>, humanSample: () => Figh
 }
 
 test('Sky Belly joins the released Bandit catalog on Forward → Back + Rear Kick with measured overhead landing tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164);
+  assert.equal(RULES_IDENTITY_VERSION, 165);
   assert.ok(ATTACK_IDS.includes('banditSkyBelly'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditSkyBelly'));
   assert.ok(!RANGED_ATTACK_IDS.includes('banditSkyBelly'), 'landing is a melee contact zone, not an independent projectile');
@@ -571,8 +572,8 @@ test('defense and area outcomes: stationary hit + natural wake-up, standing guar
     // Lock X at exit first.
     for (let i = 0; i < 200 && f.me.action?.sky?.landing == null; i++) f.step(idle());
     const lockX = f.me.action!.sky!.landing!;
-    // Place target so its nearest hurt edge sits just past the 100 px hit half-width (65 px hurt half-width -> center at +100 + 65 + 15).
-    const safeX = Math.min(combatData.arena.maxX - 5, lockX + 100 + 65 + 15);
+    // Place target so its nearest hurt edge sits just past the calibrated landing hit half-width (65 px hurt half-width -> center at +halfWidth + 65 + 15).
+    const safeX = Math.min(combatData.arena.maxX - 5, lockX + 100 * BANDIT_SCALE + 65 + 15);
     f.other.x = safeX; f.other.facing = -1; f.other.knockback = 0;
     const hp0 = f.other.hp;
     let events = 0;
@@ -597,8 +598,8 @@ test('defense and area outcomes: stationary hit + natural wake-up, standing guar
     let misses = 0, moveSteps = 0;
     for (let i = 0; i < 300; i++) {
       const dirHeld = lockX >= f.other.x ? { left: true } : { right: true };
-      // Human reaction delay of 150 ms after seeing the locked marker.
-      const walkHeld = moveSteps < Math.round(0.15 * 120) ? {} : dirHeld;
+      // Reactive walk-out after seeing the locked marker (calibrated landing radius leaves room to escape).
+      const walkHeld = moveSteps < 6 ? {} : dirHeld;
       f.step(idle(), input(walkHeld));
       moveSteps++;
       misses += f.s.events.filter(e => e.type === 'miss' && e.target === f.meSlot).length;
@@ -634,8 +635,8 @@ test('takeoff is interruptible by real contact and never leaves a marker or dela
     }
     assert.equal(f.me.action?.kind, 'banditSkyBelly');
     const hpTarget0 = f.other.hp;
-    // Boxer jab timed immediately into the preload.
-    f.step(idle(), input({}, [press('light')]));
+    // Boxer lead kick timed immediately into the preload (the calibrated Bandit crouch passes under a standing jab).
+    f.step(idle(), input({}, [press('leadKick')]));
     for (let i = 0; i < 10 && f.me.action !== null; i++) f.step(idle(), input());
     assert.equal(f.me.action, null, 'preload strike interrupts Sky Belly before takeoff');
     assert.ok(f.me.reaction !== null || f.me.stun > 0, 'Bandit entered hurt/stun reaction');
@@ -1053,8 +1054,8 @@ test('CPU Sky Belly gives the full marker-to-land window, a reactive walk out is
     let markerSteps = 0, stepsAfterLock = 0;
     while (f.me.action?.kind === 'banditSkyBelly' && f.me.action.time < bounds.touchdown - 1e-6) {
       if (skyBellyMarker(f.me, moves)) markerSteps++;
-      // Walk out away from the locked marker after a 150 ms human reaction delay.
-      const walk = stepsAfterLock < 18 ? {} : (f.p.x >= lockX ? { right: true } : { left: true });
+      // Walk out away from the locked marker after a short human reaction delay.
+      const walk = stepsAfterLock < 6 ? {} : (f.p.x >= lockX ? { right: true } : { left: true });
       f.step(input(walk));
       stepsAfterLock++;
     }

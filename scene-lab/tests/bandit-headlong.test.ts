@@ -31,6 +31,7 @@ import { ARENAS } from '../src/fight/arenas.ts';
 import { changeLocale } from '../src/i18n/index.ts';
 import type { Difficulty } from '../src/fight/difficulty.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton, Seat } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxBy, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's Running Headbutt («С разбега», #1125): pinned specials-v1 art at
@@ -131,11 +132,11 @@ function branch(seat: Seat, options: { gap?: number; onLeft?: boolean; banditId?
     ? { p1: id, p2: 'boxer', p2Controller: 'human' }
     : { p1: 'boxer', p2: id, p2Controller: 'human' }, registry);
   const s = beginRound(round);
-  const onLeft = options.onLeft ?? true, gap = options.gap ?? 390;
+  const onLeft = options.onLeft ?? true, gap = options.gap ?? 480;
   const meSlot = seat === 'p1' ? 'player' : 'worker';
   const otherSlot = seat === 'p1' ? 'worker' : 'player';
   const me = s[meSlot], other = s[otherSlot];
-  me.x = options.startX ?? 700;
+  me.x = options.startX ?? 780;
   other.x = onLeft ? me.x + gap : me.x - gap;
   me.facing = onLeft ? 1 : -1;
   other.facing = -me.facing as 1 | -1;
@@ -233,10 +234,10 @@ function cpuFight(seat: Seat, options: {
   const meSlot = seat === 'p1' ? 'player' : 'worker';
   const pSlot = seat === 'p1' ? 'worker' : 'player';
   const me = state[meSlot], p = state[pSlot];
-  const onLeft = options.onLeft ?? true, gap = options.gap ?? 365;
-  const baseX = options.baseX ?? 800;
-  me.x = baseX; me.facing = onLeft ? -1 : 1;
-  p.x = onLeft ? baseX - gap : baseX + gap; p.facing = -me.facing as 1 | -1;
+  const onLeft = options.onLeft ?? true, gap = options.gap ?? 470;
+  const center = options.baseX ?? 800;
+  me.x = onLeft ? center + gap / 2 : center - gap / 2; me.facing = onLeft ? -1 : 1;
+  p.x = onLeft ? center - gap / 2 : center + gap / 2; p.facing = -me.facing as 1 | -1;
   const session = new FightSession(difficulty, training, state, undefined, undefined, registry);
   return { state, session, seat, me, p, meSlot, pSlot };
 }
@@ -260,7 +261,7 @@ function inducePolicyHeadlong(f: CpuFixture, maxTicks = 900): { startTick: numbe
 }
 
 test('Running Headbutt joins the released Bandit catalog on Forward → Forward + Heavy with its measured tuning and one terminal hit cel', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164, 'the rules identity moves for Running Headbutt');
+  assert.equal(RULES_IDENTITY_VERSION, 165, 'the rules identity moves for Running Headbutt');
   assert.ok((ATTACK_IDS as readonly string[]).includes('banditHeadlong'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditHeadlong'));
   assert.ok(fighterAttackGrants('bandit').includes('banditHeadlong'));
@@ -277,7 +278,7 @@ test('Running Headbutt joins the released Bandit catalog on Forward → Forward 
   assert.equal(m.hitstun, 0.44);
   assert.equal(m.reaction, 'heavy');
   assert.equal(m.lift, 0, 'clean hit pushes away without launch or knockdown');
-  assert.deepEqual(m.slide, { distance: 222, cels: [1, 2, 3] }, 'finite travel budget matches the three preview run beats');
+  assert.deepEqual(m.slide, { distance: 222 * BANDIT_SCALE, cels: [1, 2, 3] }, 'finite travel budget matches the calibrated three preview run beats');
   assert.equal('advance' in combatData.moves.banditHeadlong, false);
   assert.ok(Math.abs(m.windup - 0.39) < 1e-9, `0.16 load + 0.23 early run = 0.39s meaningful startup (got ${m.windup})`);
   assert.ok(Math.abs(m.active - 0.10) < 1e-9);
@@ -296,7 +297,7 @@ test('Running Headbutt joins the released Bandit catalog on Forward → Forward 
   });
   assert.equal(spriteSets.banditHeadlong.count, 5);
   assert.equal(poseLimit('banditHeadlong'), 4);
-  assert.equal(createMoveCatalog()[ 'banditHeadlong'].slide?.distance, 222, 'catalog profile clone preserves slide tuning');
+  assert.equal(createMoveCatalog()[ 'banditHeadlong'].slide?.distance, 222 * BANDIT_SCALE, 'catalog profile clone preserves the calibrated slide tuning');
 });
 
 test('the approved cels, source hashes, source sheets, calibration and lossless runtime ledger are bound', () => {
@@ -323,12 +324,12 @@ test('the approved cels, source hashes, source sheets, calibration and lossless 
     assert.equal(entry.sole_above_anchor <= 8 && entry.sole_above_anchor >= -8, true, `${entry.pose}: boots stay on the ground line (${entry.sole_above_anchor})`);
     assert.equal(manifest.banditHeadlong[entry.index]!.scale, entry.registration.scale);
     if (entry.index > 0) assert.deepEqual(manifest.banditHeadlong[entry.index], entry.registration);
-    assert.deepEqual(combatData.geometry.banditHeadlong[entry.index], entry.hurt, `${entry.pose}: catalog geometry table matches ledger`);
+    assert.deepEqual(combatData.geometry.banditHeadlong[entry.index], scaleBoxesBy(entry.hurt, BANDIT_SCALE), `${entry.pose}: catalog geometry table matches ledger`);
   }
   assert.equal(ledger[0]!.source_sha256, baseSums.get('poses/idle-a.png') ?? BASE_IDLE_SHA);
   assert.equal(ledger[0]!.source_sha256, BASE_IDLE_SHA);
   assert.equal(ledger[0]!.source_sha256, pinned.approved['idle-a']!.sha256);
-  assert.deepEqual(ledger[0]!.hurt, combatData.geometry.bandit);
+  assert.deepEqual(scaleBoxesBy(ledger[0]!.hurt, BANDIT_SCALE), combatData.geometry.bandit);
   assert.deepEqual(manifest.banditHeadlong[0], manifest.bandit[0], 'reused idle-a binds to base registration');
 
   const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditHeadlong');
@@ -345,15 +346,17 @@ test('the approved cels, source hashes, source sheets, calibration and lossless 
 test('the forehead mid zone covers the drawn brow and features.forehead and excludes tucked-back hands in both facings', () => {
   const contact = ledger[4]!;
   const zone = moves.banditHeadlong.cels[4]!.hit[0]!;
-  assert.deepEqual(zone, contact.hit![0]);
-  assert.ok(zone.left <= contact.forehead_box!.left && contact.forehead_box!.right <= zone.right);
-  assert.ok(zone.bottom <= contact.forehead_box!.bottom && contact.forehead_box!.top <= zone.top);
-  const point = contact.contact_scene!;
-  assert.ok(point.x > zone.left && point.x < zone.right && point.height > zone.bottom && point.height < zone.top, 'features.forehead inside active zone');
-  assert.equal(point.x, 118.2);
-  assert.ok(!overlaps(zone, contact.hands_box!), 'forehead zone never overlaps the tucked-back hands');
-  assert.ok(contact.hands_box!.right < zone.left - 90, 'hands sit far behind the head on this cel');
-  assert.ok(zone.bottom > 184.7 && zone.top < 277.8, 'active forehead zone is strictly inside standing mid band');
+  assert.deepEqual(zone, scaleBoxBy(contact.hit![0]!, BANDIT_SCALE));
+  const forehead = scaleBoxBy(contact.forehead_box!, BANDIT_SCALE);
+  assert.ok(zone.left <= forehead.left && forehead.right <= zone.right);
+  assert.ok(zone.bottom <= forehead.bottom && forehead.top <= zone.top);
+  const point = { x: contact.contact_scene!.x * BANDIT_SCALE, height: contact.contact_scene!.height * BANDIT_SCALE };
+  assert.ok(point.x > zone.left && point.x < zone.right && point.height > zone.bottom && point.height < zone.top, 'calibrated features.forehead inside active zone');
+  assert.equal(contact.contact_scene!.x, 118.2);
+  const hands = scaleBoxBy(contact.hands_box!, BANDIT_SCALE);
+  assert.ok(!overlaps(zone, hands), 'forehead zone never overlaps the tucked-back hands');
+  assert.ok(hands.right < zone.left - 90 * BANDIT_SCALE, 'hands sit far behind the head on this cel');
+  assert.ok(zone.bottom > 184.7 * BANDIT_SCALE && zone.top < 277.8 * BANDIT_SCALE, 'calibrated active forehead zone is strictly inside standing mid band');
 
   for (const facing of [1, -1] as const) {
     const state = createFightState('street', false, { p1: 'bandit', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } }, FIGHTERS);
@@ -381,7 +384,7 @@ test('real human Forward → Forward + Heavy starts once in both seats and facin
   for (const seat of ['p1', 'p2'] as const) {
     for (const onLeft of [true, false]) {
       for (const holdForward of [true, false]) {
-        const b = branch(seat, { onLeft, gap: 390 });
+        const b = branch(seat, { onLeft, gap: 480 });
         const handBefore = seatRuntime(b.s, seat).lightHand;
         const trace = runHumanHeadlong(b, { holdForward });
         const hits = trace.events.filter(e => e.type === 'hit' && e.attack === 'banditHeadlong');
@@ -401,7 +404,7 @@ test('real human Forward → Forward + Heavy starts once in both seats and facin
 test('clean hit pushes away once with 16 damage and finite run travel while early run and recovery deal nothing', () => {
   for (const seat of ['p1', 'p2'] as const) {
     for (const onLeft of [true, false]) {
-      const b = branch(seat, { onLeft, gap: 390 });
+      const b = branch(seat, { onLeft, gap: 480 });
       const otherHp0 = b.other.hp, startX = b.me.x, otherX0 = b.other.x, facing = b.me.facing;
       const trace = runHumanHeadlong(b);
       assert.equal(trace.sawActiveBeforeWindup, false, 'early run never has an active strike or hit box');
@@ -422,10 +425,10 @@ test('clean hit pushes away once with 16 damage and finite run travel while earl
   }
 });
 
-test('standing and crouching guards block the mid forehead contact for 0 HP with smaller push and a punishable recovery', () => {
-  for (const crouchGuard of [false, true]) {
-    const b = branch('p1', { onLeft: true, gap: 390 });
-    const hp0 = b.other.hp, otherStartX = b.other.x, guard = () => input(crouchGuard ? { block: true, down: true } : { block: true });
+test('standing guard blocks the mid forehead contact for 0 HP with smaller push and a punishable recovery while crouch ducks under it', () => {
+  {
+    const b = branch('p1', { onLeft: true, gap: 480 });
+    const hp0 = b.other.hp, otherStartX = b.other.x, guard = () => input({ block: true });
     const trace: RunTrace = { events: [], minGap: Infinity, crossed: false, maxContacts: 0, sawDown: false, sawLaunch: false, everActivePose: false, sawActiveBeforeWindup: false, hitOnRunFrames: 0, runFrames: 0 };
     for (const sample of headlongSteps(1)) {
       stepBranch(b, sample, guard());
@@ -447,7 +450,7 @@ test('standing and crouching guards block the mid forehead contact for 0 HP with
       if (b.me.action === null && endTick < 0) endTick = i;
     }
     assert.equal(b.me.action, null);
-    assert.equal(b.other.hp, hp0, `${crouchGuard ? 'crouch' : 'stand'} guard takes zero HP damage`);
+    assert.equal(b.other.hp, hp0, 'standing guard takes zero HP damage');
     assert.equal(trace.events.filter(e => e.type === 'block' && e.attack === 'banditHeadlong').length, 1, 'one guarded contact');
     assert.equal(trace.events.filter(e => e.type === 'hit' && e.attack === 'banditHeadlong').length, 0);
     assert.equal(trace.crossed, false);
@@ -457,11 +460,22 @@ test('standing and crouching guards block the mid forehead contact for 0 HP with
       `defender recovers from block well before Bandit finishes recovery (${((endTick - freeTick) * DT).toFixed(2)}s margin)`);
     b.round.dispose();
   }
+  {
+    const b = branch('p1', { onLeft: true, gap: 480 });
+    const hp0 = b.other.hp, guard = () => input({ block: true, down: true });
+    for (const sample of headlongSteps(1)) stepBranch(b, sample, guard());
+    assert.equal(b.me.action?.kind, 'banditHeadlong');
+    for (let i = 0; i < 200 && b.me.action !== null; i++) stepBranch(b, idle(), guard());
+    assert.equal(b.me.action, null);
+    assert.equal(b.other.hp, hp0, 'crouching guard takes zero HP damage from the high forehead contact');
+    assert.equal(b.other.reaction, null, 'the high forehead passes over the crouched guard');
+    b.round.dispose();
+  }
 });
 
 test('near/far legal bounds separate body-gap brake, clean forehead hit band and far travel-budget whiff', () => {
   const results: Array<{ gap: number; hits: number; sawActive: boolean; meTravel: number; minGap: number }> = [];
-  for (let gap = 280; gap <= 460; gap += 2) {
+  for (let gap = 420; gap <= 580; gap += 2) {
     const b = branch('p1', { onLeft: true, gap, startX: 700 });
     const otherHp0 = b.other.hp;
     let sawActive = false, minGap = Infinity;
@@ -492,19 +506,19 @@ test('near/far legal bounds separate body-gap brake, clean forehead hit band and
     } else {
       assert.equal(results[i]!.hits, 0, `far side gap ${results[i]!.gap} never hits`);
       assert.equal(results[i]!.sawActive, true, `far side gap ${results[i]!.gap} completes its run budget then whiffs`);
-      assert.ok(Math.abs(results[i]!.meTravel - 222) < 0.5, `far side spends exact 222 px budget (got ${results[i]!.meTravel.toFixed(2)})`);
+      assert.ok(Math.abs(results[i]!.meTravel - 222 * BANDIT_SCALE) < 0.5, `far side spends exact calibrated budget (got ${results[i]!.meTravel.toFixed(2)})`);
     }
   }
   const nearEdge = results[firstHit]!.gap, farEdge = results[lastHit]!.gap;
-  assert.ok(nearEdge >= 360 && nearEdge <= 372, `near connecting bound near runBudget+bodyGap=${222 + 140} (got ${nearEdge})`);
-  assert.ok(farEdge >= 415 && farEdge <= 428, `far connecting bound consistent with run budget + forehead reach (got ${farEdge})`);
+  assert.ok(nearEdge >= 438 && nearEdge <= 448, `near connecting bound near calibrated runBudget+bodyGap=${(222 * BANDIT_SCALE + 140).toFixed(1)} (got ${nearEdge})`);
+  assert.ok(farEdge >= 530 && farEdge <= 544, `far connecting bound consistent with calibrated run budget + forehead reach (got ${farEdge})`);
   assert.ok(nearEdge < BANDIT_HEADLONG_MIN_GAP - 4 && farEdge > BANDIT_HEADLONG_MAX_GAP + 4,
     `policy start band [${BANDIT_HEADLONG_MIN_GAP}, ${BANDIT_HEADLONG_MAX_GAP}] sits strictly inside human connecting interval [${nearEdge}, ${farEdge}]`);
 
 });
 
 test('whiff completes its finite travel budget, plays terminal forehead pose and emits one miss at recovery end', () => {
-  const b = branch('p1', { onLeft: true, gap: 450 });
+  const b = branch('p1', { onLeft: true, gap: 560 });
   const startX = b.me.x, hp0 = b.other.hp;
   let runBaseX = 0, missedEvents = 0, sawRunPose2 = false, sawRunPose3 = false, sawHitPose4 = false;
   for (const sample of headlongSteps(1)) stepBranch(b, sample);
@@ -522,7 +536,7 @@ test('whiff completes its finite travel budget, plays terminal forehead pose and
   }
   assert.equal(b.other.hp, hp0);
   assert.equal(missedEvents, 1, 'whiff reports one miss at action end');
-  assert.ok(Math.abs(b.me.x - runBaseX - 222) < 0.5, `whiff runs its full 222 px budget (${(b.me.x - runBaseX).toFixed(2)})`);
+  assert.ok(Math.abs(b.me.x - runBaseX - 222 * BANDIT_SCALE) < 0.5, `whiff runs its full calibrated budget (${(b.me.x - runBaseX).toFixed(2)})`);
   assert.ok(sawRunPose2 && sawRunPose3 && sawHitPose4, 'run draws stride, pass and terminal hit cels in order');
   assert.ok(Math.abs(startX - runBaseX) < 12, 'pre-start chord walk is small');
   b.round.dispose();
@@ -572,12 +586,12 @@ test('wall at either end stops the run into explicit braking recovery on committ
 
 test('cornered target at either wall takes clean contact without push-out or side swap, and body-separation arrival bounds travel', () => {
   for (const wallSide of ['left', 'right'] as const) {
-    const b = branch('p1', { onLeft: true, gap: 390 });
+    const b = branch('p1', { onLeft: true, gap: 480 });
     const me = b.me, other = b.other;
     if (wallSide === 'left') {
-      other.x = 215; me.x = 215 + 390; other.facing = 1; me.facing = -1;
+      other.x = 215; me.x = 215 + 480; other.facing = 1; me.facing = -1;
     } else {
-      other.x = 1385; me.x = 1385 - 390; other.facing = -1; me.facing = 1;
+      other.x = 1385; me.x = 1385 - 480; other.facing = -1; me.facing = 1;
     }
     b.round.stepFrame({ p1: idle(), p2: idle() });
     me.facing = wallSide === 'left' ? -1 : 1;
@@ -592,13 +606,13 @@ test('cornered target at either wall takes clean contact without push-out or sid
       assert.ok((me.x - other.x) * me.facing < 0, 'Bandit never crosses to the wall side of the cornered target');
     }
     assert.equal(hp0 - other.hp, 16, `clean headbutt lands on cornered target at ${wallSide} wall`);
-    assert.ok(Math.abs(me.x - xBeforeRun) <= 240, 'travel toward cornered target stays bounded');
+    assert.ok(Math.abs(me.x - xBeforeRun) <= 222 * BANDIT_SCALE + 20, 'calibrated travel toward cornered target stays bounded');
     b.round.dispose();
   }
 });
 
 test('changes of facing mid-run keep the committed heading and never hit a target behind; input facing flip rebases stale taps', () => {
-  const b = branch('p1', { onLeft: true, gap: 390 });
+  const b = branch('p1', { onLeft: true, gap: 480 });
   for (const sample of headlongSteps(1)) stepBranch(b, sample);
   assert.equal(b.me.action?.kind, 'banditHeadlong');
   const facing0 = b.me.facing, otherHp0 = b.other.hp;
@@ -621,7 +635,7 @@ test('changes of facing mid-run keep the committed heading and never hit a targe
 
   // Facing change between the two forward taps invalidates forwardDouble via rebaseDirections.
   for (const seat of ['p1', 'p2'] as const) {
-    const r = branch(seat, { onLeft: true, gap: 390 });
+    const r = branch(seat, { onLeft: true, gap: 480 });
     const fwd = r.me.facing === 1 ? { right: true } : { left: true };
     stepBranch(r, input(fwd));
     stepBranch(r, input(fwd));
@@ -690,7 +704,7 @@ test('ordinary Heavy, LowRising and all nine normal slots stay independent and h
     downHeavy.round.dispose();
 
     // Single forward tap + Heavy (held forward): refused ordinary direction, never headlong.
-    const single = branch(seat, { onLeft: true, gap: 390 });
+    const single = branch(seat, { onLeft: true, gap: 480 });
     const fwd = single.me.facing === 1 ? { right: true } : { left: true };
     stepBranch(single, input(fwd));
     stepBranch(single, input(fwd, [press('heavy')]));
@@ -735,7 +749,7 @@ test('ordinary Heavy, LowRising and all nine normal slots stay independent and h
     fb.round.dispose();
 
     // Forward → Forward + Lead Kick (#1128 button) and Forward → Forward + Light never start headlong.
-    const lk = branch(seat, { onLeft: true, gap: 390 });
+    const lk = branch(seat, { onLeft: true, gap: 480 });
     for (const sample of [input(lk.me.facing === 1 ? { right: true } : { left: true }), input(lk.me.facing === 1 ? { right: true } : { left: true }), input(), input(lk.me.facing === 1 ? { right: true } : { left: true })]) stepBranch(lk, sample);
     stepBranch(lk, input({}, [press('leadKick')]));
     assert.notEqual(lk.me.action?.kind, 'banditHeadlong', 'Lead Kick chord is a different button');
@@ -757,7 +771,7 @@ test('ordinary Heavy, LowRising and all nine normal slots stay independent and h
       const without: FighterDescriptor = { ...base, id: 'bandit-no-headlong', grants: base.grants.filter(g => g !== 'banditHeadlong') };
       return defineFighterRegistry([without, FIGHTERS.descriptor('boxer')]);
     })() : FIGHTERS;
-    const b = branch(seat, { onLeft: true, gap: 390, banditId: mode === 'ungranted' ? 'bandit-no-headlong' : 'bandit', registry });
+    const b = branch(seat, { onLeft: true, gap: 480, banditId: mode === 'ungranted' ? 'bandit-no-headlong' : 'bandit', registry });
     const fwd = { right: true };
     const hold = (ms: number) => { const n = Math.round(ms / (DT * 1000)); for (let i = 0; i < n; i++) stepBranch(b, idle()); };
     stepBranch(b, input(fwd)); stepBranch(b, input(fwd));
@@ -809,7 +823,7 @@ test('all nine normal slots still start on their own human routes and Light hand
       b.round.dispose();
     }
     for (const hand of ['jab', 'cross'] as const) {
-      const b = branch(seat, { onLeft: true, gap: 390 });
+      const b = branch(seat, { onLeft: true, gap: 480 });
       seatRuntime(b.s, seat).lightHand = hand;
       for (const sample of headlongSteps(b.me.facing)) stepBranch(b, sample);
       assert.equal(b.me.action?.kind, 'banditHeadlong');
@@ -897,7 +911,7 @@ test('the guide, HUD callout label, viewer scene and dummy recorder carry Forwar
     const presses = sample.events.filter(event => event.type === 'press');
     assert.equal(presses.length, 1);
     assert.equal(presses[0]!.type === 'press' ? presses[0]!.button : '', 'heavy');
-    const b = branch('p1', { onLeft: facing === 1, gap: 390 });
+    const b = branch('p1', { onLeft: facing === 1, gap: 480 });
     stepBranch(b, { ...input(), events: sample.events });
     assert.equal(b.me.action?.kind, 'banditHeadlong', `recorded semantic command resolves back to headlong (facing ${facing})`);
     b.round.dispose();
@@ -925,7 +939,7 @@ test('named production policy starts a real legal headlong on observed retreat i
   for (const difficulty of ['warmup', 'street'] as const) {
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
-        const f = cpuFight(seat, { difficulty, onLeft, gap: 365, baseX: 800 });
+        const f = cpuFight(seat, { difficulty, onLeft, gap: 470, baseX: 800 });
         const { startTick, startGap } = inducePolicyHeadlong(f);
         assert.ok(startTick >= 0, `${difficulty} ${seat} onLeft=${onLeft}: production policy starts headlong from observed retreat`);
         assert.ok(startGap >= BANDIT_HEADLONG_MIN_GAP - 2 && startGap <= BANDIT_HEADLONG_MAX_GAP + 2, `start gap ${startGap.toFixed(1)} in run-fit band`);
@@ -953,7 +967,7 @@ test('named production policy starts a real legal headlong on observed retreat i
 test('policy never selects headlong without observed backing away, outside band, on downed targets or without grant', () => {
   for (const seat of ['p1', 'p2'] as const) {
     // Stationary player inside band and outside band: walks in on foot instead of firing headlong.
-    for (const gap of [388, 450, 320] as const) {
+    for (const gap of [470, 560, 320] as const) {
       const idleTarget = cpuFight(seat, { difficulty: 'street', onLeft: true, gap, baseX: 800 });
       const startMeX = idleTarget.me.x;
       for (let tick = 0; tick < 400; tick++) {
@@ -966,7 +980,7 @@ test('policy never selects headlong without observed backing away, outside band,
     }
 
     // Distance gates even with full retreat credit present: pin target relative gap outside band before free steps.
-    for (const fixedGap of [450, 330] as const) {
+    for (const fixedGap of [560, 330] as const) {
       const f = cpuFight(seat, { difficulty: 'street', onLeft: true, gap: fixedGap, baseX: 800 });
       const pOnLeftOfMe = f.p.x < f.me.x;
       for (let tick = 0; tick < 120; tick++) {
@@ -984,7 +998,7 @@ test('policy never selects headlong without observed backing away, outside band,
     }
 
     // Downed target never draws headlong.
-    const downed = cpuFight(seat, { difficulty: 'street', onLeft: true, gap: 385 });
+    const downed = cpuFight(seat, { difficulty: 'street', onLeft: true, gap: 480 });
     for (let tick = 0; tick < 240; tick++) {
       downed.p.reaction = 'down'; downed.p.stun = 5; downed.p.y = 0;
       stepCpu(downed, input());
@@ -996,7 +1010,7 @@ test('policy never selects headlong without observed backing away, outside band,
     const base = FIGHTERS.descriptor('bandit');
     const without: FighterDescriptor = { ...base, id: 'bandit-no-headlong-cpu', grants: base.grants.filter(g => g !== 'banditHeadlong') };
     const registry = defineFighterRegistry([without, FIGHTERS.descriptor('boxer')]);
-    const f = cpuFight(seat, { registry, banditId: without.id, onLeft: true, gap: 365, baseX: 800 });
+    const f = cpuFight(seat, { registry, banditId: without.id, onLeft: true, gap: 470, baseX: 800 });
     const away = { left: true };
     for (let tick = 0; tick < 600; tick++) {
       stepCpu(f, input(away));
@@ -1011,7 +1025,7 @@ test('Warmup observes longer retreat before committing than Street in fixed-step
   const ticks: Record<Difficulty, number[]> = { warmup: [], street: [] };
   for (const difficulty of ['warmup', 'street'] as const) {
     for (const onLeft of [true, false]) {
-      const f = cpuFight('p2', { difficulty, onLeft, gap: 365, baseX: 800 });
+      const f = cpuFight('p2', { difficulty, onLeft, gap: 470, baseX: 800 });
       const { startTick } = inducePolicyHeadlong(f);
       assert.ok(startTick >= 0);
       ticks[difficulty].push(startTick);
@@ -1025,7 +1039,7 @@ test('a blocked headlong leaves a readable response interval without fresh guard
   for (const difficulty of ['warmup', 'street'] as const) {
     const pacing = banditPacing(difficulty);
     for (const seat of ['p1', 'p2'] as const) {
-      const f = cpuFight(seat, { difficulty, onLeft: seat === 'p2', gap: 365, baseX: 800 });
+      const f = cpuFight(seat, { difficulty, onLeft: seat === 'p2', gap: 470, baseX: 800 });
       const onLeft = seat === 'p2';
       const away = onLeft ? { left: true } : { right: true }, toward = onLeft ? { right: true } : { left: true };
       let induced = false;
@@ -1082,7 +1096,7 @@ test('a blocked headlong leaves a readable response interval without fresh guard
 test('stepping out during load whiffs the run and lets the player punish Bandit on Warmup and Street', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     for (const seat of ['p1', 'p2'] as const) {
-      const f = cpuFight(seat, { difficulty, onLeft: seat === 'p2', gap: 365, baseX: 800 });
+      const f = cpuFight(seat, { difficulty, onLeft: seat === 'p2', gap: 470, baseX: 800 });
       const onLeft = seat === 'p2';
       const away = onLeft ? { left: true } : { right: true }, toward = onLeft ? { right: true } : { left: true };
       let induced = false;
@@ -1095,7 +1109,7 @@ test('stepping out during load whiffs the run and lets the player punish Bandit 
       let headHits = 0, headBlocks = 0, punished = false;
       for (let tick = 0; tick < 400; tick++) {
         let held: Partial<DirectionFrame> = {}, evs: InputEvent[] = [];
-        if (tick < 14) held = away;
+        if (f.me.action?.kind === 'banditHeadlong') held = away;
         else if (f.p.action === null && f.p.stun <= 0 && !f.p.reaction) {
           if (Math.abs(f.p.x - f.me.x) > 185) held = toward;
           else evs = [press('leadKick')];
@@ -1119,7 +1133,7 @@ test('stepping out during load whiffs the run and lets the player punish Bandit 
 test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free Practice, active CPU practice and Story finale', () => {
   // Human Free Practice Bandit (same human command path as DEV stand).
   const practice = prepareFreePractice({ player: 'bandit', dummy: 'boxer' }, 'idle');
-  practice.player.x = 600; practice.player.facing = 1; practice.worker.x = 600 + 390; practice.worker.facing = -1;
+  practice.player.x = 600; practice.player.facing = 1; practice.worker.x = 600 + 480; practice.worker.facing = -1;
   const practiceSession = sessionOf(practice);
   practiceSession.stepFrame(idleFightInput());
   for (const sample of headlongSteps(1)) practiceSession.stepFrame(sample);
@@ -1134,7 +1148,7 @@ test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free P
   const devState = createFightState('street', false, devMatch, FIGHTERS);
   devState.phase = 'fighting'; devState.countdown = 0;
   const devSession = new FightSession('street', false, devState, undefined, undefined, FIGHTERS);
-  devState.worker.x = 500; devState.worker.facing = 1; devState.player.x = 890; devState.player.facing = -1;
+  devState.worker.x = 500; devState.worker.facing = 1; devState.player.x = 500 + 480; devState.player.facing = -1;
   devSession.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
   devSession.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
   assert.equal(devState.worker.facing, 1);
@@ -1150,7 +1164,7 @@ test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free P
   round.start();
   const rs = round.state as unknown as Fight;
   for (let i = 0; i < 300 && rs.phase !== 'fighting'; i++) round.stepCpuRound(idleFightInput());
-  rs.worker.x = 800; rs.worker.facing = -1; rs.player.x = 800 - 365; rs.player.facing = 1;
+  rs.worker.x = 1035; rs.worker.facing = -1; rs.player.x = 565; rs.player.facing = 1;
   let p2VersusStart = false;
   for (let tick = 0; tick < 600 && !p2VersusStart; tick++) {
     round.stepCpuRound(input({ left: true }));
@@ -1164,7 +1178,7 @@ test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free P
   const p1AiState = createFightState('street', false, { p1: 'bandit', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }, FIGHTERS);
   p1AiState.phase = 'fighting'; p1AiState.countdown = 0;
   const p1AiSession = new FightSession('street', false, p1AiState, undefined, undefined, FIGHTERS);
-  p1AiState.player.x = 800; p1AiState.player.facing = -1; p1AiState.worker.x = 800 - 365; p1AiState.worker.facing = 1;
+  p1AiState.player.x = 1035; p1AiState.player.facing = -1; p1AiState.worker.x = 565; p1AiState.worker.facing = 1;
   let p1VersusStart = false;
   for (let tick = 0; tick < 600 && !p1VersusStart; tick++) {
     p1AiSession.stepRound({ p1: idleFightInput(), p2: input({ left: true }) });
@@ -1176,7 +1190,7 @@ test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free P
 
   // Active Free Practice CPU dummy (`dummy: 'cpu'`).
   const cpuPractice = prepareFreePractice({ player: 'boxer', dummy: 'bandit' }, 'cpu');
-  cpuPractice.worker.x = 800; cpuPractice.worker.facing = -1; cpuPractice.player.x = 800 - 365; cpuPractice.player.facing = 1;
+  cpuPractice.worker.x = 1035; cpuPractice.worker.facing = -1; cpuPractice.player.x = 565; cpuPractice.player.facing = 1;
   const cpuPracticeSession = sessionOf(cpuPractice);
   let practiceStart = false;
   for (let tick = 0; tick < 600 && !practiceStart; tick++) {
@@ -1195,7 +1209,7 @@ test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free P
   assert.equal(ARENAS.resolveFor('story', 'mfc-manager-office').id, 'mfc-manager-office');
   const storyState = createFightState('street', false, { p1: 'boxer', p2: story.encounter!.character as 'bandit', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
   storyState.phase = 'fighting'; storyState.countdown = 0;
-  storyState.player.x = 800 - 365; storyState.player.facing = 1; storyState.worker.x = 800; storyState.worker.facing = -1;
+  storyState.player.x = 565; storyState.player.facing = 1; storyState.worker.x = 1035; storyState.worker.facing = -1;
   const storySession = new FightSession('street', false, storyState, undefined, undefined, FIGHTERS);
   let storyStart = false;
   for (let tick = 0; tick < 600 && !storyStart; tick++) {
@@ -1210,7 +1224,7 @@ test('named policy starts Running Headbutt in Versus CPU p1 and p2, human Free P
 test('saved practice moments restore mid-run, wall-stopped recovery and response windows with identical continuation', () => {
   for (const restorePoint of ['run', 'response'] as const) {
     for (const difficulty of ['street', 'warmup'] as const) {
-      const f = cpuFight('p2', { difficulty, onLeft: true, gap: 365, baseX: 800, training: true });
+      const f = cpuFight('p2', { difficulty, onLeft: true, gap: 470, baseX: 800, training: true });
       const { startTick } = inducePolicyHeadlong(f, 1200);
       assert.ok(startTick >= 0);
       const targetReached = (): boolean => restorePoint === 'run'
@@ -1254,8 +1268,8 @@ test('a live recorded round containing headlong policy commands replays with zer
     let sawHeadlong = false, stage = 'approach';
     for (let i = 0; i < 1400; i++) {
       const gap = Math.abs(s.worker.x - s.player.x);
-      if (s.phase === 'fighting' && stage === 'approach' && gap <= 345) stage = 'retreat';
-      // Pure recorded human inputs only: close to 345, then retreat away from Bandit to induce headlong.
+      if (s.phase === 'fighting' && stage === 'approach' && gap <= 480) stage = 'retreat';
+      // Pure recorded human inputs only: close to the calibrated retreat start, then retreat away from Bandit to induce headlong.
       const sample = s.phase !== 'fighting' ? input() : stage === 'approach' ? input({ right: true }) : input({ left: true });
       session.stepFrame(sample);
       recorder.record(session.state, sample);

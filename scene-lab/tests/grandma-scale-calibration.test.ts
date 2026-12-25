@@ -136,9 +136,9 @@ test('live Grandma draws use the calibrated frame around the same floor anchor, 
   assert.ok(Math.abs(scaled.left + 1.35) < 1e-9 && scaled.bottom === 0 && Math.abs(scaled.right - 2.7) < 1e-9 && Math.abs(scaled.top - 4.05) < 1e-9);
 });
 
-test('Boxer close standing Light uses the ordinary high jab on scaled Grandma and the body-jab fallback on sub-band opponents', () => {
+test('Boxer close standing Light uses the ordinary high jab on the calibrated short opponents', () => {
   assert.equal(fighterStandingTop('grandma') > 420, true, 'Grandma is above the body-jab fallback floor');
-  assert.equal(fighterStandingTop('angelika') < 420 && fighterStandingTop('bandit') < 420, true, 'Angelika and Bandit remain below the fallback floor');
+  assert.equal(fighterStandingTop('angelika') > 420 && fighterStandingTop('bandit') > 420, true, 'Angelika and Bandit now stand above the fallback floor');
   for (const seat of ['p1', 'p2'] as const) {
     const d = live(seat, 'grandma');
     const boxer = seat === 'p1' ? d.s.player : d.s.worker;

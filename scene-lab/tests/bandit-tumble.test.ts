@@ -39,6 +39,7 @@ import { ARENAS } from '../src/fight/arenas.ts';
 import { changeLocale, i18n } from '../src/i18n/index.ts';
 import type { Difficulty } from '../src/fight/difficulty.ts';
 import type { DirectionFrame, Fight, FightEvent, Fighter, InputEvent, PressButton, Seat } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's Rolling knockdown and side transfer («Кувырком», #1128): pinned
@@ -268,7 +269,7 @@ function inducePolicyTumble(f: ReturnType<typeof cpuStage>, humanSample: () => F
 }
 
 test('Tumble joins the released Bandit catalog on Forward → Forward + Lead Kick with one mid strike and shared roll tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164);
+  assert.equal(RULES_IDENTITY_VERSION, 165);
   assert.ok(ATTACK_IDS.includes('banditTumble'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditTumble'));
   assert.ok(!RANGED_ATTACK_IDS.includes('banditTumble'), 'roll contact is a melee strike, not a projectile');
@@ -314,8 +315,8 @@ test('Tumble joins the released Bandit catalog on Forward → Forward + Lead Kic
   assert.deepEqual(ledger.motion.rotDeg, [...TUMBLE_ROT_DEG]);
   for (let pose = 0; pose < 8; pose++) {
     assert.ok(Math.abs(tumbleRotation(pose) - (-TUMBLE_ROT_DEG[pose]! * Math.PI / 180)) < 1e-12);
-    assert.equal(tumbleAnchorDx(pose), ledger.slots[pose]!.anchorDxWorld);
-    assert.equal(tumbleAnchorLift(pose), ledger.slots[pose]!.anchorLiftWorld);
+    assert.equal(tumbleAnchorDx(pose), ledger.slots[pose]!.anchorDxWorld * BANDIT_SCALE);
+    assert.equal(tumbleAnchorLift(pose), ledger.slots[pose]!.anchorLiftWorld * BANDIT_SCALE);
   }
   assert.equal(tumbleAnchorDx(99), tumbleAnchorDx(7), 'out-of-range pose clamps to last slot');
   assert.ok(TUMBLE_TRANSFER.clearance > 140, 'landing clearance exceeds shared BODY_GAP');
@@ -350,7 +351,7 @@ test('approved cels, source/sheet hashes, calibration, fixed world scales and lo
     uniqueRuntimePaths.add(slot.runtime);
 
     assert.ok(Math.abs(slot.silhouette.bottom) < 1e-9, `slot ${slot.index}: lowest rotated pixel sits on floor plane`);
-    assert.deepEqual(slot.hurt, combatData.geometry.banditTumble[slot.index]);
+    assert.deepEqual(scaleBoxesBy(slot.hurt, BANDIT_SCALE), combatData.geometry.banditTumble[slot.index]);
     if (slot.gifMatchDiff !== null) assert.ok(slot.gifMatchDiff < 8, `slot ${slot.index} matches GIF pixels (diff ${slot.gifMatchDiff})`);
     if (slot.source_sheet && slot.source_sheet_sha256) {
       const sheetBytes = readFileSync(new URL(`../../${slot.source_sheet}`, import.meta.url));
@@ -404,7 +405,7 @@ test('drawn rotated cels, world scale, hurt envelopes and mid hit zone coincide 
       const draw = sprites[0]!;
       assert.equal(draw.category, 'banditTumble');
       assert.equal(draw.squash, 1, 'compactness comes from tucking, never squash/zoom');
-      assert.equal(draw.frame.scale, handoffScale(draw.index), `slot ${draw.index}: world scale stays fixed at pinned registration scale`);
+      assert.equal(draw.frame.scale, handoffScale(draw.index) * BANDIT_SCALE, `slot ${draw.index}: world scale applies the calibrated multiplier`);
       assert.ok(Math.abs(draw.rotation - tumbleRotation(cel.pose)) < 1e-9, `slot ${k}: rigid rotation angle`);
 
       // Lowest transformed source point touches floor (ground - f.y with f.y = 0): verify via sprite draw transform math.
@@ -812,7 +813,7 @@ test('mirrored corners and unavailable swap: clean hit resolves as same-side ord
   }
 
   // Explicit unavailable-swap corners (measured to lack a legal target landing slot): clean hit knocks down on the SAME side.
-  for (const [x0, onLeft, gap] of [[230, true, 280], [1370, false, 280]] as const) {
+  for (const [x0, onLeft, gap] of [[230, true, 240], [1370, false, 240]] as const) {
     const b = branch('p1', { startX: x0, onLeft, gap });
     const trace = runHumanTumble(b, { maxTicks: 360 });
     assert.equal(trace.hits, 1, 'unavailable swap still lands the one clean hit');
@@ -831,7 +832,7 @@ test('mirrored corners and unavailable swap: clean hit resolves as same-side ord
   assert.equal(tumbleSwapHasValue(1180, -1, castSlots), true, 'cast slots near right back wall carry position-swap value');
   assert.equal(tumbleSwapHasValue(800, -1, tumbleCastSwapSlots(800, 450, -1)!), false, 'open-field left roll landing near left wall has no swap value');
   const open = tumbleSwapSlots(700, TUMBLE_ACTIVE_START, 1);
-  assert.ok(open !== null && open.attackerEndX > 700 && open.victimEndX < 700);
+  assert.ok(open !== null && open.attackerEndX > 700 && open.victimEndX === open.attackerEndX - TUMBLE_TRANSFER.clearance);
   assert.equal(tumbleTravel(TUMBLE_ROLL_END + 0.2), tumbleTravel(TUMBLE_ROLL_END), 'recovery curve travel stays flat');
 });
 
@@ -1302,7 +1303,7 @@ test('Tumble and Running Headbutt share the repeat-pressure budget and stay dist
     const s = createFightState('street', false, { p1: 'boxer', p2: 'bandit', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
     s.phase = 'fighting'; s.countdown = 0;
     const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS, { p1: 7, p2: 7 });
-    s.worker.x = 1000; s.worker.facing = -1; s.player.x = 612; s.player.facing = 1;
+    s.worker.x = 1000; s.worker.facing = -1; s.player.x = 530; s.player.facing = 1;
     s.bandit.p2.approachPause = approachPause;
     return { s, session };
   };
@@ -1340,7 +1341,7 @@ test('Tumble and Running Headbutt share the repeat-pressure budget and stay dist
     const s = createFightState('street', false, { p1: 'boxer', p2: 'bandit', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
     s.phase = 'fighting'; s.countdown = 0;
     const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS, { p1: 5, p2: 41 });
-    s.worker.x = 1000; s.worker.facing = -1; s.player.x = 612; s.player.facing = 1;
+    s.worker.x = 1000; s.worker.facing = -1; s.player.x = 530; s.player.facing = 1;
     let sawHeadlong = false, sawTumble = false;
     for (let i = 0; i < 420; i++) {
       session.stepFrame(input({ left: true }));

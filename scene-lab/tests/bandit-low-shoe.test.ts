@@ -19,6 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+import { BANDIT_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
 
 /**
  * Bandit's crouching Lead Kick «Низкий удар ногой» (#1058): the three-cel
@@ -145,7 +146,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching Lead Kick joins the catalog on the shared crouched route with the measured low tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164, 'the crouching Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 165, 'the crouching Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowShoe'), true, 'the crouching Lead Kick is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'],
     'the released kit names the standing kit and all three crouching attacks');
@@ -182,8 +183,8 @@ test('the crouching Lead Kick joins the catalog on the shared crouched route wit
   assert.equal(move.lift, 0);
   assert.equal('advance' in combatData.moves.banditLowShoe, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.banditLowShoe, false, 'no slide travel is declared');
-  assert.equal(move.range, 140 + 65, 'the catalog reach follows the active low zone');
-  assert.deepEqual(move.cels[1]!.hit, ledger[2]!.hit, 'the calibrated working-shoe low zone rides the active cel');
+  assert.equal(move.range, 140 * BANDIT_SCALE + 65, 'the catalog reach follows the active low zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, BANDIT_SCALE), 'the calibrated working-shoe low zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
 });
 
@@ -220,13 +221,13 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.banditLowShoe[entry.index], entry.hurt, `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.banditLowShoe[entry.index], scaleBoxesBy(entry.hurt, BANDIT_SCALE), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the soles on the ground line`);
     assert.ok(entry.crown < 277.8, `${entry.id}: the crouched silhouette stays below the standing shoulder band`);
   }
   const crouch = ledger[0]!;
   assert.equal(crouch.source_sha256, 'c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b', 'the opening cel is the base kit crouch drawing');
-  assert.deepEqual(crouch.hurt, CROUCH, 'the reused crouch cel keeps the base crouch envelope');
+  assert.deepEqual(scaleBoxesBy(crouch.hurt, BANDIT_SCALE), CROUCH, 'the reused crouch cel keeps the base crouch envelope');
   assert.deepEqual(manifest.banditLowShoe[0], manifest.bandit[6], 'the runtime manifest reuses the base crouch frame exactly');
   assert.equal(ledger[2]!.source_sha256, 'fe27bdd747e1c0abf3ec3c08335453b77fd2196dc7c2a2edde276ef59b367e22', 'the contact drawing is the pinned low-shoe cel');
 });
