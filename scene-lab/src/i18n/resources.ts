@@ -571,6 +571,7 @@ export const hud = {
     banditHeadlong: 'С РАЗБЕГА',
     banditGroundWave: 'ВЗРЫВНАЯ ВОЛНА',
     banditSkyBelly: 'ПУЗОМ С ПОТОЛКА',
+    banditTumble: 'КУВЫРКОМ',
     angelikaToeNudge: 'ПОДВИНЬСЯ',
     angelikaCrouchShoo: 'НЕ МЕШАЙ',
     angelikaCrouchElbow: 'В ОЧЕРЕДЬ',

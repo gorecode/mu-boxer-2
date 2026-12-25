@@ -3239,5 +3239,63 @@
       "anchorY": 161,
       "scale": 0.32
     }
+  ],
+  "banditTumble": [
+    {
+      "width": 603,
+      "height": 712,
+      "anchorX": 311,
+      "anchorY": 697,
+      "scale": 0.426
+    },
+    {
+      "width": 727,
+      "height": 632,
+      "anchorX": 339,
+      "anchorY": 617,
+      "scale": 0.448
+    },
+    {
+      "width": 727,
+      "height": 632,
+      "anchorX": 339,
+      "anchorY": 617,
+      "scale": 0.448
+    },
+    {
+      "width": 727,
+      "height": 632,
+      "anchorX": 339,
+      "anchorY": 617,
+      "scale": 0.448
+    },
+    {
+      "width": 727,
+      "height": 632,
+      "anchorX": 339,
+      "anchorY": 617,
+      "scale": 0.448
+    },
+    {
+      "width": 727,
+      "height": 632,
+      "anchorX": 339,
+      "anchorY": 617,
+      "scale": 0.448
+    },
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    },
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    }
   ]
 }

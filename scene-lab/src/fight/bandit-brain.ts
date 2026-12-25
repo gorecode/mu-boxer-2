@@ -10,6 +10,7 @@ import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { BanditPolicyMemory, Fighter, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
 import { legalSkyLandingX } from './sky-belly.ts';
+import { tumbleCastSwapHasValue, tumbleCastSwapSlots } from './bandit-tumble.ts';
 
 /**
  * The named CPU policy of the released Bandit (#1050, #1042, #1123, #1125). It drives
@@ -55,7 +56,12 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
-export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly';
+export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble';
+/** Tumble (#1128) cast-start gap band where the shared roll curve crosses neutral space and its mid body hit meets a target. */
+export const BANDIT_TUMBLE_MIN_GAP = 290;
+export const BANDIT_TUMBLE_MAX_GAP = 460;
+/** Own back-wall clearance within which swapping sides relieves Bandit's corner pressure. */
+export const BANDIT_TUMBLE_WALL_PRESSURE_GAP = 260;
 /** Sky Belly (#1127) policy mid-range band: disjoint from close Belly Shove (`<= 205`) and Ground Wave (`>= 430`). */
 export const BANDIT_SKY_MIN_GAP = 255;
 export const BANDIT_SKY_MAX_GAP = 410;
@@ -88,6 +94,7 @@ export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['banditHeadlong'],
   ['banditGroundWave'],
   ['banditSkyBelly'],
+  ['banditTumble'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -163,6 +170,28 @@ export interface BanditPacingProfile {
   readonly skyChance: number;
   /** Consecutive non-hit Sky Belly outcomes after which repeats stop. */
   readonly skyDefeatLimit: number;
+  /** Reuse pause after Tumble resolves before Tumble can be offered again (#1128). */
+  readonly tumbleCooldown: number;
+  /** Response window after a clean Tumble contact. */
+  readonly tumbleYield: number;
+  /** Open planted response window after a blocked Tumble (never below neutralGap). */
+  readonly tumbleBlockYield: number;
+  /** Response window after a whiffed or interrupted Tumble. */
+  readonly tumbleWhiffYield: number;
+  /** Observed seconds of Tumble crossing spacing and position-swap value needed before a draw. */
+  readonly tumbleValueSeconds: number;
+  /** Seconds between sampled Tumble decision draws while the corridor is ready. */
+  readonly tumbleThinkInterval: number;
+  /** Probability of committing on one sampled Tumble decision draw. */
+  readonly tumbleChance: number;
+  /** Consecutive non-hit Tumble outcomes (blocked or missed) after which repeats stop. */
+  readonly tumbleDefeatLimit: number;
+  /** Shared Tumble / Running Headbutt repeat cooldown charged when either resolves. */
+  readonly approachRepeatPause: number;
+  /** Shared maximum Tumble / Running Headbutt starts per approach-pressure budget. */
+  readonly approachBudget: number;
+  /** Shared longer pause once the approach repeat-pressure budget is spent. */
+  readonly approachYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
@@ -172,6 +201,8 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     headlongCooldown: 5.0, headlongYield: 0.95, headlongBlockYield: 1.2, headlongWhiffYield: 1.3, headlongRetreatSeconds: 0.34,
     waveCooldown: 5.5, waveYield: 0.95, waveBlockYield: 2.5, waveWhiffYield: 1.15, waveStandoffSeconds: 1.4, waveThinkInterval: 0.4, waveChance: 0.6, waveDefeatLimit: 2,
     skyCooldown: 7.0, skyYield: 1.0, skyBlockYield: 2.6, skyWhiffYield: 1.4, skyLullSeconds: 1.5, skyStillSeconds: 2.0, skyThinkInterval: 0.45, skyChance: 0.35, skyDefeatLimit: 2,
+    tumbleCooldown: 4.8, tumbleYield: 1.0, tumbleBlockYield: 1.8, tumbleWhiffYield: 1.2, tumbleValueSeconds: 0.65, tumbleThinkInterval: 0.4, tumbleChance: 0.45, tumbleDefeatLimit: 2,
+    approachRepeatPause: 3.4, approachBudget: 4, approachYield: 5.0,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
@@ -179,6 +210,8 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     headlongCooldown: 2.8, headlongYield: 0.65, headlongBlockYield: 0.85, headlongWhiffYield: 0.95, headlongRetreatSeconds: 0.22,
     waveCooldown: 3.0, waveYield: 0.65, waveBlockYield: 2.05, waveWhiffYield: 0.85, waveStandoffSeconds: 0.8, waveThinkInterval: 0.25, waveChance: 0.85, waveDefeatLimit: 2,
     skyCooldown: 3.4, skyYield: 0.75, skyBlockYield: 2.05, skyWhiffYield: 1.05, skyLullSeconds: 0.85, skyStillSeconds: 0.4, skyThinkInterval: 0.25, skyChance: 0.85, skyDefeatLimit: 2,
+    tumbleCooldown: 2.6, tumbleYield: 0.75, tumbleBlockYield: 1.3, tumbleWhiffYield: 0.9, tumbleValueSeconds: 0.35, tumbleThinkInterval: 0.25, tumbleChance: 0.85, tumbleDefeatLimit: 2,
+    approachRepeatPause: 1.8, approachBudget: 4, approachYield: 2.8,
   },
 };
 
@@ -383,6 +416,8 @@ export class BanditBrain implements CpuPolicy {
       memory.lightPresses = 0;
     }
     if (kind === 'banditHeadlong') memory.retreatTime = 0;
+    if (kind === 'banditTumble') { memory.tumbleValue = 0; memory.tumbleThink = banditPacing(this.context.state.difficulty).tumbleThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
+    if (kind === 'banditTumble' || kind === 'banditHeadlong') memory.approachUses = Math.min(64, memory.approachUses + 1);
     if (kind === 'banditGroundWave') { memory.waveStandoff = 0; memory.waveThink = banditPacing(this.context.state.difficulty).waveThinkInterval; }
     if (kind === 'banditSkyBelly') { memory.skyLull = 0; memory.skyStill = 0; memory.skyThink = banditPacing(this.context.state.difficulty).skyThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
     return true;
@@ -421,6 +456,10 @@ export class BanditBrain implements CpuPolicy {
     memory.skyPause = Math.max(0, memory.skyPause - dt);
     memory.skyResponse = Math.max(0, memory.skyResponse - dt);
     memory.skyThink = Math.max(0, memory.skyThink - dt);
+    memory.tumblePause = Math.max(0, memory.tumblePause - dt);
+    memory.tumbleResponse = Math.max(0, memory.tumbleResponse - dt);
+    memory.tumbleThink = Math.max(0, memory.tumbleThink - dt);
+    memory.approachPause = Math.max(0, memory.approachPause - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
     if (this.targetRetreating() && inFront && gap >= 240 && gap <= 470) {
@@ -447,6 +486,21 @@ export class BanditBrain implements CpuPolicy {
     } else {
       memory.skyLull = 0;
       memory.skyStill = 0;
+    }
+    // Tumble (#1128) observed position-swap value and crossing spacing: a grounded free target in the
+    // roll's crossing band in front of Bandit where completing the swap leaves Bandit a better back-wall
+    // position. Never ripens on an observed player retreat (Running Headbutt's read stays distinct);
+    // holds briefly while spacing holds, decays on live strikes and resets when corridor breaks.
+    const targetStrikeLive = !!(p.action && p.action.time <= this.context.moves[p.action.kind].windup + this.context.moves[p.action.kind].active + 1e-9);
+    const targetFreeForRoll = p.hp > 0 && p.y === 0 && !p.reaction && p.invulnerable <= 0;
+    const meFreeForTumbleRead = !me.action && me.stun <= 0 && !me.reaction && me.y === 0 && !me.blocking;
+    const readSignal = this.tumbleSwapValueNow(gap);
+    if (!this.tumbleCorridor(gap) || !targetFreeForRoll || p.reaction === 'getup') {
+      memory.tumbleValue = 0;
+    } else if (targetStrikeLive || !meFreeForTumbleRead) {
+      memory.tumbleValue = Math.max(0, memory.tumbleValue - dt * 2);
+    } else if (readSignal) {
+      memory.tumbleValue = Math.min(10, memory.tumbleValue + dt);
     }
     const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
     if (inFront && gap <= SHOVE_CROWD_GAP && memory.skyResponse <= 0 && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
@@ -489,6 +543,7 @@ export class BanditBrain implements CpuPolicy {
   private headlongReady(gap: number): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, pacing = banditPacing(s.difficulty);
     if (!this.complete('banditHeadlong') || memory.headlongPause > 0 || memory.headlongResponse > 0) return false;
+    if (memory.approachPause > 0 || memory.approachUses >= pacing.approachBudget) return false;
     if (gap < BANDIT_HEADLONG_MIN_GAP || gap > BANDIT_HEADLONG_MAX_GAP || !this.headlongRouteFits(me)) return false;
     return memory.retreatTime >= pacing.headlongRetreatSeconds;
   }
@@ -554,6 +609,44 @@ export class BanditBrain implements CpuPolicy {
     return this.context.abilities.allows(s, this.seat, 'banditSkyBelly');
   }
 
+  private tumbleCorridor(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    if (gap < BANDIT_TUMBLE_MIN_GAP || gap > BANDIT_TUMBLE_MAX_GAP || (p.x - me.x) * me.facing <= 0) return false;
+    return tumbleCastSwapSlots(me.x, p.x, me.facing) !== null;
+  }
+
+  /** Whether observed positions right now give position-swap value and are not an observed player retreat. */
+  private tumbleSwapValueNow(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    if (!this.tumbleCorridor(gap) || this.targetRetreating()) return false;
+    return tumbleCastSwapHasValue(me.x, p.x, me.facing);
+  }
+
+  /** Whether Tumble holds mid-range spacing while its observed swap-value read ripens or awaits its next draw. */
+  private tumbleHold(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditTumble') || meleeRoute('banditTumble')?.stance !== 'standing') return false;
+    if (me.y > 0 || me.stun > 0 || me.reaction) return false;
+    if (memory.tumblePause > 0 || memory.tumbleResponse > 0 || memory.approachPause > 0) return false;
+    if (memory.tumbleDefeats >= pacing.tumbleDefeatLimit || memory.tumbleValue <= 0) return false;
+    if (!this.tumbleSwapValueNow(gap)) return false;
+    if (!(p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0)) return false;
+    if (p.action && p.action.time <= this.context.moves[p.action.kind].windup + this.context.moves[p.action.kind].active + 1e-9) return false;
+    return true;
+  }
+
+  /** Whether Tumble may be claimed on observed crossing spacing with shared gates and the shared approach budget. */
+  private tumbleReady(gap: number): boolean {
+    const s = this.context.state, memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.complete('banditTumble') || meleeRoute('banditTumble')?.stance !== 'standing') return false;
+    if (memory.tumblePause > 0 || memory.tumbleResponse > 0 || memory.tumbleThink > 0 || memory.attackPause > 0) return false;
+    if (memory.approachPause > 0 || memory.approachUses >= pacing.approachBudget) return false;
+    if (memory.tumbleDefeats >= pacing.tumbleDefeatLimit) return false;
+    if (memory.tumbleValue < pacing.tumbleValueSeconds) return false;
+    if (!this.tumbleHold(gap)) return false;
+    return this.context.abilities.allows(s, this.seat, 'banditTumble');
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
@@ -605,6 +698,23 @@ export class BanditBrain implements CpuPolicy {
       memory.attackPause = Math.max(memory.attackPause, memory.headlongResponse);
       memory.burstUsed = 0;
       memory.retreatTime = 0;
+      memory.approachPause = Math.max(memory.approachPause, memory.approachUses >= pacing.approachBudget ? pacing.approachYield : pacing.approachRepeatPause);
+      if (memory.approachUses >= pacing.approachBudget) memory.approachUses = 0;
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
+    if (kind === 'banditTumble') {
+      const yieldWindow = outcome === 'block' ? pacing.tumbleBlockYield : outcome === 'whiff' ? pacing.tumbleWhiffYield : pacing.tumbleYield;
+      memory.tumblePause = Math.max(memory.tumblePause, pacing.tumbleCooldown);
+      memory.tumbleResponse = Math.max(memory.tumbleResponse, yieldWindow, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.tumbleResponse);
+      memory.approachPause = Math.max(memory.approachPause, memory.approachUses >= pacing.approachBudget ? pacing.approachYield : pacing.approachRepeatPause);
+      if (memory.approachUses >= pacing.approachBudget) memory.approachUses = 0;
+      memory.burstUsed = 0;
+      memory.tumbleValue = 0;
+      memory.tumbleThink = pacing.tumbleThinkInterval;
+      memory.tumbleDefeats = outcome === 'hit' ? 0 : Math.min(64, memory.tumbleDefeats + 1);
       memory.liveExec = 0;
       memory.lastResult = outcome;
       return true;
@@ -662,7 +772,7 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0)) {
+    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || memory.tumbleResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0)) {
       // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
       me.crouch = false;
@@ -698,6 +808,24 @@ export class BanditBrain implements CpuPolicy {
     if (canStart && this.headlongReady(gap)) {
       if (me.crouch) me.crouch = false;
       if (this.start('banditHeadlong')) return;
+    }
+    // Tumble (#1128): observed roll-crossing spacing with position-swap value, sampled on the
+    // policy's replayable rng state and paced by the shared Tumble / Running Headbutt approach
+    // budget. While the read ripens or awaits its next draw Bandit holds the neutral gap on his feet.
+    if (this.tumbleHold(gap)) {
+      if (this.tumbleReady(gap)) {
+        const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
+        memory.rngState = state;
+        memory.tumbleThink = pacing.tumbleThinkInterval;
+        if (value / 0x100000000 < pacing.tumbleChance) {
+          if (me.crouch) me.crouch = false;
+          me.blocking = false;
+          if (this.start('banditTumble')) return;
+        }
+      }
+      if (me.crouch) me.crouch = false;
+      this.plant(dt);
+      return;
     }
     // Ground Wave (#1126): sustained mid/far standoff into a lane the wave can reach, sampled on
     // the policy's replayable rng state and refused into held low guard. While the standoff is

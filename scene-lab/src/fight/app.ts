@@ -918,7 +918,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('aiWait', fight.aiWait.toFixed(2)); hud.dataset('aiResponse', fight.brain.response ?? '');
     hud.dataset('combo', String(fight.combo));
     hud.dataset('buffered', fight.buffered?.kind ?? ''); hud.dataset('comboQueue', fight.comboQueue.join(','));
-    hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0));
+    hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0)); hud.dataset('transferEndX', fight.transfer ? fight.transfer.endX.toFixed(1) : '');
+    hud.dataset('playerTumbleResponse', fight.bandit.p1.tumbleResponse.toFixed(3)); hud.dataset('workerTumbleResponse', fight.bandit.p2.tumbleResponse.toFixed(3));
+    hud.dataset('playerBanditWaveResponse', fight.bandit.p1.waveResponse.toFixed(3)); hud.dataset('workerBanditWaveResponse', fight.bandit.p2.waveResponse.toFixed(3));
     const getup = fight.getup;
     hud.dataset('getupPolicy', getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off');
     hud.dataset('playerGetup', getup.state?.phase ?? '');

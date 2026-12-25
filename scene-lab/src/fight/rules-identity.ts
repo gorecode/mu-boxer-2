@@ -870,10 +870,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * exit-snapshot flight plan, landing-dust layer and one overhead landing hit, and
  * the named bandit policy's observed-lull decision memory and route.
  *
+ * Version 162 adds Bandit's Rolling knockdown and side transfer (#1128): the
+ * released Bandit descriptor gains the standing `banditTumble` grant on relative
+ * Forward → Forward + Lead Kick with its registered eight-slot rotation clip,
+ * measured rotated envelopes, one shared mid strike window, shared roll travel
+ * and bounded side-transfer landing on clean hit, and the named bandit policy's
+ * observed spacing/position-swap decision memory and shared approach budget.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 161;
+export const RULES_IDENTITY_VERSION = 162;
 
 export interface RulesIdentity { version: number; digest: string }
 
