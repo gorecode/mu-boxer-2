@@ -95,7 +95,7 @@ All before and after frames above were inspected visually. Faces, hair, robe pri
 
 ### Automated checks run
 
-- `cd scene-lab && npm run check` — typecheck (`tsc --noEmit` + `fighter-handoffs`), ESLint, **3278 model tests passing / 0 failing** (including new `tests/angelika-cutscene-proportions.test.ts` and updated geometry/scale/policy tests), production build.
+- `cd scene-lab && npm run check` — typecheck (`tsc --noEmit` + `fighter-handoffs`), ESLint, **3288 model tests passing / 0 failing** (including new `tests/angelika-cutscene-proportions.test.ts` and updated geometry/scale/policy tests), production build.
 - Browser desktop (`PREVIEW_PORT=4371 DEV_PORT=4372`, `--project=desktop`):
   - New `tests/angelika-cutscene-proportions.spec.ts` (3 tests): paired stance before/after + live canvas pixel height ratio assertions (`0.955–0.972`, measured `0.9647`/`0.9662`), both-facings real-input stance/walk/guard/crouch/attack/hurt/close-hit/far-miss, Story standing/walk/named-CPU landing/hurt/guard. All pass.
   - Broad Angelika & contact browser suites: `fighter-scale-calibration.spec.ts`, `boxer-standing-jab-calibration.spec.ts`, all 10 `angelika-*.spec.ts` suites (fighter, policy, release, and all 9 attack suites) — all pass (includes `320×568`, `390×844`, `844×390`, `768×1024`, `1366×768`, `1920×1080` framing, RU/EN and #1170 Story/Two-Players counterplay browser checks).
