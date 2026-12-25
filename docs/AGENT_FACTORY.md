@@ -322,7 +322,7 @@ python3 scripts/factory/swarm_watch.py \
 
 ## Периодический аудит
 
-`scripts/factory/swarm_audit.py` запускается каждые шесть часов на одном
+`scripts/factory/swarm_audit.py` запускается каждые двенадцать часов на одном
 назначенном хосте. The versioned entry point for this audit and for the manual
 mode is `scripts/factory/audit_runner.py`; its update contract and the host
 activation commands are in the
@@ -333,9 +333,10 @@ activation commands are in the
 опубликованный диапазон. `--initialize <полный SHA>` однократно задаёт уже
 проверенную ревизию.
 
-Единица периодической проверки — PR и точный merge SHA. Отчёт по диапазону может содержать несколько записей,
-и каждая проверяется отдельно: своя ревизия, технические и браузерные
-доказательства, причина блокировки и findings. Прямые изменения main без PR
+Квитанция периодического аудита привязана к PR и точному merge SHA. Аудитор
+собирает сценарии по изменениям в диапазоне и проверяет их на одной опубликованной
+ревизии. Квитанция указывает сборку проверки, результаты по конкретному
+изменению и причину блокировки, если она есть. Прямые изменения main без PR
 хранятся отдельно в `direct/<merge SHA>/`. Задача и PR-квитанция создаются
 только после готовности собственных доказательств этого элемента; заблокированный
 элемент остаётся доступным для следующего прохода и не мешает завершить соседние.
@@ -384,9 +385,14 @@ in `state_format.json`, and each pack declares the formats it accepts in
 
 The launcher resolves its pinned revisions in the existing source repository
 before starting the reviewer. `audit_checkout.py` exports checked source and
-selected runtime assets into the current audit scratch. The reviewer keeps Git
-repositories and fetches outside scratch. The cleanup guard continues to
-preserve unexpected Git or object storage.
+selected runtime assets into the audit scratch. Reuse one primary build and
+its installed dependencies. Use `--run` for foreground commands, with
+Playwright traces off and test output in the command's `TMPDIR`. A historical
+comparison requires `--run` and its build is retired after the command exits
+or times out. At most one comparison can coexist with the primary build.
+The reviewer keeps Git repositories and fetches outside scratch. Cleanup
+preserves Git and object storage and refuses to remove a workspace while a
+managed check holds its lock.
 
 ```sh
 python3 scripts/factory/audit_runner.py --version           # installed pack report

@@ -166,6 +166,86 @@ class CheckoutProfilesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'different input set'):
             audit_checkout.export(self.pool, self.scratch, [self.pin], self.pin)
 
+    def test_audit_reuses_primary_and_retires_each_comparison_during_the_pass(self):
+        middle = self.git('rev-parse', 'HEAD')
+        self.write('scene-lab/package.json', b'{"revision":"third"}\n')
+        self.git('commit', '-qam', 'Published main')
+        primary = self.git('rev-parse', 'HEAD')
+        allowed = (primary, self.pin, middle)
+        build = self.scratch / f'build-{primary}'
+        resource = self.assets / 'preserve'
+        resource.write_text('shared')
+
+        def check(sha, code):
+            return audit_checkout.use_workspace(self.pool, self.scratch, allowed, primary, sha,
+                                                (), (), [sys.executable, '-c', code])
+
+        code = """import os
+from pathlib import Path
+assert os.environ['GITHUB_SHA'] == Path.cwd().parent.name.removeprefix('build-')
+Path('dependency').write_text('installed once')
+"""
+        self.assertEqual(check(primary, code), 0)
+        with self.assertRaisesRegex(ValueError, 'foreground command'):
+            audit_checkout.use_workspace(self.pool, self.scratch, allowed, primary, self.pin, (), (), None)
+        code = f"""import os
+from pathlib import Path
+assert os.environ['GITHUB_SHA'] == Path.cwd().parent.name.removeprefix('build-')
+assert len(list(Path.cwd().parents[1].glob('build-*'))) == 2
+Path(os.environ['MU_BOXER_AUDIT_SCRATCH'], 'scenario.txt').write_text('observed')
+Path('shared-link').symlink_to({str(resource)!r})
+Path(os.environ['TMPDIR'], 'transient').write_bytes(b'trace' * 200_000)
+"""
+        for comparison in (self.pin, middle, self.pin):
+            self.assertEqual(check(comparison, code), 0)
+            self.assertEqual(list(self.scratch.glob('build-*')), [build])
+            self.assertEqual(list(self.scratch.glob('check-*')), [])
+            self.assertEqual((self.scratch / 'scenario.txt').read_text(), 'observed')
+        self.assertEqual(check(primary, "assert open('dependency').read() == 'installed once'"), 0)
+        self.assertEqual(resource.read_text(), 'shared')
+
+    def test_audit_comparison_failure_timeout_and_busy_workspace(self):
+        primary = self.git('rev-parse', 'HEAD')
+        allowed = (primary, self.pin)
+        command = [sys.executable, '-c', 'raise SystemExit(4)']
+
+        def compare():
+            return audit_checkout.use_workspace(self.pool, self.scratch, allowed, primary,
+                                                self.pin, (), (), command)
+
+        with audit_checkout.workspace_lock(self.scratch):
+            with self.assertRaisesRegex(RuntimeError, 'Another audit check'):
+                compare()
+            self.assertEqual(list(self.scratch.glob('build-*')), [])
+        self.assertEqual(compare(), 4)
+        command[-1] = 'import time; time.sleep(20)'
+        original = audit_checkout.run_check
+
+        def fast_timeout(*args):
+            return original(*args, timeout=0.1)
+
+        with patch.object(audit_checkout, 'run_check', side_effect=fast_timeout):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                compare()
+        self.assertEqual(list(self.scratch.glob('build-*')), [])
+        self.assertEqual(list(self.scratch.glob('check-*')), [])
+
+    @unittest.skipUnless(sys.platform == 'linux', 'audit process ownership uses Linux subreaping')
+    def test_comparison_reaps_detached_browser_process_before_deleting_build(self):
+        primary = self.git('rev-parse', 'HEAD')
+        code = """import os, subprocess, sys
+from pathlib import Path
+browser = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'],
+                           start_new_session=True)
+Path(os.environ['MU_BOXER_AUDIT_SCRATCH'], 'browser.pid').write_text(str(browser.pid))
+"""
+        self.assertEqual(audit_checkout.use_workspace(
+            self.pool, self.scratch, (primary, self.pin), primary, self.pin,
+            (), (), [sys.executable, '-c', code]), 0)
+        pid = (self.scratch / 'browser.pid').read_text()
+        self.assertFalse(Path(f'/proc/{pid}').exists())
+        self.assertEqual(list(self.scratch.glob('build-*')), [])
+
     def test_audit_can_request_one_preview_and_retry_after_missing_asset(self):
         contents = self.runtime_object.read_bytes()
         self.runtime_object.unlink()
