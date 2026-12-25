@@ -204,23 +204,53 @@ for (const difficulty of ['warmup', 'street'] as const) {
     expect(await attr(page, 'worker-action'), `${difficulty}: the blocked Bandit clip is still recovering`).not.toBe('');
 
     // The recovery window after the guard contact lets the Boxer release block
-    // and land its grounded low strike before the next CPU action opens.
+    // and land its grounded low strike before the next CPU attack opens. A melee
+    // block already stands inside strike reach; a blocked ranged floor wave leaves
+    // Bandit in its post-cast response window further away, so the Boxer closes
+    // into strike reach with real keys inside that window and then strikes.
     const workerHp = Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
     await page.keyboard.up('KeyL');
-    for (let i = 0; i < 120 && ((await attr(page, 'player-reaction')) !== '' || (await attr(page, 'player-block')) !== 'idle'); i++) {
+    await page.keyboard.up('KeyS');
+    let hit = false, strikePressed = false, nextAttackBeforeHit = false, castEnded = false;
+    let heldDir: 'KeyA' | 'KeyD' | null = null;
+    const setDir = async (key: 'KeyA' | 'KeyD' | null) => {
+      if (heldDir === key) return;
+      if (heldDir) await page.keyboard.up(heldDir);
+      heldDir = key;
+      if (heldDir) await page.keyboard.down(heldDir);
+    };
+    for (let i = 0; i < 450 && !hit && !nextAttackBeforeHit; i++) {
       await page.clock.runFor(10);
-    }
-    expect(await attr(page, 'worker-action'), `${difficulty}: the recovery window is still open`).not.toBe('');
-    await page.keyboard.down('KeyJ');
-    await page.clock.runFor(20);
-    await page.keyboard.up('KeyJ');
-    let hit = false;
-    for (let i = 0; i < 120 && !hit; i++) {
-      await page.clock.runFor(10);
+      const workerAction = await attr(page, 'worker-action');
+      if (workerAction !== '') {
+        // A fresh CPU attack after the original blocked clip closes the response window.
+        if (castEnded) nextAttackBeforeHit = true;
+        continue;
+      }
+      castEnded = true;
+      const reaction = await attr(page, 'player-reaction'), blockState = await attr(page, 'player-block');
+      const playerX = Number(await attr(page, 'player-x')), workerX = Number(await attr(page, 'worker-x'));
+      const dist = Math.abs(workerX - playerX);
+      if (reaction === '' && blockState === 'idle') {
+        if (dist > 240 && !strikePressed) {
+          await setDir(workerX > playerX ? 'KeyD' : 'KeyA');
+        } else if (!strikePressed) {
+          await setDir(null);
+          await page.keyboard.down('KeyS');
+          await page.clock.runFor(24);
+          strikePressed = true;
+          await page.keyboard.down('KeyJ');
+          await page.clock.runFor(20);
+          await page.keyboard.up('KeyJ');
+          await page.keyboard.up('KeyS');
+        }
+      }
       hit = Number(await page.locator('#worker-health').getAttribute('aria-valuenow')) < workerHp;
     }
+    await setDir(null);
     await page.keyboard.up('KeyS');
     expect(hit, `${difficulty}: the recovery response window lands a legal Boxer strike`).toBe(true);
+    expect(nextAttackBeforeHit, `${difficulty}: strike lands before the next CPU attack opens`).toBe(false);
     await page.screenshot({ path: path.join(shots, `release-bandit-${difficulty}-response-1366x768-ru.png`) });
     expect(errors).toEqual([]);
   });

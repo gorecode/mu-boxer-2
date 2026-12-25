@@ -645,6 +645,12 @@ const reusedFrames = [
   ['grandmaTrolleyWrap', 0, 'grandmaTrolleyRide', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
+/** The canonical reused source slot for an exact-reuse frame, or undefined when the slot owns its own drawing. */
+export function reusedFrameSource(category: SpriteCategory, index: number): { category: SpriteCategory; index: number } | undefined {
+  const entry = reusedFrames.find(([set, idx]) => set === category && idx === index);
+  return entry ? { category: entry[2], index: entry[3] } : undefined;
+}
+
 /** Parses the manifest and binds exact reuse to the source frame's registration. */
 export function validateSpriteManifest(value: unknown, categories: readonly SpriteCategory[] = spriteCategories): SpriteManifest {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid('root');

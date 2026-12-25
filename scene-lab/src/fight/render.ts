@@ -15,7 +15,7 @@ import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
-import { bindReusedSpriteFrames, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
+import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
@@ -178,7 +178,6 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   stoolProjectile: () => 'vfx/stool.webp',
   banditWaveFx: () => 'vfx/bandit-wave.webp',
 };
-interface LoadRequest { category: SpriteCategory; index: number; url: string }
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
  * a retry never races a stale batch, and the caller's own signal still cancels
@@ -203,15 +202,24 @@ function loadBatch(signal?: AbortSignal): LoadBatch {
 }
 /** The images of the requested categories, each validated against the manifest frame it was registered with. */
 async function loadCategoryImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
-  const requests: LoadRequest[] = categories.flatMap(category => Array.from({ length: spriteSets[category].count },
-    (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
-  const loaded = await Promise.all(requests.map(request => batch.load(request.url)));
+  // Exact-reuse slots (`reusedFrames`) draw the source frame's own file; one decoded image per unique URL
+  // serves every slot that draws it, so sprite-keyed consumers and normal-map caches see the same drawing.
+  const entries = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => ({ category, index })));
+  const urls = entries.map(({ category, index }) => {
+    const source = reusedFrameSource(category, index);
+    const sourceCategory = source ? source.category : category;
+    const sourceIndex = source ? source.index : index;
+    return assetBase + spriteFiles[sourceCategory](sourceIndex);
+  });
+  const uniqueUrls = [...new Set(urls)];
+  const loadedUnique = await Promise.all(uniqueUrls.map(url => batch.load(url)));
+  const byUrl = new Map(uniqueUrls.map((url, position) => [url, loadedUnique[position]!] as const));
   const images: Partial<SpriteImages> = {};
-  requests.forEach((request, position) => {
-    const image = loaded[position], frame = manifest[request.category][request.index];
+  entries.forEach(({ category, index }, position) => {
+    const image = byUrl.get(urls[position]!)!, frame = manifest[category][index];
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
     if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
-    (images[request.category] ??= [])[request.index] = image;
+    (images[category] ??= [])[index] = image;
   });
   return images;
 }

@@ -6,7 +6,7 @@ import { spriteCategories } from '../fight/sprite-sets.ts';
 import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
 import { LitRenderer, spriteKey, type DebugView, type GlStats, type LitFrame, type NormalMaps, type ShaderSources } from './gl.ts';
 import { ContactLight, lightPresets, movingPoint, resolveLights, withLightChange, type LightPreset, type LightSettings } from './lights.ts';
-import { normalMap } from './normal-map.ts';
+import { normalMap, type NormalMap } from './normal-map.ts';
 import { appliesAt, createScenarioFight, DEFAULT_LINEUP, durationTicks, missingRequirements, STEP, scriptedInput, type LabLineup, type MissingRequirement } from '../lab-common/scenario-script.ts';
 import { abilityLabel } from '../lab-common/ability-labels.ts';
 import { fighterName } from '../fight/presentation.ts';
@@ -104,13 +104,20 @@ async function buildNormalMaps(assets: Assets): Promise<{ maps: NormalMaps; ms: 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const maps: NormalMaps = {};
+  // Identical decoded images (exact-reuse slots share one HTMLImageElement and scale) compute their
+  // immutable normal map once while every sprite key still receives its own map entry.
+  const byImage = new Map<HTMLImageElement, NormalMap>();
   for (const [count, category] of spriteCategories.entries()) {
     assets[category].forEach((image, index) => {
+      const cached = byImage.get(image);
+      if (cached) { maps[spriteKey(category, index)] = cached; return; }
       const frame = assets.manifest[category][index];
       canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
       ctx.drawImage(image, 0, 0);
       const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      maps[spriteKey(category, index)] = normalMap(canvas.width, canvas.height, data, NORMAL_RADIUS / frame.scale);
+      const map = normalMap(canvas.width, canvas.height, data, NORMAL_RADIUS / frame.scale);
+      byImage.set(image, map);
+      maps[spriteKey(category, index)] = map;
     });
     if (count % 2 === 1) await new Promise<void>(resolve => { const channel = new MessageChannel(); channel.port1.onmessage = () => resolve(); channel.port2.postMessage(0); });
   }

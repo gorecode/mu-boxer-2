@@ -147,13 +147,13 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     neutralGap: 0.5, burstMax: 2, burstYield: 0.8, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.6,
     shoveCooldown: 4.5, shoveYield: 0.9, shoveBlockYield: 1.1, shoveWhiffYield: 1.2, shoveCrowdSeconds: 0.85,
     headlongCooldown: 5.0, headlongYield: 0.95, headlongBlockYield: 1.2, headlongWhiffYield: 1.3, headlongRetreatSeconds: 0.34,
-    waveCooldown: 5.5, waveYield: 0.95, waveBlockYield: 1.35, waveWhiffYield: 1.15, waveStandoffSeconds: 1.4, waveThinkInterval: 0.4, waveChance: 0.6, waveDefeatLimit: 2,
+    waveCooldown: 5.5, waveYield: 0.95, waveBlockYield: 2.5, waveWhiffYield: 1.15, waveStandoffSeconds: 1.4, waveThinkInterval: 0.4, waveChance: 0.6, waveDefeatLimit: 2,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
     shoveCooldown: 2.4, shoveYield: 0.6, shoveBlockYield: 0.75, shoveWhiffYield: 0.85, shoveCrowdSeconds: 0.4,
     headlongCooldown: 2.8, headlongYield: 0.65, headlongBlockYield: 0.85, headlongWhiffYield: 0.95, headlongRetreatSeconds: 0.22,
-    waveCooldown: 3.0, waveYield: 0.65, waveBlockYield: 1.05, waveWhiffYield: 0.85, waveStandoffSeconds: 0.8, waveThinkInterval: 0.25, waveChance: 0.85, waveDefeatLimit: 2,
+    waveCooldown: 3.0, waveYield: 0.65, waveBlockYield: 2.05, waveWhiffYield: 0.85, waveStandoffSeconds: 0.8, waveThinkInterval: 0.25, waveChance: 0.85, waveDefeatLimit: 2,
   },
 };
 
