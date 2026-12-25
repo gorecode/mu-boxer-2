@@ -170,6 +170,9 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       // forehead contact; staging inside the run's own connecting start band
       // lets hit and block meet at the terminal stop instead of body-gap brake.
       : move === 'banditHeadlong' ? 392
+      // Ground Wave (#1126) travels along the floor after knuckle release; staging at 520 px
+      // puts contact inside the slam-hit/settle cels while the dummy still holds its low guard.
+      : move === 'banditGroundWave' ? 520
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
@@ -183,7 +186,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     ? Math.ceil(kind.cels.slice(0, lastActive).reduce((sum, cel) => sum + cel.duration, 0) / STEP) : Number.POSITIVE_INFINITY;
   const simpleLow = !kind.strikes && kind.level === 'low';
   // Дальняя атака (#261): сцена живёт дольше приёма — до реального исхода летящего комка.
-  const dirtFlight = kind.cels.every(cel => !cel.hit.length) ? clodFlightSeconds(distance) : 0;
+  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' ? clodFlightSeconds(distance) : 0;
+  const waveFlight = move === 'banditGroundWave' ? 1.25 : 0;
   // The double's second plain Light lands after the opening hit; its own step
   // inside the ordinary hit-confirm corridor queues the chained hand (#652).
   const secondPress = meta.series ? previewSteps(kind.windup + kind.active) : -1;
@@ -195,7 +199,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       + combatData.commands.combo.delay * (links.length - 1)
     : kind.windup + kind.active + kind.recovery;
   const wrapFlight = move === 'grandmaTrolleyWrap' ? 1.1 : 0;
-  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + (outcome === 'block' ? .35 : 0));
+  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + waveFlight + (outcome === 'block' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
   // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059),
@@ -218,6 +222,11 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       if (miss && move === 'grandmaTrolleyWrap') {
         // A wrap whiff is shown with the target behind the committed bearing:
         // the cart passes down its lane and returns while the target is untouched.
+        const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];
+        actor.x = 900; actor.facing = 1; partner.x = 500; partner.facing = -1;
+      } else if (miss && move === 'banditGroundWave') {
+        // A Ground Wave whiff stands the target behind the committed heading: the wave travels
+        // forward to its wall/range and despawns without touching the fighter behind.
         const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];
         actor.x = 900; actor.facing = 1; partner.x = 500; partner.facing = -1;
       } else if (miss && move !== 'animatorBrickPocket') placeAcrossArena(fight, matchup.actorSeat);

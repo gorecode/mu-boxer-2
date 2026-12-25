@@ -293,9 +293,9 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaTrolleyWrap: [...BACK_FORWARD, relPress('heavy')],
   // The Running Headbutt special (#1125) rides its recognizer's relative Forward → Forward + Heavy chord.
   banditHeadlong: [...DOUBLE_FORWARD, relPress('heavy')],
-  // The Umbrella Flight special (#1143) rides its recognizer's relative Forward → Back + Rear Kick chord.
-  grandmaUmbrellaFlight: [...FORWARD_BACK, relPress('rearKick')],
-  // Angelika's crouching light palm shove (#1098) rides its recognizer's held-Down Light press.
+  // The Ground Wave special (#1126) rides its recognizer's relative Back → Forward + Heavy chord.
+  banditGroundWave: [...BACK_FORWARD, relPress('heavy')],  // The Umbrella Flight special (#1143) rides its recognizer's relative Forward → Back + Rear Kick chord.
+  grandmaUmbrellaFlight: [...FORWARD_BACK, relPress('rearKick')],  // Angelika's crouching light palm shove (#1098) rides its recognizer's held-Down Light press.
   angelikaCrouchShoo: [relDir(REL_DOWN), relPress('light')],
   // Angelika's crouching rising elbow (#1099) rides its recognizer's held-Down Heavy press.
   angelikaCrouchElbow: [relDir(REL_DOWN), relPress('heavy')],

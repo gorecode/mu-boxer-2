@@ -812,6 +812,9 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * body-jab drawing and collides with that same drawing's measured hurt and hit
  * geometry. The approved art files and short opponents' scale stay untouched,
  * and a moment recorded before the change replays with another contact result.
+ * Version 160 combines the two version 159 rules lines — Low Tumble plus Umbrella
+ * Flight on main and Bandit's Ground Wave on the feature branch — into one ruleset
+ * so moments and replays recorded under either version 159 catalog stay distinct.
  * Version 159 combines the version 157 rules line with Grandma's Low Tumble
  * (#1144) and Grandma's Umbrella Flight (#1143): the `grandmaLowTumble` grant
  * and melee knockdown clip with its registered nine-pose set, measured
@@ -855,10 +858,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
  *   the named bandit policy's observed-retreat decision memory and route.
  *
+ * Version 159 adds Bandit's Ground Wave (#1126): the released Bandit descriptor gains
+ * the standing `banditGroundWave` grant on relative Back → Forward + Heavy with its
+ * registered clip and measured envelopes, the `projectile.banditWave` low floor-hazard
+ * tuning and independent wave state, and the named bandit policy's observed-standoff
+ * decision memory and route.
+ *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 159;
+export const RULES_IDENTITY_VERSION = 160;
 
 export interface RulesIdentity { version: number; digest: string }
 

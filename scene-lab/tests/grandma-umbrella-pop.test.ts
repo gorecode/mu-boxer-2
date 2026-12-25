@@ -168,7 +168,7 @@ test('Umbrella Pop joins the catalog and Grandma grant with the calibrated canop
   assert.deepEqual(meleeRoute('grandmaUmbrellaPop'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaUmbrellaPop'), false, 'the canopy is a melee strike, not a projectile');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaUmbrellaPop')), false, 'no recipe extends the opening');
-  assert.equal(RULES_IDENTITY_VERSION, 159);
+  assert.equal(RULES_IDENTITY_VERSION, 160);
   const move = moves.grandmaUmbrellaPop;
   assert.deepEqual(move.cels.map(cel => cel.phase), ['windup', 'windup', 'windup', 'active', 'settle', 'recovery']);
   assert.deepEqual(move.cels.map(cel => cel.pose), [0, 1, 1, 1, 1, 0]);

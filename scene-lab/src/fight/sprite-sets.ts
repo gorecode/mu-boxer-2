@@ -110,6 +110,8 @@ export const banditLowSweepCount = 3;
 export const banditBellyShoveCount = 4;
 /** The approved Bandit Running Headbutt special (#1125): the reused base idle-a cel plus run-load, run-stride, run-pass and run-hit in its own five-cel set. */
 export const banditHeadlongCount = 5;
+/** The approved Bandit Ground Wave special (#1126): reused base idle-a, slam-load, slam-hit and reused base crouch. */
+export const banditGroundWaveCount = 4;
 /** The approved Angelika base kit v1 (#1092): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const angelikaCount = 12;
 /** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
@@ -400,7 +402,8 @@ export const spriteSets = {
   /** The approved Bandit crouching Rear Kick sweep (#1059): the reused crouch cel, the low-kick-load preparation and the low-sweep contact at the pinned handoff anchors. */
   banditLowSweep: { count: banditLowSweepCount },
   banditBellyShove: { count: banditBellyShoveCount },
-  banditHeadlong: { count: banditHeadlongCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  banditHeadlong: { count: banditHeadlongCount },
+  banditGroundWave: { count: banditGroundWaveCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
   sliderJabs: { count: sliderJabCount },
@@ -456,9 +459,9 @@ export const spriteSets = {
   trolley: { count: trolleyCount },
   /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
   stoolProjectile: { count: 1 },
-  /** The approved Grandma Umbrella Flight clip (#1143): opening/landing, airborne, closed fold and residence drawings. */
-  grandmaUmbrellaFlight: { count: grandmaUmbrellaFlightCount },
-} as const;
+  /** The Bandit's low floor shockwave layer sprite (#1126): an independent VFX layer, not a fighter pose. */
+  banditWaveFx: { count: 1 },  /** The approved Grandma Umbrella Flight clip (#1143): opening/landing, airborne, closed fold and residence drawings. */
+  grandmaUmbrellaFlight: { count: grandmaUmbrellaFlightCount },} as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
 export const spriteCategories = Object.keys(spriteSets) as SpriteCategory[];
@@ -535,6 +538,7 @@ export const banditClipSets = {
   banditLowSweep: 'banditLowSweep',
   banditBellyShove: 'banditBellyShove',
   banditHeadlong: 'banditHeadlong',
+  banditGroundWave: 'banditGroundWave',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
 export function banditClipPoseLimit(kind: string): number {
@@ -620,6 +624,8 @@ const reusedFrames = [
   ['banditLowSweep', 0, 'bandit', 6],
   ['banditBellyShove', 0, 'bandit', 0],
   ['banditHeadlong', 0, 'bandit', 0],
+  ['banditGroundWave', 0, 'bandit', 0],
+  ['banditGroundWave', 3, 'bandit', 6],
   ['angelikaNearPalm', 0, 'angelika', 0],
   ['angelikaFarBackhand', 0, 'angelika', 0],
   ['angelikaToeNudge', 0, 'angelika', 0],
@@ -643,6 +649,12 @@ const reusedFrames = [
   ['grandmaUmbrellaFlight', 2, 'grandmaUmbrellaPop', 0],
   ['grandmaUmbrellaFlight', 3, 'grandma', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
+
+/** The canonical reused source slot for an exact-reuse frame, or undefined when the slot owns its own drawing. */
+export function reusedFrameSource(category: SpriteCategory, index: number): { category: SpriteCategory; index: number } | undefined {
+  const entry = reusedFrames.find(([set, idx]) => set === category && idx === index);
+  return entry ? { category: entry[2], index: entry[3] } : undefined;
+}
 
 /** Parses the manifest and binds exact reuse to the source frame's registration. */
 export function validateSpriteManifest(value: unknown, categories: readonly SpriteCategory[] = spriteCategories): SpriteManifest {

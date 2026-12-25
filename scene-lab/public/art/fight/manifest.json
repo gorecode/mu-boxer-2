@@ -3154,5 +3154,44 @@
       "anchorY": 1357,
       "scale": 0.25
     }
+  ],
+  "banditGroundWave": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 638,
+      "height": 736,
+      "anchorX": 284,
+      "anchorY": 721,
+      "scale": 0.474
+    },
+    {
+      "width": 611,
+      "height": 540,
+      "anchorX": 276,
+      "anchorY": 525,
+      "scale": 0.487
+    },
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    }
+  ],
+  "banditWaveFx": [
+    {
+      "width": 694,
+      "height": 133,
+      "anchorX": 347,
+      "anchorY": 133,
+      "scale": 0.333333
+    }
   ]
 }

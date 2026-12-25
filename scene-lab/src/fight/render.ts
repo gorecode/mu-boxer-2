@@ -15,7 +15,7 @@ import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
-import { bindReusedSpriteFrames, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
+import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
@@ -128,6 +128,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditLowSweep: index => `bandit-low-sweep-${index}.webp`,
   banditBellyShove: index => `bandit-belly-shove-${index}.webp`,
   banditHeadlong: index => `bandit-headlong-${index}.webp`,
+  banditGroundWave: index => `bandit-ground-wave-${index}.webp`,
   angelikaCrouchShoo: index => `angelika-crouch-shoo-${index}.webp`,
   angelikaCrouchElbow: index => `angelika-crouch-elbow-${index}.webp`,
   angelikaCrouchSlipNudge: index => `angelika-crouch-slip-nudge-${index}.webp`,
@@ -176,8 +177,8 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaTrolleyWrap: index => `grandma-trolley-wrap-${index}.webp`,
   trolley: () => 'trolley.webp',
   stoolProjectile: () => 'vfx/stool.webp',
+  banditWaveFx: () => 'vfx/bandit-wave.webp',
 };
-interface LoadRequest { category: SpriteCategory; index: number; url: string }
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
  * a retry never races a stale batch, and the caller's own signal still cancels
@@ -202,15 +203,24 @@ function loadBatch(signal?: AbortSignal): LoadBatch {
 }
 /** The images of the requested categories, each validated against the manifest frame it was registered with. */
 async function loadCategoryImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
-  const requests: LoadRequest[] = categories.flatMap(category => Array.from({ length: spriteSets[category].count },
-    (_, index) => ({ category, index, url: assetBase + spriteFiles[category](index) })));
-  const loaded = await Promise.all(requests.map(request => batch.load(request.url)));
+  // Exact-reuse slots (`reusedFrames`) draw the source frame's own file; one decoded image per unique URL
+  // serves every slot that draws it, so sprite-keyed consumers and normal-map caches see the same drawing.
+  const entries = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => ({ category, index })));
+  const urls = entries.map(({ category, index }) => {
+    const source = reusedFrameSource(category, index);
+    const sourceCategory = source ? source.category : category;
+    const sourceIndex = source ? source.index : index;
+    return assetBase + spriteFiles[sourceCategory](sourceIndex);
+  });
+  const uniqueUrls = [...new Set(urls)];
+  const loadedUnique = await Promise.all(uniqueUrls.map(url => batch.load(url)));
+  const byUrl = new Map(uniqueUrls.map((url, position) => [url, loadedUnique[position]!] as const));
   const images: Partial<SpriteImages> = {};
-  requests.forEach((request, position) => {
-    const image = loaded[position], frame = manifest[request.category][request.index];
+  entries.forEach(({ category, index }, position) => {
+    const image = byUrl.get(urls[position]!)!, frame = manifest[category][index];
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
     if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
-    (images[request.category] ??= [])[request.index] = image;
+    (images[category] ??= [])[index] = image;
   });
   return images;
 }
@@ -785,6 +795,29 @@ export class FightRenderer {
    * only the direction mirrors. A cross draws at its layout factor against the
    * base cross the manifest scale carries.
    */
+  /**
+   * The Bandit's low floor shockwave layer (#1126): the approved wave drawing on the floor
+   * plane at its committed position and facing, drawn from readonly state so pause, hitstop
+   * and restored moments place it identically. Drawn in the low floor layer before fighters
+   * so wave pixels never cover legs or knuckles.
+   */
+  private groundWaves(s: Fight): void {
+    const images = this.assets.banditWaveFx, frame = this.assets.manifest.banditWaveFx?.[0];
+    if (!images?.length || !frame) return;
+    const c = this.ctx, tuning = combatData.projectile.banditWave;
+    for (const wave of s.banditWave.active) {
+      const alpha = wave.resolved && wave.resolvedAt !== null
+        ? Math.max(0, 1 - (wave.age - wave.resolvedAt) / Math.max(tuning.fade, 1e-6)) : 1;
+      if (alpha <= 0) continue;
+      c.save();
+      c.translate(wave.x, combatData.arena.ground);
+      c.globalAlpha = alpha;
+      c.scale(wave.facing, 1);
+      c.scale(frame.scale, frame.scale);
+      c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+      c.restore();
+    }
+  }
   private screamWaves(s: Fight): void {
     const images = this.assets.sliderScreamCross, frame = this.assets.manifest.sliderScreamCross[0];
     if (!images?.length) return;
@@ -1016,6 +1049,8 @@ export class FightRenderer {
     this.trolleys(s);
     for (const dog of dogs) if (!dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (!lock.front) drawSpriteDraw(c, lock.draw, this.assets);
+    // Bandit's floor shockwave stays in the low floor layer beneath fighter silhouettes (#1126).
+    this.groundWaves(s);
     // Placed floor stools sit under Grandma's boots on the seat (#1142).
     for (const owner of ['player', 'worker'] as const) {
       const ground = s.stool.ground[owner];
