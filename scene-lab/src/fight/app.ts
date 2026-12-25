@@ -966,6 +966,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('playerTumbleResponse', fight.bandit.p1.tumbleResponse.toFixed(3)); hud.dataset('workerTumbleResponse', fight.bandit.p2.tumbleResponse.toFixed(3));
     hud.dataset('playerSideThrowResponse', fight.bandit.p1.throwResponse.toFixed(3)); hud.dataset('workerSideThrowResponse', fight.bandit.p2.throwResponse.toFixed(3));
     hud.dataset('playerBanditWaveResponse', fight.bandit.p1.waveResponse.toFixed(3)); hud.dataset('workerBanditWaveResponse', fight.bandit.p2.waveResponse.toFixed(3)); hud.dataset('playerBanditTileResponse', fight.bandit.p1.tileResponse.toFixed(3)); hud.dataset('workerBanditTileResponse', fight.bandit.p2.tileResponse.toFixed(3));
+    hud.dataset('playerBanditSpecialResponse', fight.bandit.p1.specialResponse.toFixed(3)); hud.dataset('workerBanditSpecialResponse', fight.bandit.p2.specialResponse.toFixed(3));
+    hud.dataset('playerBanditSpecialUses', String(fight.bandit.p1.specialUses)); hud.dataset('workerBanditSpecialUses', String(fight.bandit.p2.specialUses));
     const getup = fight.getup;
     hud.dataset('getupPolicy', getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off');
     hud.dataset('playerGetup', getup.state?.phase ?? '');

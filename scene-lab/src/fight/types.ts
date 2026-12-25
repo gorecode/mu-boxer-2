@@ -747,6 +747,16 @@ export interface BanditPolicyMemory {
   throwDefeats: number;
   /** Whether the opponent has shown an action or guard this round, qualifying a later pause read. */
   throwSeenAction: boolean;
+  /** Starts spent inside the shared approach/projectile/transfer/landing special budget since its last open yield (#1131). */
+  specialUses: number;
+  /** Remaining seconds of the shared planted response yield after the four-role special budget is spent (#1131). */
+  specialResponse: number;
+  /** Observed player airborne takeoffs inside the current repeat-jump window (#1131). */
+  jumpReads: number;
+  /** Remaining combat seconds of the current repeat-jump observation window (#1131). */
+  jumpWindow: number;
+  /** Previous-step target airborne flag so one continuous jump counts as one observed takeoff (#1131). */
+  jumpAirborne: boolean;
   /** Observed seconds of uninterrupted separation in the Red '9' can band while below the HP threshold (#1130). */
   canStandoff: number;
   /** Remaining seconds before the next sampled Red '9' can decision draw (#1130). */
