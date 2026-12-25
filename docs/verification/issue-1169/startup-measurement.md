@@ -7,19 +7,19 @@ are excluded from the transferred bytes.
 
 | | before | after |
 | --- | --- | --- |
-| commit | `80c74c1d88bbfa88686a228a37f6eaea3a8b7fae` (`origin/main`) | `4f688607` |
-| click → first readable scene | 7053 ms | 924 ms |
-| click → Worker arena ready | 18871 ms | 10857 ms |
-| transferred bytes | 21 682 812 | 11 704 276 |
+| commit | `80c74c1d88bbfa88686a228a37f6eaea3a8b7fae` (branch point) | this branch, merged with `8bbe847a` |
+| click → first readable scene | 7053 ms | 923 ms |
+| click → Worker arena ready | 18871 ms | 10838 ms |
+| transferred bytes | 21 682 812 | 11 726 445 |
 
 Medians of three cold runs each:
 
-- click → Worker ready: **−42.5 %**
+- click → Worker ready: **−42.6 %**
 - click → first readable scene: **−86.9 %**
-- transferred bytes: **−46.0 %**
+- transferred bytes: **−45.9 %**
 
 Per-run detail of the after build (ms from the New Game click):
-`912 / 2196 / 3047 / 10854`, `925 / 2208 / 3050 / 10883`, `924 / 2211 / 3060 / 10857`
+`902 / 2194 / 3045 / 10838`, `924 / 2213 / 3066 / 10853`, `923 / 2209 / 3044 / 10830`
 (intro ready, prologue ready, Worker cutscene ready, Worker fight ready).
 
 Unthrottled on this host the whole route is already about 2.8 s, and the
@@ -54,7 +54,7 @@ error when a screen enters the error state:
 node scripts/perf/startup.mjs --dist dist --runs 1 --profile slow --route play
 ```
 
-| | before (`80c74c1d`) | after (`4f688607`) |
+| | before (`80c74c1d`) | after |
 | --- | --- | --- |
 | intro | illustration-load error 20.0 s after it started | ready 2.98 s after the click, plays to its end |
 | presentation errors on the route | 1 | **0** |
