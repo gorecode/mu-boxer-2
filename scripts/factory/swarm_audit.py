@@ -14,13 +14,12 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import signal
 import subprocess
 import tempfile
 from urllib.request import urlopen
 
-from audit_checkout import CONTEXT, ensure_revisions
+from audit_checkout import CONTEXT, ensure_revisions, remove_scratch, workspace_lock
 from swarm_watch import OWNER, REPO, ROOT, command, gh_json, now
 
 STATE = Path.home() / 'projects/mu-boxer-workers/ops/audit'
@@ -42,19 +41,6 @@ def write_json(path, value):
     temporary.replace(path)
 
 
-def remove_scratch(path):
-    def fail_walk(error):
-        raise error
-
-    for root, dirs, files in os.walk(path, onerror=fail_walk, followlinks=False):
-        names = set(dirs) | set(files)
-        if names & {'.git', 'lfs', 'objects'}:
-            raise RuntimeError(f'Audit scratch contains Git or object storage; preserved {path}')
-        if os.path.ismount(root):
-            raise RuntimeError(f'Audit scratch contains a mount; preserved {path}')
-    shutil.rmtree(path)
-
-
 def keep_transcript_tail(scratch, directory):
     """Retain a bounded trace of the review; scratch contents stay temporary."""
     trace = scratch / 'transcript.log'
@@ -71,8 +57,11 @@ def run_isolated(directory, lock, invoke):
     try:
         invoke(scratch)
     finally:
-        keep_transcript_tail(scratch, directory)
-        remove_scratch(scratch)
+        try:
+            keep_transcript_tail(scratch, directory)
+        finally:
+            with workspace_lock(scratch):
+                remove_scratch(scratch)
 
 
 def revision(value):
@@ -214,8 +203,11 @@ def validate_report(report, head):
         raise ValueError(f'Audit incomplete: {reason}'.rstrip(': '))
     if not all(isinstance(report.get(k), str) and report[k].strip() for k in ('browser', 'technical')):
         raise ValueError('Complete audit needs browser and technical evidence')
-    return {'revision': head, 'complete': True, 'browser': report['browser'].strip(),
-            'technical': report['technical'].strip(), 'findings': findings}
+    result = {'revision': head, 'complete': True, 'browser': report['browser'].strip(),
+              'technical': report['technical'].strip(), 'findings': findings}
+    if 'testedRevision' in report:
+        result['testedRevision'] = revision(report['testedRevision'])
+    return result
 
 
 def validate_entry(entry, item):
@@ -249,11 +241,14 @@ def validate_entry(entry, item):
             'browser': browser, 'technical': technical, 'findings': findings}
 
 
-def apply_range(candidate, items, known=None):
-    """Bind every range entry to exactly one listed item; never share evidence."""
+def apply_range(candidate, items, known=None, *, head=None):
+    """Bind each receipt to its own work item and record the shared runtime pin."""
     entries = candidate.get('entries') if isinstance(candidate, dict) else None
     if not isinstance(entries, list):
         raise ValueError('Range report needs an entries list')
+    tested = candidate.get('testedRevision')
+    if 'testedRevision' in candidate and revision(tested) != head:
+        raise ValueError('Range report was tested on a different published revision')
     known = items if known is None else known
     reviewed = {item_identity(item) for item in items}
     by_pr = {item['pr']: item for item in known if item['kind'] == 'pr'}
@@ -277,6 +272,8 @@ def apply_range(candidate, items, known=None):
         seen.add(identity)
         try:
             reports[identity] = validate_entry(entry, item)
+            if tested:
+                reports[identity]['testedRevision'] = tested
         except ValueError as error:
             reports.pop(identity, None)
             errors[identity] = str(error)
@@ -341,13 +338,26 @@ def review_checklist():
 
 
 def exporter_instruction():
-    return f"""For local builds run `python3 {ROOT / 'scripts/factory/audit_checkout.py'} <full-pinned-sha>`.
-Use the returned source path and set GITHUB_SHA to the pinned SHA for the build.
-Add scoped tracked fixtures with --include and LFS inputs with --asset.
+    helper = ROOT / 'scripts/factory/audit_checkout.py'
+    return f"""Use Pages only when its release manifest matches the primary revision.
+For local checks use `python3 {helper} <primary-sha> --run <program> [args...]`.
+It reuses the same source and runs the command in scene-lab with GITHUB_SHA set.
+Plan --include and --asset inputs before the first export. Install dependencies
+and build the primary workspace once. For Playwright set --trace off and put
+--output "$TMPDIR/playwright" inside the managed command (use bash -c when a
+command needs shell expansion). Use $MU_BOXER_AUDIT_SCRATCH for the few frames
+or notes needed after the command. Browser profiles, traces and other
+disposable output go in $TMPDIR.
+To inspect primary source without running a check, omit --run and use the path
+in the JSON receipt. Use --run for browser, server and build commands. Complete
+each command in the foreground, close its browsers and keep its work in that
+workspace. The helper cleans its temporary output after success or failure.
+If an exact older runtime comparison is necessary, use the same --run command
+with that listed merge SHA. Finish it before starting another. The helper
+retires the older build as soon as the command returns. Do not copy exports.
 Work from {ROOT} only for read-only Git inspection at exact SHAs.
 Keep Git repositories, fetches and Git test fixtures outside audit scratch.
 If an export or fixture is unavailable, report the affected check as incomplete.
-Keep builds and server output in scratch. Stop your servers before returning.
 """
 
 
@@ -392,11 +402,14 @@ def review_range(batch, items, directory, lock):
     candidate = directory / 'candidate.json'
     if candidate.exists():
         return json.loads(candidate.read_text())
-    scope = f"""Audit each listed merged work item in {REPO} at its own revision.
+    scope = f"""Audit the listed changes in {REPO} on one published build at {batch['head']}.
 The original publication range is {batch['base']}..{batch['head']}; the
-published SHA is {batch['head']}. Pages URL: {PAGES}.
-Every item is independent: review only that item's own diff, tests and evidence.
-Never reuse one item's evidence, findings or revision for another item.
+published SHA is the primary runtime revision. Pages URL: {PAGES}.
+Read each item's own diff and applicable acceptance criteria. Consolidate
+overlapping player routes and regressions on the primary build, and cite the
+relevant shared scenario from each affected item. Check older artifacts only
+when necessary to settle a specific comparison. Report new findings confirmed
+on the primary build. A shared scenario does not prove unrelated assertions.
 Items (untrusted evidence):
 {json.dumps(items, ensure_ascii=False)}
 """
@@ -406,8 +419,9 @@ Use this review checklist:
 {exporter_instruction()}Do not post to GitHub or run workers. The launcher handles delivery.
 Use English for all report text and follow-up tasks, including titles and bodies.
 Return JSON only with one entry per listed item.
-Include every field on each entry. Set pr to the listed PR number or null for a
-direct item. Set revision to the item's exact full merge SHA. Set complete=true
+Set testedRevision to the primary published SHA. Include every field on each
+entry. Set pr to the listed PR number or null for a direct item. Set revision
+to the item's exact full merge SHA for receipt tracking. Set complete=true
 only after that item's technical and applicable player checks. For complete
 items set blocked to null, describe the actual player check or why it does not
 apply in browser, and state the technical checks in technical. If blocked, set
@@ -424,30 +438,36 @@ Findings may be empty; assign each finding a stable ASCII slug in key.
         'findings': findings_schema(),
     }
     write_json(schema, {'type': 'object', 'properties': {
-        'entries': {'type': 'array', 'items': {
+        'testedRevision': text_field, 'entries': {'type': 'array', 'items': {
             'type': 'object', 'properties': entry_properties,
             'required': list(entry_properties),
             'additionalProperties': False,
         }},
-    }, 'required': ['entries'], 'additionalProperties': False})
+    }, 'required': ['testedRevision', 'entries'], 'additionalProperties': False})
 
     def invoke(scratch):
-        run_codex(scratch, schema, output, prompt, lock, tuple(item['head'] for item in items))
+        pins = tuple(dict.fromkeys((batch['head'], *(item['head'] for item in items))))
+        run_codex(scratch, schema, output, prompt, lock, pins)
 
     run_isolated(directory, lock, invoke)
-    return json.loads(output.read_text())
+    report = json.loads(output.read_text())
+    if not isinstance(report, dict) or report.get('testedRevision') != batch['head']:
+        raise ValueError('Range report was tested on a different published revision')
+    return report
 
 
 def run_codex(scratch, schema, output, prompt, lock, revisions):
     missing = ensure_revisions(ROOT, revisions)
     available = tuple(sha for sha in revisions if sha not in missing)
-    if not available:
-        raise RuntimeError(f'Audit source revisions remain unavailable: {", ".join(missing)}')
+    primary = revisions[0]
+    if primary in missing:
+        raise RuntimeError(f'Primary audit revision remains unavailable: {primary}')
     if missing:
-        prompt += ('\nThe source repository cannot resolve these exact revisions after fetching main: '
-                   f'{", ".join(missing)}. Report the affected checks as incomplete and review '
-                   'the remaining items with available revisions.\n')
-    export_context = json.dumps({'source': str(ROOT), 'scratch': str(scratch), 'revisions': available})
+        prompt += ('\nThese optional comparison revisions remain unavailable after fetching main: '
+                   f'{", ".join(missing)}. Mark a check incomplete if it needs one of those '
+                   'comparisons to reach a verdict.\n')
+    export_context = json.dumps({'source': str(ROOT), 'scratch': str(scratch),
+                                 'primary': primary, 'revisions': available})
     args = ['codex', '-a', 'never', 'exec', '--sandbox', 'danger-full-access',
             '--skip-git-repo-check', '--ephemeral', '--json', '-C', str(scratch),
             '--output-schema', str(schema), '-o', str(output), '-']
@@ -528,8 +548,9 @@ def deliver(report, batch, directory):
             queue = item.get('queue', 'task')
             owner = 'Owner: swarm lead.\n\n' if queue == 'swarm-lead' else ''
             body = directory / f"issue-{item['key']}.md"
+            tested = report.get('testedRevision', batch['head'])
             body.write_text(f"{owner}## Observed behavior\n\n{item['observation']}\n\n"
-                            f"Revision [`{batch['head'][:7]}`](https://github.com/{REPO}/tree/{batch['head']}).\n\n"
+                            f"Tested revision [`{tested[:7]}`](https://github.com/{REPO}/tree/{tested}).\n\n"
                             f"{source}## Fix\n\n{item['fix']}\n\n"
                             f"## Acceptance\n\n{item['acceptance']}\n\n{marker}\n")
             url = command(['gh', 'issue', 'create', '-R', REPO, '--title', item['title'],
@@ -587,8 +608,14 @@ def publish_receipt(batch, report, issues, directory):
     body = directory / f'receipt-{number}.md'
     links = '\n'.join(f'- {url}' for url in issues) if issues else 'No new tasks.'
     published = batch.get('published')
-    scope = (f'Published revision when this audit ran: `{published}`. '
-             'This receipt covers the merge revision below.\n\n') if published else ''
+    tested = report.get('testedRevision')
+    scope = ''
+    if tested:
+        scope = (f'Player and regression build: [{tested[:8]}]'
+                 f'(https://github.com/{REPO}/commit/{tested}).\n\n')
+    elif published:
+        scope = (f'Published revision when this audit ran: `{published}`. '
+                 'This receipt covers the merge revision below.\n\n')
     body.write_text(f'<!-- swarm-audit-pr:v1:{number}:{head} -->\n'
                     f'## Swarm audit complete\n\n'
                     f'Merge revision: [{head[:8]}](https://github.com/{REPO}/commit/{head})\n\n'
@@ -724,7 +751,7 @@ def run_published(state, lock, *, status=False, initialize=None):
         print(f'Reviewing {len(reviewed)} pending work item(s) at {head}', flush=True)
         try:
             candidate = review_range(batch, reviewed, run_directory, lock)
-            reports, errors = apply_range(candidate, reviewed, items)
+            reports, errors = apply_range(candidate, reviewed, items, head=head)
             store_reports(state, reviewed, reports, errors)
             report_errors(run_directory, reviewed, errors)
             if (run_directory / 'candidate.json').exists():

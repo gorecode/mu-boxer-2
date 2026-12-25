@@ -549,10 +549,10 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
         prompt = run_dir / 'prompt.txt'
         report = run_dir / 'codex-report.json'
         if mode == 'scheduled':
-            report.write_text(json.dumps({'entries': [{
+            report.write_text(json.dumps({'testedRevision': pack['head'], 'entries': [{
                 'kind': 'pr', 'pr': 99, 'revision': pack['head'], 'complete': True,
                 'browser': 'Fixture browser check', 'technical': 'Fixture technical check',
-                'findings': []}]}))
+                'blocked': None, 'findings': []}]}))
             if not (state / 'pending.json').exists() and not (state / 'checkpoint.json').exists():
                 audit.write_json(state / 'checkpoint.json', {'revision': BASE})
                 audit.write_json(state / 'pending.json', {
@@ -623,8 +623,11 @@ output.write_text(Path(os.environ['STUB_REPORT']).read_text())
                     self.assertEqual(sum(entry['tool'] == 'codex' for entry in entries), 1)
                     self.assertFalse((state / 'prs').exists())
                 else:
-                    self.assertIn('Keep builds and server output in scratch.', prompt)
-                    self.assertTrue((state / 'prs' / f"99-{pack['head']}" / 'result.json').exists())
+                    self.assertIn('Use --run for browser, server and build commands.', prompt)
+                    result_path = state / 'prs' / f"99-{pack['head']}" / 'result.json'
+                    self.assertEqual(json.loads(result_path.read_text())['testedRevision'], pack['head'])
+                    receipt_path = result_path.with_name('receipt-99.md')
+                    self.assertIn('Player and regression build', receipt_path.read_text())
                     self.assertEqual(
                         json.loads((state / 'checkpoint.json').read_text())['revision'],
                         pack['head'])

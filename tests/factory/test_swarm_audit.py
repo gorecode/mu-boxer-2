@@ -454,7 +454,7 @@ class DeliveryTest(unittest.TestCase):
         items = [{'kind': 'pr', 'pr': 99, 'issue': 98, 'head': HEAD}]
 
         def finish(prompt, timeout):
-            (self.state / 'candidate.json').write_text('{"entries": []}')
+            (self.state / 'candidate.json').write_text(json.dumps({'testedRevision': HEAD, 'entries': []}))
 
         with patch.object(audit, 'ensure_revisions', return_value=()), patch.object(audit.subprocess, 'Popen') as start:
             process = start.return_value
@@ -463,7 +463,8 @@ class DeliveryTest(unittest.TestCase):
             REAL_REVIEW_RANGE({'base': BASE, 'head': HEAD}, items, self.state, 3)
             self.assertEqual(start.call_args.kwargs['env']['GIT_LFS_SKIP_SMUDGE'], '1')
             prompt = ' '.join(process.communicate.call_args.args[0].split())
-            self.assertIn('Never reuse one item', prompt)
+            self.assertIn('on one published build', prompt)
+            self.assertIn('A shared scenario does not prove unrelated assertions', prompt)
             self.assertIn('one entry per listed item', prompt)
             self.assertIn('Release pending', prompt)
             self.assertIn('null for a direct item', prompt)
@@ -514,19 +515,19 @@ class AuditScratchTest(unittest.TestCase):
 
         def reviewer(scratch, schema, output, prompt, lock, revisions):
             self.assertEqual(revisions, (HEAD,))
-            self.assertIn('audit_checkout.py <full-pinned-sha>', prompt)
+            self.assertIn('audit_checkout.py <primary-sha> --run', prompt)
             scratch_paths.append(scratch)
             (scratch / 'build').mkdir()
             (scratch / 'build' / 'out.js').write_text('build')
             (scratch / 'transcript.log').write_bytes(b'log')
-            (directory / 'candidate.json').write_text('{"entries": []}')
+            (directory / 'candidate.json').write_text(json.dumps({'testedRevision': HEAD, 'entries': []}))
 
         directory = self.directory / 'range'
         directory.mkdir()
         items = [{'kind': 'pr', 'pr': 99, 'issue': 98, 'head': HEAD}]
         with patch.object(audit, 'run_codex', side_effect=reviewer):
             self.assertEqual(audit.review_range({'base': BASE, 'head': HEAD}, items,
-                                                directory, 3), {'entries': []})
+                                                directory, 3), {'testedRevision': HEAD, 'entries': []})
         self.assertEqual(len(scratch_paths), 1)
         self.assertFalse(scratch_paths[0].exists())
         self.assertTrue((directory / 'report-schema.json').exists())
@@ -540,6 +541,8 @@ class AuditScratchTest(unittest.TestCase):
         ]
 
         def reviewer(scratch, schema, output, prompt, lock, revisions):
+            self.assertEqual(revisions, (DIRECT, HEAD))
+
             def check_closed_object(node):
                 self.assertIs(node['additionalProperties'], False)
                 self.assertCountEqual(node['required'], node['properties'])
@@ -552,18 +555,21 @@ class AuditScratchTest(unittest.TestCase):
             self.assertEqual(entry['properties']['blocked']['type'], ['string', 'null'])
             self.assertEqual(set(entries[0]), set(entry['required']))
             self.assertEqual(set(entries[1]), set(entry['required']))
-            output.write_text(json.dumps({'entries': entries}))
+            output.write_text(json.dumps({'testedRevision': DIRECT, 'entries': entries}))
 
         with patch.object(audit, 'run_codex', side_effect=reviewer):
             report = audit.review_range({'base': BASE, 'head': DIRECT}, items, self.directory, 3)
-        reports, errors = audit.apply_range(report, items)
+        reports, errors = audit.apply_range(report, items, head=DIRECT)
         self.assertEqual(errors, {})
         self.assertEqual(reports[('pr', PR_A['pr'], HEAD)]['blocked'], 'Build unavailable')
         self.assertTrue(reports[('direct', DIRECT)]['complete'])
+        self.assertEqual(reports[('pr', PR_A['pr'], HEAD)]['testedRevision'], DIRECT)
+        with self.assertRaisesRegex(ValueError, 'different published revision'):
+            audit.apply_range(report, items, head=HEAD)
 
         entries[0]['blocked'] = None
         entries[1]['pr'] = PR_A['pr']
-        reports, errors = audit.apply_range(report | {'entries': entries}, items)
+        reports, errors = audit.apply_range(report | {'entries': entries}, items, head=DIRECT)
         self.assertEqual(reports, {})
         self.assertIn('blocked reason', errors[('pr', PR_A['pr'], HEAD)])
         self.assertIn('cannot name a PR', errors[('direct', DIRECT)])
@@ -604,7 +610,7 @@ class AuditScratchTest(unittest.TestCase):
             audit.review(batch, directory, 3)
         ensure.assert_called_once_with(audit.ROOT, (HEAD,))
         self.assertEqual(json.loads(observed['env'][audit.CONTEXT]), {
-            'source': str(audit.ROOT), 'scratch': str(observed['scratch']), 'revisions': [HEAD],
+            'source': str(audit.ROOT), 'scratch': str(observed['scratch']), 'primary': HEAD, 'revisions': [HEAD],
         })
         self.assertTrue(observed['transcript'])
         socket = observed['scratch'] / 'com.google.Chrome.AAAAAA' / 'SingletonSocket'

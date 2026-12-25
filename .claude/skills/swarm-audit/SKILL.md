@@ -37,15 +37,16 @@ last relevant scenario coverage as context. Open individual issue bodies only
 when their acceptance criteria change a check. Write the manual scenarios
 before entering the game. Include the starting state, player action, observable
 result and a significant retry, exit, or boundary. Use the
-[player scenario catalog](references/playtest-scenarios.md). For a current-main
-snapshot, plan its four short smoke routes once, then select scoped regressions.
-For a published-range item, select its affected routes. Record scenario IDs,
-build, setup, inputs, visible expectations and observed outcomes in the report.
+[player scenario catalog](references/playtest-scenarios.md). Plan short smoke
+routes once, then select scoped regressions. For a published range, combine
+overlapping routes on its single published build and link each affected item
+to the relevant result. Record scenario IDs, build, setup, inputs, visible
+expectations and observed outcomes in the report.
 
 On each current-main snapshot, inspect the playable fighter manifests in
 `handoff/fighters/`. Check every staging handoff even if its manifest predates
-the audit window. In a published range, check a fighter once at its latest
-affected work item. Bind game evidence to the revision under test. Use the
+the audit window. In a published range, check an affected fighter once on
+the pinned published build. Bind game evidence to the revision under test. Use the
 [fighter handoff contract](../../../docs/FIGHTER_CREATION.md#approved-fighter-handoff)
 and its linked issue. Confirm the issue covers the same fighter's intended
 game and DEV routes and names the owner. An explicit preview-only handoff
@@ -72,15 +73,21 @@ revision. Record the disposition in the report:
 Record a missing, unrelated or prematurely closed handoff as one systemic
 finding. Link any existing correction.
 
-Verify Pages' release manifest before using Pages. Reuse an exact CI package
-or run the audit-provided `audit_checkout.py <full-pinned-sha>` command for
-a local build. Use the returned directory and set `GITHUB_SHA` to that SHA.
-Pass additional tracked fixture paths with `--include` and extra LFS inputs with
-`--asset`. The launcher makes the pins available in the existing source
-repository before review. Use read-only Git inspection there. Keep repositories,
-Git fetches and Git test fixtures outside audit scratch. For Git fixture checks,
-reuse exact-revision CI evidence when it covers the affected contract. An
-unavailable local export or fixture leaves the affected check incomplete.
+Verify Pages' release manifest before using Pages. For a local check use
+`audit_checkout.py <primary-sha> --run <program> [args...]` and reuse that
+workspace and its dependencies. Plan additional `--include` and `--asset`
+inputs before the first export. Run a focused old-build comparison only when
+its result changes the verdict. Pass the older SHA with `--run` so the helper
+cleans up the build as soon as the comparison ends. Keep commands in the
+foreground and close their browsers. Disable Playwright traces for routine
+checks and write temporary output under the command's `TMPDIR`. Record the
+reproduction and only the evidence needed to support the verdict.
+
+The launcher makes the pins available in the existing source repository. Use
+read-only Git inspection there. Keep Git repositories, fetches and Git test
+fixtures outside audit scratch. Reuse exact-revision CI evidence for Git
+fixture checks it covers. An unavailable export or fixture leaves the relevant
+check incomplete.
 
 Play the selected routes in Chrome with actual input. Prefer the repository's
 Playwright runner for scripted input and reproducible checks. Use interactive
