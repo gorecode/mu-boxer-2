@@ -7,7 +7,7 @@ import type { CompiledScene } from '../scene.ts';
  * screen that created the adapter, so the flow can drop stale ones.
  */
 export interface CutsceneEvents {
-  /** Every illustration of the scene is loaded; playback may begin. */
+  /** The art of the frame the scene opens on is loaded; playback may begin. */
   ready(): void;
   /** An illustration failed to load. The scene is not finished; a retry is a new launch. */
   error(): void;
@@ -44,7 +44,10 @@ export class CutsceneAdapter {
 
   constructor(options: CutsceneAdapterOptions) {
     this.options = options;
-    this.store = new PlayerStore([options.scene], false, '', options.services);
+    // The game shell starts on the art of its opening frame and lets the rest
+    // of the scene download behind the playback; the picture holds on its
+    // current frame until the next one can be painted.
+    this.store = new PlayerStore([options.scene], false, '', options.services, true);
   }
 
   /** `end` or `skip` has been reported for this launch. */
@@ -101,6 +104,8 @@ export class CutsceneAdapter {
       this.finish();
       return 'finished';
     }
+    // The next cue waits for its own art instead of opening a blank frame.
+    if (!this.store.artReadyAt(cues[index + 1].start)) return 'blocked';
     this.wantsPlay = true;
     this.store.pause();
     this.store.timeline.seek(cues[index + 1].start);

@@ -261,6 +261,16 @@ export function sceneImages(scene: CompiledScene): string[] {
     ...scene.cues.flatMap((cue) => [cue.image ?? scene.image, ...(cue.shots ?? []).map((shot) => shot.image)])])];
 }
 
+/**
+ * The images the stage paints at `time`: the shot art of that moment plus every
+ * pinned art layer. A subset of `sceneImages`, so a frame can be shown as soon
+ * as its own art is in, while the rest of the scene is still downloading.
+ */
+export function visualImages(scene: CompiledScene, time: number): string[] {
+  return [...new Set([visualAt(scene, time).image,
+    ...scene.layers.flatMap(layer => layer.kind === 'art' && layer.image ? [layer.image] : [])])];
+}
+
 export function sceneLink(scene: CompiledScene, time: number): string {
   return `#scene=${encodeURIComponent(scene.id)}&t=${(Math.max(0, Math.min(scene.duration, time)) / 1000).toFixed(1)}`;
 }
