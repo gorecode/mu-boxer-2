@@ -889,8 +889,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
+ * Version 164 is the bump for Bandit's Floor slab projectile (#1129): the
+ * registered seven-slot `banditFloorTile` cast with no melee strike joins
+ * Bandit's grants and ranged attacks on the standing Back → Forward + Rear
+ * Kick chord and releases one independent low-arc mid slab from the open-hand
+ * windup boundary through `projectile.banditTile` with one-slab-per-owner cap
+ * and release-keyed reuse cooldown; per-seat `banditTile` flights, reuse
+ * deadlines and Floor slab policy memory join moment state, and the named
+ * `bandit` policy gains its long-range separation route and response windows.
  */
-export const RULES_IDENTITY_VERSION = 163;
+export const RULES_IDENTITY_VERSION = 164;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -177,6 +177,27 @@ export interface BanditWaveState {
   /** Last execution id of each owner that already emitted a wave; never re-emits for one execution. */
   lastExec: { player: number; worker: number };
 }
+/** One released Bandit Floor slab («Кусок пола», #1129): independent low-arc mid projectile once hand-open release commits. */
+export interface BanditTileFlight {
+  id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1;
+  /** Slab center x at hand-open release on the committed heading; never re-aimed. */
+  originX: number;
+  /** Slab center x and center height above ground in world pixels. */
+  x: number; y: number;
+  vx: number; vy: number; age: number;
+  /** Set once on the shattering contact or floor/wall/TTL end; flight eligibility ends immediately. */
+  resolved: boolean;
+  resolvedAt: number | null;
+  outcome: 'hit' | 'block' | null;
+}
+/** Session-owned Floor slab projectiles (#1129): at most one live slab per owner plus release-keyed reuse deadlines. */
+export interface BanditTileState {
+  active: BanditTileFlight[];
+  seq: number;
+  lastExec: { player: number; worker: number };
+  /** Unfrozen fight-clock (`s.time`) deadline until which a seat may not start another Floor slab. */
+  cooldownUntil: { player: number; worker: number };
+}
 
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
@@ -585,7 +606,7 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -645,6 +666,16 @@ export interface BanditPolicyMemory {
   approachPause: number;
   /** Shared Tumble / Running Headbutt approach starts spent inside the current repeat-pressure budget. */
   approachUses: number;
+  /** Remaining seconds before Floor slab may be selected again after a release (#1129). */
+  tilePause: number;
+  /** Readable response window after a Floor slab resolves before Bandit acts again. */
+  tileResponse: number;
+  /** Observed seconds of genuine long-range separation with a target the slab lane can reach. */
+  tileStandoff: number;
+  /** Consecutive Floor slab resolutions without a clean hit; reset on a clean hit. */
+  tileDefeats: number;
+  /** Remaining seconds before the next sampled Floor slab decision draw. */
+  tileThink: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;
@@ -789,6 +820,7 @@ export interface Fight {
   stool: StoolState;
   /** Bandit's released floor shockwave hazards (#1126); independent of the caster once emitted. */
   banditWave: BanditWaveState;
+  banditTile: BanditTileState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

@@ -174,6 +174,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       // Ground Wave (#1126) travels along the floor after knuckle release; staging at 520 px
       // puts contact inside the slam-hit/settle cels while the dummy still holds its low guard.
       : move === 'banditGroundWave' ? 520
+      // Floor slab (#1129) flies its low arc from the open wrists to meet the target in mid torso height.
+      : move === 'banditFloorTile' ? 680
       // Sky Belly (#1127) snapshots the target's X at exit and drops onto it from above.
       : move === 'banditSkyBelly' ? 320
       // Tumble (#1128) rolls its shared curve into one mid body contact inside its clean-hit band.
@@ -191,8 +193,9 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     ? Math.ceil(kind.cels.slice(0, lastActive).reduce((sum, cel) => sum + cel.duration, 0) / STEP) : Number.POSITIVE_INFINITY;
   const simpleLow = !kind.strikes && kind.level === 'low';
   // Дальняя атака (#261): сцена живёт дольше приёма — до реального исхода летящего комка.
-  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' ? clodFlightSeconds(distance) : 0;
+  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' && move !== 'banditFloorTile' ? clodFlightSeconds(distance) : 0;
   const waveFlight = move === 'banditGroundWave' ? 1.25 : 0;
+  const tileFlight = move === 'banditFloorTile' ? 1.0 : 0;
   // The double's second plain Light lands after the opening hit; its own step
   // inside the ordinary hit-confirm corridor queues the chained hand (#652).
   const secondPress = meta.series ? previewSteps(kind.windup + kind.active) : -1;
@@ -204,7 +207,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       + combatData.commands.combo.delay * (links.length - 1)
     : kind.windup + kind.active + kind.recovery;
   const wrapFlight = move === 'grandmaTrolleyWrap' ? 1.1 : 0;
-  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + waveFlight + (outcome === 'block' ? .35 : 0) + (move === 'banditTumble' ? .35 : 0));
+  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + waveFlight + tileFlight + (outcome === 'block' ? .35 : 0) + (move === 'banditTumble' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
   // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059),

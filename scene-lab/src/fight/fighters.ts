@@ -33,7 +33,7 @@ export type VoluntaryAbility =
   | 'sliderJabLeft' | 'sliderJabRight' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl' | 'sliderKnee' | 'sliderKneeJump' | 'sliderDoublePlunge' | 'sliderManeWindmill'
   | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaTicket' | 'grandmaQueue' | 'grandmaLowSweep' | 'grandmaUmbrellaPop'
   | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaLowTumble' | 'grandmaTrolleyWrap' | 'grandmaUmbrellaFlight' | 'grandmaUmbrellaPoke' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight'
-  | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo'
+  | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo'
   | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep'
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
@@ -182,6 +182,7 @@ const ABILITY_EFFECT_SETS: Readonly<Partial<Record<VoluntaryAbility, SpriteCateg
   sliderHairWhirl: 'sliderHairWhirlHair',
   banditGroundWave: 'banditWaveFx',
   banditSkyBelly: 'banditDustFx',
+  banditFloorTile: 'banditFloorTileFx',
 };
 /** The frame sets the shared control-family pose selection can draw (#940). */
 const FALLBACK_SPRITE_SETS: Readonly<Record<'boxer' | 'worker', readonly SpriteCategory[]>> = {
@@ -197,7 +198,7 @@ const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'ju
   'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide',
   'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue',
   'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress',
-  'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump',
+  'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump',
   'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
@@ -952,7 +953,7 @@ const BANDIT = {
     facesLeft: false,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'],
+  grants: ['walk', 'crouch', 'block', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile'],
   policy: 'bandit',
   getup: 'natural',
   publication: { state: 'released' },

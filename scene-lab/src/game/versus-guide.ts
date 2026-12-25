@@ -148,6 +148,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditFloorTile', group: 'kicks', move: 'banditFloorTile', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Кусок пола', use: 'Бандит наклоняется к трещине в полу, вырывает и поднимает каменную плиту к запястьям, затем раскрывает пальцы и выпускает её вперёд по низкой дуге: плита летит неизменного размера и направления и наносит один средний контакт.', limit: 'Только с земли из стойки: назад → вперёд + Rear Kick. Сам подъём не бьёт: бьёт только выпущенная плита, один раз. Средний уровень держит любой обращённый блок (стоячий или присевший), а движение из-под дуги уводит от неё. Прерывание подъёма до открытых ладоней не выпускает плиту; одновременно у Бандита живёт не больше одной плиты, после блока остаётся читаемое окно для ответа, а нейтральный Rear Kick сохраняет обычный удар ногой.' },
+      en: { label: 'Floor Slab', use: 'Bandit bends to a crack in the floor, rips out and lifts a stone slab to his wrists, then opens his fingers and releases it forward in a low arc: the slab keeps its dimensions and direction and lands one mid contact.', limit: 'Grounded and standing only: Back → Forward + Rear Kick. The lift itself never strikes: only the released slab deals one contact. Its mid level is held by any facing guard, standing or crouching, and movement out of its arc also beats it. Interrupting the lift before the open palms releases nothing; at most one slab of Bandit is live at once, a block leaves a readable response window, and neutral Rear Kick keeps its ordinary kick.' },
+    },
+  },
+  {
     id: 'banditSkyBelly', group: 'kicks', move: 'banditSkyBelly', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'rearKick' }],
     copy: {
       ru: { label: 'Пузом с потолка', use: 'Бандит приседает и взмывает вверх целиком за край экрана, оставляя на полу светлую метку приземления, затем падает животом вниз на отмеченное место и бьёт один раз при приземлении.', limit: 'Только с земли из стойки: вперёд → назад + Rear Kick. Точка падения фиксируется при выходе из экрана и больше не двигается: уйти за пределы метки — главный ответ. Сверху бьёт только над землёй: её держит обычный стоячий блок, а присед под ударом не спасает. Подъём можно сбить ударом, на земле над экраном контакта нет, после посадки и блока остаётся ответное окно.' },

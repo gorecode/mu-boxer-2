@@ -103,7 +103,7 @@ export function initialSliderMemory(): Fight['slider'] {
 }
 /** A new round starts without the previous Bandit pause, burst, guard streak, reuse timers or draw state (#1050). */
 export function initialBanditMemory(): Fight['bandit'] {
-  const ready: BanditPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shovePause: 0, shoveResponse: 0, crowdTime: 0, lightPresses: 0, lightExchange: 0, lastLightExec: 0, headlongPause: 0, headlongResponse: 0, retreatTime: 0, wavePause: 0, waveResponse: 0, waveStandoff: 0, waveDefeats: 0, waveThink: 0, skyPause: 0, skyResponse: 0, skyLull: 0, skyStill: 0, skyDefeats: 0, skyThink: 0, tumblePause: 0, tumbleResponse: 0, tumbleValue: 0, tumbleThink: 0, tumbleDefeats: 0, approachPause: 0, approachUses: 0, seed: 0, rngState: 0 };
+  const ready: BanditPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shovePause: 0, shoveResponse: 0, crowdTime: 0, lightPresses: 0, lightExchange: 0, lastLightExec: 0, headlongPause: 0, headlongResponse: 0, retreatTime: 0, wavePause: 0, waveResponse: 0, waveStandoff: 0, waveDefeats: 0, waveThink: 0, skyPause: 0, skyResponse: 0, skyLull: 0, skyStill: 0, skyDefeats: 0, skyThink: 0, tumblePause: 0, tumbleResponse: 0, tumbleValue: 0, tumbleThink: 0, tumbleDefeats: 0, approachPause: 0, approachUses: 0, tilePause: 0, tileResponse: 0, tileStandoff: 0, tileDefeats: 0, tileThink: 0, seed: 0, rngState: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 /** A new round starts without the previous Grandma pause, burst, guard streak, reuse timers or draw state (#1026). */
@@ -127,6 +127,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     queue: { pending: { player: null, worker: null }, active: [] },
     stool: { ground: { player: null, worker: null }, active: [] },
     banditWave: { active: [], seq: 0, lastExec: { player: 0, worker: 0 } },
+    banditTile: { active: [], seq: 0, lastExec: { player: 0, worker: 0 }, cooldownUntil: { player: 0, worker: 0 } },
     umbrella: initialUmbrellaState(),
     umbrellaFlight: initialUmbrellaFlightState(),
     trolley: initialTrolleyState(),

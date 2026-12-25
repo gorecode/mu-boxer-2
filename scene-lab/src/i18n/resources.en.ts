@@ -570,6 +570,7 @@ export const hud = {
     banditGroundWave: 'GROUND WAVE',
     banditSkyBelly: 'SKY BELLY DROP',
     banditTumble: 'TUMBLE',
+    banditFloorTile: 'FLOOR SLAB',
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',
     angelikaCrouchElbow: 'TO THE QUEUE',

@@ -298,6 +298,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   // The Ground Wave special (#1126) rides its recognizer's relative Back → Forward + Heavy chord.
   // The Ground Wave special (#1126) rides its recognizer's relative Back → Forward + Heavy chord.
   banditGroundWave: [...BACK_FORWARD, relPress('heavy')],
+  // The Floor slab special (#1129) rides its recognizer's relative Back → Forward + Rear Kick chord.
+  banditFloorTile: [...BACK_FORWARD, relPress('rearKick')],
   // The Sky Belly special (#1127) rides its recognizer's relative Forward → Back + Rear Kick chord.
   banditSkyBelly: [...FORWARD_BACK, relPress('rearKick')],
   // The Umbrella Flight special (#1143) rides its recognizer's relative Forward → Back + Rear Kick chord.

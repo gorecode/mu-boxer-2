@@ -30,6 +30,7 @@ import {
 import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
+import { banditTileCracks } from './bandit-floor-tile.ts';
 
 export interface FightAppOptions {
   /** Element or document that contains the fight markup. Defaults to `document`. */
@@ -846,6 +847,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('banditWaveAge', wave ? wave.age.toFixed(3) : '');
     hud.dataset('banditWaveResolved', wave ? String(wave.resolved) : '');
     hud.dataset('banditWaveOutcome', wave?.outcome ?? '');
+    const slab = fight.banditTile.active.find(item => !item.resolved) ?? fight.banditTile.active[0] ?? null;
+    hud.dataset('banditTiles', String(fight.banditTile.active.length));
+    hud.dataset('banditTileX', slab ? slab.x.toFixed(1) : '');
+    hud.dataset('banditTileY', slab ? slab.y.toFixed(1) : '');
+    hud.dataset('banditTileOrigin', slab ? slab.originX.toFixed(1) : '');
+    hud.dataset('banditTileFacing', slab ? String(slab.facing) : '');
+    hud.dataset('banditTileAge', slab ? slab.age.toFixed(3) : '');
+    hud.dataset('banditTileResolved', slab ? String(slab.resolved) : '');
+    hud.dataset('banditTileOutcome', slab?.outcome ?? '');
+    hud.dataset('banditTileCrack', String(banditTileCracks(fight).length));
     for (const name of ['player', 'worker'] as const) {
       const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;
       hud.dataset(`${name}SkyLanding`, sky?.landing != null ? sky.landing.toFixed(1) : '');
@@ -920,7 +931,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('buffered', fight.buffered?.kind ?? ''); hud.dataset('comboQueue', fight.comboQueue.join(','));
     hud.dataset('transfer', fight.transfer?.victim ?? ''); hud.dataset('transferTime', String(fight.transfer?.time ?? 0)); hud.dataset('transferEndX', fight.transfer ? fight.transfer.endX.toFixed(1) : '');
     hud.dataset('playerTumbleResponse', fight.bandit.p1.tumbleResponse.toFixed(3)); hud.dataset('workerTumbleResponse', fight.bandit.p2.tumbleResponse.toFixed(3));
-    hud.dataset('playerBanditWaveResponse', fight.bandit.p1.waveResponse.toFixed(3)); hud.dataset('workerBanditWaveResponse', fight.bandit.p2.waveResponse.toFixed(3));
+    hud.dataset('playerBanditWaveResponse', fight.bandit.p1.waveResponse.toFixed(3)); hud.dataset('workerBanditWaveResponse', fight.bandit.p2.waveResponse.toFixed(3)); hud.dataset('playerBanditTileResponse', fight.bandit.p1.tileResponse.toFixed(3)); hud.dataset('workerBanditTileResponse', fight.bandit.p2.tileResponse.toFixed(3));
     const getup = fight.getup;
     hud.dataset('getupPolicy', getup.policy ? `${getup.policy.window}/${getup.policy.max}/${getup.policy.getup}` : 'off');
     hud.dataset('playerGetup', getup.state?.phase ?? '');

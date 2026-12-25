@@ -1,0 +1,1045 @@
+{
+ "key": "banditFloorTile",
+ "issue": 1129,
+ "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   832,
+   480
+  ],
+  "floor": 422,
+  "worldToPreviewPx": 0.68
+ },
+ "preview_timeline": [
+  {
+   "pose": "idle-a",
+   "x": 302,
+   "ms": 350,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 679,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "tile-grab",
+   "x": 302,
+   "ms": 210,
+   "phase": "Вырывает плиту",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 679,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "tile-chips",
+   "ex": 365,
+   "ey": 422,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "tile-lift",
+   "x": 312,
+   "ms": 190,
+   "phase": "Поднимает плиту",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 679,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 366
+  },
+  {
+   "pose": "tile-release",
+   "x": 344,
+   "ms": 90,
+   "phase": "Выпуск из рук",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 679,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "slab",
+   "ex": 478,
+   "ey": 294,
+   "hp": 0,
+   "scar": 366
+  },
+  {
+   "pose": "tile-release",
+   "x": 344,
+   "ms": 90,
+   "phase": "Пролёт",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 679,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "slab",
+   "ex": 571,
+   "ey": 282,
+   "hp": 0,
+   "scar": 366
+  },
+  {
+   "pose": "belly-out",
+   "x": 340,
+   "ms": 90,
+   "phase": "Пролёт",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 679,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "slab",
+   "ex": 655,
+   "ey": 293,
+   "hp": 0,
+   "scar": 366
+  },
+  {
+   "pose": "idle-a",
+   "x": 339,
+   "ms": 150,
+   "phase": "Попадание",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "hurt",
+   "tx": 697,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "tile-chips",
+   "ex": 662,
+   "ey": 314,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "idle-a",
+   "x": 339,
+   "ms": 370,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 708,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  }
+ ],
+ "slots": [
+  {
+   "key": "banditFloorTile",
+   "index": 0,
+   "id": "bandit-floor-tile-0-tile-grab",
+   "pose": "tile-grab",
+   "phase": "windup",
+   "ms": 210,
+   "duration": 0.21,
+   "source": "handoff/fighters/bandit/specials-v1/poses/tile-grab.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "47eba75e32e0bcd93bfb7f5e0708d33e6e7bf77b2ad4fe667d5997a0388e6c99",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/tile.png",
+   "source_sheet_sha256": "7f46193eeeb0fa826e497739ee6f4809c736d446dbd1e45565532ec96e1190a6",
+   "source_origin_for_padded_cel": [
+    -6,
+    112
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-floor-tile-0.webp",
+   "runtime_sha256": "ff29e083731994e589906826217681e63d18619b329ee0cb4655c3340d60ff41",
+   "decoded_rgba_sha256": "1dff53aeb41987af5e9f25139c256fd9dabe2488ffb88cfe9d58e527463d0f21",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 602,
+    "height": 614,
+    "anchorX": 231,
+    "anchorY": 599,
+    "scale": 0.476
+   },
+   "provisional_scale": 0.476,
+   "hurt": [
+    {
+     "left": -98.1,
+     "bottom": 0.0,
+     "right": 169.9,
+     "top": 91.6
+    },
+    {
+     "left": -102.8,
+     "bottom": 91.6,
+     "right": 147.6,
+     "top": 184.7
+    },
+    {
+     "left": -55.7,
+     "bottom": 184.7,
+     "right": 122.3,
+     "top": 277.8
+    },
+    {
+     "left": 73.3,
+     "bottom": 277.8,
+     "right": 86.6,
+     "top": 278.5
+    }
+   ]
+  },
+  {
+   "key": "banditFloorTile",
+   "index": 1,
+   "id": "bandit-floor-tile-1-tile-lift",
+   "pose": "tile-lift",
+   "phase": "windup",
+   "ms": 190,
+   "duration": 0.19,
+   "source": "handoff/fighters/bandit/specials-v1/poses/tile-lift.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "e96b4af06d6dcf154f4167473cece82906743299deeb0c377f95f50cd54ecaf1",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/tile.png",
+   "source_sheet_sha256": "7f46193eeeb0fa826e497739ee6f4809c736d446dbd1e45565532ec96e1190a6",
+   "source_origin_for_padded_cel": [
+    673,
+    -9
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-floor-tile-1.webp",
+   "runtime_sha256": "89fd59c2b1fe0b944b18a583aec65221f404af729907d63ff48f62110b070af8",
+   "decoded_rgba_sha256": "ac44df61f7419300d5a266a21569074ebe14f219e35994232dd8d65324510b4f",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 587,
+    "height": 736,
+    "anchorX": 279,
+    "anchorY": 721,
+    "scale": 0.454
+   },
+   "provisional_scale": 0.454,
+   "hurt": [
+    {
+     "left": -120.3,
+     "bottom": 0.0,
+     "right": 110.8,
+     "top": 91.6
+    },
+    {
+     "left": -102.2,
+     "bottom": 91.6,
+     "right": 133.0,
+     "top": 184.7
+    },
+    {
+     "left": -86.7,
+     "bottom": 184.7,
+     "right": 124.4,
+     "top": 277.8
+    },
+    {
+     "left": -29.1,
+     "bottom": 277.8,
+     "right": 86.7,
+     "top": 321.4
+    }
+   ]
+  },
+  {
+   "key": "banditFloorTile",
+   "index": 2,
+   "id": "bandit-floor-tile-2-tile-release",
+   "pose": "tile-release",
+   "phase": "active",
+   "ms": 90,
+   "duration": 0.09,
+   "source": "handoff/fighters/bandit/specials-v1/poses/tile-release.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "ae69692e421d0a74e60339be64bf49b4ef547fe64b6c72196ce87fe0626948b0",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/tile.png",
+   "source_sheet_sha256": "7f46193eeeb0fa826e497739ee6f4809c736d446dbd1e45565532ec96e1190a6",
+   "source_origin_for_padded_cel": [
+    1292,
+    -2
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-floor-tile-2.webp",
+   "runtime_sha256": "e49d36de37a56cc6b0487795186a2db7b3cc6dcaf3b9484933e5366a27a452be",
+   "decoded_rgba_sha256": "46c21b838205f5a56eb5e31fa5c2c8f0ba447ae43e2ffe688534a1dfd9d016d2",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 852,
+    "height": 728,
+    "anchorX": 378,
+    "anchorY": 713,
+    "scale": 0.48
+   },
+   "provisional_scale": 0.48,
+   "hurt": [
+    {
+     "left": -174.7,
+     "bottom": 0.0,
+     "right": 129.1,
+     "top": 91.6
+    },
+    {
+     "left": -127.7,
+     "bottom": 91.6,
+     "right": 152.6,
+     "top": 184.7
+    },
+    {
+     "left": -102.2,
+     "bottom": 184.7,
+     "right": 220.8,
+     "top": 277.8
+    },
+    {
+     "left": -29.8,
+     "bottom": 277.8,
+     "right": 102.2,
+     "top": 335.0
+    }
+   ]
+  },
+  {
+   "key": "banditFloorTile",
+   "index": 3,
+   "id": "bandit-floor-tile-3-tile-release",
+   "pose": "tile-release",
+   "phase": "settle",
+   "ms": 90,
+   "duration": 0.09,
+   "source": "handoff/fighters/bandit/specials-v1/poses/tile-release.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "ae69692e421d0a74e60339be64bf49b4ef547fe64b6c72196ce87fe0626948b0",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/tile.png",
+   "source_sheet_sha256": "7f46193eeeb0fa826e497739ee6f4809c736d446dbd1e45565532ec96e1190a6",
+   "source_origin_for_padded_cel": [
+    1292,
+    -2
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-floor-tile-2.webp",
+   "runtime_sha256": "e49d36de37a56cc6b0487795186a2db7b3cc6dcaf3b9484933e5366a27a452be",
+   "decoded_rgba_sha256": "46c21b838205f5a56eb5e31fa5c2c8f0ba447ae43e2ffe688534a1dfd9d016d2",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "banditFloorTile",
+    "index": 2
+   },
+   "registration": {
+    "width": 852,
+    "height": 728,
+    "anchorX": 378,
+    "anchorY": 713,
+    "scale": 0.48
+   },
+   "provisional_scale": 0.48,
+   "hurt": [
+    {
+     "left": -174.7,
+     "bottom": 0.0,
+     "right": 129.1,
+     "top": 91.6
+    },
+    {
+     "left": -127.7,
+     "bottom": 91.6,
+     "right": 152.6,
+     "top": 184.7
+    },
+    {
+     "left": -102.2,
+     "bottom": 184.7,
+     "right": 220.8,
+     "top": 277.8
+    },
+    {
+     "left": -29.8,
+     "bottom": 277.8,
+     "right": 102.2,
+     "top": 335.0
+    }
+   ]
+  },
+  {
+   "key": "banditFloorTile",
+   "index": 4,
+   "id": "bandit-floor-tile-4-belly-out",
+   "pose": "belly-out",
+   "phase": "recovery",
+   "ms": 90,
+   "duration": 0.09,
+   "source": "handoff/fighters/bandit/specials-v1/poses/belly-out.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "7d40dc73d3e948f7dd95235fd994b46228ba4362b14633b82d7f184daf35b97f",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/belly.png",
+   "source_sheet_sha256": "38c6c8a34afbc031c11e03f1fff2d7ba88881b153b6262f2d5ef7ce002163c6d",
+   "source_origin_for_padded_cel": [
+    1476,
+    -8
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-belly-shove-3.webp",
+   "runtime_sha256": "697763134e8e2f177c35caa48e2898a85dc7555a7ccbe7002a3527a39e1620af",
+   "decoded_rgba_sha256": "7570cedb77c6c5c1ed8c659ee4cb8f923a6d2185734a2e96f93a8e89207ac829",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "banditBellyShove",
+    "index": 3
+   },
+   "registration": {
+    "width": 429,
+    "height": 741,
+    "anchorX": 221,
+    "anchorY": 727,
+    "scale": 0.507
+   },
+   "provisional_scale": 0.507,
+   "hurt": [
+    {
+     "left": -93.3,
+     "bottom": 0.0,
+     "right": 93.8,
+     "top": 91.6
+    },
+    {
+     "left": -101.9,
+     "bottom": 91.6,
+     "right": 98.4,
+     "top": 184.7
+    },
+    {
+     "left": -104.4,
+     "bottom": 184.7,
+     "right": 83.1,
+     "top": 277.8
+    },
+    {
+     "left": -86.2,
+     "bottom": 277.8,
+     "right": 42.1,
+     "top": 361.5
+    }
+   ]
+  },
+  {
+   "key": "banditFloorTile",
+   "index": 5,
+   "id": "bandit-floor-tile-5-idle-a",
+   "pose": "idle-a",
+   "phase": "recovery",
+   "ms": 150,
+   "duration": 0.15,
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 0
+   },
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ]
+  },
+  {
+   "key": "banditFloorTile",
+   "index": 6,
+   "id": "bandit-floor-tile-6-idle-a",
+   "pose": "idle-a",
+   "phase": "recovery",
+   "ms": 220,
+   "duration": 0.22,
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 0
+   },
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ]
+  }
+ ],
+ "reusedFrames": [
+  [
+   "banditFloorTile",
+   3,
+   "banditFloorTile",
+   2
+  ],
+  [
+   "banditFloorTile",
+   4,
+   "banditBellyShove",
+   3
+  ],
+  [
+   "banditFloorTile",
+   5,
+   "bandit",
+   0
+  ],
+  [
+   "banditFloorTile",
+   6,
+   "bandit",
+   0
+  ]
+ ],
+ "uniqueWebps": [
+  {
+   "slot": 0,
+   "path": "scene-lab/public/art/fight/bandit-floor-tile-0.webp",
+   "sha256": "ff29e083731994e589906826217681e63d18619b329ee0cb4655c3340d60ff41"
+  },
+  {
+   "slot": 1,
+   "path": "scene-lab/public/art/fight/bandit-floor-tile-1.webp",
+   "sha256": "89fd59c2b1fe0b944b18a583aec65221f404af729907d63ff48f62110b070af8"
+  },
+  {
+   "slot": 2,
+   "path": "scene-lab/public/art/fight/bandit-floor-tile-2.webp",
+   "sha256": "e49d36de37a56cc6b0487795186a2db7b3cc6dcaf3b9484933e5366a27a452be"
+  }
+ ],
+ "fx_sprites": {
+  "slab": {
+   "key": "banditFloorTileFx",
+   "index": 0,
+   "id": "bandit-floor-tile-slab",
+   "pose": "slab",
+   "source": "handoff/fighters/bandit/specials-v1/fx/slab.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "1cffa41a193465fbf03dcb4a1922e4faa9665841aadfdf216cdf14fc67b0d102",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/vfx/bandit-slab.webp",
+   "runtime_sha256": "5ee4ff45b1cea770925976ed790f3952f34275b8d8dfec8e25b8f8d44d227ae9",
+   "rgba_matches_source": true,
+   "worldScale": 0.064,
+   "worldWidth": 126.848,
+   "worldHeight": 33.92,
+   "previewAnchor": "bottom-center",
+   "registration": {
+    "width": 1982,
+    "height": 530,
+    "anchorX": 991,
+    "anchorY": 265,
+    "scale": 0.064
+   }
+  },
+  "crack": {
+   "key": "banditFloorTileFx",
+   "index": 1,
+   "id": "bandit-floor-tile-crack",
+   "pose": "crack",
+   "source": "handoff/fighters/bandit/specials-v1/fx/crack.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "b4b8a89a80d41f13809561de2ab303e37625777fb4959246fc91a75d7318f9cd",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/vfx/bandit-tile-crack.webp",
+   "runtime_sha256": "7e20dce0f0684365f048d58b76a2e268e76bb6d1e99fce20ec4eeb178fb2121b",
+   "rgba_matches_source": true,
+   "worldScale": 0.08,
+   "worldWidth": 152.08,
+   "worldHeight": 29.52,
+   "previewAnchor": "center",
+   "registration": {
+    "width": 1901,
+    "height": 369,
+    "anchorX": 950,
+    "anchorY": 184,
+    "scale": 0.08
+   }
+  },
+  "chips": {
+   "key": "banditFloorTileFx",
+   "index": 2,
+   "id": "bandit-floor-tile-chips",
+   "pose": "tile-chips",
+   "source": "handoff/fighters/bandit/specials-v1/fx/tile-chips.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "58cddd2a2683704cf99080f4927796a1614915195f2d006a0448d34e7e413e09",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/vfx/bandit-tile-chips.webp",
+   "runtime_sha256": "4fac5dcee5a26cc8b6edbc301c3923375ce61df4dec349cdfc2157e4cd2a8b30",
+   "rgba_matches_source": true,
+   "worldScale": 0.4853,
+   "worldWidth": 86.383,
+   "worldHeight": 49.986,
+   "previewAnchor": "bottom-center",
+   "registration": {
+    "width": 178,
+    "height": 103,
+    "anchorX": 89,
+    "anchorY": 51.5,
+    "scale": 0.4853
+   }
+  }
+ },
+ "move": {
+  "damage": 0,
+  "level": "mid",
+  "push": 0,
+  "hitstun": 0,
+  "stop": [
+   0,
+   0
+  ],
+  "reaction": "light",
+  "lift": 0,
+  "cels": [
+   {
+    "phase": "windup",
+    "duration": 0.21,
+    "pose": 0,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.1,
+      "bottom": 0.0,
+      "right": 169.9,
+      "top": 91.6
+     },
+     {
+      "left": -102.8,
+      "bottom": 91.6,
+      "right": 147.6,
+      "top": 184.7
+     },
+     {
+      "left": -55.7,
+      "bottom": 184.7,
+      "right": 122.3,
+      "top": 277.8
+     },
+     {
+      "left": 73.3,
+      "bottom": 277.8,
+      "right": 86.6,
+      "top": 278.5
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.19,
+    "pose": 1,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -120.3,
+      "bottom": 0.0,
+      "right": 110.8,
+      "top": 91.6
+     },
+     {
+      "left": -102.2,
+      "bottom": 91.6,
+      "right": 133.0,
+      "top": 184.7
+     },
+     {
+      "left": -86.7,
+      "bottom": 184.7,
+      "right": 124.4,
+      "top": 277.8
+     },
+     {
+      "left": -29.1,
+      "bottom": 277.8,
+      "right": 86.7,
+      "top": 321.4
+     }
+    ]
+   },
+   {
+    "phase": "active",
+    "duration": 0.09,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -174.7,
+      "bottom": 0.0,
+      "right": 129.1,
+      "top": 91.6
+     },
+     {
+      "left": -127.7,
+      "bottom": 91.6,
+      "right": 152.6,
+      "top": 184.7
+     },
+     {
+      "left": -102.2,
+      "bottom": 184.7,
+      "right": 220.8,
+      "top": 277.8
+     },
+     {
+      "left": -29.8,
+      "bottom": 277.8,
+      "right": 102.2,
+      "top": 335.0
+     }
+    ]
+   },
+   {
+    "phase": "settle",
+    "duration": 0.09,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -174.7,
+      "bottom": 0.0,
+      "right": 129.1,
+      "top": 91.6
+     },
+     {
+      "left": -127.7,
+      "bottom": 91.6,
+      "right": 152.6,
+      "top": 184.7
+     },
+     {
+      "left": -102.2,
+      "bottom": 184.7,
+      "right": 220.8,
+      "top": 277.8
+     },
+     {
+      "left": -29.8,
+      "bottom": 277.8,
+      "right": 102.2,
+      "top": 335.0
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.09,
+    "pose": 4,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -93.3,
+      "bottom": 0.0,
+      "right": 93.8,
+      "top": 91.6
+     },
+     {
+      "left": -101.9,
+      "bottom": 91.6,
+      "right": 98.4,
+      "top": 184.7
+     },
+     {
+      "left": -104.4,
+      "bottom": 184.7,
+      "right": 83.1,
+      "top": 277.8
+     },
+     {
+      "left": -86.2,
+      "bottom": 277.8,
+      "right": 42.1,
+      "top": 361.5
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.15,
+    "pose": 5,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.0,
+      "bottom": 0.0,
+      "right": 89.4,
+      "top": 91.6
+     },
+     {
+      "left": -102.9,
+      "bottom": 91.6,
+      "right": 92.9,
+      "top": 184.7
+     },
+     {
+      "left": -102.4,
+      "bottom": 184.7,
+      "right": 95.3,
+      "top": 277.8
+     },
+     {
+      "left": -91.6,
+      "bottom": 277.8,
+      "right": 93.3,
+      "top": 370.9
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.22,
+    "pose": 6,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.0,
+      "bottom": 0.0,
+      "right": 89.4,
+      "top": 91.6
+     },
+     {
+      "left": -102.9,
+      "bottom": 91.6,
+      "right": 92.9,
+      "top": 184.7
+     },
+     {
+      "left": -102.4,
+      "bottom": 184.7,
+      "right": 95.3,
+      "top": 277.8
+     },
+     {
+      "left": -91.6,
+      "bottom": 277.8,
+      "right": 93.3,
+      "top": 370.9
+     }
+    ]
+   }
+  ]
+ },
+ "tile_tuning": {
+  "release": 0.4,
+  "forwardSpeed": 1440,
+  "launchAhead": 197.1,
+  "launchHeight": 205.2,
+  "upSpeed": 420,
+  "gravity": 3100,
+  "halfWidth": 63.424,
+  "halfHeight": 16.96,
+  "ttl": 0.62,
+  "fade": 0.24,
+  "crackAhead": 94.1,
+  "crackStart": 0.21,
+  "crackEnd": 0.67,
+  "damage": 14,
+  "hitstun": 0.34,
+  "stop": [
+   0.045,
+   0.065
+  ],
+  "push": 44,
+  "guardPush": 14,
+  "level": "mid",
+  "maxActivePerOwner": 1,
+  "reuseCooldown": 1.6
+ }
+}
