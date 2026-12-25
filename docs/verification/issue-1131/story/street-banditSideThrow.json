@@ -1,0 +1,33 @@
+{
+  "difficulty": "street",
+  "kind": "banditSideThrow",
+  "label": "Close grab and side throw",
+  "attempts": 1,
+  "startGap": 174,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 210,
+  "markerWindowMs": null,
+  "defense": "Back-step out of catch (mechanics: back step defeats it) -> close and strike in whiff window",
+  "guardImpactSeen": false,
+  "blockOutcomeSeen": false,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 525,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 0.425,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "street-banditSideThrow-cue-1366x768-ru.jpg",
+    "street-banditSideThrow-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Close guard/pause catch; back-step, air or early interrupt defeats it; same startup/miss recovery as human (#1124/mechanics.md)",
+  "attemptReasons": []
+}

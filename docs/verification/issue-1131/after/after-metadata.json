@@ -1,0 +1,60 @@
+[
+  {
+    "file": "story-street-cutscene-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "bandit opening cutscene street"
+  },
+  {
+    "file": "story-street-start-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "Story street fight start fighting at mfc-manager-office"
+  },
+  {
+    "file": "story-street-cpu-attack-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "Story street first CPU attack banditGroundWave",
+    "cpuAction": "banditGroundWave"
+  },
+  {
+    "file": "story-warmup-cutscene-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "bandit opening cutscene warmup"
+  },
+  {
+    "file": "story-warmup-start-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "Story warmup fight start fighting at mfc-manager-office"
+  },
+  {
+    "file": "story-warmup-cpu-attack-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "Story warmup first CPU attack banditGroundWave",
+    "cpuAction": "banditGroundWave"
+  },
+  {
+    "file": "versus-select-bandit-1366x768-ru.jpg",
+    "sha": "6609d1145c600891456a63fd0e69d3c321d87757",
+    "variant": "after",
+    "viewport": "1366x768",
+    "locale": "ru",
+    "state": "Versus fighter select screen with released Bandit card"
+  }
+]

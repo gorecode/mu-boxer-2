@@ -764,7 +764,7 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): BanditPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'tumblePause', 'tumbleResponse', 'tumbleValue', 'tumbleThink', 'tumbleDefeats', 'approachPause', 'approachUses', 'tilePause', 'tileResponse', 'tileStandoff', 'tileDefeats', 'tileThink', 'canStandoff', 'canThink', 'canResponse', 'throwPause', 'throwResponse', 'throwRead', 'throwThink', 'throwDefeats', 'throwSeenAction', 'seed', 'rngState']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'tumblePause', 'tumbleResponse', 'tumbleValue', 'tumbleThink', 'tumbleDefeats', 'approachPause', 'approachUses', 'tilePause', 'tileResponse', 'tileStandoff', 'tileDefeats', 'tileThink', 'canStandoff', 'canThink', 'canResponse', 'throwPause', 'throwResponse', 'throwRead', 'throwThink', 'throwDefeats', 'throwSeenAction', 'specialUses', 'specialResponse', 'jumpReads', 'jumpWindow', 'jumpAirborne', 'seed', 'rngState']);
     return {
       attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
@@ -815,6 +815,11 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
       throwThink: m.throwThink === undefined ? 0 : s.num(m.throwThink, 0, 10, 'throwThink'),
       throwDefeats: m.throwDefeats === undefined ? 0 : s.int(m.throwDefeats, 0, 64, 'throwDefeats'),
       throwSeenAction: m.throwSeenAction === undefined ? false : s.bool(m.throwSeenAction, 'throwSeenAction'),
+      specialUses: m.specialUses === undefined ? 0 : s.int(m.specialUses, 0, 64, 'specialUses'),
+      specialResponse: m.specialResponse === undefined ? 0 : s.num(m.specialResponse, 0, 10, 'specialResponse'),
+      jumpReads: m.jumpReads === undefined ? 0 : s.int(m.jumpReads, 0, 64, 'jumpReads'),
+      jumpWindow: m.jumpWindow === undefined ? 0 : s.num(m.jumpWindow, 0, 10, 'jumpWindow'),
+      jumpAirborne: m.jumpAirborne === undefined ? false : s.bool(m.jumpAirborne, 'jumpAirborne'),
       seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
     };

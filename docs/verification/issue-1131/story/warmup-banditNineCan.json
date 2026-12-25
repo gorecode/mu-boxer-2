@@ -1,0 +1,32 @@
+{
+  "difficulty": "warmup",
+  "kind": "banditNineCan",
+  "label": "Red '9' can and small recovery",
+  "attempts": 1,
+  "startGap": 430,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 580,
+  "markerWindowMs": null,
+  "defense": "Attentive close and strike before 0.58s completion -> follow-up strike inside post-can window",
+  "guardImpactSeen": false,
+  "blockOutcomeSeen": false,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 400,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 0,
+  "canChargeAfter": "0",
+  "canHealPrevented": true,
+  "damageToBanditHp": 19,
+  "screenshots": [
+    "warmup-banditNineCan-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "One charge per round below ~half HP (8% heal target), heal only at completion, no defensive coverage (#1130/mechanics.md)",
+  "attemptReasons": []
+}

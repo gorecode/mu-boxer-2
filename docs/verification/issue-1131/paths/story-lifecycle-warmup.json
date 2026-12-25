@@ -1,0 +1,37 @@
+{
+  "issue": 1131,
+  "stage": "bandit",
+  "scene": "bandit",
+  "arena": "mfc-manager-office",
+  "difficulty": "warmup",
+  "shippedDifficultyData": "warmup",
+  "cutsceneEntry": "natural full opening cutscene duration played to fight",
+  "banditHpText": "90 / 90",
+  "playerHpText": "200 / 200",
+  "canChargeAtStart": "1",
+  "earlyPlay": {
+    "seenActions": [
+      "banditHeavyDrop",
+      "banditNearStraight",
+      "banditFarStraight",
+      "banditBellyShove"
+    ],
+    "guardImpacts": 6,
+    "retaliationHits": 0,
+    "banditHpAfterEarlyPlay": 79,
+    "banditHpDamage": 11,
+    "playerHpAfter": 200
+  },
+  "retry": {
+    "tokenBefore": 2,
+    "tokenAfter": 3,
+    "canCharge": "1",
+    "banditHp": ""
+  },
+  "finish": {
+    "phase": "win",
+    "epilogueReached": true,
+    "campaignCompleted": true,
+    "durationEpilogueMs": 54350
+  }
+}

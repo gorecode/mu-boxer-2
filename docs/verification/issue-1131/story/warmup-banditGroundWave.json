@@ -1,0 +1,33 @@
+{
+  "difficulty": "warmup",
+  "kind": "banditGroundWave",
+  "label": "Two-fist floor shockwave",
+  "attempts": 1,
+  "startGap": 616,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 260,
+  "markerWindowMs": null,
+  "defense": "Held low guard (Down+Block) -> close on foot and strike in post-wave window",
+  "guardImpactSeen": true,
+  "blockOutcomeSeen": true,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 1000,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 1.117,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "warmup-banditGroundWave-cue-1366x768-ru.jpg",
+    "warmup-banditGroundWave-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Mid/far standoff low wave; jump and low block defeat it; avoids repeats after defeats (#1126/mechanics.md)",
+  "attemptReasons": []
+}

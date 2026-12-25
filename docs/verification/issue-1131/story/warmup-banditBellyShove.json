@@ -1,0 +1,33 @@
+{
+  "difficulty": "warmup",
+  "kind": "banditBellyShove",
+  "label": "Belly shove",
+  "attempts": 1,
+  "startGap": 159,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 160,
+  "markerWindowMs": null,
+  "defense": "Standing guard through shove -> release and strike before next CPU start",
+  "guardImpactSeen": true,
+  "blockOutcomeSeen": false,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 92,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 0,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "warmup-banditBellyShove-cue-1366x768-ru.jpg",
+    "warmup-banditBellyShove-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Close crowding space reset; scarce on Warmup; guard gives smaller push and step-out/guard earns punish (#1123/mechanics.md)",
+  "attemptReasons": []
+}

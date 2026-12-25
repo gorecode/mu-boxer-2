@@ -1,0 +1,33 @@
+{
+  "difficulty": "warmup",
+  "kind": "banditHeadlong",
+  "label": "Running headbutt",
+  "attempts": 1,
+  "startGap": 506,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 390,
+  "markerWindowMs": null,
+  "defense": "Standing guard against mid forehead -> retaliate during braking/post-headlong window",
+  "guardImpactSeen": true,
+  "blockOutcomeSeen": false,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 92,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 0,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "warmup-banditHeadlong-retaliation-1366x768-ru.jpg",
+    "warmup-banditHeadlong-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Observed retreat into run-fit band; block or interrupt opens punish (#1125/mechanics.md)",
+  "attemptReasons": []
+}

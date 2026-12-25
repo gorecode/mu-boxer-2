@@ -1,0 +1,33 @@
+{
+  "difficulty": "warmup",
+  "kind": "banditSkyBelly",
+  "label": "Offscreen belly drop (Sky Belly)",
+  "attempts": 1,
+  "startGap": 318,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 1420,
+  "markerWindowMs": 967,
+  "defense": "Reactive walk out beyond locked floor marker -> approach and punish landing recovery",
+  "guardImpactSeen": false,
+  "blockOutcomeSeen": false,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 92,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 2.508,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "warmup-banditSkyBelly-marker-1366x768-ru.jpg",
+    "warmup-banditSkyBelly-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Full marker-to-land window on both profiles; movement beyond marker main answer; overhead for standing guard (#1127/mechanics.md)",
+  "attemptReasons": []
+}
