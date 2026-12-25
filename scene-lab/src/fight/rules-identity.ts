@@ -877,28 +877,38 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   layer and one overhead landing hit, and the named bandit policy's
  *   observed-lull decision memory and route.
  *
- * Version 163 combines the two Version 162 rules lines — Grandma's Umbrella
- * Poke (#1140) on main and Bandit's Rolling knockdown and side transfer (#1128)
- * — into one ruleset: alongside the standing `grandmaUmbrellaPoke` grant and
- * policy corridor, the released Bandit descriptor gains the standing
- * `banditTumble` grant on relative Forward → Forward + Lead Kick with its
- * registered eight-slot rotation clip, measured rotated envelopes, one shared
- * mid strike window, shared roll travel and bounded side-transfer landing on
- * clean hit, and the named bandit policy's observed spacing/position-swap
- * decision memory and shared approach budget.
+ * Version 163 combined the Version 162 rules lines of Grandma's Umbrella Poke
+ * (#1140) and Bandit's Rolling knockdown and side transfer (#1128) into one
+ * ruleset: alongside the standing `grandmaUmbrellaPoke` grant and policy
+ * corridor, the released Bandit descriptor gains the standing `banditTumble`
+ * grant on relative Forward → Forward + Lead Kick with its registered
+ * eight-slot rotation clip, measured rotated envelopes, one shared mid strike
+ * window, shared roll travel and bounded side-transfer landing on clean hit,
+ * and the named bandit policy's observed spacing/position-swap decision memory
+ * and shared approach budget.
  *
- * Any moment recorded before this change replays under a different catalog
- * and stays rejected. Public pickers and the Story route stay unchanged.
- * Version 164 is the bump for Bandit's Floor slab projectile (#1129): the
+ * Version 164 adds Grandma's Umbrella Boomerang (#1141) to the 163 rules line:
+ * the standing `grandmaUmbrellaBoomerang` grant on the relative Back ->
+ * Forward + Rear Kick chord with its four-pose registered clip, measured
+ * envelopes, shared closed-umbrella prop and one-umbrella away gate, the
+ * `projectile.umbrellaBoomerang` independent outbound arc / higher return
+ * lane / catch tuning and state, and the named `grandma` policy's standing
+ * medium-far outbound-opening candidate that keeps normal and trolley
+ * alternatives reachable.
+ *
+ * Version 165 combines main's version 164 (Grandma's Umbrella Boomerang, #1141)
+ * with Bandit's Floor slab projectile (#1129): the
  * registered seven-slot `banditFloorTile` cast with no melee strike joins
  * Bandit's grants and ranged attacks on the standing Back → Forward + Rear
  * Kick chord and releases one independent low-arc mid slab from the open-hand
  * windup boundary through `projectile.banditTile` with one-slab-per-owner cap
  * and release-keyed reuse cooldown; per-seat `banditTile` flights, reuse
  * deadlines and Floor slab policy memory join moment state, and the named
- * `bandit` policy gains its long-range separation route and response windows.
+ * `bandit` policy gains its long-range separation route and response windows,
+ * alongside Boomerang's umbrella slot and route state. Any moment recorded
+ * before this change replays under a different catalog and stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 164;
+export const RULES_IDENTITY_VERSION = 165;
 
 export interface RulesIdentity { version: number; digest: string }
 

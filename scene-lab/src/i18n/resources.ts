@@ -555,6 +555,7 @@ export const hud = {
     grandmaUmbrellaPop: 'РАСКРЫТЬ ЗОНТ',
     grandmaUmbrellaPoke: 'УКОЛ ЗОНТОМ',
     grandmaUmbrellaFlight: 'ПЕРЕЛЁТ НА ЗОНТЕ',
+    grandmaUmbrellaBoomerang: 'ЗОНТ-БУМЕРАНГ',
     grandmaTrolleyRide: 'НАЕЗД НА ТЕЛЕЖКЕ',
     grandmaTrolleyWrap: 'ТЕЛЕЖКА КРУГОМ',
     angelikaNearPalm: 'КЫШ!',

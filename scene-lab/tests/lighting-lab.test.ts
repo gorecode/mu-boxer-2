@@ -106,6 +106,7 @@ const manifest: SpriteManifest = {
   banditWaveFx: [{ width: 694, height: 133, anchorX: 347, anchorY: 133, scale: 0.333333 }],
   grandmaUmbrellaFlight: Array.from({ length: 4 }, () => ({ width: 410, height: 576, anchorX: 153, anchorY: 571, scale: 0.483 })),
   grandmaUmbrellaPoke: Array.from({ length: 3 }, () => ({ width: 455, height: 705, anchorX: 255, anchorY: 700, scale: 0.48 })),
+  grandmaUmbrellaBoomerang: Array.from({ length: 4 }, () => ({ width: 455, height: 705, anchorX: 255, anchorY: 700, scale: 0.48 })),
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

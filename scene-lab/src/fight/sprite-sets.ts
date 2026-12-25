@@ -168,6 +168,8 @@ export const grandmaUmbrellaPopCount = 2;
 export const grandmaUmbrellaFlightCount = 4;
 /** The approved Grandma Umbrella Poke special (#1140): closed ready, stepping press and horizontal tip-thrust drawings in its own three-cel set. */
 export const grandmaUmbrellaPokeCount = 3;
+/** The approved Grandma Umbrella Boomerang special (#1141): throw windup, release drawing, catch-ready and caught drawings in its own four-cel set. */
+export const grandmaUmbrellaBoomerangCount = 4;
 /** The shared open/closed umbrella props (#1139): separate prop sprites, not fighter poses. */
 export const umbrellaClosedCount = 1;
 export const umbrellaOpenCount = 1;
@@ -476,6 +478,8 @@ export const spriteSets = {
   grandmaUmbrellaFlight: { count: grandmaUmbrellaFlightCount },
   /** The approved Grandma Umbrella Poke clip (#1140): closed ready, stepping press and tip-thrust drawings. */
   grandmaUmbrellaPoke: { count: grandmaUmbrellaPokeCount },
+  /** The approved Grandma Umbrella Boomerang clip (#1141): throw windup, release drawing and the two catch drawings. */
+  grandmaUmbrellaBoomerang: { count: grandmaUmbrellaBoomerangCount },
   /** The Bandit's approved Floor slab throw («Кусок пола», #1129): grab, lift, open-hand release and reused follow-through cels. */
   banditFloorTile: { count: banditFloorTileCount },
   /** The Bandit's Floor slab prop sprites (#1129): slab in flight, cosmetic floor crack and shatter chips; not fighter poses. */
@@ -535,6 +539,7 @@ export const grandmaClipSets = {
   grandmaUmbrellaPop: 'grandmaUmbrellaPop',
   grandmaUmbrellaFlight: 'grandmaUmbrellaFlight',
   grandmaUmbrellaPoke: 'grandmaUmbrellaPoke',
+  grandmaUmbrellaBoomerang: 'grandmaUmbrellaBoomerang',
   grandmaStoolBackflip: 'grandmaStoolBackflip',
   grandmaLowTumble: 'grandmaLowTumble',
   grandmaTrolleyRide: 'grandmaTrolleyRide',
@@ -681,6 +686,8 @@ const reusedFrames = [
   ['grandmaUmbrellaFlight', 3, 'grandma', 0],
   ['grandmaUmbrellaPoke', 0, 'grandmaUmbrellaPop', 0],
   ['grandmaUmbrellaPoke', 1, 'grandmaUmbrellaPop', 1],
+  ['grandmaUmbrellaBoomerang', 2, 'grandmaTrolleyWrap', 2],
+  ['grandmaUmbrellaBoomerang', 3, 'grandmaUmbrellaPop', 1],
   ['banditFloorTile', 3, 'banditFloorTile', 2],
   ['banditFloorTile', 4, 'banditBellyShove', 3],
   ['banditFloorTile', 5, 'bandit', 0],

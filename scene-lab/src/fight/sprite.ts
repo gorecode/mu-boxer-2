@@ -138,7 +138,7 @@ export function fitVisibleX(frame: SpriteFrame, facing: number, x: number): numb
 /**
  * Sprites of one fighter in draw order: the defeated blend, otherwise the current drawing with its motion transform.
  */
-export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null): SpriteDraw[] {
+export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteManifest, time: number, ending: Fight['ending'], reducedMotion: boolean, changing = false, flight?: number, rise?: number, catalog: MoveCatalog = baselineMoves, character: CharacterId = worker ? 'worker' : 'boxer', fighters: FighterRegistry = FIGHTERS, summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): SpriteDraw[] {
   // The draw family is the character's, resolved through the registry: the
   // mirrored worker-family path and the pose resolver follow the seat's
   // occupant, never the slot name. The `worker` flag only picks the default
@@ -189,7 +189,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     // (#569) is a base-set cel and owns the drawing while the call runs.
     const spin = hairWhirlSpinDraw(character, f);
     const trolleyCatch = trolleyCatchPose !== null && character === 'grandma' ? { category: 'grandmaTrolleyWrap' as const, index: trolleyCatchPose } : null;
-    const selected = spin ?? summon ?? trolleyCatch ?? idleFallbackSprite(character, f, time, fighters, catalog);
+    const boomerangCatch = boomerangCatchPose !== null && character === 'grandma' ? { category: 'grandmaUmbrellaBoomerang' as const, index: boomerangCatchPose } : null;
+    const selected = spin ?? summon ?? trolleyCatch ?? boomerangCatch ?? idleFallbackSprite(character, f, time, fighters, catalog);
     const frame = calibrateGrandmaFrame(character, manifest[selected.category][selected.index]!);
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     const x = fitVisibleX(frame, facing, anchoredX);

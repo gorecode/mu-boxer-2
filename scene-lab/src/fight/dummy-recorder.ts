@@ -306,6 +306,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   grandmaUmbrellaFlight: [...FORWARD_BACK, relPress('rearKick')],
   // The Umbrella Poke special (#1140) rides its recognizer's relative Back → Forward + Lead Kick chord.
   grandmaUmbrellaPoke: [...BACK_FORWARD, relPress('leadKick')],
+  // The Umbrella Boomerang special (#1141) rides its recognizer's relative Back → Forward + Rear Kick chord.
+  grandmaUmbrellaBoomerang: [...BACK_FORWARD, relPress('rearKick')],
   // Angelika's crouching light palm shove (#1098) rides its recognizer's held-Down Light press.
   angelikaCrouchShoo: [relDir(REL_DOWN), relPress('light')],
   // Angelika's crouching rising elbow (#1099) rides its recognizer's held-Down Heavy press.

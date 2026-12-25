@@ -28,7 +28,7 @@ export type PoseContactTable =
   | 'slider' | 'sliderStates' | 'sliderWalk' | 'sliderJabs' | 'sliderEncore' | 'sliderCrouchJab' | 'sliderScream' | 'sliderKneeSlide' | 'sliderHairWhirl'
   | 'sliderDoublePlunge' | 'sliderStandingKnee' | 'sliderJumpingKnee' | 'sliderManeWindmill'
   | 'grandma' | 'grandmaStates' | 'grandmaWalk' | 'grandmaNearPalm' | 'grandmaFarPalm' | 'grandmaDoublePalm' | 'grandmaScuff' | 'grandmaBoot' | 'grandmaLowPalm' | 'grandmaLowNudge' | 'grandmaLowRise' | 'grandmaQueue'
-  | 'grandmaTicket' | 'grandmaLowSweep' | 'grandmaUmbrellaPop' | 'grandmaUmbrellaPoke' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight'
+  | 'grandmaTicket' | 'grandmaLowSweep' | 'grandmaUmbrellaPop' | 'grandmaUmbrellaPoke' | 'grandmaUmbrellaBoomerang' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditBellyShove' | 'banditHeadlong'
   | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile'
   | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep';
@@ -504,6 +504,7 @@ export const ANIMATOR_POSE_REGISTRATION: PoseRegistration = {
     grandmaLowSweep: clipSet('grandmaLowSweep'),
     grandmaUmbrellaPop: clipSet('grandmaUmbrellaPop'),
     grandmaUmbrellaPoke: clipSet('grandmaUmbrellaPoke'),
+    grandmaUmbrellaBoomerang: clipSet('grandmaUmbrellaBoomerang'),
     grandmaUmbrellaFlight: clipSet('grandmaUmbrellaFlight'),
     grandmaStoolBackflip: clipSet('grandmaStoolBackflip'),
     grandmaLowTumble: clipSet('grandmaLowTumble'),

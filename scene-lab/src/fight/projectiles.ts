@@ -8,15 +8,17 @@ import { seatRuntime } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
 import { isTrolleyAction, setTrolleyAvailability } from './trolley.ts';
+import { setUmbrellaAvailability } from './umbrella.ts';
+import { umbrellaBoomerangCatchX, umbrellaBoomerangOutboundHeight, umbrellaBoomerangReturnHeight } from './umbrella-boomerang.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { BanditTileFlight, BanditWaveFlight, DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute } from './types.ts';
+import type { BanditWaveFlight, DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute, UmbrellaBoomerangRoute, BanditTileFlight } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave' | 'banditTile';
+  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave' | 'banditTile' | 'umbrellaBoomerang';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -99,13 +101,16 @@ export class Projectiles {
   /** Last issued clod id of this session; derived from the restored state so ids never repeat. */
   private seq: number;
   private sweeps = new Map<number, Sweep>();
+  /** Sweeps of the returning umbrella routes tagged with the leg that produced them (#1141). */
+  private boomerangSweeps = new Map<number, Sweep & { leg: 'outbound' | 'inbound' }>();
   private tileContacts: DirtFlickContact[] = [];
   constructor(context: CombatContext) {
     this.context = context;
     const ids = [...context.state.dirtFlick.active.map(clod => clod.id), ...context.state.ticket.active.map(ticket => ticket.id), ...context.state.queue.active.map(barrier => barrier.id),
       ...context.state.stool.active.map(flight => flight.id),
       ...OWNERS.map(owner => context.state.stool.ground[owner]?.id ?? 0),
-      ...OWNERS.map(owner => context.state.trolley.wraps[owner]?.id ?? 0)];
+      ...OWNERS.map(owner => context.state.trolley.wraps[owner]?.id ?? 0),
+      ...OWNERS.map(owner => context.state.umbrellaBoomerang.routes[owner]?.id ?? 0)];
     this.seq = ids.length ? Math.max(...ids) : 0;
     const bw = context.state.banditWave;
     if (bw) {
@@ -226,6 +231,8 @@ export class Projectiles {
       }
     }
     this.sweeps.clear();
+    this.boomerangSweeps.clear();
+    this.stepUmbrellaBoomerangs(dt);
     this.stepBanditWaves(dt);
     this.stepBanditTiles(dt);
     this.stepTrolleyWraps(dt);
@@ -446,6 +453,40 @@ export class Projectiles {
       contacts.push(...this.tileContacts);
       this.tileContacts.length = 0;
     }
+    // The independent Umbrella Boomerang legs (#1141): each leg offers at most one
+    // blockable mid contact on its own swept path; the leg that produced the sweep
+    // is read from the tagged sweep so the reversal step never creates an extra hit.
+    const boomerangTuning = combatData.projectile.umbrellaBoomerang;
+    for (const owner of OWNERS) {
+      const route = s.umbrellaBoomerang.routes[owner];
+      if (!route) continue;
+      const sweep = this.boomerangSweeps.get(route.id);
+      if (!sweep) continue;
+      if (sweep.leg === 'outbound' ? route.outboundContacted : route.inboundContacted) continue;
+      const victim: FighterId = owner === 'player' ? 'worker' : 'player';
+      const f = s[victim];
+      if (f.hp <= 0 || f.reaction === 'down' || f.reaction === 'getup' || f.invulnerable > 0) continue;
+      const character = s.match[victim === 'player' ? 'p1' : 'p2'], worker = character === 'worker';
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const hurt = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt;
+      let best: { t: number; box: Box } | null = null;
+      for (const box of hurt) {
+        const t = entryT(sweep, box, boomerangTuning.radius);
+        if (t !== null && (!best || t < best.t - EPS)) best = { t, box };
+      }
+      if (!best) continue;
+      const point = at(sweep, best.t);
+      const ownerF = s[route.owner];
+      const guarded = f.blocking && (ownerF.x - f.x) * f.facing > 0 &&
+        (boomerangTuning.level === 'low' ? f.crouch : boomerangTuning.level === 'overhead' ? !f.crouch : true);
+      if (sweep.leg === 'outbound') route.outboundContacted = true; else route.inboundContacted = true;
+      const direction: 1 | -1 = sweep.toX >= sweep.fromX ? 1 : -1;
+      contacts.push({
+        kind: 'umbrellaBoomerang',
+        projectile: { id: route.id, owner: route.owner, facing: route.facing, x: route.x, y: route.y, vx: 0, vy: 0, age: route.age },
+        victim, outcome: guarded ? 'blocked' : 'body', x: point.x, y: point.y, direction,
+      });
+    }
     return contacts;
   }
   /** Applies one gathered contact: damage once per projectile, the face stun only for a clean clod face hit. */
@@ -456,6 +497,7 @@ export class Projectiles {
     if (contact.kind === 'queue') return this.applyQueue(contact);
     if (contact.kind === 'stool') return this.applyStool(contact);
     if (contact.kind === 'trolleyWrap') return this.applyTrolleyWrap(contact);
+    if (contact.kind === 'umbrellaBoomerang') return this.applyUmbrellaBoomerang(contact);
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
     const clod = contact.projectile, victimId = contact.victim, victim = s[victimId];
     const index = d.active.indexOf(clod);
@@ -712,6 +754,55 @@ export class Projectiles {
     }
     emit('body', damage);
   }
+  /**
+   * Applies one gathered Umbrella Boomerang leg contact (#1141): a clean contact
+   * deals the catalog damage and ordinary light reaction through the shared
+   * sequence, a held guard blocks with no HP damage and the smaller guard push,
+   * and protection hand-back suppresses it. The route keeps flying either way,
+   * and each leg resolves at most one contact.
+   */
+  private applyUmbrellaBoomerang(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.umbrellaBoomerang;
+    const route = s.umbrellaBoomerang.routes[contact.projectile.owner];
+    if (!route || route.id !== contact.projectile.id) return;
+    const victimId = contact.victim, victim = s[victimId];
+    const emit = (outcome: DirtFlickOutcome, power: number) => s.events.push({
+      type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+      projectile: { phase: 'contact', id: route.id, owner: route.owner, outcome },
+    });
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      emit('suppressed', 0);
+      return;
+    }
+    if (contact.outcome === 'blocked') {
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      this.context.fighter(victimId).defense.block(tuning.damage);
+      victim.stop = Math.max(victim.stop, tuning.stop[0]);
+      victim.knockback = contact.direction * tuning.guardPush * 12;
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    const scale = s.match.controllers[seatOf(route.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[0]);
+    const plan = planContact(sequence, 0);
+    if (plan.terminal) {
+      this.context.fighter(victimId).reaction.terminal({ stun: tuning.hitstun, push: tuning.push }, contact.direction, .19);
+      releaseHeldVictim(s, victimId);
+    } else {
+      this.context.fighter(victimId).reaction.hit(faceHit(tuning.hitstun, tuning.push), contact.direction, .19);
+    }
+    acceptContact(sequence, plan, 0);
+    const runtime = seatRuntime(s, seatOf(victimId));
+    runtime.comboQueue = []; runtime.series = []; runtime.comboActive = false; runtime.combo = 0; runtime.comboDamage = 0;
+    if (plan.terminal && runtime.getup.policy !== null && victim.hp > 0) {
+      runtime.getup.state = { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 };
+    }
+    emit('body', damage);
+  }
   /** Removes flights and barriers that ended this step without a contact. */
   expire(): void {
     const s = this.context.state;
@@ -885,6 +976,81 @@ export class Projectiles {
     }
   }
   /**
+   * Independent Umbrella Boomerang route (#1141) on the unfrozen fight clock:
+   * the release boundary spawns the shared closed prop at the throw pose's
+   * center socket and marks the shared umbrella slot away; the shallow outbound
+   * arc turns at the clamped arena reach into a visibly higher return lane, the
+   * return homes to the owner's current catch socket, the catch pair holds the
+   * two pinned gestures, and the route clears and returns the umbrella slot to
+   * the hand. A finite TTL cleans up any straggler.
+   */
+  private stepUmbrellaBoomerangs(dt: number): void {
+    const s = this.context.state, tuning = combatData.projectile.umbrellaBoomerang, arena = combatData.arena;
+    if (s.phase !== 'fighting') return;
+    for (const owner of OWNERS) {
+      const f = s[owner];
+      if (f.action?.kind === 'grandmaUmbrellaBoomerang' && !s.umbrellaBoomerang.routes[owner]
+        && f.action.time >= tuning.release - EPS && f.hp > 0) {
+        const launchX = Math.min(arena.maxX, Math.max(arena.minX, f.x + f.facing * tuning.launchAhead));
+        const turnX = Math.min(arena.maxX, Math.max(arena.minX, f.x + f.facing * tuning.turnAhead));
+        const route: UmbrellaBoomerangRoute = {
+          id: ++this.seq, owner, facing: f.facing, phase: 'outbound',
+          x: launchX, y: tuning.launchHeight, angle: tuning.launchRotation,
+          time: 0, age: 0, launchX, turnX, outboundContacted: false, inboundContacted: false,
+        };
+        s.umbrellaBoomerang.routes[owner] = route;
+        setUmbrellaAvailability(s, owner === 'player' ? 'p1' : 'p2', 'away');
+        this.boomerangSweeps.set(route.id, { fromX: launchX, fromY: tuning.launchHeight, toX: launchX, toY: tuning.launchHeight, leg: 'outbound' });
+        this.emit(launchX, tuning.launchHeight, { phase: 'spawn', id: route.id, owner });
+      }
+    }
+    for (const owner of OWNERS) {
+      const route = s.umbrellaBoomerang.routes[owner];
+      if (!route) continue;
+      if (route.age >= tuning.ttl - EPS) { this.finishUmbrellaBoomerang(route, true); continue; }
+      if (dt <= 0) continue;
+      route.age += dt; route.time += dt; route.angle -= tuning.spinRate * dt;
+      if (route.phase === 'outbound') {
+        const fromX = route.x, fromY = route.y;
+        const p = Math.min(1, route.time / tuning.outboundTime);
+        route.x = route.launchX + (route.turnX - route.launchX) * p;
+        route.y = umbrellaBoomerangOutboundHeight(p);
+        this.boomerangSweeps.set(route.id, { fromX, fromY, toX: route.x, toY: route.y, leg: 'outbound' });
+        if (route.time >= tuning.outboundTime - EPS) {
+          route.phase = 'inbound'; route.time = 0; route.x = route.turnX; route.y = tuning.turnHeight;
+        }
+      } else if (route.phase === 'inbound') {
+        const fromX = route.x, fromY = route.y;
+        const targetX = umbrellaBoomerangCatchX(s[owner]);
+        const dx = targetX - route.x, direction = dx > 0 ? 1 : dx < 0 ? -1 : 0;
+        const step = tuning.returnSpeed * dt;
+        if (direction === 0 || Math.abs(dx) <= step) {
+          route.x = targetX; route.y = tuning.catchHeight; route.phase = 'catch'; route.time = 0;
+        } else {
+          route.x += direction * step;
+          const span = route.turnX - targetX;
+          const spatial = Math.abs(span) > 1e-6 ? (route.turnX - route.x) / span : (route.turnX - route.x) / Math.max(EPS, tuning.turnAhead - tuning.catchAhead);
+          const progress = spatial >= 0 && spatial <= 1 ? spatial : Math.min(1, route.time / tuning.inboundTime);
+          route.y = umbrellaBoomerangReturnHeight(progress);
+        }
+        this.boomerangSweeps.set(route.id, { fromX, fromY, toX: route.x, toY: route.y, leg: 'inbound' });
+      } else if (route.time >= tuning.catchPrep + tuning.catchStop - EPS) {
+        this.finishUmbrellaBoomerang(route, false);
+        continue;
+      }
+      if (route.age >= tuning.ttl - EPS && s.umbrellaBoomerang.routes[owner] === route) this.finishUmbrellaBoomerang(route, true);
+    }
+  }
+  private finishUmbrellaBoomerang(route: UmbrellaBoomerangRoute, expired: boolean): void {
+    const s = this.context.state;
+    if (s.umbrellaBoomerang.routes[route.owner] !== route) return;
+    s.umbrellaBoomerang.routes[route.owner] = null;
+    this.boomerangSweeps.delete(route.id);
+    setUmbrellaAvailability(s, route.owner === 'player' ? 'p1' : 'p2', 'held');
+    if (expired) this.emit(route.x, route.y, { phase: 'expire', id: route.id, owner: route.owner, reason: 'ttl' });
+  }
+
+  /**
    * Floor slab flight, contact sweep and hand-open release (#1129) on the unfrozen fight clock:
    * hitstop and pause pass `dt = 0` and freeze flight, ages, fade and release boundary. A slab is
    * released once per execution at `release` — the visible `tile-release` open-hand frame — while
@@ -1040,6 +1206,7 @@ export class Projectiles {
     emit('body', damage);
   }
 
+
   private finishTrolleyWrap(route: TrolleyWrapRoute, expired: boolean): void {
     const s = this.context.state;
     if (s.trolley.wraps[route.owner] !== route) return;
@@ -1068,7 +1235,10 @@ export class Projectiles {
     this.context.state.banditWave.active.length = 0;
     resetBanditTileState(this.context.state);
     this.tileContacts.length = 0;
+    this.context.state.umbrellaBoomerang.routes.player = null;
+    this.context.state.umbrellaBoomerang.routes.worker = null;
     this.sweeps.clear();
+    this.boomerangSweeps.clear();
   }
   private release(owner: FighterId): void {
     const s = this.context.state, f = s[owner], tuning = combatData.projectile.dirtFlick;

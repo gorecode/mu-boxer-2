@@ -184,8 +184,8 @@ function induceCpuTile(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
   throw new Error(`policy never started banditFloorTile within ${maxTicks} ticks (gap ${Math.abs(f.p.x - f.me.x)})`);
 }
 
-test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules 164 intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 164);
+test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules 165 intact', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 165);
   assert.ok(ATTACK_IDS.includes('banditFloorTile'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditFloorTile'), 'slab resolves through the released projectile, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, ALL_ATTACKS);

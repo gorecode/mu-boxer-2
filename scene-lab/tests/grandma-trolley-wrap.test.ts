@@ -137,13 +137,13 @@ function drainRoute(b: Round, max = 800): void {
 
 test('Trolley Wrap joins the catalog, art ledger and shared trolley contract with the pinned specials-v2 frames', () => {
   assert.equal((ATTACK_IDS as readonly string[]).includes('grandmaTrolleyWrap'), true);
-  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke']);
-  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke']);  assert.deepEqual(policyPaths('grandma', 'p1'), GRANDMA_POLICY_PATHS);
+  assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
+  assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);  assert.deepEqual(policyPaths('grandma', 'p1'), GRANDMA_POLICY_PATHS);
   assert.ok(GRANDMA_POLICY_PATHS.some(path => path.length === 1 && path[0] === 'grandmaTrolleyWrap'));
   assert.deepEqual(meleeRoute('grandmaTrolleyWrap'), null, 'ranged push with no melee route, like Stool Backflip');
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaTrolleyWrap'), true, 'the independent cart owns the contact, not the action cels');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaTrolleyWrap')), false, 'no recipe extends the wrap');
-  assert.equal(RULES_IDENTITY_VERSION, 164);
+  assert.equal(RULES_IDENTITY_VERSION, 165);
   assert.ok((GRANDMA_ATTACKS as readonly string[]).includes('grandmaTrolleyWrap'));
   assert.ok(fighterSpriteCategories('grandma').includes('grandmaTrolleyWrap'));
   assert.ok(fighterSpriteCategories('grandma').includes('trolley'), 'the shared tartan cart sprite stays owned');

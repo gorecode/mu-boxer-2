@@ -396,8 +396,7 @@ for name in (KEY, FX_KEY):
     else:
         close_idx = next(i for i in range(len(man_lines) - 1, -1, -1) if man_lines[i] == '}')
         prev = close_idx - 1
-        while prev > 0 and not man_lines[prev].rstrip().endswith(']'):
-            prev -= 1
+        assert man_lines[prev].rstrip(',').endswith(']'), f'expected last set closing bracket before root brace, got {man_lines[prev]!r}'
         man_lines[prev] = man_lines[prev].rstrip(',') + ','
         man_lines = man_lines[:close_idx] + render_set(name, manifest[name], name == KEY) + man_lines[close_idx:]
 
