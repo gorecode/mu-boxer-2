@@ -2,7 +2,7 @@
 
 Issue: [gorecode/mu-boxer-2#1128](https://github.com/gorecode/mu-boxer-2/issues/1128)
 Parent design: [#1119](https://github.com/gorecode/mu-boxer-2/issues/1119)
-`RULES_IDENTITY_VERSION` is `162` (bumped from `161`).
+`RULES_IDENTITY_VERSION` is `163` (bumped from `161`, combined with main's `162` from Grandma's Umbrella Poke #1140 after merging `origin/main` `32af8feb` without force/rebase).
 
 ## Pinned art and runtime asset ledger
 
@@ -45,15 +45,15 @@ Export script and ledger: `assets/prototypes/gameplay/bandit-tumble-v1/export_ru
 - `damage: 14` and companion numbers (`push: 60`, `guardPush: 20`, `hitstun: 0.85`, `stop: [0.055, 0.085]`) are integration starting values chosen from sibling specials (`14` Ground Wave and Sky Belly, `12`/`16` Belly Shove/Headlong) and `reaction: 'down'`, `lift: 300` for the rolling knockdown and bounded transfer arc.
 - Preview somersault angles `rotDeg` `[0, -35, -120, -205, -280, -355, 0, 0]` come directly from the approved `tumble` timeline; beat durations follow the preview non-opening beats (`190/90/80` tuck, `80/90` active, `90/170/330` recovery) with `windup` extended to `0.36 s` so the tuck completes before the single `0.17 s` active window.
 - Worktree prepared with `worker_checkout.py prepare` before-install byte receipt (`/home/enikey/projects/mu-boxer-workers/ops/checkout-receipts/issue-1128-kimi-flash-f7d0659e-35f5-460c-9a25-fbcc484c1265.json`), `withinBudget: false` on the shared lightweight profile just like sibling tasks (#1125/#1126/#1127); 9 CI reference LFS PNGs hydrated per `pages.yml` list and `scene-lab/public/audio` added to sparse cone for existing sound tests. All Git LFS stores untouched and preserved.
-- `snapshot.ts` extended with optional `p2.getup` parse/serialize/restore round-trip because Tumble transfers leave the victim in `getup` while transport/action state is restored mid-moment; existing moment files without `getup` parse unchanged (`RULES_IDENTITY_VERSION` `161` → `162`).
+- `snapshot.ts` extended with optional `p2.getup` parse/serialize/restore round-trip because Tumble transfers leave the victim in `getup` while transport/action state is restored mid-moment; existing moment files without `getup` parse unchanged (`RULES_IDENTITY_VERSION` `161` → `163` on merged branch (`162` on main for Umbrella Poke, `163` combining both)).
 
 ## Automated and browser checks
 
-- `cd scene-lab && npm run check` (runs `tsc --noEmit`, `scripts/ci/fighter-handoffs.ts`, `eslint .`, `node --test tests/*.test.ts`, `vite build`): **passed**, **3159 tests / 3159 pass / 0 fail** (includes 23 new `bandit-tumble.test.ts` cases and updated Bandit grant/viewer/`RULES_IDENTITY_VERSION` tests).
-- New browser suite `tests/bandit-tumble.spec.ts` on private harness servers (`PREVIEW_PORT`/`DEV_PORT` serving this worktree with ownership markers, `data-camera="on"` on game-camera hosts):
-  - Full run across `desktop` and `mobile` projects: **12 passed / 0 failed / 12 project-filtered skips** (`11` desktop scenarios + `1` mobile touch scenario).
-- Regression browser suites on private harness servers (desktop project, same worktree build):
-  - `bandit-fighter.spec.ts`, `bandit-headlong.spec.ts`, `bandit-sky-belly.spec.ts`, `bandit-release.spec.ts`, `training-snapshot.spec.ts`, `boxer-specials.spec.ts`, `bandit-low-rising.spec.ts`, `bandit-low-shoe.spec.ts`, `bandit-low-straight.spec.ts`, `bandit-low-sweep.spec.ts`: **80 passed / 0 failed / 6 project-filtered skips**.
+- On final merged branch (includes merge of `origin/main` `32af8feb` with Grandma's Umbrella Poke #1140, conflicts resolved additively preserving both features and `RULES_IDENTITY_VERSION = 163`):
+  - `cd scene-lab && npm run check` (runs `tsc --noEmit`, `scripts/ci/fighter-handoffs.ts`, `eslint .`, `node --test tests/*.test.ts`, `vite build`): **passed**, **3168 tests / 3168 pass / 0 fail** (includes 23 `bandit-tumble.test.ts` cases, main's Umbrella Poke unit cases, and updated `RULES_IDENTITY_VERSION` tests).
+  - Browser run on private harness servers (`PREVIEW_PORT`/`DEV_PORT` serving this worktree's merged build with ownership markers, `data-camera="on"` on game-camera hosts), `tests/bandit-tumble.spec.ts` together with `tests/grandma-umbrella-poke.spec.ts` across `desktop` and `mobile` projects: **21 passed / 0 failed / 21 project-filtered skips** — all **12/12** Tumble scenarios pass (`11` desktop + `1` mobile touch) and all Umbrella Poke scenarios pass on the same merged build.
+- Earlier pre-merge sibling regression browser suites on private harness servers (same worktree before merging `origin/main`):
+  - `bandit-fighter.spec.ts`, `bandit-headlong.spec.ts`, `bandit-sky-belly.spec.ts`, `bandit-release.spec.ts`, `training-snapshot.spec.ts`, `boxer-specials.spec.ts`, `bandit-low-rising.spec.ts`, `bandit-low-shoe.spec.ts`, `bandit-low-straight.spec.ts`, `bandit-low-sweep.spec.ts` (desktop project): **80 passed / 0 failed / 6 project-filtered skips**.
 
 ## Capture manifest (full viewport, locale `ru` unless noted)
 
@@ -99,7 +99,7 @@ All 47 PNG screenshots are stored in this directory and were inspected visually.
 | `tumble-free-practice-human-roll.png` | 1366×768 | ru | Free Practice (`practice.html`) `player=bandit`, `dummy=boxer`, `mode=idle` | Human keyboard chord in Free Practice rolls into idle dummy (`-14` HP verified) |
 | `tumble-free-practice-cpu-active.png` | 1366×768 | ru | Free Practice `player=boxer`, `dummy=bandit`, `mode=cpu` | Active Free Practice CPU Bandit (`dummy = 'cpu'`) runs named policy actions on practice host |
 | `tumble-story-cpu-roll-mfc-manager-office-game-camera-1366x768-ru.png` | 1366×768 | ru | Real Story finale `mfc-manager-office` on `game.html` | Named `bandit` CPU rolls in manager office arena at game camera |
-| `tumble-story-cpu-later-mfc-manager-office-game-camera-1366x768-ru.png` | 1366×768 | ru | Real Story finale `mfc-manager-office` | Follow-up beat / later transport state in Story finale |
+| `tumble-story-cpu-later-mfc-manager-office-game-camera-1366x768-ru.png` | 1366×768 | ru | Real Story finale `mfc-manager-office` | Clean-hit `-14` launch as rolling Bandit passes under the launching target in manager office |
 | `tumble-story-win-1366x768-ru.png` | 1366×768 | ru | Real Story finale after player wins | Story win panel (`#fight-continue`) preserved after Tumble-capable fight |
 | `tumble-story-epilogue-1366x768-ru.png` | 1366×768 | ru | Real Story epilogue cutscene | Epilogue scene («Сегодня я выиграл.») reached from Story win |
 | `tumble-touch-360x800-roll-ru.png` | 360×800 | ru | Mobile touch panel (Pixel 7 mobile project), real Playwright `.tap()` fingers | Real finger taps Forward → Forward → Lead Kick on touch buttons (`>= 44` px targets inside viewport) start Tumble; roll at game camera and «ПРИЁМ: КУВЫРКОМ» |

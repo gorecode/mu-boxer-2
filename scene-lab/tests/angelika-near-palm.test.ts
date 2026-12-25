@@ -123,7 +123,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 162, 'the staged Angelika slap moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 163, 'the staged Angelika slap moves the rules identity');
   assert.equal(spriteSets.angelikaNearPalm.count, 3, 'the registered set carries the reused idle, the light-load prep and the near-palm contact');
   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaNearPalm');
   assert.equal(clip.set, 'angelikaNearPalm');

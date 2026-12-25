@@ -92,6 +92,31 @@ unseen event remains Incomplete. For internal changes, use the relevant
 automated check and the nearest player route where applicable. Reuse any
 exact-revision evidence for assertions it covers.
 
+### Relative fighter scale
+
+Run R13 for each released fighter receiving release, sprite, registration or
+combat framing work. In a snapshot, also select released fighters without
+recorded scale coverage for their current art and camera. Batch the lineup
+checks in one browser and assess each fighter once per build. Reuse an
+existing verdict when the relevant art, framing and reference are unchanged.
+
+Give each matchup a visual-scale verdict separate from R06 contact. Inspect
+the actual paired frame before reading hit or CI results. Compare both
+standing silhouettes and their shared floor against the approved matchup
+brief, paired art or closest Story face-off. Account for stance, perspective
+and depth. Visual evidence can establish a qualitative discrepancy in overall
+scale when the reference gives no numeric ratio. Record the visible size
+relationship even when attacks connect.
+Treat a clear unauthored relative-scale discrepancy as its own worker finding,
+supported by a paired frame, the applicable visual reference and a repeat in
+another fight view or standing exchange. Check explicit size exceptions.
+For uncertain proportions, report what reference or evidence is missing.
+
+Deduplicate scale findings only against work whose acceptance includes the
+same fighter's rendered size. Record earlier contact-only work as context.
+The scale issue needs a same-camera before/after comparison and matching
+contact geometry in the acceptance. Use the existing findings delivery path.
+
 Report the scenario ID, tested SHA, reproduction input, expected and actual
 behavior and a regression check. Reproduce a mismatch on the pinned build or
 confirm it with a focused scripted replay. Keep the report reproducible after

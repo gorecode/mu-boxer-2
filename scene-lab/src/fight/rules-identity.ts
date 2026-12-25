@@ -858,29 +858,39 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  *   slide travel budget on the relative Forward -> Forward + Heavy route, plus
  *   the named bandit policy's observed-retreat decision memory and route.
  *
- * Version 159 adds Bandit's Ground Wave (#1126): the released Bandit descriptor gains
- * the standing `banditGroundWave` grant on relative Back → Forward + Heavy with its
- * registered clip and measured envelopes, the `projectile.banditWave` low floor-hazard
- * tuning and independent wave state, and the named bandit policy's observed-standoff
- * decision memory and route.
+ * Version 162 combines the Version 161 lines of Grandma's Umbrella Poke
+ * (#1140), Bandit's Ground Wave (#1126) and Bandit's Offscreen belly drop
+ * (#1127):
+ * - Grandma's Umbrella Poke adds the standing `grandmaUmbrellaPoke` grant on
+ *   the relative Back -> Forward + Lead Kick chord, its registered three-cel
+ *   closed-umbrella clip and measured envelopes, the calibrated tip-only mid
+ *   strike at medium range, the shared owned umbrella availability gate and
+ *   the named `grandma` policy's tip-band step-check and whiff-punish corridor.
+ * - Bandit's Ground Wave adds the standing `banditGroundWave` grant on
+ *   relative Back → Forward + Heavy with its registered clip and measured
+ *   envelopes, the `projectile.banditWave` low floor-hazard tuning and
+ *   independent wave state, and the named bandit policy's observed-standoff
+ *   decision memory and route.
+ * - Bandit's Offscreen belly drop adds the standing `banditSkyBelly` grant on
+ *   relative Forward → Back + Rear Kick with its registered five-cel clip,
+ *   measured envelopes, committed exit-snapshot flight plan, landing-dust
+ *   layer and one overhead landing hit, and the named bandit policy's
+ *   observed-lull decision memory and route.
  *
- * Version 161 adds Bandit's Offscreen belly drop (#1127): the released Bandit
- * descriptor gains the standing `banditSkyBelly` grant on relative Forward → Back +
- * Rear Kick with its registered five-cel clip, measured envelopes, committed
- * exit-snapshot flight plan, landing-dust layer and one overhead landing hit, and
- * the named bandit policy's observed-lull decision memory and route.
- *
- * Version 162 adds Bandit's Rolling knockdown and side transfer (#1128): the
- * released Bandit descriptor gains the standing `banditTumble` grant on relative
- * Forward → Forward + Lead Kick with its registered eight-slot rotation clip,
- * measured rotated envelopes, one shared mid strike window, shared roll travel
- * and bounded side-transfer landing on clean hit, and the named bandit policy's
- * observed spacing/position-swap decision memory and shared approach budget.
+ * Version 163 combines the two Version 162 rules lines — Grandma's Umbrella
+ * Poke (#1140) on main and Bandit's Rolling knockdown and side transfer (#1128)
+ * — into one ruleset: alongside the standing `grandmaUmbrellaPoke` grant and
+ * policy corridor, the released Bandit descriptor gains the standing
+ * `banditTumble` grant on relative Forward → Forward + Lead Kick with its
+ * registered eight-slot rotation clip, measured rotated envelopes, one shared
+ * mid strike window, shared roll travel and bounded side-transfer landing on
+ * clean hit, and the named bandit policy's observed spacing/position-swap
+ * decision memory and shared approach budget.
  *
  * Any moment recorded before this change replays under a different catalog
  * and stays rejected. Public pickers and the Story route stay unchanged.
  */
-export const RULES_IDENTITY_VERSION = 162;
+export const RULES_IDENTITY_VERSION = 163;
 
 export interface RulesIdentity { version: number; digest: string }
 
