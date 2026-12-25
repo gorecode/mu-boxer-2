@@ -7,10 +7,10 @@ are excluded from the transferred bytes.
 
 | | before | after |
 | --- | --- | --- |
-| commit | `80c74c1d88bbfa88686a228a37f6eaea3a8b7fae` (`origin/main`) | `363ae91f` |
-| click → first readable scene | 7053 ms | 926 ms |
-| click → Worker arena ready | 18871 ms | 10856 ms |
-| transferred bytes | 21 682 812 | 11 704 584 |
+| commit | `80c74c1d88bbfa88686a228a37f6eaea3a8b7fae` (`origin/main`) | `98b1c7ab` |
+| click → first readable scene | 7053 ms | 923 ms |
+| click → Worker arena ready | 18871 ms | 10844 ms |
+| transferred bytes | 21 682 812 | 11 705 565 |
 
 Medians of three cold runs each:
 
@@ -19,7 +19,7 @@ Medians of three cold runs each:
 - transferred bytes: **−46.0 %**
 
 Per-run detail of the after build (ms from the New Game click):
-`920 / 2214 / 3064 / 10848`, `934 / 2217 / 3067 / 10856`, `926 / 2223 / 3048 / 10867`
+`923 / 2217 / 3063 / 10853`, `924 / 2213 / 3064 / 10844`, `908 / 2196 / 3043 / 10830`
 (intro ready, prologue ready, Worker cutscene ready, Worker fight ready).
 
 Unthrottled on this host the whole route is already about 2.8 s, and the
@@ -44,6 +44,24 @@ The measurement drives the real page: a real click on `#new-game`, then a real
 held Space that skips each scene as soon as it reports ready, and it stops when
 the Worker arena reports ready.
 
+## The cold 3 Mbit/s case
+
+The same script with `--profile slow --route play` (3 Mbit/s down, 4 Mbit/s up,
+50 ms; no input at all, so every scene plays to its end) reports a presentation
+error when a screen enters the error state:
+
+```sh
+node scripts/perf/startup.mjs --dist dist --runs 1 --profile slow --route play
+```
+
+| | before (`80c74c1d`) | after (`98b1c7ab`) |
+| --- | --- | --- |
+| intro | illustration-load error 20.0 s after it started | ready 2.97 s after the click, plays to its end |
+| presentation errors on the route | 1 | **0** |
+| Worker arena | never reached | ready 125.3 s after the click |
+
+The route ends at the first fight with all of its art loaded.
+
 ## Behaviour checks on the after build
 
 - **Normal uninterrupted intro** (no skipping, full 64 s): the picture was
@@ -66,3 +84,10 @@ whole scene first. The game shell now starts on the art of the frame it opens
 on, requests the rest behind the playback, and holds the picture on its current
 frame until the next one can be painted. The stand keeps the whole-scene
 contract.
+
+The 20 s art limit now covers what a screen must show before it can start; art
+behind the playback gets the same limit from the moment the picture needs it, so
+a slow first batch cannot fail a scene the player is watching. A missing asset
+still reaches recovery with the same retry behaviour. While a cutscene has
+nothing left to download, the story warms the art of the fight it leads to, so
+that launch does not start from an empty cache.
