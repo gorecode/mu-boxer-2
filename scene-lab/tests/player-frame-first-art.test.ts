@@ -31,20 +31,6 @@ interface Attempt {
   fail(source: string): void;
 }
 
-function setup(progressive: boolean) {
-  let now = 0;
-  const attempts: Attempt[] = [];
-  const services = loader(attempts, () => now);
-  const store = new PlayerStore([scene], false, '', services, progressive);
-  return {
-    store,
-    services,
-    attempts,
-    attempt: () => attempts.at(-1)!,
-    setNow: (value: number) => { now = value; },
-  };
-}
-
 /** One attempt per call, decoded source by source exactly like the browser loader. */
 function loader(attempts: Attempt[], now: () => number): PlayerServices {
   return {
@@ -75,11 +61,30 @@ function loader(attempts: Attempt[], now: () => number): PlayerServices {
   };
 }
 
+function setup(progressive: boolean) {
+  let now = 0;
+  const attempts: Attempt[] = [];
+  const store = new PlayerStore([scene], false, '', loader(attempts, () => now), progressive);
+  return {
+    store,
+    attempts,
+    setNow: (value: number) => { now = value; },
+  };
+}
+
 const flush = async () => {
   await Promise.resolve();
   await Promise.resolve();
   await Promise.resolve();
 };
+
+/** Opens a frame-first attempt and decodes its opening frame, which starts the rest of the scene. */
+async function openFrameFirst(h: ReturnType<typeof setup>) {
+  h.store.connect();
+  h.attempts[0].load('one.webp');
+  await flush();
+  return h.attempts[1];
+}
 
 test('the frame set is the opening illustration plus every pinned art layer', () => {
   assert.deepEqual(sceneImages(scene), ['one.webp', 'three.webp']);
@@ -87,35 +92,36 @@ test('the frame set is the opening illustration plus every pinned art layer', ()
   assert.deepEqual(visualImages(scene, 1500), ['three.webp']);
 });
 
-test('a frame-first screen is ready on its opening frame while the rest keeps loading', () => {
+test('a frame-first screen is ready on its opening frame while the rest keeps loading', async () => {
   const h = setup(true);
   h.store.connect();
-  assert.deepEqual(h.attempt().sources, ['one.webp', 'three.webp']);
+  assert.deepEqual(h.attempts[0].sources, ['one.webp']);
   assert.equal(h.store.loadState, 'loading');
-  h.attempt().load('one.webp');
+  h.attempts[0].load('one.webp');
   assert.equal(h.store.loadState, 'ready');
   assert.equal(h.store.artReadyAt(0), true);
   assert.equal(h.store.artReadyAt(1500), false);
+  await flush();
+  assert.deepEqual(h.attempts[1].sources, ['three.webp']);
   h.store.disconnect();
 });
 
-test('the stand still waits for the whole scene', () => {
+test('the stand still asks for the whole scene in one attempt', async () => {
   const h = setup(false);
   h.store.connect();
-  h.attempt().load('one.webp');
+  assert.deepEqual(h.attempts[0].sources, ['one.webp', 'three.webp']);
+  h.attempts[0].load('one.webp');
   assert.equal(h.store.loadState, 'loading');
   assert.equal(h.store.artReadyAt(1500), true);
-  h.attempt().load('three.webp');
-  return flush().then(() => {
-    assert.equal(h.store.loadState, 'ready');
-    h.store.disconnect();
-  });
+  h.attempts[0].load('three.webp');
+  await flush();
+  assert.equal(h.store.loadState, 'ready');
+  h.store.disconnect();
 });
 
-test('the picture holds on its painted frame and resumes without a jump', () => {
+test('the picture holds on its painted frame and resumes without a jump', async () => {
   const h = setup(true);
-  h.store.connect();
-  h.attempt().load('one.webp');
+  const rest = await openFrameFirst(h);
   h.setNow(0);
   h.store.start();
   h.store.tick(500);
@@ -124,19 +130,18 @@ test('the picture holds on its painted frame and resumes without a jump', () => 
   h.store.tick(1200);
   assert.equal(h.store.timeline.time, 500);
   assert.equal(h.store.timeline.playing, true);
-  h.attempt().load('three.webp');
+  rest.load('three.webp');
   h.store.tick(1300);
   assert.equal(h.store.timeline.time, 600);
   h.store.disconnect();
 });
 
-test('a seek onto art that is still downloading leaves the picture where it is', () => {
+test('a seek onto art that is still downloading leaves the picture where it is', async () => {
   const h = setup(true);
-  h.store.connect();
-  h.attempt().load('one.webp');
+  const rest = await openFrameFirst(h);
   h.store.seek(1500);
   assert.equal(h.store.timeline.time, 0);
-  h.attempt().load('three.webp');
+  rest.load('three.webp');
   h.store.seek(1500);
   assert.equal(h.store.timeline.time, 1500);
   h.store.disconnect();
@@ -144,22 +149,21 @@ test('a seek onto art that is still downloading leaves the picture where it is',
 
 test('a failed illustration still enters recovery at once', async () => {
   const h = setup(true);
-  h.store.connect();
-  h.attempt().load('one.webp');
+  const rest = await openFrameFirst(h);
   assert.equal(h.store.loadState, 'ready');
-  h.attempt().fail('three.webp');
+  rest.fail('three.webp');
   await flush();
   assert.equal(h.store.loadState, 'error');
   assert.equal(h.store.error, 'image');
   h.store.disconnect();
 });
 
-test('art the picture has not reached yet is lost at the deadline and asks for recovery when it is needed', () => {
+test('art the picture has not reached yet is lost at the deadline and asks for recovery when it is needed', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const h = setup(true);
     h.store.connect();
-    h.attempt().load('one.webp');
+    h.attempts[0].load('one.webp');
     h.setNow(0);
     h.store.start();
     mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS);
@@ -179,7 +183,7 @@ test('art the picture has not reached yet is lost at the deadline and asks for r
 test('an abandoned attempt cannot ready or fail a later one', async () => {
   const h = setup(true);
   h.store.connect();
-  const abandoned = h.attempt();
+  const abandoned = h.attempts[0];
   h.store.disconnect();
   assert.equal(abandoned.signal.aborted, true);
   h.store.connect();
@@ -188,12 +192,12 @@ test('an abandoned attempt cannot ready or fail a later one', async () => {
   await flush();
   assert.equal(h.store.loadState, 'loading');
   assert.equal(h.store.error, undefined);
-  h.attempt().load('one.webp');
+  h.attempts[1].load('one.webp');
   assert.equal(h.store.loadState, 'ready');
   h.store.disconnect();
 });
 
-test('the game shell starts on the opening frame and blocks a cue whose art is not in', async () => {
+test('the game shell starts on the opening frame and takes a cue jump once its art is in', async () => {
   const attempts: Attempt[] = [];
   const events: string[] = [];
   const cutscene: CutsceneEvents = {
@@ -210,13 +214,16 @@ test('the game shell starts on the opening frame and blocks a cue whose art is n
   });
   adapter.start();
   assert.deepEqual(events, []);
-  attempts.at(-1)!.load('one.webp');
-  await flush();
+  attempts[0].load('one.webp');
   assert.deepEqual(events, ['ready']);
-  assert.equal(adapter.nextCue(), 'blocked');
-  assert.equal(adapter.store.timeline.time, 0);
-  attempts.at(-1)!.load('three.webp');
+  await flush();
+  // The requested cue waits on the current frame until its own art arrives.
   assert.equal(adapter.nextCue(), 'advanced');
+  assert.equal(adapter.store.timeline.time, 0);
+  adapter.tick(0);
+  assert.equal(adapter.store.timeline.time, 0);
+  attempts[1].load('three.webp');
+  adapter.tick(0);
   assert.equal(adapter.store.timeline.time, 1000);
   adapter.dispose();
 });

@@ -48,7 +48,7 @@ function parse(argv) {
     if (!(key in options)) throw new Error(`Unknown option --${key}`);
     options[key] = key === 'runs' || key === 'port' ? Number(value) : value;
   }
-  if (!PROFILES[options.profile]) throw new Error(`Unknown profile ${options.profile}`);
+  if (!(options.profile in PROFILES)) throw new Error(`Unknown profile ${options.profile}`);
   return options;
 }
 
@@ -93,12 +93,17 @@ const marks = () => {
       load: data.load ?? '',
     });
   };
-  new MutationObserver(push).observe(document.documentElement, {
-    attributes: true,
-    subtree: true,
-    attributeFilter: ['data-screen', 'data-stage', 'data-load', 'data-token'],
-  });
-  setInterval(push, 20);
+  const observe = () => {
+    if (!document.documentElement) return;
+    new MutationObserver(push).observe(document.documentElement, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['data-screen', 'data-stage', 'data-load', 'data-token'],
+    });
+  };
+  observe();
+  document.addEventListener('readystatechange', observe);
+  setInterval(push, 10);
 };
 
 async function skipWhenReady(page) {

@@ -149,7 +149,9 @@ export const Stage = observer(function Stage({
           </span>
         </p>
       </div>
-      <div className="start-overlay" id="start-overlay" hidden={started}>
+      {/* Recovery belongs to a failed attempt even after the scene started: the
+          art of a later frame can fail behind a running playback. */}
+      <div className="start-overlay" id="start-overlay" hidden={started && store.loadState !== 'error'}>
         <span className="eyebrow" id="story-location">
           {store.scene.intro?.location ?? store.scene.subtitle}
         </span>

@@ -215,10 +215,12 @@ export class PlayerStore {
     this.failedArt = new Set<string>();
     this.notice = '';
     this.loadState = 'loading';
-    // The frame the screen shows first is requested first, so a frame-first
-    // attempt becomes ready on the smallest possible transfer.
+    // A frame-first attempt asks for the art of the frame it opens on alone and
+    // only then for the rest of the scene, so the screen never waits behind
+    // illustrations the player has not reached yet.
     const frame = visualImages(this.scene, this.timeline.time);
-    const sources = [...frame, ...sceneImages(this.scene).filter((source) => !frame.includes(source))];
+    const rest = sceneImages(this.scene).filter((source) => !frame.includes(source));
+    const sources = [...frame, ...rest];
     const deadline = setTimeout(() => {
       if (this.loadController !== controller) return;
       controller.abort(new DOMException('Player art load timed out', 'TimeoutError'));
@@ -235,12 +237,16 @@ export class PlayerStore {
       if (this.loadTimer === deadline) this.loadTimer = undefined;
       return true;
     };
-    void this.services
-      .loadImages(sources, controller.signal, (source) => {
+    const request = (list: string[]): Promise<void> =>
+      this.services.loadImages(list, controller.signal, (source) => {
         if (this.loadController !== controller || controller.signal.aborted) return;
         this.loadedArt.add(source);
         this.readyFrame();
-      })
+      });
+    const attempt = this.progressive && rest.length > 0
+      ? request(frame).then(() => request(rest))
+      : request(sources);
+    void attempt
       .then(() => {
         if (!settle()) return;
         runInAction(() => {
