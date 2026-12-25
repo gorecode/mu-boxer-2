@@ -305,6 +305,23 @@ export function grandmaUmbrellaPokeChord(state: CommandState, input: Input, faci
 }
 
 /**
+ * Grandma's Umbrella Boomerang chord (#1141): grounded relative Back → Forward +
+ * Rear Kick from the standing stance, reading the shared relative direction
+ * history so keyboard, pad and touch follow the same window and recency rules.
+ * Held Back, Down, Up, guard or both sides refuse it; a resolved chord consumes
+ * all direction stamps so one sequence starts one throw and never leaves
+ * stamps for Ticket, Queue, Trolley Wrap, Pop, Poke, Flight or plain Rear Kick.
+ * Forward may still be held or released at the press.
+ */
+export function grandmaUmbrellaBoomerangChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * Grandma's Umbrella Pop chord (#1139): grounded relative Forward → Back +
  * Light from the standing stance, read without a held Forward, Down, Up, guard
  * or both sides and after any newer Back → Forward tap. A resolved chord

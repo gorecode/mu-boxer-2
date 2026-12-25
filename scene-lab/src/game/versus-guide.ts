@@ -403,6 +403,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'grandmaUmbrellaBoomerang', group: 'punches', move: 'grandmaUmbrellaBoomerang', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Зонт-бумеранг', use: 'Стоячий спецприём «Зонт-бумеранг»: бабушка замахивается и бросает сложенный зонт по пологой дуге вперёд; зонт разворачивается в высшей обратной дуге и возвращается к её руке. Вылет и возврат дают по одному читаемому блокируемому контакту, а сама бабушка может идти после восстановления броска.', limit: 'Только с земли из стойки: назад → вперёд + Rear Kick. Пока зонт летит, остальные приёмы с зонтом недоступны; каждый отрезок даёт не больше одного контакта, обратная дуга выше и читается заранее, а возврат ловит зонт в руку.' },
+      en: { label: 'Umbrella Boomerang', use: 'A standing special: Grandma winds up and throws the folded umbrella along a shallow outbound arc; it reverses on a visibly higher return path and comes back to her hand. Outbound and inbound each offer one readable blockable contact, and Grandma can move again after the release recovery.', limit: 'Grounded and standing only, on the relative Back → Forward + Rear Kick chord. While the umbrella flies the other umbrella moves are unavailable; each leg lands at most one contact, the higher return lane is readable before it reaches the target, and the route catches the umbrella back in her hand.' },
+    },
+  },
+  {
     id: 'grandmaTrolleyRide', group: 'kicks', move: 'grandmaTrolleyRide', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
     copy: {
       ru: { label: 'Наезд на тележке', use: 'Бабушка выкатывает клетчатую тележку, встаёт на подножку и едет на ней вперёд: обе ноги на платформе, низкий передний контакт тележкой сбивает стоящую цель с ног обычным нокдауном.', limit: 'Только с земли из стойки: вперёд → вперёд + Lead Kick. Один контакт; езда останавливается на контакте, низком блоке, стене или пределе разгона, затем бабушка сходит с тележки с заметным восстановлением.' },

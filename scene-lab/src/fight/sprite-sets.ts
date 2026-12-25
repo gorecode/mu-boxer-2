@@ -167,6 +167,8 @@ export const grandmaUmbrellaPopCount = 2;
 export const grandmaUmbrellaFlightCount = 4;
 /** The approved Grandma Umbrella Poke special (#1140): closed ready, stepping press and horizontal tip-thrust drawings in its own three-cel set. */
 export const grandmaUmbrellaPokeCount = 3;
+/** The approved Grandma Umbrella Boomerang special (#1141): throw windup, release drawing, catch-ready and caught drawings in its own four-cel set. */
+export const grandmaUmbrellaBoomerangCount = 4;
 /** The shared open/closed umbrella props (#1139): separate prop sprites, not fighter poses. */
 export const umbrellaClosedCount = 1;
 export const umbrellaOpenCount = 1;
@@ -475,6 +477,8 @@ export const spriteSets = {
   grandmaUmbrellaFlight: { count: grandmaUmbrellaFlightCount },
   /** The approved Grandma Umbrella Poke clip (#1140): closed ready, stepping press and tip-thrust drawings. */
   grandmaUmbrellaPoke: { count: grandmaUmbrellaPokeCount },
+  /** The approved Grandma Umbrella Boomerang clip (#1141): throw windup, release drawing and the two catch drawings. */
+  grandmaUmbrellaBoomerang: { count: grandmaUmbrellaBoomerangCount },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -530,6 +534,7 @@ export const grandmaClipSets = {
   grandmaUmbrellaPop: 'grandmaUmbrellaPop',
   grandmaUmbrellaFlight: 'grandmaUmbrellaFlight',
   grandmaUmbrellaPoke: 'grandmaUmbrellaPoke',
+  grandmaUmbrellaBoomerang: 'grandmaUmbrellaBoomerang',
   grandmaStoolBackflip: 'grandmaStoolBackflip',
   grandmaLowTumble: 'grandmaLowTumble',
   grandmaTrolleyRide: 'grandmaTrolleyRide',
@@ -675,6 +680,8 @@ const reusedFrames = [
   ['grandmaUmbrellaFlight', 3, 'grandma', 0],
   ['grandmaUmbrellaPoke', 0, 'grandmaUmbrellaPop', 0],
   ['grandmaUmbrellaPoke', 1, 'grandmaUmbrellaPop', 1],
+  ['grandmaUmbrellaBoomerang', 2, 'grandmaTrolleyWrap', 2],
+  ['grandmaUmbrellaBoomerang', 3, 'grandmaUmbrellaPop', 1],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];
 
 /** The canonical reused source slot for an exact-reuse frame, or undefined when the slot owns its own drawing. */

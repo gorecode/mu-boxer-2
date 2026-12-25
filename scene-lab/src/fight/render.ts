@@ -21,6 +21,7 @@ import { shotTrailLength } from './shot-tracer.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import { skyBellyDust, skyBellyMarker, SKY_BELLY_DUST_SECONDS, SKY_BELLY_MARKER_RADIUS } from './sky-belly.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
+import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
@@ -174,6 +175,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   ticketProjectile: () => 'vfx/ticket.webp',
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
   grandmaUmbrellaPoke: index => `grandma-umbrella-poke-${index}.webp`,
+  grandmaUmbrellaBoomerang: index => `grandma-umbrella-boomerang-${index}.webp`,
   grandmaUmbrellaFlight: index => `grandma-umbrella-flight-${index}.webp`,
   umbrellaClosed: () => 'umbrella-closed.webp',
   umbrellaOpen: () => 'umbrella-open.webp',
@@ -513,8 +515,8 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null): void {
-    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose);
+  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): void {
+    const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose, boomerangCatchPose);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
@@ -640,7 +642,27 @@ export class FightRenderer {
     const c = this.ctx;
     for (const slot of ['player', 'worker'] as const) {
       const f = s[slot];
-      const prop = umbrellaPropForFighter(f, this.catalog());
+      const route = s.umbrellaBoomerang.routes[slot];
+      // The independent boomerang prop is the shared closed umbrella at its
+      // world center socket while outbound or inbound; the caught prop follows
+      // the catch gesture cell through umbrellaPropForFighter below.
+      if (route && route.phase !== 'catch') {
+        const registration = UMBRELLA_PROPS.closed;
+        const images = this.assets[registration.set];
+        const frame = this.assets.manifest[registration.set][0];
+        if (images?.length && frame) {
+          const center = registration.sockets.center ?? registration.grip;
+          c.save();
+          c.translate(route.x, combatData.arena.ground - route.y);
+          c.scale(route.facing, 1);
+          c.rotate(-route.angle * Math.PI / 180);
+          c.scale(frame.scale, frame.scale);
+          c.drawImage(images[0], -center[0], -center[1], frame.width, frame.height);
+          c.restore();
+        }
+        continue;
+      }
+      const prop = umbrellaPropForFighter(f, this.catalog(), route);
       if (!prop) continue;
       const registration = UMBRELLA_PROPS[prop.prop];
       const images = this.assets[registration.set];
@@ -1123,7 +1145,8 @@ export class FightRenderer {
           dogCallTiming(s.difficulty, s.match.controllers[drawn.slot === 'player' ? 'p1' : 'p2'] === 'ai')) : null;
       const boxerBodyJab = boxerBodyJabForSlot(s, drawn.slot, this.catalog(), this.fighters);
       const catchPose = trolleyWrapCatchPose(caller, s.trolley.wraps[drawn.slot]);
-      this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose);
+      const boomerangCatch = umbrellaBoomerangCatchPose(caller, s.umbrellaBoomerang.routes[drawn.slot]);
+      this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose, boomerangCatch);
     }
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
