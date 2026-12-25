@@ -102,8 +102,11 @@ existing verdict when the relevant art, framing and reference are unchanged.
 
 Give each matchup a visual-scale verdict separate from R06 contact. Inspect
 the actual paired frame before reading hit or CI results. Compare both
-standing silhouettes and their shared floor against the approved art or
-matchup brief. Record the visible size relationship even when attacks connect.
+standing silhouettes and their shared floor against the approved matchup
+brief, paired art or closest Story face-off. Account for stance, perspective
+and depth. Visual evidence can establish a qualitative discrepancy in overall
+scale when the reference gives no numeric ratio. Record the visible size
+relationship even when attacks connect.
 Treat a clear unauthored relative-scale discrepancy as its own worker finding,
 supported by a paired frame, the applicable visual reference and a repeat in
 another fight view or standing exchange. Check explicit size exceptions.
