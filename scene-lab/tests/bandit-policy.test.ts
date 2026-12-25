@@ -148,7 +148,7 @@ function stageWitness(f: Fixture, witness: Witness): FightInput {
 }
 
 test('the named Bandit policy declares both seats and the complete grounded normal kit', () => {
-  assert.deepEqual([...fighterAttackGrants('bandit')], [...ALL_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile']);
+  assert.deepEqual([...fighterAttackGrants('bandit')], [...ALL_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan']);
   assert.equal(FIGHTERS.descriptor('bandit').policy, 'bandit');
   assert.equal(hasNamedPolicy('bandit'), true);
   assert.equal(hasAiProfile('bandit'), true, 'the released Bandit names its own CPU brain');

@@ -309,6 +309,10 @@ export const hud = {
     label: 'ПАТРОНЫ',
     aria: 'Патроны: {{name}}',
   },
+  canCharge: {
+    label: 'БАНКА 9',
+    aria: 'Банка «9» — заряд лечения: {{name}}',
+  },
   roundNote: 'ОДИН БОЙ',
   temporaryOpponent: 'Временный противник: манекен',
   aria: {
@@ -575,6 +579,7 @@ export const hud = {
     banditSkyBelly: 'ПУЗОМ С ПОТОЛКА',
     banditTumble: 'КУВЫРКОМ',
     banditFloorTile: 'КУСОК ПОЛА',
+    banditNineCan: 'КРАСНАЯ ДЕВЯТКА',
     angelikaToeNudge: 'ПОДВИНЬСЯ',
     angelikaCrouchShoo: 'НЕ МЕШАЙ',
     angelikaCrouchElbow: 'В ОЧЕРЕДЬ',

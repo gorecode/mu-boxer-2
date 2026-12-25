@@ -31,6 +31,7 @@ import { Screams } from './scream.ts';
 import { RoundLifecycle } from './round.ts';
 import { syncTrolleyState, isTrolleyAction } from './trolley.ts';
 import { syncUmbrellaFlightState } from './umbrella-flight.ts';
+import { advanceBanditNineCan } from './bandit-nine-can.ts';
 
 export type { DeepReadonly, FightView } from './types.ts';
 
@@ -419,6 +420,9 @@ export class FightSession {
     // sees this step's contacts, so a hit before the whistle cancels the call at once.
     this.dogs.step(frozen ? 0 : dt);
     this.hairWhirl.step(frozen ? 0 : dt);
+    // Red '9' can (#1130): completion heal settles after gathered contacts so a hit before
+    // or on the completion boundary interrupts first; hitstop never pays heal.
+    advanceBanditNineCan(this.context);
     s.hitstop = Math.max(s.player.stop, s.worker.stop);
     this.contacts.separate(dt); this.round.finish();
     syncUmbrellaFlightState(s);

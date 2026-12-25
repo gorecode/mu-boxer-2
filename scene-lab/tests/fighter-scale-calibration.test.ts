@@ -41,7 +41,7 @@ const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.m
 const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
 
 test('Angelika and Bandit calibrations raise both approved silhouettes to the shorter-adult relationship beside Boxer', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 166, 'the calibration moved the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 167, 'the calibration moved the rules identity');
   assert.equal(GRANDMA_SCALE, 1.35);
   assert.equal(ANGELIKA_SCALE, 1.56);
   assert.equal(BANDIT_SCALE, 1.32);

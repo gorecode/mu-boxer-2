@@ -56,7 +56,10 @@ export const BANDIT_STANDING_ATTACKS: readonly BanditAttack[] = ['banditNearStra
 export const BANDIT_CROUCH_ATTACKS: readonly BanditAttack[] = ['banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep'];
 export const BANDIT_LOW_ATTACKS: readonly BanditAttack[] = ['banditLowShoe', 'banditLowSweep'];
 
-export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile';
+export type BanditChoice = BanditAttack | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditNineCan';
+/** Red '9' can (#1130) policy commitment band: real interruptible separation above Sky Belly's 410 max; overlaps Headlong's 465–505 band only in 465–470, where observed player retreat still runs Headlong first. Too close prefers ordinary neutral tools. */
+export const BANDIT_CAN_MIN_GAP = 420;
+export const BANDIT_CAN_MAX_GAP = 470;
 /** Floor slab (#1129) policy long-range commitment band: disjoint above Ground Wave's 860 max so the two specials never loop on one hold. */
 export const BANDIT_TILE_MIN_GAP = 880;
 export const BANDIT_TILE_MAX_GAP = 1000;
@@ -99,6 +102,7 @@ export const BANDIT_POLICY_PATHS: readonly PolicyPath[] = [
   ['banditSkyBelly'],
   ['banditTumble'],
   ['banditFloorTile'],
+  ['banditNineCan'],
 ];
 export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(BANDIT_POLICY_PATHS.flat())];
 
@@ -212,6 +216,16 @@ export interface BanditPacingProfile {
   readonly tileChance: number;
   /** Consecutive non-hit Floor slab outcomes (blocked or missed) after which repeats stop. */
   readonly tileDefeatLimit: number;
+  /** Response window after a completed Red '9' can sequence before Bandit acts again (#1130). */
+  readonly canYield: number;
+  /** Response window after an interrupted Red '9' can sequence (#1130). */
+  readonly canInterruptYield: number;
+  /** Observed seconds of genuine separation in the can band required before a draw is offered (#1130). */
+  readonly canStandoffSeconds: number;
+  /** Seconds between sampled Red '9' can decision draws while its corridor holds (#1130). */
+  readonly canThinkInterval: number;
+  /** Probability of committing on one sampled Red '9' can decision draw (#1130). */
+  readonly canChance: number;
 }
 
 const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
@@ -224,6 +238,7 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     tumbleCooldown: 4.8, tumbleYield: 1.0, tumbleBlockYield: 1.8, tumbleWhiffYield: 1.2, tumbleValueSeconds: 0.65, tumbleThinkInterval: 0.4, tumbleChance: 0.45, tumbleDefeatLimit: 2,
     approachRepeatPause: 3.4, approachBudget: 4, approachYield: 5.0,
     tileCooldown: 6.0, tileYield: 1.0, tileBlockYield: 2.9, tileWhiffYield: 1.3, tileStandoffSeconds: 1.4, tileThinkInterval: 0.4, tileChance: 0.45, tileDefeatLimit: 2,
+    canYield: 1.4, canInterruptYield: 2.0, canStandoffSeconds: 1.2, canThinkInterval: 0.5, canChance: 0.4,
   },
   street: {
     neutralGap: 0.28, burstMax: 3, burstYield: 0.45, guardYieldAfter: 2, heavyYield: 1.0, sweepYield: 1.8,
@@ -234,6 +249,7 @@ const PACING: Readonly<Record<Difficulty, BanditPacingProfile>> = {
     tumbleCooldown: 2.6, tumbleYield: 0.75, tumbleBlockYield: 1.3, tumbleWhiffYield: 0.9, tumbleValueSeconds: 0.35, tumbleThinkInterval: 0.25, tumbleChance: 0.85, tumbleDefeatLimit: 2,
     approachRepeatPause: 1.8, approachBudget: 4, approachYield: 2.8,
     tileCooldown: 3.2, tileYield: 0.75, tileBlockYield: 2.5, tileWhiffYield: 1.1, tileStandoffSeconds: 0.85, tileThinkInterval: 0.28, tileChance: 0.8, tileDefeatLimit: 2,
+    canYield: 0.85, canInterruptYield: 1.3, canStandoffSeconds: 0.6, canThinkInterval: 0.28, canChance: 0.85,
   },
 };
 
@@ -443,6 +459,7 @@ export class BanditBrain implements CpuPolicy {
     if (kind === 'banditGroundWave') { memory.waveStandoff = 0; memory.waveThink = banditPacing(this.context.state.difficulty).waveThinkInterval; }
     if (kind === 'banditSkyBelly') { memory.skyLull = 0; memory.skyStill = 0; memory.skyThink = banditPacing(this.context.state.difficulty).skyThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
     if (kind === 'banditFloorTile') { memory.tileStandoff = 0; memory.tileThink = banditPacing(this.context.state.difficulty).tileThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
+    if (kind === 'banditNineCan') { memory.canStandoff = 0; memory.canThink = banditPacing(this.context.state.difficulty).canThinkInterval; memory.crowdTime = 0; memory.lightPresses = 0; }
     return true;
   }
 
@@ -486,6 +503,8 @@ export class BanditBrain implements CpuPolicy {
     memory.tilePause = Math.max(0, memory.tilePause - dt);
     memory.tileResponse = Math.max(0, memory.tileResponse - dt);
     memory.tileThink = Math.max(0, memory.tileThink - dt);
+    memory.canThink = Math.max(0, memory.canThink - dt);
+    memory.canResponse = Math.max(0, memory.canResponse - dt);
     if (memory.lightExchange <= 0) memory.lightPresses = 0;
     const gap = Math.abs(p.x - me.x), inFront = (p.x - me.x) * me.facing >= 0;
     if (this.targetRetreating() && inFront && gap >= 240 && gap <= BANDIT_HEADLONG_MAX_GAP + 75) {
@@ -538,6 +557,18 @@ export class BanditBrain implements CpuPolicy {
       memory.tileStandoff = 0;
     } else {
       memory.tileStandoff = Math.max(0, memory.tileStandoff - dt);
+    }
+    // Red '9' can (#1130) observed separation read: ripens only while Bandit is genuinely below the
+    // HP share, still owns an unspent round charge, stands settled on his feet and the target is in
+    // front inside the interruptible band. Resets on HP at/above threshold, spent charge or lost bearing.
+    const canHpWindow = me.hp > 0 && me.hp < me.maxHp * combatData.banditNineCan.cpuHpShare;
+    const meSettledForCan = !me.action && me.stun <= 0 && !me.reaction && me.y === 0 && Math.abs(me.velocity) <= 20 && !me.blocking;
+    if (canHpWindow && s.banditNineCan.seats[seatSlot[this.seat]].charge > 0 && inFront && meSettledForCan && this.canCorridor(gap)) {
+      memory.canStandoff = Math.min(10, memory.canStandoff + dt);
+    } else if (!canHpWindow || s.banditNineCan.seats[seatSlot[this.seat]].charge <= 0 || !inFront || !this.canCorridor(gap)) {
+      memory.canStandoff = 0;
+    } else {
+      memory.canStandoff = Math.max(0, memory.canStandoff - dt);
     }
     const freeStanding = p.hp > 0 && p.y === 0 && p.stun <= 0 && !p.reaction && !p.blocking;
     if (inFront && gap <= SHOVE_CROWD_GAP && memory.skyResponse <= 0 && (this.targetAdvancing() || (freeStanding && gap <= 168))) {
@@ -716,10 +747,48 @@ export class BanditBrain implements CpuPolicy {
     return this.context.abilities.allows(s, this.seat, 'banditFloorTile');
   }
 
+  /** Whether the interruptible Red '9' can separation band holds in front of Bandit (pure geometry, no timers or gates). */
+  private canCorridor(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    return gap >= BANDIT_CAN_MIN_GAP && gap <= BANDIT_CAN_MAX_GAP && (p.x - me.x) * me.facing > 0;
+  }
+
+  /** Whether Red '9' can holds its spacing band while its separation read ripens or awaits the next draw. */
+  private canHold(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory;
+    if (!this.complete('banditNineCan') || meleeRoute('banditNineCan')?.stance !== 'standing') return false;
+    if (me.y !== 0 || me.stun > 0 || me.reaction || me.blocking) return false;
+    if (!(me.hp > 0 && me.hp < me.maxHp * combatData.banditNineCan.cpuHpShare) || p.hp <= 0 || s.ending) return false;
+    if (s.banditNineCan.seats[seatSlot[this.seat]].charge <= 0 || memory.canResponse > 0) return false;
+    return this.canCorridor(gap);
+  }
+
+  /** Whether Red '9' can may be claimed on observed separation through shared gates and sampled draws. */
+  private canReady(gap: number): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, pacing = banditPacing(s.difficulty);
+    if (!this.canHold(gap) || Math.abs(me.velocity) > 20 || memory.attackPause > 0 || memory.canThink > 0) return false;
+    if (memory.canStandoff < pacing.canStandoffSeconds) return false;
+    return this.context.abilities.allows(s, this.seat, 'banditNineCan');
+  }
+
   /** Reads the live execution's contact and charges the response window and reuse pauses when it ends. */
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
     if (memory.liveExec === 0) return false;
+    if (memory.lastKind === 'banditNineCan') {
+      // Red '9' can owns no strike result: read completion heal vs interruption from the per-seat can ledger.
+      const seatState = s.banditNineCan.seats[seatSlot[this.seat]];
+      if (action && action.exec === memory.liveExec && action.kind === 'banditNineCan') return false;
+      const pacing = banditPacing(s.difficulty), healed = seatState.healedExec === memory.liveExec;
+      memory.canResponse = Math.max(memory.canResponse, healed ? pacing.canYield : pacing.canInterruptYield, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.canResponse);
+      memory.burstUsed = 0;
+      memory.canStandoff = 0;
+      memory.canThink = pacing.canThinkInterval;
+      memory.liveExec = 0;
+      memory.lastResult = null;
+      return true;
+    }
     if (memory.lastKind === 'banditFloorTile') {
       // Floor slab outcome drives the post-slab response window and reuse cooldown: read the live slab
       // record directly (also after the cast clip ends) before its chips fade. Only a clean hit resets defeats.
@@ -861,7 +930,7 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
-    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || memory.tumbleResponse > 0 || memory.tileResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0) || (memory.lastKind === 'banditFloorTile' && memory.liveExec !== 0)) {
+    if (memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || memory.tumbleResponse > 0 || memory.tileResponse > 0 || memory.canResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0) || (memory.lastKind === 'banditFloorTile' && memory.liveExec !== 0)) {
       // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
       me.crouch = false;
@@ -897,6 +966,24 @@ export class BanditBrain implements CpuPolicy {
     if (canStart && this.headlongReady(gap)) {
       if (me.crouch) me.crouch = false;
       if (this.start('banditHeadlong')) return;
+    }
+    // Red '9' can (#1130): only below the HP share with one unspent charge and genuine interruptible
+    // separation. Too close never enters this branch and prefers ordinary neutral tools below. While the
+    // read ripens or awaits its sampled draw Bandit stands on his feet with no defensive coverage.
+    if (this.canHold(gap)) {
+      if (this.canReady(gap)) {
+        const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
+        memory.rngState = state;
+        memory.canThink = pacing.canThinkInterval;
+        if (value / 0x100000000 < pacing.canChance) {
+          if (me.crouch) me.crouch = false;
+          me.blocking = false;
+          if (this.start('banditNineCan')) return;
+        }
+      }
+      if (me.crouch) me.crouch = false;
+      this.plant(dt);
+      return;
     }
     // Tumble (#1128): observed roll-crossing spacing with position-swap value, sampled on the
     // policy's replayable rng state and paced by the shared Tumble / Running Headbutt approach
