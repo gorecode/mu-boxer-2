@@ -1,5 +1,5 @@
 import source from './combat-data.json' with { type: 'json' };
-import { scaleBoxes, scaleGrandmaDistance } from './grandma-scale.ts';
+import { ANGELIKA_SCALE, BANDIT_SCALE, GRANDMA_SCALE, scaleBoxesBy } from './fighter-scale.ts';
 import type { Box, Cel, Move, RecoveryExtensions } from './moves.ts';
 import { animatorAirWheelCount, angelikaCount, angelikaNearPalmCount, angelikaRehearsalKickCount, angelikaCrouchElbowCount, angelikaCrouchShooCount, angelikaCrouchSlipNudgeCount, angelikaCrouchSweepCount, angelikaFarBackhandCount, angelikaShoulderBumpCount, angelikaToeNudgeCount, angelikaWalkCount, animatorBrickPocketCount, banditBellyShoveCount, banditGroundWaveCount, banditSkyBellyCount, banditTumbleCount, banditHeadlongCount, banditCount, banditLowStraightCount, banditLowRisingCount, banditLowShoeCount, banditLowSweepCount, banditNearStraightCount, banditFarStraightCount, banditHeavyDropCount, banditShoeNudgeCount, banditShoePressCount, banditWalkCount, banditClipPoseLimit, angelikaClipPoseLimit, animatorClipPoseLimit, animatorClawPounceCount, animatorCount, animatorCrouchingBiteCount, animatorEdgeReturnCount, animatorHighKickCount, animatorHopDartCount, animatorHopRiseCount, animatorStandingBiteCount, animatorWalkCount, grandmaClipPoseLimit, grandmaCount, grandmaDoublePalmCount, grandmaFarPalmCount, grandmaLowNudgeCount, grandmaLowPalmCount, grandmaLowRiseCount, grandmaLowSweepCount, grandmaTicketCount, grandmaQueueCount, grandmaUmbrellaPopCount, grandmaUmbrellaPokeCount, grandmaUmbrellaBoomerangCount, grandmaTrolleyRideCount, grandmaTrolleyWrapCount, grandmaStoolBackflipCount, grandmaLowTumbleCount, grandmaUmbrellaFlightCount, grandmaNearPalmCount, grandmaScuffCount, grandmaBootCount, grandmaWalkCount, officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, sliderCount, sliderCrouchJabCount, sliderEncoreCount, sliderHairWhirlCount, sliderJabCount, sliderJumpingKneeCount, sliderManeWindmillCount, sliderKneeSlideCount, sliderScreamCount, sliderStandingKneeCount, sliderDoublePlungeCount, sliderWalkCount, spriteSets, storyDummyCount, banditFloorTileCount } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, AnimatorOffenseWeights, AnimatorOutcomeFeedback, AnimatorPacingProfile, ThrustPolicyParams } from './difficulty.ts';
@@ -901,57 +901,100 @@ export function validateCombatData(value: unknown): CombatData {
 }
 
 /**
- * Runtime scale calibration of Grandma (#1134): every approved drawing is
- * drawn larger around its floor anchor, so the pose-indexed hurt tables,
- * attack hurt/hit zones and root advance scale by the same multiplier and stay
- * in agreement with the silhouette.
+ * Runtime scale calibration of the short released fighters (#1134, #1160):
+ * every approved drawing is drawn larger around its floor anchor, so the
+ * pose-indexed hurt tables, attack hurt/hit zones, root advances and slide
+ * distances scale by the same multiplier and stay in agreement with the
+ * silhouette. Walk strides are calibrated in the fighter declarations.
  */
-function calibrateGrandmaData(data: CombatData): CombatData {
+function calibrateFighterData(data: CombatData): CombatData {
   const { geometry, moves } = data;
-  const scalePoses = (value: Partial<Record<number, Box[]>>): Partial<Record<number, Box[]>> =>
-    Object.fromEntries(Object.entries(value).map(([pose, boxes]) => [pose, scaleBoxes(boxes!)]));
-  geometry.grandma = scaleBoxes(geometry.grandma);
-  geometry.grandmaStates = scalePoses(geometry.grandmaStates);
-  geometry.grandmaWalk = geometry.grandmaWalk.map(scaleBoxes);
-  geometry.grandmaNearPalm = geometry.grandmaNearPalm.map(scaleBoxes);
-  geometry.grandmaFarPalm = geometry.grandmaFarPalm.map(scaleBoxes);
-  geometry.grandmaDoublePalm = geometry.grandmaDoublePalm.map(scaleBoxes);
-  geometry.grandmaScuff = geometry.grandmaScuff.map(scaleBoxes);
-  geometry.grandmaBoot = geometry.grandmaBoot.map(scaleBoxes);
-  geometry.grandmaLowPalm = geometry.grandmaLowPalm.map(scaleBoxes);
-  geometry.grandmaLowNudge = geometry.grandmaLowNudge.map(scaleBoxes);
-  geometry.grandmaLowRise = geometry.grandmaLowRise.map(scaleBoxes);
-  geometry.grandmaTicket = geometry.grandmaTicket.map(scaleBoxes);
-  geometry.grandmaQueue = geometry.grandmaQueue.map(scaleBoxes);
-  geometry.grandmaLowSweep = geometry.grandmaLowSweep.map(scaleBoxes);
-  geometry.grandmaUmbrellaPop = geometry.grandmaUmbrellaPop.map(scaleBoxes);
-  geometry.grandmaUmbrellaPoke = geometry.grandmaUmbrellaPoke.map(scaleBoxes);
-  geometry.grandmaUmbrellaBoomerang = geometry.grandmaUmbrellaBoomerang.map(scaleBoxes);
-  geometry.grandmaUmbrellaFlight = geometry.grandmaUmbrellaFlight.map(scaleBoxes);
-  geometry.grandmaStoolBackflip = geometry.grandmaStoolBackflip.map(scaleBoxes);
-  geometry.grandmaLowTumble = geometry.grandmaLowTumble.map(scaleBoxes);
-  geometry.grandmaTrolleyRide = geometry.grandmaTrolleyRide.map(scaleBoxes);
-  geometry.grandmaTrolleyWrap = geometry.grandmaTrolleyWrap.map(scaleBoxes);
-  const crouchTop = Math.max(...geometry.crouching.map(box => box.top));
-  for (const id of GRANDMA_ATTACK_IDS) {
-    const move = moves[id]!;
-    const advance = move.advance;
-    const slide = move.slide;
-    const cels = move.cels.map(cel => ({ ...cel, hit: scaleBoxes(cel.hit), hurt: scaleBoxes(cel.hurt) }));
-    if (id === 'grandmaLowRise') {
-      // The scaled raised palm still spans down through the shared crouching
-      // silhouette top (265 world px), so its active contact band reaches
-      // below that top instead of passing over a ducking target.
-      for (const cel of cels) for (const box of cel.hit) box.bottom = Math.min(box.bottom, crouchTop - 5);
+  const scalePoses = (value: Partial<Record<number, Box[]>>, scale: number): Partial<Record<number, Box[]>> =>
+    Object.fromEntries(Object.entries(value).map(([pose, boxes]) => [pose, scaleBoxesBy(boxes!, scale)]));
+  const scaleFrames = (frames: Box[][], scale: number): Box[][] => frames.map(boxes => scaleBoxesBy(boxes, scale));
+  const scaleMoves = (ids: readonly Attack[], scale: number): void => {
+    for (const id of ids) {
+      const move = moves[id]!;
+      const advance = move.advance;
+      const slide = move.slide;
+      const cels = move.cels.map(cel => ({ ...cel, hit: scaleBoxesBy(cel.hit, scale), hurt: scaleBoxesBy(cel.hurt, scale) }));
+      if (id === 'grandmaLowRise') {
+        // The scaled raised palm still spans down through the shared crouching
+        // silhouette top (265 world px), so its active contact band reaches
+        // below that top instead of passing over a ducking target.
+        const crouchTop = Math.max(...geometry.crouching.map(box => box.top));
+        for (const cel of cels) for (const box of cel.hit) box.bottom = Math.min(box.bottom, crouchTop - 5);
+      }
+      moves[id] = {
+        ...move,
+        cels,
+        ...(advance ? { advance: advance.map(value => value * scale) } : {}),
+        ...(slide ? { slide: { ...slide, distance: slide.distance * scale } } : {}),
+      };
     }
-    moves[id] = {
-      ...move,
-      cels,
-      ...(advance ? { advance: advance.map(scaleGrandmaDistance) } : {}),
-      ...(slide ? { slide: { ...slide, distance: scaleGrandmaDistance(slide.distance) } } : {}),
-    };
-  }
+  };
+
+  const grandmaScale = GRANDMA_SCALE;
+  geometry.grandma = scaleBoxesBy(geometry.grandma, grandmaScale);
+  geometry.grandmaStates = scalePoses(geometry.grandmaStates, grandmaScale);
+  geometry.grandmaWalk = scaleFrames(geometry.grandmaWalk, grandmaScale);
+  geometry.grandmaNearPalm = scaleFrames(geometry.grandmaNearPalm, grandmaScale);
+  geometry.grandmaFarPalm = scaleFrames(geometry.grandmaFarPalm, grandmaScale);
+  geometry.grandmaDoublePalm = scaleFrames(geometry.grandmaDoublePalm, grandmaScale);
+  geometry.grandmaScuff = scaleFrames(geometry.grandmaScuff, grandmaScale);
+  geometry.grandmaBoot = scaleFrames(geometry.grandmaBoot, grandmaScale);
+  geometry.grandmaLowPalm = scaleFrames(geometry.grandmaLowPalm, grandmaScale);
+  geometry.grandmaLowNudge = scaleFrames(geometry.grandmaLowNudge, grandmaScale);
+  geometry.grandmaLowRise = scaleFrames(geometry.grandmaLowRise, grandmaScale);
+  geometry.grandmaTicket = scaleFrames(geometry.grandmaTicket, grandmaScale);
+  geometry.grandmaQueue = scaleFrames(geometry.grandmaQueue, grandmaScale);
+  geometry.grandmaLowSweep = scaleFrames(geometry.grandmaLowSweep, grandmaScale);
+  geometry.grandmaUmbrellaPop = scaleFrames(geometry.grandmaUmbrellaPop, grandmaScale);
+  geometry.grandmaUmbrellaPoke = scaleFrames(geometry.grandmaUmbrellaPoke, grandmaScale);
+  geometry.grandmaUmbrellaBoomerang = scaleFrames(geometry.grandmaUmbrellaBoomerang, grandmaScale);
+  geometry.grandmaUmbrellaFlight = scaleFrames(geometry.grandmaUmbrellaFlight, grandmaScale);
+  geometry.grandmaStoolBackflip = scaleFrames(geometry.grandmaStoolBackflip, grandmaScale);
+  geometry.grandmaLowTumble = scaleFrames(geometry.grandmaLowTumble, grandmaScale);
+  geometry.grandmaTrolleyRide = scaleFrames(geometry.grandmaTrolleyRide, grandmaScale);
+  geometry.grandmaTrolleyWrap = scaleFrames(geometry.grandmaTrolleyWrap, grandmaScale);
+  scaleMoves(GRANDMA_ATTACK_IDS, grandmaScale);
+
+  const angelikaScale = ANGELIKA_SCALE;
+  geometry.angelika = scaleBoxesBy(geometry.angelika, angelikaScale);
+  geometry.angelikaStates = scalePoses(geometry.angelikaStates, angelikaScale);
+  geometry.angelikaWalk = scaleFrames(geometry.angelikaWalk, angelikaScale);
+  geometry.angelikaNearPalm = scaleFrames(geometry.angelikaNearPalm, angelikaScale);
+  geometry.angelikaFarBackhand = scaleFrames(geometry.angelikaFarBackhand, angelikaScale);
+  geometry.angelikaToeNudge = scaleFrames(geometry.angelikaToeNudge, angelikaScale);
+  geometry.angelikaCrouchShoo = scaleFrames(geometry.angelikaCrouchShoo, angelikaScale);
+  geometry.angelikaShoulderBump = scaleFrames(geometry.angelikaShoulderBump, angelikaScale);
+  geometry.angelikaCrouchElbow = scaleFrames(geometry.angelikaCrouchElbow, angelikaScale);
+  geometry.angelikaCrouchSlipNudge = scaleFrames(geometry.angelikaCrouchSlipNudge, angelikaScale);
+  geometry.angelikaRehearsalKick = scaleFrames(geometry.angelikaRehearsalKick, angelikaScale);
+  geometry.angelikaCrouchSweep = scaleFrames(geometry.angelikaCrouchSweep, angelikaScale);
+  scaleMoves(ANGELIKA_ATTACK_IDS, angelikaScale);
+
+  const banditScale = BANDIT_SCALE;
+  geometry.bandit = scaleBoxesBy(geometry.bandit, banditScale);
+  geometry.banditStates = scalePoses(geometry.banditStates, banditScale);
+  geometry.banditWalk = scaleFrames(geometry.banditWalk, banditScale);
+  geometry.banditNearStraight = scaleFrames(geometry.banditNearStraight, banditScale);
+  geometry.banditFarStraight = scaleFrames(geometry.banditFarStraight, banditScale);
+  geometry.banditHeavyDrop = scaleFrames(geometry.banditHeavyDrop, banditScale);
+  geometry.banditShoeNudge = scaleFrames(geometry.banditShoeNudge, banditScale);
+  geometry.banditShoePress = scaleFrames(geometry.banditShoePress, banditScale);
+  geometry.banditLowStraight = scaleFrames(geometry.banditLowStraight, banditScale);
+  geometry.banditLowRising = scaleFrames(geometry.banditLowRising, banditScale);
+  geometry.banditLowShoe = scaleFrames(geometry.banditLowShoe, banditScale);
+  geometry.banditLowSweep = scaleFrames(geometry.banditLowSweep, banditScale);
+  geometry.banditBellyShove = scaleFrames(geometry.banditBellyShove, banditScale);
+  geometry.banditHeadlong = scaleFrames(geometry.banditHeadlong, banditScale);
+  geometry.banditGroundWave = scaleFrames(geometry.banditGroundWave, banditScale);
+  geometry.banditSkyBelly = scaleFrames(geometry.banditSkyBelly, banditScale);
+  geometry.banditTumble = scaleFrames(geometry.banditTumble, banditScale);
+  geometry.banditFloorTile = scaleFrames(geometry.banditFloorTile, banditScale);
+  scaleMoves(BANDIT_ATTACK_IDS, banditScale);
   return data;
 }
 
-export const combatData: DeepReadonly<CombatData> = freeze(calibrateGrandmaData(validateCombatData(source)));
+export const combatData: DeepReadonly<CombatData> = freeze(calibrateFighterData(validateCombatData(source)));

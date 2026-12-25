@@ -438,7 +438,7 @@ test('public Versus two-human at game camera: clean transfer, standing guard sto
 
   // 4) Far target whiff: roll travels its budget without transfer or damage and recovers cleanly.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
-  await positionAtGap(page, 780, 'p1', 8);
+  await positionAtGap(page, 920, 'p1', 8);
   const hpWhiff0 = await hpNow(page, 'worker');
   await keyboardTumble(page, 'p1');
   await actionBecomes(page, 'player', 'banditTumble');
@@ -483,16 +483,16 @@ test('public Versus P2 Bandit facing-left chord, real startup interruption, unav
   const hpP1Before = await hpNow(page, 'player'), hpP2Before = await hpNow(page, 'worker');
   await keyboardTumble(page, 'p2');
   await actionBecomes(page, 'worker', 'banditTumble');
-  await page.keyboard.down('KeyJ');
+  await page.keyboard.down('KeyN');
   await page.clock.runFor(28);
-  await page.keyboard.up('KeyJ');
+  await page.keyboard.up('KeyN');
   let tumbleSeenAfter = false, transferAfter = false;
   for (let i = 0; i < 180; i++) {
     await page.clock.runFor(12);
     if ((await attr(page, 'worker-action')) === 'banditTumble' && i > 25) tumbleSeenAfter = true;
     if ((await attr(page, 'transfer')) !== '') transferAfter = true;
   }
-  expect(await hpNow(page, 'worker'), 'P1 jab really hit P2 Bandit during startup').toBeLessThan(hpP2Before);
+  expect(await hpNow(page, 'worker'), 'P1 lead kick really hit P2 Bandit during startup').toBeLessThan(hpP2Before);
   expect(tumbleSeenAfter, 'interrupted Tumble never resumes its roll action').toBe(false);
   expect(transferAfter, 'early interrupt never starts transfer').toBe(false);
   expect(await hpNow(page, 'player'), 'interrupted Tumble deals zero damage to P1').toBe(hpP1Before);

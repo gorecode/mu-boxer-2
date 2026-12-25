@@ -103,6 +103,17 @@ export function angelikaReach(context: CombatContext, kind: AngelikaAttack): num
   return move.range + advance - ANGELIKA_CONTACT_SLACK;
 }
 
+/** Closest gap at which one move's active strike still overlaps the standing target's shared body half-width. */
+export function angelikaMinReach(context: CombatContext, kind: AngelikaAttack): number {
+  const move = context.moves[kind];
+  const index = move.cels.findIndex(cel => cel.phase === 'active');
+  const cel = move.cels[index];
+  if (!cel || !cel.hit.length) return 0;
+  const left = Math.min(...cel.hit.map(box => box.left));
+  const advance = move.advance?.[Math.min(index, move.advance.length - 1)] ?? 0;
+  return Math.max(0, left + advance - 65 + ANGELIKA_CONTACT_SLACK);
+}
+
 export interface AngelikaReaches {
   readonly nearPalm: number;
   readonly farBackhand: number;
@@ -256,7 +267,7 @@ export class AngelikaBrain implements CpuPolicy {
   }
 
   private readySoon(kind: AngelikaAttack, gap: number, reach: number): boolean {
-    if (!this.complete(kind) || gap > reach) return false;
+    if (!this.complete(kind) || gap > reach || gap < angelikaMinReach(this.context, kind)) return false;
     if (isHeavyCommitment(kind) && this.memory.heavyPause > 0) return false;
     if (kind === 'angelikaCrouchSweep' && this.memory.sweepPause > 0) return false;
     return true;

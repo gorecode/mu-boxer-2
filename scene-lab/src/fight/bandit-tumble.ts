@@ -1,4 +1,5 @@
 import { combatData } from './combat-data.ts';
+import { BANDIT_SCALE } from './fighter-scale.ts';
 import type { CombatContext, FighterId } from './context.ts';
 
 /**
@@ -30,13 +31,13 @@ const TUMBLE_BODY_GAP = 140;
 /** Authored preview somersault angles (`rot` in timeline degrees) per slot 0..7. */
 export const TUMBLE_ROT_DEG: readonly number[] = [0,-35,-120,-205,-280,-355,0,0];
 
-/** Horizontal offset (world px, facing-right local frame) of the source anchor from model root `f.x`. */
-const ANCHOR_DX_WORLD: readonly number[] = [0.184,-99.816,-111.949,77.574,122.61,3.309,0.0,0.0];
+/** Horizontal offset (calibrated world px, facing-right local frame) of the source anchor from model root `f.x`. */
+const ANCHOR_DX_WORLD: readonly number[] = [0.184,-99.816,-111.949,77.574,122.61,3.309,0.0,0.0].map(value => value * BANDIT_SCALE);
 
-/** Vertical offset (world px above `f.y`) of the source anchor so the lowest rotated pixel sits on the floor. */
-const ANCHOR_LIFT_WORLD: readonly number[] = [0.0,19.354,254.397,242.643,121.578,1.199,0.0,0.0];
+/** Vertical offset (calibrated world px above `f.y`) of the source anchor so the lowest rotated pixel sits on the floor. */
+const ANCHOR_LIFT_WORLD: readonly number[] = [0.0,19.354,254.397,242.643,121.578,1.199,0.0,0.0].map(value => value * BANDIT_SCALE);
 
-/** Cumulative forward root travel from cast-start root in world px, monotonic and flat through recovery. */
+/** Cumulative forward root travel from cast-start root at the uncalibrated handoff scale, monotonic and flat through recovery. */
 const TRAVEL_TABLE: ReadonlyArray<readonly [number, number]> = [[0.0,0.0],[0.19,60.294],[0.28,183.824],[0.36,316.176],[0.44,416.176],[0.53,455.882],[0.62,473.529],[1.12,473.529]];
 
 function piecewise(table: ReadonlyArray<readonly [number, number]>, time: number): number {
@@ -67,7 +68,7 @@ export function tumbleAnchorLift(pose: number): number {
 
 /** Pure forward root displacement from cast-start root at action time `time` in seconds. */
 export function tumbleTravel(time: number): number {
-  return piecewise(TRAVEL_TABLE, Math.max(0, time));
+  return piecewise(TRAVEL_TABLE, Math.max(0, time)) * BANDIT_SCALE;
 }
 
 export interface TumbleSwapSlots {

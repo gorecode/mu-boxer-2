@@ -168,10 +168,10 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       // crouching guard; hit and whiff show the mid-range outbound lane.
       : move === 'grandmaTrolleyWrap' ? (outcome === 'block' ? 500 : 700)
       : move === 'angelikaCrouchSweep' ? 140
-      // Running Headbutt (#1125) travels its 222 px run budget before its one
+      // Running Headbutt (#1125) travels its calibrated run budget before its one
       // forehead contact; staging inside the run's own connecting start band
       // lets hit and block meet at the terminal stop instead of body-gap brake.
-      : move === 'banditHeadlong' ? 392
+      : move === 'banditHeadlong' ? 480
       // Ground Wave (#1126) travels along the floor after knuckle release; staging at 520 px
       // puts contact inside the slam-hit/settle cels while the dummy still holds its low guard.
       : move === 'banditGroundWave' ? 520

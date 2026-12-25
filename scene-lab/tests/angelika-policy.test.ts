@@ -112,6 +112,7 @@ interface Witness {
   readonly crouched: boolean;
   readonly seed: number;
   readonly hand?: 'jab' | 'cross';
+  readonly recovering?: boolean;
 }
 
 /**
@@ -123,9 +124,9 @@ interface Witness {
 const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaNearPalm: { stance: 'stand', gap: CLOSE, crouched: false, seed: 0 },
   angelikaFarBackhand: { stance: 'stand', gap: CLOSE, crouched: false, seed: 0, hand: 'cross' },
-  angelikaToeNudge: { stance: 'stand', gap: CLOSE, crouched: false, seed: 6 },
-  angelikaShoulderBump: { stance: 'stand', gap: CLOSE, crouched: false, seed: 1 },
-  angelikaRehearsalKick: { stance: 'stand', gap: CLOSE, crouched: false, seed: 4 },
+  angelikaToeNudge: { stance: 'stand', gap: CLOSE, crouched: false, seed: 1 },
+  angelikaShoulderBump: { stance: 'stand', gap: CLOSE, crouched: false, seed: 2 },
+  angelikaRehearsalKick: { stance: 'stand', gap: 280, crouched: false, seed: 0, recovering: true },
   angelikaCrouchShoo: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 0 },
   angelikaCrouchElbow: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 6 },
   angelikaCrouchSlipNudge: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 1 },
@@ -139,6 +140,10 @@ function stageWitness(f: Fixture, witness: Witness): FightInput {
   // legal grounded stance at the start so both CPU seats observe it on their first step.
   if (witness.stance === 'crouch') f.target.crouch = true;
   if (witness.stance === 'guard') f.target.blocking = true;
+  if (witness.recovering) {
+    const m = moves.leadKick;
+    f.target.action = { kind: 'leadKick', time: m.windup + m.active + 0.05, connected: false, exec: 0, chain: 0 };
+  }
   return stanceInput(witness.stance);
 }
 
@@ -486,8 +491,8 @@ function firstOpenings(setup: (f: Fixture) => FightInput, seeds: readonly number
 test('several seeded rounds vary their opener across the standing and crouching kits', () => {
   const seeds = [0, 1, 2, 3, 4, 5, 6, 7];
   const standing = firstOpenings(() => idle(), seeds);
-  assert.deepEqual([...standing].sort(), ['angelikaNearPalm', 'angelikaRehearsalKick', 'angelikaShoulderBump', 'angelikaToeNudge'].sort(),
-    'the close standing field opens with the near palm, shoulder bump, toe nudge and rehearsal kick across seeds');
+  assert.deepEqual([...standing].sort(), ['angelikaNearPalm', 'angelikaShoulderBump', 'angelikaToeNudge'].sort(),
+    'the calibrated close standing field opens with the near palm, shoulder bump and toe nudge across seeds');
   const crouching = firstOpenings(f => { f.target.crouch = true; return idle({ down: true }); }, seeds);
   assert.deepEqual([...crouching].sort(), [...ANGELIKA_CROUCH_ATTACKS].sort(),
     'the crouching answer opens with every crouching normal across seeds');
@@ -548,7 +553,7 @@ test('the carried-state multiple-exchange scenarios start from round start with 
         openings.add(kind!);
         f.session.dispose();
       }
-      assert.ok(openings.size >= 4, `${difficulty} ${seat}: the round-start openers span the standing families (${[...openings].join(', ')})`);
+      assert.ok(openings.size >= 3, `${difficulty} ${seat}: the round-start openers span the standing families (${[...openings].join(', ')})`);
     }
 
     for (const seat of ['p1', 'p2'] as const) {

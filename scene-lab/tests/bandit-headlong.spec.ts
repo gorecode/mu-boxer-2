@@ -104,11 +104,11 @@ async function positionAtGap(page: Page, target: number, who: 'p1' | 'p2' = 'p1'
   return g;
 }
 
-/** Approach chasing CPU to ~372, then atomically switch to uninterrupted retreat until it commits Running Headbutt. */
+/** Approach chasing CPU to the calibrated start band, then atomically switch to uninterrupted retreat until it commits Running Headbutt. */
 async function induceCpuHeadlongByRetreat(page: Page): Promise<void> {
   const initialToward = Number(await attr(page, 'worker-x')) > Number(await attr(page, 'player-x')) ? 'KeyD' : 'KeyA';
   await page.keyboard.down(initialToward);
-  for (let i = 0; i < 600 && await gap(page) > 372; i++) await page.clock.runFor(12);
+  for (let i = 0; i < 600 && await gap(page) > 490; i++) await page.clock.runFor(12);
   await page.keyboard.up(initialToward);
   const awayKey = Number(await attr(page, 'worker-x')) > Number(await attr(page, 'player-x')) ? 'KeyA' : 'KeyD';
   await page.keyboard.down(awayKey);
@@ -208,10 +208,10 @@ test('non-training stand at game camera: keyboard headlong lands one -16 forehea
   await expect(arena(page)).toHaveAttribute('data-player-facing', '1');
 
   // Stand inside the connecting start band (~392 before the short chord taps).
-  await positionAtGap(page, 406, 'p1');
+  await positionAtGap(page, 480, 'p1');
   const startGapBeforeChord = await gap(page);
-  expect(startGapBeforeChord).toBeGreaterThanOrEqual(390);
-  expect(startGapBeforeChord).toBeLessThanOrEqual(420);
+  expect(startGapBeforeChord).toBeGreaterThanOrEqual(460);
+  expect(startGapBeforeChord).toBeLessThanOrEqual(500);
 
   const hp0 = await hpNow(page, 'worker');
   await keyboardHeadlong(page);
@@ -227,8 +227,8 @@ test('non-training stand at game camera: keyboard headlong lands one -16 forehea
   const rootAtContact = Number(await attr(page, 'player-x'));
   await expect(arena(page)).toHaveAttribute('data-player-contacts', '0');
   const runTravel = rootAtContact - rootAtStart;
-  expect(runTravel, `root covered its bounded 222 px run budget (${runTravel.toFixed(1)})`).toBeGreaterThan(210);
-  expect(runTravel).toBeLessThan(228);
+  expect(runTravel, `root covered its calibrated 293 px run budget (${runTravel.toFixed(1)})`).toBeGreaterThan(280);
+  expect(runTravel).toBeLessThan(306);
 
   await celShot(page, 'player', 'recovery', 'headlong-recovery-p1-game-camera-1366x768-ru.png', '1');
   await actionClears(page, 'player');
@@ -240,8 +240,8 @@ test('non-training stand at game camera: keyboard headlong lands one -16 forehea
   await page.screenshot({ path: path.join(shots, 'headlong-aftermath-p1-game-camera-1366x768-ru.png') });
 
   // Forward-held variant also lands from the band (extra walk during held taps compensated in pre-chord gap).
-  const preHoldGap = await positionAtGap(page, 446, 'p1');
-  expect(preHoldGap).toBeGreaterThanOrEqual(436);
+  const preHoldGap = await positionAtGap(page, 520, 'p1');
+  expect(preHoldGap).toBeGreaterThanOrEqual(505);
   const hpHold0 = await hpNow(page, 'worker');
   await keyboardHeadlong(page, { forwardHeld: true });
   await actionBecomes(page, 'player', 'banditHeadlong');
@@ -282,8 +282,8 @@ test('non-training stand at game camera: keyboard headlong lands one -16 forehea
   await page.clock.runFor(150);
 
   // Far whiff beyond the run budget + forehead zone: completes terminal cel with no contact and shows braking recovery.
-  const farGap = await positionAtGap(page, 456, 'p1');
-  expect(farGap).toBeGreaterThanOrEqual(445);
+  const farGap = await positionAtGap(page, 590, 'p1');
+  expect(farGap).toBeGreaterThanOrEqual(570);
   const hpW0 = await hpNow(page, 'worker');
   await keyboardHeadlong(page);
   await actionBecomes(page, 'player', 'banditHeadlong');
@@ -333,7 +333,7 @@ test('non-training stand at game camera: emulated pad Forward → Forward + Heav
 
   // Pad D-pad Right (15) walks to band; Right (15) → Right (15) + Heavy (2) starts headlong.
   await padButton(15, true);
-  for (let i = 0; i < 600 && await gap(page) > 398; i++) await page.clock.runFor(40);
+  for (let i = 0; i < 600 && await gap(page) > 480; i++) await page.clock.runFor(40);
   await padButton(15, false);
   await page.clock.runFor(250);
   const hp0 = await hpNow(page, 'worker');
@@ -371,7 +371,7 @@ test('non-training stand at game camera: named CPU Bandit starts Running Headbut
     if (wa === 'banditHeadlong' && wc === 'active') reachedActive = true;
     if (kicked && (await hpNow(page, 'worker')) < hpBandit0) break;
     const g = await gap(page);
-    if (!kicked && wa === 'banditHeadlong' && wc === 'windup' && g <= 265) {
+    if (!kicked && wa === 'banditHeadlong' && wc === 'windup' && g <= 350) {
       await page.keyboard.down('KeyN'); await page.clock.runFor(32); await page.keyboard.up('KeyN');
       kicked = true;
       continue;
@@ -399,7 +399,7 @@ test('public Versus two-human seats: clean hit, P2 guard and punish after block,
   await openVersusTwoHuman(page, 'bandit', 'boxer');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'bandit');
   expect(Number(await attr(page, 'worker-x'))).toBeGreaterThan(Number(await attr(page, 'player-x')));
-  await positionAtGap(page, 406, 'p1');
+  await positionAtGap(page, 480, 'p1');
 
   // Clean forehead contact on human P2 Boxer.
   const hpW0 = await hpNow(page, 'worker'), wxClean0 = Number(await attr(page, 'worker-x'));
@@ -414,7 +414,7 @@ test('public Versus two-human seats: clean hit, P2 guard and punish after block,
   expect(Number(await attr(page, 'worker-x')), 'no side swap').toBeGreaterThan(Number(await attr(page, 'player-x')));
 
   // P2 holds standing block on real keyboard (Digit5): mid forehead is blocked with smaller push, then P2 punishes with lead kick.
-  await positionAtGap(page, 406, 'p1');
+  await positionAtGap(page, 480, 'p1');
   await page.keyboard.down('Digit5');
   await page.clock.runFor(80);
   const hpBlock0 = await hpNow(page, 'worker'), wxBlock0 = Number(await attr(page, 'worker-x'));
@@ -462,7 +462,7 @@ test('public Versus two-human seats: clean hit, P2 guard and punish after block,
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
   await arena(page).focus();
 
-  await positionAtGap(page, 406, 'p2');
+  await positionAtGap(page, 480, 'p2');
   expect(Number(await attr(page, 'worker-x'))).toBeGreaterThan(Number(await attr(page, 'player-x')) + 300); // Bandit on right facing left (-1)
   const hpP0 = await hpNow(page, 'player');
   await keyboardHeadlong(page, { seat: 'p2' });
@@ -541,7 +541,7 @@ test('Running Headbutt stays framed at game camera across required viewports and
     await page.setViewportSize({ width, height });
     await page.clock.runFor(120);
     await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-    await positionAtGap(page, 406, 'p1');
+    await positionAtGap(page, 480, 'p1');
     await keyboardHeadlong(page);
     await actionBecomes(page, 'player', 'banditHeadlong');
     await celShot(page, 'player', 'active', `headlong-contact-${width}x${height}-game-camera-ru.png`, '4');
@@ -560,7 +560,7 @@ test('English HUD names Running Headbutt on its active game-camera contact (#112
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await loadStand(page, { p1: 'bandit', p2: 'boxer' }, { locale: 'en' });
-  await positionAtGap(page, 406, 'p1');
+  await positionAtGap(page, 480, 'p1');
   await keyboardHeadlong(page);
   await actionBecomes(page, 'player', 'banditHeadlong');
   await expect(page.locator('#player-technique')).toContainText('RUNNING HEADBUTT');
@@ -670,7 +670,7 @@ test('touch panel on non-training stand runs Forward → Forward + Heavy as real
     }
     throw new Error(`touch position ${target} did not settle (gap ${await gap(page)})`);
   };
-  await positionTouch(406, 100);
+  await positionTouch(480, 100);
 
   const hp0 = await hpNow(page, 'worker');
   await touchChord(2, 3);
@@ -685,7 +685,7 @@ test('touch panel on non-training stand runs Forward → Forward + Heavy as real
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.runFor(120);
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await positionTouch(406, 500);
+  await positionTouch(480, 500);
   const hp1 = await hpNow(page, 'worker');
   await touchChord(12, 13);
   await actionBecomes(page, 'player', 'banditHeadlong');

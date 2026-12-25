@@ -13,17 +13,14 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import type { CharacterId, DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 
 /**
- * Boxer's close standing-jab matchup calibration (#1134): against the upright
- * sub-band opponents (Angelika, Bandit) the active jab draws the existing
- * boxer-8 body-jab drawing and collides with that same drawing's measured
- * hurt/hit geometry. Grandma's runtime scale calibration raises her standing
- * hurt top into the ordinary high-jab band, so she keeps the ordinary jab;
- * all three released short fighters still receive the close Light, Worker
- * keeps the ordinary high jab, crouching targets still duck it, and the low
- * inputs keep their own routes.
+ * Boxer's close standing-jab matchup calibration (#1134, #1160): the runtime
+ * scale calibrations raise Angelika, Grandma and Bandit into Boxer's ordinary
+ * standing high-jab band, so all three keep the standard high jab while the
+ * boxer-8 body-jab drawing/geometry remains the fallback for any future
+ * upright grounded opponent below that band. Worker keeps the ordinary high
+ * jab, crouching targets still duck it, and the low inputs keep their routes.
  */
 const SHORT: readonly CharacterId[] = ['angelika', 'grandma', 'bandit'];
-const BODY_JAB: readonly CharacterId[] = ['angelika', 'bandit'];
 const GAP = 177;
 
 const neutral = (): DirectionFrame => directionFrame(idleInput());
@@ -85,13 +82,13 @@ function playBoxer(d: Duel, first: FightInput, targetInput: FightInput = idleFig
 }
 
 test('the calibrated body jab uses the existing boxer-8 drawing and its aligned measured geometry', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 165, 'the matchup calibration moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 166, 'the matchup calibration moves the rules identity');
   assert.equal(BOXER_BODY_JAB_POSE, 8, 'the calibrated contact reuses the approved boxer-8 drawing');
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.pose, 8);
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.hurt, combatData.geometry.boxer[8], 'the hurt envelope is the boxer-8 measured envelope');
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.hit, moves.low.cels[1]!.hit, 'the calibrated hit zone is the matching measured active low cel');
-  assert.ok(BOXER_BODY_JAB_GEOMETRY.hit[0]!.bottom < 313.7 && BOXER_BODY_JAB_GEOMETRY.hit[0]!.top > 0,
-    'the body-jab band overlaps the shortest released standing silhouette');
+  assert.ok(BOXER_BODY_JAB_GEOMETRY.hit[0]!.bottom < 420 && BOXER_BODY_JAB_GEOMETRY.hit[0]!.top > 0,
+    'the retained body-jab fallback band stays below the ordinary high-jab floor');
   const ox = 700;
   for (const facing of [1, -1] as const) {
     const f = createFightState('street', false, { p1: 'boxer', p2: 'worker', controllers: { p1: 'human', p2: 'human' } }, FIGHTERS).player;
@@ -101,18 +98,19 @@ test('the calibrated body jab uses the existing boxer-8 drawing and its aligned 
     assert.deepEqual(standard.hit, [{ left: ox + (facing === 1 ? 55 : -273), right: ox + (facing === 1 ? 273 : -55), bottom: 420, top: 493 }], 'the ordinary jab keeps its high zone');
     assert.deepEqual(Box2(calibrated.hit[0]!), Box2({ left: ox + (facing === 1 ? 55 : -338), right: ox + (facing === 1 ? 338 : -55), bottom: 153, top: 223 }), 'the calibrated zone mirrors on both facings');
   }
-  for (const opponent of BODY_JAB) {
+  for (const opponent of SHORT) {
     const d = duel('p1', opponent);
     d.boxer.action = { kind: 'jab', time: moves.jab.windup + .02, connected: false };
-    assert.equal(boxerBodyJabCalibration(d.boxer, d.target, 'boxer', opponent), true, `${opponent}: sub-band target takes the body-jab calibration`);
-    assert.equal(boxerBodyJabForSlot(d.s, 'player'), true, `${opponent}: live slot resolves the body-jab calibration`);
+    assert.equal(boxerBodyJabCalibration(d.boxer, d.target, 'boxer', opponent), false, `${opponent}: calibrated short target stays above the body-jab fallback floor`);
+    assert.equal(boxerBodyJabForSlot(d.s, 'player'), false, `${opponent}: live slot keeps the ordinary standing jab`);
+    d.round.dispose();
   }
   const d = duel('p1', 'angelika');
   d.boxer.action = { kind: 'jab', time: moves.jab.windup + .02, connected: false };
-  assert.equal(boxerPose(d.boxer, moves, true), 8, 'the live calibrated drawing is the body jab');
-  assert.deepEqual(spriteSelection(d.boxer, false, false, moves, true), { category: 'boxer', index: 8 }, 'the shared resolver draws boxer-8');
-  assert.equal(boxerPose(d.boxer, moves, false), 2, 'the uncalibrated drawing remains the standing jab');
-  // The predicate follows the target's upright, grounded, live state.
+  assert.equal(boxerPose(d.boxer, moves, true), 8, 'the retained body-jab drawing path still draws the approved boxer-8');
+  assert.deepEqual(spriteSelection(d.boxer, false, false, moves, true), { category: 'boxer', index: 8 }, 'the shared resolver draws boxer-8 when the fallback applies');
+  assert.equal(boxerPose(d.boxer, moves, false), 2, 'the calibrated short target keeps the ordinary standing jab drawing');
+  // The state guard still refuses the fallback for crouching, airborne and downed targets.
   d.target.crouch = true;
   assert.equal(boxerBodyJabForSlot(d.s, 'player'), false, 'a crouching short target keeps the high jab (duck stays intact)');
   d.target.crouch = false; d.target.y = 40;

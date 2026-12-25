@@ -190,8 +190,8 @@ test('the plain Heavy press lands one downward heavy on the standing dummy at th
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the downward heavy takes exactly one heavy hit').toBe(hp0 - 14);
   const advanced = Number(await attr(page, 'player-x')) - rootX;
-  expect(advanced, 'the authored 5 px follow-through advances the root once').toBeGreaterThanOrEqual(3);
-  expect(advanced, 'the authored 5 px follow-through stays small').toBeLessThanOrEqual(6);
+  expect(advanced, 'the calibrated follow-through advances the root once').toBeGreaterThanOrEqual(5);
+  expect(advanced, 'the calibrated follow-through stays small').toBeLessThanOrEqual(8);
   expect(['0', '1'], 'the heavy settles back into an idle cel').toContain(await attr(page, 'player-pose'));
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-heavy-drop-aftermath-p1-1366x768-ru.png') });
   // The Heavy never moved the standing Light side selector: the next Light

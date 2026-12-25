@@ -210,8 +210,8 @@ test('the held Down + Rear Kick press knocks the idle dummy down at the gameplay
   expect(await attr(page, 'player-pose'), 'the contact draws the low-sweep cel').toBe('2');
   expect(await attr(page, 'player-contacts'), 'the clean low hit resolves the contact').toContain('0');
   const advanced = Number(await attr(page, 'player-x')) - rootX;
-  expect(advanced, 'the selected cels advance the whole body forward').toBeGreaterThan(9);
-  expect(advanced, 'the short sweep advance stays bounded').toBeLessThan(17);
+  expect(advanced, 'the calibrated cels advance the whole body forward').toBeGreaterThan(15);
+  expect(advanced, 'the calibrated sweep advance stays bounded').toBeLessThan(24);
   await celShot(page, 'player', 'recovery', 'bandit-low-sweep-recovery-p1-1366x768-ru.png');
   // Release Down during the recovery: the committed clip finishes and the stance rises after it.
   await page.keyboard.up('KeyS');
