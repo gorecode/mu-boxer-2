@@ -28,6 +28,19 @@ export interface SpriteSegmentWarp {
   readonly family: AngelikaWarpFamily;
   readonly sourceAnchorY: number;
   readonly sourceScale: number;
+  readonly sourceHeight: number;
+}
+
+/** One integer source rectangle and its matching integer destination rectangle inside the warped bitmap. */
+export interface SegmentWarpSlice {
+  readonly sx: number;
+  readonly sy: number;
+  readonly sw: number;
+  readonly sh: number;
+  readonly dx: number;
+  readonly dy: number;
+  readonly dw: number;
+  readonly dh: number;
 }
 
 /**
@@ -252,11 +265,45 @@ export function angelikaBitmapRowForSourceY(sourceY: number, frame: { readonly a
   return frame.anchorY - scaleAngelikaHeight(u, warp.family) / frame.scale;
 }
 
-/** Fractional source pixel row drawn into warped bitmap row `by` of `frame` (top-left of a 1 px source strip). */
+/** Fractional source pixel row corresponding to warped bitmap row `by` of `frame` (top-left of a source strip). */
 export function angelikaSourceRowAtBitmapRow(by: number, frame: { readonly anchorY: number; readonly scale: number }, warp: SpriteSegmentWarp): number {
   const wy = (frame.anchorY - by) * frame.scale;
   const u = angelikaCurveInverse(warp.family === 'stand' ? ANGELIKA_STAND_CURVE : ANGELIKA_CROUCH_CURVE, wy);
   return warp.sourceAnchorY - u / warp.sourceScale;
+}
+
+/** Segment family warp descriptor for an Angelika sprite slot, or undefined when the slot draws un-warped. */
+export function angelikaSpriteSegmentWarp(category: string, index: number, rawFrame: { readonly anchorY: number; readonly scale: number; readonly height: number }): SpriteSegmentWarp | undefined {
+  const family = angelikaSpriteFamily(category, index);
+  if (family !== 'stand' && family !== 'crouch') return undefined;
+  return { family, sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale, sourceHeight: rawFrame.height };
+}
+
+/**
+ * Five contiguous integer-aligned segment slices for drawing the warped
+ * bitmap in one drawImage per body segment (floor→hem, hem→waist, waist→neck,
+ * neck→crown plus transparent floor/padding margins left untouched).
+ * Adjacent slices share exact integer destination boundaries so there are no
+ * gaps, overlaps or extra per-row draw calls.
+ */
+export function angelikaWarpSlices(frame: { readonly width: number; readonly anchorY: number; readonly scale: number; readonly height: number }, warp: SpriteSegmentWarp): SegmentWarpSlice[] {
+  const curve = warp.family === 'stand' ? ANGELIKA_STAND_CURVE : ANGELIKA_CROUCH_CURVE;
+  const [, u1, u2, u3] = curve.uKnots;
+  const rawAy = warp.sourceAnchorY;
+  const rawS = warp.sourceScale;
+  const yTopKnot = Math.round(rawAy - u3 / rawS);
+  const yWaistKnot = Math.round(rawAy - u2 / rawS);
+  const yHemKnot = Math.round(rawAy - u1 / rawS);
+  const sourceEdges = [0, yTopKnot, yWaistKnot, yHemKnot, Math.round(rawAy), warp.sourceHeight];
+  const dstEdges = sourceEdges.map(y => Math.round(frame.anchorY - scaleAngelikaHeight((rawAy - y) * rawS, warp.family) / frame.scale));
+  const slices: SegmentWarpSlice[] = [];
+  for (let i = 0; i < sourceEdges.length - 1; i++) {
+    const sy = sourceEdges[i]!, sh = sourceEdges[i + 1]! - sy;
+    const dy = dstEdges[i]!, dh = dstEdges[i + 1]! - dy;
+    if (sh <= 0 || dh <= 0) continue;
+    slices.push({ sx: 0, sy, sw: frame.width, sh, dx: 0, dy, dw: frame.width, dh });
+  }
+  return slices;
 }
 
 const WARP_MARGIN_TOP_PX = 2;
@@ -266,7 +313,7 @@ const WARP_MARGIN_BOTTOM_PX = 3;
 export function calibrateAngelikaFrame<T extends SpriteFrame>(family: AngelikaSegmentFamily, frame: T): T {
   const scale = frame.scale * ANGELIKA_X_SCALE;
   if (family === 'ground') return { ...frame, scale };
-  const warp: SpriteSegmentWarp = { family, sourceAnchorY: frame.anchorY, sourceScale: frame.scale };
+  const warp: SpriteSegmentWarp = { family, sourceAnchorY: frame.anchorY, sourceScale: frame.scale, sourceHeight: frame.height };
   const topHeight = scaleAngelikaHeight(frame.anchorY * frame.scale, family);
   const anchorY = Math.ceil(topHeight / scale) + WARP_MARGIN_TOP_PX;
   const warpedFrame = { anchorY, scale };

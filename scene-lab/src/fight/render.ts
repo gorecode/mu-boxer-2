@@ -18,7 +18,7 @@ import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from '
 import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
-import { angelikaSpriteFamily, calibrateFighterFrame, calibrateGrandmaFrame } from './fighter-scale.ts';
+import { angelikaSpriteSegmentWarp, calibrateFighterFrame, calibrateGrandmaFrame } from './fighter-scale.ts';
 import { skyBellyDust, skyBellyMarker, SKY_BELLY_DUST_SECONDS, SKY_BELLY_MARKER_RADIUS } from './sky-belly.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
@@ -238,13 +238,11 @@ async function loadCategoryImages(categories: readonly SpriteCategory[], manifes
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
     if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
     (images[category] ??= [])[index] = image;
-    // Pre-warp calibrated segment bitmaps during asset load so no fight frame pays the warp cost.
-    const family = angelikaSpriteFamily(category, index);
-    if (family === 'stand' || family === 'crouch') {
-      const rawFrame = manifest[category][index]!;
-      warmSpriteSegmentWarp(image, calibrateFighterFrame('angelika', rawFrame, category, index), {
-        family, sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale,
-      });
+    // Pre-warp calibrated segment bitmaps during asset load (few slice draws per bitmap, cached for reuse).
+    const rawFrame = manifest[category][index]!;
+    const warp = angelikaSpriteSegmentWarp(category, index, rawFrame);
+    if (warp) {
+      warmSpriteSegmentWarp(image, calibrateFighterFrame('angelika', rawFrame, category, index), warp);
     }
   });
   return images;

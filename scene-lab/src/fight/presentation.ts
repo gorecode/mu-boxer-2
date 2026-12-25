@@ -10,7 +10,7 @@ import { i18n } from '../i18n/index.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { celAt, type Attack, type MoveCatalog } from './moves.ts';
-import { angelikaSourceRowAtBitmapRow, type SpriteSegmentWarp } from './fighter-scale.ts';
+import { angelikaWarpSlices, type SpriteSegmentWarp } from './fighter-scale.ts';
 import type { SpriteCategory, SpriteFrame } from './sprite-sets.ts';
 import type { SpriteDraw } from './sprite.ts';
 import type { CharacterId } from './types.ts';
@@ -106,12 +106,12 @@ const segmentWarpCache = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasEle
 
 /**
  * Pre-warped RGBA canvas of one approved drawing under `warp` at the exact
- * bitmap registration of `frame`. Every destination row is drawn once from
- * one 1 px source strip at its inverse-curve source coordinate, so segments
- * meet continuously with no horizontal stretch, seams or floor drift.
+ * bitmap registration of `frame`. Drawn in a handful of contiguous segment
+ * slices sharing exact integer destination edges (a few drawImage calls per
+ * bitmap, never per-pixel-row calls), with no horizontal stretch or floor drift.
  */
 export function warmSpriteSegmentWarp(source: HTMLImageElement, frame: SpriteFrame, warp: SpriteSegmentWarp): HTMLCanvasElement {
-  const key = `${warp.family}:${frame.width}:${frame.height}:${frame.anchorX}:${frame.anchorY}:${frame.scale}:${warp.sourceAnchorY}:${warp.sourceScale}`;
+  const key = `${warp.family}:${frame.width}:${frame.height}:${frame.anchorX}:${frame.anchorY}:${frame.scale}:${warp.sourceAnchorY}:${warp.sourceScale}:${warp.sourceHeight}`;
   let byKey = segmentWarpCache.get(source);
   if (!byKey) { byKey = new Map(); segmentWarpCache.set(source, byKey); }
   const cached = byKey.get(key);
@@ -122,13 +122,9 @@ export function warmSpriteSegmentWarp(source: HTMLImageElement, frame: SpriteFra
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('segment warp canvas context unavailable');
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  const sourceWidth = source.naturalWidth || source.width;
-  const sourceHeight = source.naturalHeight || source.height;
-  for (let by = 0; by < frame.height; by++) {
-    const rawSy = angelikaSourceRowAtBitmapRow(by, frame, warp);
-    const sy = Math.max(0, Math.min(sourceHeight - 1, rawSy));
-    ctx.drawImage(source, 0, sy, sourceWidth, 1, 0, by, frame.width, 1);
+  ctx.imageSmoothingQuality = 'low';
+  for (const s of angelikaWarpSlices(frame, warp)) {
+    ctx.drawImage(source, s.sx, s.sy, s.sw, s.sh, s.dx, s.dy, s.dw, s.dh);
   }
   byKey.set(key, canvas);
   return canvas;

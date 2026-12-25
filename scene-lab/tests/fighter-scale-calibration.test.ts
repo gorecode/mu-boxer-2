@@ -5,7 +5,7 @@ import { combatData, ANGELIKA_ATTACK_IDS, BANDIT_ATTACK_IDS } from '../src/fight
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import {
-  ANGELIKA_X_SCALE, BANDIT_SCALE, GRANDMA_SCALE, angelikaBitmapRowForSourceY, angelikaGeometryFamily, angelikaMoveFamily, angelikaSpriteFamily,
+  ANGELIKA_X_SCALE, BANDIT_SCALE, GRANDMA_SCALE, angelikaBitmapRowForSourceY, angelikaGeometryFamily, angelikaMoveFamily, angelikaSpriteSegmentWarp,
   calibrateFighterFrame, runtimeFighterScale, scaleAngelikaBoxes, scaleAngelikaHeight,
   scaleBoxBy, scaleBoxesBy, scaleFighterDistance,
 } from '../src/fight/fighter-scale.ts';
@@ -164,8 +164,7 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
         assert.equal(calibrated.anchorY, rawFrame.anchorY);
         assert.equal(calibrated.height, rawFrame.height);
       } else {
-        const family = angelikaSpriteFamily(category, index) as 'stand' | 'crouch';
-        const warp = { family, sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale };
+        const warp = angelikaSpriteSegmentWarp(category, index, rawFrame)!;
         const topRow = angelikaBitmapRowForSourceY(0, calibrated, warp);
         const bottomRow = angelikaBitmapRowForSourceY(rawFrame.height - 1, calibrated, warp);
         assert.ok(topRow >= 0 && bottomRow <= calibrated.height && calibrated.anchorY > 0 && calibrated.anchorY < calibrated.height,

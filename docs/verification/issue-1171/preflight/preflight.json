@@ -110,11 +110,11 @@
           ]
         ]
       },
-      "sha256": "c63e60dc04fabb4535dbade6829d022e9f64349dd49872091e5ea5a9a984b697"
+      "sha256": "4a1b97586b1293de189c9e331d9e8e5caec1cd875d7fbee3a38f52d06aca9387"
     },
     "corrected-crouch": {
       "file": "corrected-crouch.png",
-      "sha256": "e1fc7f17a7a6eb1e048287b40d0e8f623d76ff7c6dd3f7e28ba8d911ef8084ce",
+      "sha256": "d561e116f961730148705cf51008347e7eee4e82c7554cdc5c1ba894fec121d2",
       "scale": 0.7347272732664484,
       "anchor": [
         214,

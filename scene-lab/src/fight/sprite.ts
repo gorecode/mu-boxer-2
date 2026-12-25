@@ -5,7 +5,7 @@ import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './bo
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
-import { angelikaSpriteFamily, calibrateFighterFrame, type SpriteSegmentWarp } from './fighter-scale.ts';
+import { angelikaSpriteSegmentWarp, calibrateFighterFrame, type SpriteSegmentWarp } from './fighter-scale.ts';
 import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
 import { lowTumbleAnchorDx, lowTumbleAnchorLift, lowTumbleRotation } from './grandma-tumble.ts';
 import { tumbleAnchorDx, tumbleAnchorLift, tumbleRotation } from './bandit-tumble.ts';
@@ -79,13 +79,8 @@ function base(worker: boolean, category: SpriteCategory, index: number, pose: nu
 /** Calibrated frame and optional bitmap-warp descriptor for one fighter sprite slot. */
 function calibratedSlot(character: string, category: SpriteCategory, index: number, rawFrame: SpriteFrame): { frame: SpriteFrame; warp?: SpriteSegmentWarp } {
   const frame = calibrateFighterFrame(character, rawFrame, category, index);
-  if (character === 'angelika') {
-    const family = angelikaSpriteFamily(category, index);
-    if (family === 'stand' || family === 'crouch') {
-      return { frame, warp: { family, sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale } };
-    }
-  }
-  return { frame };
+  const warp = character === 'angelika' ? angelikaSpriteSegmentWarp(category, index, rawFrame) : undefined;
+  return warp ? { frame, warp } : { frame };
 }
 
 /** The rise after a knockdown (`rise` 0 → 1): the fall's own drawings in reverse — lying → hit pose untilting — dissolving into the stance. */

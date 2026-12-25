@@ -6,7 +6,7 @@ import {
   ANGELIKA_CUTSCENE_REFERENCE, ANGELIKA_CROUCH_CURVE, ANGELIKA_IDLE_SOURCE_LANDMARKS, ANGELIKA_STAND_CURVE,
   ANGELIKA_TARGET_CROWN_RATIO, ANGELIKA_TARGET_CROWN_WU, ANGELIKA_X_SCALE, BOXER_CROWN_ABOVE_FLOOR_WU,
   angelikaBitmapRowForSourceY, angelikaGeometryFamily, angelikaMoveFamily, angelikaSourceRowAtBitmapRow,
-  angelikaSpriteFamily, calibrateFighterFrame, landmarkHeightsAboveFloor, scaleAngelikaBoxes, scaleAngelikaHeight,
+  angelikaSpriteFamily, angelikaWarpSlices, calibrateFighterFrame, landmarkHeightsAboveFloor, scaleAngelikaBoxes, scaleAngelikaHeight,
   type SpriteSegmentWarp,
 } from '../src/fight/fighter-scale.ts';
 import { combatData } from '../src/fight/combat-data.ts';
@@ -111,7 +111,7 @@ test('the standing segment calibration restores near-Boxer total height and cuts
 
   const rawFrame = manifest.angelika[0]!;
   const drawFrame = calibrateFighterFrame('angelika', rawFrame, 'angelika', 0);
-  const warp: SpriteSegmentWarp = { family: 'stand', sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale };
+  const warp: SpriteSegmentWarp = { family: 'stand', sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale, sourceHeight: rawFrame.height };
   assert.equal(drawFrame.scale, rawFrame.scale * ANGELIKA_X_SCALE);
   assert.equal(drawFrame.width, rawFrame.width);
   assert.equal(drawFrame.anchorX, rawFrame.anchorX);
@@ -121,6 +121,19 @@ test('the standing segment calibration restores near-Boxer total height and cuts
     const sourceY = angelikaSourceRowAtBitmapRow(by, drawFrame, warp);
     const back = angelikaBitmapRowForSourceY(sourceY, drawFrame, warp);
     assert.ok(Math.abs(back - by) < 1e-6, `inverse curve round-trip at bitmap row ${by} exact`);
+  }
+
+  // Warp slices are a handful of contiguous integer rectangles covering the mapped drawing with shared edges.
+  const slices = angelikaWarpSlices(drawFrame, warp);
+  assert.ok(slices.length <= 5 && slices.length >= 3, 'a handful of segment slices per bitmap');
+  for (let i = 0; i < slices.length; i++) {
+    const s = slices[i]!;
+    assert.ok(s.sw === drawFrame.width && s.dw === drawFrame.width && s.sh > 0 && s.dh > 0 && s.sy >= 0 && s.dy >= 0);
+    assert.ok(s.dy + s.dh <= drawFrame.height && s.sy + s.sh <= warp.sourceHeight, 'slice lies inside source and warped bitmaps');
+    if (i > 0) {
+      assert.equal(slices[i - 1]!.dy + slices[i - 1]!.dh, s.dy, 'adjacent slices share exact integer destination boundary');
+      assert.equal(slices[i - 1]!.sy + slices[i - 1]!.sh, s.sy, 'adjacent slices share exact integer source boundary');
+    }
   }
 
   assert.equal(scaleAngelikaHeight(0, 'crouch'), 0);
