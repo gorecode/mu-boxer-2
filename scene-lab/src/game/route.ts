@@ -92,6 +92,16 @@ export function stageById(id: StageId): Stage {
   return stage;
 }
 
+/** The next stage on the route that ends in a fight, or `null` when the story has none left. */
+export function upcomingFightStage(stage: StageId): StageId | null {
+  let current = stageById(stage);
+  for (;;) {
+    if (current.encounter) return current.id;
+    if (!current.next) return null;
+    current = stageById(current.next);
+  }
+}
+
 export function nextStage(id: StageId): Stage | null {
   const next = stageById(id).next;
   return next ? stageById(next) : null;

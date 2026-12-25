@@ -149,9 +149,13 @@ export const Stage = observer(function Stage({
           </span>
         </p>
       </div>
-      {/* Recovery belongs to a failed attempt even after the scene started: the
-          art of a later frame can fail behind a running playback. */}
-      <div className="start-overlay" id="start-overlay" hidden={started && store.loadState !== 'error'}>
+      {/* The game shell keeps its recovery actions reachable when art fails
+          behind a scene that already started; the stand keeps its own rules. */}
+      <div
+        className="start-overlay"
+        id="start-overlay"
+        hidden={started && !(game !== undefined && store.loadState === 'error')}
+      >
         <span className="eyebrow" id="story-location">
           {store.scene.intro?.location ?? store.scene.subtitle}
         </span>

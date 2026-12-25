@@ -4,6 +4,7 @@ import { configure } from 'mobx';
 import { compileScene, sceneImages, visualImages, type CompiledScene } from '../src/scene.ts';
 import { PLAYER_ART_LOAD_TIMEOUT_MS, PlayerStore, type PlayerServices } from '../src/player/store.ts';
 import { CutsceneAdapter, type CutsceneEvents } from '../src/game/cutscene-adapter.ts';
+import { upcomingFightStage } from '../src/game/route.ts';
 
 configure({ enforceActions: 'always' });
 const camera = { scale: 1, x: 50, y: 50 };
@@ -86,6 +87,13 @@ async function openFrameFirst(h: ReturnType<typeof setup>) {
   return h.attempts[1];
 }
 
+test('the route names the fight a story stage leads to', () => {
+  assert.equal(upcomingFightStage('prologue'), 'worker');
+  assert.equal(upcomingFightStage('worker'), 'worker');
+  assert.equal(upcomingFightStage('bandit'), 'bandit');
+  assert.equal(upcomingFightStage('epilogue'), null);
+});
+
 test('the frame set is the opening illustration plus every pinned art layer', () => {
   assert.deepEqual(sceneImages(scene), ['one.webp', 'three.webp']);
   assert.deepEqual(visualImages(scene, 0), ['one.webp']);
@@ -158,19 +166,39 @@ test('a failed illustration still enters recovery at once', async () => {
   h.store.disconnect();
 });
 
-test('art the picture has not reached yet is lost at the deadline and asks for recovery when it is needed', async () => {
+test('a required opening frame that never arrives still reaches recovery at the accepted limit', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const h = setup(true);
+    h.store.connect();
+    assert.equal(h.store.loadState, 'loading');
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS);
+    assert.equal(h.store.loadState, 'error');
+    assert.equal(h.store.error, 'image');
+    h.store.disconnect();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('a slow first batch cannot fail a screen that shows its frame, and missing art asks for recovery when the picture needs it', async () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const h = setup(true);
     h.store.connect();
     h.attempts[0].load('one.webp');
+    await flush();
     h.setNow(0);
     h.store.start();
-    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS);
-    // The frame on screen stays: only the art behind it is gone.
+    // The rest of the scene is still downloading far behind the accepted limit.
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 3);
     assert.equal(h.store.loadState, 'ready');
     assert.equal(h.store.error, undefined);
-    h.store.tick(PLAYER_ART_LOAD_TIMEOUT_MS + 1500);
+    // The picture reaches the cue whose art never arrives and waits for it.
+    h.store.tick(PLAYER_ART_LOAD_TIMEOUT_MS * 3 + 1500);
+    assert.equal(h.store.timeline.time, 0);
+    assert.equal(h.store.loadState, 'ready');
+    mock.timers.tick(PLAYER_ART_LOAD_TIMEOUT_MS);
     assert.equal(h.store.loadState, 'error');
     assert.equal(h.store.error, 'image');
     assert.equal(h.store.timeline.playing, false);

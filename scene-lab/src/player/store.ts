@@ -51,6 +51,8 @@ export class PlayerStore {
   timeline: Timeline;
   started = false;
   loadState: 'loading' | 'ready' | 'error' = 'loading';
+  /** Every illustration of the current scene is decoded; a frame-first screen is ready long before. */
+  artComplete = false;
   muted = false;
   volume = 0.65;
   reducedMotion = false;
@@ -77,8 +79,8 @@ export class PlayerStore {
   private readonly progressive: boolean;
   /** Sources of the current attempt that are decoded and paintable. */
   private loadedArt = new Set<string>();
-  /** Sources of the current attempt that can never arrive; the picture asks for recovery on them. */
-  private failedArt = new Set<string>();
+  /** Deadline of the art the picture is waiting for right now. */
+  private artWait?: ReturnType<typeof setTimeout>;
 
   constructor(scenes: CompiledScene[], compact: boolean, hash: string, services: PlayerServices, progressive = false) {
     this.scenes = scenes;
@@ -94,6 +96,7 @@ export class PlayerStore {
       timeline: observableRef,
       started: observable,
       loadState: observable,
+      artComplete: observable,
       muted: observable,
       volume: observable,
       reducedMotion: observable,
@@ -200,6 +203,7 @@ export class PlayerStore {
     this.sessionGeneration++;
     this.loadController?.abort();
     this.clearLoadTimer();
+    this.clearArtWait();
     this.audio?.dispose();
     this.audio = undefined;
     for (const animation of this.animations.values()) animation.dispose();
@@ -209,10 +213,11 @@ export class PlayerStore {
   private load(): void {
     this.loadController?.abort();
     this.clearLoadTimer();
+    this.clearArtWait();
     const controller = new AbortController();
     this.loadController = controller;
     this.loadedArt = new Set<string>();
-    this.failedArt = new Set<string>();
+    this.artComplete = false;
     this.notice = '';
     this.loadState = 'loading';
     // A frame-first attempt asks for the art of the frame it opens on alone and
@@ -221,13 +226,15 @@ export class PlayerStore {
     const frame = visualImages(this.scene, this.timeline.time);
     const rest = sceneImages(this.scene).filter((source) => !frame.includes(source));
     const sources = [...frame, ...rest];
+    // The accepted limit covers what the screen must show before it can start.
+    // A frame-first screen that already shows its frame keeps the attempt open:
+    // art behind the playback has its own limit once the picture needs it, so a
+    // slow first batch cannot fail a scene the player is watching.
     const deadline = setTimeout(() => {
       if (this.loadController !== controller) return;
+      if (this.loadState === 'ready') return;
       controller.abort(new DOMException('Player art load timed out', 'TimeoutError'));
-      // A frame-first screen already shows its frame: the art that never came
-      // is lost, and the picture reports recovery when it needs that art.
-      if (this.loadState === 'ready') this.artLost(sources);
-      else this.imageFailed();
+      this.imageFailed();
     }, PLAYER_ART_LOAD_TIMEOUT_MS);
     this.loadTimer = deadline;
     /** Claims the result for this attempt and drops its deadline; a superseded attempt is ignored. */
@@ -253,6 +260,7 @@ export class PlayerStore {
           if (controller.signal.aborted) return;
           for (const source of sources) this.loadedArt.add(source);
           this.loadState = 'ready';
+          this.artComplete = true;
         });
       })
       .catch(() => {
@@ -269,12 +277,8 @@ export class PlayerStore {
     if (!this.progressive || this.loadState !== 'loading' || !this.artReadyAt(this.timeline.time)) return;
     runInAction(() => {
       this.loadState = 'ready';
+      this.clearLoadTimer();
     });
-  }
-
-  /** The attempt is over with art still outstanding: those sources can never arrive. */
-  private artLost(sources: string[]): void {
-    for (const source of sources) if (!this.loadedArt.has(source)) this.failedArt.add(source);
   }
 
   /**
@@ -291,16 +295,26 @@ export class PlayerStore {
   /**
    * Whether the picture may move to `time`. A frame-first attempt holds on its
    * current frame while the art of the next one downloads, and asks for
-   * recovery as soon as that art can no longer arrive.
+   * recovery when the art it needs does not arrive within the accepted limit.
    */
   private mayPaint(time: number): boolean {
-    if (!this.progressive || this.artReadyAt(time)) return true;
-    const scene = this.scene;
-    const at = Math.max(0, Math.min(scene.duration, time));
-    if (this.loadState !== 'error' && visualImages(scene, at).some((source) => this.failedArt.has(source))) {
-      this.imageFailed();
+    if (!this.progressive) return true;
+    if (this.artReadyAt(time)) {
+      this.clearArtWait();
+      return true;
+    }
+    if (this.loadState !== 'error' && this.artWait === undefined) {
+      this.artWait = setTimeout(() => {
+        this.artWait = undefined;
+        this.imageFailed();
+      }, PLAYER_ART_LOAD_TIMEOUT_MS);
     }
     return false;
+  }
+
+  private clearArtWait(): void {
+    if (this.artWait !== undefined) clearTimeout(this.artWait);
+    this.artWait = undefined;
   }
 
   private clearLoadTimer(): void {
@@ -465,6 +479,7 @@ export class PlayerStore {
   imageFailed(): void {
     this.loadController?.abort();
     this.clearLoadTimer();
+    this.clearArtWait();
     this.pause();
     this.loadState = 'error';
   }

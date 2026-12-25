@@ -273,6 +273,14 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
     batch.release();
   }
 }
+/**
+ * Loads the art of one presentation and drops it again, so a later launch finds
+ * its arena and sprites already in the browser cache. A host that knows a fight
+ * is coming calls this while the player is still in a cutscene.
+ */
+export async function warmAssets(options: AssetLoadOptions = {}): Promise<void> {
+  await loadAssets(options);
+}
 /** One presentation particle of the impact bursts the renderer owns. */
 interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number }
 /** One approved loose page of the Case Closed contact (#733): a small rotating sheet on its own clock. */
