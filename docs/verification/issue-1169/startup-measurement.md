@@ -7,10 +7,10 @@ are excluded from the transferred bytes.
 
 | | before | after |
 | --- | --- | --- |
-| commit | `80c74c1d88bbfa88686a228a37f6eaea3a8b7fae` (`origin/main`) | `98b1c7ab` |
-| click → first readable scene | 7053 ms | 923 ms |
-| click → Worker arena ready | 18871 ms | 10844 ms |
-| transferred bytes | 21 682 812 | 11 705 565 |
+| commit | `80c74c1d88bbfa88686a228a37f6eaea3a8b7fae` (`origin/main`) | `4f688607` |
+| click → first readable scene | 7053 ms | 924 ms |
+| click → Worker arena ready | 18871 ms | 10857 ms |
+| transferred bytes | 21 682 812 | 11 704 276 |
 
 Medians of three cold runs each:
 
@@ -19,7 +19,7 @@ Medians of three cold runs each:
 - transferred bytes: **−46.0 %**
 
 Per-run detail of the after build (ms from the New Game click):
-`923 / 2217 / 3063 / 10853`, `924 / 2213 / 3064 / 10844`, `908 / 2196 / 3043 / 10830`
+`912 / 2196 / 3047 / 10854`, `925 / 2208 / 3050 / 10883`, `924 / 2211 / 3060 / 10857`
 (intro ready, prologue ready, Worker cutscene ready, Worker fight ready).
 
 Unthrottled on this host the whole route is already about 2.8 s, and the
@@ -54,11 +54,11 @@ error when a screen enters the error state:
 node scripts/perf/startup.mjs --dist dist --runs 1 --profile slow --route play
 ```
 
-| | before (`80c74c1d`) | after (`98b1c7ab`) |
+| | before (`80c74c1d`) | after (`4f688607`) |
 | --- | --- | --- |
-| intro | illustration-load error 20.0 s after it started | ready 2.97 s after the click, plays to its end |
+| intro | illustration-load error 20.0 s after it started | ready 2.98 s after the click, plays to its end |
 | presentation errors on the route | 1 | **0** |
-| Worker arena | never reached | ready 125.3 s after the click |
+| Worker arena | never reached | ready 141.7 s after the click |
 
 The route ends at the first fight with all of its art loaded.
 
@@ -85,9 +85,11 @@ on, requests the rest behind the playback, and holds the picture on its current
 frame until the next one can be painted. The stand keeps the whole-scene
 contract.
 
-The 20 s art limit now covers what a screen must show before it can start; art
-behind the playback gets the same limit from the moment the picture needs it, so
-a slow first batch cannot fail a scene the player is watching. A missing asset
-still reaches recovery with the same retry behaviour. While a cutscene has
-nothing left to download, the story warms the art of the fight it leads to, so
-that launch does not start from an empty cache.
+The 20 s art limit now covers what a screen must show before it can start, and
+the fight load bounds a stall instead of the whole batch, so a slow first batch
+cannot fail a scene the player is watching. A missing asset still reaches
+recovery with the same retry behaviour.
+
+A frame-first screen whose art for a later frame is still downloading keeps the
+story clock and paints the last frame it can, so no cue, transition or scene end
+waits for art and no empty picture appears.
