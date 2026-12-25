@@ -162,6 +162,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditNineCan', group: 'punches', move: 'banditNineCan', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Красная девятка', use: 'Бандит достаёт из пиджака красную банку с девяткой, рвёт её зубами и опускает помятую банку: на кадре завершения разово восстанавливает 8% максимального здоровья (не выше максимума). Одна банка на раунд, заряд тратится при показе банки.', limit: 'Только с земли из стойки: вперёд → назад + Heavy, и только когда здоровье ниже максимума и банка ещё не потрачена — на полном здоровье приём отказывает без траты банки. Защиты во время банки нет: удар до кадра завершения прерывает приём без лечения, а показанная банка уже потрачена. Повтор в раунде невозможен; после Retry банка снова есть.' },
+      en: { label: 'Red 9 Can', use: 'Bandit pulls a red can marked 9 from his jacket, tears it in a mouth gag and lowers the dented can: at the completion frame he recovers 8% of max health once, capped at max HP. One can charge per round, spent as soon as the can is revealed.', limit: 'Grounded and standing only: Forward → Back + Heavy, and only below max HP with an unspent charge — full HP refuses without spending it. No defensive coverage during the sequence: a hit before completion prevents healing while the revealed can stays spent. Cannot repeat within the round; Retry restores a fresh charge.' },
+    },
+  },
+  {
     id: 'banditSkyBelly', group: 'kicks', move: 'banditSkyBelly', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'rearKick' }],
     copy: {
       ru: { label: 'Пузом с потолка', use: 'Бандит приседает и взмывает вверх целиком за край экрана, оставляя на полу светлую метку приземления, затем падает животом вниз на отмеченное место и бьёт один раз при приземлении.', limit: 'Только с земли из стойки: вперёд → назад + Rear Kick. Точка падения фиксируется при выходе из экрана и больше не двигается: уйти за пределы метки — главный ответ. Сверху бьёт только над землёй: её держит обычный стоячий блок, а присед под ударом не спасает. Подъём можно сбить ударом, на земле над экраном контакта нет, после посадки и блока остаётся ответное окно.' },

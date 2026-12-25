@@ -22,6 +22,7 @@ import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
 import { resetBanditTileState } from './bandit-floor-tile.ts';
 import { resetSideThrowState } from './bandit-side-throw.ts';
+import { resetBanditNineCanState } from './bandit-nine-can.ts';
 
 /** Explicit staging parameters of free practice (#285); the code is their only home. */
 export const FREE_PRACTICE_MARK_X = 600;
@@ -201,6 +202,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.stool.ground.player = null; s.stool.ground.worker = null; s.stool.active.length = 0;
   s.banditWave.active.length = 0;
     resetBanditTileState(s);
+  resetBanditNineCanState(s);
   resetShotState(s);
   resetFolderState(s);
   resetBrickState(s);

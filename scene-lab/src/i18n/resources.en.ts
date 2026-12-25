@@ -309,6 +309,10 @@ export const hud = {
     label: 'ROUNDS',
     aria: 'Rounds left: {{name}}',
   },
+  canCharge: {
+    label: '9 CAN',
+    aria: 'Red 9 can heal charge: {{name}}',
+  },
   roundNote: 'ONE ROUND',
   temporaryOpponent: 'Temporary opponent: dummy',
   aria: {
@@ -572,6 +576,7 @@ export const hud = {
     banditSkyBelly: 'SKY BELLY DROP',
     banditTumble: 'TUMBLE',
     banditFloorTile: 'FLOOR SLAB',
+    banditNineCan: 'RED 9 CAN',
     banditSideThrow: 'SIDE THROW',
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',

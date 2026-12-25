@@ -59,7 +59,7 @@ const NINE_NORMALS = [
   'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress',
   'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep',
 ] as const;
-const ALL_GRANTS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow'] as const;
+const ALL_GRANTS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'] as const;
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
@@ -269,7 +269,7 @@ function inducePolicyTumble(f: ReturnType<typeof cpuStage>, humanSample: () => F
 }
 
 test('Tumble joins the released Bandit catalog on Forward → Forward + Lead Kick with one mid strike and shared roll tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 167);
+  assert.equal(RULES_IDENTITY_VERSION, 168);
   assert.ok(ATTACK_IDS.includes('banditTumble'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditTumble'));
   assert.ok(!RANGED_ATTACK_IDS.includes('banditTumble'), 'roll contact is a melee strike, not a projectile');

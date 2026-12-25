@@ -1925,6 +1925,18 @@
 .versus-fight .name-row > span, .versus-fight .guard-meter-label, .versus-fight #versus-score {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
+.versus-fight .name-row.has-can { justify-content: flex-start; }
+.versus-fight .worker-hud .name-row.has-can { flex-direction: row-reverse; justify-content: flex-start; }
+.versus-fight .name-row > .can-charge:not([hidden]) { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; padding: 4px 10px; border: 3px solid var(--ink); background: #b8382e; color: #fff7ee; font-family: inherit; font-weight: 900; transform: skewX(-12deg); box-shadow: 0 0 0 1px var(--paper); }
+.versus-fight .worker-hud .name-row > .can-charge:not([hidden]) { margin-left: 0; margin-right: 8px; }
+.versus-fight .can-charge .can-charge-label { font-size: clamp(10px, 1.3vw, 18px); letter-spacing: .04em; color: #fff7ee; }
+.versus-fight .can-charge b { font-size: clamp(12px, 1.6vw, 22px); color: #fff7ee; }
+.versus-fight .name-row.empty-can .can-charge b { color: #ffd0c4; }
+@media (max-width: 600px) {
+  .versus-fight .name-row > .can-charge:not([hidden]) { padding: 3px 5px; border-width: 1px; margin-left: 4px; gap: 3px; }
+  .versus-fight .worker-hud .name-row > .can-charge:not([hidden]) { margin-left: 0; margin-right: 4px; }
+  .versus-fight .can-charge .can-charge-label, .versus-fight .can-charge b { font-size: 9px; }
+}
 .versus-fight .versus-badge { display: inline-flex; align-items: center; padding: 6px 12px; font-size: clamp(16px, 2.4vw, 37px); color: var(--ink); }
 .versus-fight .versus-badge-p1 { background: var(--p1); border-right: 2px solid var(--ink); }
 .versus-fight .versus-badge-p2 { background: var(--p2); border-left: 2px solid var(--ink); }

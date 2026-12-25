@@ -1,0 +1,974 @@
+{
+ "key": "banditNineCan",
+ "leftKey": "banditNineCanLeft",
+ "issue": 1130,
+ "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   832,
+   480
+  ],
+  "floor": 422,
+  "worldToPreviewPx": 0.68
+ },
+ "preview_timeline": [
+  {
+   "pose": "idle-a",
+   "x": 310,
+   "ms": 380,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 637,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 51,
+   "scar": 0
+  },
+  {
+   "pose": "can-draw",
+   "x": 310,
+   "ms": 260,
+   "phase": "Достаёт банку",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 637,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 51,
+   "scar": 0
+  },
+  {
+   "pose": "can-tear",
+   "x": 310,
+   "ms": 320,
+   "phase": "Рвёт банку зубами",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 637,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 51,
+   "scar": 0
+  },
+  {
+   "pose": "can-heal",
+   "x": 310,
+   "ms": 270,
+   "phase": "Восстановление +8%",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 637,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 59,
+   "scar": 0
+  },
+  {
+   "pose": "idle-a",
+   "x": 310,
+   "ms": 430,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 637,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 59,
+   "scar": 0
+  }
+ ],
+ "directionalOverrides": {
+  "can-draw": {
+   "left": "can-draw-left"
+  },
+  "can-tear": {
+   "left": "can-tear-left"
+  },
+  "can-heal": {
+   "left": "can-heal-left"
+  }
+ },
+ "directionalBinding": {
+  "drawFaces": "left",
+  "canvasScaleX": 1,
+  "modelFacing": -1,
+  "leftPoseSlots": [
+   0,
+   1,
+   2
+  ],
+  "note": "Supplied left-facing drawings already face left with an upright white 9: drawn with canvas scaleX = 1 (no mirror) while model f.facing = -1. Their hurt boxes are measured in image space and stored mirrored into right-facing local convention so fighterGeometry world() reproduces exact drawn spans."
+ },
+ "slots": [
+  {
+   "key": "banditNineCan",
+   "index": 0,
+   "id": "bandit-nine-can-0-can-draw",
+   "pose": "can-draw",
+   "phase": "windup",
+   "ms": 260,
+   "duration": 0.26,
+   "source": "handoff/fighters/bandit/specials-v1/poses/can-draw.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "e586255af9ffa77f326c0ec3c542f48b306e0488246a46ef9f345216a19c1a1f",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/can.png",
+   "source_sheet_sha256": "10387a6f2e4fae58c7113561f5e8c79bc597c5bd404fd56a38c2d53f6787f227",
+   "source_origin_for_padded_cel": [
+    186,
+    -8
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-nine-can-0.webp",
+   "runtime_sha256": "6c86b494e0945cf6db85fa900494e9a7e421729f4856397ae256c8b61442e621",
+   "decoded_rgba_sha256": "5b402da58ec42d115e1719ac8d29421d0d88a45c03c112a73a5926bca7d6456e",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 419,
+    "height": 741,
+    "anchorX": 187,
+    "anchorY": 728,
+    "scale": 0.509
+   },
+   "provisional_scale": 0.509,
+   "hurt": [
+    {
+     "left": -87.5,
+     "bottom": 0.0,
+     "right": 97.7,
+     "top": 91.6
+    },
+    {
+     "left": -87.5,
+     "bottom": 91.6,
+     "right": 102.3,
+     "top": 184.7
+    },
+    {
+     "left": -80.9,
+     "bottom": 184.7,
+     "right": 111.0,
+     "top": 277.8
+    },
+    {
+     "left": -74.8,
+     "bottom": 277.8,
+     "right": 73.8,
+     "top": 363.4
+    }
+   ]
+  },
+  {
+   "key": "banditNineCan",
+   "index": 1,
+   "id": "bandit-nine-can-1-can-tear",
+   "pose": "can-tear",
+   "phase": "windup",
+   "ms": 320,
+   "duration": 0.32,
+   "source": "handoff/fighters/bandit/specials-v1/poses/can-tear.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "dfe37a93e8d48a4a242adc57fff971b40c29ea4b960734cdc05ef8c8882bce88",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/can.png",
+   "source_sheet_sha256": "10387a6f2e4fae58c7113561f5e8c79bc597c5bd404fd56a38c2d53f6787f227",
+   "source_origin_for_padded_cel": [
+    851,
+    -9
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-nine-can-1.webp",
+   "runtime_sha256": "fce6782c5b96798d141fb8a293ea239a6078765e829e1f138937a172d77a3dbd",
+   "decoded_rgba_sha256": "6ba9e17b876cef0969c382c538341ebf13330c277de6e4aaf925e725afe19ddb",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 433,
+    "height": 742,
+    "anchorX": 199,
+    "anchorY": 729,
+    "scale": 0.509
+   },
+   "provisional_scale": 0.509,
+   "hurt": [
+    {
+     "left": -87.5,
+     "bottom": 0.0,
+     "right": 98.2,
+     "top": 91.6
+    },
+    {
+     "left": -94.2,
+     "bottom": 91.6,
+     "right": 102.8,
+     "top": 184.7
+    },
+    {
+     "left": -86.5,
+     "bottom": 184.7,
+     "right": 112.0,
+     "top": 277.8
+    },
+    {
+     "left": -84.5,
+     "bottom": 277.8,
+     "right": 79.4,
+     "top": 363.9
+    }
+   ]
+  },
+  {
+   "key": "banditNineCan",
+   "index": 2,
+   "id": "bandit-nine-can-2-can-heal",
+   "pose": "can-heal",
+   "phase": "active",
+   "ms": 270,
+   "duration": 0.27,
+   "source": "handoff/fighters/bandit/specials-v1/poses/can-heal.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "8e1693e0a309428aa0ebf9f30bd14468e1b9c6fc369bd0e1467809fc315592c4",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/can.png",
+   "source_sheet_sha256": "10387a6f2e4fae58c7113561f5e8c79bc597c5bd404fd56a38c2d53f6787f227",
+   "source_origin_for_padded_cel": [
+    1527,
+    -9
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-nine-can-2.webp",
+   "runtime_sha256": "4fa5c6113f5cc0ecef774abc92e13ff646e2b136aa4bbe3aa920b43bf65d8db0",
+   "decoded_rgba_sha256": "d298c77b17272546f5c2a01c1e272d4ce433703f8313e0dd975c4e5dcd50cde5",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 436,
+    "height": 742,
+    "anchorX": 187,
+    "anchorY": 729,
+    "scale": 0.509
+   },
+   "provisional_scale": 0.509,
+   "hurt": [
+    {
+     "left": -69.7,
+     "bottom": 0.0,
+     "right": 118.1,
+     "top": 91.6
+    },
+    {
+     "left": -77.9,
+     "bottom": 91.6,
+     "right": 119.1,
+     "top": 184.7
+    },
+    {
+     "left": -88.1,
+     "bottom": 184.7,
+     "right": 119.6,
+     "top": 277.8
+    },
+    {
+     "left": -64.1,
+     "bottom": 277.8,
+     "right": 87.5,
+     "top": 363.9
+    }
+   ]
+  },
+  {
+   "key": "banditNineCan",
+   "index": 3,
+   "id": "bandit-nine-can-3-idle-a",
+   "pose": "idle-a",
+   "phase": "recovery",
+   "ms": 210,
+   "duration": 0.21,
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 0
+   },
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ]
+  },
+  {
+   "key": "banditNineCan",
+   "index": 4,
+   "id": "bandit-nine-can-4-idle-a",
+   "pose": "idle-a",
+   "phase": "recovery",
+   "ms": 220,
+   "duration": 0.22,
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 0
+   },
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ]
+  }
+ ],
+ "leftSlots": [
+  {
+   "key": "banditNineCanLeft",
+   "index": 0,
+   "id": "bandit-nine-can-left-0-can-draw-left",
+   "pose": "can-draw-left",
+   "poseSlot": 0,
+   "forPose": "can-draw",
+   "drawFaces": "left",
+   "canvasScaleX": 1,
+   "source": "handoff/fighters/bandit/specials-v1/poses/can-draw-left.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3ccb8c7592d33dea8d2a1d63416a461307f7be1e03a6ef5ef71965f85bb8fb65",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/can-left.png",
+   "source_sheet_sha256": "4e0cc74ae537a3cf0329a9682f55fd43084233ebcda17a357580bac518ceb3ab",
+   "source_origin_for_padded_cel": [
+    238,
+    -8
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-nine-can-left-0.webp",
+   "runtime_sha256": "d08956b0f80978276dfcfe94d12a4049d28f8363498e4f4da5cbef3aecfd1f38",
+   "decoded_rgba_sha256": "1f7077fa2893b593964debb86a39a67b75a28316445ba484f465f0c30e43e1a7",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 410,
+    "height": 740,
+    "anchorX": 209,
+    "anchorY": 725,
+    "scale": 0.509
+   },
+   "provisional_scale": 0.509,
+   "hurtImageSpace": [
+    {
+     "left": -93.7,
+     "bottom": 0.0,
+     "right": 95.2,
+     "top": 91.6
+    },
+    {
+     "left": -91.1,
+     "bottom": 91.6,
+     "right": 95.2,
+     "top": 184.7
+    },
+    {
+     "left": -98.7,
+     "bottom": 184.7,
+     "right": 86.5,
+     "top": 277.8
+    },
+    {
+     "left": -62.1,
+     "bottom": 277.8,
+     "right": 78.9,
+     "top": 361.9
+    }
+   ],
+   "hurt": [
+    {
+     "left": -95.2,
+     "bottom": 0.0,
+     "right": 93.7,
+     "top": 91.6
+    },
+    {
+     "left": -95.2,
+     "bottom": 91.6,
+     "right": 91.1,
+     "top": 184.7
+    },
+    {
+     "left": -86.5,
+     "bottom": 184.7,
+     "right": 98.7,
+     "top": 277.8
+    },
+    {
+     "left": -78.9,
+     "bottom": 277.8,
+     "right": 62.1,
+     "top": 361.9
+    }
+   ]
+  },
+  {
+   "key": "banditNineCanLeft",
+   "index": 1,
+   "id": "bandit-nine-can-left-1-can-tear-left",
+   "pose": "can-tear-left",
+   "poseSlot": 1,
+   "forPose": "can-tear",
+   "drawFaces": "left",
+   "canvasScaleX": 1,
+   "source": "handoff/fighters/bandit/specials-v1/poses/can-tear-left.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "ad8b3e088f582c387c325cff1402442deb9871ae7f2c4ec7a35e128150880386",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/can-left.png",
+   "source_sheet_sha256": "4e0cc74ae537a3cf0329a9682f55fd43084233ebcda17a357580bac518ceb3ab",
+   "source_origin_for_padded_cel": [
+    878,
+    -8
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-nine-can-left-1.webp",
+   "runtime_sha256": "3aea3c3c10e193f2887346951fec51d21a0c91395bf8b6081c708a1af4c3bcaf",
+   "decoded_rgba_sha256": "dcc2e3d2abd779b1f0d3913b1b848f9da75a2d0fdb6c6e02d68fd8f0bf1d91ae",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 419,
+    "height": 740,
+    "anchorX": 232,
+    "anchorY": 725,
+    "scale": 0.509
+   },
+   "provisional_scale": 0.509,
+   "hurtImageSpace": [
+    {
+     "left": -106.4,
+     "bottom": 0.0,
+     "right": 83.0,
+     "top": 91.6
+    },
+    {
+     "left": -102.8,
+     "bottom": 91.6,
+     "right": 88.1,
+     "top": 184.7
+    },
+    {
+     "left": -111.0,
+     "bottom": 184.7,
+     "right": 79.9,
+     "top": 277.8
+    },
+    {
+     "left": -79.4,
+     "bottom": 277.8,
+     "right": 73.8,
+     "top": 361.9
+    }
+   ],
+   "hurt": [
+    {
+     "left": -83.0,
+     "bottom": 0.0,
+     "right": 106.4,
+     "top": 91.6
+    },
+    {
+     "left": -88.1,
+     "bottom": 91.6,
+     "right": 102.8,
+     "top": 184.7
+    },
+    {
+     "left": -79.9,
+     "bottom": 184.7,
+     "right": 111.0,
+     "top": 277.8
+    },
+    {
+     "left": -73.8,
+     "bottom": 277.8,
+     "right": 79.4,
+     "top": 361.9
+    }
+   ]
+  },
+  {
+   "key": "banditNineCanLeft",
+   "index": 2,
+   "id": "bandit-nine-can-left-2-can-heal-left",
+   "pose": "can-heal-left",
+   "poseSlot": 2,
+   "forPose": "can-heal",
+   "drawFaces": "left",
+   "canvasScaleX": 1,
+   "source": "handoff/fighters/bandit/specials-v1/poses/can-heal-left.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "74576885d15460d5f04baeefb8ff5011e4b7d94d1b5872015caf066b2ca275bd",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/can-heal-left.png",
+   "source_sheet_sha256": "168299d4ba0f1ff36e20334a6332a70a1292d732dbd8ffec761bc30261f56021",
+   "source_origin_for_padded_cel": [
+    107,
+    1
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-nine-can-left-2.webp",
+   "runtime_sha256": "4ae27b9f520db3806cf3d9663d81a45d0cac39438b778d866835c38cfcfcfc87",
+   "decoded_rgba_sha256": "2973615769d79b77a5285bcc3890aefc260aca04f79ceaeb5c6208d23dc14eaa",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 870,
+    "height": 1520,
+    "anchorX": 386,
+    "anchorY": 1505,
+    "scale": 0.238
+   },
+   "provisional_scale": 0.238,
+   "hurtImageSpace": [
+    {
+     "left": -88.3,
+     "bottom": 0.0,
+     "right": 94.5,
+     "top": 91.6
+    },
+    {
+     "left": -81.6,
+     "bottom": 91.6,
+     "right": 99.2,
+     "top": 184.7
+    },
+    {
+     "left": -82.8,
+     "bottom": 184.7,
+     "right": 111.9,
+     "top": 277.8
+    },
+    {
+     "left": -49.7,
+     "bottom": 277.8,
+     "right": 84.3,
+     "top": 354.9
+    }
+   ],
+   "hurt": [
+    {
+     "left": -94.5,
+     "bottom": 0.0,
+     "right": 88.3,
+     "top": 91.6
+    },
+    {
+     "left": -99.2,
+     "bottom": 91.6,
+     "right": 81.6,
+     "top": 184.7
+    },
+    {
+     "left": -111.9,
+     "bottom": 184.7,
+     "right": 82.8,
+     "top": 277.8
+    },
+    {
+     "left": -84.3,
+     "bottom": 277.8,
+     "right": 49.7,
+     "top": 354.9
+    }
+   ]
+  }
+ ],
+ "reusedFrames": [
+  [
+   "banditNineCan",
+   3,
+   "bandit",
+   0
+  ],
+  [
+   "banditNineCan",
+   4,
+   "bandit",
+   0
+  ]
+ ],
+ "uniqueWebps": [
+  {
+   "slot": 0,
+   "path": "scene-lab/public/art/fight/bandit-nine-can-0.webp",
+   "sha256": "6c86b494e0945cf6db85fa900494e9a7e421729f4856397ae256c8b61442e621"
+  },
+  {
+   "slot": 1,
+   "path": "scene-lab/public/art/fight/bandit-nine-can-1.webp",
+   "sha256": "fce6782c5b96798d141fb8a293ea239a6078765e829e1f138937a172d77a3dbd"
+  },
+  {
+   "slot": 2,
+   "path": "scene-lab/public/art/fight/bandit-nine-can-2.webp",
+   "sha256": "4fa5c6113f5cc0ecef774abc92e13ff646e2b136aa4bbe3aa920b43bf65d8db0"
+  }
+ ],
+ "leftUniqueWebps": [
+  {
+   "slot": 0,
+   "path": "scene-lab/public/art/fight/bandit-nine-can-left-0.webp",
+   "sha256": "d08956b0f80978276dfcfe94d12a4049d28f8363498e4f4da5cbef3aecfd1f38"
+  },
+  {
+   "slot": 0,
+   "path": "scene-lab/public/art/fight/bandit-nine-can-left-1.webp",
+   "sha256": "3aea3c3c10e193f2887346951fec51d21a0c91395bf8b6081c708a1af4c3bcaf"
+  },
+  {
+   "slot": 0,
+   "path": "scene-lab/public/art/fight/bandit-nine-can-left-2.webp",
+   "sha256": "4ae27b9f520db3806cf3d9663d81a45d0cac39438b778d866835c38cfcfcfc87"
+  }
+ ],
+ "move": {
+  "damage": 0,
+  "level": "mid",
+  "push": 0,
+  "hitstun": 0,
+  "stop": [
+   0,
+   0
+  ],
+  "reaction": "light",
+  "lift": 0,
+  "cels": [
+   {
+    "phase": "windup",
+    "duration": 0.26,
+    "pose": 0,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -87.5,
+      "bottom": 0.0,
+      "right": 97.7,
+      "top": 91.6
+     },
+     {
+      "left": -87.5,
+      "bottom": 91.6,
+      "right": 102.3,
+      "top": 184.7
+     },
+     {
+      "left": -80.9,
+      "bottom": 184.7,
+      "right": 111.0,
+      "top": 277.8
+     },
+     {
+      "left": -74.8,
+      "bottom": 277.8,
+      "right": 73.8,
+      "top": 363.4
+     }
+    ]
+   },
+   {
+    "phase": "windup",
+    "duration": 0.32,
+    "pose": 1,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -87.5,
+      "bottom": 0.0,
+      "right": 98.2,
+      "top": 91.6
+     },
+     {
+      "left": -94.2,
+      "bottom": 91.6,
+      "right": 102.8,
+      "top": 184.7
+     },
+     {
+      "left": -86.5,
+      "bottom": 184.7,
+      "right": 112.0,
+      "top": 277.8
+     },
+     {
+      "left": -84.5,
+      "bottom": 277.8,
+      "right": 79.4,
+      "top": 363.9
+     }
+    ]
+   },
+   {
+    "phase": "active",
+    "duration": 0.27,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -69.7,
+      "bottom": 0.0,
+      "right": 118.1,
+      "top": 91.6
+     },
+     {
+      "left": -77.9,
+      "bottom": 91.6,
+      "right": 119.1,
+      "top": 184.7
+     },
+     {
+      "left": -88.1,
+      "bottom": 184.7,
+      "right": 119.6,
+      "top": 277.8
+     },
+     {
+      "left": -64.1,
+      "bottom": 277.8,
+      "right": 87.5,
+      "top": 363.9
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.21,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.0,
+      "bottom": 0.0,
+      "right": 89.4,
+      "top": 91.6
+     },
+     {
+      "left": -102.9,
+      "bottom": 91.6,
+      "right": 92.9,
+      "top": 184.7
+     },
+     {
+      "left": -102.4,
+      "bottom": 184.7,
+      "right": 95.3,
+      "top": 277.8
+     },
+     {
+      "left": -91.6,
+      "bottom": 277.8,
+      "right": 93.3,
+      "top": 370.9
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.22,
+    "pose": 4,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.0,
+      "bottom": 0.0,
+      "right": 89.4,
+      "top": 91.6
+     },
+     {
+      "left": -102.9,
+      "bottom": 91.6,
+      "right": 92.9,
+      "top": 184.7
+     },
+     {
+      "left": -102.4,
+      "bottom": 184.7,
+      "right": 95.3,
+      "top": 277.8
+     },
+     {
+      "left": -91.6,
+      "bottom": 277.8,
+      "right": 93.3,
+      "top": 370.9
+     }
+    ]
+   }
+  ]
+ },
+ "nineCanTuning": {
+  "healShare": 0.08,
+  "chargesPerRound": 1,
+  "completion": 0.58,
+  "cpuHpShare": 0.5
+ }
+}

@@ -6,6 +6,7 @@ import { resetUmbrellaState } from './umbrella.ts';
 import { resetUmbrellaFlightState } from './umbrella-flight.ts';
 import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { resetTrolleyState } from './trolley.ts';
+import { clearBanditNineCanPending } from './bandit-nine-can.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -48,6 +49,8 @@ export class RoundLifecycle {
     resetUmbrellaBoomerangState(s);
     // Both trolley slots return to ready at round end (#1137).
     resetTrolleyState(s);
+    // No pending can heal survives KO or round end (#1130); spent charges stay spent for the round.
+    clearBanditNineCanPending(s);
   }
   stepEnding(dt: number): void {
     const s = this.context.state;

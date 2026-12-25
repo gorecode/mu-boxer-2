@@ -18,7 +18,7 @@ import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKe
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
 import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
-import { idleFallbackPose, idleFallbackWalkPosition } from './boxer-animation.ts';
+import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import { useGameFullscreen } from '../game/fullscreen.ts';
@@ -786,6 +786,26 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
         hud.attr(`${name}-ammo`, 'aria-label', i18n.t('hud:ammo.aria', { name: fighterName(fight.match[seat], fighters) }));
       } else {
         hud.dataset(`${name}Ammo`, '');
+      }
+      // Red '9' can charge cue (#1130): visible charge count on Bandit seats and diagnostic counters.
+      const ownsCan = descriptor.grants.includes('banditNineCan');
+      hud.bool(`${name}-can-charge`, 'hidden', !ownsCan);
+      hud.parentClass(`${name}-can-charge`, 'has-can', ownsCan);
+      if (ownsCan) {
+        const canSeat = fight.banditNineCan.seats[name];
+        hud.text(`${name}-can-charge-value`, String(canSeat.charge));
+        hud.dataset(`${name}CanCharge`, String(canSeat.charge));
+        hud.dataset(`${name}CanPending`, String(canSeat.pendingExec));
+        hud.dataset(`${name}CanHealed`, String(canSeat.healedExec));
+        hud.dataset(`${name}CanLastHeal`, String(canSeat.lastHeal));
+        const canSel = fighter.action?.kind === 'banditNineCan' ? idleFallbackSprite(fight.match[seat], fighter, fight.time, fighters, session.moves) : null;
+        hud.dataset(`${name}CanSprite`, canSel ? `${canSel.category}:${canSel.index}` : '');
+        hud.parentClass(`${name}-can-charge`, 'empty-can', canSeat.charge <= 0);
+        hud.attr(`${name}-can-charge`, 'aria-label', i18n.t('hud:canCharge.aria', { name: fighterName(fight.match[seat], fighters) }));
+      } else {
+        hud.dataset(`${name}CanCharge`, '');
+        hud.dataset(`${name}CanPending`, '');
+        hud.dataset(`${name}CanSprite`, '');
       }
       hud.dataset(`${name}X`, fighter.x.toFixed(1));
       hud.dataset(`${name}Y`, fighter.y.toFixed(1));

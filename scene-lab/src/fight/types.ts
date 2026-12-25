@@ -217,6 +217,23 @@ export interface BanditThrowLive {
 export interface SideThrowState {
   live: BanditThrowLive | null;
 }
+/** Per-seat can charge and pending-heal ledger of Bandit's Red '9' can («Красная девятка», #1130). */
+export interface BanditNineCanSeatState {
+  /** Remaining round charges (1 at a fresh round, 0 once the can is revealed). */
+  charge: number;
+  /** Live execution id that revealed a can and still owes its completion heal; 0 when none pending. */
+  pendingExec: number;
+  /** Execution id that already paid its completion heal; 0 before the first heal. */
+  healedExec: number;
+  /** HP actually restored by the last completed can (0 when none yet). */
+  lastHeal: number;
+  /** Unfrozen fight-clock (`s.time`) of that completed heal, or -1 before the first heal. */
+  lastHealAt: number;
+}
+/** Session-owned Red '9' can state (#1130): serialized with moments and restored through the codec. */
+export interface BanditNineCanState {
+  seats: { player: BanditNineCanSeatState; worker: BanditNineCanSeatState };
+}
 
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
@@ -648,7 +665,7 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditSideThrow' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditNineCan' | 'banditSideThrow' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -730,6 +747,12 @@ export interface BanditPolicyMemory {
   throwDefeats: number;
   /** Whether the opponent has shown an action or guard this round, qualifying a later pause read. */
   throwSeenAction: boolean;
+  /** Observed seconds of uninterrupted separation in the Red '9' can band while below the HP threshold (#1130). */
+  canStandoff: number;
+  /** Remaining seconds before the next sampled Red '9' can decision draw (#1130). */
+  canThink: number;
+  /** Readable post-can response window after a completed or interrupted can sequence (#1130). */
+  canResponse: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;
@@ -879,6 +902,8 @@ export interface Fight {
   banditTile: BanditTileState;
   /** Bandit's live Close grab and side throw hold/release (#1124). */
   sideThrow: SideThrowState;
+  /** Bandit's Red '9' can round charge and pending completion heal per owner slot (#1130). */
+  banditNineCan: BanditNineCanState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

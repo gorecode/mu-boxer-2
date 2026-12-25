@@ -58,7 +58,7 @@ const NINE_NORMALS = [
   'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress',
   'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep',
 ] as const;
-const ALL_BANDIT_ACTIONS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow'] as const;
+const ALL_BANDIT_ACTIONS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'] as const;
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 const dirFrame = (held: Partial<DirectionFrame> = {}): DirectionFrame => ({ ...directionFrame(idleInput()), ...held });
@@ -257,10 +257,10 @@ function runThrow(b: Branch, options: {
 
 /* ---------------------------------------------------------------- art/data */
 
-test('Close grab and side throw joins the released Bandit catalog with the measured six-cel clip and rules 167', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 167);
+test('Close grab and side throw joins the released Bandit catalog with the measured six-cel clip and rules 168', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 168);
   assert.ok(ATTACK_IDS.includes('banditSideThrow'));
-  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow']);
+  assert.deepEqual(BANDIT_ATTACK_IDS, [...ALL_BANDIT_ACTIONS]);
   assert.deepEqual(fighterAttackGrants('bandit'), [...ALL_BANDIT_ACTIONS]);
   assert.deepEqual(meleeRoute('banditSideThrow'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditSideThrow'), null, 'the throw never spends a light hand slot');

@@ -919,15 +919,24 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * replays under a different catalog and stays rejected; public pickers and the
  * Story route stay unchanged.
  *
- * Version 167 adds Bandit's Close grab and side throw (#1124) to the 166 rules
- * line: the standing `banditSideThrow` grant on the relative Forward → Back +
- * Light chord with its six-cel registered clip, measured envelopes, front-only
- * active catch zone, hand-socket aligned hold, release-boundary single damage,
+ * Version 168 combines the two version-167 lines: Bandit's Close grab and
+ * side throw (#1124) on the standing relative Forward → Back + Light chord
+ * with its six-cel registered clip, measured envelopes, front-only active
+ * catch zone, hand-socket aligned hold, release-boundary single damage,
  * side-swap or bounded same-side knockdown, post-release facing resolution and
- * the named `bandit` policy's observed guard/pause close-band route, sibling
- * pacing and per-seat throw memory in moments and replays.
+ * per-seat throw policy memory; and Bandit's Red '9' can and small recovery
+ * (#1130) on the standing relative Forward → Back + Heavy chord, with its
+ * five-cel `banditNineCan` self-heal, left-facing `banditNineCanLeft` drawings
+ * and unmirrored white 9, one round charge spent at reveal, one 8% max-HP heal
+ * capped at max HP at the `can-heal` completion boundary, per-seat
+ * `banditNineCan` charge/pending-heal ledger, and the named `bandit` policy's
+ * confirmable close-grab and sub-half-HP separation routes with their
+ * observed reads, response windows and replayable memory. Both right-facing
+ * `banditNineCan` and left-facing `banditNineCanLeft` geometry tables scale by
+ * `BANDIT_SCALE` and frames calibrate via `calibrateFighterFrame`. Any moment
+ * recorded under version 167 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 167;
+export const RULES_IDENTITY_VERSION = 168;
 
 export interface RulesIdentity { version: number; digest: string }
 
