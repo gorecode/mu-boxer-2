@@ -141,6 +141,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditTumble', group: 'kicks', move: 'banditTumble', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Кувырком', use: 'Бандит группируется в плотный клубок, прокатывается вперёд через один оборот с неизменным масштабом и бьёт один раз корпусом по среднему уровню. На чистом попадании цель перелетает через него на другую сторону и падает с обычным нокдауном и естественным подъёмом.', limit: 'Только с земли из стойки: вперёд → вперёд + Lead Kick. Один контакт на кувырок, без связок и повторного удара на кадрах переката. Любой блок держит средний удар, останавливает перекат перед защитником и переводит в устойчивый присед-возврат с окном для ответа. Промах или прерывание не переносят никого; у стены без места для обоих приземлений остаётся обычный нокдаун на своей стороне.' },
+      en: { label: 'Tumble', use: 'Bandit tucks into a tight ball, rolls forward through one full turn at unchanged scale and lands one mid body hit. On a clean hit the target flies over Bandit to the other side into ordinary knockdown and natural wake-up.', limit: 'Grounded and standing only: Forward → Forward + Lead Kick. One contact per roll: standard guard blocks the mid hit, stops the roll in front and opens a planted crouch recovery punish window. A whiff or interrupt never transfers either fighter; near a wall where both landing slots do not fit, a clean hit knocks down on the same side instead.' },
+    },
+  },
+  {
     id: 'banditSkyBelly', group: 'kicks', move: 'banditSkyBelly', steps: [{ seq: [{ dir: 'forward' }, { dir: 'back' }], button: 'rearKick' }],
     copy: {
       ru: { label: 'Пузом с потолка', use: 'Бандит приседает и взмывает вверх целиком за край экрана, оставляя на полу светлую метку приземления, затем падает животом вниз на отмеченное место и бьёт один раз при приземлении.', limit: 'Только с земли из стойки: вперёд → назад + Rear Kick. Точка падения фиксируется при выходе из экрана и больше не двигается: уйти за пределы метки — главный ответ. Сверху бьёт только над землёй: её держит обычный стоячий блок, а присед под ударом не спасает. Подъём можно сбить ударом, на земле над экраном контакта нет, после посадки и блока остаётся ответное окно.' },

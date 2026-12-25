@@ -182,7 +182,7 @@ export interface SnapshotState {
 /** The stored defender-side sequence budget (#818): accepted contacts, their airborne portion and the hand-back flag. */
 export interface SnapshotSequence { total: number; airborne: number; handback: boolean }
 /** The part of the second seat's runtime a moment carries; its input artifacts stay reset-on-restore. */
-export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number; lightHand: Fight['lightHand']; sequence?: SnapshotSequence }
+export interface SnapshotSeatRuntime { combo: number; comboTime: number; comboDamage: number; comboActive: boolean; hits: number; blocked: number; linkDelay: number; lightHand: Fight['lightHand']; sequence?: SnapshotSequence; getup?: Getup }
 /**
  * A parsed and fully validated snapshot; nothing is applied until the caller does it.
  * `fighters` is the registry the rules were checked against. Restore consumes this
@@ -467,7 +467,7 @@ function parseTransfer(v: Data): Transfer {  const s = scope('Снимок: пе
   };
 }
 /** The getup: a policy without a state is a setting; a state must agree with the hero's reaction, height and the fight clock. */
-function parseGetup(raw: unknown, player: SnapshotFighter, time: number): Getup {
+function parseGetup(raw: unknown, fighter: SnapshotFighter, time: number): Getup {
   const s = scope('Снимок: подъём'), g = s.object(raw, 'подъём');
   s.keys(g, ['policy', 'state']);
   if (g.policy === null) {
@@ -489,8 +489,8 @@ function parseGetup(raw: unknown, player: SnapshotFighter, time: number): Getup 
   const landing = s.nullable(t.landing, value => s.num(value, 0, 1e7, 'landing'));
   const deadline = s.nullable(t.deadline, value => s.num(value, 0, 1e7, 'deadline'));
   const progress = s.num(t.progress, 0, 1, 'progress');
-  const grounded = landing !== null && landing <= time && player.y === 0;
-  const consistent = player.reaction === (phase === 'getup' ? 'getup' : 'down') && (phase === 'airborne') === (player.y > 0)
+  const grounded = landing !== null && landing <= time && fighter.y === 0;
+  const consistent = fighter.reaction === (phase === 'getup' ? 'getup' : 'down') && (phase === 'airborne') === (fighter.y > 0)
     && (phase === 'airborne' ? landing === null && deadline === null && progress === 0
       : phase === 'down' ? grounded && deadline === null && progress === 0
         : phase === 'delay' ? grounded && armed && deadline !== null && deadline > time && progress === 0
@@ -607,7 +607,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     // Files written before #52 carry no getup field: they load as the pre-#143 wake-up.
     training, brain, player, worker, transfer, getup: v.getup === undefined ? { policy: null, state: null } : parseGetup(v.getup, player, time),
     // Files written before #249 carry no seat-p2 field: the AI worker's bookkeeping loads zeroed.
-    p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp),
+    p2: v.p2 === undefined ? undefined : parseSeatRuntime(s.object(v.p2, 'p2'), worker.maxHp, worker, time),
     // Files written before #259 carry no dirt-clod field: the clods and face stun load empty.
     dirtFlick: parseDirtFlick(v.dirtFlick),
     // Files written before the Ticket No. 111 (#1036) carry no ticket field: no window and no flight are live.
@@ -722,13 +722,13 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): BanditPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'seed', 'rngState']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'tumblePause', 'tumbleResponse', 'tumbleValue', 'tumbleThink', 'tumbleDefeats', 'approachPause', 'approachUses', 'seed', 'rngState']);
     return {
       attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -752,6 +752,13 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
       skyStill: m.skyStill === undefined ? 0 : s.num(m.skyStill, 0, 10, 'skyStill'),
       skyDefeats: m.skyDefeats === undefined ? 0 : s.int(m.skyDefeats, 0, 64, 'skyDefeats'),
       skyThink: m.skyThink === undefined ? 0 : s.num(m.skyThink, 0, 10, 'skyThink'),
+      tumblePause: m.tumblePause === undefined ? 0 : s.num(m.tumblePause, 0, 10, 'tumblePause'),
+      tumbleResponse: m.tumbleResponse === undefined ? 0 : s.num(m.tumbleResponse, 0, 10, 'tumbleResponse'),
+      tumbleValue: m.tumbleValue === undefined ? 0 : s.num(m.tumbleValue, 0, 10, 'tumbleValue'),
+      tumbleThink: m.tumbleThink === undefined ? 0 : s.num(m.tumbleThink, 0, 10, 'tumbleThink'),
+      tumbleDefeats: m.tumbleDefeats === undefined ? 0 : s.int(m.tumbleDefeats, 0, 64, 'tumbleDefeats'),
+      approachPause: m.approachPause === undefined ? 0 : s.num(m.approachPause, 0, 10, 'approachPause'),
+      approachUses: m.approachUses === undefined ? 0 : s.int(m.approachUses, 0, 64, 'approachUses'),
       seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
     };
@@ -934,9 +941,9 @@ function parseSequence(v: Data, name: string): SnapshotSequence {
   return { total, airborne, handback };
 }
 
-function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
+function parseSeatRuntime(v: Data, maxHp: number, worker: SnapshotFighter, time: number): SnapshotSeatRuntime {
   const s = scope('Снимок: место p2');
-  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay', 'lightHand', 'sequence']);
+  s.keys(v, ['combo', 'comboTime', 'comboDamage', 'comboActive', 'hits', 'blocked', 'linkDelay', 'lightHand', 'sequence', 'getup']);
   return {
     combo: s.int(v.combo, 0, 1e9, 'combo'), comboTime: s.num(v.comboTime, 0, 1.05, 'comboTime'),
     comboDamage: s.num(v.comboDamage, 0, maxHp, 'comboDamage'), comboActive: s.bool(v.comboActive, 'comboActive'),
@@ -945,6 +952,7 @@ function parseSeatRuntime(v: Data, maxHp: number): SnapshotSeatRuntime {
     lightHand: v.lightHand === undefined ? 'jab' : s.oneOf(v.lightHand, HANDS.lightHand, 'lightHand'),
     // Files written before the defender-side budget (#818) carry no sequence: the seat loads fresh.
     sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'p2 sequence'), 'p2 sequence'),
+    ...(v.getup === undefined ? {} : { getup: parseGetup(v.getup, worker, time) }),
   };
 }
 const HIT_LEVELS: readonly HitLevel[] = ['high', 'mid', 'low', 'overhead'];
@@ -1838,7 +1846,8 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
   const p2: SnapshotSeatRuntime = { combo: copy.p2.combo, comboTime: copy.p2.comboTime, comboDamage: copy.p2.comboDamage,
     comboActive: copy.p2.comboActive, hits: copy.p2.hits, blocked: copy.p2.blocked, linkDelay: copy.p2.linkDelay,
     lightHand: copy.p2.lightHand,
-    sequence: { total: copy.p2.sequence.total, airborne: copy.p2.sequence.airborne, handback: copy.p2.sequence.handback } };
+    sequence: { total: copy.p2.sequence.total, airborne: copy.p2.sequence.airborne, handback: copy.p2.sequence.handback },
+    getup: copyGetup(copy.p2.getup) };
   const state: SnapshotState = {
     difficulty: copy.difficulty, time: copy.time, remaining: copy.remaining, hitstop: copy.hitstop, aiWait: copy.aiWait, aiTurn: copy.aiTurn,
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
@@ -1935,6 +1944,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
   // The AI seat's landed-hit bookkeeping rides in the file; its input artifacts stay freshly empty.
   if (state.p2) Object.assign(restored.p2, state.p2);
   if (state.p2?.sequence) restored.p2.sequence = { ...state.p2.sequence };
+  if (state.p2?.getup) restored.p2.getup = copyGetup(state.p2.getup);
   else restored.p2.sequence = freshSequence();
   new FightSession(state.difficulty, true, restored, createMoveCatalog(snapshot.profile), match, fighters);
   return restored;

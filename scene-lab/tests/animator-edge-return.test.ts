@@ -150,7 +150,7 @@ test('the staged clip keeps the pinned preview schedule, the preserved claw cont
   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
   assert.equal(meleeRoute('animatorEdgeReturn'), null, 'the standing and crouched starts own no single-stance melee route');
   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorEdgeReturn')), false, 'no combo recipe names the edge return');
-  assert.equal(RULES_IDENTITY_VERSION, 163, 'the registered art slice moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 164, 'the registered art slice moves the rules identity');
 });
 
 test('the five runtime cels match their pinned sources, checksums and reuse the approved runtime drawings byte for byte', () => {

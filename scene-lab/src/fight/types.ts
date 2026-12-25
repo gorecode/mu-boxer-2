@@ -608,7 +608,7 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -654,6 +654,20 @@ export interface BanditPolicyMemory {
   skyDefeats: number;
   /** Remaining seconds before the next sampled Sky Belly decision draw. */
   skyThink: number;
+  /** Remaining seconds before Tumble may be selected again (#1128). */
+  tumblePause: number;
+  /** Remaining seconds of the post-Tumble open response interval before another special or attack. */
+  tumbleResponse: number;
+  /** Observed seconds of Tumble crossing spacing and position-swap value without an incoming strike. */
+  tumbleValue: number;
+  /** Remaining seconds before the next sampled Tumble decision draw. */
+  tumbleThink: number;
+  /** Consecutive Tumble resolutions without a clean hit (blocked or missed); reset on a clean hit. */
+  tumbleDefeats: number;
+  /** Shared Tumble / Running Headbutt repeat-pressure cooldown charged when either approach special resolves. */
+  approachPause: number;
+  /** Shared Tumble / Running Headbutt approach starts spent inside the current repeat-pressure budget. */
+  approachUses: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;

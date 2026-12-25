@@ -29,7 +29,7 @@ umbrella prop image:
 The model suite exact-checks pinned SHA-256 sums, lossless RGBA equality,
 manifest entries, #1134 calibrated hurt envelopes, both arc height curves,
 catch poses and the shared availability contract. `RULES_IDENTITY_VERSION` is
-bumped to 163.
+bumped to 164, combining the merged #1128 Bandit Tumble line with this special.
 
 ## Move contract verified
 

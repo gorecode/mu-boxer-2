@@ -177,6 +177,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       : move === 'banditGroundWave' ? 520
       // Sky Belly (#1127) snapshots the target's X at exit and drops onto it from above.
       : move === 'banditSkyBelly' ? 320
+      // Tumble (#1128) rolls its shared curve into one mid body contact inside its clean-hit band.
+      : move === 'banditTumble' ? 430
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
@@ -204,7 +206,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     : kind.windup + kind.active + kind.recovery;
   const wrapFlight = move === 'grandmaTrolleyWrap' ? 1.1 : 0;
   const boomerangFlight = move === 'grandmaUmbrellaBoomerang' ? 1.25 : 0;
-  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + boomerangFlight + waveFlight + (outcome === 'block' ? .35 : 0));
+  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + boomerangFlight + waveFlight + (outcome === 'block' ? .35 : 0) + (move === 'banditTumble' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
   // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059),
@@ -588,7 +590,7 @@ function describePhase(fight: Fight, actor: Fighter): string {
   if (actor.reaction || actor.hurt > 0) return 'Получение удара';
   if (actor.action) {
     const { cel, index } = celAt(actor.action.kind, actor.action.time);
-    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'sliderKneeSlide', 'sliderKneeJump', 'sliderDoublePlunge', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise', 'banditHeadlong', 'banditSkyBelly'].includes(actor.action.kind);
+    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'sliderKneeSlide', 'sliderKneeJump', 'sliderDoublePlunge', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise', 'banditHeadlong', 'banditSkyBelly', 'banditTumble'].includes(actor.action.kind);
     const base = `${phaseNames[cel.phase]}${rootMove ? ' · движение корня' : ''}`;
     return moves[actor.action.kind].strikes ? `${base} · фаза ${index + 1}/${moves[actor.action.kind].cels.length}` : base;
   }

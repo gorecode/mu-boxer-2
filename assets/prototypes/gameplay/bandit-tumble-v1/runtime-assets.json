@@ -1,0 +1,896 @@
+{
+ "key": "banditTumble",
+ "issue": 1128,
+ "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   832,
+   480
+  ],
+  "floor": 422,
+  "worldToPreviewPx": 0.68
+ },
+ "preview_timeline": [
+  {
+   "pose": "idle-a",
+   "x": 205,
+   "ms": 350,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 588,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "roll-load",
+   "x": 215,
+   "ms": 190,
+   "phase": "Группировка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 588,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "roll-tuck",
+   "x": 256,
+   "ms": 90,
+   "phase": "Кувырок",
+   "height": 0,
+   "angle": -35,
+   "facing": 1,
+   "target": "idle",
+   "tx": 588,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "roll-tuck",
+   "x": 340,
+   "ms": 80,
+   "phase": "Кувырок",
+   "height": 0,
+   "angle": -120,
+   "facing": 1,
+   "target": "idle",
+   "tx": 588,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "roll-tuck",
+   "x": 430,
+   "ms": 80,
+   "phase": "Кувырок",
+   "height": 0,
+   "angle": -205,
+   "facing": 1,
+   "target": "idle",
+   "tx": 588,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "roll-tuck",
+   "x": 498,
+   "ms": 90,
+   "phase": "Кувырок · контакт",
+   "height": 0,
+   "angle": -280,
+   "facing": 1,
+   "target": "idle",
+   "tx": 588,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "roll-tuck",
+   "x": 525,
+   "ms": 90,
+   "phase": "Переброс цели",
+   "height": 0,
+   "angle": -355,
+   "facing": 1,
+   "target": "hurt",
+   "tx": 459,
+   "ty": 115,
+   "ta": 58,
+   "tf": -1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "crouch",
+   "x": 537,
+   "ms": 170,
+   "phase": "Выход из кувырка",
+   "height": 0,
+   "angle": 0,
+   "facing": -1,
+   "target": "hurt",
+   "tx": 370,
+   "ty": 40,
+   "ta": 79,
+   "tf": -1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "idle-a",
+   "x": 537,
+   "ms": 390,
+   "phase": "Цель на другой стороне",
+   "height": 0,
+   "angle": 0,
+   "facing": -1,
+   "target": "down",
+   "tx": 322,
+   "ty": 0,
+   "ta": 0,
+   "tf": -1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  }
+ ],
+ "slots": [
+  {
+   "key": "banditTumble",
+   "index": 0,
+   "id": "bandit-tumble-0-roll-load-r0",
+   "pose": "roll-load",
+   "rotDeg": 0,
+   "canvasDeg": 0,
+   "phase": "windup",
+   "duration": 0.19,
+   "ms": 190,
+   "source": "handoff/fighters/bandit/specials-v1/poses/roll-load.png",
+   "source_sha256": "8f33e61b894345fc0123230ac1d1530f81a31453aa42921ff336858843b29dc2",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/roll.png",
+   "source_sheet_sha256": "c06cc258810bb600df6bf73716d793c94bd544b5347240e8c059e670298b8b00",
+   "source_origin_for_padded_cel": [
+    -9,
+    27
+   ],
+   "runtime": "scene-lab/public/art/fight/bandit-tumble-0.webp",
+   "runtime_sha256": "979ddbceea1bba120eb41d30e9223bb294ced5f87290f1e6936a056854b4daa7",
+   "decoded_rgba_sha256": "a54be2e586f7f07e9d0797abb8a714f05793d8e786dbd30952b1f0c1e327be68",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 603,
+    "height": 712,
+    "anchorX": 311,
+    "anchorY": 697,
+    "scale": 0.426
+   },
+   "provisional_scale": 0.426,
+   "preview_root_x": 215,
+   "previewAnchorScreen": [
+    215.125,
+    421.875
+   ],
+   "gifMatchDiff": 3.441,
+   "anchorDxWorld": 0.184,
+   "anchorLiftWorld": 0.0,
+   "hurt": [
+    {
+     "left": -81.6,
+     "bottom": 0.0,
+     "right": 72.2,
+     "top": 97.0
+    },
+    {
+     "left": -126.8,
+     "bottom": 97.0,
+     "right": 107.1,
+     "top": 194.0
+    },
+    {
+     "left": -115.7,
+     "bottom": 194.0,
+     "right": 118.2,
+     "top": 291.0
+    }
+   ],
+   "silhouette": {
+    "left": -126.76,
+    "bottom": 0.0,
+    "right": 118.19,
+    "top": 290.96
+   },
+   "hit": []
+  },
+  {
+   "key": "banditTumble",
+   "index": 1,
+   "id": "bandit-tumble-1-roll-tuck-r-35",
+   "pose": "roll-tuck",
+   "rotDeg": -35,
+   "canvasDeg": 35,
+   "phase": "windup",
+   "duration": 0.09,
+   "ms": 90,
+   "source": "handoff/fighters/bandit/specials-v1/poses/roll-tuck.png",
+   "source_sha256": "2b6df2c42103fa214322426ffe0d5f4093dc2a50d46b96e8747ad5aeac4d33e4",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/roll.png",
+   "source_sheet_sha256": "c06cc258810bb600df6bf73716d793c94bd544b5347240e8c059e670298b8b00",
+   "source_origin_for_padded_cel": [
+    630,
+    43
+   ],
+   "runtime": "scene-lab/public/art/fight/bandit-tumble-1.webp",
+   "runtime_sha256": "34f9e0c59b281e444feeeba7440a3c2071f2d6ec98fb27275aa30f0b29e50cbc",
+   "decoded_rgba_sha256": "b3b6aa64a35036f27e525c5b1a6c52ea6048f9c985761c11800ceb206b3a402f",
+   "rgba_matches_source": true,
+   "reusedFrom": null,
+   "registration": {
+    "width": 727,
+    "height": 632,
+    "anchorX": 339,
+    "anchorY": 617,
+    "scale": 0.448
+   },
+   "provisional_scale": 0.448,
+   "preview_root_x": 256,
+   "previewAnchorScreen": [
+    188.125,
+    408.25
+   ],
+   "gifMatchDiff": 2.847,
+   "anchorDxWorld": -99.816,
+   "anchorLiftWorld": 19.354,
+   "hurt": [
+    {
+     "left": -155.0,
+     "bottom": 0.0,
+     "right": 148.3,
+     "top": 84.8
+    },
+    {
+     "left": -164.9,
+     "bottom": 84.8,
+     "right": 166.0,
+     "top": 169.7
+    },
+    {
+     "left": -160.1,
+     "bottom": 169.7,
+     "right": 154.8,
+     "top": 254.5
+    }
+   ],
+   "silhouette": {
+    "left": -164.91,
+    "bottom": 0.0,
+    "right": 166.03,
+    "top": 254.49
+   },
+   "hit": []
+  },
+  {
+   "key": "banditTumble",
+   "index": 2,
+   "id": "bandit-tumble-2-roll-tuck-r-120",
+   "pose": "roll-tuck",
+   "rotDeg": -120,
+   "canvasDeg": 120,
+   "phase": "windup",
+   "duration": 0.08,
+   "ms": 80,
+   "source": "handoff/fighters/bandit/specials-v1/poses/roll-tuck.png",
+   "source_sha256": "2b6df2c42103fa214322426ffe0d5f4093dc2a50d46b96e8747ad5aeac4d33e4",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/roll.png",
+   "source_sheet_sha256": "c06cc258810bb600df6bf73716d793c94bd544b5347240e8c059e670298b8b00",
+   "source_origin_for_padded_cel": [
+    630,
+    43
+   ],
+   "runtime": "scene-lab/public/art/fight/bandit-tumble-1.webp",
+   "runtime_sha256": "34f9e0c59b281e444feeeba7440a3c2071f2d6ec98fb27275aa30f0b29e50cbc",
+   "decoded_rgba_sha256": "b3b6aa64a35036f27e525c5b1a6c52ea6048f9c985761c11800ceb206b3a402f",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "banditTumble",
+    "index": 1
+   },
+   "registration": {
+    "width": 727,
+    "height": 632,
+    "anchorX": 339,
+    "anchorY": 617,
+    "scale": 0.448
+   },
+   "provisional_scale": 0.448,
+   "preview_root_x": 340,
+   "previewAnchorScreen": [
+    263.875,
+    249.5
+   ],
+   "gifMatchDiff": 2.536,
+   "anchorDxWorld": -111.949,
+   "anchorLiftWorld": 254.397,
+   "hurt": [
+    {
+     "left": -97.8,
+     "bottom": 0.0,
+     "right": 68.4,
+     "top": 109.8
+    },
+    {
+     "left": -124.7,
+     "bottom": 109.8,
+     "right": 127.7,
+     "top": 219.7
+    },
+    {
+     "left": -123.2,
+     "bottom": 219.7,
+     "right": 126.5,
+     "top": 329.5
+    }
+   ],
+   "silhouette": {
+    "left": -124.7,
+    "bottom": -0.0,
+    "right": 127.75,
+    "top": 329.46
+   },
+   "hit": []
+  },
+  {
+   "key": "banditTumble",
+   "index": 3,
+   "id": "bandit-tumble-3-roll-tuck-r-205",
+   "pose": "roll-tuck",
+   "rotDeg": -205,
+   "canvasDeg": 205,
+   "phase": "active",
+   "duration": 0.08,
+   "ms": 80,
+   "source": "handoff/fighters/bandit/specials-v1/poses/roll-tuck.png",
+   "source_sha256": "2b6df2c42103fa214322426ffe0d5f4093dc2a50d46b96e8747ad5aeac4d33e4",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/roll.png",
+   "source_sheet_sha256": "c06cc258810bb600df6bf73716d793c94bd544b5347240e8c059e670298b8b00",
+   "source_origin_for_padded_cel": [
+    630,
+    43
+   ],
+   "runtime": "scene-lab/public/art/fight/bandit-tumble-1.webp",
+   "runtime_sha256": "34f9e0c59b281e444feeeba7440a3c2071f2d6ec98fb27275aa30f0b29e50cbc",
+   "decoded_rgba_sha256": "b3b6aa64a35036f27e525c5b1a6c52ea6048f9c985761c11800ceb206b3a402f",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "banditTumble",
+    "index": 1
+   },
+   "registration": {
+    "width": 727,
+    "height": 632,
+    "anchorX": 339,
+    "anchorY": 617,
+    "scale": 0.448
+   },
+   "provisional_scale": 0.448,
+   "preview_root_x": 430,
+   "previewAnchorScreen": [
+    482.75,
+    257.625
+   ],
+   "gifMatchDiff": 2.64,
+   "anchorDxWorld": 77.574,
+   "anchorLiftWorld": 242.643,
+   "hurt": [
+    {
+     "left": -163.8,
+     "bottom": 0.0,
+     "right": 160.5,
+     "top": 83.6
+    },
+    {
+     "left": -163.9,
+     "bottom": 83.6,
+     "right": 163.7,
+     "top": 167.3
+    },
+    {
+     "left": -105.4,
+     "bottom": 167.3,
+     "right": 153.2,
+     "top": 250.9
+    }
+   ],
+   "silhouette": {
+    "left": -163.85,
+    "bottom": 0.0,
+    "right": 163.68,
+    "top": 250.94
+   },
+   "hit": [
+    {
+     "left": 90.0,
+     "bottom": 70.0,
+     "right": 170.0,
+     "top": 175.0
+    }
+   ]
+  },
+  {
+   "key": "banditTumble",
+   "index": 4,
+   "id": "bandit-tumble-4-roll-tuck-r-280",
+   "pose": "roll-tuck",
+   "rotDeg": -280,
+   "canvasDeg": 280,
+   "phase": "active",
+   "duration": 0.09,
+   "ms": 90,
+   "source": "handoff/fighters/bandit/specials-v1/poses/roll-tuck.png",
+   "source_sha256": "2b6df2c42103fa214322426ffe0d5f4093dc2a50d46b96e8747ad5aeac4d33e4",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/roll.png",
+   "source_sheet_sha256": "c06cc258810bb600df6bf73716d793c94bd544b5347240e8c059e670298b8b00",
+   "source_origin_for_padded_cel": [
+    630,
+    43
+   ],
+   "runtime": "scene-lab/public/art/fight/bandit-tumble-1.webp",
+   "runtime_sha256": "34f9e0c59b281e444feeeba7440a3c2071f2d6ec98fb27275aa30f0b29e50cbc",
+   "decoded_rgba_sha256": "b3b6aa64a35036f27e525c5b1a6c52ea6048f9c985761c11800ceb206b3a402f",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "banditTumble",
+    "index": 1
+   },
+   "registration": {
+    "width": 727,
+    "height": 632,
+    "anchorX": 339,
+    "anchorY": 617,
+    "scale": 0.448
+   },
+   "provisional_scale": 0.448,
+   "preview_root_x": 498,
+   "previewAnchorScreen": [
+    581.375,
+    339.5
+   ],
+   "gifMatchDiff": 2.684,
+   "anchorDxWorld": 122.61,
+   "anchorLiftWorld": 121.578,
+   "hurt": [
+    {
+     "left": -120.1,
+     "bottom": 0.0,
+     "right": 118.6,
+     "top": 106.4
+    },
+    {
+     "left": -118.8,
+     "bottom": 106.4,
+     "right": 122.9,
+     "top": 212.8
+    },
+    {
+     "left": -121.9,
+     "bottom": 212.8,
+     "right": 100.6,
+     "top": 319.2
+    }
+   ],
+   "silhouette": {
+    "left": -121.88,
+    "bottom": 0.0,
+    "right": 122.94,
+    "top": 319.2
+   },
+   "hit": [
+    {
+     "left": 90.0,
+     "bottom": 70.0,
+     "right": 170.0,
+     "top": 175.0
+    }
+   ]
+  },
+  {
+   "key": "banditTumble",
+   "index": 5,
+   "id": "bandit-tumble-5-roll-tuck-r-355",
+   "pose": "roll-tuck",
+   "rotDeg": -355,
+   "canvasDeg": 355,
+   "phase": "recovery",
+   "duration": 0.09,
+   "ms": 90,
+   "source": "handoff/fighters/bandit/specials-v1/poses/roll-tuck.png",
+   "source_sha256": "2b6df2c42103fa214322426ffe0d5f4093dc2a50d46b96e8747ad5aeac4d33e4",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/roll.png",
+   "source_sheet_sha256": "c06cc258810bb600df6bf73716d793c94bd544b5347240e8c059e670298b8b00",
+   "source_origin_for_padded_cel": [
+    630,
+    43
+   ],
+   "runtime": "scene-lab/public/art/fight/bandit-tumble-1.webp",
+   "runtime_sha256": "34f9e0c59b281e444feeeba7440a3c2071f2d6ec98fb27275aa30f0b29e50cbc",
+   "decoded_rgba_sha256": "b3b6aa64a35036f27e525c5b1a6c52ea6048f9c985761c11800ceb206b3a402f",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "banditTumble",
+    "index": 1
+   },
+   "registration": {
+    "width": 727,
+    "height": 632,
+    "anchorX": 339,
+    "anchorY": 617,
+    "scale": 0.448
+   },
+   "provisional_scale": 0.448,
+   "preview_root_x": 525,
+   "previewAnchorScreen": [
+    527.25,
+    421.25
+   ],
+   "gifMatchDiff": 2.828,
+   "anchorDxWorld": 3.309,
+   "anchorLiftWorld": 1.199,
+   "hurt": [
+    {
+     "left": -146.4,
+     "bottom": 0.0,
+     "right": 113.1,
+     "top": 93.8
+    },
+    {
+     "left": -153.5,
+     "bottom": 93.8,
+     "right": 142.2,
+     "top": 187.6
+    },
+    {
+     "left": -132.7,
+     "bottom": 187.6,
+     "right": 153.5,
+     "top": 281.4
+    }
+   ],
+   "silhouette": {
+    "left": -153.47,
+    "bottom": -0.0,
+    "right": 153.53,
+    "top": 281.44
+   },
+   "hit": []
+  },
+  {
+   "key": "banditTumble",
+   "index": 6,
+   "id": "bandit-tumble-6-crouch-r0",
+   "pose": "crouch",
+   "rotDeg": 0,
+   "canvasDeg": 0,
+   "phase": "recovery",
+   "duration": 0.17,
+   "ms": 170,
+   "source": "handoff/fighters/bandit/specials-v1/poses/crouch.png",
+   "source_sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "runtime": "scene-lab/public/art/fight/bandit-6.webp",
+   "runtime_sha256": "2517ab13d7e7982ae82b2495b77ab610ebedf66ec9ae39508fc4e484791c13c7",
+   "decoded_rgba_sha256": "0bbfc557dbe25551c6ad6fb9cd036c30995c091825fccda1f4e8bc08dcebf847",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 6
+   },
+   "registration": {
+    "width": 467,
+    "height": 578,
+    "anchorX": 256,
+    "anchorY": 572,
+    "scale": 0.451
+   },
+   "provisional_scale": 0.451,
+   "preview_root_x": 537,
+   "previewAnchorScreen": null,
+   "gifMatchDiff": null,
+   "anchorDxWorld": 0.0,
+   "anchorLiftWorld": 0.0,
+   "hurt": [
+    {
+     "left": -115.0,
+     "bottom": 0.0,
+     "right": 93.8,
+     "top": 127.9
+    },
+    {
+     "left": -114.1,
+     "bottom": 127.9,
+     "right": 83.0,
+     "top": 258.0
+    }
+   ],
+   "silhouette": {
+    "left": -115.0,
+    "bottom": 0.0,
+    "right": 93.8,
+    "top": 258.0
+   },
+   "hit": []
+  },
+  {
+   "key": "banditTumble",
+   "index": 7,
+   "id": "bandit-tumble-7-crouch-r0",
+   "pose": "crouch",
+   "rotDeg": 0,
+   "canvasDeg": 0,
+   "phase": "recovery",
+   "duration": 0.33,
+   "ms": 330,
+   "source": "handoff/fighters/bandit/specials-v1/poses/crouch.png",
+   "source_sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "calibration": 1.0,
+   "runtime": "scene-lab/public/art/fight/bandit-6.webp",
+   "runtime_sha256": "2517ab13d7e7982ae82b2495b77ab610ebedf66ec9ae39508fc4e484791c13c7",
+   "decoded_rgba_sha256": "0bbfc557dbe25551c6ad6fb9cd036c30995c091825fccda1f4e8bc08dcebf847",
+   "rgba_matches_source": true,
+   "reusedFrom": {
+    "category": "bandit",
+    "index": 6
+   },
+   "registration": {
+    "width": 467,
+    "height": 578,
+    "anchorX": 256,
+    "anchorY": 572,
+    "scale": 0.451
+   },
+   "provisional_scale": 0.451,
+   "preview_root_x": 537,
+   "previewAnchorScreen": null,
+   "gifMatchDiff": null,
+   "anchorDxWorld": 0.0,
+   "anchorLiftWorld": 0.0,
+   "hurt": [
+    {
+     "left": -115.0,
+     "bottom": 0.0,
+     "right": 93.8,
+     "top": 127.9
+    },
+    {
+     "left": -114.1,
+     "bottom": 127.9,
+     "right": 83.0,
+     "top": 258.0
+    }
+   ],
+   "silhouette": {
+    "left": -115.0,
+    "bottom": 0.0,
+    "right": 93.8,
+    "top": 258.0
+   },
+   "hit": []
+  }
+ ],
+ "reusedFrames": [
+  [
+   "banditTumble",
+   2,
+   "banditTumble",
+   1
+  ],
+  [
+   "banditTumble",
+   3,
+   "banditTumble",
+   1
+  ],
+  [
+   "banditTumble",
+   4,
+   "banditTumble",
+   1
+  ],
+  [
+   "banditTumble",
+   5,
+   "banditTumble",
+   1
+  ],
+  [
+   "banditTumble",
+   6,
+   "bandit",
+   6
+  ],
+  [
+   "banditTumble",
+   7,
+   "bandit",
+   6
+  ]
+ ],
+ "uniqueWebps": [
+  {
+   "slot": 0,
+   "path": "scene-lab/public/art/fight/bandit-tumble-0.webp",
+   "sha256": "979ddbceea1bba120eb41d30e9223bb294ced5f87290f1e6936a056854b4daa7"
+  },
+  {
+   "slot": 1,
+   "path": "scene-lab/public/art/fight/bandit-tumble-1.webp",
+   "sha256": "34f9e0c59b281e444feeeba7440a3c2071f2d6ec98fb27275aa30f0b29e50cbc"
+  }
+ ],
+ "motion": {
+  "tuckEnd": 0.19,
+  "activeStart": 0.36,
+  "activeEnd": 0.53,
+  "rollEnd": 0.62,
+  "crouchStart": 0.62,
+  "total": 1.12,
+  "rotDeg": [
+   0,
+   -35,
+   -120,
+   -205,
+   -280,
+   -355,
+   0,
+   0
+  ],
+  "anchorDxWorld": [
+   0.184,
+   -99.816,
+   -111.949,
+   77.574,
+   122.61,
+   3.309,
+   0.0,
+   0.0
+  ],
+  "anchorLiftWorld": [
+   0.0,
+   19.354,
+   254.397,
+   242.643,
+   121.578,
+   1.199,
+   0.0,
+   0.0
+  ],
+  "travel": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.19,
+    60.294
+   ],
+   [
+    0.28,
+    183.824
+   ],
+   [
+    0.36,
+    316.176
+   ],
+   [
+    0.44,
+    416.176
+   ],
+   [
+    0.53,
+    455.882
+   ],
+   [
+    0.62,
+    473.529
+   ],
+   [
+    1.12,
+    473.529
+   ]
+  ],
+  "rootHeightAboveFloor": 0.0
+ },
+ "transfer": {
+  "duration": 0.62,
+  "peak": 190,
+  "clearance": 200,
+  "low": 350,
+  "high": 1250,
+  "bodyGap": 140
+ },
+ "move": {
+  "damage": 14,
+  "level": "mid",
+  "push": 60,
+  "guardPush": 20,
+  "hitstun": 0.85,
+  "stop": [
+   0.055,
+   0.085
+  ],
+  "reaction": "down",
+  "lift": 300
+ }
+}

@@ -640,6 +640,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.banditWaveOutcome = groundWave?.outcome ?? '';
     canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
+    canvas.dataset.transfer = view.transfer?.victim ?? '';
+    canvas.dataset.transferTime = String(view.transfer?.time ?? 0);
+    canvas.dataset.transferEndX = view.transfer ? view.transfer.endX.toFixed(1) : '';
+    canvas.dataset.playerTumbleResponse = view.bandit.p1.tumbleResponse.toFixed(3);
+    canvas.dataset.workerTumbleResponse = view.bandit.p2.tumbleResponse.toFixed(3);
+    canvas.dataset.playerBanditWaveResponse = view.bandit.p1.waveResponse.toFixed(3);
+    canvas.dataset.workerBanditWaveResponse = view.bandit.p2.waveResponse.toFixed(3);
     // Grandma's umbrella prop, shared slot and policy pauses, the same diagnostic
     // contract the solo fight host keeps (#1139).
     for (const [name, fighter] of [['player', view.player], ['worker', view.worker]] as const) {

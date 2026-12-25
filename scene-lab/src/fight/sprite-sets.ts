@@ -114,6 +114,8 @@ export const banditHeadlongCount = 5;
 export const banditGroundWaveCount = 4;
 /** The approved Bandit Offscreen belly drop special (#1127): reused base idle-a and crouch plus drop-ascent, drop-descent and drop-land in its own five-cel set. */
 export const banditSkyBellyCount = 5;
+/** The approved Bandit Rolling knockdown and side transfer special (#1128): roll-load, five roll-tuck rotation slots and two reused base crouch recovery slots. */
+export const banditTumbleCount = 8;
 /** The approved Angelika base kit v1 (#1092): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const angelikaCount = 12;
 /** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
@@ -410,7 +412,8 @@ export const spriteSets = {
   banditBellyShove: { count: banditBellyShoveCount },
   banditHeadlong: { count: banditHeadlongCount },
   banditGroundWave: { count: banditGroundWaveCount },
-  banditSkyBelly: { count: banditSkyBellyCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  banditSkyBelly: { count: banditSkyBellyCount },
+  banditTumble: { count: banditTumbleCount },
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
   sliderJabs: { count: sliderJabCount },
@@ -557,6 +560,7 @@ export const banditClipSets = {
   banditHeadlong: 'banditHeadlong',
   banditGroundWave: 'banditGroundWave',
   banditSkyBelly: 'banditSkyBelly',
+  banditTumble: 'banditTumble',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
 export function banditClipPoseLimit(kind: string): number {
@@ -646,6 +650,12 @@ const reusedFrames = [
   ['banditGroundWave', 3, 'bandit', 6],
   ['banditSkyBelly', 0, 'bandit', 0],
   ['banditSkyBelly', 1, 'bandit', 6],
+  ['banditTumble', 2, 'banditTumble', 1],
+  ['banditTumble', 3, 'banditTumble', 1],
+  ['banditTumble', 4, 'banditTumble', 1],
+  ['banditTumble', 5, 'banditTumble', 1],
+  ['banditTumble', 6, 'bandit', 6],
+  ['banditTumble', 7, 'bandit', 6],
   ['angelikaNearPalm', 0, 'angelika', 0],
   ['angelikaFarBackhand', 0, 'angelika', 0],
   ['angelikaToeNudge', 0, 'angelika', 0],

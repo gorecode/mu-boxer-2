@@ -8,6 +8,7 @@ import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
 import { calibrateGrandmaFrame } from './grandma-scale.ts';
 import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
 import { lowTumbleAnchorDx, lowTumbleAnchorLift, lowTumbleRotation } from './grandma-tumble.ts';
+import { tumbleAnchorDx, tumbleAnchorLift, tumbleRotation } from './bandit-tumble.ts';
 import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import { endingTiming } from './state.ts';
 import type { CharacterId, FighterView as Fighter, FightView as Fight, FightView } from './types.ts';
@@ -216,6 +217,21 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       const { cel } = celAt('grandmaLowTumble', f.action.time, catalog);
       const a = lowTumbleRotation(cel.pose);
       const dx = lowTumbleAnchorDx(cel.pose), lift = lowTumbleAnchorLift(cel.pose);
+      draw.offsetX = 0; draw.squash = 1; draw.rotation = a;
+      draw.x = f.x + draw.facing * (dx + 220 * Math.sin(a));
+      draw.y = (combatData.arena.ground - (f.y + lift)) - 220 * (Math.cos(a) - 1);
+      return [draw];
+    }
+    // Bandit's Tumble (#1128) draws each roll beat at its rigid forward-somersault
+    // angle around the registered source anchor with the same 220 px pivot
+    // compensation, at unchanged source scale (`squash` 1, world scale fixed),
+    // so the drawn silhouette and its pre-rotated `banditTumble` hurt envelope
+    // coincide at every pose and in both facings. Recovery slots 6..7 carry 0°
+    // and zero anchor offset and draw the plain base `crouch` at root `f.x`.
+    if (f.action?.kind === 'banditTumble') {
+      const { cel } = celAt('banditTumble', f.action.time, catalog);
+      const a = tumbleRotation(cel.pose);
+      const dx = tumbleAnchorDx(cel.pose), lift = tumbleAnchorLift(cel.pose);
       draw.offsetX = 0; draw.squash = 1; draw.rotation = a;
       draw.x = f.x + draw.facing * (dx + 220 * Math.sin(a));
       draw.y = (combatData.arena.ground - (f.y + lift)) - 220 * (Math.cos(a) - 1);

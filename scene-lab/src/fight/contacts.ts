@@ -13,6 +13,7 @@ import { seatRuntime } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
 import { startHairWhirl } from './hair-whirl.ts';
+import { TUMBLE_TRANSFER, tumbleSwapSlots } from './bandit-tumble.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
@@ -151,6 +152,10 @@ export class ContactResolver {
       && a.y === 0 && b.y === 0;
     event('hit', damage, pairCoda);
     if ((c.kind === 'heelSlide' || c.kind === 'sliderKneeSlide') && !plan.terminal) this.startTransfer(s, c.from, c.to, c.direction, c.kind);
+    // Tumble (#1128): one clean contact sends the target over Bandit into ordinary knockdown only
+    // when both legal landing slots fit; near a wall (or on terminal sequence budget) the already
+    // applied `reaction: 'down'` contact lands as same-side ordinary knockdown with no transfer.
+    if (c.kind === 'banditTumble' && !plan.terminal && b.hp > 0) this.startTumbleTransfer(s, c.from, c.to, c.direction);
     if (c.kind === 'sliderHairWhirl' && !plan.terminal) startHairWhirl(s, c.from, c.to);
     const downed = plan.terminal || m.reaction === 'down';
     const knockdown = victim.getup.policy !== null && downed && b.hp > 0;
@@ -172,6 +177,20 @@ export class ContactResolver {
     s.transfer = { victim: to, time: 0, duration: TRANSFER.duration, startX: b.x, startY: Math.max(0, b.y), endX, peak: TRANSFER.peak, shift: endX - raw };
     b.vy = 0; b.knockback = 0; b.walk = null;
     b.invulnerable = Math.max(b.invulnerable, TRANSFER.duration);
+  }
+  /** Bounded side transfer of Tumble (#1128): target arcs over Bandit on the shared `s.transfer` contract, zero attacker shift. */
+  private startTumbleTransfer(s: Fight, from: 'player' | 'worker', to: 'player' | 'worker', direction: number): void {
+    if (s.transfer) return;
+    const a = s[from], b = s[to];
+    const at = a.action?.kind === 'banditTumble' ? a.action.time : 0;
+    const slots = tumbleSwapSlots(a.x, at, direction);
+    if (!slots) return;
+    s.transfer = {
+      victim: to, time: 0, duration: TUMBLE_TRANSFER.duration, startX: b.x, startY: Math.max(0, b.y),
+      endX: slots.victimEndX, peak: TUMBLE_TRANSFER.peak, shift: 0,
+    };
+    b.vy = 0; b.knockback = 0; b.walk = null;
+    b.invulnerable = Math.max(b.invulnerable, TUMBLE_TRANSFER.duration);
   }
   advanceTransfer(dt: number): void {
     const s = this.context.state;

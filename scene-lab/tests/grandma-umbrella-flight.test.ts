@@ -179,7 +179,7 @@ test('Umbrella Flight joins the catalog, Grandma grant and policy with registere
   assert.deepEqual(fighterAttackGrants('grandma'), BASE_GRANTS);
   assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_GRANTS]);
   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
-  assert.equal(RULES_IDENTITY_VERSION, 163);
+  assert.equal(RULES_IDENTITY_VERSION, 164);
   assert.ok((GRANDMA_ATTACKS as readonly string[]).includes('grandmaUmbrellaFlight'));
   assert.deepEqual(policyPaths('grandma', 'p1'), GRANDMA_POLICY_PATHS);
   assert.ok(GRANDMA_POLICY_PATHS.some(path => path.length === 1 && path[0] === 'grandmaUmbrellaFlight'));
