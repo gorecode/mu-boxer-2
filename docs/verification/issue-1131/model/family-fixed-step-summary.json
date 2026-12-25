@@ -1,0 +1,202 @@
+[
+  {
+    "kind": "banditBellyShove",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 2.121,
+      "minArmedResp": 1.1,
+      "expectedWindow": 1.1,
+      "meanIdleAfterEnd": 1.167,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 2.596,
+      "minArmedResp": 0.75,
+      "expectedWindow": 0.75,
+      "meanIdleAfterEnd": 0.817,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    }
+  },
+  {
+    "kind": "banditSideThrow",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 7.483,
+      "minArmedResp": 1.35,
+      "expectedWindow": 1.35,
+      "meanIdleAfterEnd": 6.042,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": null
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 1.988,
+      "minArmedResp": 0.95,
+      "expectedWindow": 0.95,
+      "meanIdleAfterEnd": 1.342,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": null
+    }
+  },
+  {
+    "kind": "banditHeadlong",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.342,
+      "minArmedResp": 1.2,
+      "expectedWindow": 1.2,
+      "meanIdleAfterEnd": 1.267,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.225,
+      "minArmedResp": 0.85,
+      "expectedWindow": 0.85,
+      "meanIdleAfterEnd": 0.917,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    }
+  },
+  {
+    "kind": "banditGroundWave",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 1.4,
+      "minArmedResp": 2.5,
+      "expectedWindow": 2.5,
+      "meanIdleAfterEnd": 4.975,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.8,
+      "minArmedResp": 2.05,
+      "expectedWindow": 2.05,
+      "meanIdleAfterEnd": 2.108,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    }
+  },
+  {
+    "kind": "banditSkyBelly",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 4.2,
+      "minArmedResp": 1.4,
+      "expectedWindow": 1.4,
+      "meanIdleAfterEnd": 1.467,
+      "markerWinSec": 0.975,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": null
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.392,
+      "minArmedResp": 1.05,
+      "expectedWindow": 1.05,
+      "meanIdleAfterEnd": 1.117,
+      "markerWinSec": 0.975,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": null
+    }
+  },
+  {
+    "kind": "banditTumble",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 3.042,
+      "minArmedResp": 1.8,
+      "expectedWindow": 1.8,
+      "meanIdleAfterEnd": 1.867,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.342,
+      "minArmedResp": 1.3,
+      "expectedWindow": 1.3,
+      "meanIdleAfterEnd": 1.367,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    }
+  },
+  {
+    "kind": "banditFloorTile",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 3.8,
+      "minArmedResp": 2.9,
+      "expectedWindow": 2.9,
+      "meanIdleAfterEnd": 4.958,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.85,
+      "minArmedResp": 2.5,
+      "expectedWindow": 2.5,
+      "meanIdleAfterEnd": 2.608,
+      "markerWinSec": null,
+      "meanHpLostBandit": 9,
+      "guardBlockedAll": true
+    }
+  },
+  {
+    "kind": "banditNineCan",
+    "warmup": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 4.2,
+      "minArmedResp": 2,
+      "expectedWindow": 2,
+      "meanIdleAfterEnd": 5.967,
+      "markerWinSec": null,
+      "meanHpLostBandit": 19,
+      "guardBlockedAll": null
+    },
+    "street": {
+      "allOk": true,
+      "cells": 4,
+      "meanStartSec": 0.592,
+      "minArmedResp": 1.3,
+      "expectedWindow": 1.3,
+      "meanIdleAfterEnd": 1.442,
+      "markerWinSec": null,
+      "meanHpLostBandit": 19,
+      "guardBlockedAll": null
+    }
+  }
+]

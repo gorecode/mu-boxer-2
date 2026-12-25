@@ -1,0 +1,33 @@
+{
+  "difficulty": "street",
+  "kind": "banditFloorTile",
+  "label": "Floor slab projectile",
+  "attempts": 1,
+  "startGap": 880,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 400,
+  "markerWindowMs": null,
+  "defense": "Standing guard (mid slab) -> close on foot and strike in post-slab response window",
+  "guardImpactSeen": true,
+  "blockOutcomeSeen": true,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 1692,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 0.567,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "street-banditFloorTile-cue-1366x768-ru.jpg",
+    "street-banditFloorTile-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Long-range genuine separation after tell; guard/advance beats it; no loop with ground wave (#1129/mechanics.md)",
+  "attemptReasons": []
+}

@@ -1,0 +1,16 @@
+{
+  "humanSeat": "p1",
+  "startedKinds": [
+    "banditBellyShove",
+    "banditSideThrow",
+    "banditHeadlong",
+    "banditGroundWave",
+    "banditSkyBelly",
+    "banditTumble",
+    "banditFloorTile",
+    "banditNineCan",
+    "banditNearStraight"
+  ],
+  "hpBeforeCan": 41,
+  "hpAfterCan": 48
+}

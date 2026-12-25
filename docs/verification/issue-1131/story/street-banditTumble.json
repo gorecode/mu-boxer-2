@@ -1,0 +1,33 @@
+{
+  "difficulty": "street",
+  "kind": "banditTumble",
+  "label": "Rolling knockdown and side transfer",
+  "attempts": 1,
+  "startGap": 346,
+  "cueCelPhase": "windup",
+  "cueWindupMs": 360,
+  "markerWindowMs": null,
+  "defense": "Standing guard stops roll in front (no transfer) -> strike in planted crouch/post-tumble window",
+  "guardImpactSeen": true,
+  "blockOutcomeSeen": false,
+  "cleanHpLostBeforePunish": 0,
+  "punishLanded": true,
+  "punishDelayAfterEndMs": 92,
+  "nextCpuAttackStartedBeforeHit": false,
+  "specialResponseAtHitSec": 1.2,
+  "canChargeAfter": null,
+  "canHealPrevented": null,
+  "damageToBanditHp": 9,
+  "screenshots": [
+    "street-banditTumble-cue-1366x768-ru.jpg",
+    "street-banditTumble-retaliation-1366x768-ru.jpg"
+  ],
+  "shippedSeverity": {
+    "banditHp": 90,
+    "playerHp": 200,
+    "warmupDamageScale": 0.65,
+    "streetDamageScale": 1
+  },
+  "designTargetNote": "Crossing spacing with position-swap value; shared Tumble/Headlong approach budget; guard stops roll with answer time (#1128/mechanics.md)",
+  "attemptReasons": []
+}

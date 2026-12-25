@@ -1,0 +1,105 @@
+{
+  "note": "Measured fixed-step sustained simulations (120 Hz, FightSession, named bandit policy). Before = base main 8bbe847a bandit-brain.ts; after = tuned #1131 policy. Observation HP floors prevented premature round KO only; positions, cooldowns and reactions were never teleported/reset between exchanges.",
+  "repeatedJump45s": {
+    "description": "Repeated jump condition, 45s continuous observation per profile, seed 7, player p2 seat (Boxer human input script)",
+    "before": {
+      "jumpSpam": {
+        "warmup": {
+          "walkS": 0,
+          "maxStillS": 45.0,
+          "normalStarts": 0,
+          "specialStarts": 0,
+          "hitsOnPlayer": 0
+        },
+        "street": {
+          "walkS": 0,
+          "maxStillS": 45.0,
+          "normalStarts": 0,
+          "specialStarts": 0,
+          "hitsOnPlayer": 0
+        }
+      },
+      "jumpPeriodic": {
+        "warmup": {
+          "walkS": 0,
+          "maxStillS": 45.0,
+          "normalStarts": 0,
+          "specialStarts": 0,
+          "hitsOnPlayer": 0
+        },
+        "street": {
+          "walkS": 0,
+          "maxStillS": 45.0,
+          "normalStarts": 0,
+          "specialStarts": 0,
+          "hitsOnPlayer": 0
+        }
+      }
+    },
+    "after": {
+      "jumpSpam": {
+        "warmup": {
+          "walkS": 1.6,
+          "maxStillS": 1.75,
+          "normalStarts": 26,
+          "hitsOnPlayer": 8
+        },
+        "street": {
+          "walkS": 1.6,
+          "maxStillS": 1.61,
+          "normalStarts": 29,
+          "hitsOnPlayer": 8
+        }
+      },
+      "jumpPeriodic": {
+        "warmup": {
+          "walkS": 2.0,
+          "maxStillS": 1.51,
+          "normalStarts": 25,
+          "hitsOnPlayer": 25
+        },
+        "street": {
+          "walkS": 2.0,
+          "maxStillS": 1.23,
+          "normalStarts": 26,
+          "hitsOnPlayer": 26
+        }
+      }
+    }
+  },
+  "adaptiveVsUnadaptedPlayer30s6Seeds": {
+    "description": "Seeds [3,7,11,19,23,31], 30s per run, both CPU seats, totals summed over 6 seeds per profile/seat",
+    "warmupP2": {
+      "adaptiveDamageTaken": 230,
+      "unadaptedDamageTaken": 702,
+      "adaptiveDamageDealt": 566,
+      "unadaptedDamageDealt": 567,
+      "adaptiveBlocks": 24,
+      "seedsWhereAdaptiveTookLess": "6/6"
+    },
+    "warmupP1": {
+      "adaptiveDamageTaken": 202,
+      "unadaptedDamageTaken": 702,
+      "adaptiveDamageDealt": 565,
+      "unadaptedDamageDealt": 567,
+      "adaptiveBlocks": 25,
+      "seedsWhereAdaptiveTookLess": "6/6"
+    },
+    "streetP2": {
+      "adaptiveDamageTaken": 162,
+      "unadaptedDamageTaken": 1225,
+      "adaptiveDamageDealt": 570,
+      "unadaptedDamageDealt": 507,
+      "adaptiveBlocks": 48,
+      "seedsWhereAdaptiveTookLess": "6/6"
+    },
+    "streetP1": {
+      "adaptiveDamageTaken": 167,
+      "unadaptedDamageTaken": 1225,
+      "adaptiveDamageDealt": 569,
+      "unadaptedDamageDealt": 507,
+      "adaptiveBlocks": 41,
+      "seedsWhereAdaptiveTookLess": "6/6"
+    }
+  }
+}
