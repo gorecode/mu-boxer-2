@@ -1,0 +1,617 @@
+{
+  "approved": {
+    "cutscene-standing": {
+      "file": "cutscene-standing.png",
+      "sha256": "b6a6c521356d861f330094f5de6312dd12fe100b941e81347052e26708ae7644",
+      "scale": 0.7329262273901809,
+      "anchor": [
+        230,
+        788
+      ],
+      "segments": {
+        "head-block": [
+          [
+            190,
+            14
+          ],
+          [
+            190,
+            169
+          ]
+        ],
+        "torso": [
+          [
+            190,
+            169
+          ],
+          [
+            190,
+            325
+          ]
+        ],
+        "legs": [
+          [
+            190,
+            325
+          ],
+          [
+            190,
+            788
+          ]
+        ]
+      }
+    },
+    "corrected-idle-a": {
+      "file": "corrected-idle-a.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        361,
+        1622
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            228.077
+          ],
+          [
+            520,
+            323.077
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            19.077
+          ],
+          [
+            378,
+            302.077
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1585.617
+          ],
+          [
+            700,
+            1586.628
+          ]
+        ],
+        "head-block": [
+          [
+            520,
+            19.077
+          ],
+          [
+            520,
+            323.077
+          ]
+        ],
+        "torso": [
+          [
+            520,
+            323.077
+          ],
+          [
+            520,
+            660.155
+          ]
+        ],
+        "legs": [
+          [
+            520,
+            660.155
+          ],
+          [
+            520,
+            1622
+          ]
+        ]
+      },
+      "sha256": "4a1b97586b1293de189c9e331d9e8e5caec1cd875d7fbee3a38f52d06aca9387"
+    },
+    "corrected-crouch": {
+      "file": "corrected-crouch.png",
+      "sha256": "d561e116f961730148705cf51008347e7eee4e82c7554cdc5c1ba894fec121d2",
+      "scale": 0.7347272732664484,
+      "anchor": [
+        214,
+        528
+      ],
+      "segments": {
+        "face": [
+          [
+            295,
+            120.332
+          ],
+          [
+            310,
+            174.332
+          ]
+        ],
+        "hair": [
+          [
+            234,
+            16.332
+          ],
+          [
+            239,
+            164.332
+          ]
+        ],
+        "slipper": [
+          [
+            263,
+            513.987
+          ],
+          [
+            384,
+            517.49
+          ]
+        ],
+        "head-block": [
+          [
+            310,
+            16.332
+          ],
+          [
+            310,
+            174.332
+          ]
+        ]
+      }
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "corrected-idle-a.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        361,
+        1622
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            228.077
+          ],
+          [
+            520,
+            323.077
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            19.077
+          ],
+          [
+            378,
+            302.077
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1585.617
+          ],
+          [
+            700,
+            1586.628
+          ]
+        ],
+        "head-block": [
+          [
+            520,
+            19.077
+          ],
+          [
+            520,
+            323.077
+          ]
+        ],
+        "torso": [
+          [
+            520,
+            323.077
+          ],
+          [
+            520,
+            660.155
+          ]
+        ],
+        "legs": [
+          [
+            520,
+            660.155
+          ],
+          [
+            520,
+            1622
+          ]
+        ]
+      }
+    },
+    "idle-b": {
+      "file": "corrected-idle-b.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        362,
+        1622
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            228.077
+          ],
+          [
+            520,
+            322.077
+          ]
+        ],
+        "hair": [
+          [
+            352,
+            20.077
+          ],
+          [
+            379,
+            301.077
+          ]
+        ],
+        "slipper": [
+          [
+            476,
+            1587.638
+          ],
+          [
+            702,
+            1586.628
+          ]
+        ],
+        "head-block": [
+          [
+            520,
+            20.077
+          ],
+          [
+            520,
+            322.077
+          ]
+        ],
+        "torso": [
+          [
+            520,
+            322.077
+          ],
+          [
+            520,
+            660.155
+          ]
+        ],
+        "legs": [
+          [
+            520,
+            660.155
+          ],
+          [
+            520,
+            1622
+          ]
+        ]
+      }
+    },
+    "guard-high": {
+      "file": "corrected-guard-high.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        360,
+        1621
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            227.077
+          ],
+          [
+            521,
+            322.077
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            18.077
+          ],
+          [
+            377,
+            309.077
+          ]
+        ],
+        "slipper": [
+          [
+            476,
+            1584.617
+          ],
+          [
+            698,
+            1588.66
+          ]
+        ],
+        "head-block": [
+          [
+            521,
+            18.077
+          ],
+          [
+            521,
+            322.077
+          ]
+        ],
+        "torso": [
+          [
+            521,
+            322.077
+          ],
+          [
+            521,
+            660.296
+          ]
+        ],
+        "legs": [
+          [
+            521,
+            660.296
+          ],
+          [
+            521,
+            1621
+          ]
+        ]
+      }
+    },
+    "hurt": {
+      "file": "corrected-hurt.png",
+      "scale": 0.7587043870793395,
+      "anchor": [
+        210,
+        762
+      ],
+      "segments": {
+        "face": [
+          [
+            193,
+            122.51
+          ],
+          [
+            226,
+            166.51
+          ]
+        ],
+        "hair": [
+          [
+            143,
+            17.51
+          ],
+          [
+            154,
+            158.51
+          ]
+        ],
+        "slipper": [
+          [
+            241,
+            739.766
+          ],
+          [
+            357,
+            745.83
+          ]
+        ],
+        "head-block": [
+          [
+            226,
+            17.51
+          ],
+          [
+            226,
+            166.51
+          ]
+        ],
+        "torso": [
+          [
+            226,
+            166.51
+          ],
+          [
+            226,
+            308.96
+          ]
+        ],
+        "legs": [
+          [
+            226,
+            308.96
+          ],
+          [
+            226,
+            762
+          ]
+        ]
+      }
+    },
+    "near-palm": {
+      "file": "corrected-near-palm.png",
+      "scale": 0.6610832808411401,
+      "anchor": [
+        224.937,
+        829
+      ],
+      "segments": {
+        "face": [
+          [
+            340,
+            136.679
+          ],
+          [
+            378,
+            198.679
+          ]
+        ],
+        "hair": [
+          [
+            266,
+            17.679
+          ],
+          [
+            291,
+            185.679
+          ]
+        ],
+        "slipper": [
+          [
+            301,
+            798.681
+          ],
+          [
+            440,
+            808.787
+          ]
+        ],
+        "head-block": [
+          [
+            378,
+            17.679
+          ],
+          [
+            378,
+            198.679
+          ]
+        ],
+        "torso": [
+          [
+            378,
+            198.679
+          ],
+          [
+            378,
+            387.952
+          ]
+        ],
+        "legs": [
+          [
+            378,
+            387.952
+          ],
+          [
+            378,
+            829
+          ]
+        ]
+      },
+      "shortened": {
+        "legs": "Forward palm-strike lunge drops the marked belt/waist row (372 on source cel) below upright stance; inspected on contact sheet and ruler crop"
+      }
+    },
+    "near-palm-opening": {
+      "file": "corrected-idle-a.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        361,
+        1622
+      ],
+      "reuse": "corrected-idle-a"
+    },
+    "far-backhand-opening": {
+      "file": "corrected-idle-a.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        361,
+        1622
+      ],
+      "reuse": "corrected-idle-a"
+    },
+    "shoulder-bump-opening": {
+      "file": "corrected-idle-a.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        361,
+        1622
+      ],
+      "reuse": "corrected-idle-a"
+    },
+    "rehearsal-kick-opening": {
+      "file": "corrected-idle-a.png",
+      "scale": 0.35280610324682604,
+      "anchor": [
+        361,
+        1622
+      ],
+      "reuse": "corrected-idle-a"
+    },
+    "crouch-shoo-opening": {
+      "file": "corrected-crouch.png",
+      "scale": 0.7347272732664484,
+      "anchor": [
+        214,
+        528
+      ],
+      "reuse": "corrected-crouch"
+    },
+    "crouch-sweep-opening": {
+      "file": "corrected-crouch.png",
+      "scale": 0.7347272732664484,
+      "anchor": [
+        214,
+        528
+      ],
+      "reuse": "corrected-crouch"
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "corrected-idle-a",
+        "corrected-crouch"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "corrected-idle-a",
+        "corrected-crouch"
+      ],
+      "tolerance": 0.18
+    },
+    "slipper": {
+      "references": [
+        "corrected-idle-a",
+        "corrected-crouch"
+      ],
+      "tolerance": 0.17
+    },
+    "head-block": {
+      "references": [
+        "cutscene-standing"
+      ],
+      "tolerance": 0.08
+    },
+    "torso": {
+      "references": [
+        "cutscene-standing"
+      ],
+      "tolerance": 0.1
+    },
+    "legs": {
+      "references": [
+        "cutscene-standing"
+      ],
+      "tolerance": 0.06
+    }
+  }
+}

@@ -13,12 +13,12 @@ import { CueRegistry, SHOT_RELEASE, cueFromEvent, dirtFeedback, muzzleFlashHandl
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
-import { drawSpriteDraw, publicAssetUrl } from './presentation.ts';
+import { drawSpriteDraw, publicAssetUrl, warmSpriteSegmentWarp } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
 import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
-import { calibrateGrandmaFrame } from './fighter-scale.ts';
+import { angelikaSpriteSegmentWarp, calibrateFighterFrame, calibrateGrandmaFrame } from './fighter-scale.ts';
 import { skyBellyDust, skyBellyMarker, SKY_BELLY_DUST_SECONDS, SKY_BELLY_MARKER_RADIUS } from './sky-belly.ts';
 import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
@@ -234,10 +234,16 @@ async function loadCategoryImages(categories: readonly SpriteCategory[], manifes
   const byUrl = new Map(uniqueUrls.map((url, position) => [url, loadedUnique[position]!] as const));
   const images: Partial<SpriteImages> = {};
   entries.forEach(({ category, index }, position) => {
-    const image = byUrl.get(urls[position]!)!, frame = manifest[category][index];
+    const image = byUrl.get(urls[position]!)!, frame = manifest[category][index]!;
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
     if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
     (images[category] ??= [])[index] = image;
+    // Pre-warp calibrated segment bitmaps during asset load (few slice draws per bitmap, cached for reuse).
+    const rawFrame = manifest[category][index]!;
+    const warp = angelikaSpriteSegmentWarp(category, index, rawFrame);
+    if (warp) {
+      warmSpriteSegmentWarp(image, calibrateFighterFrame('angelika', rawFrame, category, index), warp);
+    }
   });
   return images;
 }

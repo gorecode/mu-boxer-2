@@ -82,7 +82,7 @@ function playBoxer(d: Duel, first: FightInput, targetInput: FightInput = idleFig
 }
 
 test('the calibrated body jab uses the existing boxer-8 drawing and its aligned measured geometry', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the matchup calibration moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 169, 'the matchup calibration moves the rules identity');
   assert.equal(BOXER_BODY_JAB_POSE, 8, 'the calibrated contact reuses the approved boxer-8 drawing');
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.pose, 8);
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.hurt, combatData.geometry.boxer[8], 'the hurt envelope is the boxer-8 measured envelope');

@@ -1,0 +1,234 @@
+{
+  "issue": 1171,
+  "cutsceneReference": {
+    "file": "scene-lab/public/art/service-final-v1.webp",
+    "sha256": "5bee255c31b3cb6289092a2c01b26a5f2f2ec736cfd0fdadb8755a2ec159dacc",
+    "revision": "80c74c1d88bbfa88686a228a37f6eaea3a8b7fae",
+    "width": 1448,
+    "height": 1086,
+    "commonFloorLineY": 974,
+    "placementNote": "Boxer mean sole at y=974 and Angelika mean sole at y=968 are aligned on one floor line (Angelika shifted down by 6 px); heights below are measured above that common floor line.",
+    "boxer": {
+      "landmarkPixelsXY": {
+        "crown": [
+          358,
+          173
+        ],
+        "chin": [
+          398,
+          315
+        ],
+        "shoulder": [
+          290,
+          307
+        ],
+        "waist": [
+          350,
+          560
+        ],
+        "knee": [
+          260,
+          722
+        ],
+        "sole": [
+          320,
+          974
+        ]
+      },
+      "heightsAboveFloorPx": {
+        "crown": 801,
+        "chin": 659,
+        "shoulder": 667,
+        "waist": 414,
+        "knee": 252,
+        "sole": 0
+      }
+    },
+    "angelika": {
+      "landmarkPixelsXY": {
+        "crown": [
+          1058,
+          194
+        ],
+        "chin": [
+          998,
+          349
+        ],
+        "shoulder": [
+          945,
+          340
+        ],
+        "waist": [
+          1040,
+          505
+        ],
+        "knee": [
+          1005,
+          765
+        ],
+        "hem": [
+          1010,
+          788
+        ],
+        "sole": [
+          905,
+          968
+        ]
+      },
+      "heightsAboveFloorPx": {
+        "crown": 774,
+        "chin": 619,
+        "shoulder": 628,
+        "waist": 463,
+        "knee": 203,
+        "hem": 180,
+        "sole": 0
+      },
+      "segments": {
+        "total-crown-to-sole-px": 774,
+        "head-coiffure-crown-to-chin-px": 155,
+        "head-coiffure-share": 0.20025839793281655,
+        "torso-shoulder-to-waist-px": 165,
+        "torso-shoulder-to-waist-share": 0.2131782945736434,
+        "neck-and-torso-chin-to-waist-px": 156,
+        "skirt-waist-to-hem-px": 283,
+        "legs-waist-to-sole-px": 463,
+        "legs-waist-to-sole-share": 0.5981912144702842,
+        "legs-visible-hem-to-sole-px": 180,
+        "legs-visible-hem-to-sole-share": 0.23255813953488372,
+        "knee-height-above-sole-px": 203,
+        "knee-note": "Knees lie under the long robe/stance folds; kneeY is the anatomical joint estimate (hip-to-ankle midpoint proxy) recorded for cross-pose reference"
+      },
+      "segmentSharesOfCrownHeight": {
+        "head-coiffure-crown-to-chin": 0.2003,
+        "torso-shoulder-to-waist": 0.2132,
+        "legs-waist-to-floor": 0.5982,
+        "visible-legs-hem-to-floor": 0.2326
+      }
+    },
+    "boxerHeightAboveMeanSolePx": 801,
+    "angelikaHeightAboveMeanSolePx": 774,
+    "cutsceneRatio": 0.9663
+  },
+  "sourceIdleA": {
+    "file": "handoff/fighters/angelika/base-v1/poses/idle-a.png",
+    "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+    "anchor": [
+      361,
+      1535
+    ],
+    "scale": 0.206,
+    "landmarkRowsY": {
+      "crown": 12,
+      "chin": 334,
+      "shoulder": 310,
+      "waist": 650,
+      "knee": 1097,
+      "hem": 1165,
+      "sole": 1523
+    },
+    "kneeNote": "Knees under long robe: anatomical hip-to-ankle midpoint estimate y=1097 (hip ~800, ankle ~1394)."
+  },
+  "runtimeBeforeUniform1_56": {
+    "note": "World heights above the registered floor anchor (draw.y = arena.ground - f.y; H(0)=0 at floor anchor; mean sole sits ~4.3 wu above floor anchor)",
+    "crown-height-above-floor-wu": 489.431,
+    "heights-above-anchor-wu": {
+      "crown": 489.431,
+      "chin": 385.953,
+      "shoulder": 393.666,
+      "waist": 284.404,
+      "knee": 140.756,
+      "hem": 118.903,
+      "sole": 3.856
+    },
+    "head-coiffure-crown-to-chin-wu": 103.478,
+    "head-coiffure-share": 0.2114,
+    "torso-shoulder-to-waist-wu": 109.262,
+    "torso-shoulder-to-waist-share": 0.2232,
+    "legs-waist-to-floor-wu": 284.404,
+    "legs-waist-to-floor-share": 0.5811,
+    "skirt-waist-to-hem-wu": 165.5,
+    "visible-legs-hem-to-floor-wu": 118.903,
+    "visible-legs-hem-to-floor-share": 0.2429
+  },
+  "runtimeAfterSegmentCalibration": {
+    "note": "World heights above the registered floor anchor (draw.y = arena.ground - f.y; H(0)=0 at floor anchor; mean sole sits ~4.3 wu above floor anchor)",
+    "crown-height-above-floor-wu": 567.285,
+    "heights-above-anchor-wu": {
+      "crown": 567.285,
+      "chin": 453.681,
+      "shoulder": 462.149,
+      "waist": 339.345,
+      "knee": 159.314,
+      "hem": 131.927,
+      "sole": 4.279
+    },
+    "head-coiffure-crown-to-chin-wu": 113.604,
+    "head-coiffure-share": 0.2003,
+    "torso-shoulder-to-waist-wu": 122.804,
+    "torso-shoulder-to-waist-share": 0.2165,
+    "legs-waist-to-floor-wu": 339.345,
+    "legs-waist-to-floor-share": 0.5982,
+    "skirt-waist-to-hem-wu": 207.418,
+    "visible-legs-hem-to-floor-wu": 131.927,
+    "visible-legs-hem-to-floor-share": 0.2326
+  },
+  "calibration": {
+    "ANGELIKA_X_SCALE": 1.7126509866350779,
+    "ANGELIKA_STAND_CURVE": {
+      "uKnots": [
+        0,
+        76.22,
+        182.31,
+        212
+      ],
+      "hKnots": [
+        0,
+        131.92672093023256,
+        339.34484328165377,
+        393.04321392172045
+      ],
+      "slopes": [
+        1.7308675010526444,
+        1.9551147360865415,
+        1.808634915461997,
+        1.7126509866350779
+      ]
+    },
+    "ANGELIKA_CROUCH_CURVE": {
+      "uKnots": [
+        0,
+        35,
+        80,
+        118
+      ],
+      "hKnots": [
+        0,
+        52.5,
+        122.25,
+        184.95
+      ],
+      "slopes": [
+        1.5,
+        1.55,
+        1.65,
+        1.7126509866350779
+      ]
+    },
+    "familyRule": "Base poses 6,8 and the 4 crouch clip sets use crouch curve; base pose 11 (down/KO) uses uniform horizontal scale; all other base poses and 5 standing clip sets use stand curve. Hit zones and hurt envelopes use the identical coordinate map (x*sX, H_family(u))."
+  },
+  "preflight": {
+    "manifest": "preflight/preflight.json",
+    "report": "preflight/preflight.txt",
+    "script": "preflight/regenerate.mjs",
+    "result": "check_frames.py exit 0 (5 corrected frames with 6 segment checks each, 6 reused frames byte/registration-verified, 1 intentional SHORTENED legs projection on near-palm inspected on preflight-contact-sheet.png)"
+  },
+  "publicCanvasMeasurements": {
+    "note": "Live #arena Canvas pixel heights above common floor line measured by Skia background subtraction in angelika-cutscene-proportions.spec.ts (1366x768 RU normal HUD)",
+    "beforeTwoPlayersVisibleRatio": "0.8331 (83.31%; issue observed ~84%)",
+    "afterTwoPlayersBoxerP1AngelikaP2Ratio": 0.9647,
+    "afterTwoPlayersAngelikaP1BoxerP2Ratio": 0.9662,
+    "afterTwoPlayersFacingLeftPairRatio": 0.9647,
+    "storyNamedCPULandedAttack": "angelikaShoulderBump at gap ~211.9 world px (Boxer HP drops by 14)"
+  }
+}

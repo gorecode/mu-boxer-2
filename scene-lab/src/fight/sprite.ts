@@ -5,7 +5,7 @@ import { idleFallbackSprite, boxerPose, spriteSelection, workerPose } from './bo
 import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
-import { calibrateFighterFrame } from './fighter-scale.ts';
+import { angelikaSpriteSegmentWarp, calibrateFighterFrame, type SpriteSegmentWarp } from './fighter-scale.ts';
 import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
 import { lowTumbleAnchorDx, lowTumbleAnchorLift, lowTumbleRotation } from './grandma-tumble.ts';
 import { tumbleAnchorDx, tumbleAnchorLift, tumbleRotation } from './bandit-tumble.ts';
@@ -31,6 +31,8 @@ export interface SpriteDraw {
   /** Shift and tilt around the pivot `(offsetX, -220)`; zero without motion or outside reactions. */
   offsetX: number; rotation: number;
   frame: SpriteFrame;
+  /** Present when the drawn bitmap is the segment-calibrated warp of the source image (`frame` is its bitmap registration). */
+  warp?: SpriteSegmentWarp;
   /** Vertical shift inside the frame (worker breathing). */
   breath: number;
   alpha: number;
@@ -72,6 +74,13 @@ export function spriteDrawBounds(s: SpriteDraw): SpriteWorldBounds {
 
 function base(worker: boolean, category: SpriteCategory, index: number, pose: number, frame: SpriteFrame, x: number, y: number, facing: number, hurt: boolean): SpriteDraw {
   return { category, index, pose, frame, x, y, facing, squash: 1, offsetX: 0, rotation: 0, breath: 0, alpha: 1, hurt };
+}
+
+/** Calibrated frame and optional bitmap-warp descriptor for one fighter sprite slot. */
+function calibratedSlot(character: string, category: SpriteCategory, index: number, rawFrame: SpriteFrame): { frame: SpriteFrame; warp?: SpriteSegmentWarp } {
+  const frame = calibrateFighterFrame(character, rawFrame, category, index);
+  const warp = character === 'angelika' ? angelikaSpriteSegmentWarp(category, index, rawFrame) : undefined;
+  return warp ? { frame, warp } : { frame };
 }
 
 /** The rise after a knockdown (`rise` 0 → 1): the fall's own drawings in reverse — lying → hit pose untilting — dissolving into the stance. */
@@ -181,7 +190,8 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
       // so the boot anchor stays on its ground line while the body rotates.
       const x = fighterAnchor(f, ending, flight).x + facing * squash * 220 * Math.sin(tip);
       const y = combatData.arena.ground - f.y + 220 * (1 - Math.cos(tip));
-      return [{ ...base(worker, category, index, 0, calibrateFighterFrame(character, manifest[category][index]), x, y, facing, hurt), squash, rotation: tip }];
+      const slot = calibratedSlot(character, category, index, manifest[category][index]!);
+      return [{ ...base(worker, category, index, 0, slot.frame, x, y, facing, hurt), ...(slot.warp ? { warp: slot.warp } : {}), squash, rotation: tip }];
     }
     // The live walk drawing resolves as a sprite set and index together (#543):
     // the declared walk clip's set while a cycle is live, the declared base set
@@ -191,13 +201,14 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const trolleyCatch = trolleyCatchPose !== null && character === 'grandma' ? { category: 'grandmaTrolleyWrap' as const, index: trolleyCatchPose } : null;
     const boomerangCatch = boomerangCatchPose !== null && character === 'grandma' ? { category: 'grandmaUmbrellaBoomerang' as const, index: boomerangCatchPose } : null;
     const selected = spin ?? summon ?? trolleyCatch ?? boomerangCatch ?? idleFallbackSprite(character, f, time, fighters, catalog);
-    const frame = calibrateFighterFrame(character, manifest[selected.category][selected.index]!);
+    const slot = calibratedSlot(character, selected.category, selected.index, manifest[selected.category][selected.index]!);
+    const frame = slot.frame;
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     // `banditNineCanLeft` drawings already face left (`drawFaces: 'left'`): draw them unmirrored
     // (canvas scaleX = 1) so the body faces left and the white 9 is never mirrored (#1130).
     const drawFacing = selected.category === 'banditNineCanLeft' ? 1 : facing;
     const x = fitVisibleX(frame, drawFacing, anchoredX);
-    const draw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, drawFacing, hurt) };
+    const draw: SpriteDraw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, drawFacing, hurt), ...(slot.warp ? { warp: slot.warp } : {}) };
     // Stool Backflip (#1142) draws each beat cel at its own rigid backward-turn angle
     // around the same registered anchor. Because `SpriteDraw` rotates around the
     // engine pivot 220 px above `(draw.x, draw.y)`, the draw origin compensates for

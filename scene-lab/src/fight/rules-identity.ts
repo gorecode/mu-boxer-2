@@ -935,8 +935,20 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * `banditNineCan` and left-facing `banditNineCanLeft` geometry tables scale by
  * `BANDIT_SCALE` and frames calibrate via `calibrateFighterFrame`. Any moment
  * recorded under version 167 or earlier stays rejected.
+ *
+ * Version 169 calibrates Angelika's internal proportions against the
+ * dressing-room cutscene face-off (#1171). Instead of one uniform multiplier,
+ * Angelika draws every approved frame at the shared horizontal multiplier
+ * (`ANGELIKA_X_SCALE`) and maps vertical positions above her registered floor
+ * anchor through her standing or crouching segment curves (the grounded KO
+ * drawing scales uniformly at the horizontal multiplier), so head/coiffure,
+ * torso and legs follow the cutscene reference and her crown-to-sole height is
+ * ~96.6% of Boxer's. Hurt envelopes and attack strike zones run through the
+ * identical coordinate map and root advances and walk stride scale by the
+ * horizontal multiplier. Any moment recorded under version 168 or earlier
+ * stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 168;
+export const RULES_IDENTITY_VERSION = 169;
 
 export interface RulesIdentity { version: number; digest: string }
 

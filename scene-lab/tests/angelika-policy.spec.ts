@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { moves } from '../src/fight/moves.ts';
+import { angelikaReaches } from '../src/fight/angelika-brain.ts';
 import { skipIntro } from './cutscene-input.ts';
 
 /**
@@ -32,15 +34,19 @@ test('the real service Story host stages Angelika with the named CPU policy in t
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
-  let actionSeen = false;
+  let actionSeen = false, actionStartGap = Infinity;
   for (let i = 0; i < 140 && Number(await page.locator('#player-health').getAttribute('aria-valuenow')) === boxerHp0; i++) {
     await page.clock.runFor(50);
-    actionSeen ||= (await arena.getAttribute('data-worker-action') ?? '') !== '';
+    const action = (await arena.getAttribute('data-worker-action')) ?? '';
+    if (action !== '' && !actionSeen) {
+      actionStartGap = Math.abs(Number(await arena.getAttribute('data-worker-x')) - Number(await arena.getAttribute('data-player-x')));
+    }
+    actionSeen ||= action !== '';
   }
-  const workerX = Number(await arena.getAttribute('data-worker-x'));
-  const playerX = Number(await arena.getAttribute('data-player-x'));
+  const reach = angelikaReaches({ moves } as unknown as Parameters<typeof angelikaReaches>[0]);
+  const standingMeasure = Math.min(reach.nearPalm, reach.farBackhand, reach.shoulderBump, reach.toeNudge, reach.rehearsalKick);
   expect(actionSeen, 'the named Story CPU Angelika starts a grounded action').toBe(true);
-  expect(Math.abs(workerX - playerX), 'the named Story CPU walked into its calibrated contact measure').toBeLessThan(230);
+  expect(actionStartGap, 'the named Story CPU walked into its calibrated contact measure before striking').toBeLessThanOrEqual(standingMeasure + 12);
   expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named Story CPU scores on the idle Boxer').toBeLessThan(boxerHp0);
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import source from './combat-data.json' with { type: 'json' };
-import { ANGELIKA_SCALE, BANDIT_SCALE, GRANDMA_SCALE, scaleBoxesBy } from './fighter-scale.ts';
+import { ANGELIKA_X_SCALE, BANDIT_SCALE, GRANDMA_SCALE, angelikaGeometryFamily, angelikaMoveFamily, scaleAngelikaBoxes, scaleBoxesBy } from './fighter-scale.ts';
 import type { Box, Cel, Move, RecoveryExtensions } from './moves.ts';
 import { animatorAirWheelCount, angelikaCount, angelikaNearPalmCount, angelikaRehearsalKickCount, angelikaCrouchElbowCount, angelikaCrouchShooCount, angelikaCrouchSlipNudgeCount, angelikaCrouchSweepCount, angelikaFarBackhandCount, angelikaShoulderBumpCount, angelikaToeNudgeCount, angelikaWalkCount, animatorBrickPocketCount, banditBellyShoveCount, banditGroundWaveCount, banditSkyBellyCount, banditTumbleCount, banditHeadlongCount, banditCount, banditLowStraightCount, banditLowRisingCount, banditLowShoeCount, banditLowSweepCount, banditNearStraightCount, banditFarStraightCount, banditHeavyDropCount, banditShoeNudgeCount, banditShoePressCount, banditWalkCount, banditClipPoseLimit, angelikaClipPoseLimit, animatorClipPoseLimit, animatorClawPounceCount, animatorCount, animatorCrouchingBiteCount, animatorEdgeReturnCount, animatorHighKickCount, animatorHopDartCount, animatorHopRiseCount, animatorStandingBiteCount, animatorWalkCount, grandmaClipPoseLimit, grandmaCount, grandmaDoublePalmCount, grandmaFarPalmCount, grandmaLowNudgeCount, grandmaLowPalmCount, grandmaLowRiseCount, grandmaLowSweepCount, grandmaTicketCount, grandmaQueueCount, grandmaUmbrellaPopCount, grandmaUmbrellaPokeCount, grandmaUmbrellaBoomerangCount, grandmaTrolleyRideCount, grandmaTrolleyWrapCount, grandmaStoolBackflipCount, grandmaLowTumbleCount, grandmaUmbrellaFlightCount, grandmaNearPalmCount, grandmaScuffCount, grandmaBootCount, grandmaWalkCount, officerBatonCount, officerBatonReturnCount, officerBatonUpperCount, officerBatonUpperStandCount, officerClipPoseLimit, officerCrouchKickCount, officerCrouchPunchCount, officerLeadKickCount, officerLightCount, officerRearKickCount, officerShotCount, officerShotDownCount, officerStateBase, officerStateCount, officerSweepCount, officerWalkCount, poseLimit, sliderCount, sliderCrouchJabCount, sliderEncoreCount, sliderHairWhirlCount, sliderJabCount, sliderJumpingKneeCount, sliderManeWindmillCount, sliderKneeSlideCount, sliderScreamCount, sliderStandingKneeCount, sliderDoublePlungeCount, sliderWalkCount, spriteSets, storyDummyCount, banditFloorTileCount, banditNineCanCount, banditNineCanLeftCount, banditSideThrowCount } from './sprite-sets.ts';
 import type { Difficulty, DifficultyProfile, DirtFlickPolicyParams, DashPolicyParams, HitMemoryPolicyParams, AnimatorOffenseWeights, AnimatorOutcomeFeedback, AnimatorPacingProfile, ThrustPolicyParams } from './difficulty.ts';
@@ -926,11 +926,13 @@ export function validateCombatData(value: unknown): CombatData {
 }
 
 /**
- * Runtime scale calibration of the short released fighters (#1134, #1160):
- * every approved drawing is drawn larger around its floor anchor, so the
- * pose-indexed hurt tables, attack hurt/hit zones, root advances and slide
- * distances scale by the same multiplier and stay in agreement with the
- * silhouette. Walk strides are calibrated in the fighter declarations.
+ * Runtime scale calibration of the short released fighters (#1134, #1160) and
+ * Angelika's segment proportion calibration (#1171): every approved drawing
+ * is drawn around its registered floor anchor and its pose hurt tables, attack
+ * hurt/hit zones, root advances and slide distances apply the same coordinate
+ * map (uniform multiplier for Grandma and Bandit, horizontal scale plus
+ * segment vertical curve for Angelika). Walk strides are calibrated in the
+ * fighter declarations.
  */
 function calibrateFighterData(data: CombatData): CombatData {
   const { geometry, moves } = data;
@@ -984,20 +986,31 @@ function calibrateFighterData(data: CombatData): CombatData {
   geometry.grandmaTrolleyWrap = scaleFrames(geometry.grandmaTrolleyWrap, grandmaScale);
   scaleMoves(GRANDMA_ATTACK_IDS, grandmaScale);
 
-  const angelikaScale = ANGELIKA_SCALE;
-  geometry.angelika = scaleBoxesBy(geometry.angelika, angelikaScale);
-  geometry.angelikaStates = scalePoses(geometry.angelikaStates, angelikaScale);
-  geometry.angelikaWalk = scaleFrames(geometry.angelikaWalk, angelikaScale);
-  geometry.angelikaNearPalm = scaleFrames(geometry.angelikaNearPalm, angelikaScale);
-  geometry.angelikaFarBackhand = scaleFrames(geometry.angelikaFarBackhand, angelikaScale);
-  geometry.angelikaToeNudge = scaleFrames(geometry.angelikaToeNudge, angelikaScale);
-  geometry.angelikaCrouchShoo = scaleFrames(geometry.angelikaCrouchShoo, angelikaScale);
-  geometry.angelikaShoulderBump = scaleFrames(geometry.angelikaShoulderBump, angelikaScale);
-  geometry.angelikaCrouchElbow = scaleFrames(geometry.angelikaCrouchElbow, angelikaScale);
-  geometry.angelikaCrouchSlipNudge = scaleFrames(geometry.angelikaCrouchSlipNudge, angelikaScale);
-  geometry.angelikaRehearsalKick = scaleFrames(geometry.angelikaRehearsalKick, angelikaScale);
-  geometry.angelikaCrouchSweep = scaleFrames(geometry.angelikaCrouchSweep, angelikaScale);
-  scaleMoves(ANGELIKA_ATTACK_IDS, angelikaScale);
+  // Angelika (#1171): one horizontal multiplier and a segment-wise vertical map
+  // around the same floor anchor; every hurt envelope and strike zone runs
+  // through the exact coordinate map of the drawing it belongs to.
+  const scaleAngelikaPoses = (value: Partial<Record<number, Box[]>>): Partial<Record<number, Box[]>> =>
+    Object.fromEntries(Object.entries(value).map(([pose, boxes]) => [pose, scaleAngelikaBoxes(boxes!, angelikaGeometryFamily('angelikaStates', Number(pose)))]));
+  const scaleAngelikaFrames = (frames: Box[][], family: 'stand' | 'crouch'): Box[][] =>
+    frames.map(boxes => scaleAngelikaBoxes(boxes, family));
+  geometry.angelika = scaleAngelikaBoxes(geometry.angelika, 'stand');
+  geometry.angelikaStates = scaleAngelikaPoses(geometry.angelikaStates);
+  geometry.angelikaWalk = scaleAngelikaFrames(geometry.angelikaWalk, 'stand');
+  geometry.angelikaNearPalm = scaleAngelikaFrames(geometry.angelikaNearPalm, 'stand');
+  geometry.angelikaFarBackhand = scaleAngelikaFrames(geometry.angelikaFarBackhand, 'stand');
+  geometry.angelikaToeNudge = scaleAngelikaFrames(geometry.angelikaToeNudge, 'stand');
+  geometry.angelikaCrouchShoo = scaleAngelikaFrames(geometry.angelikaCrouchShoo, 'crouch');
+  geometry.angelikaShoulderBump = scaleAngelikaFrames(geometry.angelikaShoulderBump, 'stand');
+  geometry.angelikaCrouchElbow = scaleAngelikaFrames(geometry.angelikaCrouchElbow, 'crouch');
+  geometry.angelikaCrouchSlipNudge = scaleAngelikaFrames(geometry.angelikaCrouchSlipNudge, 'crouch');
+  geometry.angelikaRehearsalKick = scaleAngelikaFrames(geometry.angelikaRehearsalKick, 'stand');
+  geometry.angelikaCrouchSweep = scaleAngelikaFrames(geometry.angelikaCrouchSweep, 'crouch');
+  for (const id of ANGELIKA_ATTACK_IDS) {
+    const move = moves[id]!, family = angelikaMoveFamily(id);
+    const cels = move.cels.map(cel => ({ ...cel, hit: scaleAngelikaBoxes(cel.hit, family), hurt: scaleAngelikaBoxes(cel.hurt, family) }));
+    const advance = move.advance;
+    moves[id] = { ...move, cels, ...(advance ? { advance: advance.map(value => value * ANGELIKA_X_SCALE) } : {}) };
+  }
 
   const banditScale = BANDIT_SCALE;
   geometry.bandit = scaleBoxesBy(geometry.bandit, banditScale);
