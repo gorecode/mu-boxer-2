@@ -41,6 +41,34 @@ export function readCompactView(search: string): boolean {
   return new URLSearchParams(search).get('view') === 'compact';
 }
 
+/**
+ * Where a scene changes the art it paints, with the sources each stretch needs.
+ * Built once per scene, so the per-frame paintable lookup stays a short walk
+ * over a few dozen entries instead of recomputing the visual stack.
+ */
+const FRAME_PLANS = new WeakMap<CompiledScene, { starts: number[]; sources: string[][] }>();
+function framePlan(scene: CompiledScene): { starts: number[]; sources: string[][] } {
+  const cached = FRAME_PLANS.get(scene);
+  if (cached) return cached;
+  const starts: number[] = [];
+  const sources: string[][] = [];
+  const seen = new Set<number>();
+  const add = (at: number): void => {
+    if (seen.has(at)) return;
+    seen.add(at);
+    starts.push(at);
+    sources.push(visualImages(scene, at));
+  };
+  for (const cue of scene.cues) {
+    add(cue.start);
+    for (const shot of cue.shots ?? []) add(cue.start + shot.at);
+  }
+  const order = starts.map((_, index) => index).sort((left, right) => starts[left]! - starts[right]!);
+  const plan = { starts: order.map(index => starts[index]!), sources: order.map(index => sources[index]!) };
+  FRAME_PLANS.set(scene, plan);
+  return plan;
+}
+
 /** One art load attempt is bounded by the same accepted limit as the fight art load. */
 export const PLAYER_ART_LOAD_TIMEOUT_MS = 20_000;
 
@@ -293,15 +321,19 @@ export class PlayerStore {
    */
   private paintableTime(): number {
     const time = this.timeline.time;
-    if (!this.progressive || this.artReadyAt(time)) return time;
-    const scene = this.scene;
-    const starts: number[] = [];
-    for (const cue of scene.cues) {
-      starts.push(cue.start);
-      for (const shot of cue.shots ?? []) starts.push(cue.start + shot.at);
-    }
-    for (const at of starts.sort((left, right) => right - left)) {
-      if (at <= time && this.artReadyAt(at)) return at;
+    if (!this.progressive) return time;
+    const { starts, sources } = framePlan(this.scene);
+    let index = starts.length - 1;
+    while (index >= 0 && starts[index]! > time) index -= 1;
+    if (index < 0) return 0;
+    const loaded = this.loadedArt;
+    for (let candidate = index; candidate >= 0; candidate -= 1) {
+      const required = sources[candidate]!;
+      let ready = true;
+      for (let position = 0; position < required.length; position += 1) {
+        if (!loaded.has(required[position]!)) { ready = false; break; }
+      }
+      if (ready) return candidate === index ? time : starts[candidate]!;
     }
     return 0;
   }
