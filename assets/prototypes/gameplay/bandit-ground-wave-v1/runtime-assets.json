@@ -1,0 +1,718 @@
+{
+ "key": "banditGroundWave",
+ "issue": 1126,
+ "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   832,
+   480
+  ],
+  "floor": 422,
+  "worldToPreviewPx": 0.68
+ },
+ "preview_timeline": [
+  {
+   "pose": "idle-a",
+   "x": 278,
+   "ms": 350,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 626,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "slam-load",
+   "x": 278,
+   "ms": 260,
+   "phase": "Два кулака над головой",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 626,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "slam-hit",
+   "x": 278,
+   "ms": 120,
+   "phase": "Кулаки касаются пола",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 626,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "wave",
+   "ex": 382,
+   "ey": 422,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "slam-hit",
+   "x": 278,
+   "ms": 100,
+   "phase": "Волна по полу",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 626,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "wave",
+   "ex": 470,
+   "ey": 422,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "crouch",
+   "x": 278,
+   "ms": 100,
+   "phase": "Волна по полу",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 626,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "wave",
+   "ex": 571,
+   "ey": 422,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "crouch",
+   "x": 278,
+   "ms": 130,
+   "phase": "Попадание",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "hurt",
+   "tx": 641,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "wave",
+   "ex": 632,
+   "ey": 422,
+   "hp": 0,
+   "scar": 0
+  },
+  {
+   "pose": "idle-a",
+   "x": 278,
+   "ms": 380,
+   "phase": "Стойка",
+   "height": 0,
+   "angle": 0,
+   "facing": 1,
+   "target": "idle",
+   "tx": 655,
+   "ty": 0,
+   "ta": 0,
+   "tf": 1,
+   "warning": 0,
+   "effect": "",
+   "ex": 0,
+   "ey": 0,
+   "hp": 0,
+   "scar": 0
+  }
+ ],
+ "cels": [
+  {
+   "key": "banditGroundWave",
+   "index": 0,
+   "id": "bandit-ground-wave-idle-a",
+   "pose": "idle-a",
+   "source": "handoff/fighters/bandit/specials-v1/poses/idle-a.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "3413cd206639697589bae117de75e28714b1cc39503176fef58185865c9fbac7",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-ground-wave-0.webp",
+   "runtime_sha256": "7bf97aac7cd631f181d2f0651430dcec6c481926b814925e3218eaf7407a913f",
+   "decoded_rgba_sha256": "2a2ab013686e951d7960f2ecafc3ed815174ba80b7dff62525b425154e195878",
+   "decoded_alpha_sha256": "a6ed946043a77303ae68a180876a66be738f77ae9e53274aa87f1634d0009ddb",
+   "decoded_opaque_rgba_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "registration": {
+    "width": 810,
+    "height": 1525,
+    "anchorX": 420,
+    "anchorY": 1518,
+    "scale": 0.245
+   },
+   "provisional_scale": 0.245,
+   "rgba_matches_source": true,
+   "bbox": [
+    0,
+    4,
+    809,
+    1525
+   ],
+   "transparent": 431414,
+   "sole_above_anchor": 0.245,
+   "crown": 370.9,
+   "hurt": [
+    {
+     "left": -98.0,
+     "bottom": 0.0,
+     "right": 89.4,
+     "top": 91.6
+    },
+    {
+     "left": -102.9,
+     "bottom": 91.6,
+     "right": 92.9,
+     "top": 184.7
+    },
+    {
+     "left": -102.4,
+     "bottom": 184.7,
+     "right": 95.3,
+     "top": 277.8
+    },
+    {
+     "left": -91.6,
+     "bottom": 277.8,
+     "right": 93.3,
+     "top": 370.9
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 95.3,
+     "back": 102.9,
+     "top": 370.9,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 102.9,
+     "back": 95.3,
+     "top": 370.9,
+     "bottom": 0
+    }
+   }
+  },
+  {
+   "key": "banditGroundWave",
+   "index": 1,
+   "id": "bandit-ground-wave-slam-load",
+   "pose": "slam-load",
+   "source": "handoff/fighters/bandit/specials-v1/poses/slam-load.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "83379fe024b902d29720b14ebe73ba0fc3dcdec6eeb6c1fcb22c9bdf95f39f5e",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/slam.png",
+   "source_sheet_sha256": "8d880200120f4aa4306e3a29b7fdee6e350f11cf615ba0f3919118184f3abc17",
+   "source_origin_for_padded_cel": [
+    75,
+    -8
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-ground-wave-1.webp",
+   "runtime_sha256": "d8bdb81aa23cce3bcec4f40be6bd66daf1dfc3b66fbe8fa662c73bdfc7a24f70",
+   "decoded_rgba_sha256": "4684e0809c9274f5ebe1be2768effe7348f48274fde3e03026a2c4b3cfccd8e3",
+   "decoded_alpha_sha256": "3eb69b966ba86fadac6cd3db596a273067e588478cedc3154afde29b8597d197",
+   "decoded_opaque_rgba_sha256": "9defb9b8142a53a4f1ac1dfcd5fde9b07d94baf0a056fd009e71802ca42ab6b8",
+   "registration": {
+    "width": 638,
+    "height": 736,
+    "anchorX": 284,
+    "anchorY": 721,
+    "scale": 0.474
+   },
+   "provisional_scale": 0.474,
+   "rgba_matches_source": true,
+   "bbox": [
+    14,
+    14,
+    623,
+    721
+   ],
+   "transparent": 206659,
+   "sole_above_anchor": 0.474,
+   "crown": 335.1,
+   "hurt": [
+    {
+     "left": -128.0,
+     "bottom": 0.0,
+     "right": 137.0,
+     "top": 91.6
+    },
+    {
+     "left": -110.9,
+     "bottom": 91.6,
+     "right": 137.0,
+     "top": 184.7
+    },
+    {
+     "left": -105.2,
+     "bottom": 184.7,
+     "right": 153.6,
+     "top": 277.8
+    },
+    {
+     "left": -107.6,
+     "bottom": 277.8,
+     "right": 160.7,
+     "top": 335.1
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 160.7,
+     "back": 128.0,
+     "top": 335.1,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 128.0,
+     "back": 160.7,
+     "top": 335.1,
+     "bottom": 0
+    }
+   }
+  },
+  {
+   "key": "banditGroundWave",
+   "index": 2,
+   "id": "bandit-ground-wave-slam-hit",
+   "pose": "slam-hit",
+   "source": "handoff/fighters/bandit/specials-v1/poses/slam-hit.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "7aa0a54c0ef4e2e921bc56f60ad0b3329394ddeefc15165b6ac7ed6a8a06c605",
+   "source_sheet": "handoff/fighters/bandit/specials-v1/source/slam.png",
+   "source_sheet_sha256": "8d880200120f4aa4306e3a29b7fdee6e350f11cf615ba0f3919118184f3abc17",
+   "source_origin_for_padded_cel": [
+    773,
+    187
+   ],
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-ground-wave-2.webp",
+   "runtime_sha256": "86255e596604c5f586e1cd23a64b00c5b0477148e68941080e6785623240aee6",
+   "decoded_rgba_sha256": "9e6232aa86b5a42cc8002ab34803dbf585c49cdc7a4854225caf3fd8131191a8",
+   "decoded_alpha_sha256": "5c7295152ea57a8d3c81923e19ac468bd8a07773792a3cfecc1c6d64483042ab",
+   "decoded_opaque_rgba_sha256": "39d1b415c757a40f33aed848934617b351766cec3997dd6fa15def2d5526d3a7",
+   "registration": {
+    "width": 611,
+    "height": 540,
+    "anchorX": 276,
+    "anchorY": 525,
+    "scale": 0.487
+   },
+   "provisional_scale": 0.487,
+   "rgba_matches_source": true,
+   "bbox": [
+    14,
+    15,
+    596,
+    526
+   ],
+   "transparent": 106829,
+   "sole_above_anchor": 0.487,
+   "crown": 248.4,
+   "hurt": [
+    {
+     "left": -127.6,
+     "bottom": 0.0,
+     "right": 153.9,
+     "top": 91.6
+    },
+    {
+     "left": -121.8,
+     "bottom": 91.6,
+     "right": 155.8,
+     "top": 184.7
+    },
+    {
+     "left": -68.7,
+     "bottom": 184.7,
+     "right": 125.6,
+     "top": 248.4
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 155.8,
+     "back": 127.6,
+     "top": 248.4,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 127.6,
+     "back": 155.8,
+     "top": 248.4,
+     "bottom": 0
+    }
+   },
+   "knuckles_scene": {
+    "near": {
+     "x": -19.5,
+     "height": 8.8
+    },
+    "far": {
+     "x": 129.1,
+     "height": 7.3
+    }
+   }
+  },
+  {
+   "key": "banditGroundWave",
+   "index": 3,
+   "id": "bandit-ground-wave-crouch",
+   "pose": "crouch",
+   "source": "handoff/fighters/bandit/specials-v1/poses/crouch.png",
+   "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+   "source_sha256": "c0f25b9e38a1aaeb36123dfc84bbb2ab4b4c6c1da50c8a6052e280e2f774ad4b",
+   "calibration": 1.0,
+   "preview_camera": {
+    "size": [
+     832,
+     480
+    ],
+    "floor": 422,
+    "worldToPreviewPx": 0.68
+   },
+   "runtime": "scene-lab/public/art/fight/bandit-ground-wave-3.webp",
+   "runtime_sha256": "2517ab13d7e7982ae82b2495b77ab610ebedf66ec9ae39508fc4e484791c13c7",
+   "decoded_rgba_sha256": "0bbfc557dbe25551c6ad6fb9cd036c30995c091825fccda1f4e8bc08dcebf847",
+   "decoded_alpha_sha256": "bdf9131a6f7cad42693af92acec84791a5df1ed265a772902d86f304de9fc7d5",
+   "decoded_opaque_rgba_sha256": "eae3aa990e665b7311ba12f8c715e07c3a00d23706d128db7800582101b651a5",
+   "registration": {
+    "width": 467,
+    "height": 578,
+    "anchorX": 256,
+    "anchorY": 572,
+    "scale": 0.451
+   },
+   "provisional_scale": 0.451,
+   "rgba_matches_source": true,
+   "bbox": [
+    1,
+    0,
+    464,
+    578
+   ],
+   "transparent": 89925,
+   "sole_above_anchor": 0.451,
+   "crown": 258.0,
+   "hurt": [
+    {
+     "left": -115.0,
+     "bottom": 0.0,
+     "right": 93.8,
+     "top": 127.9
+    },
+    {
+     "left": -114.1,
+     "bottom": 127.9,
+     "right": 83.0,
+     "top": 258.0
+    }
+   ],
+   "pose_bounds": {
+    "facingRight": {
+     "front": 93.8,
+     "back": 115.0,
+     "top": 258.0,
+     "bottom": 0
+    },
+    "facingLeft": {
+     "front": 115.0,
+     "back": 93.8,
+     "top": 258.0,
+     "bottom": 0
+    }
+   }
+  }
+ ],
+ "wave_sprite": {
+  "key": "banditWaveFx",
+  "index": 0,
+  "id": "bandit-ground-wave-fx",
+  "pose": "wave",
+  "source": "handoff/fighters/bandit/specials-v1/fx/wave.png",
+  "source_revision": "8e40da6592e39c32f3042b4ac9146d1f765c2b79",
+  "source_sha256": "1e276400374200860c4d7b9a58f821afc9c4c44b64028191503ab2e03bc73c6d",
+  "calibration": 1.0,
+  "preview_camera": {
+   "size": [
+    832,
+    480
+   ],
+   "floor": 422,
+   "worldToPreviewPx": 0.68
+  },
+  "runtime": "scene-lab/public/art/fight/vfx/bandit-wave.webp",
+  "runtime_sha256": "ba5d5b61b312d253241b17fb95d261b4d0bf26546c35c4e02cbaa5267d6361f7",
+  "rgba_matches_source": true,
+  "worldScale": 0.333333,
+  "sockets": {
+   "center": [
+    347,
+    133
+   ],
+   "floor": [
+    347,
+    133
+   ]
+  },
+  "worldWidth": 231.333,
+  "worldHeight": 44.333,
+  "registration": {
+   "width": 694,
+   "height": 133,
+   "anchorX": 347,
+   "anchorY": 133,
+   "scale": 0.333333
+  }
+ },
+ "move": {
+  "damage": 0,
+  "level": "low",
+  "push": 0,
+  "hitstun": 0,
+  "stop": [
+   0,
+   0
+  ],
+  "reaction": "light",
+  "lift": 0,
+  "cels": [
+   {
+    "phase": "windup",
+    "duration": 0.26,
+    "pose": 1,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -128.0,
+      "bottom": 0.0,
+      "right": 137.0,
+      "top": 91.6
+     },
+     {
+      "left": -110.9,
+      "bottom": 91.6,
+      "right": 137.0,
+      "top": 184.7
+     },
+     {
+      "left": -105.2,
+      "bottom": 184.7,
+      "right": 153.6,
+      "top": 277.8
+     },
+     {
+      "left": -107.6,
+      "bottom": 277.8,
+      "right": 160.7,
+      "top": 335.1
+     }
+    ]
+   },
+   {
+    "phase": "active",
+    "duration": 0.12,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -127.6,
+      "bottom": 0.0,
+      "right": 153.9,
+      "top": 91.6
+     },
+     {
+      "left": -121.8,
+      "bottom": 91.6,
+      "right": 155.8,
+      "top": 184.7
+     },
+     {
+      "left": -68.7,
+      "bottom": 184.7,
+      "right": 125.6,
+      "top": 248.4
+     }
+    ]
+   },
+   {
+    "phase": "settle",
+    "duration": 0.1,
+    "pose": 2,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -127.6,
+      "bottom": 0.0,
+      "right": 153.9,
+      "top": 91.6
+     },
+     {
+      "left": -121.8,
+      "bottom": 91.6,
+      "right": 155.8,
+      "top": 184.7
+     },
+     {
+      "left": -68.7,
+      "bottom": 184.7,
+      "right": 125.6,
+      "top": 248.4
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.1,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -115.0,
+      "bottom": 0.0,
+      "right": 93.8,
+      "top": 127.9
+     },
+     {
+      "left": -114.1,
+      "bottom": 127.9,
+      "right": 83.0,
+      "top": 258.0
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.13,
+    "pose": 3,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -115.0,
+      "bottom": 0.0,
+      "right": 93.8,
+      "top": 127.9
+     },
+     {
+      "left": -114.1,
+      "bottom": 127.9,
+      "right": 83.0,
+      "top": 258.0
+     }
+    ]
+   },
+   {
+    "phase": "recovery",
+    "duration": 0.14,
+    "pose": 0,
+    "hit": [],
+    "hurt": [
+     {
+      "left": -98.0,
+      "bottom": 0.0,
+      "right": 89.4,
+      "top": 91.6
+     },
+     {
+      "left": -102.9,
+      "bottom": 91.6,
+      "right": 92.9,
+      "top": 184.7
+     },
+     {
+      "left": -102.4,
+      "bottom": 184.7,
+      "right": 95.3,
+      "top": 277.8
+     },
+     {
+      "left": -91.6,
+      "bottom": 277.8,
+      "right": 93.3,
+      "top": 370.9
+     }
+    ]
+   }
+  ]
+ },
+ "wave_tuning": {
+  "release": 0.26,
+  "forwardSpeed": 1390,
+  "launchAhead": 153,
+  "range": 780,
+  "ttl": 1.2,
+  "fade": 0.16,
+  "hitNear": -95,
+  "hitFar": 110,
+  "hitTop": 48,
+  "damage": 14,
+  "hitstun": 0.36,
+  "stop": [
+   0.045,
+   0.065
+  ],
+  "push": 46,
+  "guardPush": 18,
+  "level": "low",
+  "maxActivePerOwner": 1
+ }
+}

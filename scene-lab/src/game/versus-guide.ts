@@ -134,6 +134,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'banditGroundWave', group: 'punches', move: 'banditGroundWave', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Взрывная волна', use: 'Бандит упирается обеими ногами и поднимает оба кулака над головой, затем бьёт ими в пол — когда кулаки касаются пола, вперёд по земле уходит одна низкая ударная волна.', limit: 'Только с земли из стойки: назад → вперёд + Heavy. Сами кулаки удара не дают: бьёт только одна волна, один раз. Низкую волну держит только присевший блок, стоячий блок её не держит; прыжок уходит над ней без урона. Прерывание до касания пола не выпускает волну, выпущенная волна живёт своё время даже если Бандита ударили, а нокаут и повтор её сбрасывают.' },
+      en: { label: 'Ground Wave', use: 'Bandit plants both feet and raises both fists overhead, then slams them to the floor: once both knuckles touch floor, one low shockwave travels forward along the ground.', limit: 'Grounded and standing only: Back → Forward + Heavy. The fists themselves never strike: one wave deals a single contact. Only crouching low guard blocks the low wave, standing guard does not; jumping carries the target over it unharmed. Interrupting before floor contact prevents emission, an emitted wave finishes its own lifecycle even if Bandit is hit, and KO or retry clears it.' },
+    },
+  },
+  {
     id: 'angelikaToeNudge', group: 'kicks', move: 'angelikaToeNudge', steps: [{ button: 'leadKick' }],
     copy: {
       ru: { label: 'Подвинься', use: 'Стоячий короткий толчок носком тапка: передний тапок выходит вперёд на высоте голени, задняя опора принимает вес, корень на месте, корпус чуть отдаётся назад, и один блокируемый низкий контакт.', limit: 'Только из стойки на земле по нейтральному Lead Kick; один контакт, без шага и связки. Низкую полосу держит только присевший блок, подготовка и возврат не наносят урон; присед, блок и воздух отвечают отказом.' },

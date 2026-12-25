@@ -157,6 +157,27 @@ export interface StoolState {
   ground: { player: StoolGround | null; worker: StoolGround | null };
   active: StoolFlight[];
 }
+/** One released forward-travelling floor shockwave of Bandit's Ground Wave (#1126): independent of Bandit's later state once emitted. */
+export interface BanditWaveFlight {
+  id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1;
+  /** Wave center x at emission (committed origin on the committed heading); never re-aimed. */
+  originX: number;
+  /** Current wave center x in world pixels along the committed heading. */
+  x: number;
+  age: number;
+  /** Set once on the single contact (hit or low block); contact eligibility ends immediately. */
+  resolved: boolean;
+  resolvedAt: number | null;
+  outcome: 'hit' | 'block' | null;
+}
+/** Session-owned floor shockwave hazards (#1126); empty until a Ground Wave cast releases one. */
+export interface BanditWaveState {
+  active: BanditWaveFlight[];
+  seq: number;
+  /** Last execution id of each owner that already emitted a wave; never re-emits for one execution. */
+  lastExec: { player: number; worker: number };
+}
+
 /** One startup window per owner before the release; an interrupted owner spawns nothing, the other owner is untouched. */
 export interface DirtFlickPending { owner: 'player' | 'worker'; remaining: number }
 /** Confirmed face-stun source, readable by AI after the ephemeral events are cleared. */
@@ -561,7 +582,7 @@ export interface BanditPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | null;
+  lastKind: 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -585,6 +606,16 @@ export interface BanditPolicyMemory {
   headlongResponse: number;
   /** Observed backing-away credit from the player, spent or decayed by advance and reused specials. */
   retreatTime: number;
+  /** Remaining seconds before Ground Wave may be selected again (#1126). */
+  wavePause: number;
+  /** Remaining seconds of the post-wave response interval before another special or attack. */
+  waveResponse: number;
+  /** Observed seconds of sustained mid/far standoff spacing used to gate Ground Wave. */
+  waveStandoff: number;
+  /** Consecutive wave resolutions that failed to land a clean hit (blocked or missed/jumped over); reset on a clean hit. */
+  waveDefeats: number;
+  /** Remaining seconds before the next sampled Ground Wave decision draw. */
+  waveThink: number;
   /** Per-round opening seed and its deterministic draw state. */
   seed: number;
   rngState: number;
@@ -727,6 +758,8 @@ export interface Fight {
   trolley: TrolleyState;
   /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */
   stool: StoolState;
+  /** Bandit's released floor shockwave hazards (#1126); independent of the caster once emitted. */
+  banditWave: BanditWaveState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
   shot: ShotState;
   /** Armed folder-release windows and the live spinning folder of each seat (#733). */

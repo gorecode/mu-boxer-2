@@ -260,11 +260,11 @@ function inducePolicyHeadlong(f: CpuFixture, maxTicks = 900): { startTick: numbe
 }
 
 test('Running Headbutt joins the released Bandit catalog on Forward → Forward + Heavy with its measured tuning and one terminal hit cel', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 160, 'the rules identity moves for Running Headbutt');
+  assert.equal(RULES_IDENTITY_VERSION, 161, 'the rules identity moves for Running Headbutt');
   assert.ok((ATTACK_IDS as readonly string[]).includes('banditHeadlong'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditHeadlong'));
   assert.ok(fighterAttackGrants('bandit').includes('banditHeadlong'));
-  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong']);
+  assert.deepEqual(fighterAttackGrants('bandit'), [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave']);
   assert.deepEqual(meleeRoute('banditHeadlong'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditHeadlong'), null, 'Heavy-based special never moves the Light hand selector');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('banditHeadlong')), false, 'special joins no finite combo recipe');
@@ -698,7 +698,7 @@ test('ordinary Heavy, LowRising and all nine normal slots stay independent and h
     assert.equal(single.me.action, null, `${seat}: held-forward non-chord Heavy keeps its refusal`);
     single.round.dispose();
 
-    // Back → Forward + Heavy (#1126 window): must NOT start headlong and must NOT consume backForward.
+    // Back → Forward + Heavy (#1126 window): starts Ground Wave on full Bandit, never headlong.
     const bf = branch(seat, { onLeft: true, gap: 170 });
     const back = bf.me.facing === 1 ? { left: true } : { right: true }, fwdDir = bf.me.facing === 1 ? { right: true } : { left: true };
     stepBranch(bf, input(back)); stepBranch(bf, input(back)); stepBranch(bf, input());
@@ -707,8 +707,18 @@ test('ordinary Heavy, LowRising and all nine normal slots stay independent and h
     assert.ok(Number.isFinite(beforeHeavy), `${seat}: Back → Forward stamp exists`);
     stepBranch(bf, input(fwdDir, [press('heavy')]));
     assert.notEqual(bf.me.action?.kind, 'banditHeadlong', `${seat}: Back → Forward + Heavy never starts headlong`);
-    // Stamps stay live (not consumed by refused headlong): Belly Shove's Back → Forward window or future shockwave still reads backForward.
-    assert.ok(Number.isFinite(seatRuntime(bf.s, seat).commands.backForward), `${seat}: backForward stamp not consumed by non-matching Heavy`);
+    assert.equal(bf.me.action?.kind, 'banditGroundWave', `${seat}: Back → Forward + Heavy starts the #1126 Ground Wave`);
+    bf.round.dispose();
+
+    // Without the wave grant the same chord keeps backForward live and never falls into headlong.
+    const shoveOnlyBase = FIGHTERS.descriptor('bandit');
+    const shoveOnlyDesc: FighterDescriptor = { ...shoveOnlyBase, id: `bandit-bf-partial-${seat}`, grants: shoveOnlyBase.grants.filter(g => g !== 'banditGroundWave') };
+    const bfPartial = branch(seat, { onLeft: true, gap: 170, banditId: shoveOnlyDesc.id, registry: defineFighterRegistry([shoveOnlyDesc, FIGHTERS.descriptor('boxer')]) });
+    stepBranch(bfPartial, input(back)); stepBranch(bfPartial, input(back)); stepBranch(bfPartial, input());
+    stepBranch(bfPartial, input(fwdDir)); stepBranch(bfPartial, input(fwdDir));
+    stepBranch(bfPartial, input(fwdDir, [press('heavy')]));
+    assert.notEqual(bfPartial.me.action?.kind, 'banditHeadlong', `${seat}: partial grant never starts headlong from Back → Forward + Heavy`);
+    assert.ok(Number.isFinite(seatRuntime(bfPartial.s, seat).commands.backForward), `${seat}: backForward stamp not consumed by non-matching Heavy`);
     // Within specialWindow a Light press on Back → Forward still opens Belly Shove (if taps unexpired).
     bf.round.dispose();
 
@@ -964,6 +974,7 @@ test('policy never selects headlong without observed backing away, outside band,
         f.me.x = 800; f.me.knockback = 0; f.me.facing = pOnLeftOfMe ? -1 : 1;
         f.p.x = 800 + (pOnLeftOfMe ? -fixedGap : fixedGap); f.p.knockback = 0;
         f.state.bandit[seat].retreatTime = 0.8; // full observed-retreat credit, isolated distance-gate check
+        f.state.bandit[seat].waveStandoff = 0; // pin Ground Wave standoff credit out of this headlong distance-gate check
         stepCpu(f, idle());
         assert.equal(f.me.action, null, `${seat}: at gap ${fixedGap} neither headlong nor a normal starts`);
         f.p.hp = Math.max(f.p.hp, 200); f.me.hp = Math.max(f.me.hp, 80);
