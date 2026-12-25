@@ -117,6 +117,8 @@ export const banditSkyBellyCount = 5;
 /** The approved Bandit Rolling knockdown and side transfer special (#1128): roll-load, five roll-tuck rotation slots and two reused base crouch recovery slots. */
 export const banditTumbleCount = 8;
 export const banditFloorTileCount = 7;
+/** The approved Bandit Close grab and side throw special (#1124): grab-open, grab-hold, grab-turn, grab-release and reused base idle-a. */
+export const banditSideThrowCount = 5;
 /** The approved Bandit Red '9' can special (#1130): can-draw, can-tear, can-heal and two reused base idle-a recovery slots. */
 export const banditNineCanCount = 5;
 /** The three supplied left-facing Red '9' can drawings (`can-draw-left`, `can-tear-left`, `can-heal-left`) with an unmirrored white 9. */
@@ -486,6 +488,8 @@ export const spriteSets = {
   grandmaUmbrellaBoomerang: { count: grandmaUmbrellaBoomerangCount },
   /** The Bandit's approved Floor slab throw («Кусок пола», #1129): grab, lift, open-hand release and reused follow-through cels. */
   banditFloorTile: { count: banditFloorTileCount },
+  /** The approved Bandit Close grab and side throw clip (#1124): open-arms tell, catch hold, turn, release and reused base idle stance. */
+  banditSideThrow: { count: banditSideThrowCount },
   /** The Bandit's approved Red '9' can clip (#1130): present from jacket, tear gag, lower dented can completion and recovery. */
   banditNineCan: { count: banditNineCanCount },
   /** Left-facing unmirrored can drawings of Red '9' can (#1130): drawn with canvas scaleX 1 when model faces left so the white 9 reads upright. */
@@ -575,6 +579,7 @@ export const banditClipSets = {
   banditSkyBelly: 'banditSkyBelly',
   banditTumble: 'banditTumble',
   banditFloorTile: 'banditFloorTile',
+  banditSideThrow: 'banditSideThrow',
   banditNineCan: 'banditNineCan',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
@@ -701,6 +706,7 @@ const reusedFrames = [
   ['banditFloorTile', 4, 'banditBellyShove', 3],
   ['banditFloorTile', 5, 'bandit', 0],
   ['banditFloorTile', 6, 'bandit', 0],
+  ['banditSideThrow', 4, 'bandit', 0],
   ['banditNineCan', 3, 'bandit', 0],
   ['banditNineCan', 4, 'bandit', 0],
 ] as const satisfies readonly (readonly [SpriteCategory, number, SpriteCategory, number])[];

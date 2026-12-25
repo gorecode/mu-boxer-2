@@ -143,7 +143,7 @@ test('Trolley Wrap joins the catalog, art ledger and shared trolley contract wit
   assert.deepEqual(meleeRoute('grandmaTrolleyWrap'), null, 'ranged push with no melee route, like Stool Backflip');
   assert.equal(RANGED_ATTACK_IDS.includes('grandmaTrolleyWrap'), true, 'the independent cart owns the contact, not the action cels');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaTrolleyWrap')), false, 'no recipe extends the wrap');
-  assert.equal(RULES_IDENTITY_VERSION, 167);
+  assert.equal(RULES_IDENTITY_VERSION, 168);
   assert.ok((GRANDMA_ATTACKS as readonly string[]).includes('grandmaTrolleyWrap'));
   assert.ok(fighterSpriteCategories('grandma').includes('grandmaTrolleyWrap'));
   assert.ok(fighterSpriteCategories('grandma').includes('trolley'), 'the shared tartan cart sprite stays owned');

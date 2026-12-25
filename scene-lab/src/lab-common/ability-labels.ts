@@ -76,6 +76,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   banditTumble: 'кувырком (вперёд → вперёд + Lead Kick)',
   banditFloorTile: 'кусок пола (назад → вперёд + Rear Kick)',
   banditNineCan: 'красная девятка (вперёд → назад + Heavy)',
+  banditSideThrow: 'на другую сторону (вперёд → назад + Light)',
   angelikaToeNudge: 'подвинься (носком тапка, стоячий Lead Kick)',
   angelikaCrouchShoo: 'не мешай (ладонь из приседа, вниз + Light)',
   angelikaCrouchElbow: 'в очередь (локоть из приседа, вниз + Heavy)',

@@ -38,6 +38,10 @@ export class FighterEntity {
   private get seatGetup() { return seatRuntime(this.context.state, this.id === 'player' ? 'p1' : 'p2').getup; }
   step(dt: number): boolean {
     const s = this.context.state;
+    // The held victim of Bandit's Close grab and side throw (#1124) is aligned
+    // to the attacker's hand socket by the side-throw component and takes no
+    // own step until the release arc turns into the shared transfer.
+    if (s.sideThrow?.live && !s.sideThrow.live.released && s.sideThrow.live.target === this.id) return false;
     if (this.reaction.frozen(dt)) return false;
     if (s.transfer?.victim === this.id) { this.context.contacts.advanceTransfer(dt); return true; }
     this.reaction.advance(dt); this.defense.advance(dt); this.reaction.dodge(dt); this.dash.advance(dt);

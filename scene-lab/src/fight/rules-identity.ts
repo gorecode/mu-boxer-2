@@ -919,22 +919,24 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * replays under a different catalog and stays rejected; public pickers and the
  * Story route stay unchanged.
  *
- * Version 167 combines main's version 166 (short-fighter runtime scale
- * calibration #1160) with Bandit's Red '9' can and small recovery (#1130):
- * the registered five-cel `banditNineCan` self-heal with no strike zone joins
- * Bandit's grants and non-strike `RANGED_ATTACK_IDS` on the standing relative
- * Forward → Back + Heavy chord; one round charge spent at reveal, one 8%
- * max-HP heal capped at max HP at the `can-heal` completion boundary and
- * per-seat `banditNineCan` charge/pending-heal ledger join moment state;
- * named `bandit` policy gains its sub-half-HP interruptible separation
- * route, response windows and policy memory fields. Both the right-facing
- * `banditNineCan` and left-facing `banditNineCanLeft` geometry tables scale
- * by `BANDIT_SCALE` and frames calibrate via `calibrateFighterFrame`, with
- * left-facing can drawings drawn unflipped at canvas scaleX 1 so the white
- * 9 stays upright. Any moment recorded under version 166 or earlier stays
- * rejected.
+ * Version 168 combines the two version-167 lines: Bandit's Close grab and
+ * side throw (#1124) on the standing relative Forward → Back + Light chord
+ * with its six-cel registered clip, measured envelopes, front-only active
+ * catch zone, hand-socket aligned hold, release-boundary single damage,
+ * side-swap or bounded same-side knockdown, post-release facing resolution and
+ * per-seat throw policy memory; and Bandit's Red '9' can and small recovery
+ * (#1130) on the standing relative Forward → Back + Heavy chord, with its
+ * five-cel `banditNineCan` self-heal, left-facing `banditNineCanLeft` drawings
+ * and unmirrored white 9, one round charge spent at reveal, one 8% max-HP heal
+ * capped at max HP at the `can-heal` completion boundary, per-seat
+ * `banditNineCan` charge/pending-heal ledger, and the named `bandit` policy's
+ * confirmable close-grab and sub-half-HP separation routes with their
+ * observed reads, response windows and replayable memory. Both right-facing
+ * `banditNineCan` and left-facing `banditNineCanLeft` geometry tables scale by
+ * `BANDIT_SCALE` and frames calibrate via `calibrateFighterFrame`. Any moment
+ * recorded under version 167 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 167;
+export const RULES_IDENTITY_VERSION = 168;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -241,10 +241,10 @@ function stepCpu(f: CpuFixture, humanSample: FightInput): FightEvent[] {
 }
 
 test('the Belly Shove joins the released Bandit catalog on the standing Back → Forward + Light route with its measured tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 167, 'the Belly Shove rules and policy memory bump the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 168, 'the Belly Shove rules and policy memory bump the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditBellyShove'), true);
-  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan']);
-  assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan']);
+  assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
+  assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
   assert.equal(fighterPubliclyPickable('bandit'), true);
   assert.deepEqual(meleeRoute('banditBellyShove'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf('banditBellyShove'), null, 'the belly shove owns no light hand slot');

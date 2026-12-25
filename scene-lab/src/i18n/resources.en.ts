@@ -577,6 +577,7 @@ export const hud = {
     banditTumble: 'TUMBLE',
     banditFloorTile: 'FLOOR SLAB',
     banditNineCan: 'RED 9 CAN',
+    banditSideThrow: 'SIDE THROW',
     angelikaToeNudge: 'TOE NUDGE',
     angelikaCrouchShoo: 'MOVE ALONG',
     angelikaCrouchElbow: 'TO THE QUEUE',

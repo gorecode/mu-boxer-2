@@ -3425,6 +3425,43 @@
       "scale": 0.4853
     }
   ],
+  "banditSideThrow": [
+    {
+      "width": 689,
+      "height": 740,
+      "anchorX": 285,
+      "anchorY": 725,
+      "scale": 0.499
+    },
+    {
+      "width": 583,
+      "height": 738,
+      "anchorX": 278,
+      "anchorY": 723,
+      "scale": 0.495
+    },
+    {
+      "width": 1048,
+      "height": 1211,
+      "anchorX": 508,
+      "anchorY": 1196,
+      "scale": 0.306
+    },
+    {
+      "width": 676,
+      "height": 740,
+      "anchorX": 344,
+      "anchorY": 726,
+      "scale": 0.477
+    },
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    }
+  ],
   "banditNineCan": [
     {
       "width": 419,

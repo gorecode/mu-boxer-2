@@ -59,7 +59,7 @@ const NINE_NORMALS = [
   'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress',
   'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep',
 ] as const;
-const ALL_ATTACKS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan'] as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'] as const;
 const tuning = combatData.banditNineCan;
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
@@ -179,8 +179,8 @@ function cpuStage(banditSeat: Seat, gap: number, options: { difficulty?: Difficu
   return { s, session, seat: banditSeat, me, p, step, meSlot, otherSlot };
 }
 
-test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 167', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 167);
+test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 168', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 168);
   assert.ok(ATTACK_IDS.includes('banditNineCan'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditNineCan'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditNineCan'), 'non-strike active cel like Umbrella Flight: no melee strike zones');

@@ -41,7 +41,7 @@ const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.m
 const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
 
 test('Angelika and Bandit calibrations raise both approved silhouettes to the shorter-adult relationship beside Boxer', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 167, 'the calibration moved the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 168, 'the calibration moved the rules identity');
   assert.equal(GRANDMA_SCALE, 1.35);
   assert.equal(ANGELIKA_SCALE, 1.56);
   assert.equal(BANDIT_SCALE, 1.32);
@@ -92,7 +92,7 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
     }
   };
   const ANGELIKA_TABLES = ['angelika', 'angelikaStates', 'angelikaWalk', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'] as const;
-  const BANDIT_TABLES = ['bandit', 'banditStates', 'banditWalk', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile'] as const;
+  const BANDIT_TABLES = ['bandit', 'banditStates', 'banditWalk', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow'] as const;
   for (const key of ANGELIKA_TABLES) checkTable(key, ANGELIKA_SCALE);
   for (const key of BANDIT_TABLES) checkTable(key, BANDIT_SCALE);
 
