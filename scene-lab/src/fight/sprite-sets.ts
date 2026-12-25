@@ -112,6 +112,8 @@ export const banditBellyShoveCount = 4;
 export const banditHeadlongCount = 5;
 /** The approved Bandit Ground Wave special (#1126): reused base idle-a, slam-load, slam-hit and reused base crouch. */
 export const banditGroundWaveCount = 4;
+/** The approved Bandit Offscreen belly drop special (#1127): reused base idle-a and crouch plus drop-ascent, drop-descent and drop-land in its own five-cel set. */
+export const banditSkyBellyCount = 5;
 /** The approved Angelika base kit v1 (#1092): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const angelikaCount = 12;
 /** The four ordered walking cels inside the Angelika base set; the per-cel walk envelopes follow this ordinal. */
@@ -403,7 +405,8 @@ export const spriteSets = {
   banditLowSweep: { count: banditLowSweepCount },
   banditBellyShove: { count: banditBellyShoveCount },
   banditHeadlong: { count: banditHeadlongCount },
-  banditGroundWave: { count: banditGroundWaveCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
+  banditGroundWave: { count: banditGroundWaveCount },
+  banditSkyBelly: { count: banditSkyBellyCount },  /** The approved Slider base kit v2 (#944): the staged stance-A set, the four walking cels, the crouch, both guards, the hurt and the fall/grounded pair on the shared handoff anchors. */
   slider: { count: sliderCount },
   /** The approved Slider rock-horns jabs (#947): the two preps, both contacts and the double-horns finish at the calibrated kit registration. */
   sliderJabs: { count: sliderJabCount },
@@ -460,7 +463,9 @@ export const spriteSets = {
   /** Kicked stool projectile sprite of Grandma's Stool Backflip (#1142; separate prop, not a fighter pose). */
   stoolProjectile: { count: 1 },
   /** The Bandit's low floor shockwave layer sprite (#1126): an independent VFX layer, not a fighter pose. */
-  banditWaveFx: { count: 1 },  /** The approved Grandma Umbrella Flight clip (#1143): opening/landing, airborne, closed fold and residence drawings. */
+  banditWaveFx: { count: 1 },
+  /** The Bandit's landing-dust VFX layer sprite (#1127): an independent floor effect layer, not a fighter pose. */
+  banditDustFx: { count: 1 },  /** The approved Grandma Umbrella Flight clip (#1143): opening/landing, airborne, closed fold and residence drawings. */
   grandmaUmbrellaFlight: { count: grandmaUmbrellaFlightCount },} as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -539,6 +544,7 @@ export const banditClipSets = {
   banditBellyShove: 'banditBellyShove',
   banditHeadlong: 'banditHeadlong',
   banditGroundWave: 'banditGroundWave',
+  banditSkyBelly: 'banditSkyBelly',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Bandit clip draws: its own frame set, else the base `bandit` set. */
 export function banditClipPoseLimit(kind: string): number {
@@ -626,6 +632,8 @@ const reusedFrames = [
   ['banditHeadlong', 0, 'bandit', 0],
   ['banditGroundWave', 0, 'bandit', 0],
   ['banditGroundWave', 3, 'bandit', 6],
+  ['banditSkyBelly', 0, 'bandit', 0],
+  ['banditSkyBelly', 1, 'bandit', 6],
   ['angelikaNearPalm', 0, 'angelika', 0],
   ['angelikaFarBackhand', 0, 'angelika', 0],
   ['angelikaToeNudge', 0, 'angelika', 0],

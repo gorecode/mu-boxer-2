@@ -70,6 +70,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   banditBellyShove: 'пузом вперёд (назад → вперёд + Light)',
   banditHeadlong: 'с разбега (вперёд → вперёд + Heavy)',
   banditGroundWave: 'взрывная волна (назад → вперёд + Heavy)',
+  banditSkyBelly: 'пузом с потолка (вперёд → назад + Rear Kick)',
   angelikaToeNudge: 'подвинься (носком тапка, стоячий Lead Kick)',
   angelikaCrouchShoo: 'не мешай (ладонь из приседа, вниз + Light)',
   angelikaCrouchElbow: 'в очередь (локоть из приседа, вниз + Heavy)',

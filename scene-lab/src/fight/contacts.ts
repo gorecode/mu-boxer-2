@@ -70,7 +70,8 @@ export class ContactResolver {
     const hit = geometry.hit.find(h => target.hurt.some(b => overlaps(h, b)));
     if (!hit) return null;
     const m = strikeMove(attack.kind, strike, this.context.moves);
-    const facingAttacker = (a.x - b.x) * b.facing > 0;
+    // A Sky Belly landing (#1127) drops onto the locked point itself: a defender standing on that point still guards it when facing it.
+    const facingAttacker = attack.kind === 'banditSkyBelly' ? (a.x - b.x) * b.facing >= 0 : (a.x - b.x) * b.facing > 0;
     const defended = b.blocking && facingAttacker && (m.level === 'low' ? b.crouch : m.level === 'overhead' ? !b.crouch : true);
     const hurt = target.hurt.find(b => overlaps(hit, b))!;
     return {
@@ -204,7 +205,9 @@ export class ContactResolver {
     // relocates a body mid-flight — the ordinary separation resumes at touchdown.
     const edgeFlight = (f: typeof p): boolean => f.action?.kind === 'animatorEdgeReturn' && f.y > 0;
     const umbrellaFlight = (f: typeof p): boolean => f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;
-    if (!s.transfer && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
+    // Sky Belly (#1127) flies its committed vertical drop without mid-air body relocation; ordinary separation resumes at touchdown.
+    const skyFlight = (f: typeof p): boolean => f.action?.kind === 'banditSkyBelly' && f.y > 0;
+    if (!s.transfer && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
       // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
       // its recovery: the pair then separates at a bounded speed from the positions both bodies
       // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.

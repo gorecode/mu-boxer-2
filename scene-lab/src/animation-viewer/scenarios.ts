@@ -173,6 +173,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       // Ground Wave (#1126) travels along the floor after knuckle release; staging at 520 px
       // puts contact inside the slam-hit/settle cels while the dummy still holds its low guard.
       : move === 'banditGroundWave' ? 520
+      // Sky Belly (#1127) snapshots the target's X at exit and drops onto it from above.
+      : move === 'banditSkyBelly' ? 320
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
@@ -229,6 +231,11 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
         // forward to its wall/range and despawns without touching the fighter behind.
         const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];
         actor.x = 900; actor.facing = 1; partner.x = 500; partner.facing = -1;
+      } else if (miss && move === 'banditSkyBelly') {
+        // The honest whiff of a locked-marker overhead is the defensive walk-out: the target
+        // keeps moving after X locks at exit and clears the landing zone before touchdown.
+        const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];
+        actor.x = 400; actor.facing = 1; partner.x = 640; partner.facing = -1;
       } else if (miss && move !== 'animatorBrickPocket') placeAcrossArena(fight, matchup.actorSeat);
       else placePair(fight, matchup.actorSeat, distance);
       // The demonstrated hand is the seat's own alternation state; the action itself rides the trusted channel.
@@ -241,6 +248,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       if (actorLeads) {
         return meta.series ? { ...idleInput(), events: scriptedEvents(step) } : injectedInput(step, move, holdCrouch ? { down: true } : undefined);
       }
+      if (miss && move === 'banditSkyBelly') return { ...idleInput(), right: true };
       if (heldGuard) {
         const holdLow = Number.isFinite(standUpStep) ? step < standUpStep : simpleLow;
         return { ...idleInput(), block: true, down: holdLow };
@@ -572,7 +580,7 @@ function describePhase(fight: Fight, actor: Fighter): string {
   if (actor.reaction || actor.hurt > 0) return 'Получение удара';
   if (actor.action) {
     const { cel, index } = celAt(actor.action.kind, actor.action.time);
-    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'sliderKneeSlide', 'sliderKneeJump', 'sliderDoublePlunge', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise', 'banditHeadlong'].includes(actor.action.kind);
+    const rootMove = ['thrust', 'spin', 'ram', 'counter', 'heelSlide', 'sliderKneeSlide', 'sliderKneeJump', 'sliderDoublePlunge', 'animatorAirWheel', 'animatorClawPounce', 'animatorHopDart', 'animatorHopRise', 'banditHeadlong', 'banditSkyBelly'].includes(actor.action.kind);
     const base = `${phaseNames[cel.phase]}${rootMove ? ' · движение корня' : ''}`;
     return moves[actor.action.kind].strikes ? `${base} · фаза ${index + 1}/${moves[actor.action.kind].cels.length}` : base;
   }

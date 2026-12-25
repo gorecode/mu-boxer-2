@@ -3193,5 +3193,51 @@
       "anchorY": 133,
       "scale": 0.333333
     }
+  ],
+  "banditSkyBelly": [
+    {
+      "width": 810,
+      "height": 1525,
+      "anchorX": 420,
+      "anchorY": 1518,
+      "scale": 0.245
+    },
+    {
+      "width": 467,
+      "height": 578,
+      "anchorX": 256,
+      "anchorY": 572,
+      "scale": 0.451
+    },
+    {
+      "width": 449,
+      "height": 737,
+      "anchorX": 198,
+      "anchorY": 722,
+      "scale": 0.515
+    },
+    {
+      "width": 916,
+      "height": 425,
+      "anchorX": 527,
+      "anchorY": 410,
+      "scale": 0.448
+    },
+    {
+      "width": 825,
+      "height": 326,
+      "anchorX": 475,
+      "anchorY": 311,
+      "scale": 0.443
+    }
+  ],
+  "banditDustFx": [
+    {
+      "width": 920,
+      "height": 161,
+      "anchorX": 460,
+      "anchorY": 161,
+      "scale": 0.32
+    }
   ]
 }

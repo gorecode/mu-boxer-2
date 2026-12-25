@@ -127,7 +127,7 @@ test('the rise joins the catalog once, granted to Grandma on the shared crouched
     'the rise is one standalone crouched route that holds its stance');
   assert.equal('advance' in combatData.moves.grandmaLowRise, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaLowRise, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 160, 'the crouching-heavy catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 161, 'the crouching-heavy catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
