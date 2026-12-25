@@ -535,6 +535,107 @@ function runCarriedScenario(difficulty: Difficulty, seat: Seat, sampleFor: () =>
   return { f, starts, gaps, blocks, hits };
 }
 
+interface LauncherPressureReport {
+  f: Fixture;
+  startGap: number;
+  cleanUpperHits: number;
+  guardBlocks: number;
+  spacingWhiffs: number;
+  unreachableAttacks: number;
+  walkOnlySec: number;
+  punishHits: number;
+  answeredIntervals: number;
+}
+
+/**
+ * The issue #1170 input pattern from a real countdown: human Boxer walks into
+ * ~190 world units of Angelika, then holds Down (`S`) and taps Heavy (`K`)
+ * three times per second. Health, position and reactions carry across every
+ * exchange without a reset, and the run separates real guard blocks, genuine
+ * spacing whiffs, fallback walk-only time and Angelika's own unreachable attacks.
+ */
+function runLauncherPressure(seat: Seat, difficulty: Difficulty, seed: number, seconds = 15): LauncherPressureReport {
+  const f = roundFixture(seat, difficulty, seed);
+  for (let i = 0; i < 2000 && Math.abs(f.target.x - f.angelika.x) > 193 && f.state.phase === 'fighting'; i++) {
+    stepFight(f, idle(f.angelika.x > f.target.x ? { right: true } : { left: true }));
+  }
+  const startGap = Math.abs(f.target.x - f.angelika.x);
+  const upperOutcome = new Map<number, 'hit' | 'block' | null>();
+  const upperStarts: number[] = [], aHitTicks: number[] = [];
+  let unreachableAttacks = 0, punishHits = 0, walkOnlyTicks = 0;
+  const totalTicks = Math.round(seconds / dt);
+  for (let tick = 0; tick < totalTicks && f.state.phase === 'fighting' && f.angelika.hp > 0 && f.target.hp > 0; tick++) {
+    const before = actionOf(f.target);
+    const inNonHitRecovery = !!(before && before.result !== 'hit'
+      && before.time > moves[before.kind].windup + moves[before.kind].active);
+    const events = stepFight(f, idle({ down: true }, tick % 40 === 0 ? [{ type: 'press', button: 'heavy' }] : []));
+    const after = actionOf(f.target);
+    if (after && after.kind === 'upper') {
+      const exec = after.exec ?? 0;
+      if (!upperOutcome.has(exec)) upperStarts.push(tick);
+      upperOutcome.set(exec, after.result ?? upperOutcome.get(exec) ?? null);
+    }
+    for (const event of events) {
+      if (event.type === 'miss' && event.target === seatSlot[f.seat]) unreachableAttacks++;
+      if (event.type === 'hit' && event.target === f.targetSlot && typeof event.attack === 'string' && event.attack.startsWith('angelika')) {
+        aHitTicks.push(tick);
+        if (inNonHitRecovery) punishHits++;
+      }
+    }
+    if (!actionOf(f.angelika) && !f.angelika.blocking && f.angelika.stun <= 0 && !f.angelika.reaction && Math.abs(f.angelika.velocity) > 1) walkOnlyTicks++;
+  }
+  let cleanUpperHits = 0, guardBlocks = 0, spacingWhiffs = 0;
+  for (const outcome of upperOutcome.values()) {
+    if (outcome === 'hit') cleanUpperHits++;
+    else if (outcome === 'block') guardBlocks++;
+    else spacingWhiffs++;
+  }
+  let answeredIntervals = 0;
+  for (let i = 0; i + 1 < upperStarts.length; i++) {
+    if (aHitTicks.some(t => t >= upperStarts[i]! && t < upperStarts[i + 1]!)) answeredIntervals++;
+  }
+  return {
+    f, startGap, cleanUpperHits, guardBlocks, spacingWhiffs, unreachableAttacks,
+    walkOnlySec: walkOnlyTicks * dt, punishHits, answeredIntervals,
+  };
+}
+
+/**
+ * A correctly timed player punish: the human Boxer guards Angelika's live moves
+ * and answers her non-hit recovery and post-action response windows with a timed
+ * Heavy, carrying health, position and reactions throughout without resets.
+ */
+function runTimedPlayerPunish(seat: Seat, difficulty: Difficulty, seed: number, seconds = 20): {
+  playerHitsOnA: number; aHp: number; pHp: number; phase: string;
+} {
+  const f = roundFixture(seat, difficulty, seed);
+  const a = f.angelika, p = f.target;
+  let playerHitsOnA = 0;
+  const totalTicks = Math.round(seconds / dt);
+  for (let tick = 0; tick < totalTicks && f.state.phase === 'fighting' && a.hp > 0 && p.hp > 0; tick++) {
+    const m = a.action ? moves[a.action.kind] : null;
+    const inRec = !!(a.action && m && a.action.time > m.windup + m.active);
+    const openWindow = (!a.action && f.state.angelika[seat].attackPause > 0.05) || (inRec && a.action!.result !== 'hit');
+    const held: Partial<Record<'left' | 'right' | 'down' | 'up' | 'block', boolean>> = {};
+    const events: FightInput['events'][number][] = [];
+    const gap = Math.abs(a.x - p.x);
+    const toward = a.x > p.x ? { right: true } : { left: true };
+    if (openWindow) {
+      if (gap > 220) Object.assign(held, toward);
+      else events.push({ type: 'press', button: 'heavy' });
+    } else {
+      held.block = true;
+      if (gap > 230) Object.assign(held, toward);
+    }
+    for (const event of stepFight(f, idle(held, events))) {
+      if (event.type === 'hit' && event.target === seatSlot[f.seat]) playerHitsOnA++;
+    }
+  }
+  const result = { playerHitsOnA, aHp: a.hp, pHp: p.hp, phase: f.state.phase };
+  f.session.dispose();
+  return result;
+}
+
 test('the carried-state multiple-exchange scenarios start from round start with varied openings and readable windows', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     const pacing = angelikaPacing(difficulty);
@@ -592,6 +693,75 @@ test('the carried-state multiple-exchange scenarios start from round start with 
       guarded.f.session.dispose();
     }
   }
+
+  // Repeated crouching launcher pressure (#1170) on Street, both CPU seats, several
+  // fixed seeds, carrying HP, positions and reactions with no per-exchange resets.
+  const seeds = [3, 7, 11, 19, 23, 31, 42, 58];
+  const streetTotals = { boxerHpLeft: 0, punishHits: 0 };
+  const warmupTotals = { boxerHpLeft: 0, punishHits: 0 };
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const seed of seeds) {
+      const label = `street ${seat} seed ${seed}`;
+      const r = runLauncherPressure(seat, 'street', seed, 15);
+      const { f } = r;
+      assert.ok(r.startGap >= 187 && r.startGap <= 196, `${label}: walk-in lands inside the 187-196 band (${r.startGap.toFixed(1)})`);
+      assert.ok(f.angelika.hp >= f.angelika.maxHp - 25 && f.angelika.hp > 0 && f.state.phase === 'fighting',
+        `${label}: Angelika exits repeated pressure instead of losing by launch spam (HP ${f.angelika.hp}/${f.angelika.maxHp}, phase ${f.state.phase})`);
+      // Real defense = guard blocks plus genuine spacing whiffs of upper; fallback walk-only time is measured apart and never counted as defense.
+      const realDefenses = r.guardBlocks + r.spacingWhiffs;
+      assert.ok(r.guardBlocks >= 1 && realDefenses >= 8, `${label}: real guard/spacing defenses (${r.guardBlocks} guard, ${r.spacingWhiffs} whiffs)`);
+      assert.ok(r.cleanUpperHits <= 2, `${label}: clean launcher contacts on Angelika are rare under the spam (${r.cleanUpperHits})`);
+      assert.ok(r.walkOnlySec < 4, `${label}: fallback walk-only time stays a minority of the run (${r.walkOnlySec.toFixed(2)}s of 15s)`);
+      assert.ok(r.unreachableAttacks <= 1, `${label}: unreachable attack attempts stay near zero, distinct from landed answers (${r.unreachableAttacks})`);
+      assert.ok(r.punishHits >= 3 && r.answeredIntervals >= 4,
+        `${label}: actionable punish answers land between attempts (${r.punishHits} recovery hits, ${r.answeredIntervals} answered intervals)`);
+      streetTotals.boxerHpLeft += f.target.hp;
+      streetTotals.punishHits += r.punishHits;
+
+      // Ordinary close-range and crouching answers stay reachable after the pressure, carrying the same live state.
+      const standKinds = new Set<string>();
+      let standHits = 0, lastStandExec = 0;
+      for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
+        const events = stepFight(f, idle());
+        if (f.angelika.action && (f.angelika.action.exec ?? 0) !== lastStandExec) {
+          lastStandExec = f.angelika.action.exec ?? 0;
+          if (ANGELIKA_STANDING_ATTACKS.includes(f.angelika.action.kind as AngelikaAttack)) standKinds.add(f.angelika.action.kind);
+        }
+        standHits += events.filter(event => event.type === 'hit' && event.target === f.targetSlot).length;
+      }
+      assert.ok(standKinds.size >= 2 && standHits >= 3,
+        `${label}: stationary standing Boxer after the trap still draws varied standing answers (${[...standKinds].join(', ')}, ${standHits} hits)`);
+      let crouchHits = 0;
+      for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
+        const events = stepFight(f, idle({ down: true }));
+        crouchHits += events.filter(event => event.type === 'hit' && event.target === f.targetSlot).length;
+      }
+      assert.ok(crouchHits >= 2, `${label}: crouching answers still land from carried state (${crouchHits} hits)`);
+      f.session.dispose();
+
+      // Warmup under the same launcher input still defends without collapsing but leaves a bigger opening for the player.
+      const w = runLauncherPressure(seat, 'warmup', seed, 15);
+      assert.ok(w.f.angelika.hp > 0, `${label.replace('street', 'warmup')}: Warmup still defends itself`);
+      warmupTotals.boxerHpLeft += w.f.target.hp;
+      warmupTotals.punishHits += w.punishHits;
+      w.f.session.dispose();
+    }
+
+    // Correctly timed player punish still lands on Street and finds a much wider opening on Warmup.
+    let streetPunishHits = 0, warmupPunishHits = 0, streetPlayerHpLeft = 0, warmupPlayerHpLeft = 0;
+    for (const seed of [7, 41]) {
+      const s = runTimedPlayerPunish(seat, 'street', seed, 20);
+      const w = runTimedPlayerPunish(seat, 'warmup', seed, 20);
+      assert.ok(s.playerHitsOnA >= 1, `${seat} seed ${seed}: a correctly timed player punish still lands on Street (${s.playerHitsOnA})`);
+      assert.ok(w.playerHitsOnA >= 3, `${seat} seed ${seed}: Warmup's timed-punish opening lets several answers land (${w.playerHitsOnA})`);
+      streetPunishHits += s.playerHitsOnA; warmupPunishHits += w.playerHitsOnA;
+      streetPlayerHpLeft += s.pHp; warmupPlayerHpLeft += w.pHp;
+    }
+    assert.ok(warmupPunishHits > streetPunishHits && warmupPlayerHpLeft > streetPlayerHpLeft,
+      `${seat}: Warmup leaves a larger readable opening for the timed player punish than Street (${warmupPunishHits}/${warmupPlayerHpLeft} vs ${streetPunishHits}/${streetPlayerHpLeft})`);
+  }
+  assert.ok(warmupTotals.boxerHpLeft > streetTotals.boxerHpLeft && warmupTotals.punishHits < streetTotals.punishHits,
+    `Warmup is more forgiving to the repeated-launcher player than Street (Boxer HP ${warmupTotals.boxerHpLeft} vs ${streetTotals.boxerHpLeft}, punishes ${warmupTotals.punishHits} vs ${streetTotals.punishHits})`);
 });
 
 test('the fallback closes in on foot and reopens after a retreat, and misses leave response windows', () => {
@@ -774,4 +944,119 @@ test('the service Story seat, either CPU Versus seat and active Free Practice ru
   }
   assert.ok(practiceStart && (CATALOG as readonly string[]).includes(practiceStart as AngelikaAttack), `active Free Practice CPU runs the named Angelika policy (${practiceStart})`);
   practiceSession.dispose();
+});
+
+test('the production Story dressing-room fight threatens an idle player and allows defense, retaliation and win progress (#1170)', () => {
+  const story = stageById('service');
+  const encounter = story.encounter;
+  assert.ok(encounter?.kind === 'fight' && encounter.character === 'angelika' && encounter.arena === 'dressing-room');
+  assert.equal(ARENAS.resolveFor('story', encounter.arena).id, 'dressing-room');
+  const match: MatchConfig = { p1: 'boxer', p2: encounter.character, controllers: { p1: 'human', p2: 'ai' } };
+  const openStory = (): { state: Fight; session: FightSession } => {
+    const state = createFightState('street', false, match, FIGHTERS);
+    state.phase = 'fighting'; state.countdown = 0;
+    Object.assign(state.player, { x: 700, y: 0, vy: 0, facing: 1 });
+    Object.assign(state.worker, { x: 1100, y: 0, vy: 0, facing: -1 });
+    const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
+    return { state, session };
+  };
+
+  // Idle player: the policy closes in and scores on the idle Boxer.
+  const idleRun = openStory();
+  for (let i = 0; i < 120 * 8; i++) idleRun.session.stepFrame(idleFightInput());
+  assert.ok(idleRun.state.player.hp < idleRun.state.player.maxHp,
+    `the Story CPU threatens an idle player (${idleRun.state.player.hp}/${idleRun.state.player.maxHp})`);
+  idleRun.session.dispose();
+
+  // Player defense: held low guard legally blocks her grounded kit without HP loss.
+  const guardRun = openStory();
+  let guardBlocks = 0;
+  for (let i = 0; i < 120 * 10; i++) {
+    guardRun.session.stepFrame(idle({ down: true, block: true }));
+    guardBlocks += (guardRun.state.events as FightEvent[]).filter(event => event.type === 'block' && event.target === 'player').length;
+  }
+  assert.equal(guardRun.state.player.hp, guardRun.state.player.maxHp, 'the player low guard keeps HP intact against her grounded kit');
+  assert.ok(guardBlocks >= 2, `the player low guard blocks repeated Story offense (${guardBlocks} blocks)`);
+  guardRun.session.dispose();
+
+  // Retaliate and progress: adaptive keyboard-equivalent inputs hit her back, win the round and reach the win state.
+  const fightRun = openStory();
+  const { state, session } = fightRun;
+  for (let i = 0; i < 120 * 40 && state.phase !== 'win' && state.phase !== 'loss'; i++) {
+    const gap = Math.abs(state.worker.x - state.player.x);
+    const toward = state.worker.x > state.player.x ? { right: true } : { left: true };
+    const threaten = !!state.worker.action;
+    const held: Partial<Record<'left' | 'right' | 'down' | 'up' | 'block', boolean>> = {};
+    const events: FightInput['events'][number][] = [];
+    if (gap > 150) Object.assign(held, toward);
+    if (threaten) {
+      held.block = true;
+      if (state.worker.action && moves[state.worker.action.kind].level === 'low') held.down = true;
+    }
+    if (!threaten && gap <= 150 && !state.player.action) events.push({ type: 'press', button: 'light' });
+    session.stepFrame(idle(held, events));
+  }
+  assert.equal(state.phase, 'win', `the player can retaliate and win the Story fight (phase ${state.phase}, worker HP ${state.worker.hp}, player HP ${state.player.hp})`);
+  assert.equal(state.worker.hp, 0);
+  assert.ok(state.player.hp > 0);
+  session.dispose();
+});
+
+test('the launcher counterplay stays deterministic across live replay and mid-answer saved moments (#1170)', () => {
+  const match: MatchConfig = { p1: 'boxer', p2: 'angelika', controllers: { p1: 'human', p2: 'ai' } };
+  const BUILD = 'angelika-launcher-replay';
+  const session = new FightSession('street', false, undefined, undefined, match, FIGHTERS, { p1: 7, p2: 11 });
+  const recorder = new FightReplayRecorder({ difficulty: 'street', training: false, dummy: session.state.training.dummy, match, build: BUILD }, session.profile());
+  session.start();
+  recorder.transition('start');
+  const spamSample = (tick: number): FightInput => {
+    const gap = Math.abs(session.state.worker.x - session.state.player.x);
+    if (gap > 193) {
+      const dir = session.state.worker.x > session.state.player.x ? 'right' : 'left';
+      return idle({ [dir]: true });
+    }
+    return idle({ down: true }, tick % 40 === 0 ? [{ type: 'press', button: 'heavy' }] : []);
+  };
+  for (let i = 0; i < 1200; i++) {
+    const input = spamSample(i);
+    session.stepFrame(input);
+    recorder.record(session.state, input);
+  }
+  assert.ok(session.state.worker.hp > 0, 'the recorded run completes with Angelika standing');
+  const text = serializeFightReplay(recorder.snapshot(session.state, session.profile()));
+  const replay = parseFightReplay(text, { build: BUILD });
+  assert.ok(replay.commands.some(command => command.actor === 'worker' && (CATALOG as readonly string[]).includes(command.kind)),
+    'the replay contains her counter/punish normals');
+  const check = checkFightReplay(replay, { build: BUILD });
+  assert.equal(check.ok, true, `replay reproduces launcher counterplay decisions (${check.mismatches.join('; ')})`);
+  session.dispose();
+
+  // Save mid-defense with a live counter/punish action and continue the exact launcher input on both copies.
+  const f = angelikaFight('p2', 190, { training: true });
+  seedAngelika(f, 7);
+  let tick = 0;
+  for (; tick < 240 && !(f.state.angelika.p2.liveExec > 0 && f.angelika.action); tick++) {
+    stepFight(f, idle({ down: true }, tick % 40 === 0 ? [{ type: 'press', button: 'heavy' }] : []));
+  }
+  assert.ok(f.angelika.action && f.state.angelika.p2.liveExec > 0, 'saved while a counter/punish action is live');
+  const snapshot = parseTrainingSnapshot(serializeTrainingSnapshot(f.state, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
+  assert.deepEqual(snapshot.state.angelika, f.state.angelika);
+  const restored = restoreTrainingSnapshot(snapshot);
+  const restoredSession = new FightSession(restored.difficulty, true, restored, undefined, undefined, FIGHTERS);
+  const summarize = (state: Fight, fighter: Fighter): string => JSON.stringify({
+    action: fighter.action ? { kind: fighter.action.kind, time: fighter.action.time, exec: fighter.action.exec, result: fighter.action.result ?? null } : null,
+    x: fighter.x, y: fighter.y, hp: fighter.hp, guard: fighter.guard, blocking: fighter.blocking, crouch: fighter.crouch,
+    stun: fighter.stun, reaction: fighter.reaction, memory: state.angelika.p2,
+  });
+  const live: string[] = [], replayLines: string[] = [];
+  for (let i = 0; i < 240; i++) {
+    const sample = idle({ down: true }, (tick + i) % 40 === 0 ? [{ type: 'press', button: 'heavy' }] : []);
+    stepFight(f, sample);
+    restoredSession.stepFrame(sample);
+    live.push(summarize(f.state, f.angelika));
+    replayLines.push(summarize(restored, restored.worker));
+  }
+  assert.deepEqual(replayLines, live, 'saved moment continues the same launcher defense and punish decisions');
+  f.session.dispose();
+  restoredSession.dispose();
 });
