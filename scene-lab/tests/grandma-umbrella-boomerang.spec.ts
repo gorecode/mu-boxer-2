@@ -690,11 +690,11 @@ async function driveCpuBoomerang(page: Page, options: {
   };
   const clearKeys = async (): Promise<void> => { for (const key of [...keys]) await setKey(key, false); };
   const advance = async (ms: number): Promise<void> => { await page.clock.runFor(ms); elapsedMs += ms; };
-  const maxTicks = options.maxTicks ?? 1200;
+  const maxTicks = options.maxTicks ?? 2400;
   let sawBoomerang = false, castSeenMs = -1, spawnMs = -1, castEndMs = -1, nextStartMs = -1;
   let hpAtCast = 0, hpAfterBlock = -1, hpAfterRoute = -1;
   let blocked = false, tellCaptured = false, blockCaptured = false, guardHeld = false, wasInBoomerang = false;
-  let answerSent = false, playerActionStarted = false;
+  let answerSent = false, playerActionStarted = false, preActionSeen = false, lastPreAction = '';
   let sawAlternative = false, sawTicket = false, busyViolations = 0;
   const alternatives: string[] = [];
   for (let tick = 0; tick < maxTicks; tick++) {
@@ -702,15 +702,50 @@ async function driveCpuBoomerang(page: Page, options: {
       const health = (selector: string) => Number(document.querySelector(selector)?.getAttribute('aria-valuenow') ?? 0);
       return {
         phase: el.dataset.phase ?? '',
-        pAction: el.dataset.playerAction ?? '', wAction: el.dataset.workerAction ?? '', pReaction: el.dataset.playerReaction ?? '',
-        pStun: Number(el.dataset.playerStun ?? 0), pStop: Number(el.dataset.playerStop ?? 0),
-        pGuard: Number(el.dataset.playerGuard ?? 100), pHp: health('#player-health'),
+        px: Number(el.dataset.playerX ?? 0), wx: Number(el.dataset.workerX ?? 0),
+        pAction: el.dataset.playerAction ?? '', wAction: el.dataset.workerAction ?? '',
+        pReaction: el.dataset.playerReaction ?? '', pStop: Number(el.dataset.playerStop ?? 0),
+        pY: Number(el.dataset.playerY ?? 0), pGuard: Number(el.dataset.playerGuard ?? 100),
+        pHp: health('#player-health'),
         wBoomerang: el.dataset.workerBoomerang ?? '', wUmbrellaSlot: el.dataset.workerUmbrellaSlot ?? '',
-        wCel: el.dataset.workerCel ?? '',
+        wSpecialPause: Number(el.dataset.workerSpecialPause ?? 0), wCel: el.dataset.workerCel ?? '',
       };
     });
     if (snap.phase !== 'fighting') { await clearKeys(); guardHeld = false; await advance(40); continue; }
     const inBoomerang = snap.wAction === 'grandmaUmbrellaBoomerang';
+    if (!sawBoomerang && !inBoomerang) {
+      if (snap.wAction !== '') {
+        preActionSeen = true;
+        if (snap.wAction !== lastPreAction) {
+          lastPreAction = snap.wAction;
+          if (snap.wAction === 'grandmaTicket') sawTicket = true;
+          if (!alternatives.includes(snap.wAction)) alternatives.push(snap.wAction);
+        }
+      }
+      if (!preActionSeen) { await clearKeys(); await advance(16); continue; }
+      if (snap.pReaction !== '' || snap.pStop > 0 || snap.pAction !== '') {
+        await clearKeys(); await advance(16); continue;
+      }
+      // The deterministic 740 px opening is Ticket. Stay airborne through the
+      // opening and its shared special pause (the CPU plants on an airborne
+      // target) while steering the Boxer to the ~800 px outward band; landing
+      // at pause expiry offers the Boomerang opening to the production policy.
+      if (snap.pY > 0) {
+        const gapNow = Math.abs(snap.wx - snap.px);
+        const awayKey = snap.wx >= snap.px ? 'KeyA' : 'KeyD';
+        const towardKey = snap.wx >= snap.px ? 'KeyD' : 'KeyA';
+        if (gapNow < 790) { await setKey(towardKey, false); await setKey(awayKey, true); }
+        else if (gapNow > 815) { await setKey(awayKey, false); await setKey(towardKey, true); }
+        else { await setKey(awayKey, false); await setKey(towardKey, false); }
+        await advance(16); continue;
+      }
+      if (snap.wAction !== '' || snap.wSpecialPause > 0.2) {
+        await clearKeys();
+        await setKey('Space', true); await advance(20); await setKey('Space', false);
+        continue;
+      }
+      await clearKeys(); await advance(16); continue;
+    }
     if (inBoomerang && !wasInBoomerang) {
       if (sawBoomerang) {
         if (snap.wUmbrellaSlot !== 'held' || snap.wBoomerang !== '') busyViolations++;
@@ -738,7 +773,7 @@ async function driveCpuBoomerang(page: Page, options: {
       if (castEndMs < 0 && !inBoomerang && snap.wBoomerang !== '') castEndMs = elapsedMs;
       if (castEndMs >= 0 && snap.wBoomerang === '' && hpAfterRoute < 0) hpAfterRoute = snap.pHp;
       if (guardHeld && castEndMs >= 0 && snap.wBoomerang === '' && !playerActionStarted
-        && snap.pReaction === '' && snap.pStun <= 0 && snap.pStop <= 0) {
+        && snap.pReaction === '' && snap.pStop <= 0) {
         if (!answerSent) {
           answerSent = true;
           await clearKeys(); guardHeld = false;
@@ -748,7 +783,6 @@ async function driveCpuBoomerang(page: Page, options: {
           continue;
         }
       }
-      if (answerSent && playerActionStarted && keys.has('KeyM')) await setKey('KeyM', false);
       if (answerSent && !playerActionStarted && snap.pAction !== '') {
         playerActionStarted = true;
         await options.onShot?.('answer');
@@ -813,10 +847,10 @@ test('live Story queue chapter at mfc-queue: named Grandma CPU throws Umbrella B
     p.on('pageerror', error => errors.push(error.message));
     await p.setViewportSize({ width: 1366, height: 768 });
     await p.addInitScript(({ diff, p1, p2 }) => {
-      // Pin the production host's per-round Math.random seed to a draw whose
-      // first standing special is the Boomerang at the round's opening gap;
-      // the CPU policy itself runs unmodified against real live input.
-      Math.random = () => 0.1;
+      // Pin the production host's per-round Math.random seed so after the
+      // deterministic Ticket opening and live spacing jump the next standing
+      // special draw is the Boomerang; the CPU policy runs unmodified.
+      Math.random = () => 0.2;
       localStorage.setItem('mu-boxer.settings', JSON.stringify({
         version: 1, locale: 'ru', difficulty: diff, soundEnabled: false,
         dev: { showHitboxes: false, combatCameraEnabled: true },
@@ -866,8 +900,8 @@ test('public Versus CPU named grandma policy throws Umbrella Boomerang under liv
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await settings(page, { difficulty: 'street' });
-  // Pin the production host's per-round seed to a Boomerang opening draw.
-  await page.addInitScript(() => { Math.random = () => 0.1; });
+  // Pin the production host's per-round seed for the Boomerang follow-up draw.
+  await page.addInitScript(() => { Math.random = () => 0.2; });
   await page.clock.install({ time: new Date('2026-12-24T09:00:00Z') });
   await openVersusCpu(page);
   const result = await driveCpuBoomerang(page, {

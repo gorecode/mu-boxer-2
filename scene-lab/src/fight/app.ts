@@ -791,7 +791,6 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Action`, fighter.action?.kind ?? '');
       hud.dataset(`${name}Reaction`, fighter.reaction ?? '');
       hud.dataset(`${name}Stop`, fighter.stop.toFixed(3));
-      hud.dataset(`${name}Stun`, fighter.stun.toFixed(3));
       hud.dataset(`${name}ActionTime`, String(fighter.action?.time ?? 0));
       hud.dataset(`${name}Hand`, fighter.action?.hand ?? '');
       hud.dataset(`${name}Facing`, String(fighter.facing));

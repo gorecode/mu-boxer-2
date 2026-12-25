@@ -656,6 +656,18 @@ test('snapshot/Free Practice/replay continue an inbound boomerang exactly, rejec
   assert.deepEqual(restored.umbrella, { slots: { player: { availability: 'held' }, worker: { availability: 'held' } } });
   session.dispose(); restoredSession.dispose(); referenceSession.dispose();
 
+  // The CPU's own Boomerang memory lastKind is a valid saved policy memory.
+  const memState = createFightState('street', true, match, FIGHTERS);
+  const memSession = new FightSession('street', true, memState, undefined, undefined, FIGHTERS);
+  memState.phase = 'fighting'; memState.resume = 'fighting'; memState.countdown = 0;
+  memState.grandma.p2.lastKind = 'grandmaUmbrellaBoomerang';
+  memState.grandma.p2.lastResult = 'hit';
+  memState.grandma.p2.specialPause = 1.2;
+  const memParsed = parseTrainingSnapshot(serializeTrainingSnapshot(memState, { speed: 1, hitboxes: false }), { fighters: FIGHTERS });
+  assert.equal(memParsed.state.grandma!.p2.lastKind, 'grandmaUmbrellaBoomerang');
+  assert.equal(memParsed.state.grandma!.p2.specialPause, 1.2);
+  memSession.dispose();
+
   // Legacy file without the field loads no route; forged route with held slot is refused.
   const legacyState = createFightState('street', true, match, FIGHTERS);
   legacyState.phase = 'fighting'; legacyState.resume = 'fighting'; legacyState.countdown = 0;

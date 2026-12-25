@@ -73,22 +73,25 @@ bumped to 163.
 - **Named `grandma` CPU**: `grandma-brain.ts` adds `grandmaUmbrellaBoomerang`
   to `GRANDMA_ATTACKS`, `GRANDMA_POLICY_PATHS`, the shared special pause and the
   umbrella gate. It competes by seed in the existing standing specials pool in
-  the outward opening band `GRANDMA_BOOMERANG_MIN_GAP = 720` …
+  the outward opening band `GRANDMA_BOOMERANG_MIN_GAP = 760` …
   `GRANDMA_BOOMERANG_MAX_GAP = 920` (weight 4 beside Ticket's weight 3),
-  competing with the existing Ticket, Queue and Wrap corridors without
-  assuming the return hit. Seed 1 picks Boomerang at gap 800 and Trolley Wrap
-  at 600; seed 0 picks Ticket at 800; out-of-band gaps never pick it. Denied
-  grants and an away umbrella fall through to legal alternatives. Runs cover
-  both seats, both difficulties, active Free Practice CPU dummy and the live
-  Queue Story chapter; browser tests cover the live Story `mfc-queue` CPU on
-  Warmup and Street and public Versus CPU. Both Story difficulty runs observe a
-  readable windup tell before release, a live guard holding both legs with HP
-  unchanged, a live Rear Kick answer inside the shared special recovery
-  interval (`specialYield` 2.4 s Warmup / 1.6 s Street) and a legal CPU
-  alternative after the pause, with no second throw while the umbrella is
-  away. The browser test pins the production host's per-round `Math.random`
-  opening draw to the Boomerang opening seed while the CPU policy runs
-  unmodified against real live keyboard input.
+  above the 740 px default round-opening gap so the deterministic Ticket
+  opening and the Trolley Wrap corridor stay intact, without assuming the
+  return hit. Seed 1 picks Boomerang at gap 800 and Trolley Wrap at 600; seed 0
+  picks Ticket at 800; out-of-band gaps never pick it. Denied grants and an
+  away umbrella fall through to legal alternatives. Runs cover both seats,
+  both difficulties, active Free Practice CPU dummy and the live Queue Story
+  chapter; browser tests cover the live Story `mfc-queue` CPU on Warmup and
+  Street and public Versus CPU. Both Story difficulty runs observe a readable
+  windup tell before release, a live guard holding both legs with HP unchanged,
+  a live Rear Kick answer inside the shared special recovery interval
+  (`specialYield` 2.4 s Warmup / 1.6 s Street) and a legal CPU alternative
+  after the pause, with no second throw while the umbrella is away. The browser
+  test pins the production host's per-round `Math.random` seed to `0.2`; after
+  the deterministic 740 px opening Ticket and a live airborne spacing move to
+  roughly 800 px (the CPU plants on an airborne target), the next standing
+  draw selects Boomerang while the policy runs unmodified against real live
+  keyboard input.
 - **Snapshots, replay and Free Practice**: model tests serialize and restore a
   mid-inbound training snapshot, continue it in Free Practice and replay the
   real chord; forged/legacy boomerang state is rejected or defaults empty. A

@@ -92,8 +92,8 @@ export const GRANDMA_FLIGHT_MAX_GAP = 660;
 /** Umbrella Poke (#1140): tip-only medium-range band above the short Pop corridor inside its measured clean-contact interval. */
 export const GRANDMA_POKE_MIN_GAP = 450;
 export const GRANDMA_POKE_MAX_GAP = 580;
-/** Umbrella Boomerang (#1141): medium-far standing band where the shallow outbound arc offers a real opening above the Trolley Wrap corridor. */
-export const GRANDMA_BOOMERANG_MIN_GAP = 720;
+/** Umbrella Boomerang (#1141): medium-far standing band above the 740 px default round-opening gap where the shallow outbound arc offers a real opening, keeping the deterministic Ticket opening corridor and the Trolley Wrap corridor intact. */
+export const GRANDMA_BOOMERANG_MIN_GAP = 760;
 export const GRANDMA_BOOMERANG_MAX_GAP = 920;
 /** Low Tumble (#1144) short-range corridor inside its measured clean-contact interval [140..790] and clear of Stool Backflip's [340..560] band. */
 export const GRANDMA_TUMBLE_MIN_GAP = 150;

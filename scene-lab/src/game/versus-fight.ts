@@ -616,8 +616,6 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.workerActionTime = String(view.worker.action?.time ?? 0);
     canvas.dataset.playerStop = view.player.stop.toFixed(3);
     canvas.dataset.workerStop = view.worker.stop.toFixed(3);
-    canvas.dataset.playerStun = view.player.stun.toFixed(3);
-    canvas.dataset.workerStun = view.worker.stun.toFixed(3);
     canvas.dataset.playerGuard = String(view.player.guard);
     canvas.dataset.workerGuard = String(view.worker.guard);
     canvas.dataset.playerCel = view.player.action ? celAt(view.player.action.kind, view.player.action.time, baselineMoves).cel.phase : '';
