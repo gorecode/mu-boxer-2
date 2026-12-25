@@ -1,0 +1,31 @@
+PASS idle-a: approved PNG and registration match corrected-idle-a
+PASS idle-b: face = 37.56 world px, expected 30.68..49.00
+PASS idle-b: hair = 99.60 world px, expected 82.24..128.39
+PASS idle-b: slipper = 79.73 world px, expected 65.89..104.06
+PASS idle-b: head-block = 106.55 world px, expected 104.52..122.69
+PASS idle-b: torso = 119.28 world px, expected 102.90..125.77
+PASS idle-b: legs = 339.34 world px, expected 318.98..359.71
+PASS guard-high: face = 38.04 world px, expected 30.68..49.00
+PASS guard-high: hair = 103.08 world px, expected 82.24..128.39
+PASS guard-high: slipper = 78.34 world px, expected 65.89..104.06
+PASS guard-high: head-block = 107.25 world px, expected 104.52..122.69
+PASS guard-high: torso = 119.33 world px, expected 102.90..125.77
+PASS guard-high: legs = 338.94 world px, expected 318.98..359.71
+PASS hurt: face = 41.73 world px, expected 30.68..49.00
+PASS hurt: hair = 107.30 world px, expected 82.24..128.39
+PASS hurt: slipper = 88.13 world px, expected 65.89..104.06
+PASS hurt: head-block = 113.05 world px, expected 104.52..122.69
+PASS hurt: torso = 108.08 world px, expected 102.90..125.77
+PASS hurt: legs = 343.72 world px, expected 318.98..359.71
+PASS near-palm: face = 48.07 world px, expected 30.68..49.00
+PASS near-palm: hair = 112.28 world px, expected 82.24..128.39
+PASS near-palm: slipper = 92.13 world px, expected 65.89..104.06
+PASS near-palm: head-block = 119.66 world px, expected 104.52..122.69
+PASS near-palm: torso = 125.13 world px, expected 102.90..125.77
+SHORTENED near-palm: legs = 291.57 world px, expected 318.98..359.71; inspect projection: Forward palm-strike lunge drops the marked belt/waist row (372 on source cel) below upright stance; inspected on contact sheet and ruler crop
+PASS near-palm-opening: approved PNG and registration match corrected-idle-a
+PASS far-backhand-opening: approved PNG and registration match corrected-idle-a
+PASS shoulder-bump-opening: approved PNG and registration match corrected-idle-a
+PASS rehearsal-kick-opening: approved PNG and registration match corrected-idle-a
+PASS crouch-shoo-opening: approved PNG and registration match corrected-crouch
+PASS crouch-sweep-opening: approved PNG and registration match corrected-crouch

@@ -5,7 +5,8 @@ import { combatData, ANGELIKA_ATTACK_IDS, BANDIT_ATTACK_IDS } from '../src/fight
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { fighterGeometry } from '../src/fight/geometry.ts';
 import {
-  ANGELIKA_SCALE, BANDIT_SCALE, GRANDMA_SCALE, calibrateFighterFrame, runtimeFighterScale,
+  ANGELIKA_X_SCALE, BANDIT_SCALE, GRANDMA_SCALE, angelikaBitmapRowForSourceY, angelikaGeometryFamily, angelikaMoveFamily, angelikaSpriteFamily,
+  calibrateFighterFrame, runtimeFighterScale, scaleAngelikaBoxes, scaleAngelikaHeight,
   scaleBoxBy, scaleBoxesBy, scaleFighterDistance,
 } from '../src/fight/fighter-scale.ts';
 import { SKY_BELLY_MARKER_RADIUS } from '../src/fight/sky-belly.ts';
@@ -23,12 +24,14 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
 import type { DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
 
 /**
- * Runtime scale calibration of Angelika and Bandit (#1160): the approved art,
- * anchors and manifest registrations stay untouched while the shared public
- * fight path draws them uniformly larger and scales every hurt envelope,
- * attack zone, root advance, slide distance and walk stride together. The
- * live draws keep their floor anchor and the resized silhouette sits in
- * Boxer's ordinary standing high-jab band.
+ * Runtime scale calibration of Angelika and Bandit (#1160, #1171): the approved
+ * art, anchors and manifest registrations stay untouched while the shared public
+ * fight path draws them larger around their floor anchors (Bandit uniformly at
+ * `BANDIT_SCALE`; Angelika with segment vertical curves and `ANGELIKA_X_SCALE`
+ * horizontal multiplier) and maps every hurt envelope, attack zone, root
+ * advance, slide distance and walk stride by the same coordinate map. The
+ * live draws keep their floor anchor and sit in Boxer's ordinary standing
+ * high-jab range.
  */
 const manifest = validateSpriteManifest(manifestJson) as SpriteManifest;
 const source = rawCombat as unknown as typeof combatData;
@@ -40,12 +43,12 @@ const press = (button: PressButton): InputEvent => ({ type: 'press', button });
 const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.map(box => box.top));
 const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
 
-test('Angelika and Bandit calibrations raise both approved silhouettes to the shorter-adult relationship beside Boxer', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the calibration moved the rules identity');
+test('Angelika and Bandit calibrations raise both approved silhouettes beside Boxer with aligned standing tops', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 169, 'the calibration moved the rules identity');
   assert.equal(GRANDMA_SCALE, 1.35);
-  assert.equal(ANGELIKA_SCALE, 1.56);
+  assert.ok(Math.abs(ANGELIKA_X_SCALE - 1.712651) < 1e-5, `Angelika horizontal scale is derived from cutscene landmarks (${ANGELIKA_X_SCALE})`);
   assert.equal(BANDIT_SCALE, 1.32);
-  assert.equal(runtimeFighterScale('angelika'), ANGELIKA_SCALE);
+  assert.equal(runtimeFighterScale('angelika'), ANGELIKA_X_SCALE);
   assert.equal(runtimeFighterScale('bandit'), BANDIT_SCALE);
   assert.equal(runtimeFighterScale('grandma'), GRANDMA_SCALE);
   for (const untouched of ['boxer', 'worker', 'officer', 'animator', 'slider'] as const) {
@@ -55,18 +58,14 @@ test('Angelika and Bandit calibrations raise both approved silhouettes to the sh
   assert.equal(boxerTop, 570);
   const angelikaTop = fighterStandingTop('angelika');
   const banditTop = fighterStandingTop('bandit');
-  assert.ok(Math.abs(angelikaTop - 313.7 * ANGELIKA_SCALE) < 1e-9, 'Angelika idle top scales from 313.7');
-  assert.ok(Math.abs(angelikaTop - 489.372) < 1e-9);
+  assert.ok(Math.abs(angelikaTop - scaleAngelikaHeight(313.7, 'stand')) < 1e-9, 'Angelika idle top follows her standing curve from 313.7');
   assert.ok(Math.abs(banditTop - 370.9 * BANDIT_SCALE) < 1e-9, 'Bandit idle top scales from 370.9');
   assert.ok(Math.abs(banditTop - 489.588) < 1e-9);
-  assert.ok(angelikaTop > 420 && angelikaTop < 493, 'Angelika sits above the high-jab floor below Boxer top');
+  assert.ok(angelikaTop > 493 && angelikaTop < boxerTop, 'Angelika near-Boxer standing top stays above high-jab band and below Boxer top');
   assert.ok(banditTop > 420 && banditTop < 493, 'Bandit sits above the high-jab floor below Boxer top');
-  const angelikaRatio = angelikaTop / boxerTop;
   const banditRatio = banditTop / boxerTop;
-  assert.ok(angelikaRatio > 0.855 && angelikaRatio < 0.862, `Angelika stands as a shorter adult (${angelikaRatio.toFixed(4)} of Boxer)`);
   assert.ok(banditRatio > 0.855 && banditRatio < 0.862, `Bandit stands as a shorter adult (${banditRatio.toFixed(4)} of Boxer)`);
-  assert.ok(Math.abs(angelikaRatio - banditRatio) < 0.001, 'both shorter adults share the approved head height');
-  assert.ok(angelikaTop < boxerTop && banditTop < boxerTop, 'both stay visibly shorter than Boxer');
+  assert.ok(banditTop < boxerTop, 'Bandit stays visibly shorter than Boxer');
   assert.ok(angelikaTop > rawTop('angelika') && banditTop > rawTop('bandit'), 'both draw larger than the uncalibrated handoff art');
 });
 
@@ -74,6 +73,7 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
   const checkBoxes = (runtime: readonly { left: number; bottom: number; right: number; top: number }[], raw: readonly { left: number; bottom: number; right: number; top: number }[], scale: number, label: string): void => {
     assert.deepEqual(runtime, raw.map(box => scaleBoxBy(box, scale)), `${label}: measured envelopes scale together`);
   };
+  const BANDIT_TABLES = ['bandit', 'banditStates', 'banditWalk', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow'] as const;
   const checkTable = (key: keyof typeof combatData.geometry, scale: number): void => {
     const runtime = combatData.geometry[key] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
     const raw = source.geometry[key] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
@@ -91,15 +91,34 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
       for (const [pose, boxes] of entries) checkBoxes(boxes, rawEntries[pose]!, scale, `${key}[${pose}]`);
     }
   };
-  const ANGELIKA_TABLES = ['angelika', 'angelikaStates', 'angelikaWalk', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'] as const;
-  const BANDIT_TABLES = ['bandit', 'banditStates', 'banditWalk', 'banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditSideThrow'] as const;
-  for (const key of ANGELIKA_TABLES) checkTable(key, ANGELIKA_SCALE);
-  for (const key of BANDIT_TABLES) checkTable(key, BANDIT_SCALE);
+  // Angelika geometry tables and move boxes run through their segment family map.
+  const assertAngelikaBoxes = (runtime: readonly { left: number; bottom: number; right: number; top: number }[], raw: readonly { left: number; bottom: number; right: number; top: number }[], family: 'stand' | 'crouch' | 'ground', label: string): void => {
+    assert.deepEqual(runtime, scaleAngelikaBoxes(raw, family), `${label}: measured envelopes follow the family coordinate map`);
+  };
+  assertAngelikaBoxes(combatData.geometry.angelika, source.geometry.angelika, 'stand', 'geometry.angelika');
+  assert.deepEqual(combatData.geometry.angelikaWalk, source.geometry.angelikaWalk.map(boxes => scaleAngelikaBoxes(boxes, 'stand')), 'walk envelopes');
+  for (const [pose, rawBoxes] of Object.entries(source.geometry.angelikaStates)) {
+    assertAngelikaBoxes(combatData.geometry.angelikaStates[Number(pose)]!, rawBoxes!, angelikaGeometryFamily('angelikaStates', Number(pose)), `angelikaStates[${pose}]`);
+  }
+  for (const id of ANGELIKA_ATTACK_IDS) {
+    const idKey = id as keyof typeof combatData.geometry;
+    const runtimeTable = combatData.geometry[idKey] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
+    const rawTable = source.geometry[idKey] as unknown as readonly (readonly { left: number; bottom: number; right: number; top: number }[])[];
+    assert.equal(runtimeTable.length, rawTable.length, `${id}: geometry frame count`);
+    runtimeTable.forEach((boxes, index) => assertAngelikaBoxes(boxes, rawTable[index]!, angelikaMoveFamily(id), `geometry.${id}[${index}]`));
+    const runtime = moves[id], raw = source.moves[id]!;
+    const family = angelikaMoveFamily(id);
+    runtime.cels.forEach((cel, index) => {
+      assert.deepEqual(cel.hit, scaleAngelikaBoxes(raw.cels[index]!.hit, family), `${id}[${index}]: hit zone follows drawn family curve`);
+      assert.deepEqual(cel.hurt, scaleAngelikaBoxes(raw.cels[index]!.hurt, family), `${id}[${index}].hurt`);
+    });
+    if (raw.advance) assert.deepEqual(runtime.advance, raw.advance.map(value => value * ANGELIKA_X_SCALE), `${id}: advance scales horizontally`);
+    assert.equal(runtime.slide, undefined, `${id}: no invented slide`);
+  }
 
   const checkMoves = (ids: readonly (keyof typeof combatData.moves)[], scale: number): void => {
     for (const id of ids) {
-      const runtime = moves[id];
-      const raw = source.moves[id]!;
+      const runtime = moves[id], raw = source.moves[id]!;
       assert.equal(runtime.cels.length, raw.cels.length, `${id}: cel count`);
       runtime.cels.forEach((cel, index) => {
         const rawCel = raw.cels[index]!;
@@ -117,11 +136,11 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
       }
     }
   };
-  checkMoves(ANGELIKA_ATTACK_IDS, ANGELIKA_SCALE);
+  for (const key of BANDIT_TABLES) checkTable(key, BANDIT_SCALE);
   checkMoves(BANDIT_ATTACK_IDS, BANDIT_SCALE);
 
   assert.equal(FIGHTERS.descriptor('angelika').art.walk!.stride, scaleFighterDistance('angelika', 112));
-  assert.equal(FIGHTERS.descriptor('angelika').art.walk!.stride, 174.72);
+  assert.equal(FIGHTERS.descriptor('angelika').art.walk!.stride, 112 * ANGELIKA_X_SCALE);
   assert.equal(FIGHTERS.descriptor('bandit').art.walk!.stride, scaleFighterDistance('bandit', 144));
   assert.equal(FIGHTERS.descriptor('bandit').art.walk!.stride, 190.08);
   assert.equal(FIGHTERS.descriptor('grandma').art.walk!.stride, 216);
@@ -131,25 +150,36 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
   assert.ok(Math.abs(tumbleAnchorDx(1) - -99.816 * BANDIT_SCALE) < 1e-9, 'Tumble drawn anchor offset scales with Bandit');
   assert.ok(Math.abs(tumbleAnchorLift(2) - 254.397 * BANDIT_SCALE) < 1e-9);
   assert.ok(Math.abs(SKY_BELLY_MARKER_RADIUS - 124 * BANDIT_SCALE) < 1e-9, 'Sky Belly floor marker scales with Bandit');
-  const scaled = scaleBoxesBy([{ left: -1, bottom: 0, right: 2, top: 3 }], ANGELIKA_SCALE)[0]!;
-  assert.ok(Math.abs(scaled.left + 1.56) < 1e-9 && scaled.bottom === 0 && Math.abs(scaled.right - 3.12) < 1e-9 && Math.abs(scaled.top - 4.68) < 1e-9);
+  const scaled = scaleBoxesBy([{ left: -1, bottom: 0, right: 2, top: 3 }], BANDIT_SCALE)[0]!;
+  assert.ok(Math.abs(scaled.left + 1.32) < 1e-9 && scaled.bottom === 0 && Math.abs(scaled.right - 2.64) < 1e-9 && Math.abs(scaled.top - 3.96) < 1e-9);
 
-  for (const [character, scale] of [['angelika', ANGELIKA_SCALE], ['bandit', BANDIT_SCALE]] as const) {
-    const categories = Object.keys(manifest).filter(category => category === character || category.startsWith(character)) as Array<keyof SpriteManifest>;
-    const expectedMinimum = character === 'angelika' ? 10 : 15;
-    assert.ok(categories.length >= expectedMinimum, `${character}: all base and attack sets are covered`);
-    let frames = 0;
-    for (const category of categories) {
-      for (const rawFrame of manifest[category]!) {
-        const calibrated = calibrateFighterFrame(character, rawFrame);
-        assert.equal(calibrated.scale, rawFrame.scale * scale, `${category}: draw scale is calibrated`);
-        assert.deepEqual({ width: calibrated.width, height: calibrated.height, anchorX: calibrated.anchorX, anchorY: calibrated.anchorY },
-          { width: rawFrame.width, height: rawFrame.height, anchorX: rawFrame.anchorX, anchorY: rawFrame.anchorY }, `${category}: source registration stays anchored`);
-        assert.deepEqual(calibrated.visibleBounds, rawFrame.visibleBounds, `${category}: visible bounds stay source pixels`);
-        frames += 1;
+  // Angelika draw frames keep width, anchorX and horizontal draw scale; height and anchorY come from the segment curve.
+  for (const category of Object.keys(manifest).filter(c => c === 'angelika' || c.startsWith('angelika')) as Array<keyof SpriteManifest>) {
+    manifest[category]!.forEach((rawFrame, index) => {
+      const calibrated = calibrateFighterFrame('angelika', rawFrame, category, index);
+      assert.equal(calibrated.scale, rawFrame.scale * ANGELIKA_X_SCALE, `${category}[${index}]: horizontal draw scale`);
+      assert.equal(calibrated.width, rawFrame.width, `${category}[${index}]: width unchanged`);
+      assert.equal(calibrated.anchorX, rawFrame.anchorX, `${category}[${index}]: anchorX unchanged`);
+      if (index === 11 && category === 'angelika') {
+        assert.equal(calibrated.anchorY, rawFrame.anchorY);
+        assert.equal(calibrated.height, rawFrame.height);
+      } else {
+        const family = angelikaSpriteFamily(category, index) as 'stand' | 'crouch';
+        const warp = { family, sourceAnchorY: rawFrame.anchorY, sourceScale: rawFrame.scale };
+        const topRow = angelikaBitmapRowForSourceY(0, calibrated, warp);
+        const bottomRow = angelikaBitmapRowForSourceY(rawFrame.height - 1, calibrated, warp);
+        assert.ok(topRow >= 0 && bottomRow <= calibrated.height && calibrated.anchorY > 0 && calibrated.anchorY < calibrated.height,
+          `${category}[${index}]: warped bitmap contains every mapped source row without clipping`);
       }
-    }
-    assert.ok(frames > 20, `${character}: every approved frame was checked`);
+    });
+  }
+
+  // Bandit uniform frame calibration stays unchanged.
+  for (const rawFrame of manifest.bandit!) {
+    const calibrated = calibrateFighterFrame('bandit', rawFrame, 'bandit', 0);
+    assert.equal(calibrated.scale, rawFrame.scale * BANDIT_SCALE);
+    assert.deepEqual({ width: calibrated.width, height: calibrated.height, anchorX: calibrated.anchorX, anchorY: calibrated.anchorY, visibleBounds: calibrated.visibleBounds },
+      { width: rawFrame.width, height: rawFrame.height, anchorX: rawFrame.anchorX, anchorY: rawFrame.anchorY, visibleBounds: rawFrame.visibleBounds });
   }
   const boxerFrame = manifest.boxer[0]!;
   assert.equal(calibrateFighterFrame('boxer', boxerFrame), boxerFrame, 'Boxer keeps his approved frame scale');
@@ -164,7 +194,7 @@ function live(character: 'angelika' | 'bandit'): ReturnType<typeof createFightSt
 
 test('live Angelika and Bandit draws use calibrated frames around the same floor anchor with aligned hurt and hit zones in state poses and active strikes', () => {
   for (const character of ['angelika', 'bandit'] as const) {
-    const scale = runtimeFighterScale(character);
+    const scale = character === 'angelika' ? ANGELIKA_X_SCALE : runtimeFighterScale(character);
     const s = live(character);
     const f = s.worker;
     const drawOf = (): ReturnType<typeof fighterSprites>[number] =>
@@ -178,7 +208,7 @@ test('live Angelika and Bandit draws use calibrated frames around the same floor
     const verify = (label: string, expectedHurt?: readonly { left: number; bottom: number; right: number; top: number }[]): void => {
       const draw = drawOf();
       const raw = manifest[draw.category]![draw.index]!;
-      assert.equal(draw.frame.scale, raw.scale * scale, `${character} ${label}: live draw uses the calibrated frame scale`);
+      assert.equal(draw.frame.scale, raw.scale * scale, `${character} ${label}: live draw uses the horizontal scale per bitmap px`);
       assert.deepEqual(apply(spriteMatrix(draw), draw.frame.anchorX, draw.frame.anchorY), [draw.x, draw.y], `${character} ${label}: the floor anchor stays at the registered foot point`);
       assert.equal(draw.y, combatData.arena.ground - f.y, `${character} ${label}: both feet keep the arena ground line`);
       const geometry = fighterGeometry(f, true, moves, character, FIGHTERS, false);

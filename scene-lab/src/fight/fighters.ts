@@ -976,13 +976,14 @@ const BANDIT = {
  * idle cels breathe as a 480 ms then 360 ms loop on one shared standing
  * envelope, the four ordered walking cels play forward on advance and rewind
  * on retreat over a calibrated 112 px stride (the registered 81 scene-px cycle
- * at camera 0.72 scaled by the #1160 runtime multiplier), the crouch and both
+ * at camera 0.72 scaled by the runtime horizontal multiplier), the crouch and both
  * guards ride the shared crouch and guard controls as declared state poses, and
  * the dedicated hurt, the airborne falling and the grounded/KO pose answer
  * ordinary contact through the shared reaction, knockdown and ending paths.
- * Every drawing keeps the handoff's own anchor; the runtime applies the #1160
- * scale calibration around that anchor (draw scale, stride, hurt envelopes,
- * attack zones and advances together), and the gameplay facing mirrors the
+ * Every drawing keeps the handoff's own anchor; the runtime applies the #1171
+ * cutscene segment calibration around that anchor (horizontal scale, segment
+ * vertical curves for stand/crouch poses, matching hurt envelopes, attack
+ * zones, strides and advances), and the gameplay facing mirrors the
  * canonical right-facing art, so
  * `facesLeft: false` declares the art facing explicitly. Walk, crouch and
  * block answer the shared controls; jump stays absent. The #1094 far-hand

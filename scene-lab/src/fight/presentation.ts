@@ -10,6 +10,7 @@ import { i18n } from '../i18n/index.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { celAt, type Attack, type MoveCatalog } from './moves.ts';
+import { angelikaSourceRowAtBitmapRow, type SpriteSegmentWarp } from './fighter-scale.ts';
 import type { SpriteCategory, SpriteFrame } from './sprite-sets.ts';
 import type { SpriteDraw } from './sprite.ts';
 import type { CharacterId } from './types.ts';
@@ -97,6 +98,43 @@ export function arenaThumbnailUrl(arena: ArenaId, source: ArenaRegistry = ARENAS
 export type SpriteImageSets = { readonly [K in SpriteCategory]: readonly (HTMLImageElement | undefined)[] };
 
 /**
+ * Cache of segment-warped bitmaps keyed by the source image object and exact
+ * warp registration: exact-reuse slots share the source image and therefore
+ * share the same pre-warped canvas without extra memory.
+ */
+const segmentWarpCache = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+
+/**
+ * Pre-warped RGBA canvas of one approved drawing under `warp` at the exact
+ * bitmap registration of `frame`. Every destination row is drawn once from
+ * one 1 px source strip at its inverse-curve source coordinate, so segments
+ * meet continuously with no horizontal stretch, seams or floor drift.
+ */
+export function warmSpriteSegmentWarp(source: HTMLImageElement, frame: SpriteFrame, warp: SpriteSegmentWarp): HTMLCanvasElement {
+  const key = `${warp.family}:${frame.width}:${frame.height}:${frame.anchorX}:${frame.anchorY}:${frame.scale}:${warp.sourceAnchorY}:${warp.sourceScale}`;
+  let byKey = segmentWarpCache.get(source);
+  if (!byKey) { byKey = new Map(); segmentWarpCache.set(source, byKey); }
+  const cached = byKey.get(key);
+  if (cached) return cached;
+  const canvas = document.createElement('canvas');
+  canvas.width = frame.width;
+  canvas.height = frame.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('segment warp canvas context unavailable');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  const sourceWidth = source.naturalWidth || source.width;
+  const sourceHeight = source.naturalHeight || source.height;
+  for (let by = 0; by < frame.height; by++) {
+    const rawSy = angelikaSourceRowAtBitmapRow(by, frame, warp);
+    const sy = Math.max(0, Math.min(sourceHeight - 1, rawSy));
+    ctx.drawImage(source, 0, sy, sourceWidth, 1, 0, by, frame.width, 1);
+  }
+  byKey.set(key, canvas);
+  return canvas;
+}
+
+/**
  * The one Canvas draw op behind every sprite: the exact transform order the
  * draw list describes (see `SpriteDraw`) and the same geometry `spriteMatrix`
  * hands a WebGL consumer. Renderers never inline their own copy.
@@ -112,6 +150,8 @@ export function drawSpriteDraw(ctx: CanvasRenderingContext2D, s: SpriteDraw, ima
   ctx.scale(frame.scale, frame.scale);
   ctx.globalAlpha = s.alpha;
   if (s.hurt) ctx.filter = 'brightness(1.45) sepia(.22)';
-  ctx.drawImage(images[s.category][s.index]!, -frame.anchorX, -frame.anchorY + s.breath, frame.width, frame.height);
+  const source = images[s.category][s.index]!;
+  const drawable: CanvasImageSource = s.warp ? warmSpriteSegmentWarp(source, frame, s.warp) : source;
+  ctx.drawImage(drawable, -frame.anchorX, -frame.anchorY + s.breath, frame.width, frame.height);
   ctx.restore();
 }

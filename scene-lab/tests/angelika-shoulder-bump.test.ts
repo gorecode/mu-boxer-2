@@ -19,7 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
-import { ANGELIKA_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
+import { ANGELIKA_X_SCALE, scaleAngelikaBoxes } from '../src/fight/fighter-scale.ts';
 
 /**
  * Angelika's standing Heavy shoulder bump «Мы закрыты!» (#1095): the
@@ -39,7 +39,7 @@ const FAR = 420;
 const STANDING_CROWN = 313.7;
 const PREVIEW_OFFSET = 8;
 const RAW_WORLD_ADVANCE = 11.111;
-const WORLD_ADVANCE = RAW_WORLD_ADVANCE * ANGELIKA_SCALE;
+const WORLD_ADVANCE = RAW_WORLD_ADVANCE * ANGELIKA_X_SCALE;
 
 interface LedgerRecord {
   key: string; index: number; id: string; pose: string;
@@ -141,7 +141,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Heavy shoulder bump moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
@@ -178,7 +178,7 @@ test('the standing Heavy joins the catalog on the shared standing route with the
     'the 8 preview-px lunge starts on the active contact cel and holds its world advance');
   assert.equal('slide' in combatData.moves.angelikaShoulderBump, false, 'no slide travel is declared');
   assert.equal(move.range, move.cels[1]!.hit[0]!.right + 65, 'the catalog reach follows the active shoulder zone');
-  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, ANGELIKA_SCALE), 'the calibrated front-shoulder zone rides the active cel');
+  assert.deepEqual(move.cels[1]!.hit, scaleAngelikaBoxes(ledger[2]!.hit!, 'stand'), 'the calibrated front-shoulder zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and return carry no active box`);
   const light = moves.angelikaToeNudge;
   assert.ok(move.windup > light.windup, 'the standing Heavy commits a longer tell than the standing Lead Kick');
@@ -220,14 +220,14 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.angelikaShoulderBump[entry.index], scaleBoxesBy(entry.hurt, ANGELIKA_SCALE), `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.angelikaShoulderBump[entry.index], scaleAngelikaBoxes(entry.hurt, 'stand'), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the slippers on the ground line`);
     assert.ok(entry.crown <= STANDING_CROWN, `${entry.id}: the heavy cels stay at or below the standing crown`);
     assert.ok(entry.pose_bounds.facingRight.back > 60, `${entry.id}: the figure keeps its back extent, the root stays planted`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, 'dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e', 'the opening cel is the base kit idle-a drawing');
-  assert.deepEqual(scaleBoxesBy(idle.hurt, ANGELIKA_SCALE), IDLE, 'the reused idle cel keeps the calibrated base standing envelope');
+  assert.deepEqual(scaleAngelikaBoxes(idle.hurt, 'stand'), IDLE, 'the reused idle cel keeps the calibrated base standing envelope');
   assert.equal(idle.runtime_sha256, createHash('sha256').update(readFileSync(new URL('../public/art/fight/angelika-0.webp', import.meta.url))).digest('hex'),
     'the reused idle runtime is byte-identical to the base export');
   assert.deepEqual(manifest.angelikaShoulderBump[0], manifest.angelika[0], 'the runtime manifest reuses the base idle frame exactly');
@@ -257,7 +257,7 @@ test('the active zone follows the measured front shoulder at the marked contact 
   for (let i = 1; i < envelope.length; i++) assert.equal(envelope[i]!.bottom, envelope[i - 1]!.top, `band ${i} continues the envelope`);
   assert.equal(envelope[0]!.bottom, 0, 'the envelope starts at the ground line');
   const strikeEnvelope = combatData.geometry.angelikaShoulderBump[2]!;
-  assert.ok(Math.max(...strikeEnvelope.map(box => box.right)) > Math.max(...IDLE.map(box => box.right)) - 10 * ANGELIKA_SCALE,
+  assert.ok(Math.max(...strikeEnvelope.map(box => box.right)) > Math.max(...IDLE.map(box => box.right)) - 10 * ANGELIKA_X_SCALE,
     'the leaning shoulder keeps the kit front extent');
   const contactTimeline = pinned.moves['shoulder-bump']!.previewTimeline.find(entry => entry.pose === 'shoulder-bump')!;
   assert.equal(contactTimeline.previewOffsetX, PREVIEW_OFFSET, 'the pinned contact frame carries the 8 preview-px lunge');

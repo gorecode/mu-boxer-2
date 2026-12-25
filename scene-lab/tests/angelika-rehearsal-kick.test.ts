@@ -19,7 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
-import { ANGELIKA_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
+import { ANGELIKA_X_SCALE, scaleAngelikaBoxes } from '../src/fight/fighter-scale.ts';
 
 /**
  * Angelika's standing Rear Kick «Раз, два!» (#1097): the three-cel
@@ -129,7 +129,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the rehearsal kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Rear Kick joins the combined rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Rear Kick joins the combined rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaRehearsalKick'), true, 'the rehearsal kick is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged Angelika names all nine staged attacks');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns all nine staged attacks');
@@ -164,8 +164,8 @@ test('the rehearsal kick joins the catalog, the standing Rear Kick route and the
   assert.equal(move.lift, 0);
   assert.equal('advance' in combatData.moves.angelikaRehearsalKick, false, 'the planted-root kick declares no step advance');
   assert.equal('slide' in combatData.moves.angelikaRehearsalKick, false, 'no slide travel is declared');
-  assert.equal(move.range, 227.3 * ANGELIKA_SCALE + 65, 'the catalog reach follows the active kick zone');
-  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, ANGELIKA_SCALE), 'the calibrated kick zone rides the active cel');
+  assert.equal(move.range, 227.3 * ANGELIKA_X_SCALE + 65, 'the catalog reach follows the active kick zone');
+  assert.deepEqual(move.cels[1]!.hit, scaleAngelikaBoxes(ledger[2]!.hit!, 'stand'), 'the calibrated kick zone rides the active cel');
   for (const index of [0, 2, 3, 4]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation, recoil and recovery carry no active box`);
 });
 
@@ -195,13 +195,13 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.angelikaRehearsalKick[entry.index], scaleBoxesBy(entry.hurt, ANGELIKA_SCALE), `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.angelikaRehearsalKick[entry.index], scaleAngelikaBoxes(entry.hurt, 'stand'), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the supporting slipper on the ground line`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, baseLedger[0]!.source_sha256, 'the opening cel is the exact approved base idle-a drawing');
   assert.equal(idle.runtime_sha256, baseLedger[0]!.runtime_sha256, 'the reused runtime idle-a stays byte-identical to the base kit export');
-  assert.deepEqual(scaleBoxesBy(idle.hurt, ANGELIKA_SCALE), combatData.geometry.angelika, 'the reused idle cel keeps the base standing envelope');
+  assert.deepEqual(scaleAngelikaBoxes(idle.hurt, 'stand'), combatData.geometry.angelika, 'the reused idle cel keeps the base standing envelope');
   assert.deepEqual(manifest.angelikaRehearsalKick[0], manifest.angelika[0], 'the runtime manifest reuses the base idle frame exactly');
   const expected = {
     'rear-load': { face: [23.64, 17.91, 28.61], hair: [58.8, 48.02, 74.96], slipper: [53.35, 38.47, 60.77] },
@@ -242,7 +242,7 @@ test('the active zone follows the kicking leg at the marked waist-height contact
   assert.ok(zone.left <= expectedX && expectedX <= zone.right && zone.bottom <= expectedHeight && expectedHeight <= zone.top,
     'the active zone covers the drawn contact point');
   assert.ok(zone.bottom >= 140 && zone.top <= 235.4, 'the zone stays at the waist-height mid band');
-  assert.ok(zone.left * ANGELIKA_SCALE <= 280 + 65 && zone.right * ANGELIKA_SCALE >= 280 - 65, 'the calibrated zone reaches a body at its close contact gap');
+  assert.ok(zone.left * ANGELIKA_X_SCALE <= 280 + 65 && zone.right * ANGELIKA_X_SCALE >= 280 - 65, 'the calibrated zone reaches a body at its close contact gap');
   const envelope = contact.hurt;
   for (let i = 1; i < envelope.length; i++) assert.equal(envelope[i]!.bottom, envelope[i - 1]!.top, `band ${i} continues the envelope`);
   assert.equal(envelope[0]!.bottom, 0, 'the envelope starts at the ground line');
@@ -251,7 +251,7 @@ test('the active zone follows the kicking leg at the marked waist-height contact
   const strikeEnvelope = combatData.geometry.angelikaRehearsalKick[2]!;
   const widestRight = (boxes: readonly { left: number; right: number; top: number; bottom: number }[]) => Math.max(...boxes.map(box => box.right));
   const widestBack = (boxes: readonly { left: number; right: number; top: number; bottom: number }[]) => Math.min(...boxes.map(box => box.left));
-  assert.ok(widestRight(strikeEnvelope) > widestRight(combatData.geometry.angelika) + 100 * ANGELIKA_SCALE, 'the kick slipper extends past the standing silhouette');
+  assert.ok(widestRight(strikeEnvelope) > widestRight(combatData.geometry.angelika) + 100 * ANGELIKA_X_SCALE, 'the kick slipper extends past the standing silhouette');
   assert.ok(widestRight(prepEnvelope) < widestRight(strikeEnvelope), 'the prep stays chambered behind the contact extension');
   assert.ok(widestBack(strikeEnvelope) > widestBack(prepEnvelope), 'the contact pulls the back silhouette inside the loaded preparation');
   assert.equal(contact.hurt[0]!.bottom, 0, 'the strike cel keeps the grounded envelope');
