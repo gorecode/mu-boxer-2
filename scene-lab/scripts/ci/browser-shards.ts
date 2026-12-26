@@ -22,7 +22,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const sceneLabRoot = path.resolve(scriptDir, '../..');
 export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
 export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
-export const CI_SHARDS = 6;
+export const CI_SHARDS = 7;
 export const CI_WORKERS = 2;
 
 export type ListedTest = {

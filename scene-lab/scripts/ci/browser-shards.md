@@ -1,24 +1,23 @@
 # Браузерные шарды CI
 
-Шесть шардов и два воркера сохраняются (пилот #853). `scripts/ci/browser-shards.ts` не пользуется счётным `--shard`: перед прогоном читает `playwright test --list` и отдаёт каждому шарду свой набор файлов по проектам. Веса — медиана миллисекунд из `browser-timings.json`. Теста нет в карте — он всё равно запускается с `fallbackMs` (сейчас 2450) и попадает ровно в один шард. Карта не может исключить spec.
+The browser suite uses seven shards with two workers each. `scripts/ci/browser-shards.ts` reads `playwright test --list` and assigns project and file groups by measured duration. Every listed test belongs to exactly one shard. A new test uses the 2,450 ms fallback until the next timing refresh.
 
 ## Release validation
 
-Each of the six browser jobs builds the preview and runs one complete shard.
+Each browser job builds the preview and runs one complete shard.
 The parallel `Release validation` job uses the same checkout and asset setup.
 It runs `npm run check` once, stages Pages for the candidate SHA and runs the
-release smoke. The full contract verdict requires the release job, all six
+release smoke. The full contract verdict requires the release job, all seven
 shard reports and the production Versus result. Pages deploy waits for the
 matrix and the verdict. The docs-only path continues to skip the matrix.
 
-The local `--chunks` and `report` commands remain available for reproducing
-the sequential workflow used by [#1001](https://github.com/gorecode/mu-boxer-2/issues/1001).
+The local `--chunks` and `report` commands can split a shard for diagnosis.
 
 Прогон падает, если список пуст, строка списка не разобрана, id повторяется, нет проекта `desktop` или `mobile`, шард пустой, номер шарда неверный, манифест повреждён или фильтр файлов не совпал со списком. Скорость не является порогом: нет правила «медленнее +10%». Отчёт шарда — `test-results/browser-shard-report.json`, подробные результаты — `test-results/browser-test-results.json`. Оба файла забирает артефакт `browser-shard-report-<n>` на успехе и падении; при падении дополнительно сохраняется весь `test-results` с трассами и скриншотами.
 
 Локально запускайте затронутые сценарии через `npm run test:browser -- tests/<file>.spec.ts`. Playwright записывает трассы в GitHub Actions при первом повторе упавшего теста. Для локальной диагностики одного сценария используйте `npm run test:browser -- tests/<file>.spec.ts --project=desktop --grep '<scenario>' --trace on`.
 
-Проверить раскладку без прогона: `node scripts/ci/browser-shards.ts plan --all --shards 6 --workers 2`.
+Проверить раскладку без прогона: `node scripts/ci/browser-shards.ts plan --all --shards 7 --workers 2`.
 
 ## Результаты отдельных тестов и сводка
 
@@ -38,6 +37,13 @@ In replays, using one run's timings to plan the other reduced the heaviest
 shard from 3,653 to 3,088 test-seconds and from 3,593 to 2,795 test-seconds,
 respectively. These sums measure assigned work. Runner speed and queue wait
 still affect the elapsed workflow time.
+
+The six-shard validation passed with the refreshed map and a 34:03 job on the
+slowest shard. Repacking its recorded test durations across seven shards
+reduces the largest assignment from 3,670 to 2,658 test-seconds. The same
+replay reduces the largest assignment in both source runs from roughly
+2,900 to roughly 2,600 test-seconds.
+[Six-shard validation](https://github.com/gorecode/mu-boxer-2/actions/runs/51941589984)
 
 ## Обновление browser-timings.json
 
@@ -62,7 +68,7 @@ node scripts/ci/browser-timings.ts update \
 перехода на шесть шардов. Снова её собирают после изменений стоимости
 сценариев (в частности, #854/#855) или новых spec, а также когда в сводках
 появились ненулевые fallback/stale. Для новой базы нужны три полных зелёных
-прогона одного состава (desktop+mobile, 6 шардов, 2 воркера); если каталог
+прогона одного состава (desktop+mobile, одинаковое число шардов и воркеров); если каталог
 изменился, прогоны собирают на закреплённой ревизии через `workflow_dispatch`
 и отдельно фиксируют изменение каталога.
 
@@ -74,7 +80,7 @@ job summary строку `timings: N planned tests use fallbackMs, M stale ids .
 всех шардов (`staleTimings` — общий счётчик карты, он повторяется в каждом
 шарде). Локально `node scripts/ci/browser-timings.ts update --reports ... --check`
 печатает новые id без измерения (`listed without a sample (fallback)`) и stale id
-отчётов, а `node scripts/ci/browser-shards.ts plan --all --shards 6 --workers 2`
+отчётов, а `node scripts/ci/browser-shards.ts plan --all --shards 7 --workers 2`
 — итоговые `fallback` и `stale timings`. Ненулевой fallback на текущей ревизии
 означает новые или переименованные id после даты базы; ненулевой stale — id
 карты, которых больше нет в живом списке.

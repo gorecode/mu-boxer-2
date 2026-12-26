@@ -29,7 +29,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SOURCE_APP_SLUG = "github-actions"
-SHARD_COUNT = 6
+SHARD_COUNT = 7
 RELEASE_JOB_NAME = "Release validation"
 LFS_JOB_NAME = "LFS objects available"
 VERSUS_TEST_ID = (

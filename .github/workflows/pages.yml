@@ -57,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4, 5, 6, 7]
         include:
           - shard: 0
     concurrency:
@@ -122,7 +122,7 @@ jobs:
           fi
       - name: Browser shard
         if: matrix.shard != 0
-        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 6 --workers 2
+        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 7 --workers 2
       - name: Package release Pages bundle
         if: matrix.shard == 0
         run: npm run package:pages -- --revision "${{ github.sha }}"
