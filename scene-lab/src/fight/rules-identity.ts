@@ -968,16 +968,24 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * and the named policy's visible upper-line opening under the shared heavy
  * reuse pause all change the simulation mechanics. Any moment recorded under
  * version 171 or earlier stays rejected.
+ *
+ * Version 173 adds Angelika's Lash Backhand (#1186): the `angelikaLashBackhand`
+ * catalog entry and standing geometry table, its four-drawing body-line whip
+ * clip on relative Back + Heavy with one authored tip contact, no root travel
+ * and no combo recipe link, and the named policy's torso-line opening route
+ * under the shared heavy reuse pause all change the simulation mechanics.
+ * Any moment recorded under version 172 or earlier stays rejected.
  */
 /**
- * Version 173 adds Angelika's Last Dance (#1188): the standing Down → Back +
- * Heavy chord with its complete-history precedence, the nine-cel low cast with
- * its single active catch window, the latch, the committed tug with its bounded
- * same-side travel, the one release into an ordinary knockdown, the low-guard
- * block answer and the named policy's seeded opening change the simulation
- * mechanics. Any moment recorded under version 172 or earlier stays rejected.
+ * Version 174 combines Angelika's Lash Backhand (#1186) with Angelika's Last
+ * Dance (#1188): alongside the Lash Backhand entry above, Last Dance adds the
+ * standing Down → Back + Heavy chord with its complete-history precedence, the
+ * nine-cel low cast with its single active catch window, the latch, the committed
+ * tug with its bounded same-side travel, the one release into an ordinary
+ * knockdown, the low-guard block answer and the named policy's Last Dance route.
+ * Any moment recorded under version 173 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 173;
+export const RULES_IDENTITY_VERSION = 174;
 
 export interface RulesIdentity { version: number; digest: string }
 

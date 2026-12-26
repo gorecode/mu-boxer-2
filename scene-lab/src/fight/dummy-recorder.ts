@@ -330,6 +330,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaStartAgain: [...BACK_FORWARD, relPress('heavy')],
   // Angelika's Overhead Crack (#1185) rides its recognizer's plain neutral Heavy press.
   angelikaOverheadCrack: [relPress('heavy')],
+  // Angelika's Lash Backhand (#1186) rides its recognizer's held relative Back + Heavy press.
+  angelikaLashBackhand: [relDir(REL_BACK), relPress('heavy')],
   // Angelika's Last Dance (#1188) rides its recognizer's relative Down → Back + Heavy chord.
   angelikaLastDance: [...DOWN_BACK, relPress('heavy')],
 };

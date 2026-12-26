@@ -150,8 +150,9 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   // A visible upper-line opening at 500 px: a recovering standing target beyond every shorter
   // standing hand and inside the authored tip band.
   angelikaOverheadCrack: { stance: 'stand', gap: 500, crouched: false, seed: 0, recovering: true, rootX: 800 },
+  angelikaLashBackhand: { stance: 'stand', gap: 375, crouched: false, seed: 0, recovering: true, rootX: 900 },
   // A calm standing opening inside the authored ankle band and beyond the shorter standing hands.
-  angelikaLastDance: { stance: 'stand', gap: 400, crouched: false, seed: 0, rootX: 800 },
+  angelikaLastDance: { stance: 'stand', gap: 400, crouched: false, seed: 1, rootX: 800 },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -223,6 +224,8 @@ test('the named Angelika policy declares both seats and the complete grounded ki
   assert.ok(angelikaPacing('warmup').burstYield > angelikaPacing('street').burstYield);
   assert.ok(angelikaPacing('warmup').heavyYield > angelikaPacing('street').heavyYield);
   assert.ok(angelikaPacing('warmup').sweepYield > angelikaPacing('street').sweepYield);
+  assert.ok(angelikaPacing('warmup').lastDanceRead > angelikaPacing('street').lastDanceRead, 'Warmup observes a longer ankle read before Last Dance');
+  assert.ok(angelikaPacing('warmup').lastDancePause > angelikaPacing('street').lastDancePause, 'Warmup leaves longer intervals between Last Dance offers');
   assert.ok(angelikaPacing('warmup').reactionDelay > angelikaPacing('street').reactionDelay, 'Warmup reacts later than Street');
   assert.ok(angelikaPacing('warmup').reactionDelay > 0 && angelikaPacing('street').reactionDelay > 0, 'no frame-perfect reaction');
   assert.ok(angelikaPacing('warmup').responseSkipEvery >= 2 && angelikaPacing('street').responseSkipEvery >= 2,

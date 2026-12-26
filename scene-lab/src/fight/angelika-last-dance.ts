@@ -8,7 +8,7 @@ import { seatRuntime } from './state.ts';
 import { LAST_DANCE_ANKLES } from './angelika-last-dance-paths.ts';
 import { WHIP_CLIPS } from './angelika-whip.ts';
 import type { CombatContext } from './context.ts';
-import type { Fight, LastDanceLive, LastDanceState, Seat } from './types.ts';
+import type { Fight, FightView, LastDanceLive, LastDanceState, Seat } from './types.ts';
 
 /**
  * Angelika's Last Dance («Последний танец», #1188): one standing command catch
@@ -282,11 +282,12 @@ export class LastDances {
         s.lastDance.live = null;
       }
     }
-    // An action that caught nobody retracts: the closed catch window jumps to the
-    // release cel, so a whiff or a blocked cast never plays the tug.
+    // A whiff that caught nobody retracts on the unfrozen clock: the closed catch
+    // window jumps to the release cel, so a whiff never plays the tug. A blocked
+    // cast keeps its ordinary block response and hitstop clock untouched.
     for (const slot of ['player', 'worker'] as const) {
       const action = s[slot].action;
-      if (!action || action.kind !== 'angelikaLastDance') continue;
+      if (dt <= 0 || !action || action.kind !== 'angelikaLastDance' || action.connected) continue;
       if (s.lastDance.live && s.lastDance.live.owner === slot) continue;
       if (action.time >= bnd.catchEnd - 1e-9 && action.time < bnd.retract - 1e-9) action.time = bnd.retract;
     }
@@ -298,7 +299,7 @@ export class LastDances {
 }
 
 /** Healthy rival action helper for tests/exports: whether a seat is currently latched by Last Dance. */
-export function lastDanceHeldVictim(s: Fight): FighterId | null {
+export function lastDanceHeldVictim(s: FightView): FighterId | null {
   const live = s.lastDance?.live;
   return live && live.stage !== 'released' ? live.target : null;
 }

@@ -232,6 +232,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaLashBackhand', group: 'punches', move: 'angelikaLashBackhand', steps: [{ hold: ['back'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Наотмашь', use: 'Стоячий тяжёлый удар плетью наотмашь: рукоять уходит к бедру, плечи разворачиваются в загрузку, а рука проходит вперёд на уровне пояса и плеть постоянной длины догоняет её и щёлкает кончиком по корпусу соперника; обе опоры остаются на месте.', limit: 'Только из стойки на земле по назад + Heavy; один контакт кончиком по линии корпуса, без шага и связки. Кончик активен один раз на щелчке и неактивен в отдаче; промах и блок оставляют наказуемое восстановление, присед, блок, вперёд и воздух отвечают отказом.' },
+      en: { label: 'Lash Backhand', use: "A standing heavy whip backhand across the torso: the handle draws to the hip, the shoulders turn into the load, and the hand passes forward at waist height while the fixed-length lash catches up and cracks the tip across the rival's torso; both supports stay planted.", limit: 'Grounded and standing only, on Back + Heavy; one tip contact on the body line, no step and no chain. The tip is active once at the crack and inert during recoil; a whiff or a block leaves a punishable recovery, and crouch, guard, forward or air presses are refused.' },
+    },
+  },
+  {
     id: 'angelikaStartAgain', group: 'punches', move: 'angelikaStartAgain', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
     copy: {
       ru: { label: 'Сначала', use: 'Фирменный спецприём Анжелики: после видимой ладони «стоп» она делает один короткий шаг назад в загрузку, затем возвращается одним обязательным шагом вперёд с одним блокируемым средним контактом открытой ладони. Короткий джеб проходит мимо на отступе, пока настоящий корень и обычная геометрия тела уводят её назад.', limit: 'Только с земли из стойки по назад → вперёд + Heavy; один контакт, без переноса стороны и нокдауна. Во время отступа и входа она уязвима для достающей длинной атаки, а промах или блок оставляют заметный интервал для ответа. Нейтральный Heavy сохраняет «Мы закрыты!», вниз + Heavy — восходящий локоть, а чередование лёгкой руки не меняется.' },

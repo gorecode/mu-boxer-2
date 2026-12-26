@@ -845,7 +845,7 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | 'angelikaLastDance' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | 'angelikaLashBackhand' | 'angelikaLastDance' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -868,6 +868,10 @@ export interface AngelikaPolicyMemory {
   cueDecisions: number;
   /** Remaining seconds before Back to Your Mark may start again. */
   markPause: number;
+  /** Seconds before Last Dance (#1188) may be offered again; Warmup leaves longer gaps than Street. */
+  lastDancePause: number;
+  /** Observed seconds of a calm standing rival in ankle range for the current Last Dance read. */
+  lastDanceRead: number;
   /** Consecutive observed seconds of a sustained held guard at catchable distance. */
   markGuardTime: number;
   /** Completed Back to Your Mark attempts; the next opportunity needs more observed guard. */

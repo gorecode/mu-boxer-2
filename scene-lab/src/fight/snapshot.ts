@@ -920,7 +920,7 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AngelikaPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'markPause', 'markGuardTime', 'markUses', 'markLastAt', 'markExec', 'markCaught', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'markPause', 'markGuardTime', 'lastDancePause', 'lastDanceRead', 'markUses', 'markLastAt', 'markExec', 'markCaught', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft']);
     const threatExec = s.int(m.threatExec, 0, 1e9, 'threatExec');
     const threatLevel = s.nullable(m.threatLevel, value => s.oneOf(value, ['high', 'mid', 'low', 'overhead'] as const, 'threatLevel'));
     const threatSince = s.num(m.threatSince, 0, time, 'threatSince');
@@ -934,7 +934,7 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLastDance'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -946,6 +946,8 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       // Moments recorded before Back to Your Mark (#1178) carry no special memory.
       markPause: m.markPause === undefined ? 0 : s.num(m.markPause, 0, 10, 'markPause'),
       markGuardTime: m.markGuardTime === undefined ? 0 : s.num(m.markGuardTime, 0, 60, 'markGuardTime'),
+      lastDancePause: m.lastDancePause === undefined ? 0 : s.num(m.lastDancePause, 0, 30, 'lastDancePause'),
+      lastDanceRead: m.lastDanceRead === undefined ? 0 : s.num(m.lastDanceRead, 0, 10, 'lastDanceRead'),
       markUses: m.markUses === undefined ? 0 : s.int(m.markUses, 0, 64, 'markUses'),
       markLastAt: m.markLastAt === undefined ? -1 : s.num(m.markLastAt, -1, time, 'markLastAt'),
       markExec: m.markExec === undefined ? 0 : s.int(m.markExec, 0, 1e9, 'markExec'),

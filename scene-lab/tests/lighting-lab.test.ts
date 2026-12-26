@@ -53,6 +53,7 @@ const manifest: SpriteManifest = {
   angelikaBackToMark: Array.from({ length: 7 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaStartAgain: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaOverheadCrack: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaLashBackhand: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaLastDance: [
     { width: 500, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 },
     { width: 501, height: 401, anchorX: 51, anchorY: 391, scale: 0.4 },
