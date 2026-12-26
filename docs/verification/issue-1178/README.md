@@ -2,7 +2,7 @@
 
 Issue: [gorecode/mu-boxer-2#1178](https://github.com/gorecode/mu-boxer-2/issues/1178)
 Parent design: [#1118](https://github.com/gorecode/mu-boxer-2/issues/1118)
-`RULES_IDENTITY_VERSION` is `170` (bumped from `169` for the new standing Angelika special, its chord, its catch contact and the named policy branch).
+`RULES_IDENTITY_VERSION` is `171` on the merged branch (original branch `170` from `169` for the new standing Angelika special, its chord, its catch contact and the named policy branch; merged with `main` `7460a6bf8255562617aa4077a453edd9a83bc655` which integrated #1179 `angelikaStartAgain` at `170`, so the combined kit of nine normals plus both signature specials `angelikaBackToMark` and `angelikaStartAgain` is versioned `171` with combined policy memory, pacing and snapshot fields preserved).
 
 ## Pinned art and runtime asset ledger
 
@@ -61,7 +61,67 @@ Human in DEV, both Versus seats and Free Practice through `angelikaBackToMarkCho
 - `scene-lab/tests/angelika-policy.test.ts`: the named-policy fixed-step witness starts the special from a legal guard read on both seats and both facings, and the guarded, launcher-pressure and Story scenarios keep their pacing guarantees.
 - `scene-lab/tests/angelika-cutscene-proportions.test.ts`: the mapped contact landmark of the catch cel lies inside the calibrated catch zone.
 - `scene-lab/tests/angelika-policy.spec.ts`: the production Story `service`/`dressing-room` route observes the legal CPU catch start from a sustained held guard at close reach. The #1170 guard window reads the link and its release from the arena datasets instead of a fixed health floor: the guard still stops every ordinary strike, one window forces at most one catch, and the only damage through the guard is that release at the move's own damage.
+- `scene-lab/tests/angelika-back-to-mark.spec.ts`: browser evidence on real hosts (see below), including game-camera keyboard/pad/touch input, Versus two-human P1 and P2 seats, held guards, defensive answers, walls, viewer and guide, Free Practice, Versus CPU and real Story `service`/`dressing-room` on Warmup and Street.
+- `scene-lab/src/game/versus-fight.ts`: publishes the same five `data-back-to-mark*` diagnostic keys on Versus `#arena` from `session.view()` as the solo host (`app.ts`) already writes, mirroring the existing `data-side-throw*` contract; mechanics and inputs are unchanged.
 
-## Not covered here
+## Base merge with #1179
 
-The independent visual review of the in-game camera comparison beside Boxer is organised separately; this change ships the runtime art, geometry and mechanics.
+Merged `origin/main` (`7460a6bf`, Take It from the Top #1179 and factory audit #1182) with a non-force `git merge` on top of adopt `68e023bfb3a180fdc1c3aa5a5951d7bb58c37fe5`. Both Angelika signature specials stay registered and reachable: `angelikaBackToMark` (`Forward → Forward + Light`) and `angelikaStartAgain` (`Back → Forward + Heavy`) keep separate chords, routes, `combat-data` moves and geometry tables, sprite sets and `reusedFrames` entries, `pose-registration` clips, viewer scenes and outcomes, guide rows and RU/EN labels. `AngelikaBrain` keeps both policy branches (`considerMark` guard read and `startAgain` approach/rush read) and both per-seat memory blocks (`mark*` and `startAgain*`) in `types.ts`, `state.ts` and `snapshot.ts` (`s.keys` allowlist is the union). `RULES_IDENTITY_VERSION` is `171` and all pinned version assertions in unit tests were updated.
+
+## Browser checks and standing comparison
+
+All browser runs use private Vite servers owned by the harness (`PREVIEW_PORT`/`DEV_PORT` set explicitly per run, preview serving this worktree's built `dist`) and `page.clock` virtual time with real `page.keyboard`, API-emulated `navigator.getGamepads` or CDP `Input.dispatchTouchEvent` input — no `force: true` and no JS-click input shortcuts.
+
+- `tests/angelika-back-to-mark.spec.ts` (9 desktop tests + 1 mobile touch test across both Playwright projects): **10 passed / 0 failed / 10 project-filtered skips**.
+- Related browser regression sweep on the merged head: `angelika-policy.spec.ts`, `angelika-start-again.spec.ts`, `angelika-fighter.spec.ts`, `angelika-release.spec.ts`, `angelika-crouch-elbow.spec.ts`, `angelika-crouch-sweep.spec.ts`, `angelika-rehearsal-kick.spec.ts`, `angelika-shoulder-bump.spec.ts` and `bandit-side-throw.spec.ts` together: **79 passed / 0 failed / 79 project-filtered skips**.
+- Standing comparison beside Boxer in the game camera (`data-camera="on"`, full viewport 1366×768): inspected `standing-beside-boxer-facing-right-1366x768-ru.png` (DEV stand, Angelika P1 facing right beside Boxer P2), `versus-standing-beside-boxer-p2-facing-left-1366x768-ru.png` (Versus, Angelika P2 facing left beside Boxer P1) and the viewer release frames. Both figures stand on one floor line with complete silhouettes (coiffure, open hands, robe hem, leggings and slippers) unobstructed by HUD or touch controls. Angelika's crown sits slightly below Boxer's spiky hair crown — consistent with the #1171 cutscene calibration (`96.47%` / `96.62%` crown-to-floor ratio, inside the cutscene's 96–97% band) — and neither the seven-slot clip nor its geometry changes that standing calibration (`scaleAngelikaFrames(..., 'stand')` applied once to art and hurt/hit boxes).
+- Self-inspection of the key frames confirmed: the `mark-invite` cue draws two open hands beside Boxer with «ПРИЁМ: НА СВОЁ МЕСТО» on the technique readout; the link keeps Boxer at `200/200` HP until the release boundary; `mark-release` shows Boxer on the opposite side with one `-12` tag and `188/200` HP while Angelika faces him; the whiff draws `mark-hold` reaching hands and then the `mark-invite` extended-hands tail and never draws poses `2..5` (pivot, turn, release, point); left and right wall releases keep the original side and readable facing with upright stumble hand-back.
+
+## Capture manifest (42 full-viewport PNGs in this directory)
+
+Locale is `ru` unless noted in the filename (`-en-`). Game-camera hosts assert `data-camera="on"`; Free Practice `practice.html` keeps its standard practice layout by host design.
+
+| File | Viewport | Host / route | State demonstrated |
+| --- | --- | --- | --- |
+| `standing-beside-boxer-facing-right-1366x768-ru.png` | 1366×768 | DEV stand `fight.html`, P1 Angelika facing right | Standing comparison beside Boxer in idle stance on one floor line (game camera) |
+| `versus-standing-beside-boxer-p2-facing-left-1366x768-ru.png` | 1366×768 | Public two-human Versus `game.html`, P2 Angelika facing left | Standing comparison beside Boxer on the second seat, facing left (game camera) |
+| `standing-beside-boxer-after-second-swap-facing-right-1366x768-ru.png` | 1366×768 | DEV stand `fight.html`, after second swap | Back in facing-right stance beside Boxer after two real-input swaps |
+| `mark-invite-cue-beside-boxer-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera, real keyboard Forward → Forward + Light | Windup `mark-invite` (pose 0) open-hands inactive cue beside Boxer; HUD «ПРИЁМ: НА СВОЁ МЕСТО» |
+| `mark-linked-pivot-front-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera | Linked pivot `mark-turn-front` (pose 2) on `player>worker`; Boxer HP still 200 before release |
+| `mark-turn-back-pivot-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera | Linked pivot `mark-turn-back` (pose 3) at 0.62–0.74 s, both grounded |
+| `mark-release-single-hit-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera | Release boundary `mark-release` (pose 4): Boxer on opposite side, one `-12` tag, HP `188/200` |
+| `mark-stance-handback-recovery-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera | Reused `idle-a` stance recovery (`recovery` cel phase) after swap, Boxer in upright stumble |
+| `whiff-active-mark-hold-extended-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera, far gap (~540) | Neutral whiff active `mark-hold` (pose 1) extended hands; no link and no damage |
+| `whiff-hands-extended-tail-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera, far gap (~540) | Hands-extended `mark-invite` whiff tail (`0.32–0.53` s); never reaches pivot or point |
+| `versus-catches-standing-guard-pivot-1366x768-ru.png` | 1366×768 | Versus two-human, P2 Angelika vs P1 holding `KeyL` standing guard | P2 keyboard chord catches through standing guard (`back-to-mark="worker>player"`, `swap="true"`) |
+| `versus-after-standing-guard-swap-1366x768-ru.png` | 1366×768 | Versus two-human, P2 Angelika vs P1 holding standing guard | Post-swap placement with victim on opposite side and both facings resolved, one `-12` |
+| `versus-after-low-guard-catch-1366x768-ru.png` | 1366×768 | Versus two-human, P2 Angelika vs P1 holding `KeyS+KeyL` low guard | Catch through held crouching low guard and clean hand-back after one `-12` release |
+| `versus-startup-interrupted-before-catch-1366x768-ru.png` | 1366×768 | Versus two-human, P2 Angelika interrupted by P1 `KeyJ` jab | Legal Light jab interrupts invitation windup before catch; no release damage |
+| `left-wall-linked-before-same-side-release-1366x768-ru.png` | 1366×768 | Versus left wall, P1 Angelika facing right | Linked on left wall with `data-back-to-mark-swap="false"` |
+| `left-wall-same-side-release-handback-1366x768-ru.png` | 1366×768 | Versus left wall after release | Same-side release in open space: original sides and facing `+1` kept, one `-12`, upright hand-back |
+| `right-wall-linked-before-same-side-release-1366x768-ru.png` | 1366×768 | Versus right wall, P2 Angelika facing left | Linked on right wall with `data-back-to-mark-swap="false"` |
+| `right-wall-same-side-release-handback-1366x768-ru.png` | 1366×768 | Versus right wall after release | Same-side release in open space: original sides and facing `-1` kept, one `-12`, upright hand-back |
+| `pad-mark-link-1366x768-ru.png` | 1366×768 | DEV stand `fight.html` game camera, API-emulated standard pad | D-pad Forward → Forward + Light button 0 starts and links Mark |
+| `touch-mark-link-360x800-game-camera-ru.png` | 360×800 | Mobile project `fight.html` touch panel, CDP real fingers | Touch Forward → Forward + Light catches at game camera; touch targets ≥44 px |
+| `touch-mark-link-390x844-game-camera-ru.png` | 390×844 | Mobile project `fight.html` after live viewport resize, CDP real fingers | Touch Mark catch after rotation/resize to 390×844 at game camera |
+| `viewer-hit-release-side-1-1366x768-ru.png` | 1366×768 | Animation Viewer `animations.html?char=angelika&id=angelikaBackToMark&out=hit&side=1` | Approved `mark-release` cel (`angelikaBackToMark-4`) on hit timeline; total one `-12` damage |
+| `viewer-hit-release-side--1-1366x768-ru.png` | 1366×768 | Animation Viewer `out=hit&side=-1` | Approved `mark-release` cel (`angelikaBackToMark-4`) mirrored on `side=-1` |
+| `viewer-whiff-tail-side-1-1366x768-ru.png` | 1366×768 | Animation Viewer `out=whiff&side=1` at `0.34` s | Whiff timeline draws `mark-invite` hands-extended tail (`angelikaBackToMark-0`), no pivot/point |
+| `viewer-whiff-tail-side--1-1366x768-ru.png` | 1366×768 | Animation Viewer `out=whiff&side=-1` at `0.34` s | Whiff tail (`angelikaBackToMark-0`) mirrored on `side=-1`, target HP unchanged |
+| `pause-guide-mark-1366x768-ru.png` | 1366×768 | DEV stand pause guide `#pause-guide` (`punches` group) | RU guide row «На своё место» with Light command and selected detail |
+| `guide-200pct-zoom-390x844-ru.png` | 390×844 | DEV stand pause guide at 200% CSS zoom | Phone guide at 200% zoom: ≥16 px instruction font, card fits width, back button reachable |
+| `mark-1366x768-en-game-camera.png` | 1366×768 | DEV stand `fight.html`, locale `en`, game camera | English HUD technique label «BACK TO YOUR MARK» during real keyboard Mark |
+| `viewport-390x844-mark-link-game-camera-ru.png` | 390×844 | DEV stand `fight.html` game camera | Live Mark link framed at 390×844 |
+| `viewport-844x390-mark-link-game-camera-ru.png` | 844×390 | DEV stand `fight.html` game camera | Live Mark link framed in low landscape 844×390 beside touch controls |
+| `viewport-320x568-mark-link-game-camera-ru.png` | 320×568 | DEV stand `fight.html` game camera | Live Mark link framed at smallest required viewport 320×568 |
+| `viewport-768x1024-mark-link-game-camera-ru.png` | 768×1024 | DEV stand `fight.html` game camera | Live Mark link framed on tablet portrait 768×1024 |
+| `viewport-1366x768-mark-link-game-camera-ru.png` | 1366×768 | DEV stand `fight.html` game camera | Live Mark link framed on desktop 1366×768 |
+| `viewport-1920x1080-mark-link-game-camera-ru.png` | 1920×1080 | DEV stand `fight.html` game camera | Live Mark link framed on desktop 1920×1080 |
+| `viewport-683x384-200pct-zoom-game-camera-ru.png` | 683×384 | DEV stand `fight.html` game camera | 200% zoom-equivalent viewport (683×384) live Mark link framed |
+| `versus-cpu-mark-after-guard-read-1366x768-ru.png` | 1366×768 | Public Versus Against CPU `game.html` (Street) game camera | Named `angelika` CPU answers Boxer's sustained close held guard with Mark |
+| `free-practice-human-mark-handback-1366x768-ru.png` | 1366×768 | Free Practice `practice.html` human Angelika, idle Boxer dummy | Human chord catches and releases once for `-12` (minimum HP tracked before auto-restore) |
+| `free-practice-cpu-mark-catch-1366x768-ru.png` | 1366×768 | Free Practice `practice.html` active CPU dummy Angelika | Active CPU dummy starts Mark from Boxer's held guard |
+| `story-service-warmup-mark-invite-cue-1366x768-ru.png` | 1366×768 | Real Story `service` at `dressing-room` `game.html`, Warmup, game camera | Production `angelika` CPU starts Mark after legal guard read: same `mark-invite` cue on Warmup |
+| `story-service-warmup-mark-catch-link-1366x768-ru.png` | 1366×768 | Real Story `service` at `dressing-room`, Warmup, game camera | Legal CPU Mark link in the real Story arena on Warmup |
+| `story-service-street-mark-invite-cue-1366x768-ru.png` | 1366×768 | Real Story `service` at `dressing-room` `game.html`, Street, game camera | Same `mark-invite` cue on Street as on Warmup |
+| `story-service-street-mark-catch-link-1366x768-ru.png` | 1366×768 | Real Story `service` at `dressing-room`, Street, game camera | Legal CPU Mark link in the real Story arena on Street |
