@@ -8,6 +8,7 @@ import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { actionDeadline, type Attack } from './moves.ts';
+import { START_AGAIN_CONTACT_ADVANCE, START_AGAIN_MAX_GAP, START_AGAIN_MIN_GAP } from './angelika-start-again.ts';
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { AngelikaPolicyMemory, Fighter, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
@@ -50,7 +51,7 @@ import { BACK_TO_MARK_BODY_GAP } from './angelika-back-to-mark.ts';
 export const ANGELIKA_ATTACKS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
-  'angelikaBackToMark',
+  'angelikaBackToMark', 'angelikaStartAgain',
 ] as const;
 export type AngelikaAttack = (typeof ANGELIKA_ATTACKS)[number];
 export const ANGELIKA_STANDING_ATTACKS: readonly AngelikaAttack[] = [
@@ -69,7 +70,7 @@ export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
-  ['angelikaBackToMark'],
+  ['angelikaBackToMark'], ['angelikaStartAgain'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
 
@@ -103,11 +104,25 @@ export interface AngelikaPacingProfile {
   readonly markGuardGrowth: number;
   /** Combat seconds between Back to Your Mark opportunities. */
   readonly markPause: number;
+  /** Seconds before the policy may offer Take It from the Top again (#1179). */
+  readonly startAgainCooldown: number;
+  /** Post-special player response window after a clean palm hit. */
+  readonly startAgainYield: number;
+  /** Larger post-special player response window after a blocked or whiffed palm. */
+  readonly startAgainBlockYield: number;
+  /** Observed short-range rush episodes required inside the observation window. */
+  readonly startAgainRushes: number;
+  /** Observed continuous closing-walk seconds for a credible Street approach pattern (Warmup never uses approach alone). */
+  readonly startAgainApproach: number;
+  /** Lull seconds closing one observed rush episode before a new rush can count. */
+  readonly rushRelease: number;
+  /** Window seconds during which observed rush episodes stay countable. */
+  readonly startAgainWindow: number;
 }
 
 const PACING: Readonly<Record<Difficulty, AngelikaPacingProfile>> = {
-  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68, markGuardRead: 1.2, markGuardGrowth: 0.6, markPause: 6 },
-  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56, markGuardRead: 0.8, markGuardGrowth: 0.5, markPause: 3.5 },
+  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68, markGuardRead: 1.2, markGuardGrowth: 0.6, markPause: 6, startAgainCooldown: 5, startAgainYield: 0.6, startAgainBlockYield: 0.85, startAgainRushes: 3, startAgainApproach: 1.2, rushRelease: 0.5, startAgainWindow: 4.5 },
+  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56, markGuardRead: 0.8, markGuardGrowth: 0.5, markPause: 3.5, startAgainCooldown: 2.8, startAgainYield: 0.32, startAgainBlockYield: 0.5, startAgainRushes: 2, startAgainApproach: 0.55, rushRelease: 0.38, startAgainWindow: 3.6 },
 };
 
 /** Safety margin a counter strike's windup must beat inside the live launcher windup. */
@@ -122,7 +137,9 @@ export function angelikaPacing(difficulty: Difficulty): AngelikaPacingProfile {
 /** Genuine policy reach of one move: its measured catalog reach plus declared advance, less the safety margin. */
 export function angelikaReach(context: CombatContext, kind: AngelikaAttack): number {
   const move = context.moves[kind];
-  const advance = move.advance?.length ? Math.max(...move.advance) : 0;
+  const advance = kind === 'angelikaStartAgain'
+    ? START_AGAIN_CONTACT_ADVANCE
+    : move.advance?.length ? Math.max(...move.advance) : 0;
   return move.range + advance - ANGELIKA_CONTACT_SLACK;
 }
 
@@ -676,6 +693,17 @@ export class AngelikaBrain implements CpuPolicy {
     }
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
+    if (kind === 'angelikaStartAgain') {
+      const yieldWindow = outcome === 'hit' ? pacing.startAgainYield : pacing.startAgainBlockYield;
+      memory.startAgainPause = Math.max(memory.startAgainPause, pacing.startAgainCooldown);
+      memory.startAgainResponse = Math.max(memory.startAgainResponse, yieldWindow);
+      memory.attackPause = Math.max(memory.attackPause, yieldWindow);
+      memory.burstUsed = 0;
+      memory.shooStreak = 0;
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
     const shoo = isShoo(kind);
     if (shoo) memory.shooStreak += 1;
     else memory.shooStreak = 0;
@@ -747,6 +775,58 @@ export class AngelikaBrain implements CpuPolicy {
     return true;
   }
 
+  /** Observes public closing ground movement of the opponent (never raw player input) for Take It from the Top (#1179). */
+  private observeStartAgainPattern(dt: number): void {
+    if (dt <= 0) return;
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory;
+    memory.rushWindow = Math.max(0, memory.rushWindow - dt);
+    if (memory.rushWindow <= 0) memory.rushCount = 0;
+    if (s.phase !== 'fighting' || me.hp <= 0 || p.hp <= 0) return;
+    const pacing = angelikaPacing(s.difficulty);
+    const gap = Math.abs(p.x - me.x);
+    const closingWalk = p.walk !== null && p.y === 0 && !p.action && p.stun <= 0 && !p.reaction
+      && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === Math.sign(me.x - p.x);
+    // Public visible short-range rush cue: closing ground movement into short
+    // range or a live startup/active short-range non-launcher strike in front of
+    // her (the same observed action state `incomingThreat` already reads).
+    const pMove = p.action ? this.context.moves[p.action.kind] : null;
+    const shortStrike = !!p.action && !!pMove && !RANGED_ATTACK_IDS.includes(p.action.kind)
+      && !isLauncherMove(pMove) && pMove.range <= 360
+      && p.action.time <= pMove.windup + pMove.active + 1e-9
+      && (me.x - p.x) * p.facing > 0 && gap <= 380;
+    const shortRush = (closingWalk && gap <= 340 && (p.x - me.x) * me.facing > 0) || shortStrike;
+    const approachWalk = closingWalk && gap <= 560;
+
+    if (shortRush) {
+      if (memory.rushReleaseLeft <= 0) memory.rushCount = Math.min(64, memory.rushCount + 1);
+      memory.rushReleaseLeft = pacing.rushRelease;
+      memory.rushWindow = pacing.startAgainWindow;
+    } else {
+      memory.rushReleaseLeft = Math.max(0, memory.rushReleaseLeft - dt);
+    }
+
+    if (approachWalk) {
+      memory.approachTime = Math.min(5, memory.approachTime + dt);
+      memory.approachLullLeft = 0.22;
+    } else {
+      memory.approachLullLeft = Math.max(0, memory.approachLullLeft - dt);
+      if (memory.approachLullLeft <= 0) memory.approachTime = 0;
+    }
+  }
+
+  /** Whether Take It from the Top may be claimed now on the observed approach/rush pattern and legal distance band. */
+  private startAgainReady(gap: number, highGuard: boolean, targetRecovering: boolean): boolean {
+    const s = this.context.state, me = s[seatSlot[this.seat]], p = s[seatSlot[opponentSeat(this.seat)]];
+    const memory = this.memory, pacing = angelikaPacing(s.difficulty);
+    if (!this.complete('angelikaStartAgain')) return false;
+    if (memory.startAgainPause > 0 || memory.startAgainResponse > 0 || memory.attackPause > 0) return false;
+    if (me.crouch || highGuard || p.blocking || p.crouch || p.y !== 0 || p.stun > 0 || p.reaction || p.invulnerable > 0) return false;
+    if (p.action && !targetRecovering) return false;
+    if (gap < START_AGAIN_MIN_GAP || gap > START_AGAIN_MAX_GAP || gap > angelikaReach(this.context, 'angelikaStartAgain')) return false;
+    if (s.difficulty === 'warmup') return memory.rushCount >= pacing.startAgainRushes;
+    return memory.approachTime >= pacing.startAgainApproach || memory.rushCount >= pacing.startAgainRushes;
+  }
+
   step(dt: number): void {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], p = s[seatSlot[opponentSeat(this.seat)]];
     const rt = seatRuntime(s, this.seat), memory = this.memory, pacing = angelikaPacing(s.difficulty);
@@ -754,6 +834,8 @@ export class AngelikaBrain implements CpuPolicy {
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
     memory.markPause = Math.max(0, memory.markPause - dt);
+    memory.startAgainPause = Math.max(0, memory.startAgainPause - dt);
+    memory.startAgainResponse = Math.max(0, memory.startAgainResponse - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const launcherCue = s.phase === 'fighting' ? liveLauncherCue(this.context, this.seat) : null;
     const threat = s.phase === 'fighting' ? incomingThreat(this.context, this.seat) : null;
@@ -769,6 +851,7 @@ export class AngelikaBrain implements CpuPolicy {
     const activeLauncher = launcherCue ?? sameLauncherLive;
     const response = this.observeThreat(activeLauncher ? { level: activeLauncher.level } : threat, pacing);
     const charged = this.observeAction();
+    this.observeStartAgainPattern(dt);
     if (me.action) {
       advanceWorkerTravel(this.context, slot, dt);
       return;
@@ -778,6 +861,13 @@ export class AngelikaBrain implements CpuPolicy {
     // readable recovery interval keeps its full declared length.
     if (!charged && memory.attackPause > 0) memory.attackPause = Math.max(0, memory.attackPause - dt);
     if (me.hp <= 0 || p.hp <= 0 || me.stun > 0 || me.reaction || me.y > 0 || me.dash || s.phase !== 'fighting') {
+      this.plant(dt);
+      return;
+    }
+    if (memory.startAgainResponse > 0) {
+      // The declared post-special response window stays genuinely open: Angelika
+      // plants to recover without raising a fresh guard or starting an answer.
+      me.crouch = false;
       this.plant(dt);
       return;
     }
@@ -811,6 +901,13 @@ export class AngelikaBrain implements CpuPolicy {
     const targetRecovering = !!targetAction
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
+    if (this.startAgainReady(gap, highGuard, targetRecovering)) {
+      if (this.start('angelikaStartAgain')) {
+        memory.rushCount = 0;
+        memory.approachTime = 0;
+        return;
+      }
+    }
     const granted = this.context.abilities.granted(s.match[this.seat]);
     const canCrouch = granted.includes('crouch') && ANGELIKA_CROUCH_ATTACKS.some(kind => granted.includes(kind));
     const reach = angelikaReaches(this.context);
@@ -822,7 +919,8 @@ export class AngelikaBrain implements CpuPolicy {
       : kind === 'angelikaCrouchShoo' ? reach.crouchShoo
       : kind === 'angelikaCrouchElbow' ? reach.crouchElbow
       : kind === 'angelikaCrouchSlipNudge' ? reach.crouchSlipNudge
-      : reach.crouchSweep;
+      : kind === 'angelikaCrouchSweep' ? reach.crouchSweep
+      : angelikaReach(this.context, kind);
     const canWalk = this.context.abilities.declares(s.match[this.seat], 'walk');
     const crouchGranted = ANGELIKA_CROUCH_ATTACKS.filter(kind => granted.includes(kind));
     const crouchMeasure = canCrouch && crouchGranted.length > 0

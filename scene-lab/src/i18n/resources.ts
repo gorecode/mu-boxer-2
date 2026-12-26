@@ -588,6 +588,7 @@ export const hud = {
     angelikaCrouchSweep: 'СЦЕНА ЗАКРЫТА',
     angelikaShoulderBump: 'МЫ ЗАКРЫТЫ',
     angelikaBackToMark: 'НА СВОЁ МЕСТО',
+    angelikaStartAgain: 'СНАЧАЛА',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

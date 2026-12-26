@@ -147,6 +147,8 @@ export const angelikaCrouchSweepCount = 3;
 export const angelikaShoulderBumpCount = 3;
 /** The approved Angelika Back to Your Mark special (#1178): the open-hands invitation, the catch, the first pivot step, the completed turn, the release and the pointing, plus the reused idle-a stance slot, in its own seven-slot set. */
 export const angelikaBackToMarkCount = 7;
+/** Angelika's Take It from the Top special (#1179): reused idle-a, reset-stop cue, reset-back load, reused walk-2 return and reset-slap contact. */
+export const angelikaStartAgainCount = 5;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -391,6 +393,8 @@ export const spriteSets = {
   angelikaRehearsalKick: { count: angelikaRehearsalKickCount },
   /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel, the sweep-load preparation and the crouch-sweep contact at the pinned handoff anchors. */
   angelikaCrouchSweep: { count: angelikaCrouchSweepCount },
+  /** Angelika's Take It from the Top special (#1179): the five-cel stop-palm, retreat load, return step, palm contact and hand-back clip. */
+  angelikaStartAgain: { count: angelikaStartAgainCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -603,6 +607,7 @@ export const angelikaClipSets = {
   angelikaRehearsalKick: 'angelikaRehearsalKick',
   angelikaCrouchSweep: 'angelikaCrouchSweep',
   angelikaBackToMark: 'angelikaBackToMark',
+  angelikaStartAgain: 'angelikaStartAgain',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
 export function angelikaClipPoseLimit(kind: string): number {
@@ -691,6 +696,8 @@ const reusedFrames = [
   ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
   ['angelikaBackToMark', 6, 'angelika', 0],
+  ['angelikaStartAgain', 0, 'angelika', 0],
+  ['angelikaStartAgain', 3, 'angelika', 3],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],

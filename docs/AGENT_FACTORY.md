@@ -348,6 +348,12 @@ activation commands are in the
 задач и используется при повторном запуске. Метка в теле issue позволяет найти
 её по API даже после прерывания доставки. Контрольная отметка продвигается после
 публикации всех задач. Отчёт и ссылки лежат в `runs/<SHA>/` рядом с журналом прогона.
+
+The audit saves findings marked `queue: swarm-lead` in `operator-findings.md`
+alongside the PR, direct change, or manual snapshot's `result.json` and prints
+the report path. GitHub issue delivery is limited to worker findings, including
+when replaying a saved report.
+
 Занятый общий lock печатает `Audit busy` и завершается кодом 3, отличимым от
 пустой очереди и от ошибки проверки.
 

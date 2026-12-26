@@ -124,7 +124,7 @@ test('the boot joins the catalog once, granted to Grandma on the declared Rear K
     'the boot is one standalone standing route');
   assert.equal('advance' in combatData.moves.grandmaBoot, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.grandmaBoot, false, 'no slide travel is declared');
-  assert.equal(RULES_IDENTITY_VERSION, 170, 'the rear-kick catalog moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 171, 'the rear-kick catalog moves the rules identity');
 });
 
 test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {

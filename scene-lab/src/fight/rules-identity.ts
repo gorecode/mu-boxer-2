@@ -947,17 +947,27 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * identical coordinate map and root advances and walk stride scale by the
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
- */
-/**
- * Version 170 is that bump for Angelika's Back to Your Mark (#1178): the new
- * `angelikaBackToMark` catalog entry and its standing geometry table, the
- * relative Forward → Forward + Light chord, the front-only catch contact, the
- * linked pivot and its one release boundary, the side-swap/same-side release
- * plan and the named Angelika policy's guard-read branch all change the
- * simulation mechanics. Any moment recorded under version 169 or earlier
+ *
+ * Version 170 integrates Angelika's Take It from the Top («Сначала», #1179): the
+ * standing relative Back → Forward + Heavy chord and `angelikaStartAgain` grant
+ * start one five-drawing standing clip (reused `idle-a` and `walk-2`, stop-palm
+ * cue, load and palm contact) with its own finite backward/forward model-root
+ * curve, one blockable mid palm strike, no combo recipe link, and the named
+ * `angelika` policy's observed approach/rush reads, reuse cooldown and response
+ * windows in per-seat memory. Any moment recorded under version 169 or earlier
  * stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 170;
+/**
+ * Version 171 combines Angelika's Back to Your Mark (#1178) with Take It from
+ * the Top (#1179): the new `angelikaBackToMark` catalog entry and its standing
+ * geometry table, the relative Forward → Forward + Light chord, the front-only
+ * catch contact, the linked pivot and its one release boundary, the
+ * side-swap/same-side release plan and the named Angelika policy's guard-read
+ * branch all change the simulation mechanics alongside the #1179 catalog and
+ * policy entries. Any moment recorded under version 170 or earlier stays
+ * rejected.
+ */
+export const RULES_IDENTITY_VERSION = 171;
 
 export interface RulesIdentity { version: number; digest: string }
 

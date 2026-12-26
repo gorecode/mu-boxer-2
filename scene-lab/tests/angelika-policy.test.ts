@@ -116,6 +116,7 @@ interface Witness {
   readonly recovering?: boolean;
   /** Steps the policy may spend observing its public cue before it starts; the default covers every ordinary normal. */
   readonly wait?: number;
+  readonly approach?: boolean;
 }
 
 /**
@@ -137,6 +138,8 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaCrouchSweep: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 4 },
   // Back to Your Mark needs a sustained held guard at catchable distance inside its catch zone.
   angelikaBackToMark: { stance: 'guard', gap: MARK_CLOSE, crouched: false, seed: 0, wait: 240 },
+  // Observed repeated rush pattern in the [215, 340] start band (staged as legal decision memory, never an action).
+  angelikaStartAgain: { stance: 'stand', gap: 280, crouched: false, seed: 0, approach: true },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -149,6 +152,12 @@ function stageWitness(f: Fixture, witness: Witness): FightInput {
   if (witness.recovering) {
     const m = moves.leadKick;
     f.target.action = { kind: 'leadKick', time: m.windup + m.active + 0.05, connected: false, exec: 0, chain: 0 };
+  }
+  if (witness.approach) {
+    const memory = f.state.angelika[f.seat];
+    memory.rushCount = 3;
+    memory.rushWindow = 4;
+    memory.approachTime = 0.5;
   }
   return stanceInput(witness.stance);
 }
@@ -615,16 +624,17 @@ function runLauncherPressure(seat: Seat, difficulty: Difficulty, seed: number, s
  * Heavy, carrying health, position and reactions throughout without resets.
  */
 function runTimedPlayerPunish(seat: Seat, difficulty: Difficulty, seed: number, seconds = 20): {
-  playerHitsOnA: number; aHp: number; pHp: number; phase: string;
+  playerHitsOnA: number; openSeconds: number; aHp: number; pHp: number; phase: string;
 } {
   const f = roundFixture(seat, difficulty, seed);
   const a = f.angelika, p = f.target;
-  let playerHitsOnA = 0;
+  let playerHitsOnA = 0, openTicks = 0;
   const totalTicks = Math.round(seconds / dt);
   for (let tick = 0; tick < totalTicks && f.state.phase === 'fighting' && a.hp > 0 && p.hp > 0; tick++) {
     const m = a.action ? moves[a.action.kind] : null;
     const inRec = !!(a.action && m && a.action.time > m.windup + m.active);
     const openWindow = (!a.action && f.state.angelika[seat].attackPause > 0.05) || (inRec && a.action!.result !== 'hit');
+    if (openWindow) openTicks += 1;
     const held: Partial<Record<'left' | 'right' | 'down' | 'up' | 'block', boolean>> = {};
     const events: FightInput['events'][number][] = [];
     const gap = Math.abs(a.x - p.x);
@@ -640,7 +650,7 @@ function runTimedPlayerPunish(seat: Seat, difficulty: Difficulty, seed: number, 
       if (event.type === 'hit' && event.target === seatSlot[f.seat]) playerHitsOnA++;
     }
   }
-  const result = { playerHitsOnA, aHp: a.hp, pHp: p.hp, phase: f.state.phase };
+  const result = { playerHitsOnA, openSeconds: openTicks * dt, aHp: a.hp, pHp: p.hp, phase: f.state.phase };
   f.session.dispose();
   return result;
 }
@@ -761,17 +771,21 @@ test('the carried-state multiple-exchange scenarios start from round start with 
     }
 
     // Correctly timed player punish still lands on Street and finds a much wider opening on Warmup.
-    let streetPunishHits = 0, warmupPunishHits = 0, streetPlayerHpLeft = 0, warmupPlayerHpLeft = 0;
+    // Sustained close guard is also Back to Your Mark's public read cue (#1178): its catch links
+    // the rival and releases at 230 px clearance (outside the script's 220 px Heavy threshold),
+    // so open-window seconds and surviving player HP measure the usable opening alongside
+    // per-seed punish hit floors rather than comparing aggregate Heavy counts across catches.
+    let streetOpenSeconds = 0, warmupOpenSeconds = 0, streetPlayerHpLeft = 0, warmupPlayerHpLeft = 0;
     for (const seed of [7, 41]) {
       const s = runTimedPlayerPunish(seat, 'street', seed, 20);
       const w = runTimedPlayerPunish(seat, 'warmup', seed, 20);
       assert.ok(s.playerHitsOnA >= 1, `${seat} seed ${seed}: a correctly timed player punish still lands on Street (${s.playerHitsOnA})`);
       assert.ok(w.playerHitsOnA >= 3, `${seat} seed ${seed}: Warmup's timed-punish opening lets several answers land (${w.playerHitsOnA})`);
-      streetPunishHits += s.playerHitsOnA; warmupPunishHits += w.playerHitsOnA;
+      streetOpenSeconds += s.openSeconds; warmupOpenSeconds += w.openSeconds;
       streetPlayerHpLeft += s.pHp; warmupPlayerHpLeft += w.pHp;
     }
-    assert.ok(warmupPunishHits > streetPunishHits && warmupPlayerHpLeft > streetPlayerHpLeft,
-      `${seat}: Warmup leaves a larger readable opening for the timed player punish than Street (${warmupPunishHits}/${warmupPlayerHpLeft} vs ${streetPunishHits}/${streetPlayerHpLeft})`);
+    assert.ok(warmupOpenSeconds > streetOpenSeconds && warmupPlayerHpLeft > streetPlayerHpLeft,
+      `${seat}: Warmup leaves a larger readable opening for the timed player punish than Street (${warmupOpenSeconds.toFixed(2)}s/${warmupPlayerHpLeft} HP vs ${streetOpenSeconds.toFixed(2)}s/${streetPlayerHpLeft} HP)`);
   }
   assert.ok(warmupTotals.boxerHpLeft > streetTotals.boxerHpLeft && warmupTotals.punishHits < streetTotals.punishHits,
     `Warmup is more forgiving to the repeated-launcher player than Street (Boxer HP ${warmupTotals.boxerHpLeft} vs ${streetTotals.boxerHpLeft}, punishes ${warmupTotals.punishHits} vs ${streetTotals.punishHits})`);
