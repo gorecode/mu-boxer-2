@@ -25,7 +25,10 @@ Back → Forward + Rear Kick is disjoint from Start Again's Back → Forward + H
 standing Heavy route (`angelikaOverheadCrack`, #1185), plain neutral Rear Kick
 (`angelikaRehearsalKick`), held-Down Rear Kick (`angelikaCrouchSweep`) and all sibling special
 inputs (`#1178` Forward → Forward + Light, `#1180` Back → Forward + Lead Kick, `#1186`
-Back + Heavy).
+Back + Heavy / `angelikaLashBackhand`).
+
+Back → Forward + Rear Kick stays unchanged and disjoint after merging `#1185` (Overhead Crack,
+neutral standing Heavy) and `#1186` (Lash Backhand, Back + Heavy).
 
 | Cel | Phase | Pose | Duration (s) |
 | --- | --- | --- | --- |
@@ -58,29 +61,32 @@ started action.
 
 ## Checks
 
-`npm run check` in `scene-lab/` is green after merging `origin/main` (`4ac64937`, Back to Your Mark
-#1178, Take It from the Top #1179 and Overhead Crack #1185): typecheck (`tsc` and
-`fighter-handoffs.ts`), lint, all 3344 unit tests and build. `RULES_IDENTITY_VERSION` is `173`
-(main's `172` for Back to Your Mark + Take It from the Top + Overhead Crack combined with Starlight
-Entrance).
+`npm run check` in `scene-lab/` is green after adopting `d4820616` and merging `origin/main`
+(`50bf179c`, Lash Backhand #1186 on top of Back to Your Mark #1178, Take It from the Top #1179 and
+Overhead Crack #1185): typecheck (`tsc` and `fighter-handoffs.ts`), lint, all **3357** unit tests
+and build. `RULES_IDENTITY_VERSION` is `174` (main's `173` for Lash Backhand combined with
+Starlight Entrance). The terminal CI failure on `14d70179` (`check (1)` unit test expecting
+`angelikaShoulderBump` for neutral Heavy after #1185 took neutral Heavy) is fixed: neutral Heavy
+now asserts `angelikaOverheadCrack`.
 
 New coverage: `scene-lab/tests/angelika-starlight.test.ts` (art certification and registration,
 the pinned beats and the front-only volume, the Rear Kick chord, its refusals and disjointness
-from Start Again's Heavy chord and plain/crouching Rear Kick in both facings, clean application
-with preserved input, both legal guards, out-of-range/rear/invulnerable misses, interrupted
-startup, one release, hitstop, expiry with restored tracking, round transition, repeated
-applications, the blinded CPU seat and the saved-moment round trip before impact and while
-blinded), plus the named-policy witness for both specials in `scene-lab/tests/angelika-policy.test.ts`.
+from sibling specials and Angelika normals in both facings, clean application with preserved
+input, both legal guards, out-of-range/rear/invulnerable misses, interrupted startup, one
+release, hitstop, expiry with restored tracking, round transition, repeated applications, the
+blinded CPU seat and the saved-moment round trip before impact and while blinded), plus the
+named-policy witnesses for all five Angelika specials in `scene-lab/tests/angelika-policy.test.ts`.
 
 Browser coverage updated for the combined Angelika kit: the Animation Viewer selector list in
 `tests/angelika-fighter.spec.ts` and `tests/angelika-rehearsal-kick.spec.ts` and the unit viewer
-expectations include all 13 released Angelika attacks (9 normals + `angelikaBackToMark` +
-`angelikaStartAgain` + `angelikaStarlight` + `angelikaOverheadCrack`).
+expectations include all 14 released Angelika attacks (9 normals + `angelikaBackToMark` +
+`angelikaStartAgain` + `angelikaStarlight` + `angelikaOverheadCrack` + `angelikaLashBackhand`).
 
-Browser coverage on this head's code tree (`24bd6207`, before this note): Playwright on dedicated
-ports (`PREVIEW_PORT=4631`, `DEV_PORT=4632`) over `tests/angelika-fighter.spec.ts`,
-`tests/angelika-rehearsal-kick.spec.ts` and `tests/angelika-overhead-crack.spec.ts` in the desktop
-and mobile projects — 24 passed, 24 skipped, 0 failed.
+Browser coverage on the merged tree: Playwright on dedicated ports (`PREVIEW_PORT=4617`,
+`DEV_PORT=4618`) over `tests/angelika-fighter.spec.ts`, `tests/angelika-rehearsal-kick.spec.ts`,
+`tests/angelika-overhead-crack.spec.ts` and `tests/angelika-lash-backhand.spec.ts` in the desktop
+and mobile projects — **31 passed, 31 skipped (cross-project), 0 failed**, covering real keyboard,
+pad and touch input, Versus CPU, active Free Practice CPU and Story `service` `dressing-room` routes.
 
 ## Not covered here
 

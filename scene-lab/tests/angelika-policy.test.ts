@@ -150,6 +150,7 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   // A visible upper-line opening at 500 px: a recovering standing target beyond every shorter
   // standing hand and inside the authored tip band.
   angelikaOverheadCrack: { stance: 'stand', gap: 500, crouched: false, seed: 0, recovering: true, rootX: 800 },
+  angelikaLashBackhand: { stance: 'stand', gap: 375, crouched: false, seed: 0, recovering: true, rootX: 900 },
   // The outer band past the near palm, where only the long kick and the flash reach; a recovering target keeps her from walking in first.
   angelikaStarlight: { stance: 'stand', gap: 330, crouched: false, seed: 4, recovering: true },
 };

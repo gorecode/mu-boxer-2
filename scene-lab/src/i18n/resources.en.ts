@@ -588,6 +588,7 @@ export const hud = {
     angelikaStartAgain: 'TAKE IT FROM THE TOP',
     angelikaStarlight: 'STARLIGHT ENTRANCE',
     angelikaOverheadCrack: 'OVERHEAD CRACK',
+    angelikaLashBackhand: 'LASH BACKHAND',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

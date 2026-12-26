@@ -61,9 +61,9 @@ def concept_block(name: str) -> str:
     )
 
 
-def grips_block() -> str:
+def grips_block(keys) -> str:
     lines = []
-    for key in ('idle-a', 'a-load', 'a-strike', 'b-load'):
+    for key in keys:
         grip = registration['frames'][key].get('grip')
         lines.append(f"      {pair(grip) if grip else 'null'},")
     return '\n'.join(lines)
@@ -84,8 +84,8 @@ import type {{ SpriteCategory }} from './sprite-sets.ts';
  * move that registers a clip here.
  *
  * The simulation owns the active contact geometry and timing
- * (`combat-data.json` `moves.angelikaOverheadCrack`); the renderer only
- * displays the path this module resolves.
+ * (`combat-data.json` `moves.angelikaOverheadCrack`, `moves.angelikaLashBackhand`);
+ * the renderer only displays the path this module resolves.
  */
 
 /** Preview pixels per world unit of the match-camera reference (`whip-paths.json` `previewPixelsPerWorldUnit`). */
@@ -133,9 +133,9 @@ export interface WhipClip {{
 }}
 
 /**
- * Registered whip clips. `angelikaOverheadCrack` (#1185) maps its seven catalog
- * cels onto the approved overhead timeline steps 1..7; the trailing stance cel
- * draws no whip, exactly as the approved preview does.
+ * Registered whip clips. `angelikaOverheadCrack` (#1185) and `angelikaLashBackhand`
+ * (#1186) map their seven catalog cels onto approved timeline steps 1..7; the
+ * trailing stance cel draws no whip, exactly as the approved preview does.
  */
 export const WHIP_CLIPS: Readonly<Record<string, WhipClip>> = {{
   angelikaOverheadCrack: {{
@@ -143,7 +143,15 @@ export const WHIP_CLIPS: Readonly<Record<string, WhipClip>> = {{
     concept: 'overhead',
     celSteps: [1, 2, 3, 4, 5, 6, null],
     grips: [
-{grips_block()}
+{grips_block(('idle-a', 'a-load', 'a-strike', 'b-load'))}
+    ],
+  }},
+  angelikaLashBackhand: {{
+    set: 'angelikaLashBackhand',
+    concept: 'backhand',
+    celSteps: [1, 2, 3, 4, 5, 6, null],
+    grips: [
+{grips_block(('idle-a', 'b-load', 'b-back', 'b-strike'))}
     ],
   }},
 }};

@@ -184,7 +184,7 @@ test('the chord answers Back → Forward + Rear Kick and stays disjoint from sib
   assert.equal(plain.me.action?.kind, 'angelikaCrouchSweep', 'held-Down Rear Kick keeps the crouching sweep');
   drain(plain);
   step(plain, frame({}, [press('heavy')]));
-  assert.equal(plain.me.action?.kind, 'angelikaShoulderBump', 'neutral Heavy keeps the shoulder bump');
+  assert.equal(plain.me.action?.kind, 'angelikaOverheadCrack', 'neutral Heavy keeps Overhead Crack (#1185 on main)');
   drain(plain);
   step(plain, frame({ down: true }, [press('heavy')]));
   assert.equal(plain.me.action?.kind, 'angelikaCrouchElbow', 'held-Down Heavy keeps the rising elbow');

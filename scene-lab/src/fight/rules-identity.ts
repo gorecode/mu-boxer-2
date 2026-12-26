@@ -969,17 +969,24 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * reuse pause all change the simulation mechanics. Any moment recorded under
  * version 171 or earlier stays rejected.
  *
- * Version 173 adds Angelika's Starlight Entrance (#1184) on top of version 172:
- * the `angelikaStarlight` catalog entry and its standing geometry table, the free
- * relative Back → Forward + Rear Kick chord (disjoint from Back to Your Mark's
- * Forward → Forward + Light, Start Again's Back → Forward + Heavy and Overhead
- * Crack's neutral standing Heavy route), the front-only flash contact, the timed
- * blind status with zero direct damage, the suspended automatic tracking, the
- * blinded CPU seat's refused offensive starts, the flash-keyed reuse cooldown and
- * the named Angelika policy's special branch all change the simulation mechanics.
+ * Version 173 adds Angelika's Lash Backhand (#1186): the `angelikaLashBackhand`
+ * catalog entry and standing geometry table, its four-drawing body-line whip
+ * clip on relative Back + Heavy with one authored tip contact, no root travel
+ * and no combo recipe link, and the named policy's torso-line opening route
+ * under the shared heavy reuse pause all change the simulation mechanics. *
+ * Version 174 combines main's version 173 (Lash Backhand #1186 on top of version
+ * 172's Back to Your Mark #1178, Take It from the Top #1179 and Overhead Crack
+ * #1185) with Angelika's Starlight Entrance (#1184): the `angelikaStarlight`
+ * catalog entry and its standing geometry table, the free relative Back →
+ * Forward + Rear Kick chord (disjoint from every Angelika Heavy and Light route),
+ * the front-only flash contact, the timed blind status with zero direct damage,
+ * the suspended automatic tracking, the blinded CPU seat's refused offensive
+ * starts, the flash-keyed reuse cooldown and the named Angelika policy's special
+ * branch all change the simulation mechanics. Any moment recorded under version
+ * 173 or earlier stays rejected.
  * Any moment recorded under version 172 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 173;
+export const RULES_IDENTITY_VERSION = 174;
 
 export interface RulesIdentity { version: number; digest: string }
 

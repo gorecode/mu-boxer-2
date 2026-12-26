@@ -591,6 +591,7 @@ export const hud = {
     angelikaStartAgain: 'СНАЧАЛА',
     angelikaStarlight: 'ЗВЁЗДНЫЙ ВЫХОД',
     angelikaOverheadCrack: 'ХЛОПОК СВЕРХУ',
+    angelikaLashBackhand: 'НАОТМАШЬ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

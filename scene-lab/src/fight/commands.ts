@@ -641,6 +641,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   angelikaStartAgain: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaStarlight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaOverheadCrack: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  angelikaLashBackhand: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {

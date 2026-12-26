@@ -194,6 +194,7 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     angelikaBackToMark: 'angelika-back-to-mark-v1',
     angelikaStartAgain: 'angelika-start-again-v1',
     angelikaOverheadCrack: 'angelika-overhead-crack-v1',
+    angelikaLashBackhand: 'angelika-lash-backhand-v1',
     angelikaStarlight: 'angelika-starlight-v1',
   };
   for (const [kind, dir] of Object.entries(dirs) as Array<[AngelikaAttack, string]>) {
