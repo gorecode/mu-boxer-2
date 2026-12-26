@@ -77,14 +77,15 @@ Browser coverage updated for the combined Angelika kit: the Animation Viewer sel
 expectations include all 13 released Angelika attacks (9 normals + `angelikaBackToMark` +
 `angelikaStartAgain` + `angelikaStarlight` + `angelikaOverheadCrack`).
 
-Browser evidence is not attached to this head. The Angelika Playwright specs were last run on the
-previous head (`84edacba`, before the Overhead Crack merge); this head carries `npm run check` and
-the unit coverage above.
+Browser coverage on this head's code tree (`24bd6207`, before this note): Playwright on dedicated
+ports (`PREVIEW_PORT=4631`, `DEV_PORT=4632`) over `tests/angelika-fighter.spec.ts`,
+`tests/angelika-rehearsal-kick.spec.ts` and `tests/angelika-overhead-crack.spec.ts` in the desktop
+and mobile projects — 24 passed, 24 skipped, 0 failed.
 
 ## Not covered here
 
-- No browser or camera evidence is attached to this head: the real-combat-camera comparison, the
-  Story `service` / `dressing-room` route, both Versus CPU seats and the active Free Practice CPU
-  still need a visual pass with real input on the supported bindings.
+- No real-combat-camera evidence is attached to this head: the camera comparison, the Story
+  `service` / `dressing-room` route, both Versus CPU seats and the active Free Practice CPU still
+  need a visual pass with real input on the supported bindings.
 - The independent visual review of the in-game result is organised separately; this change ships
   the runtime art, geometry, effects and mechanics.
