@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
 import { angelikaLastDanceChord, commandState, observeDirections } from '../src/fight/commands.ts';
-import { FightSession } from '../src/fight/session.ts';
+import { FightSession, sessionOf } from '../src/fight/session.ts';
+import { prepareFreePractice } from '../src/fight/free-practice.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { canLastDanceCatch, lastDanceBoundaries, lastDanceHeldVictim, LAST_DANCE_BODY_GAP, LAST_DANCE_MAX_PULL } from '../src/fight/angelika-last-dance.ts';
@@ -615,19 +616,23 @@ test('the named production angelika policy chooses and starts Last Dance at ankl
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
         const label = `${difficulty} ${seat} left=${onLeft}`;
-        const c = cpuDanceMatch(seat, difficulty, 395, onLeft);
+        const c = cpuDanceMatch(seat, difficulty, 365, onLeft);
         const rivalSlot = seat === 'p1' ? 'worker' : 'player';
-        const aSlot = seat === 'p1' ? 'p1' : 'p2';
-        assert.equal(c.state.angelika[aSlot].seed % 4, 1, `${label}: staged round seed belongs to the Last Dance opening field`);
+        // Default seed 0 (the Free Practice / unstated seed field): no round-seed gate is required.
+        c.state.angelika[seat].seed = 0; c.state.angelika[seat].rngState = 0;
+        const crouchIdle = held({ down: true });
+        assert.equal(c.rival.crouch, false, 'rival begins standing before its crouch input applies');
         let started = false;
-        for (let i = 0; i < 200 && !started; i++) {
-          c.advance();
+        for (let i = 0; i < 240 && !started; i++) {
+          c.advance(crouchIdle);
           started = c.me.action?.kind === DANCE;
         }
-        assert.ok(started, `${label}: production policy chose and started Last Dance from a legal standing ankle opening`);
+        assert.ok(started, `${label}: production policy chose and started Last Dance on a crouching unguarded ankle opening`);
+        assert.equal(c.me.crouch, false, `${label}: Last Dance starts from Angelika's standing route`);
+
         let sawLatch = false, danceHits = 0;
-        for (let i = 0; i < 200; i++) {
-          danceHits += c.advance().filter(e => e.type === 'hit' && e.attack === DANCE).length;
+        for (let i = 0; i < 220; i++) {
+          danceHits += c.advance(crouchIdle).filter(e => e.type === 'hit' && e.attack === DANCE).length;
           if (lastDanceHeldVictim(c.state) === rivalSlot) sawLatch = true;
           if (c.me.action === null && c.rival.reaction === 'down') break;
         }
@@ -637,7 +642,7 @@ test('the named production angelika policy chooses and starts Last Dance at ankl
         // Carry the live knockdown and wake-up: the policy never re-casts over protection.
         let extraDanceStarts = 0, lastExec = c.me.action?.exec ?? 0;
         for (let i = 0; i < 360; i++) {
-          c.advance();
+          c.advance(idleFightInput());
           const a = c.me.action;
           const protectedTarget = c.rival.stun > 0 || c.rival.reaction !== null || c.rival.invulnerable > 0
             || seatRuntime(c.state, seat === 'p1' ? 'p2' : 'p1').getup.state !== null;
@@ -656,20 +661,21 @@ test('the named production angelika policy chooses and starts Last Dance at ankl
 test('the production angelika CPU offers a cast the player can answer on cue with a low guard block or an evasion on both difficulties', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
     for (const answer of ['low-guard', 'jump-evasion'] as const) {
-      const c = cpuDanceMatch('p2', difficulty, 395, true);
-      const hp0 = c.rival.hp;
+      const c = cpuDanceMatch('p2', difficulty, 365, true);
+      const crouchIdle = held({ down: true });
       let started = false;
-      for (let i = 0; i < 200 && !started; i++) {
-        c.advance(answer === 'low-guard' ? idleFightInput() : idleFightInput());
+      for (let i = 0; i < 240 && !started; i++) {
+        c.advance(crouchIdle);
         started = c.me.action?.kind === DANCE;
       }
-      assert.ok(started, `${difficulty} ${answer}: the CPU offers the Last Dance cast on cue`);
+      assert.ok(started, `${difficulty} ${answer}: the CPU offers the Last Dance cast on a crouched opening`);
 
       let latched = false;
-      const hpAfterOffer = c.rival.hp;
+      const hpAtCastStart = c.rival.hp;
       if (answer === 'low-guard') {
+        // On seeing the cast leave the hand, the player drops from crouch into a held low guard.
         let blocked = false;
-        for (let i = 0; i < 150 && c.me.action !== null; i++) {
+        for (let i = 0; i < 180 && c.me.action !== null; i++) {
           const evs = c.advance(held({ down: true, block: true }));
           if (evs.some(e => e.type === 'block' && e.attack === DANCE)) blocked = true;
           if (lastDanceHeldVictim(c.state) !== null) latched = true;
@@ -677,10 +683,10 @@ test('the production angelika CPU offers a cast the player can answer on cue wit
         assert.ok(blocked, `${difficulty}: low guard on cue blocks the cast`);
         assert.equal(latched, false, `${difficulty}: low guard never latches`);
       } else {
-        // Real jump input on seeing the cast leave ground before the 0.21 s active window.
-        for (let i = 0; i < 8; i++) c.advance({ ...held(), jump: true });
+        // Real jump input on cue releases the crouch and leaves ground before the active catch.
+        for (let i = 0; i < 10; i++) c.advance({ ...held(), jump: true });
         let leftGround = c.rival.y > 0;
-        for (let i = 0; i < 120 && c.me.action !== null; i++) {
+        for (let i = 0; i < 150 && c.me.action !== null; i++) {
           c.advance(idleFightInput());
           if (c.rival.y > 0) leftGround = true;
           if (lastDanceHeldVictim(c.state) !== null) latched = true;
@@ -688,10 +694,37 @@ test('the production angelika CPU offers a cast the player can answer on cue wit
         assert.ok(leftGround, `${difficulty}: rival jumped in answer to the cast`);
         assert.equal(latched, false, `${difficulty}: an airborne rival is never latched by the low cast`);
       }
-      assert.equal(c.rival.hp, hpAfterOffer, `${difficulty} ${answer}: the answered cast deals no HP damage (${hp0} before)`);
+      assert.equal(c.rival.hp, hpAtCastStart, `${difficulty} ${answer}: the answered cast deals no HP damage`);
       c.session.dispose();
     }
   }
+});
+
+test('active Free Practice CPU Angelika chooses and lands Last Dance on a crouching unguarded rival without a round-seed gate', () => {
+  const practice = prepareFreePractice({ player: 'boxer', dummy: 'angelika' }, 'cpu');
+  const session = sessionOf(practice);
+  const state = practice as Fight;
+  state.phase = 'fighting'; state.countdown = 0;
+  state.player.x = 600; state.player.facing = 1; state.player.y = 0;
+  state.worker.x = 965; state.worker.facing = -1; state.worker.y = 0;
+  const crouchIdle = held({ down: true });
+  let started = false;
+  for (let i = 0; i < 300 && !started; i++) {
+    session.stepFrame(crouchIdle);
+    started = state.worker.action?.kind === DANCE;
+  }
+  assert.ok(started, 'active Free Practice CPU dummy Angelika chooses and starts Last Dance');
+  let latched = false, damageEvents = 0;
+  for (let i = 0; i < 240; i++) {
+    session.stepFrame(crouchIdle);
+    const evs = [...(state.events as FightEvent[])];
+    damageEvents += evs.filter(e => e.type === 'hit' && e.attack === DANCE).length;
+    if (lastDanceHeldVictim(state) === 'player') latched = true;
+    if (state.worker.action === null && latched) break;
+  }
+  assert.ok(latched, 'Free Practice CPU Last Dance latches the crouching player');
+  assert.equal(damageEvents, 1, 'Free Practice CPU Last Dance resolves its one tug hit');
+  session.dispose();
 });
 
 test('different roster proportions catch and travel on their own leading ankle geometry', () => {

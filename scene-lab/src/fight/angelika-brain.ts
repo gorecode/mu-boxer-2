@@ -82,12 +82,9 @@ export const ANGELIKA_CONTACT_SLACK = 2;
 /** Torso-line policy start band of Lash Backhand (#1186): inside its measured contact band and below the Overhead Crack's tip band. */
 export const BACKHAND_TORSO_POLICY_MIN_GAP = 352;
 export const BACKHAND_TORSO_POLICY_MAX_GAP = 470;
-/** Ankle-band corridor the policy offers Last Dance from: inside its measured catch band [294, 492] with margin from the edges. */
+/** Ankle-band corridor the policy offers Last Dance from: inside its measured ankle catch band with margin from the inner body edge. */
 export const LAST_DANCE_POLICY_MIN_GAP = 310;
-export const LAST_DANCE_POLICY_MAX_GAP = 405;
-/** Round seeds that favor Last Dance as a standing opening (seed % 4 === 1, one round seed in four); default seed 0 and other seeds keep their ordinary openers. */
-const LAST_DANCE_OPENING_MOD = 4;
-const LAST_DANCE_OPENING_SEED_MOD = 1;
+export const LAST_DANCE_POLICY_MAX_GAP = 420;
 
 export interface AngelikaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -811,14 +808,16 @@ export class AngelikaBrain implements CpuPolicy {
   }
 
   /**
-   * Last Dance (#1188) as a credible standing opening at the authored ankle
-   * distance: the seat watches a calm, planted, unguarded standing rival inside
-   * the forward ankle band for the configured read time and offers the low cast
-   * only when every live catch condition holds (no guard, no rush pattern, no
-   * protection, down/get-up state or wake-up). Warmup asks for a longer read and
-   * leaves longer intervals between offers than Street; the shared heavy reuse
-   * pause and an explicit post-cast cooldown keep the cast rare and leave a
-   * usable response interval after every attempt.
+   * Last Dance (#1188) as a credible standing-route opening at the authored ankle
+   * distance: the seat watches a grounded rival crouching low without a guard
+   * inside the forward ankle corridor and offers the standing low cast only when
+   * every live catch condition holds (no low guard, no active strike, no
+   * protection, down/get-up state or wake-up). It never targets a held guard
+   * (which blocks the cast) and never loops over a wake-up; Warmup asks for a
+   * longer read and leaves longer intervals between offers than Street, and the
+   * shared heavy reuse pause and post-cast cooldown keep a usable response window
+   * after every attempt. Round seeds are not required, so Story, Versus CPU and
+   * Free Practice CPU all reach the move through the same policy.
    */
   private considerLastDance(dt: number): boolean {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], memory = this.memory;
@@ -830,18 +829,15 @@ export class AngelikaBrain implements CpuPolicy {
       && !s.lastDance.live && !s.backToMark.live && !s.sideThrow?.live && !s.transfer && !s.hairWhirl?.live
       && me.hp > 0 && p.hp > 0 && me.y === 0 && p.y === 0 && !me.blocking
       && p.stun <= 0 && p.reaction === null && p.invulnerable <= 0 && p.dodge <= 0
-      && !p.blocking && !p.crouch && !p.action && p.walk === null
+      && p.crouch && !p.blocking && !p.action && p.walk === null
       && opponent.getup.state === null
       && (p.x - me.x) * me.facing > 0
       && gap >= LAST_DANCE_POLICY_MIN_GAP && gap <= LAST_DANCE_POLICY_MAX_GAP;
-    const open = legal && memory.seed % LAST_DANCE_OPENING_MOD === LAST_DANCE_OPENING_SEED_MOD
-      && memory.lastDancePause <= 0 && memory.attackPause <= 0 && memory.heavyPause <= 0
-      && memory.rushCount === 0 && memory.lastKind !== 'angelikaLastDance';
+    const open = legal && memory.lastDancePause <= 0 && memory.attackPause <= 0 && memory.heavyPause <= 0
+      && memory.lastKind !== 'angelikaLastDance';
     memory.lastDanceRead = open ? memory.lastDanceRead + dt : 0;
     if (!open) return false;
     if (memory.lastDanceRead < pacing.lastDanceRead) {
-      // Stand and read the ankle while the opening matures instead of walking
-      // past the authored cast corridor into the close-hand band.
       this.plant(dt);
       return true;
     }
