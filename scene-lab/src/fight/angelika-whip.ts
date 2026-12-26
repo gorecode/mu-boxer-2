@@ -13,8 +13,8 @@ import type { SpriteCategory } from './sprite-sets.ts';
  * move that registers a clip here.
  *
  * The simulation owns the active contact geometry and timing
- * (`combat-data.json` `moves.angelikaOverheadCrack`); the renderer only
- * displays the path this module resolves.
+ * (`combat-data.json` `moves.angelikaOverheadCrack`, `moves.angelikaLashBackhand`);
+ * the renderer only displays the path this module resolves.
  */
 
 /** Preview pixels per world unit of the match-camera reference (`whip-paths.json` `previewPixelsPerWorldUnit`). */
@@ -124,9 +124,9 @@ export interface WhipClip {
 }
 
 /**
- * Registered whip clips. `angelikaOverheadCrack` (#1185) maps its seven catalog
- * cels onto the approved overhead timeline steps 1..7; the trailing stance cel
- * draws no whip, exactly as the approved preview does.
+ * Registered whip clips. `angelikaOverheadCrack` (#1185) and `angelikaLashBackhand`
+ * (#1186) map their seven catalog cels onto approved timeline steps 1..7; the
+ * trailing stance cel draws no whip, exactly as the approved preview does.
  */
 export const WHIP_CLIPS: Readonly<Record<string, WhipClip>> = {
   angelikaOverheadCrack: {
@@ -138,6 +138,17 @@ export const WHIP_CLIPS: Readonly<Record<string, WhipClip>> = {
       [99.0, 62.0],
       [539.0, 302.0],
       [181.0, 469.0],
+    ],
+  },
+  angelikaLashBackhand: {
+    set: 'angelikaLashBackhand',
+    concept: 'backhand',
+    celSteps: [1, 2, 3, 4, 5, 6, null],
+    grips: [
+      null,
+      [181.0, 469.0],
+      [35.0, 395.0],
+      [786.0, 780.0],
     ],
   },
 };
