@@ -116,7 +116,7 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 const rawJson = JSON.parse(readFileSync(new URL('../src/fight/combat-data.json', import.meta.url), 'utf8'));
 
 test('the Overhead Crack joins the catalog on the shared standing route with its authored windows and tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 175, 'the Overhead Crack moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 176, 'the Overhead Crack moves the rules identity');
   assert.ok((ATTACK_IDS as readonly string[]).includes(KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(KEY));
   assert.ok(fighterAttackGrants('angelika').includes(KEY), 'Angelika owns the Overhead Crack');

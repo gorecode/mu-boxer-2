@@ -31,6 +31,23 @@ export const BACK_TO_MARK_CLEARANCE = 230;
 /** Shared body gap the separation keeps between two grounded fighters. */
 export const BACK_TO_MARK_BODY_GAP = 140;
 
+/**
+ * Authored source orientation of each `angelikaBackToMark` slot (`specials-v1`
+ * `registration.json` `nativeFacing`): `1` faces right in source pixels
+ * (`mark-invite`, `mark-hold`, `mark-turn-front`, reused `idle-a`), `-1` faces
+ * left (`mark-turn-back`, `mark-release`, `mark-point`).
+ */
+export const BACK_TO_MARK_NATIVE_FACINGS: readonly (1 | -1)[] = [1, 1, 1, -1, -1, -1, 1];
+
+export function backToMarkNativeFacing(index: number): 1 | -1 {
+  return BACK_TO_MARK_NATIVE_FACINGS[index] ?? 1;
+}
+
+/** Canvas horizontal scale (`SpriteDraw.facing`) that draws Mark slot `index` facing world direction `modelFacing`. */
+export function backToMarkDrawFacing(index: number, modelFacing: number): 1 | -1 {
+  return (modelFacing < 0 ? -1 : 1) === backToMarkNativeFacing(index) ? 1 : -1;
+}
+
 export interface BackToMarkBoundaries {
   /** Start of the `mark-invite` windup. */
   readonly start: number;

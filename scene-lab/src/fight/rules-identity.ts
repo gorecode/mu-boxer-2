@@ -948,6 +948,7 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
  *
+
  * Version 174 combines Angelika's Hot Set («Горячая укладка», #1180), Back to
  * Your Mark (#1178), Take It from the Top («Сначала», #1179), Overhead Crack
  * (#1185) and Lash Backhand (#1186) on the 169 rules line. `angelikaHotSet`
@@ -967,17 +968,26 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * travel and no combo recipe links, and the named policy's visible openings
  * under the shared heavy reuse pause. Any moment recorded under version 173 or
  * earlier stays rejected.
+ *
+ * Version 175 aligns Angelika's Back to Your Mark link and release hurt
+ * envelopes with the native-facing turn, release and point cels (#1195) on
+ * top of the combined version 174 rules: left-facing `mark-turn-back`,
+ * `mark-release` and `mark-point` drawings mirror to the committed turn/final
+ * opponent side and their hurt bands mirror with the drawn sprite, changing
+ * projectile and strike contact on those cels. Any moment recorded under
+ * version 174 or earlier stays rejected.
+
  */
 /**
- * Version 175 adds Angelika's Last Dance (#1188) on top of the merged version
- * 174 line: the standing Down → Back + Heavy chord with its complete-history
- * precedence, the low cast with its single active catch window, the looped
- * latch, the committed tug with its bounded same-side travel, the one release
- * into an ordinary knockdown, the low-guard block answer and the named
- * policy's Last Dance route. Any moment recorded under version 174 or earlier
- * stays rejected.
+ * Version 176 adds Angelika's Last Dance (#1188) on top of the combined
+ * version 175 line: the standing Down → Back + Heavy chord with its
+ * complete-history precedence, the low cast with its single active catch
+ * window, the looped latch, the committed tug with its bounded same-side
+ * travel, the one release into an ordinary knockdown, the low-guard block
+ * answer and the named policy's Last Dance route. Any moment recorded under
+ * version 175 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 175;
+export const RULES_IDENTITY_VERSION = 176;
 
 export interface RulesIdentity { version: number; digest: string }
 

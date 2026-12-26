@@ -146,7 +146,7 @@ function assertUniqueTerminals(spawns: FightEvent[], contacts: FightEvent[], exp
 }
 
 test('Hot Set registers the revised handoff, four-cel clip, twelve spike tracks and policy path', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 175, 'Hot Set moves the shared rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 176, 'Hot Set moves the shared rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaHotSet'), true);
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance']);
   assert.equal(RANGED_ATTACK_IDS.includes('angelikaHotSet'), true, 'the spike fan owns the contacts');
