@@ -624,6 +624,9 @@ test('LFS and verdict jobs fetch only their working files while retaining the ca
   const connectivity = readFileSync(new URL('../../.github/workflows/lfs-connectivity.yml', import.meta.url), 'utf8');
   assert.match(connectivity, /sparse-checkout-cone-mode: false/);
   assert.match(connectivity, /sparse-checkout: \|\n +\/\.gitattributes\n +\/\.lfsconfig\n +\/assets\/prototypes\/gameplay\/fight-ending-result-mobile\.png\n {6}- /);
+  assert.match(connectivity, /GIT_LFS_SKIP_SMUDGE: '1'\n {8}with:/);
+  assert.match(connectivity, /git show "HEAD:\$asset" \| git lfs smudge "\$asset" > "\$RUNNER_TEMP\/lfs-probe\.png"/);
+  assert.match(connectivity, /"\$RUNNER_TEMP\/lfs-probe\.png" \| sha256sum --check/);
 
   const objects = readFileSync(new URL('../../.github/workflows/lfs-objects.yml', import.meta.url), 'utf8');
   const verdictCheckout = jobSteps(jobBlock('verdict')).find(step => step.props.get('uses') === 'actions/checkout@v4');

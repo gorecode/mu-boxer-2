@@ -17,6 +17,7 @@ jobs:
         env:
           GIT_HTTP_LOW_SPEED_LIMIT: '1024'
           GIT_HTTP_LOW_SPEED_TIME: '30'
+          GIT_LFS_SKIP_SMUDGE: '1'
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
@@ -63,6 +64,7 @@ jobs:
           print('Authenticated LFS API and TLS validation passed')
           PY
       - name: Download a real LFS object and verify SHA-256
+        shell: bash
         env:
           LFS_USERNAME: ${{ secrets.LFS_USERNAME }}
           LFS_PASSWORD: ${{ secrets.LFS_PASSWORD }}
@@ -73,5 +75,6 @@ jobs:
           git config --add credential.helper '!f() { printf "username=%s\npassword=%s\n" "$LFS_USERNAME" "$LFS_PASSWORD"; }; f'
           git config credential.useHttpPath true
           git config lfs.https://lfs.77-42-113-122.nip.io/api/gorecode/mu-boxer-2.locksverify false
-          git lfs pull --include="assets/prototypes/gameplay/fight-ending-result-mobile.png" --exclude=""
-          printf '%s  %s\n' '0fb45d4804b0df66d0d456f0628f9c5812bc1bc383211c73d4a7b7b5a6e1b8c0' 'assets/prototypes/gameplay/fight-ending-result-mobile.png' | sha256sum --check
+          asset=assets/prototypes/gameplay/fight-ending-result-mobile.png
+          git show "HEAD:$asset" | git lfs smudge "$asset" > "$RUNNER_TEMP/lfs-probe.png"
+          printf '%s  %s\n' '0fb45d4804b0df66d0d456f0628f9c5812bc1bc383211c73d4a7b7b5a6e1b8c0' "$RUNNER_TEMP/lfs-probe.png" | sha256sum --check

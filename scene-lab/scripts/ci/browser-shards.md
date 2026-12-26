@@ -19,8 +19,8 @@ unchanged 35-minute browser job budget. [Stalled fetch before the fix](https://g
 
 Classification, contract verdict and the two LFS workflows use sparse checkout.
 The LFS gate still scans the complete candidate diff and fetches changed Git
-blobs on demand. The connectivity probe still downloads one LFS object and
-verifies its checksum. [LFS checkout timeout before sparse checkout](https://github.com/gorecode/mu-boxer-2/actions/runs/51951778788/job/160645473306)
+blobs on demand. The connectivity probe reads its LFS pointer directly,
+downloads that object and verifies its checksum. [LFS checkout timeout before sparse checkout](https://github.com/gorecode/mu-boxer-2/actions/runs/51951778788/job/160645473306)
 
 Прогон падает, если список пуст, строка списка не разобрана, id повторяется, нет проекта `desktop` или `mobile`, шард пустой, номер шарда неверный, манифест повреждён или фильтр файлов не совпал со списком. Скорость не является порогом: нет правила «медленнее +10%». Отчёт шарда — `test-results/browser-shard-report.json`, подробные результаты — `test-results/browser-test-results.json`. Оба файла забирает артефакт `browser-shard-report-<n>` на успехе и падении; при падении дополнительно сохраняется весь `test-results` с трассами и скриншотами.
 
