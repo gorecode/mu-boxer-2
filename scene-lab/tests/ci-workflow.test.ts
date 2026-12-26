@@ -616,8 +616,25 @@ test('checkout can retry a stalled Git HTTP transfer without consuming a browser
   assert.equal(jobProps(jobBlock('check')).get('timeout-minutes'), '35');
   for (const filename of ['lfs-connectivity.yml', 'lfs-objects.yml']) {
     const lfsWorkflow = readFileSync(new URL(`../../.github/workflows/${filename}`, import.meta.url), 'utf8');
-    assert.match(lfsWorkflow, /uses: actions\/checkout@v4\n {8}env:\n {10}GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n {10}GIT_HTTP_LOW_SPEED_TIME: '30'/);
+    assert.match(lfsWorkflow, /^( +)GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n\1GIT_HTTP_LOW_SPEED_TIME: '30'$/m);
   }
+});
+
+test('LFS and verdict jobs fetch only their working files while retaining the candidate history', () => {
+  const connectivity = readFileSync(new URL('../../.github/workflows/lfs-connectivity.yml', import.meta.url), 'utf8');
+  assert.match(connectivity, /sparse-checkout-cone-mode: false/);
+  assert.match(connectivity, /sparse-checkout: \|\n +\/\.gitattributes\n +\/\.lfsconfig\n +\/assets\/prototypes\/gameplay\/fight-ending-result-mobile\.png\n {6}- /);
+
+  const objects = readFileSync(new URL('../../.github/workflows/lfs-objects.yml', import.meta.url), 'utf8');
+  const verdictCheckout = jobSteps(jobBlock('verdict')).find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(verdictCheckout);
+  for (const checkout of [objects, verdictCheckout.raw]) {
+    assert.match(checkout, /fetch-depth: \$\{\{ github\.event_name == 'merge_group' && '0' \|\| '2' \}\}/);
+    assert.match(checkout, /persist-credentials: false/);
+  }
+  assert.match(objects, /sparse-checkout: \|\n +scripts\/factory\n +tests\/factory\n {6}- /);
+  assert.match(verdictCheckout.raw, /sparse-checkout: \|\n +\.github\/workflows\n +scripts\/factory\n +scripts\/verdict\n +tests\/factory\n +tests\/verdict\n +scene-lab\/scripts\/ci/);
+  assert.equal(verdictCheckout.props.get('timeout-minutes'), '6');
 });
 
 test('deploy continues past the skipped classification only through explicit outcome checks', () => {

@@ -19,6 +19,11 @@ jobs:
           GIT_HTTP_LOW_SPEED_TIME: '30'
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.gitattributes
+            /.lfsconfig
+            /assets/prototypes/gameplay/fight-ending-result-mobile.png
       - name: Check TCP 443 reachability
         run: |
           python3 - <<'PYTHON'

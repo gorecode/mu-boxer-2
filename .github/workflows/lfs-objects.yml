@@ -16,14 +16,16 @@ jobs:
     timeout-minutes: 3
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      GIT_HTTP_LOW_SPEED_LIMIT: '1024'
+      GIT_HTTP_LOW_SPEED_TIME: '30'
     steps:
       - uses: actions/checkout@v4
-        env:
-          GIT_HTTP_LOW_SPEED_LIMIT: '1024'
-          GIT_HTTP_LOW_SPEED_TIME: '30'
         with:
           fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '2' }}
           persist-credentials: false
+          sparse-checkout: |
+            scripts/factory
+            tests/factory
       - name: Test the LFS gate
         run: python3 -m unittest discover -s tests/factory -p 'test_lfs_gate.py'
       - name: Verify the changed LFS objects

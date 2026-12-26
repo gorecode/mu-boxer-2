@@ -167,9 +167,17 @@ jobs:
       GIT_LFS_SKIP_SMUDGE: '1'
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 6
         with:
           fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '2' }}
           persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            scripts/factory
+            scripts/verdict
+            tests/factory
+            tests/verdict
+            scene-lab/scripts/ci
       - name: Test the verdict engine
         run: python3 -m unittest discover -s tests/verdict -v
       - name: Test independent worker polling
