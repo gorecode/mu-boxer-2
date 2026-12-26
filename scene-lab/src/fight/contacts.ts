@@ -17,6 +17,7 @@ import { TUMBLE_TRANSFER, tumbleSwapSlots } from './bandit-tumble.ts';
 import { canSideThrowCatch, startSideThrowCatch } from './bandit-side-throw.ts';
 import { applyBlindness } from './angelika-starlight.ts';
 import { canBackToMarkCatch, startBackToMarkCatch } from './angelika-back-to-mark.ts';
+import { canLastDanceCatch, startLastDanceCatch } from './angelika-last-dance.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
@@ -68,6 +69,7 @@ export class ContactResolver {
     if (attack.kind === 'banditSideThrow') return this.sideThrowContact(s, from, to, attack);
     if (attack.kind === 'angelikaBackToMark') return this.backToMarkContact(s, from, to, attack);
     if (attack.kind === 'angelikaStarlight') return this.starlightContact(s, from, to, attack);
+    if (attack.kind === 'angelikaLastDance') return this.lastDanceContact(s, from, to, attack);
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
     const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
@@ -162,6 +164,30 @@ export class ContactResolver {
     };
   }
   /**
+   * Angelika's Last Dance (#1188) casts low: the single active window takes an
+   * eligible grounded rival in forward ankle range into the latch, while a legal
+   * low guard answers with the ordinary block response and never starts it.
+   */
+  private lastDanceContact(s: Fight, from: Contact['from'], to: Contact['to'], attack: NonNullable<Fighter['action']>): Contact | null {
+    const strike = strikeAt(attack.kind, attack.time, this.context.moves);
+    if (strike < 0 || (attack.contacts?.includes(strike) ?? false)) return null;
+    if (s.lastDance?.live || s.sideThrow?.live || s.backToMark?.live || s.transfer) return null;
+    const a = s[from], b = s[to];
+    const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters);
+    const target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters);
+    const hit = geometry.hit.find(box => target.hurt.some(zone => overlaps(box, zone)));
+    if (!hit) return null;
+    const hurt = target.hurt.find(zone => overlaps(hit, zone))!;
+    const defended = b.blocking && (a.x - b.x) * b.facing > 0 && b.crouch;
+    if (!defended && !canLastDanceCatch(s, from, to)) return null;
+    return {
+      from, to, kind: attack.kind, direction: a.facing, defended, strike, chain: 0, source: attack, continuing: false,
+      x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
+      y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2,
+    };
+  }
+  /**
    * Applies the one resolved Starlight Entrance contact (#1184): the short
    * readable stop of the contact beat on both sides, the visual block response at
    * the actual guard contact for a legal guard, and the timed blind status with
@@ -189,6 +215,12 @@ export class ContactResolver {
     }
     if (c.kind === 'angelikaBackToMark') {
       startBackToMarkCatch(this.context, c.from, c.to);
+      return;
+    }
+    // A blocked low cast keeps the ordinary block response; an unblocked legal
+    // catch starts the latch instead of an ordinary strike.
+    if (c.kind === 'angelikaLastDance' && !c.defended) {
+      startLastDanceCatch(this.context, c.from, c.to);
       return;
     }
     const a = s[c.from], b = s[c.to], m = strikeMove(c.kind, c.strike, this.context.moves);
@@ -339,7 +371,9 @@ export class ContactResolver {
     const sideHold = !!s.sideThrow?.live && !s.sideThrow.live.released;
     // Back to Your Mark (#1178) links the rival through the committed pivot: ordinary separation resumes after the release.
     const markHold = !!s.backToMark?.live && !s.backToMark.live.released;
-    if (!s.transfer && !sideHold && !markHold && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
+    // Last Dance (#1188) holds the caught rival on the authored rope: ordinary separation resumes after the release.
+    const danceHold = !!s.lastDance?.live && s.lastDance.live.stage !== 'released';
+    if (!s.transfer && !sideHold && !markHold && !danceHold && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
       // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
       // its recovery: the pair then separates at a bounded speed from the positions both bodies
       // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.

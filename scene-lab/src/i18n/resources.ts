@@ -593,6 +593,7 @@ export const hud = {
     angelikaStarlight: 'ЗВЁЗДНЫЙ ВЫХОД',
     angelikaOverheadCrack: 'ХЛОПОК СВЕРХУ',
     angelikaLashBackhand: 'НАОТМАШЬ',
+    angelikaLastDance: 'ПОСЛЕДНИЙ ТАНЕЦ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

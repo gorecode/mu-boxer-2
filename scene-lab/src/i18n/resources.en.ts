@@ -590,6 +590,7 @@ export const hud = {
     angelikaStarlight: 'STARLIGHT ENTRANCE',
     angelikaOverheadCrack: 'OVERHEAD CRACK',
     angelikaLashBackhand: 'LASH BACKHAND',
+    angelikaLastDance: 'LAST DANCE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

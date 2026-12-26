@@ -968,19 +968,24 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * under the shared heavy reuse pause. Any moment recorded under version 173 or
  * earlier stays rejected.
  *
- * Version 176 combines main's version 175 (Angelika's Hot Set #1180 and the
- * native-facing Back to Your Mark alignment #1195 on top of the #1178/#1179/
- * #1185/#1186 rules line) with Angelika's Starlight Entrance (#1184): the
- * `angelikaStarlight` catalog entry and standing geometry table, the free
- * relative Back → Forward + Rear Kick chord (disjoint from every Angelika
- * Light, Lead Kick, Heavy and Rear Kick normal/special route), the front-only
- * flash contact, the timed blind status with zero direct damage, the suspended
- * automatic tracking, the blinded CPU seat's refused offensive starts, the
- * flash-keyed reuse cooldown and the named Angelika policy's special branch all
- * change the simulation mechanics alongside main's catalog and policy entries.
- * Any moment recorded under version 175 or earlier stays rejected.
+ * Version 177 combines the two version 176 lines: Angelika's Starlight Entrance
+ * (#1184) and Angelika's Last Dance (#1188) on top of the version 175 rules
+ * line (Hot Set #1180 and the native-facing Back to Your Mark alignment #1195
+ * alongside #1178/#1179/#1185/#1186). Starlight adds the `angelikaStarlight`
+ * catalog entry and standing geometry table, the free relative Back → Forward
+ * + Rear Kick chord (disjoint from every Angelika Light, Lead Kick, Heavy and
+ * Rear Kick normal/special route), the front-only flash contact, the timed
+ * blind status with zero direct damage, the suspended automatic tracking, the
+ * blinded CPU seat's refused offensive starts, the flash-keyed reuse cooldown
+ * and the named Angelika policy's special branch. Last Dance adds the
+ * `angelikaLastDance` catalog entry and standing geometry table, the standing
+ * Down → Back + Heavy chord with its complete-history precedence, the low cast
+ * with its single active catch window, the looped latch, the committed tug
+ * with its bounded same-side travel, the one release into an ordinary
+ * knockdown, the low-guard block answer and the named policy's Last Dance
+ * route. Any moment recorded under version 176 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 176;
+export const RULES_IDENTITY_VERSION = 177;
 
 export interface RulesIdentity { version: number; digest: string }
 

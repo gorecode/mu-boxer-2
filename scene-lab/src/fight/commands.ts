@@ -21,8 +21,8 @@ export function startsRecipe(prefix: readonly Attack[]): boolean {
 export function comboDamage(kind: Attack): number | undefined { return combatData.commands.combo.damage[kind]; }
 /** Startup of a continuation link before its first active cel; `undefined` keeps the ordinary windup. */
 export function comboWindup(kind: Attack): number | undefined { return combatData.commands.combo.windup[kind]; }
-export interface CommandState { forward: boolean; back: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; forwardBack: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
-export const commandState = (): CommandState => ({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
+export interface CommandState { forward: boolean; back: boolean; down: boolean; facing: number; forwardTap: number; forwardDouble: number; backTap: number; backForward: number; forwardBack: number; downTap: number; downBack: number; modifier: 'upper' | 'overhand' | 'backfist' | null; modifierUntil: number; heldModifier: CommandState['modifier'] }
+export const commandState = (): CommandState => ({ forward: false, back: false, down: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: -Infinity, forwardBack: -Infinity, downTap: -Infinity, downBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null });
 /** Re-anchors held directions when the side changes; returns true when a previous facing was replaced. */
 export function rebaseDirections(state: CommandState, input: Input, facing: number): boolean {
   if (state.facing === facing) return false;
@@ -43,15 +43,23 @@ export function observeDirections(state: CommandState, input: Input, facing: num
     state.forwardTap = now;
     state.backTap = -Infinity;
     state.forwardBack = -Infinity;
+    // A relative Forward tap closes the Down → Back history of Last Dance (#1188).
+    state.downBack = -Infinity;
   }
   state.forward = forward;
   if (back && !state.back) {
     state.forwardBack = now - state.forwardTap <= combatData.commands.directionWindow ? now : -Infinity;
     state.backTap = now;
     state.forwardTap = state.forwardDouble = state.backForward = -Infinity;
+    // Down → Back inside the shared direction window completes the Last Dance history (#1188).
+    state.downBack = now - state.downTap <= combatData.commands.directionWindow ? now : -Infinity;
   }
   state.back = back;
+  // The Down tap owns its own stamp: it must survive while Down itself is held.
+  if (input.down && !state.down) { state.downTap = now; state.downBack = -Infinity; }
+  state.down = input.down;
   if (input.block || input.up || input.down || input.left && input.right) { state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity; }
+  if (input.block || input.up || input.left && input.right) { state.downTap = state.downBack = -Infinity; }
   const modifier = input.down ? 'upper' : input.up ? 'overhand' : back ? 'backfist' : null;
   if (input.block || forward) { state.modifier = null; state.modifierUntil = -Infinity; }
   else if (modifier || state.heldModifier) { state.modifier = modifier ?? state.heldModifier; state.modifierUntil = now + combatData.commands.modifierWindow; }
@@ -452,6 +460,25 @@ export function banditSideThrowChord(state: CommandState, input: Input, facing: 
 }
 
 /**
+ * Angelika's Last Dance («Последний танец», #1188) chord: grounded standing
+ * relative Down → Back + Heavy, read through the shared directional-history
+ * grammar so keyboard, pad and touch follow the same window and recency rules.
+ * The complete history takes the press before the simpler Back + Heavy binding
+ * (#1186) and before every other heavy route; a held Down keeps the crouching
+ * heavy, a later Forward tap closes the history, and Back may be held or
+ * released at the press. A resolved chord consumes all direction stamps so one
+ * sequence starts one cast and never leaves stamps for a sibling chord; a
+ * denied chord consumes nothing.
+ */
+export function angelikaLastDanceChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  if (!grounded || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.downBack <= combatData.commands.specialWindow) || state.downBack < state.backForward) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  state.downTap = state.downBack = -Infinity;
+  return true;
+}
+
+/**
  * Angelika's Back to Your Mark chord (#1178): grounded relative Forward →
  * Forward + Light from the standing stance, through the shared
  * directional-history grammar so keyboard, pad and touch read the same
@@ -659,6 +686,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   angelikaStarlight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaOverheadCrack: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaLashBackhand: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  angelikaLastDance: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {

@@ -154,6 +154,8 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaLashBackhand: { stance: 'stand', gap: 375, crouched: false, seed: 0, recovering: true, rootX: 900 },
   // The outer band past the near palm, where only the long kick and the flash reach; a recovering target keeps her from walking in first.
   angelikaStarlight: { stance: 'stand', gap: 330, crouched: false, seed: 4, recovering: true },
+  // A calm crouching, unguarded rival inside the ankle corridor; Angelika casts from her standing route.
+  angelikaLastDance: { stance: 'crouch', gap: 365, crouched: false, seed: 0, rootX: 800 },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -227,6 +229,8 @@ test('the named Angelika policy declares both seats and the complete grounded ki
   assert.ok(angelikaPacing('warmup').burstYield > angelikaPacing('street').burstYield);
   assert.ok(angelikaPacing('warmup').heavyYield > angelikaPacing('street').heavyYield);
   assert.ok(angelikaPacing('warmup').sweepYield > angelikaPacing('street').sweepYield);
+  assert.ok(angelikaPacing('warmup').lastDanceRead > angelikaPacing('street').lastDanceRead, 'Warmup observes a longer ankle read before Last Dance');
+  assert.ok(angelikaPacing('warmup').lastDancePause > angelikaPacing('street').lastDancePause, 'Warmup leaves longer intervals between Last Dance offers');
   assert.ok(angelikaPacing('warmup').reactionDelay > angelikaPacing('street').reactionDelay, 'Warmup reacts later than Street');
   assert.ok(angelikaPacing('warmup').reactionDelay > 0 && angelikaPacing('street').reactionDelay > 0, 'no frame-perfect reaction');
   assert.ok(angelikaPacing('warmup').responseSkipEvery >= 2 && angelikaPacing('street').responseSkipEvery >= 2,

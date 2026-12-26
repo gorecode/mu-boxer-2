@@ -148,6 +148,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaLastDance', group: 'punches', move: 'angelikaLastDance', steps: [{ seq: [{ dir: 'down' }, { dir: 'back' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Последний танец', use: 'Анжелика посылает плеть низом, петля обхватывает ведущую лодыжку соперника и она тянет на себя: соперник теряет опору, падает на спину и остаётся на своей стороне.', limit: 'Только с земли из стойки: вниз → назад + Heavy. Полная история нажатий важнее простого «назад + Heavy». Ловит только наземную активную цель в зоне лодыжки впереди; низкий блок даёт обычный ответ без захвата, прыжок, нокдаун, защита и дальняя дистанция оставляют промах с наказываемым возвратом плети.' },
+      en: { label: 'Last Dance', use: 'Angelika sends the whip out low, the loop closes around the rival\'s leading ankle and she pulls back: the rival loses their footing, falls on their back and stays on the same side.', limit: 'Grounded and standing only: Down → Back + Heavy. The complete history takes the press before the simple Back + Heavy binding. It catches only a grounded active rival in forward ankle range; a low guard gives the ordinary block answer without a latch, and a jump, a knockdown, protection or an out-of-range rival leaves a whiff with a punishable retract.' },
+    },
+  },
+  {
     id: 'banditHeadlong', group: 'punches', move: 'banditHeadlong', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
     copy: {
       ru: { label: 'С разбега', use: 'Бандит собирается в наклоне и с разбега несётся вперёд по выбранному направлению на ограниченную дистанцию, а в конце бега бьёт один раз лбом: в подготовке и раннем беге зоны удара нет, бьёт только лоб на средней высоте.', limit: 'Только с земли из стойки: вперёд → вперёд + Heavy. Один контакт, без переноса сторон и нокдауна; чистое попадание отталкивает, стена или упор в тело останавливают бег в явное торможение. Блок или раннее прерывание гасят разбег и оставляют окно для наказания, нейтральный Heavy сохраняет удар сверху.' },

@@ -8,7 +8,7 @@ import { FIGHTERS, fighterAttackGrants } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
 import { directionFrame, idleInput, seatRuntime } from '../src/fight/state.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
-import { angelikaStarlightChord, meleeRoute } from '../src/fight/commands.ts';
+import { angelikaStarlightChord, commandState, meleeRoute } from '../src/fight/commands.ts';
 import { ANGELIKA_POSE_REGISTRATION, registeredClip, registeredClipPose } from '../src/fight/pose-registration.ts';
 import { spriteSets, validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
@@ -144,15 +144,15 @@ test('the clip keeps the pinned beats, one released flash and a front-only volum
 
 test('the chord answers Back → Forward + Rear Kick and stays disjoint from sibling specials and Angelika normals', () => {
   const b = branch();
-  assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
+  assert.equal(angelikaStarlightChord({ ...commandState(), backForward: 0 },
     { ...idleInput(), right: true }, 1, 0, true), true);
-  assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
+  assert.equal(angelikaStarlightChord({ ...commandState(), backForward: 0 },
     { ...idleInput(), left: true }, 1, 0, true), false, 'held Back at the press refuses');
-  assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
+  assert.equal(angelikaStarlightChord({ ...commandState(), backForward: 0 },
     { ...idleInput(), right: true, down: true }, 1, 0, true), false, 'Down keeps the crouching sweep');
-  assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
+  assert.equal(angelikaStarlightChord({ ...commandState(), backForward: 0 },
     { ...idleInput(), right: true, block: true }, 1, 0, true), false, 'the guard keeps its own route');
-  assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
+  assert.equal(angelikaStarlightChord({ ...commandState(), backForward: 0 },
     { ...idleInput(), right: true }, 1, 0, false), false, 'airborne refuses');
   chord(b);
   assert.equal(b.me.action?.kind, 'angelikaStarlight');

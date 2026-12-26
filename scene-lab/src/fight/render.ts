@@ -149,6 +149,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaStartAgain: index => `angelika-start-again-${index}.webp`,
   angelikaOverheadCrack: index => `angelika-overhead-crack-${index}.webp`,
   angelikaLashBackhand: index => `angelika-lash-backhand-${index}.webp`,
+  angelikaLastDance: index => `angelika-last-dance-${index}.webp`,
   slider: index => `slider-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
   sliderEncore: index => `slider-encore-${index}.webp`,
@@ -356,6 +357,8 @@ export class FightRenderer {
    */
   seatMarkers = false;
   private readonly catalog: () => MoveCatalog;
+  /** The fight of the running `draw` call; the Last Dance loop reads its live latch (#1188). */
+  private fightState: Fight | null = null;
   /** The descriptor registry every drawn seat resolves its occupant's art by (#517). */
   private readonly fighters: FighterRegistry;
   constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, catalog: () => MoveCatalog = () => moves, rasterScale: RasterScale = 1, fighters: FighterRegistry = FIGHTERS) {
@@ -623,6 +626,8 @@ export class FightRenderer {
       }
       c.stroke();
     }
+    const latch = this.fightState?.lastDance?.live ?? null;
+    if (latch && latch.stage !== 'released' && this.fightState?.[latch.owner] === f) this.lastDanceRing(f, 'front');
     if (draw.crack) {
       const tip = at(draw.tip);
       c.fillStyle = '#fff2d6';
@@ -632,7 +637,48 @@ export class FightRenderer {
     }
     c.restore();
   }
+  /**
+   * One half of the closed ankle loop of Last Dance (#1188). The authored ring
+   * starts at the lash tip, so the loop always meets the fixed-length lash; the
+   * caster draws the near half after its own whip, the caught rival the far half
+   * before its own drawing, and the loop therefore reads in front of and behind
+   * the registered ankle. The visual attachment ends at the release boundary.
+   */
+  private lastDanceRing(owner: Fighter, half: 'back' | 'front'): void {
+    const action = owner.action;
+    if (!action) return;
+    const clip = WHIP_CLIPS[action.kind];
+    if (!clip) return;
+    const { index, cel } = celAt(action.kind, action.time, this.catalog());
+    const frame = this.assets.manifest[clip.set][cel.pose];
+    const draw = frame ? whipDraw(action.kind, index, cel.pose, frame) : null;
+    if (!draw || draw.ring.length < 2) return;
+    const c = this.ctx, ground = combatData.arena.ground;
+    const at = (point: readonly [number, number]): readonly [number, number] =>
+      [owner.x + owner.facing * point[0], ground - owner.y - point[1]];
+    const cut = Math.ceil(draw.ring.length / 2);
+    const points = half === 'back' ? draw.ring.slice(0, cut + 1) : draw.ring.slice(cut);
+    if (points.length < 2) return;
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#2a1b15'; c.lineWidth = 4.5;
+    c.beginPath();
+    const first = at(points[0]!);
+    c.moveTo(first[0], first[1]);
+    for (let i = 1; i < points.length; i++) {
+      const point = at(points[i]!);
+      c.lineTo(point[0], point[1]);
+    }
+    c.stroke();
+    c.restore();
+  }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): void {
+    // The caught rival of Last Dance (#1188) carries the far half of the loop
+    // behind its own drawing; the near half is drawn with the caster's whip.
+    const latch = this.fightState?.lastDance?.live ?? null;
+    if (latch && latch.stage !== 'released' && latch.target === (worker ? 'worker' : 'player')) {
+      this.lastDanceRing(this.fightState![latch.owner], 'back');
+    }
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose, boomerangCatchPose);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
@@ -1402,6 +1448,7 @@ export class FightRenderer {
     }
   }
   draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
+    this.fightState = s;
     const c = this.ctx;
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;

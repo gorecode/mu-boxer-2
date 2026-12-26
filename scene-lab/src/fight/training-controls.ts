@@ -25,6 +25,7 @@ import { resetHotSetState } from './hot-set.ts';
 import { resetSideThrowState } from './bandit-side-throw.ts';
 import { resetBackToMarkState } from './angelika-back-to-mark.ts';
 import { clearBlindness } from './angelika-starlight.ts';
+import { resetLastDanceState } from './angelika-last-dance.ts';
 import { resetBanditNineCanState } from './bandit-nine-can.ts';
 
 /** Explicit staging parameters of free practice (#285); the code is their only home. */
@@ -54,6 +55,7 @@ export class TrainingControls {
     resetSideThrowState(s);
     resetBackToMarkState(s);
     clearBlindness(s);
+    resetLastDanceState(s);
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     const droppedStoolAction = s.worker.action?.kind === 'grandmaStoolBackflip';
     const droppedFlightAction = s.worker.action?.kind === 'grandmaUmbrellaFlight' || s.worker.action?.kind === 'banditSkyBelly';
@@ -92,6 +94,7 @@ export class TrainingControls {
     resetSideThrowState(s);
     resetBackToMarkState(s);
     clearBlindness(s);
+    resetLastDanceState(s);
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
     resetUmbrellaBoomerangState(s);
@@ -118,6 +121,7 @@ export class TrainingControls {
     resetSideThrowState(s);
     resetBackToMarkState(s);
     clearBlindness(s);
+    resetLastDanceState(s);
   }
   /**
    * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
@@ -164,6 +168,7 @@ export class TrainingControls {
     resetSideThrowState(s);
     resetBackToMarkState(s);
     clearBlindness(s);
+    resetLastDanceState(s);
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
   /**
@@ -208,6 +213,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetSideThrowState(s);
   resetBackToMarkState(s);
   clearBlindness(s);
+  resetLastDanceState(s);
   s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
   // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
   s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
@@ -228,6 +234,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetSideThrowState(s);
   resetBackToMarkState(s);
   clearBlindness(s);
+  resetLastDanceState(s);
   resetCooldownState(s);
   resetUmbrellaState(s);
   resetUmbrellaBoomerangState(s);

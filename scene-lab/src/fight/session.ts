@@ -29,6 +29,7 @@ import { DogSummons, startDogSummon } from './dog.ts';
 import { HairWhirls } from './hair-whirl.ts';
 import { SideThrows } from './bandit-side-throw.ts';
 import { BackToMarks } from './angelika-back-to-mark.ts';
+import { LastDances } from './angelika-last-dance.ts';
 import { Screams } from './scream.ts';
 import { advanceBlindness, starlightBoundaries } from './angelika-starlight.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
@@ -83,6 +84,7 @@ export class FightSession {
   private readonly hairWhirl: HairWhirls;
   private readonly sideThrow: SideThrows;
   private readonly backToMark: BackToMarks;
+  private readonly lastDance: LastDances;
   private readonly screams: Screams;
   private readonly round: RoundLifecycle;
   private disposed = false;
@@ -141,6 +143,7 @@ export class FightSession {
     this.hairWhirl = new HairWhirls(context);
     this.sideThrow = new SideThrows(context);
     this.backToMark = new BackToMarks(context);
+    this.lastDance = new LastDances(context);
     this.screams = new Screams(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
@@ -441,6 +444,8 @@ export class FightSession {
     this.sideThrow.step(frozen ? 0 : dt);
     // Back to Your Mark (#1178): the linked pivot and its one release boundary ride the same unfrozen clock.
     this.backToMark.step(frozen ? 0 : dt);
+    // Last Dance (#1188): the latch, the committed tug and its one release boundary ride the same unfrozen clock.
+    this.lastDance.step(frozen ? 0 : dt);
     // Red '9' can (#1130): completion heal settles after gathered contacts so a hit before
     // or on the completion boundary interrupts first; hitstop never pays heal.
     advanceBanditNineCan(this.context);
