@@ -948,16 +948,19 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
  *
- * Version 170 adds Angelika's Hot Set special (#1180) to the 169 rules line:
- * the standing `angelikaHotSet` grant on relative Back -> Forward + Lead Kick
- * with its four-cel registered clip, twelve independent fixed-heading spike
- * projectiles driven by `projectile.hotSet` with per-spike collision, hit or
- * block resolution, flight and lifetime, arena wall/TTL cleanup, state/snapshot
- * replay and the named `angelika` policy's medium-range closing or recovering
- * corridor with difficulty-tuned gaps between turns. Any moment recorded under
- * version 169 or earlier stays rejected.
+ * Version 171 adds Angelika's Take It from the Top («Сначала», #1179) and Hot
+ * Set («Горячая укладка», #1180) specials to the 169 rules line:
+ * `angelikaStartAgain` runs its five-drawing standing clip on relative Back →
+ * Forward + Heavy with a finite backward/forward model-root curve, one
+ * blockable mid palm strike and observed approach/rush policy reads; Hot Set
+ * crosses the standing Back → Forward + Lead Kick chord with its four-cel
+ * clip and twelve independent fixed-heading spike projectiles driven by
+ * `projectile.hotSet` with per-spike collision, hit or block resolution,
+ * flight and lifetime, arena/TTL cleanup and the policy's medium-range
+ * corridor, reuse/response pacing and snapshot/replay state. Any moment
+ * recorded under version 170 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 170;
+export const RULES_IDENTITY_VERSION = 171;
 
 export interface RulesIdentity { version: number; digest: string }
 

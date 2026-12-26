@@ -169,6 +169,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       // crouching guard; hit and whiff show the mid-range outbound lane.
       : move === 'grandmaTrolleyWrap' ? (outcome === 'block' ? 500 : 700)
       : move === 'angelikaCrouchSweep' ? 140
+      // Take It from the Top (#1179) retreats -175 wu then returns to +30 wu net root offset before its palm active window.
+      : move === 'angelikaStartAgain' ? 330
       // Running Headbutt (#1125) travels its calibrated run budget before its one
       // forehead contact; staging inside the run's own connecting start band
       // lets hit and block meet at the terminal stop instead of body-gap brake.

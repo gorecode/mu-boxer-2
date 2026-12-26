@@ -17,6 +17,10 @@ PR_A = {'pr': 99, 'issue': 98, 'head': HEAD}
 PR_B = {'pr': 100, 'issue': 97, 'head': SECOND}
 FINDING = dict(key='one', title='Bug', observation='Reproduced', fix='Correct it',
                acceptance='Regression test')
+SYSTEMIC = dict(key='systemic', queue='swarm-lead', title='Audit safeguard gap',
+                observation='The audit assigns work without operator direction.',
+                fix='Retain systemic findings for the operator.',
+                acceptance='Replay a saved audit report.')
 FIXTURES = Path(__file__).resolve().parent / 'fixtures'
 
 
@@ -403,19 +407,46 @@ class DeliveryTest(unittest.TestCase):
                          ['## Observed behavior', '## Fix', '## Acceptance'])
         self.assertIn(f'<!-- swarm-audit:{HEAD}:one -->', body)
 
-    def test_delivery_routes_systemic_findings_to_the_lead_and_old_reports_to_workers(self):
-        urls = [f'https://github.com/{audit.REPO}/issues/{number}' for number in (1, 2)]
+    def test_delivery_keeps_systemic_evidence_and_deduplicates_worker_issues_on_replay(self):
+        url = f'https://github.com/{audit.REPO}/issues/1'
         batch = {'head': HEAD, 'started': '2026-12-08T00:00:00+00:00'}
-        self.report['findings'].append(dict(FINDING, key='systemic', queue='swarm-lead'))
-        with patch.object(audit, 'command', side_effect=[audit.OWNER, *urls]) as cli, \
-             patch.object(audit, 'gh_json', return_value=[[]]):
-            self.assertEqual(REAL_DELIVER(self.report, batch, self.state), urls)
+        self.report['findings'].append(SYSTEMIC)
+        item = {'kind': 'direct', 'head': HEAD}
+        directory = audit.item_directory(self.state, item)
+        audit.write_json(directory / 'result.json', self.report)
+        operator_report = directory / 'operator-findings.md'
+        created_issue = {'user': {'login': audit.OWNER},
+                         'body': f'<!-- swarm-audit:{HEAD}:one -->', 'html_url': url}
+        with patch.object(audit, 'command', side_effect=[audit.OWNER, url, audit.OWNER]) as cli, \
+             patch.object(audit, 'gh_json', side_effect=[[[]], [[created_issue]]]):
+            self.assertEqual(REAL_DELIVER(self.report, batch, directory), [url])
+            first_report = operator_report.read_text()
+            saved = audit.stored_report(self.state, item)
+            self.assertEqual(saved, self.report)
+            self.assertEqual(REAL_DELIVER(saved, batch, directory), [url])
 
-        worker_args, lead_args = [call.args[0] for call in cli.call_args_list[1:]]
-        for args, queue in [(worker_args, 'task'), (lead_args, 'swarm-lead')]:
-            labels = [args[i + 1] for i, arg in enumerate(args) if arg == '--label']
-            self.assertEqual(labels, [queue, 'bug'])
-        self.assertIn('Owner: swarm lead.', (self.state / 'issue-systemic.md').read_text())
+        calls = [call.args[0] for call in cli.call_args_list]
+        identity_check = ['gh', 'api', 'user', '--jq', '.login']
+        self.assertEqual(calls, [
+            identity_check,
+            ['gh', 'issue', 'create', '-R', audit.REPO, '--title', FINDING['title'],
+             '--label', 'task', '--label', 'bug', '--body-file', str(directory / 'issue-one.md')],
+            identity_check,
+        ])
+        self.assertEqual(operator_report.read_text(), first_report)
+        for field in ('title', 'observation', 'fix', 'acceptance'):
+            self.assertIn(SYSTEMIC[field], first_report)
+        self.assertIn(HEAD, first_report)
+        self.assertFalse((directory / 'issue-systemic.md').exists())
+
+    def test_systemic_only_delivery_uses_no_github_issue_operations(self):
+        self.report['findings'] = [SYSTEMIC]
+        batch = {'head': HEAD, 'started': '2026-12-08T00:00:00+00:00'}
+        with patch.object(audit, 'command') as cli, patch.object(audit, 'gh_json') as gh_json:
+            self.assertEqual(REAL_DELIVER(self.report, batch, self.state), [])
+            cli.assert_not_called()
+            gh_json.assert_not_called()
+        self.assertIn(SYSTEMIC['observation'], (self.state / 'operator-findings.md').read_text())
 
     def test_delivery_rejects_an_unknown_queue_before_creating_any_issues(self):
         self.report['findings'].append(dict(FINDING, key='invalid', queue='reviewer'))

@@ -843,7 +843,7 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaHotSet' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaHotSet' | 'angelikaStartAgain' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -870,6 +870,20 @@ export interface AngelikaPolicyMemory {
   threatRespond: boolean;
   /** Decided cue episodes of the round for the deliberate skip cadence. */
   cueDecisions: number;
+  /** Remaining seconds before the policy offers Take It from the Top again (#1179). */
+  startAgainPause: number;
+  /** Remaining player-actionable response window after Take It from the Top ends or is interrupted. */
+  startAgainResponse: number;
+  /** Distinct observed short-range rush episodes inside the current observation window. */
+  rushCount: number;
+  /** Remaining seconds before unconfirmed short-range rush episodes expire. */
+  rushWindow: number;
+  /** Remaining grace seconds while the current rush episode stays open; closes an episode at zero. */
+  rushReleaseLeft: number;
+  /** Accumulated combat seconds of observed continuous closing ground approach. */
+  approachTime: number;
+  /** Short grace seconds before a break in closing movement resets `approachTime`. */
+  approachLullLeft: number;
 }
 
 export interface AnimatorOutcomeRecord {

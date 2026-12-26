@@ -144,6 +144,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaCrouchSweep: index => `angelika-crouch-sweep-${index}.webp`,
   angelikaShoulderBump: index => `angelika-shoulder-bump-${index}.webp`,
   angelikaHotSet: index => `angelika-hot-set-${index}.webp`,
+  angelikaStartAgain: index => `angelika-start-again-${index}.webp`,
   slider: index => `slider-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
   sliderEncore: index => `slider-encore-${index}.webp`,

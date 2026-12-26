@@ -1,0 +1,204 @@
+{
+  "width": 896,
+  "height": 504,
+  "floor": 447,
+  "worldToPreviewPixels": 0.505,
+  "moves": {
+    "put-in-place": [
+      {
+        "cel": "idle-a",
+        "x": 366,
+        "ms": 320,
+        "phase": "Стойка",
+        "boxer": "guard",
+        "tx": 530,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "mark-invite",
+        "x": 380,
+        "ms": 180,
+        "phase": "Открытые ладони · приглашение",
+        "boxer": "guard",
+        "tx": 530,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "mark-hold",
+        "x": 392,
+        "ms": 130,
+        "phase": "Подхват в упор",
+        "boxer": "caught",
+        "tx": 528,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "mark-turn-front",
+        "x": 415,
+        "ms": 90,
+        "phase": "Первый шаг разворота",
+        "boxer": "pivot",
+        "tx": 510,
+        "face": 1,
+        "target_face": 1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "mark-turn-back",
+        "x": 465,
+        "ms": 120,
+        "phase": "Вместе доворачиваются",
+        "boxer": "pivot",
+        "tx": 404,
+        "face": -1,
+        "target_face": 1,
+        "boxer_in_front": true,
+        "impact": false
+      },
+      {
+        "cel": "mark-release",
+        "x": 472,
+        "ms": 100,
+        "phase": "Отпустила · оба на ногах",
+        "boxer": "release",
+        "tx": 364,
+        "face": -1,
+        "target_face": 1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "mark-point",
+        "x": 472,
+        "ms": 200,
+        "phase": "Указывает место",
+        "boxer": "release",
+        "tx": 346,
+        "face": -1,
+        "target_face": 1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "idle-a",
+        "x": 470,
+        "ms": 400,
+        "phase": "Смена сторон · стойка",
+        "boxer": "idle",
+        "tx": 334,
+        "face": -1,
+        "target_face": 1,
+        "boxer_in_front": false,
+        "impact": false
+      }
+    ],
+    "start-again": [
+      {
+        "cel": "idle-a",
+        "x": 385,
+        "ms": 290,
+        "phase": "Стойка",
+        "boxer": "idle",
+        "tx": 580,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "reset-stop",
+        "x": 370,
+        "ms": 160,
+        "phase": "Ладонь «стоп»",
+        "boxer": "idle",
+        "tx": 559,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "reset-back",
+        "x": 330,
+        "ms": 130,
+        "phase": "Отступ и загрузка",
+        "boxer": "jab",
+        "tx": 548,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "reset-back",
+        "x": 310,
+        "ms": 80,
+        "phase": "Джеб проходит мимо",
+        "boxer": "jab",
+        "tx": 543,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "walk-2",
+        "x": 318,
+        "ms": 80,
+        "phase": "Обратный подшаг",
+        "boxer": "crouch",
+        "tx": 520,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "reset-slap",
+        "x": 328,
+        "ms": 90,
+        "phase": "Пощёчина после промаха",
+        "boxer": "crouch",
+        "tx": 520,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": true
+      },
+      {
+        "cel": "reset-stop",
+        "x": 335,
+        "ms": 140,
+        "phase": "Остановка и возврат",
+        "boxer": "hurt",
+        "tx": 549,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      },
+      {
+        "cel": "idle-a",
+        "x": 335,
+        "ms": 380,
+        "phase": "Стойка",
+        "boxer": "idle",
+        "tx": 560,
+        "face": 1,
+        "target_face": -1,
+        "boxer_in_front": false,
+        "impact": false
+      }
+    ]
+  }
+}
