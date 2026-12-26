@@ -530,6 +530,25 @@ def save_report(batch, directory, lock):
 
 def deliver(report, batch, directory):
     findings = validate_findings(report['findings'])
+    tested = report.get('testedRevision', batch['head'])
+    systemic = [item for item in findings if item.get('queue') == 'swarm-lead']
+    if systemic:
+        operator_report = directory / 'operator-findings.md'
+        sections = [
+            f"## {item['title']}\n\n{item['observation']}\n\n"
+            f"**Proposed fix**\n\n{item['fix']}\n\n"
+            f"**Acceptance**\n\n{item['acceptance']}"
+            for item in systemic
+        ]
+        operator_report.write_text(
+            '# Systemic audit findings awaiting operator assignment\n\n'
+            f'Tested revision: `{tested}`\n\n' + '\n\n'.join(sections) + '\n'
+        )
+        print(f'Operator findings: {operator_report}', flush=True)
+
+    worker_findings = [item for item in findings if item.get('queue', 'task') == 'task']
+    if not worker_findings:
+        return []
     if command(['gh', 'api', 'user', '--jq', '.login']) != OWNER:
         raise RuntimeError('Wrong GitHub issue author')
     pages = gh_json('api', '--paginate', '--slurp',
@@ -537,7 +556,7 @@ def deliver(report, batch, directory):
     existing = [i for page in pages for i in page
                 if 'pull_request' not in i and i['user']['login'] == OWNER]
     urls = []
-    for item in findings:
+    for item in worker_findings:
         marker = f"<!-- swarm-audit:{batch['head']}:{item['key']} -->"
         source = ''
         if 'pr' in batch:
@@ -545,16 +564,13 @@ def deliver(report, batch, directory):
             source = f"Source: PR #{batch['pr']}{task}.\n\n"
         url = next((i['html_url'] for i in existing if marker in (i.get('body') or '')), None)
         if url is None:
-            queue = item.get('queue', 'task')
-            owner = 'Owner: swarm lead.\n\n' if queue == 'swarm-lead' else ''
             body = directory / f"issue-{item['key']}.md"
-            tested = report.get('testedRevision', batch['head'])
-            body.write_text(f"{owner}## Observed behavior\n\n{item['observation']}\n\n"
+            body.write_text(f"## Observed behavior\n\n{item['observation']}\n\n"
                             f"Tested revision [`{tested[:7]}`](https://github.com/{REPO}/tree/{tested}).\n\n"
                             f"{source}## Fix\n\n{item['fix']}\n\n"
                             f"## Acceptance\n\n{item['acceptance']}\n\n{marker}\n")
             url = command(['gh', 'issue', 'create', '-R', REPO, '--title', item['title'],
-                           '--label', queue, '--label', 'bug', '--body-file', str(body)])
+                           '--label', 'task', '--label', 'bug', '--body-file', str(body)])
             if not re.fullmatch(rf'https://github\.com/{REPO}/issues/[1-9][0-9]*', url):
                 raise RuntimeError('GitHub did not confirm the created issue')
         urls.append(url)
