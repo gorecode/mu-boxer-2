@@ -1,0 +1,14 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS b-load: approved PNG and registration match b-load
+PASS cast: face = 22.68 world px, expected 17.91..26.32
+PASS cast: hair = 60.80 world px, expected 51.54..65.59
+PASS cast: slipper = 52.64 world px, expected 38.47..54.23
+SHORTENED cast: frontShin = 46.15 world px, expected 48.13..70.71; inspect projection: Bent front knee and opaque robe hem reduce the visible lower-leg projection on the low cast.
+PASS pull: face = 26.09 world px, expected 17.91..26.32
+PASS pull: hair = 64.64 world px, expected 51.54..65.59
+PASS pull: slipper = 49.67 world px, expected 38.47..54.23
+PASS pull: frontShin = 52.27 world px, expected 48.13..70.71
+PASS boxer-stumble: head = 65.61 world px, expected 58.13..81.94
+PASS boxer-stumble: torso = 147.75 world px, expected 120.31..169.59
+PASS boxer-land: head = 64.38 world px, expected 58.13..81.94
+PASS boxer-land: torso = 165.56 world px, expected 120.31..169.59

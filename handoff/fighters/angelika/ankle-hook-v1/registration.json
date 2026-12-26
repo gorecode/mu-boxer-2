@@ -1,0 +1,455 @@
+{
+  "baseRevision": "9aacf2122a4fcd667e7bdc9c0139f4562f6b6061",
+  "previewStandCalibration": {
+    "stand": {
+      "uKnots": [
+        0,
+        76.22,
+        182.31,
+        212
+      ],
+      "hKnots": [
+        0,
+        131.92672093023256,
+        339.34484328165377,
+        393.04321392172045
+      ],
+      "slopes": [
+        1.7308675010526444,
+        1.9551147360865415,
+        1.808634915461997,
+        1.7126509866350779
+      ]
+    },
+    "xScale": 1.7126509866350779,
+    "boxer": {
+      "anchorY": 495,
+      "scale": 1.19,
+      "crownY": 1,
+      "meanSoleY": 486.75
+    }
+  },
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ],
+        "frontShin": [
+          [
+            624,
+            1145
+          ],
+          [
+            547,
+            1423
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+      "reuse": "idle-a",
+      "nativeFacing": 1,
+      "support": [
+        [
+          114,
+          1534
+        ],
+        [
+          590,
+          1517
+        ]
+      ]
+    },
+    "b-load": {
+      "file": "poses/b-load.png",
+      "scale": 0.326,
+      "anchor": [
+        203,
+        964
+      ],
+      "support": [
+        [
+          48,
+          961
+        ],
+        [
+          359,
+          956
+        ]
+      ],
+      "grip": [
+        181,
+        469
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            314,
+            129
+          ],
+          [
+            339,
+            199
+          ]
+        ],
+        "hair": [
+          [
+            233,
+            7
+          ],
+          [
+            242,
+            194
+          ]
+        ],
+        "slipper": [
+          [
+            293,
+            927
+          ],
+          [
+            425,
+            939
+          ]
+        ],
+        "frontShin": [
+          [
+            370,
+            751
+          ],
+          [
+            333,
+            894
+          ]
+        ]
+      },
+      "sha256": "840efb70c08ccc10a00fdb681be8212058bb7c7cbff0037fb6da4893e0b4a6da",
+      "reuse": "b-load"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ],
+        "frontShin": [
+          [
+            624,
+            1145
+          ],
+          [
+            547,
+            1423
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+      "reuse": "idle-a",
+      "nativeFacing": 1,
+      "support": [
+        [
+          114,
+          1534
+        ],
+        [
+          590,
+          1517
+        ]
+      ]
+    },
+    "b-load": {
+      "file": "poses/b-load.png",
+      "scale": 0.326,
+      "anchor": [
+        203,
+        964
+      ],
+      "support": [
+        [
+          48,
+          961
+        ],
+        [
+          359,
+          956
+        ]
+      ],
+      "grip": [
+        181,
+        469
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            314,
+            129
+          ],
+          [
+            339,
+            199
+          ]
+        ],
+        "hair": [
+          [
+            233,
+            7
+          ],
+          [
+            242,
+            194
+          ]
+        ],
+        "slipper": [
+          [
+            293,
+            927
+          ],
+          [
+            425,
+            939
+          ]
+        ],
+        "frontShin": [
+          [
+            370,
+            751
+          ],
+          [
+            333,
+            894
+          ]
+        ]
+      },
+      "sha256": "840efb70c08ccc10a00fdb681be8212058bb7c7cbff0037fb6da4893e0b4a6da",
+      "reuse": "b-load"
+    },
+    "cast": {
+      "file": "poses/cast.png",
+      "scale": 0.315,
+      "anchor": [
+        252,
+        1004
+      ],
+      "support": [
+        [
+          90,
+          1001
+        ],
+        [
+          430,
+          1000
+        ]
+      ],
+      "grip": [
+        627,
+        605
+      ],
+      "segments": {
+        "face": [
+          [
+            440,
+            171
+          ],
+          [
+            471,
+            236
+          ]
+        ],
+        "hair": [
+          [
+            334,
+            10
+          ],
+          [
+            336,
+            203
+          ]
+        ],
+        "slipper": [
+          [
+            345,
+            970
+          ],
+          [
+            512,
+            976
+          ]
+        ],
+        "frontShin": [
+          [
+            425,
+            786
+          ],
+          [
+            389,
+            928
+          ]
+        ]
+      },
+      "nativeFacing": 1,
+      "shortened": {
+        "frontShin": "Bent front knee and opaque robe hem reduce the visible lower-leg projection on the low cast."
+      }
+    },
+    "pull": {
+      "file": "poses/pull.png",
+      "scale": 0.312,
+      "anchor": [
+        321,
+        1014
+      ],
+      "support": [
+        [
+          103,
+          1010
+        ],
+        [
+          504,
+          1010
+        ]
+      ],
+      "grip": [
+        202,
+        514
+      ],
+      "segments": {
+        "face": [
+          [
+            238,
+            160
+          ],
+          [
+            275,
+            235
+          ]
+        ],
+        "hair": [
+          [
+            175,
+            10
+          ],
+          [
+            197,
+            216
+          ]
+        ],
+        "slipper": [
+          [
+            416,
+            982
+          ],
+          [
+            575,
+            990
+          ]
+        ],
+        "frontShin": [
+          [
+            490,
+            779
+          ],
+          [
+            461,
+            944
+          ]
+        ]
+      },
+      "nativeFacing": 1
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.12
+    },
+    "slipper": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.17
+    },
+    "frontShin": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    }
+  }
+}
