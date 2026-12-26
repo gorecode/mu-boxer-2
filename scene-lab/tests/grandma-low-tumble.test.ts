@@ -213,7 +213,7 @@ test('catalog registration, melee low knockdown contract, grants and measured po
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active - DT), 0);
   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active), -1);
   assert.equal(poseLimit('grandmaLowTumble'), 8);
-  assert.equal(RULES_IDENTITY_VERSION, 171);
+  assert.equal(RULES_IDENTITY_VERSION, 172);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaLowTumble!;
   for (let pose = 0; pose < 9; pose++) {

@@ -97,6 +97,57 @@
       ]
     }
   ],
+  "angelikaBackToMark": [
+    {
+      "width": 439,
+      "height": 753,
+      "anchorX": 202,
+      "anchorY": 745,
+      "scale": 0.424
+    },
+    {
+      "width": 512,
+      "height": 752,
+      "anchorX": 191,
+      "anchorY": 744,
+      "scale": 0.416
+    },
+    {
+      "width": 464,
+      "height": 750,
+      "anchorX": 159,
+      "anchorY": 742,
+      "scale": 0.424
+    },
+    {
+      "width": 477,
+      "height": 714,
+      "anchorX": 288,
+      "anchorY": 706,
+      "scale": 0.454
+    },
+    {
+      "width": 483,
+      "height": 716,
+      "anchorX": 291,
+      "anchorY": 708,
+      "scale": 0.433
+    },
+    {
+      "width": 431,
+      "height": 716,
+      "anchorX": 267,
+      "anchorY": 708,
+      "scale": 0.442
+    },
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    }
+  ],
   "angelikaCrouchElbow": [
     {
       "width": 442,

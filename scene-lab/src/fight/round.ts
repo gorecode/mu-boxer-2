@@ -7,6 +7,7 @@ import { resetUmbrellaFlightState } from './umbrella-flight.ts';
 import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { resetTrolleyState } from './trolley.ts';
 import { clearBanditNineCanPending } from './bandit-nine-can.ts';
+import { resetBackToMarkState } from './angelika-back-to-mark.ts';
 import { clearBlindness } from './angelika-starlight.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
@@ -44,6 +45,7 @@ export class RoundLifecycle {
     this.context.dogs.clearForRound();
     this.context.hairWhirl.clearForRound();
     this.context.sideThrow.clearForRound();
+    resetBackToMarkState(s);
     // Starlight blindness (#1184) never survives a round transition.
     clearBlindness(s);
     // Both umbrella slots return to hand at round end (#1139).

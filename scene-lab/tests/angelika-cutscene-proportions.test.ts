@@ -191,6 +191,7 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     angelikaCrouchElbow: 'angelika-crouch-elbow-v1',
     angelikaCrouchSlipNudge: 'angelika-crouch-slip-nudge-v1',
     angelikaCrouchSweep: 'angelika-crouch-sweep-v1',
+    angelikaBackToMark: 'angelika-back-to-mark-v1',
     angelikaStartAgain: 'angelika-start-again-v1',
     angelikaStarlight: 'angelika-starlight-v1',
   };
@@ -199,7 +200,9 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     const slots = (Array.isArray(ledger) ? ledger : ledger.slots) as Array<{ contact_scene?: { x: number; height: number } }>;
     const move = moves[kind as Attack];
     const activeIndex = move.cels.findIndex(cel => cel.phase === 'active');
-    const point = (slots.find(entry => entry.contact_scene) ?? slots[move.cels[activeIndex]!.pose])!.contact_scene as { x: number; height: number };
+    const preferred = !Array.isArray(ledger) && typeof ledger.contact_scene_slot === 'number' ? slots[ledger.contact_scene_slot] : undefined;
+    const contactRecord = (preferred?.contact_scene ? preferred : undefined) ?? slots.find(entry => entry.contact_scene) ?? slots[move.cels[activeIndex]!.pose]!;
+    const point = contactRecord.contact_scene as { x: number; height: number };
     const family = angelikaMoveFamily(kind);
     const mx = point.x * ANGELIKA_X_SCALE;
     const mh = scaleAngelikaHeight(point.height, family);

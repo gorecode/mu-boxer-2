@@ -302,6 +302,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditFloorTile: [...BACK_FORWARD, relPress('rearKick')],
   // The Close grab and side throw special (#1124) rides its relative Forward → Back + Light chord.
   banditSideThrow: [...FORWARD_BACK, relPress('light')],
+  // Angelika's Back to Your Mark special (#1178) rides its recognizer's relative Forward → Forward + Light chord.
+  angelikaBackToMark: [...DOUBLE_FORWARD, relPress('light')],
   // Angelika's Starlight Entrance special (#1184) rides its recognizer's relative Back → Forward + Rear Kick chord.
   angelikaStarlight: [...BACK_FORWARD, relPress('rearKick')],
   // The Sky Belly special (#1127) rides its recognizer's relative Forward → Back + Rear Kick chord.

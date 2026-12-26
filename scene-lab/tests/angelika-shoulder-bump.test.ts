@@ -141,10 +141,10 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 171, 'the standing Heavy shoulder bump moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 172, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged kit names all eleven staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'Angelika owns the eleven staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged kit names all twelve staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight'], 'Angelika owns the eleven staged attacks');
   assert.deepEqual(meleeRoute('angelikaShoulderBump'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the shoulder bump is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaShoulderBump'), null, 'the heavy shoulder bump takes no standing Light hand slot');
@@ -273,7 +273,7 @@ test('the active zone follows the measured front shoulder at the marked contact 
 test('the staged descriptor, guide and Animation Viewer list the standing Heavy shoulder bump', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'the base controls and all eleven staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight'], 'the base controls and all twelve staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy and Lead Kick buttons are the declared attack commands');
@@ -291,7 +291,7 @@ test('the staged descriptor, guide and Animation Viewer list the standing Heavy 
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 

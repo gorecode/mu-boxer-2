@@ -57,9 +57,10 @@ started action.
 
 ## Checks
 
-`npm run check` in `scene-lab/` is green after merging `origin/main` (`7460a6bf`): typecheck
-(`tsc` and `fighter-handoffs.ts`), lint, all 3321 unit tests and build. `RULES_IDENTITY_VERSION`
-is `171` (main's `170` for Take It from the Top combined with Starlight Entrance).
+`npm run check` in `scene-lab/` is green after merging `origin/main` (`9f27331b`, Back to Your Mark
+#1178 and Take It from the Top #1179): typecheck (`tsc` and `fighter-handoffs.ts`), lint, all 3333
+unit tests and build. `RULES_IDENTITY_VERSION` is `172` (main's `171` for Back to Your Mark + Take
+It from the Top combined with Starlight Entrance).
 
 New coverage: `scene-lab/tests/angelika-starlight.test.ts` (art certification and registration,
 the pinned beats and the front-only volume, the Rear Kick chord, its refusals and disjointness
@@ -70,8 +71,15 @@ applications, the blinded CPU seat and the saved-moment round trip before impact
 blinded), plus the named-policy witness for both specials in `scene-lab/tests/angelika-policy.test.ts`.
 
 Browser coverage updated for the combined Angelika kit: the Animation Viewer selector list in
-`tests/angelika-fighter.spec.ts` (the exact CI shard 5 failure on `953c6daf`) and the unit viewer
-expectations now include both `angelikaStartAgain` and `angelikaStarlight`.
+`tests/angelika-fighter.spec.ts` and `tests/angelika-rehearsal-kick.spec.ts` and the unit viewer
+expectations include all 12 released Angelika attacks (9 normals + `angelikaBackToMark` +
+`angelikaStartAgain` + `angelikaStarlight`).
+
+Browser runs on dedicated ports (`PREVIEW_PORT=4617`, `DEV_PORT=4618`, worktree servers):
+`tests/angelika-fighter.spec.ts`, `tests/angelika-rehearsal-kick.spec.ts` (incl. mobile touch),
+`tests/angelika-start-again.spec.ts` (incl. mobile touch) and `tests/angelika-back-to-mark.spec.ts`
+(incl. mobile touch, Versus CPU, Free Practice CPU and Story `service` Warmup/Street) — 39 passed,
+0 failed (39 cross-project skips).
 
 ## Not covered here
 

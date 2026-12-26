@@ -16,6 +16,7 @@ import { startHairWhirl } from './hair-whirl.ts';
 import { TUMBLE_TRANSFER, tumbleSwapSlots } from './bandit-tumble.ts';
 import { canSideThrowCatch, startSideThrowCatch } from './bandit-side-throw.ts';
 import { applyBlindness } from './angelika-starlight.ts';
+import { canBackToMarkCatch, startBackToMarkCatch } from './angelika-back-to-mark.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
@@ -65,6 +66,7 @@ export class ContactResolver {
       // the strike stays pending and may connect once the finite release step has passed.
       handback(seatRuntime(s, seatOf(to)).sequence)) return null;
     if (attack.kind === 'banditSideThrow') return this.sideThrowContact(s, from, to, attack);
+    if (attack.kind === 'angelikaBackToMark') return this.backToMarkContact(s, from, to, attack);
     if (attack.kind === 'angelikaStarlight') return this.starlightContact(s, from, to, attack);
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
@@ -96,6 +98,29 @@ export class ContactResolver {
     if (strike < 0 || (attack.contacts?.includes(strike) ?? false)) return null;
     if (s.sideThrow?.live || s.transfer) return null;
     if (!canSideThrowCatch(s, from, to)) return null;
+    const a = s[from], b = s[to];
+    const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters);
+    const target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters);
+    const hit = geometry.hit.find(box => target.hurt.some(zone => overlaps(box, zone)));
+    if (!hit) return null;
+    const hurt = target.hurt.find(zone => overlaps(hit, zone))!;
+    return {
+      from, to, kind: attack.kind, direction: a.facing, defended: false, strike, chain: 0, source: attack, continuing: false,
+      x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
+      y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2,
+    };
+  }
+  /**
+   * Angelika's Back to Your Mark (#1178) catches a grounded active rival in
+   * front through either held guard; it never applies normal strike damage
+   * here, only starts the link whose damage lands once at the release boundary.
+   */
+  private backToMarkContact(s: Fight, from: Contact['from'], to: Contact['to'], attack: NonNullable<Fighter['action']>): Contact | null {
+    const strike = strikeAt(attack.kind, attack.time, this.context.moves);
+    if (strike < 0 || (attack.contacts?.includes(strike) ?? false)) return null;
+    if (s.backToMark?.live || s.sideThrow?.live || s.transfer) return null;
+    if (!canBackToMarkCatch(s, from, to)) return null;
     const a = s[from], b = s[to];
     const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
     const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters);
@@ -160,6 +185,10 @@ export class ContactResolver {
     }
     if (c.kind === 'angelikaStarlight') {
       this.applyStarlightContact(s, c);
+      return;
+    }
+    if (c.kind === 'angelikaBackToMark') {
+      startBackToMarkCatch(this.context, c.from, c.to);
       return;
     }
     const a = s[c.from], b = s[c.to], m = strikeMove(c.kind, c.strike, this.context.moves);
@@ -308,7 +337,9 @@ export class ContactResolver {
     const skyFlight = (f: typeof p): boolean => f.action?.kind === 'banditSkyBelly' && f.y > 0;
     // Close grab and side throw (#1124) holds the victim at the hand socket: ordinary separation resumes after release.
     const sideHold = !!s.sideThrow?.live && !s.sideThrow.live.released;
-    if (!s.transfer && !sideHold && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
+    // Back to Your Mark (#1178) links the rival through the committed pivot: ordinary separation resumes after the release.
+    const markHold = !!s.backToMark?.live && !s.backToMark.live.released;
+    if (!s.transfer && !sideHold && !markHold && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
       // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
       // its recovery: the pair then separates at a bounded speed from the positions both bodies
       // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.

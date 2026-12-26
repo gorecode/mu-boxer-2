@@ -167,6 +167,14 @@ test('the chord answers Back → Forward + Rear Kick and stays disjoint from sib
   drain(startAgain);
   startAgain.round.dispose();
 
+  // Back to Your Mark (#1178) on main uses Forward → Forward + Light and never triggers Starlight.
+  const backToMark = branch();
+  step(backToMark, frame({ right: true }));
+  step(backToMark, frame({}, []));
+  step(backToMark, frame({ right: true }, [press('light')]));
+  assert.notEqual(backToMark.me.action?.kind, 'angelikaStarlight', 'Forward → Forward + Light never starts Starlight');
+  backToMark.round.dispose();
+
   // Starlight's chord never steals plain Rear Kick or held-Down Rear Kick, and plain Heavy/Lead Kick stay normal.
   const plain = branch();
   step(plain, frame({}, [press('rearKick')]));

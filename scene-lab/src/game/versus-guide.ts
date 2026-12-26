@@ -134,6 +134,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaBackToMark', group: 'punches', move: 'angelikaBackToMark', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'light' }],
+    copy: {
+      ru: { label: 'На своё место', use: 'Анжелика раскрывает две ладони неактивным приглашением, одним коротким окном ловит наземную активную цель перед собой сквозь любой удержанный блок, связывает обе фигуры через разворот и отпускает один раз лёгким уроном и коротким стоячим оглушением: цель оказывается на другой стороне, обе стороны разворачиваются в момент отпускания.', limit: 'Только с земли из стойки: вперёд → вперёд + Light. Ловит только наземную активную цель впереди; шаг назад, воздух, нокдаун, защита и раннее прерывание оставляют в промахе с видимыми раскрытыми ладонями. У стены, где не помещается честная смена сторон, отпускает на своей стороне в открытое место с понятным разворотом; урон проходит один раз, нокдауна и запуска нет, после отпускания управление возвращается сразу.' },
+      en: { label: 'Back to Your Mark', use: 'Angelika opens two palms in an inactive invitation, takes a grounded active rival in front of her through either held guard in one short catch window, links both figures through the pivot and releases once with light damage and a brief standing stumble: the rival ends on the opposite side and both fighters update their facing at release.', limit: 'Grounded and standing only: Forward → Forward + Light. Catches only a grounded active rival in front; a back step, airborne target, knockdown, protection and early interrupt leave a visible hands-extended miss. Near a wall where a legal side swap cannot fit, the release stays on the same side in open space with readable facing; damage resolves once, there is no knockdown and no launcher, and control returns right after the release.' },
+    },
+  },
+  {
     id: 'angelikaStarlight', group: 'punches', move: 'angelikaStarlight', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'rearKick' }],
     copy: {
       ru: { label: 'Звёздный выход', use: 'Анжелика берётся за лацканы, распахивает халат на непрозрачном поле звёзд и выпускает одну короткую вспышку вперёд: открытая цель в зоне вспышки получает временную слепоту без урона.', limit: 'Только с земли из стойки: назад → вперёд + Rear Kick. Вспышка бьёт один раз и только вперёд; законный блок в момент контакта даёт только визуальный ответ, цель вне зоны и позади не задевается. Замах прерываем, а перезарядка не даёт повторять вспышку без паузы.' },

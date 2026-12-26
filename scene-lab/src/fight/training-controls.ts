@@ -22,6 +22,7 @@ import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
 import { resetBanditTileState } from './bandit-floor-tile.ts';
 import { resetSideThrowState } from './bandit-side-throw.ts';
+import { resetBackToMarkState } from './angelika-back-to-mark.ts';
 import { clearBlindness } from './angelika-starlight.ts';
 import { resetBanditNineCanState } from './bandit-nine-can.ts';
 
@@ -50,6 +51,7 @@ export class TrainingControls {
     // A fresh dummy stance starts without a stale sequence budget (#818).
     s.p2.sequence = freshSequence();
     resetSideThrowState(s);
+    resetBackToMarkState(s);
     clearBlindness(s);
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     const droppedStoolAction = s.worker.action?.kind === 'grandmaStoolBackflip';
@@ -86,6 +88,7 @@ export class TrainingControls {
     s.banditWave.active.length = 0;
     resetBanditTileState(s);
     resetSideThrowState(s);
+    resetBackToMarkState(s);
     clearBlindness(s);
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
@@ -110,6 +113,7 @@ export class TrainingControls {
     s.banditWave.active.length = 0;
     resetBanditTileState(s);
     resetSideThrowState(s);
+    resetBackToMarkState(s);
     clearBlindness(s);
   }
   /**
@@ -155,6 +159,7 @@ export class TrainingControls {
     s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
     s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     resetSideThrowState(s);
+    resetBackToMarkState(s);
     clearBlindness(s);
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
@@ -198,6 +203,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.p2.combo = 0; s.p2.comboTime = 0; s.p2.comboDamage = 0; s.p2.comboActive = false;
   s.sequence = freshSequence(); s.p2.sequence = freshSequence();
   resetSideThrowState(s);
+  resetBackToMarkState(s);
   clearBlindness(s);
   s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
   // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
@@ -216,6 +222,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetDogSummonState(s);
   resetHairWhirlState(s);
   resetSideThrowState(s);
+  resetBackToMarkState(s);
   clearBlindness(s);
   resetCooldownState(s);
   resetUmbrellaState(s);

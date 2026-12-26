@@ -145,6 +145,8 @@ export const angelikaRehearsalKickCount = 3;
 export const angelikaCrouchSweepCount = 3;
 /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel plus the heavy-load preparation and the shoulder-bump contact, in its own three-cel set. */
 export const angelikaShoulderBumpCount = 3;
+/** The approved Angelika Back to Your Mark special (#1178): the open-hands invitation, the catch, the first pivot step, the completed turn, the release and the pointing, plus the reused idle-a stance slot, in its own seven-slot set. */
+export const angelikaBackToMarkCount = 7;
 /** Angelika's Take It from the Top special (#1179): reused idle-a, reset-stop cue, reset-back load, reused walk-2 return and reset-slap contact. */
 export const angelikaStartAgainCount = 5;
 /** The approved Angelika Starlight Entrance special (#1184): the lapel grip and the opened robe with its opaque lining, plus the reused idle-a stance slot, in its own three-slot set. */
@@ -383,6 +385,8 @@ export const spriteSets = {
   angelikaCrouchShoo: { count: angelikaCrouchShooCount },
   /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel, the heavy-load preparation and the shoulder-bump contact at the pinned handoff anchors. */
   angelikaShoulderBump: { count: angelikaShoulderBumpCount },
+  /** The approved Angelika Back to Your Mark special (#1178): the invitation, catch, both pivot drawings, release and pointing plus the reused idle-a slot at the pinned handoff anchors. */
+  angelikaBackToMark: { count: angelikaBackToMarkCount },
   /** The approved Angelika Starlight Entrance special (#1184): the lapel grip, the opened robe and the reused idle-a slot at the pinned handoff anchors. */
   angelikaStarlight: { count: angelikaStarlightCount },
   /** The approved Angelika crouching rising elbow (#1099): the reused crouch cel, the low-hand-load preparation and the crouch-elbow contact at the pinned handoff anchors. */
@@ -606,6 +610,7 @@ export const angelikaClipSets = {
   angelikaCrouchSlipNudge: 'angelikaCrouchSlipNudge',
   angelikaRehearsalKick: 'angelikaRehearsalKick',
   angelikaCrouchSweep: 'angelikaCrouchSweep',
+  angelikaBackToMark: 'angelikaBackToMark',
   angelikaStartAgain: 'angelikaStartAgain',
   angelikaStarlight: 'angelikaStarlight',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
@@ -695,6 +700,7 @@ const reusedFrames = [
   ['angelikaRehearsalKick', 0, 'angelika', 0],
   ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
+  ['angelikaBackToMark', 6, 'angelika', 0],
   ['angelikaStartAgain', 0, 'angelika', 0],
   ['angelikaStartAgain', 3, 'angelika', 3],
   ['angelikaStarlight', 2, 'angelika', 0],

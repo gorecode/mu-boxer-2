@@ -958,17 +958,19 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * stays rejected.
  */
 /**
- * Version 171 combines main's version 170 (Angelika's Take It from the Top,
- * #1179) with Angelika's Starlight Entrance (#1184): the new `angelikaStarlight`
- * catalog entry and its standing geometry table, the free relative Back →
- * Forward + Rear Kick chord (disjoint from Start Again's Back → Forward + Heavy),
- * the front-only flash contact, the timed blind status with zero direct damage,
- * the suspended automatic tracking, the blinded CPU seat's refused offensive
- * starts, the flash-keyed reuse cooldown and the named Angelika policy's special
- * branch all change the simulation mechanics. Any moment recorded under version
- * 170 or earlier stays rejected.
+ * Version 172 combines main's version 171 (Angelika's Back to Your Mark #1178 and
+ * Take It from the Top #1179) with Angelika's Starlight Entrance (#1184): the
+ * `angelikaStarlight` catalog entry and its standing geometry table, the free
+ * relative Back → Forward + Rear Kick chord (disjoint from Back to Your Mark's
+ * Forward → Forward + Light and Start Again's Back → Forward + Heavy), the
+ * front-only flash contact, the timed blind status with zero direct damage, the
+ * suspended automatic tracking, the blinded CPU seat's refused offensive starts,
+ * the flash-keyed reuse cooldown and the named Angelika policy's special branch
+ * all change the simulation mechanics alongside the #1178 and #1179 catalogs and
+ * policy entries. Any moment recorded under version 171 or earlier stays
+ * rejected.
  */
-export const RULES_IDENTITY_VERSION = 171;
+export const RULES_IDENTITY_VERSION = 172;
 
 export interface RulesIdentity { version: number; digest: string }
 

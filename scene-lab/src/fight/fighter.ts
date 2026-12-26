@@ -42,6 +42,9 @@ export class FighterEntity {
     // to the attacker's hand socket by the side-throw component and takes no
     // own step until the release arc turns into the shared transfer.
     if (s.sideThrow?.live && !s.sideThrow.live.released && s.sideThrow.live.target === this.id) return false;
+    // The linked rival of Back to Your Mark (#1178) rides the committed pivot
+    // path and takes no own step until the release hands control back.
+    if (s.backToMark?.live && !s.backToMark.live.released && s.backToMark.live.target === this.id) return false;
     if (this.reaction.frozen(dt)) return false;
     if (s.transfer?.victim === this.id) { this.context.contacts.advanceTransfer(dt); return true; }
     this.reaction.advance(dt); this.defense.advance(dt); this.reaction.dodge(dt); this.dash.advance(dt);

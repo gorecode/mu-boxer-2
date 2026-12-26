@@ -28,6 +28,7 @@ import { Bricks } from './bricks.ts';
 import { DogSummons, startDogSummon } from './dog.ts';
 import { HairWhirls } from './hair-whirl.ts';
 import { SideThrows } from './bandit-side-throw.ts';
+import { BackToMarks } from './angelika-back-to-mark.ts';
 import { Screams } from './scream.ts';
 import { advanceBlindness, starlightBoundaries } from './angelika-starlight.ts';
 import { startSpecialCooldown } from './cooldowns.ts';
@@ -81,6 +82,7 @@ export class FightSession {
   private readonly dogs: DogSummons;
   private readonly hairWhirl: HairWhirls;
   private readonly sideThrow: SideThrows;
+  private readonly backToMark: BackToMarks;
   private readonly screams: Screams;
   private readonly round: RoundLifecycle;
   private disposed = false;
@@ -98,7 +100,7 @@ export class FightSession {
     this.matchup = resolveMatchup({ p1: this.mutable.match.p1, p2: this.mutable.match.p2, controllers: this.mutable.match.controllers }, fighters);
     this.definitions = catalog ? freeze(createMoveCatalog(validateCelsSnapshot(snapshotCels(catalog)))) : baselineMoves;
     this.abilities = new AbilityGate(() => this.moves, fighters);
-    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs, bricksOf = () => this.bricks, hairWhirlOf = () => this.hairWhirl, sideThrowOf = () => this.sideThrow, screamsOf = () => this.screams;
+    const stateOf = () => this.mutable, movesOf = () => this.moves, contactsOf = () => this.contacts, projectilesOf = () => this.projectiles, shotsOf = () => this.shots, foldersOf = () => this.folders, dogsOf = () => this.dogs, bricksOf = () => this.bricks, hairWhirlOf = () => this.hairWhirl, sideThrowOf = () => this.sideThrow, backToMarkOf = () => this.backToMark, screamsOf = () => this.screams;
     const context: CombatContext = {
       get state() { return stateOf(); }, get moves() { return movesOf(); },
       abilities: this.abilities, fighters,
@@ -109,6 +111,7 @@ export class FightSession {
       get dogs() { return dogsOf(); },
       get hairWhirl() { return hairWhirlOf(); },
       get sideThrow() { return sideThrowOf(); },
+      get backToMark() { return backToMarkOf(); },
       get screams() { return screamsOf(); },
       emit: (type, target, power) => this.emit(type, target, power),
     };
@@ -137,6 +140,7 @@ export class FightSession {
     this.dogs = new DogSummons(context);
     this.hairWhirl = new HairWhirls(context);
     this.sideThrow = new SideThrows(context);
+    this.backToMark = new BackToMarks(context);
     this.screams = new Screams(context);
     this.training = new TrainingControls(context, () => this.alive());
     sessions.set(this.mutable, { session: this, player: this.mutable.player, worker: this.mutable.worker });
@@ -435,6 +439,8 @@ export class FightSession {
     this.dogs.step(frozen ? 0 : dt);
     this.hairWhirl.step(frozen ? 0 : dt);
     this.sideThrow.step(frozen ? 0 : dt);
+    // Back to Your Mark (#1178): the linked pivot and its one release boundary ride the same unfrozen clock.
+    this.backToMark.step(frozen ? 0 : dt);
     // Red '9' can (#1130): completion heal settles after gathered contacts so a hit before
     // or on the completion boundary interrupts first; hitstop never pays heal.
     advanceBanditNineCan(this.context);

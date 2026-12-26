@@ -12,6 +12,7 @@ import { START_AGAIN_CONTACT_ADVANCE, START_AGAIN_MAX_GAP, START_AGAIN_MIN_GAP }
 import { opponentSeat, seatRuntime, seatSlot } from './state.ts';
 import type { AngelikaPolicyMemory, Fighter, Seat } from './types.ts';
 import { advanceWorkerTravel } from './worker-motion.ts';
+import { BACK_TO_MARK_BODY_GAP } from './angelika-back-to-mark.ts';
 
 /**
  * The named CPU policy of the staged Angelika (#1091). It drives either CPU
@@ -49,7 +50,8 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 
 export const ANGELIKA_ATTACKS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
-  'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight',
+  'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
+  'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight',
 ] as const;
 /** The standing Starlight Entrance special (#1184); it never joins the ordinary weighted pools. */
 export const ANGELIKA_SPECIAL_ATTACKS: readonly AngelikaAttack[] = ['angelikaStarlight'];
@@ -70,7 +72,7 @@ export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
-  ['angelikaStartAgain'],
+  ['angelikaBackToMark'], ['angelikaStartAgain'],
   ['angelikaStarlight'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
@@ -99,6 +101,12 @@ export interface AngelikaPacingProfile {
   readonly responseSkipEvery: number;
   /** Guard-meter reserve at or above which a live launcher meets the standing block instead of a counter or retreat. */
   readonly guardReserve: number;
+  /** Observed seconds of sustained held guard at catchable distance before the first Back to Your Mark opportunity. */
+  readonly markGuardRead: number;
+  /** Extra observed guard seconds each completed Back to Your Mark attempt asks for. */
+  readonly markGuardGrowth: number;
+  /** Combat seconds between Back to Your Mark opportunities. */
+  readonly markPause: number;
   /** Seconds before the policy may offer Take It from the Top again (#1179). */
   readonly startAgainCooldown: number;
   /** Post-special player response window after a clean palm hit. */
@@ -118,8 +126,8 @@ export interface AngelikaPacingProfile {
 }
 
 const PACING: Readonly<Record<Difficulty, AngelikaPacingProfile>> = {
-  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68, startAgainCooldown: 5, startAgainYield: 0.6, startAgainBlockYield: 0.85, startAgainRushes: 3, startAgainApproach: 1.2, rushRelease: 0.5, startAgainWindow: 4.5, starlightYield: 6 },
-  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56, startAgainCooldown: 2.8, startAgainYield: 0.32, startAgainBlockYield: 0.5, startAgainRushes: 2, startAgainApproach: 0.55, rushRelease: 0.38, startAgainWindow: 3.6, starlightYield: 3.5 },
+  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68, markGuardRead: 1.2, markGuardGrowth: 0.6, markPause: 6, startAgainCooldown: 5, startAgainYield: 0.6, startAgainBlockYield: 0.85, startAgainRushes: 3, startAgainApproach: 1.2, rushRelease: 0.5, startAgainWindow: 4.5, starlightYield: 6 },
+  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56, markGuardRead: 0.8, markGuardGrowth: 0.5, markPause: 3.5, startAgainCooldown: 2.8, startAgainYield: 0.32, startAgainBlockYield: 0.5, startAgainRushes: 2, startAgainApproach: 0.55, rushRelease: 0.38, startAgainWindow: 3.6, starlightYield: 3.5 },
 };
 
 /** Safety margin a counter strike's windup must beat inside the live launcher windup. */
@@ -215,6 +223,43 @@ function isHeavyCommitment(kind: AngelikaAttack | null): boolean {
 
 function isShoo(kind: AngelikaAttack | null): boolean {
   return kind !== null && ANGELIKA_SHOO_ATTACKS.includes(kind);
+}
+
+/**
+ * Outer center-to-center distance at which the Back to Your Mark catch zone
+ * still overlaps the opponent's defensive hurt envelope, measured against the
+ * real catch boxes of the registered active cel.
+ */
+export function angelikaMarkCatchGap(context: CombatContext, seat: Seat): number {
+  const s = context.state, me = s[seatSlot[seat]], p = s[seatSlot[opponentSeat(seat)]];
+  const move = context.moves.angelikaBackToMark;
+  if (!move) return 0;
+  const cel = move.cels[move.cels.findIndex(entry => entry.phase === 'active')];
+  if (!cel || !cel.hit.length) return 0;
+  const hurt = defenseHurt(context, opponentSeat(seat));
+  const hurtRelL = hurt.map(box => box.left - p.x), hurtRelR = hurt.map(box => box.right - p.x);
+  const side = Math.sign(p.x - me.x) || 1;
+  const hitsL: number[] = [], hitsR: number[] = [], hitsB: number[] = [], hitsT: number[] = [];
+  for (const box of cel.hit) {
+    hitsL.push(me.facing === 1 ? box.left : -box.right);
+    hitsR.push(me.facing === 1 ? box.right : -box.left);
+    hitsB.push(box.bottom);
+    hitsT.push(box.top);
+  }
+  let edge = 0;
+  for (let g = BACK_TO_MARK_BODY_GAP; g <= 420; g += 2) {
+    const offset = side * g;
+    for (let h = 0; h < hurt.length; h++) {
+      const hLeft = offset + hurtRelL[h]!, hRight = offset + hurtRelR[h]!;
+      for (let b = 0; b < hitsL.length; b++) {
+        if (hitsL[b]! <= hRight && hitsR[b]! >= hLeft && hitsB[b]! <= hurt[h]!.top && hitsT[b]! >= hurt[h]!.bottom) {
+          if (g > edge) edge = g;
+          break;
+        }
+      }
+    }
+  }
+  return edge;
 }
 
 /** A grounded launch strike with upward lift (the crouching uppercut family). */
@@ -652,6 +697,21 @@ export class AngelikaBrain implements CpuPolicy {
     }
     const pacing = angelikaPacing(s.difficulty), kind = memory.lastKind;
     const outcome = memory.lastResult ?? 'whiff';
+    if (kind === 'angelikaBackToMark') {
+      // The special owns its own reuse interval; it is neither a shoo nor a
+      // heavy commitment and never feeds the ordinary streak counters.
+      memory.markCaught = outcome === 'hit';
+      memory.markExec = 0;
+      memory.markPause = pacing.markPause;
+      memory.markGuardTime = 0;
+      // The release leaves the ordinary neutral gap, so the rival's post-release
+      // interval is usable while her own reuse interval keeps the catch rare.
+      memory.attackPause = pacing.neutralGap;
+      memory.burstUsed = 0;
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
     if (outcome === 'block') memory.guardedStreak += 1;
     else memory.guardedStreak = 0;
     if (kind === 'angelikaStartAgain') {
@@ -683,6 +743,56 @@ export class AngelikaBrain implements CpuPolicy {
     }
     memory.liveExec = 0;
     memory.lastResult = outcome;
+    return true;
+  }
+
+  /**
+   * Back to Your Mark (#1178) as a planned answer to a public guard read: the
+   * seat watches a sustained held guard at catchable distance and offers the
+   * invitation only when every legal catch condition holds. It never reads raw
+   * input and never starts during opponent protection; when the conditions are
+   * absent it returns to ordinary movement, guard and normals. Warmup needs a
+   * longer observed guard and leaves more time between opportunities.
+   */
+  private considerMark(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    const p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory, pacing = angelikaPacing(s.difficulty);
+    if (!this.complete('angelikaBackToMark')) { memory.markGuardTime = 0; return false; }
+    const gap = Math.abs(p.x - me.x);
+    const opponent = seatRuntime(s, opponentSeat(this.seat));
+    const legal = s.phase === 'fighting' && !s.ending
+      && !s.backToMark.live && !s.sideThrow?.live && !s.transfer && !s.hairWhirl?.live
+      && me.hp > 0 && p.hp > 0 && me.y === 0 && p.y === 0
+      && p.stun <= 0 && p.reaction === null && p.invulnerable <= 0 && p.dodge <= 0
+      && p.walk === null && opponent.getup.state === null
+      && (p.x - me.x) * me.facing > 0 && gap >= BACK_TO_MARK_BODY_GAP - 1e-9 && gap <= 420;
+    // The only cue is the visible held guard; a withdrawn or protected rival
+    // resets the read, and so does the interval between opportunities, so every
+    // attempt needs its own fresh observation.
+    const guarding = legal && p.blocking && memory.markPause <= 0;
+    memory.markGuardTime = guarding ? memory.markGuardTime + dt : 0;
+    if (!guarding) return false;
+    // Whenever the catch itself is not available she returns to ordinary
+    // movement, guard and normals.
+    if (!this.context.abilities.allows(s, this.seat, 'angelikaBackToMark')) return false;
+    if (gap > angelikaMarkCatchGap(this.context, this.seat)) return false;
+    if (me.crouch && !this.crouchSwitchAllowed(false)) return false;
+    const needed = pacing.markGuardRead + pacing.markGuardGrowth * memory.markUses;
+    if (memory.attackPause <= 0 && memory.markGuardTime >= needed) {
+      if (me.crouch) me.crouch = false;
+      if (this.start('angelikaBackToMark')) {
+        memory.markUses += 1;
+        memory.markGuardTime = 0;
+        memory.markLastAt = s.time;
+        memory.markExec = me.action?.exec ?? 0;
+        memory.markCaught = null;
+        return true;
+      }
+    }
+    // A legal catch opportunity under a readable held guard: she keeps observing
+    // instead of poking the guard away.
+    if (me.crouch) me.crouch = false;
+    this.plant(dt);
     return true;
   }
 
@@ -744,6 +854,7 @@ export class AngelikaBrain implements CpuPolicy {
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
+    memory.markPause = Math.max(0, memory.markPause - dt);
     memory.startAgainPause = Math.max(0, memory.startAgainPause - dt);
     memory.startAgainResponse = Math.max(0, memory.startAgainResponse - dt);
     memory.starlightPause = Math.max(0, memory.starlightPause - dt);
@@ -803,6 +914,7 @@ export class AngelikaBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
+    if (this.considerMark(dt)) return;
     const recovery = uncancellableLauncherRecovery(this.context, this.seat);
     if (recovery && this.punishLauncherRecovery(recovery, dt)) return;
     const targetCrouching = !!p.crouch, targetStanding = !p.crouch;

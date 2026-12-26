@@ -224,6 +224,27 @@ export interface BanditThrowLive {
 export interface SideThrowState {
   live: BanditThrowLive | null;
 }
+/** One live Back to Your Mark catch (#1178): attacker, linked rival and the release slot committed at catch. */
+export interface AngelikaMarkLive {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  /** Execution id of the owning `angelikaBackToMark` action. */
+  exec: number;
+  /** Whether the release boundary has applied damage and handed control back. */
+  released: boolean;
+  /** Attacker facing at the catch. */
+  facing: 1 | -1;
+  /** Whether a legal opposite-side release slot fit at catch; false is the short same-side release. */
+  swap: boolean;
+  /** Rival root at the catch; the pivot path starts here. */
+  catchX: number;
+  /** Committed rival release X chosen when the catch commits. */
+  releaseX: number;
+}
+/** Session-owned Back to Your Mark state (#1178). */
+export interface BackToMarkState {
+  live: AngelikaMarkLive | null;
+}
 /** Per-seat can charge and pending-heal ledger of Bandit's Red '9' can («Красная девятка», #1130). */
 export interface BanditNineCanSeatState {
   /** Remaining round charges (1 at a fresh round, 0 once the can is revealed). */
@@ -812,7 +833,7 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaStartAgain' | 'angelikaStarlight' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaStarlight' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -833,6 +854,18 @@ export interface AngelikaPolicyMemory {
   threatRespond: boolean;
   /** Decided cue episodes of the round for the deliberate skip cadence. */
   cueDecisions: number;
+  /** Remaining seconds before Back to Your Mark may start again. */
+  markPause: number;
+  /** Consecutive observed seconds of a sustained held guard at catchable distance. */
+  markGuardTime: number;
+  /** Completed Back to Your Mark attempts; the next opportunity needs more observed guard. */
+  markUses: number;
+  /** Fight-clock second the last Back to Your Mark opportunity was offered; -1 before the first. */
+  markLastAt: number;
+  /** Execution id of the live Back to Your Mark attempt; 0 while none is live. */
+  markExec: number;
+  /** Whether the live attempt caught its rival; null while none is live. */
+  markCaught: boolean | null;
   /** Remaining seconds before the policy offers Take It from the Top again (#1179). */
   startAgainPause: number;
   /** Remaining player-actionable response window after Take It from the Top ends or is interrupted. */
@@ -939,6 +972,8 @@ export interface Fight {
   banditTile: BanditTileState;
   /** Bandit's live Close grab and side throw hold/release (#1124). */
   sideThrow: SideThrowState;
+  /** Angelika's live Back to Your Mark catch/release (#1178). */
+  backToMark: BackToMarkState;
   /** Bandit's Red '9' can round charge and pending completion heal per owner slot (#1130). */
   banditNineCan: BanditNineCanState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */
