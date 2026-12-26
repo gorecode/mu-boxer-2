@@ -1,0 +1,4 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS load: approved PNG and registration match load
+PASS release: approved PNG and registration match release
+PASS recover: approved PNG and registration match recover
