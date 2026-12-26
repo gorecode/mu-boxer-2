@@ -125,7 +125,7 @@ const digest = (rel: string): string => createHash('sha256').update(readFileSync
 const expectedDamage = (difficulty: 'warmup' | 'street'): number => difficulty === 'warmup' ? 10 : 14;
 
 test('Lash Backhand joins the catalog on the standing route with its authored B-key windows, tuning and no overlap with Overhead Crack', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 173);
+  assert.equal(RULES_IDENTITY_VERSION, 174);
   assert.ok((ATTACK_IDS as readonly string[]).includes(KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(KEY));
   assert.ok(fighterAttackGrants('angelika').includes(KEY));

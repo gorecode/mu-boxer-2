@@ -975,8 +975,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * and no combo recipe link, and the named policy's torso-line opening route
  * under the shared heavy reuse pause all change the simulation mechanics.
  * Any moment recorded under version 172 or earlier stays rejected.
+ *
+ * Version 174 aligns Angelika's Back to Your Mark link and release hurt
+ * envelopes with the native-facing turn, release and point cels (#1195):
+ * left-facing `mark-turn-back`, `mark-release` and `mark-point` drawings now
+ * mirror to the committed turn/final opponent side and their hurt bands
+ * mirror with the drawn sprite, changing projectile and strike contact on
+ * those cels. Any moment recorded under version 173 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 173;
+export const RULES_IDENTITY_VERSION = 174;
 
 export interface RulesIdentity { version: number; digest: string }
 
