@@ -18,7 +18,7 @@ import { FightReplayRecorder, FightReplayRunner, LOCAL_BUILD, parseFightReplay, 
 import { fighterSprites } from '../src/fight/sprite.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
-import { ANGELIKA_SCALE, scaleBoxesBy, scaleFighterDistance } from '../src/fight/fighter-scale.ts';
+import { ANGELIKA_X_SCALE, angelikaBasePoseFamily, scaleAngelikaBoxes, scaleAngelikaHeight, scaleFighterDistance } from '../src/fight/fighter-scale.ts';
 import { VERSUS_ROSTER } from '../src/game/versus-select.ts';
 import { stageById } from '../src/game/route.ts';
 import type { DirectionFrame, Fight, FightEvent, InputEvent, MatchConfig, PressButton } from '../src/fight/types.ts';
@@ -103,11 +103,11 @@ test('the released Angelika registers once with the approved kit in the public p
   assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), ['angelika'], 'the released identity joins the player-facing rosters (#1090)');
   assert.equal(VERSUS_ROSTER.includes('angelika'), true, 'the public versus roster offers the released Angelika (#1090)');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released declaration joins the pickers (#876, #1090)');
-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 170, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1090)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the released attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'walk, crouch, block and all nine released attacks are the grants');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'walk, crouch, block and all nine released attacks are the grants');
   assert.equal(d.policy, 'angelika', 'the released identity names its own CPU policy (#1091)');
   assert.equal(d.getup, 'natural', 'a downed Angelika takes the shared natural rise');
   assert.equal(d.roster, true);
@@ -138,7 +138,7 @@ test('the released Angelika registers once with the approved kit in the public p
   const viewer = viewerCharacters().find(character => character.id === 'angelika');
   assert.ok(viewer, 'the shared viewer catalog discovers the released identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],    'the viewer exposes the staged attacks and the base states');
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],    'the viewer exposes the staged attacks and the base states');
 });
 
 test('the pose registration binds every approved drawing to its measured envelope', () => {
@@ -160,7 +160,7 @@ test('the pose registration binds every approved drawing to its measured envelop
     assert.equal(binding.set, 'angelika');
     assert.equal(binding.frame, pose, 'the state cels draw their own base-set frames');
   }
-  assert.deepEqual(Object.keys(ANGELIKA_POSE_REGISTRATION.clips), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged registration declares all nine attack clips');
+  assert.deepEqual(Object.keys(ANGELIKA_POSE_REGISTRATION.clips), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'the staged registration declares all nine attack clips');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {
@@ -230,7 +230,7 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   const geometry = combatData.geometry;
   const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.map(box => box.top));
   const flat = geometry.angelika;
-  assert.equal(topOf(flat), 313.7 * ANGELIKA_SCALE, 'the calibrated idle envelope reaches the drawn silhouette');
+  assert.equal(topOf(flat), scaleAngelikaHeight(313.7, 'stand'), 'the calibrated idle envelope reaches the drawn silhouette');
   assert.equal(flat[0]!.bottom, 0, 'the envelope starts at the ground line');
   for (let i = 1; i < flat.length; i++) {
     assert.equal(flat[i]!.bottom, flat[i - 1]!.top, `band ${i} continues the envelope`);
@@ -241,42 +241,41 @@ test('the measured envelopes follow the silhouettes of their own drawings', () =
   assert.ok(topOf(geometry.angelikaStates[7]!) > standingTop * 0.9, 'the standing guard keeps the full standing height');
   assert.ok(topOf(geometry.angelikaStates[8]!) < standingTop * 0.85, 'the low guard stays clearly low');
   assert.ok(topOf(geometry.angelikaStates[9]!) > standingTop * 0.9, 'the hurt pose keeps a standing reach');
-  assert.ok(topOf(geometry.angelikaStates[11]!) < 160 * ANGELIKA_SCALE, 'the grounded silhouette lies low');
+  assert.ok(topOf(geometry.angelikaStates[11]!) < 160 * ANGELIKA_X_SCALE, 'the grounded silhouette lies low');
   const groundedWidth = geometry.angelikaStates[11]!.reduce((width, box) => Math.max(width, box.right - box.left), 0);
-  assert.ok(groundedWidth > 300 * ANGELIKA_SCALE, 'the grounded body spans its drawn width');
+  assert.ok(groundedWidth > 300 * ANGELIKA_X_SCALE, 'the grounded body spans its drawn width');
   for (let index = 0; index < 4; index++) {
     const boxes = geometry.angelikaWalk[index]!;
     assert.equal(boxes[0]!.bottom, 0, `walk cel ${index + 1} keeps the ground line`);
-    assert.ok(topOf(boxes) > 280 * ANGELIKA_SCALE, `walk cel ${index + 1} keeps the standing height`);
+    assert.ok(topOf(boxes) > scaleAngelikaHeight(280, 'stand'), `walk cel ${index + 1} keeps the standing height`);
   }
   const ledger = JSON.parse(readFileSync(new URL('../../assets/prototypes/gameplay/angelika-base-v1/runtime-assets.json', import.meta.url), 'utf8')) as LedgerRecord[];
-  assert.deepEqual(flat, scaleBoxesBy(ledger[0]!.envelope, ANGELIKA_SCALE), 'the flat idle envelope is the calibrated idle-a measurement');
+  assert.deepEqual(flat, scaleAngelikaBoxes(ledger[0]!.envelope, 'stand'), 'the flat idle envelope is the calibrated idle-a measurement');
   for (let index = 0; index < 4; index++) {
-    assert.deepEqual(geometry.angelikaWalk[index], scaleBoxesBy(ledger[2 + index]!.envelope, ANGELIKA_SCALE), `walk cel ${index + 1} matches its calibrated ledger bands`);
+    assert.deepEqual(geometry.angelikaWalk[index], scaleAngelikaBoxes(ledger[2 + index]!.envelope, 'stand'), `walk cel ${index + 1} matches its calibrated ledger bands`);
   }
   for (const pose of [6, 7, 8, 9, 10, 11]) {
-    assert.deepEqual(geometry.angelikaStates[pose], scaleBoxesBy(ledger[pose]!.envelope, ANGELIKA_SCALE), `state pose ${pose} matches its calibrated ledger bands`);
+    assert.deepEqual(geometry.angelikaStates[pose], scaleAngelikaBoxes(ledger[pose]!.envelope, angelikaBasePoseFamily(pose)), `state pose ${pose} matches its calibrated ledger bands`);
   }
-  const world = (record: LedgerRecord): Bounds => ({
-    left: (record.bbox[0]! - record.registration.anchorX) * record.registration.scale * ANGELIKA_SCALE,
-    right: (record.bbox[2]! - record.registration.anchorX) * record.registration.scale * ANGELIKA_SCALE,
-    top: (record.registration.anchorY - record.bbox[1]!) * record.registration.scale * ANGELIKA_SCALE,
+  const world = (record: LedgerRecord, family: 'stand' | 'crouch' | 'ground'): Bounds => ({
+    left: (record.bbox[0]! - record.registration.anchorX) * record.registration.scale * ANGELIKA_X_SCALE,
+    right: (record.bbox[2]! - record.registration.anchorX) * record.registration.scale * ANGELIKA_X_SCALE,
+    top: scaleAngelikaHeight((record.registration.anchorY - record.bbox[1]!) * record.registration.scale, family),
   });
   const allTables: ReadonlyArray<ReadonlyArray<{ left: number; right: number; top: number }>> =
     [flat, ...Object.values(geometry.angelikaStates).map(entry => entry!), ...geometry.angelikaWalk];
-  const poseRecord = (boxes: ReadonlyArray<{ left: number; right: number; top: number }>): LedgerRecord => {
-    const key = boxes === flat ? 0
-      : boxes === geometry.angelikaStates[6] ? 6
-      : boxes === geometry.angelikaStates[7] ? 7
-      : boxes === geometry.angelikaStates[8] ? 8
-      : boxes === geometry.angelikaStates[9] ? 9
-      : boxes === geometry.angelikaStates[10] ? 10
-      : boxes === geometry.angelikaStates[11] ? 11
-      : 2 + geometry.angelikaWalk.indexOf(boxes as never);
-    return ledger[key]!;
-  };
+  const keyOf = (boxes: ReadonlyArray<{ left: number; right: number; top: number }>): number => boxes === flat ? 0
+    : boxes === geometry.angelikaStates[6] ? 6
+    : boxes === geometry.angelikaStates[7] ? 7
+    : boxes === geometry.angelikaStates[8] ? 8
+    : boxes === geometry.angelikaStates[9] ? 9
+    : boxes === geometry.angelikaStates[10] ? 10
+    : boxes === geometry.angelikaStates[11] ? 11
+    : 2 + geometry.angelikaWalk.indexOf(boxes as never);
   for (const boxes of allTables) {
-    const bounds = world(poseRecord(boxes));
+    const key = keyOf(boxes);
+    const family = key === 0 || key >= 2 && key <= 5 ? 'stand' : angelikaBasePoseFamily(key);
+    const bounds = world(ledger[key]!, family);
     for (const box of boxes) {
       assert.ok(box.left >= bounds.left - 0.2 && box.right <= bounds.right + 0.2 && box.top <= bounds.top + 0.2,
         'the measured envelope stays inside its own drawing');

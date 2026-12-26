@@ -113,6 +113,7 @@ interface Witness {
   readonly seed: number;
   readonly hand?: 'jab' | 'cross';
   readonly recovering?: boolean;
+  readonly approach?: boolean;
 }
 
 /**
@@ -126,11 +127,14 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaFarBackhand: { stance: 'stand', gap: CLOSE, crouched: false, seed: 0, hand: 'cross' },
   angelikaToeNudge: { stance: 'stand', gap: CLOSE, crouched: false, seed: 1 },
   angelikaShoulderBump: { stance: 'stand', gap: CLOSE, crouched: false, seed: 2 },
-  angelikaRehearsalKick: { stance: 'stand', gap: 280, crouched: false, seed: 0, recovering: true },
+  // 330 px sits beyond the shorter standing hands' policy reach and inside the Rehearsal Kick's legal contact reach.
+  angelikaRehearsalKick: { stance: 'stand', gap: 330, crouched: false, seed: 0, recovering: true },
   angelikaCrouchShoo: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 0 },
   angelikaCrouchElbow: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 6 },
   angelikaCrouchSlipNudge: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 1 },
   angelikaCrouchSweep: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 4 },
+  // Observed repeated rush pattern in the [215, 340] start band (staged as legal decision memory, never an action).
+  angelikaStartAgain: { stance: 'stand', gap: 280, crouched: false, seed: 0, approach: true },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -143,6 +147,12 @@ function stageWitness(f: Fixture, witness: Witness): FightInput {
   if (witness.recovering) {
     const m = moves.leadKick;
     f.target.action = { kind: 'leadKick', time: m.windup + m.active + 0.05, connected: false, exec: 0, chain: 0 };
+  }
+  if (witness.approach) {
+    const memory = f.state.angelika[f.seat];
+    memory.rushCount = 3;
+    memory.rushWindow = 4;
+    memory.approachTime = 0.5;
   }
   return stanceInput(witness.stance);
 }
@@ -719,10 +729,13 @@ test('the carried-state multiple-exchange scenarios start from round start with 
       streetTotals.punishHits += r.punishHits;
 
       // Ordinary close-range and crouching answers stay reachable after the pressure, carrying the same live state.
+      // keepAlive holds both seats' HP at max so the hit-count windows run their full 8 s without an early KO ending the round.
+      keepAlive(f);
       const standKinds = new Set<string>();
       let standHits = 0, lastStandExec = 0;
       for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
         const events = stepFight(f, idle());
+        keepAlive(f);
         if (f.angelika.action && (f.angelika.action.exec ?? 0) !== lastStandExec) {
           lastStandExec = f.angelika.action.exec ?? 0;
           if (ANGELIKA_STANDING_ATTACKS.includes(f.angelika.action.kind as AngelikaAttack)) standKinds.add(f.angelika.action.kind);
@@ -734,6 +747,7 @@ test('the carried-state multiple-exchange scenarios start from round start with 
       let crouchHits = 0;
       for (let tick = 0; tick < 120 * 8 && f.state.phase === 'fighting'; tick++) {
         const events = stepFight(f, idle({ down: true }));
+        keepAlive(f);
         crouchHits += events.filter(event => event.type === 'hit' && event.target === f.targetSlot).length;
       }
       assert.ok(crouchHits >= 2, `${label}: crouching answers still land from carried state (${crouchHits} hits)`);

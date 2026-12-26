@@ -1,0 +1,3 @@
+put-in-place: 8 timeline entries × 2 facings × 2 playback speeds
+start-again: 8 timeline entries × 2 facings × 2 playback speeds
+64 decoded entries matched intended RGB palette pixels and durations.

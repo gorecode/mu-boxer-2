@@ -1,0 +1,6 @@
+PASS mark-hold: nearest visible target at 0.4/0.3 preview px from hand anchors
+PASS mark-turn-front: nearest visible target at 0.5/0.7 preview px from hand anchors
+PASS mark-turn-back: nearest visible target at 0.5/0.3 preview px from hand anchors
+PASS common calibrated camera: Angelika standing crown/floor ratio relative to Boxer 0.966.
+PASS floor levels, frame bounds, paired grip, jab miss, palm contact, facing and root progression in both directions.
+PASS eight independent ffprobe decodes, 64 frame entries.

@@ -36,7 +36,7 @@ export type VoluntaryAbility =
   | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising'
   | 'banditLowShoe' | 'banditLowSweep' | 'banditBellyShove' | 'banditHeadlong' | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble'
   | 'banditFloorTile' | 'banditNineCan' | 'banditSideThrow' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo'
-  | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep'
+  | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep' | 'angelikaStartAgain'
 /** Authoring a descriptor failed validation; the message names the descriptor and the field. */
 export class FighterDescriptorError extends Error {}
 /** A seat, consumer or lookup asked for a character no registry declares. */
@@ -204,7 +204,7 @@ const ABILITY_IDS: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'ju
   'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang', 'banditNearStraight', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge',
   'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge',
   'angelikaCrouchShoo', 'angelikaShoulderBump',
-  'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'];
+  'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'];
 /** Grants that never score: ground movement and defense. Everything else is an attack, except the dog call. */
 const NON_SCORING_ABILITIES: readonly VoluntaryAbility[] = ['walk', 'crouch', 'block', 'jump', 'dodge', 'dash'];
 /** Grants that are not a catalog action: movement and defense plus the timed dog call (#568). */
@@ -976,13 +976,14 @@ const BANDIT = {
  * idle cels breathe as a 480 ms then 360 ms loop on one shared standing
  * envelope, the four ordered walking cels play forward on advance and rewind
  * on retreat over a calibrated 112 px stride (the registered 81 scene-px cycle
- * at camera 0.72 scaled by the #1160 runtime multiplier), the crouch and both
+ * at camera 0.72 scaled by the runtime horizontal multiplier), the crouch and both
  * guards ride the shared crouch and guard controls as declared state poses, and
  * the dedicated hurt, the airborne falling and the grounded/KO pose answer
  * ordinary contact through the shared reaction, knockdown and ending paths.
- * Every drawing keeps the handoff's own anchor; the runtime applies the #1160
- * scale calibration around that anchor (draw scale, stride, hurt envelopes,
- * attack zones and advances together), and the gameplay facing mirrors the
+ * Every drawing keeps the handoff's own anchor; the runtime applies the #1171
+ * cutscene segment calibration around that anchor (horizontal scale, segment
+ * vertical curves for stand/crouch poses, matching hurt envelopes, attack
+ * zones, strides and advances), and the gameplay facing mirrors the
  * canonical right-facing art, so
  * `facesLeft: false` declares the art facing explicitly. Walk, crouch and
  * block answer the shared controls; jump stays absent. The #1094 far-hand
@@ -1085,7 +1086,7 @@ const ANGELIKA = {
     facesLeft: false,
   },
   commands: ['light', 'heavy', 'leadKick', 'rearKick'],
-  grants: ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'],
+  grants: ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'],
   policy: 'angelika',
   getup: 'natural',
   publication: { state: 'released' },

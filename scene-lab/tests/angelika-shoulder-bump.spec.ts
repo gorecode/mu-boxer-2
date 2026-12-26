@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { moves } from '../src/fight/moves.ts';
 
 /**
  * Angelika's standing Heavy shoulder bump «Мы закрыты!» (#1095) on the real
@@ -199,7 +200,8 @@ test('the plain standing Heavy press lands one shoulder bump on the idle dummy a
   expect(await hpNow(page, 'worker'), 'the shoulder bump takes exactly one heavy hit').toBe(hp0 - 14);
   const advanced = Number(await attr(page, 'player-x')) - rootX;
   expect(advanced, 'the authored lunge advances the root only a small controlled amount').toBeGreaterThanOrEqual(0);
-  expect(advanced, 'the calibrated lunge stays small and never walks through the target').toBeLessThanOrEqual(18);
+  expect(advanced, 'the calibrated lunge stays at the scaled advance budget').toBeLessThanOrEqual(Math.max(...(moves.angelikaShoulderBump.advance ?? [0])) + 0.5);
+  expect(await gap(page), 'the lunge never walks through the target').toBeGreaterThan(80);
   expect(['0', '1'], 'the bump settles back into an idle cel').toContain(await attr(page, 'player-pose'));
   await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-shoulder-bump-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
@@ -363,7 +365,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers the standing Heavy shoulder bump beside the base states').toEqual(expect.arrayContaining([
-    'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko',
+    'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko',
   ]));
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);

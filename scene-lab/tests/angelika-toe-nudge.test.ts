@@ -19,7 +19,7 @@ import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import type { DirectionFrame, Fight, Fighter, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
-import { ANGELIKA_SCALE, scaleBoxesBy } from '../src/fight/fighter-scale.ts';
+import { ANGELIKA_X_SCALE, scaleAngelikaBoxes } from '../src/fight/fighter-scale.ts';
 
 /**
  * Angelika's standing Lead Kick «Подвинься» (#1096): the three-cel
@@ -132,10 +132,10 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Lead Kick joins the catalog on the shared standing route with the measured low tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 170, 'the standing Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaToeNudge'), true, 'the toe nudge is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'the staged kit names all nine staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'Angelika owns the nine staged attacks');
   assert.deepEqual(meleeRoute('angelikaToeNudge'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the toe nudge is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaToeNudge'), null, 'the toe nudge takes no standing Light hand slot');
@@ -168,7 +168,7 @@ test('the standing Lead Kick joins the catalog on the shared standing route with
   assert.equal('advance' in combatData.moves.angelikaToeNudge, false, 'no step advance is declared');
   assert.equal('slide' in combatData.moves.angelikaToeNudge, false, 'no slide travel is declared');
   assert.equal(move.range, move.cels[1]!.hit[0]!.right + 65, 'the catalog reach follows the active low zone');
-  assert.deepEqual(move.cels[1]!.hit, scaleBoxesBy(ledger[2]!.hit!, ANGELIKA_SCALE), 'the calibrated slipper low zone rides the active cel');
+  assert.deepEqual(move.cels[1]!.hit, scaleAngelikaBoxes(ledger[2]!.hit!, 'stand'), 'the calibrated slipper low zone rides the active cel');
   for (const index of [0, 2, 3]) assert.equal(move.cels[index]!.hit.length, 0, `cel ${index}: preparation and returns carry no active box`);
 });
 
@@ -205,14 +205,14 @@ test('the approved cels are certified against the pinned normals package, checks
     assert.equal(bytes.subarray(8, 12).toString('latin1'), 'WEBP', `${entry.runtime} is not a WebP image`);
     assert.equal(bytes.subarray(12, 16).toString('latin1'), 'VP8L', `${entry.runtime} must stay lossless`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.runtime_sha256, `${entry.id}: runtime hash`);
-    assert.deepEqual(combatData.geometry.angelikaToeNudge[entry.index], scaleBoxesBy(entry.hurt, ANGELIKA_SCALE), `${entry.id}: geometry table matches the ledger`);
+    assert.deepEqual(combatData.geometry.angelikaToeNudge[entry.index], scaleAngelikaBoxes(entry.hurt, 'stand'), `${entry.id}: geometry table matches the ledger`);
     assert.equal(Math.abs(entry.sole_above_anchor) <= 8, true, `${entry.id}: anchor keeps the slippers on the ground line`);
     assert.ok(Math.abs(entry.crown - STANDING_CROWN) <= 1.5, `${entry.id}: the standing silhouette keeps the kit height`);
     assert.ok(entry.pose_bounds.facingRight.back > 60, `${entry.id}: the figure keeps its back extent, the root stays planted`);
   }
   const idle = ledger[0]!;
   assert.equal(idle.source_sha256, 'dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e', 'the opening cel is the base kit idle-a drawing');
-  assert.deepEqual(scaleBoxesBy(idle.hurt, ANGELIKA_SCALE), IDLE, 'the reused idle cel keeps the calibrated base standing envelope');
+  assert.deepEqual(scaleAngelikaBoxes(idle.hurt, 'stand'), IDLE, 'the reused idle cel keeps the calibrated base standing envelope');
   assert.deepEqual(manifest.angelikaToeNudge[0], manifest.angelika[0], 'the runtime manifest reuses the base idle frame exactly');
   assert.equal(ledger[2]!.source_sha256, pinnedSums.get('poses/toe-nudge.png'), 'the contact drawing is the pinned toe-nudge cel');
 });
@@ -237,14 +237,14 @@ test('the active zone follows the visible leading slipper at shin height and kee
   assert.equal(envelope[0]!.bottom, 0, 'the envelope starts at the ground line');
   const strikeEnvelope = combatData.geometry.angelikaToeNudge[2]!;
   const widestRight = (boxes: typeof IDLE) => Math.max(...boxes.map(box => box.right));
-  assert.ok(widestRight(strikeEnvelope) > widestRight(IDLE) + 25 * ANGELIKA_SCALE, 'the leading slipper projects past the idle silhouette');
+  assert.ok(widestRight(strikeEnvelope) > widestRight(IDLE) + 25 * ANGELIKA_X_SCALE, 'the leading slipper projects past the idle silhouette');
   const prep = ledger[1]!;
   assert.ok(prep.crown <= ledger[0]!.crown, 'the toe-load preparation stays at or below the kit standing height');
 });
 
 test('the staged descriptor answers the Lead Kick and the viewer and guide list the toe nudge', () => {
   const d = FIGHTERS.descriptor('angelika');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the base controls and all nine staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'the base controls and all nine staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy, Lead Kick and Rear Kick buttons are the attack commands');
@@ -262,7 +262,7 @@ test('the staged descriptor answers the Lead Kick and the viewer and guide list 
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 

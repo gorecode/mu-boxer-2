@@ -8,8 +8,8 @@ import type { CharacterId, FighterView as Fighter } from './types.ts';
  *
  * The standard standing jab is an upright chest-height straight: its active
  * hit band starts at 420 and ends at 493. The runtime scale calibrations of
- * the short released fighters (#1134, #1160) raise their standing hurt tops
- * into that band — Grandma 457.92, Angelika 489.37, Bandit 489.59 — so they
+ * the short released fighters (#1134, #1160, #1171) raise their standing hurt tops
+ * above that band — Grandma 457.92, Angelika ~567.22, Bandit 489.59 — so they
  * keep the ordinary high jab. An upright, grounded target whose standing
  * silhouette still ends below the band (an uncalibrated staging fixture)
  * receives the existing approved boxer-8 body-jab drawing and collides with
