@@ -584,6 +584,7 @@ export const hud = {
     angelikaCrouchSlipNudge: 'MOVE YOUR LEGS',
     angelikaCrouchSweep: 'SCENE CLOSED',
     angelikaShoulderBump: 'WE ARE CLOSED',
+    angelikaBackToMark: 'BACK TO YOUR MARK',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

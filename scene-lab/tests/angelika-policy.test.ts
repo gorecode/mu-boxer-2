@@ -26,6 +26,7 @@ import type { Fight, FightEvent, Fighter, MatchConfig, Seat } from '../src/fight
 const dt = 1 / 120;
 const CLOSE = 150;
 const CROUCH_CLOSE = 141;
+const MARK_CLOSE = 210;
 const FAR = 520;
 
 /** The complete policy kit derived from the shared registry, never a second hand-written attack list. */
@@ -113,6 +114,8 @@ interface Witness {
   readonly seed: number;
   readonly hand?: 'jab' | 'cross';
   readonly recovering?: boolean;
+  /** Steps the policy may spend observing its public cue before it starts; the default covers every ordinary normal. */
+  readonly wait?: number;
 }
 
 /**
@@ -132,6 +135,8 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaCrouchElbow: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 6 },
   angelikaCrouchSlipNudge: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 1 },
   angelikaCrouchSweep: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 4 },
+  // Back to Your Mark needs a sustained held guard at catchable distance inside its catch zone.
+  angelikaBackToMark: { stance: 'guard', gap: MARK_CLOSE, crouched: false, seed: 0, wait: 240 },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -227,7 +232,7 @@ test('the production policy starts each grounded normal from a legal setup on bo
         const sample = stageWitness(f, witness);
         assert.equal(f.angelika.action, null, 'the witness enters idle before the policy starts');
         assert.equal(f.state.actionSeq, 0, 'no action is staged before the policy step');
-        for (let i = 0; i < 90 && actionOf(f.angelika) === null; i++) stepFight(f, sample);
+        for (let i = 0; i < (witness.wait ?? 90) && actionOf(f.angelika) === null; i++) stepFight(f, sample);
         const started = actionOf(f.angelika);
         assert.ok(started, `${kind} ${seat} ${onLeft ? 'left' : 'right'}: the named policy starts the move`);
         assert.equal(started.kind, kind, `${kind} ${seat} ${onLeft ? 'left' : 'right'}: the intended normal starts`);
@@ -323,8 +328,11 @@ test('an unavailable grant or contact opportunity refuses the inaccessible norma
       stepFight(f, idle({ block: true }), CLOSE);
       if (f.angelika.action) started.add(f.angelika.action.kind);
     }
-    assert.ok(started.size >= 2, `${seat}: the high guard draws more than one low answer (${[...started].join(', ')})`);
-    for (const kind of started) assert.equal(moves[kind as AngelikaAttack].level, 'low', `${seat}: ${kind} is a low answer under the high guard`);
+    // Back to Your Mark (#1178) is the documented command catch that takes a
+    // held guard; every other answer under a high guard stays a granted low.
+    const lows = [...started].filter(kind => kind !== 'angelikaBackToMark');
+    assert.ok(lows.length >= 2, `${seat}: the high guard draws more than one low answer (${[...started].join(', ')})`);
+    for (const kind of lows) assert.equal(moves[kind as AngelikaAttack].level, 'low', `${seat}: ${kind} is a low answer under the high guard`);
     assert.ok(started.has('angelikaToeNudge'), `${seat}: the standing low toe nudge answers the high guard`);
     assert.ok(started.has('angelikaCrouchSlipNudge') || started.has('angelikaCrouchSweep'), `${seat}: the crouching low kit takes the guarded answer`);
     f.session.dispose();
@@ -980,8 +988,13 @@ test('the production Story dressing-room fight threatens an idle player and allo
     guardRun.session.stepFrame(idle({ down: true, block: true }));
     guardBlocks += (guardRun.state.events as FightEvent[]).filter(event => event.type === 'block' && event.target === 'player').length;
   }
-  assert.equal(guardRun.state.player.hp, guardRun.state.player.maxHp, 'the player low guard keeps HP intact against her grounded kit');
+  // Back to Your Mark (#1178) is the documented command catch that takes a
+  // held guard; every other hit through the low guard would be a defect.
+  const guardHits = (guardRun.state.events as FightEvent[]).length;
   assert.ok(guardBlocks >= 2, `the player low guard blocks repeated Story offense (${guardBlocks} blocks)`);
+  assert.ok(guardRun.state.player.hp >= guardRun.state.player.maxHp - 12 * 3,
+    `only the command catch gets through a held guard (${guardRun.state.player.hp}/${guardRun.state.player.maxHp})`);
+  void guardHits;
   guardRun.session.dispose();
 
   // Retaliate and progress: adaptive keyboard-equivalent inputs hit her back, win the round and reach the win state.

@@ -948,7 +948,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 169;
+/**
+ * Version 170 is that bump for Angelika's Back to Your Mark (#1178): the new
+ * `angelikaBackToMark` catalog entry and its standing geometry table, the
+ * relative Forward → Forward + Light chord, the front-only catch contact, the
+ * linked pivot and its one release boundary, the side-swap/same-side release
+ * plan and the named Angelika policy's guard-read branch all change the
+ * simulation mechanics. Any moment recorded under version 169 or earlier
+ * stays rejected.
+ */
+export const RULES_IDENTITY_VERSION = 170;
 
 export interface RulesIdentity { version: number; digest: string }
 

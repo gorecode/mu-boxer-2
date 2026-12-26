@@ -191,10 +191,12 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     angelikaCrouchElbow: 'angelika-crouch-elbow-v1',
     angelikaCrouchSlipNudge: 'angelika-crouch-slip-nudge-v1',
     angelikaCrouchSweep: 'angelika-crouch-sweep-v1',
+    angelikaBackToMark: 'angelika-back-to-mark-v1',
   };
   for (const [kind, dir] of Object.entries(dirs) as Array<[AngelikaAttack, string]>) {
     const ledger = JSON.parse(readFileSync(new URL(`../../assets/prototypes/gameplay/${dir}/runtime-assets.json`, import.meta.url), 'utf8'));
-    const point = ledger[2].contact_scene as { x: number; height: number };
+    // The mark's catch contact sits on the registered hand sockets of its active cel.
+    const point = (Array.isArray(ledger) ? ledger[2] : ledger.slots[ledger.contact_scene_slot ?? 2]).contact_scene as { x: number; height: number };
     const family = angelikaMoveFamily(kind);
     const mx = point.x * ANGELIKA_X_SCALE;
     const mh = scaleAngelikaHeight(point.height, family);

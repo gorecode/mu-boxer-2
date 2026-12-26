@@ -433,6 +433,23 @@ export function banditSideThrowChord(state: CommandState, input: Input, facing: 
   return true;
 }
 
+/**
+ * Angelika's Back to Your Mark chord (#1178): grounded relative Forward →
+ * Forward + Light from the standing stance, through the shared
+ * directional-history grammar so keyboard, pad and touch read the same
+ * double-tap window and press window. Held Back, Down, Up, guard or both sides
+ * refuse it; relative Forward may be held or released at the press. A resolved
+ * chord consumes all direction stamps so one sequence starts one invitation and
+ * never leaks into a sibling chord or the plain standing Light alternation.
+ */
+export function angelikaBackToMarkChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.forwardDouble <= combatData.commands.specialWindow)) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
 export function banditFloorTileChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
@@ -585,6 +602,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   angelikaCrouchSlipNudge: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaCrouchSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaShoulderBump: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  angelikaBackToMark: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {
