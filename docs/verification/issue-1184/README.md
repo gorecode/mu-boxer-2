@@ -61,32 +61,26 @@ started action.
 
 ## Checks
 
-`npm run check` in `scene-lab/` is green after adopting `d4820616` and merging `origin/main`
-(`50bf179c`, Lash Backhand #1186 on top of Back to Your Mark #1178, Take It from the Top #1179 and
-Overhead Crack #1185): typecheck (`tsc` and `fighter-handoffs.ts`), lint, all **3357** unit tests
-and build. `RULES_IDENTITY_VERSION` is `174` (main's `173` for Lash Backhand combined with
-Starlight Entrance). The terminal CI failure on `14d70179` (`check (1)` unit test expecting
-`angelikaShoulderBump` for neutral Heavy after #1185 took neutral Heavy) is fixed: neutral Heavy
-now asserts `angelikaOverheadCrack`.
+Previous head `748925f6` passed all mandatory CI checks after re-running the timed-out shard
+(`check (1)`–`check (6)` and `Contract verdict` all SUCCESS, `LFS objects available` SUCCESS)
+before `origin/main` moved again and produced a new base conflict (`DIRTY`).
 
-New coverage: `scene-lab/tests/angelika-starlight.test.ts` (art certification and registration,
-the pinned beats and the front-only volume, the Rear Kick chord, its refusals and disjointness
-from sibling specials and Angelika normals in both facings, clean application with preserved
-input, both legal guards, out-of-range/rear/invulnerable misses, interrupted startup, one
-release, hitstop, expiry with restored tracking, round transition, repeated applications, the
-blinded CPU seat and the saved-moment round trip before impact and while blinded), plus the
-named-policy witnesses for all five Angelika specials in `scene-lab/tests/angelika-policy.test.ts`.
+On the current merged tree (`origin/main` `dab46c90`, which brings Hot Set #1180, CI rebalance
+#1194 and native-facing Back to Your Mark #1195/#1196):
 
-Browser coverage updated for the combined Angelika kit: the Animation Viewer selector list in
-`tests/angelika-fighter.spec.ts` and `tests/angelika-rehearsal-kick.spec.ts` and the unit viewer
-expectations include all 14 released Angelika attacks (9 normals + `angelikaBackToMark` +
-`angelikaStartAgain` + `angelikaStarlight` + `angelikaOverheadCrack` + `angelikaLashBackhand`).
-
-Browser coverage on the merged tree: Playwright on dedicated ports (`PREVIEW_PORT=4617`,
-`DEV_PORT=4618`) over `tests/angelika-fighter.spec.ts`, `tests/angelika-rehearsal-kick.spec.ts`,
-`tests/angelika-overhead-crack.spec.ts` and `tests/angelika-lash-backhand.spec.ts` in the desktop
-and mobile projects — **31 passed, 31 skipped (cross-project), 0 failed**, covering real keyboard,
-pad and touch input, Versus CPU, active Free Practice CPU and Story `service` `dressing-room` routes.
+- `npm run check` in `scene-lab/` green: typecheck (`tsc` and `fighter-handoffs.ts`), lint, all
+  **3376** unit tests and build. `RULES_IDENTITY_VERSION` is `176` (main's `175` combined with
+  Starlight Entrance). All 15 Angelika attack IDs, grants, clips and viewer scenes carry both
+  `angelikaHotSet` (Back → Forward + Lead Kick) and `angelikaStarlight` (Back → Forward + Rear Kick),
+  disjoint from each other and from every other Angelika route.
+- Browser coverage updated for all 15 attacks in the Animation Viewer lists and unit kit lists.
+- Playwright on dedicated ports (`PREVIEW_PORT=4617`, `DEV_PORT=4618`, worktree servers) over
+  `tests/angelika-fighter.spec.ts`, `tests/angelika-hot-set.spec.ts`,
+  `tests/angelika-back-to-mark.spec.ts` and `tests/angelika-rehearsal-kick.spec.ts` in desktop and
+  mobile projects — **38 passed, 38 skipped (cross-project), 0 failed**: covers Hot Set keyboard,
+  Versus both facings, viewer, Free Practice, Story/Versus CPU and mobile touch Back → Forward +
+  Lead Kick, Back to Your Mark routes and native-facing #1195 cases, viewer selector list and
+  Rear Kick routes plus mobile touch.
 
 ## Not covered here
 

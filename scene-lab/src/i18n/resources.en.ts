@@ -584,6 +584,7 @@ export const hud = {
     angelikaCrouchSlipNudge: 'MOVE YOUR LEGS',
     angelikaCrouchSweep: 'SCENE CLOSED',
     angelikaShoulderBump: 'WE ARE CLOSED',
+    angelikaHotSet: 'HOT SET',
     angelikaBackToMark: 'BACK TO YOUR MARK',
     angelikaStartAgain: 'TAKE IT FROM THE TOP',
     angelikaStarlight: 'STARLIGHT ENTRANCE',

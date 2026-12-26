@@ -22,7 +22,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const sceneLabRoot = path.resolve(scriptDir, '../..');
 export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
 export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
-export const CI_SHARDS = 6;
+export const CI_SHARDS = 7;
 export const CI_WORKERS = 2;
 
 export type ListedTest = {
@@ -274,6 +274,8 @@ export function splitShardChunks(input: {
   const groups = shardGroups({ tests, assignment, manifest });
   if (groups.length < chunks) throw new Error(`not enough project files (${groups.length}) to fill ${chunks} chunks`);
   const states = Array.from({ length: chunks }, () => ({ loads: Array<number>(workers).fill(0), groups: [] as typeof groups }));
+  const loadsOf = (items: typeof groups): number[] =>
+    items.slice().sort((a, b) => b.ms - a.ms).reduce((loads, group) => place(loads, group.ms), Array<number>(workers).fill(0));
   for (const group of groups) {
     let best = 0;
     let bestLoads = place(states[0]?.loads ?? [], group.ms);
@@ -292,6 +294,45 @@ export function splitShardChunks(input: {
     if (!chosen) throw new Error(`chunk ${best + 1} is missing`);
     chosen.loads = bestLoads;
     chosen.groups.push(group);
+  }
+  // The greedy pass gives the largest file its own chunk and leaves the other
+  // worker idle. Move whole file groups between chunks while that lowers the
+  // sum of sequential chunk spans, keeping every chunk non-empty and the result
+  // deterministic.
+  let cost = states.reduce((sum, state) => sum + span(state.loads), 0);
+  for (let pass = 0; pass < groups.length; pass += 1) {
+    let improved = false;
+    for (let from = 0; from < chunks && !improved; from += 1) {
+      const source = states[from];
+      if (!source || source.groups.length <= 1) continue;
+      for (let gi = 0; gi < source.groups.length && !improved; gi += 1) {
+        const moved = source.groups[gi]!;
+        const remaining = source.groups.filter((_, index) => index !== gi);
+        const remainingLoads = loadsOf(remaining);
+        const baseCost = cost - span(source.loads) + span(remainingLoads);
+        let bestTarget = -1, bestCost = cost;
+        for (let to = 0; to < chunks; to += 1) {
+          if (to === from) continue;
+          const target = states[to]!;
+          const targetLoads = place(target.loads, moved.ms);
+          const nextCost = baseCost - span(target.loads) + span(targetLoads);
+          if (nextCost < bestCost - 1e-6) {
+            bestTarget = to;
+            bestCost = nextCost;
+          }
+        }
+        if (bestTarget < 0) continue;
+        source.groups = remaining;
+        source.loads = remainingLoads;
+        const target = states[bestTarget]!;
+        target.groups.push(moved);
+        target.groups.sort((a, b) => b.ms - a.ms || a.project.localeCompare(b.project) || a.file.localeCompare(b.file));
+        target.loads = loadsOf(target.groups);
+        cost = states.reduce((sum, state) => sum + span(state.loads), 0);
+        improved = true;
+      }
+    }
+    if (!improved) break;
   }
   return states.map((state, index) => {
     const filesByProject: Record<string, string[]> = {};

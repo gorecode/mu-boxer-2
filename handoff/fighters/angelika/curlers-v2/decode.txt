@@ -1,0 +1,2 @@
+13 timeline entries × 2 orientations × 2 speeds.
+52 decoded entries matched RGB palette pixels and frame durations.

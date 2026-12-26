@@ -3633,6 +3633,59 @@
       "scale": 0.286
     }
   ],
+  "angelikaHotSet": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 350,
+      "height": 725,
+      "anchorX": 161,
+      "anchorY": 717,
+      "scale": 0.444
+    },
+    {
+      "width": 425,
+      "height": 722,
+      "anchorX": 201,
+      "anchorY": 714,
+      "scale": 0.437
+    },
+    {
+      "width": 321,
+      "height": 726,
+      "anchorX": 138,
+      "anchorY": 718,
+      "scale": 0.446
+    }
+  ],
+  "angelikaHotSetSpikes": [
+    {
+      "width": 321,
+      "height": 111,
+      "anchorX": 160.5,
+      "anchorY": 55.5,
+      "scale": 1
+    },
+    {
+      "width": 819,
+      "height": 206,
+      "anchorX": 409.5,
+      "anchorY": 103.0,
+      "scale": 1
+    },
+    {
+      "width": 1981,
+      "height": 471,
+      "anchorX": 990.5,
+      "anchorY": 235.5,
+      "scale": 1
+    }
+  ],
   "angelikaOverheadCrack": [
     {
       "width": 840,

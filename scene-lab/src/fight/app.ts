@@ -16,9 +16,11 @@ import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints } from './shell.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
-import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
+import { fighterSprites } from './sprite.ts';
+import { backToMarkNativeFacing } from './angelika-back-to-mark.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import { useGameFullscreen } from '../game/fullscreen.ts';
@@ -820,6 +822,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const boomerangRoute = fight.umbrellaBoomerang.routes[name];
       const umbrella = umbrellaPropForFighter(fighter, session.moves, boomerangRoute);
       hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
+      const hotGroup = fight.hotSet.groups[name];
+      hud.dataset(`${name}HotSet`, hotGroup ? `live@${hotGroup.age.toFixed(3)}:${hotGroup.spikes.length}:${hotGroup.hits}:${hotGroup.blocks}:${hotGroup.suppressed}` : '');
+      hud.dataset(`${name}HotSetSpikes`, hotGroup ? hotGroup.spikes.map(spike => `${spike.trackId}@${spike.x.toFixed(1)},${spike.y.toFixed(1)},${spike.age.toFixed(3)}`).join(';') : '');
+      const hotLast = fight.hotSet.lastResult[name];
+      hud.dataset(`${name}HotSetLast`, hotLast ? `${hotLast.result}@${hotLast.hits}:${hotLast.blocks}:${hotLast.suppressed}` : '');
       hud.dataset(`${name}Boomerang`, boomerangRoute
         ? `${boomerangRoute.phase}@${boomerangRoute.x.toFixed(1)}:${boomerangRoute.y.toFixed(1)}:${boomerangRoute.time.toFixed(3)}:${boomerangRoute.age.toFixed(3)}:${boomerangRoute.outboundContacted ? 1 : 0}:${boomerangRoute.inboundContacted ? 1 : 0}`
         : '');
@@ -958,6 +965,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // the slot name.
     for (const [name, fighter] of [['player', fight.player], ['worker', fight.worker]] as const) {
       const character = fight.match[name === 'player' ? 'p1' : 'p2'];
+      const markDraw = fighter.action?.kind === 'angelikaBackToMark' && assets
+        ? fighterSprites(fighter, fighterControlFamily(character, fighters) === 'worker', assets.manifest, fight.time, fight.ending, reducedMotion, false, undefined, undefined, session.moves, character, fighters)[0]
+        : undefined;
+      hud.dataset(`${name}MarkSprite`, markDraw && markDraw.category === 'angelikaBackToMark' ? `${markDraw.category}:${markDraw.index}` : '');
+      hud.dataset(`${name}MarkArtFacing`, markDraw && markDraw.category === 'angelikaBackToMark' ? String(markDraw.facing * backToMarkNativeFacing(markDraw.index)) : '');
       if (fighters.descriptor(character).art.reactions !== 'idle') continue;
       const walk = idleFallbackWalkPosition(character, fighter, fighters);
       hud.dataset(`${name}IdleCel`, walk === null ? String(fighterIdlePose(character, fight.time, fighters)) : '');

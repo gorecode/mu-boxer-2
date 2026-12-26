@@ -115,6 +115,8 @@ const manifest: SpriteManifest = {
   grandmaUmbrellaFlight: Array.from({ length: 4 }, () => ({ width: 410, height: 576, anchorX: 153, anchorY: 571, scale: 0.483 })),
   grandmaUmbrellaPoke: Array.from({ length: 3 }, () => ({ width: 455, height: 705, anchorX: 255, anchorY: 700, scale: 0.48 })),
   grandmaUmbrellaBoomerang: Array.from({ length: 4 }, () => ({ width: 455, height: 705, anchorX: 255, anchorY: 700, scale: 0.48 })),
+  angelikaHotSet: Array.from({ length: 4 }, () => ({ width: 500, height: 700, anchorX: 250, anchorY: 690, scale: 0.44 })),
+  angelikaHotSetSpikes: Array.from({ length: 3 }, () => ({ width: 500, height: 100, anchorX: 250, anchorY: 50, scale: 1 })),
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

@@ -146,7 +146,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching Lead Kick joins the catalog on the shared crouched route with the measured low tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 174, 'the crouching Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 176, 'the crouching Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowShoe'), true, 'the crouching Lead Kick is a catalog attack');
   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'],
     'the released kit names the standing kit and all three crouching attacks');
@@ -485,7 +485,7 @@ test('refused stances and commands leave the buffer and the standing side select
     ['held guard', frame({ block: true }, [press('leadKick')])],
     ['Up + Lead Kick', frame({ up: true }, [press('leadKick')])],
     ['Left + Lead Kick', frame({ left: true }, [press('leadKick')])],
-    ['Right + Lead Kick', frame({ right: true }, [press('leadKick')])],
+    ['Right + Up + Lead Kick', frame({ right: true, up: true }, [press('leadKick')])],
   ] as const) {
     step(b, sample);
     assert.equal(b.me.action, null, `${label}: the press starts nothing`);

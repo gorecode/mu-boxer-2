@@ -4,6 +4,7 @@ import { celAt, strikeAt, crouching, standing, deriveHurt, jabHurtByFrame, cross
 import { boxerPose, jabFrame, crossFrame, idleFallbackStatePose, idleFallbackWalkDraw, registeredDraw, walkFrame, workerWalkFrame } from './boxer-animation.ts';
 import { BOXER_BODY_JAB_GEOMETRY, boxerBodyJabPoseActive } from './matchup-calibration.ts';
 import { FIGHTERS, fighterControlFamily, fighterGeometryFamily, type FighterRegistry } from './fighters.ts';
+import { backToMarkDrawFacing } from './angelika-back-to-mark.ts';
 import type { CharacterId, FighterView as Fighter } from './types.ts';
 export type { Box } from './moves.ts';
 export interface Geometry { hurt: Box[]; hit: Box[] }
@@ -87,7 +88,18 @@ export function fighterGeometry(f: Fighter, worker: boolean, catalog: MoveCatalo
   const registeredFamily = fighterGeometryFamily(character, fighters);
   if (registeredFamily === 'officer' || registeredFamily === 'storyDummy' || registeredFamily === 'animator' || registeredFamily === 'slider' || registeredFamily === 'grandma' || registeredFamily === 'bandit' || registeredFamily === 'angelika') {
     const registered = registeredDraw(character, f, 0, fighters, catalog);
-    if (registered) return { hurt: registered.hurt.map(world), hit: registered.hit.map(world) };
+    if (registered) {
+      if (registered.category === 'angelikaBackToMark') {
+        // Mark cels measure bands in source image space, so mirror them by the same canvas scaleX as the drawing.
+        const mirror = backToMarkDrawFacing(registered.index, f.facing);
+        const markWorld = (b: Box): Box => ({
+          left: f.x + (mirror === 1 ? b.left : -b.right), right: f.x + (mirror === 1 ? b.right : -b.left),
+          bottom: f.y + b.bottom, top: f.y + b.top,
+        });
+        return { hurt: registered.hurt.map(markWorld), hit: registered.hit.map(markWorld) };
+      }
+      return { hurt: registered.hurt.map(world), hit: registered.hit.map(world) };
+    }
     const clip = f.action?.kind === 'shot' ? 'shot' as const
       : f.action?.kind === 'shotDown' ? 'shotDown' as const
       : f.action?.kind === 'folder' ? 'folder' as const

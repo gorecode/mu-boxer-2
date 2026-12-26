@@ -180,7 +180,7 @@ function cpuStage(banditSeat: Seat, gap: number, options: { difficulty?: Difficu
 }
 
 test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 168', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 174);
+  assert.equal(RULES_IDENTITY_VERSION, 176);
   assert.ok(ATTACK_IDS.includes('banditNineCan'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditNineCan'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditNineCan'), 'non-strike active cel like Umbrella Flight: no melee strike zones');

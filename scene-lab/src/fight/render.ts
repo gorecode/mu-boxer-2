@@ -26,6 +26,7 @@ import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './tr
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
 import { WHIP_CLIPS, whipDraw } from './angelika-whip.ts';
 import { banditNineCanHealCue } from './bandit-nine-can.ts';
+import { HOT_SET_TRACKS, hotSetRevealTracks } from './hot-set.ts';
 import { STARLIGHT_FLASH_ORIGIN, STARLIGHT_LINING, starlightReveal, starlightWorldPoint } from './angelika-starlight.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
@@ -144,6 +145,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaCrouchSlipNudge: index => `angelika-crouch-slip-nudge-${index}.webp`,
   angelikaCrouchSweep: index => `angelika-crouch-sweep-${index}.webp`,
   angelikaShoulderBump: index => `angelika-shoulder-bump-${index}.webp`,
+  angelikaHotSet: index => `angelika-hot-set-${index}.webp`,
   angelikaStartAgain: index => `angelika-start-again-${index}.webp`,
   angelikaOverheadCrack: index => `angelika-overhead-crack-${index}.webp`,
   angelikaLashBackhand: index => `angelika-lash-backhand-${index}.webp`,
@@ -201,6 +203,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaStarlight: index => `angelika-starlight-${index}.webp`,
   banditNineCanLeft: index => `bandit-nine-can-left-${index}.webp`,
   banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
+  angelikaHotSetSpikes: index => index === 0 ? 'vfx/angelika-hot-set-short.webp' : index === 1 ? 'vfx/angelika-hot-set-silver.webp' : 'vfx/angelika-hot-set-warm.webp',
 };
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
@@ -411,8 +414,12 @@ export class FightRenderer {
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile') {
-        const feedback = dirtFeedback(event.projectile);
-        if (feedback && feedback !== 'miss') this.dirtEvent(event, feedback, f.facing);
+        if (event.projectile.trackId) {
+          if (event.projectile.phase === 'contact') this.hotSetContact(event, event.projectile.outcome);
+        } else {
+          const feedback = dirtFeedback(event.projectile);
+          if (feedback && feedback !== 'miss') this.dirtEvent(event, feedback, f.facing);
+        }
       }
       // Case Closed (#733): the approved loose pages leave the folder at its physical
       // contact, lighter for a guard, and the ordinary hit/block feedback rides the
@@ -455,6 +462,28 @@ export class FightRenderer {
     }
     if (feedback === 'face' || feedback === 'body') this.tags.push({ text: `−${event.power}`, x, y: y - 55, life: .6, color: face ? '#d8b28a' : '#ffb18a' });
     if (feedback === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .5, color: '#d3d4ed' });
+  }
+  /**
+   * Per-spike Hot Set contact effect (#1180): a restrained burst at that spike's
+   * own contact point, tinted by its registered silhouette, with the ordinary hit
+   * or block tag. Reduced motion keeps the tag and hit feedback without particles.
+   */
+  private hotSetContact(event: FightEvent, outcome: string): void {
+    if (outcome === 'suppressed') return;
+    const x = event.x, y = combatData.arena.ground - event.y;
+    if (!this.reducedMotion) {
+      const track = HOT_SET_TRACKS.find(entry => entry.id === event.projectile?.trackId);
+      const color = outcome === 'blocked' ? '#c2c4e0'
+        : track?.variant === 'silver' ? '#ece7dc' : track?.variant === 'warm' ? '#d8b08d' : '#bdb7aa';
+      for (let i = 0; i < 7; i++) {
+        const seed = ++this.serial;
+        const angle = seed * 2.399963;
+        const speed = 95 + seed % 115;
+        this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 40, life: .26 + (seed % 5) * .03, max: .42, color, size: 2 });
+      }
+    }
+    if (outcome === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 48, life: .5, color: '#d3d4ed' });
+    else this.tags.push({ text: `−${event.power}`, x, y: y - 52, life: .58, color: '#ffb18a' });
   }
   /**
    * The approved paper scatter of the Case Closed contact (#733): five loose
@@ -777,6 +806,53 @@ export class FightRenderer {
     c.strokeStyle = '#9df1ff'; c.fillStyle = '#52b7dc24'; c.lineWidth = 5;
     c.beginPath(); c.ellipse(70, -height, 65, f.crouch ? 75 : 110, 0, -Math.PI / 2, Math.PI / 2);
     c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+  /**
+   * Angelika's Hot Set spikes (#1180): the twelve registered spike silhouettes
+   * protrude from the load-pose sockets during the readable reveal, then fly
+   * from the release sockets with each track's fixed size, tilt and heading.
+   * Everything reads the readonly state, so pause, hitstop and restored moments
+   * draw the same spikes in the same places.
+   */
+  private hotSetSpikes(s: Fight): void {
+    const c = this.ctx, images = this.assets.angelikaHotSetSpikes, manifest = this.assets.manifest.angelikaHotSetSpikes;
+    if (!images?.length || !manifest?.length) return;
+    const indexOf = (variant: string): number => variant === 'short' ? 0 : variant === 'silver' ? 1 : variant === 'warm' ? 2 : -1;
+    for (const slot of ['player', 'worker'] as const) {
+      const f = s[slot];
+      const reveals = hotSetRevealTracks(f);
+      for (const reveal of reveals) {
+        const index = indexOf(reveal.track.variant), frame = manifest[index], image = images[index];
+        if (!frame || !image) continue;
+        const drawW = reveal.length, drawH = frame.height * frame.scale * (drawW / (frame.width * frame.scale));
+        const shown = Math.max(0, Math.min(drawW, reveal.fraction * drawW));
+        if (shown <= 0) continue;
+        c.save();
+        c.translate(f.x, combatData.arena.ground - f.y);
+        c.scale(f.facing, 1);
+        c.translate(reveal.socket.ahead, -reveal.socket.height);
+        c.rotate(-reveal.track.angle * Math.PI / 180);
+        c.beginPath(); c.rect(0, -drawH, shown + 1, drawH * 2); c.clip();
+        c.drawImage(image, shown - drawW, -drawH / 2, drawW, drawH);
+        c.restore();
+      }
+    }
+    for (const owner of ['player', 'worker'] as const) {
+      const group = s.hotSet.groups[owner];
+      if (!group) continue;
+      for (const spike of group.spikes) {
+        const index = indexOf(spike.variant), frame = manifest[index], image = images[index];
+        if (!frame || !image) continue;
+        const mult = spike.length / (frame.width * frame.scale);
+        c.save();
+        c.translate(spike.x, combatData.arena.ground - spike.y);
+        c.scale(group.facing, 1);
+        c.rotate(-spike.angle * Math.PI / 180);
+        c.scale(mult, mult);
+        c.drawImage(image, -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+        c.restore();
+      }
+    }
   }
   /**
    * Grandma's shared tartan trolley (#1137): the standalone cart sprite follows
@@ -1386,6 +1462,7 @@ export class FightRenderer {
       const boomerangCatch = umbrellaBoomerangCatchPose(caller, s.umbrellaBoomerang.routes[drawn.slot]);
       this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose, boomerangCatch);
     }
+    this.hotSetSpikes(s);
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
