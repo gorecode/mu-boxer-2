@@ -1,0 +1,131 @@
+[
+  {
+    "file": "gifs/states-old-vs-new.gif",
+    "decodedRecords": 5,
+    "uniqueNote": "3 unique states per side",
+    "durationsMs": [
+      240,
+      220,
+      220,
+      150,
+      240
+    ],
+    "totalLoopMs": 1070,
+    "durationsMatchSchedule": true,
+    "decodedFidelityOk": true,
+    "maxMeanAbsDiffVsSourceRgb": 1.447,
+    "maxFracPixelsDiffOver60": 0,
+    "decodedContactSheet": "audit/states-old-vs-new-decoded.jpg",
+    "browserPlaybackChromium": "159.0.8154.6",
+    "browserScreencastChecked": true,
+    "browserChromium": "159.0.8154.6",
+    "browserReceivedCompositorFrames": 10,
+    "browserDistinctCompositorFrames": 3,
+    "browserPlaybackOk": true
+  },
+  {
+    "file": "gifs/states-old-vs-new-slow.gif",
+    "decodedRecords": 5,
+    "uniqueNote": "3 unique states per side",
+    "durationsMs": [
+      960,
+      880,
+      880,
+      600,
+      960
+    ],
+    "totalLoopMs": 4280,
+    "durationsMatchSchedule": true,
+    "decodedFidelityOk": true,
+    "maxMeanAbsDiffVsSourceRgb": 1.447,
+    "maxFracPixelsDiffOver60": 0,
+    "decodedContactSheet": "audit/states-old-vs-new-slow-decoded.jpg",
+    "browserScreencastChecked": true,
+    "browserChromium": "159.0.8154.6",
+    "browserReceivedCompositorFrames": 6,
+    "browserDistinctCompositorFrames": 3,
+    "browserPlaybackOk": true
+  },
+  {
+    "file": "gifs/near-straight-preview.gif",
+    "decodedRecords": 4,
+    "uniqueNote": "2 unique drawings per side",
+    "durationsMs": [
+      200,
+      160,
+      80,
+      240
+    ],
+    "totalLoopMs": 680,
+    "durationsMatchSchedule": true,
+    "decodedFidelityOk": true,
+    "maxMeanAbsDiffVsSourceRgb": 1.355,
+    "maxFracPixelsDiffOver60": 0,
+    "decodedContactSheet": "audit/near-straight-preview-decoded.jpg",
+    "browserPlaybackChromium": "159.0.8154.6",
+    "browserScreencastChecked": true,
+    "browserChromium": "159.0.8154.6",
+    "browserReceivedCompositorFrames": 13,
+    "browserDistinctCompositorFrames": 4,
+    "browserPlaybackOk": true,
+    "browserNote": "distinctCompositorFrames counts composited bitmaps including the differing contact/hold header captions (4); character sprite drawings per side = 2 (idle and contact), verified on decoded contact sheet."
+  },
+  {
+    "file": "gifs/near-straight-preview-slow.gif",
+    "decodedRecords": 4,
+    "uniqueNote": "2 unique drawings per side",
+    "durationsMs": [
+      800,
+      640,
+      320,
+      960
+    ],
+    "totalLoopMs": 2720,
+    "durationsMatchSchedule": true,
+    "decodedFidelityOk": true,
+    "maxMeanAbsDiffVsSourceRgb": 1.355,
+    "maxFracPixelsDiffOver60": 0,
+    "decodedContactSheet": "audit/near-straight-preview-slow-decoded.jpg"
+  },
+  {
+    "file": "gifs/belly-shove-preview.gif",
+    "decodedRecords": 4,
+    "uniqueNote": "2 unique drawings per side",
+    "durationsMs": [
+      220,
+      180,
+      100,
+      240
+    ],
+    "totalLoopMs": 740,
+    "durationsMatchSchedule": true,
+    "decodedFidelityOk": true,
+    "maxMeanAbsDiffVsSourceRgb": 1.374,
+    "maxFracPixelsDiffOver60": 0,
+    "decodedContactSheet": "audit/belly-shove-preview-decoded.jpg",
+    "browserPlaybackChromium": "159.0.8154.6",
+    "browserScreencastChecked": true,
+    "browserChromium": "159.0.8154.6",
+    "browserReceivedCompositorFrames": 12,
+    "browserDistinctCompositorFrames": 4,
+    "browserPlaybackOk": true,
+    "browserNote": "distinctCompositorFrames counts composited bitmaps including the differing contact/hold header captions (4); character sprite drawings per side = 2 (idle and contact), verified on decoded contact sheet."
+  },
+  {
+    "file": "gifs/belly-shove-preview-slow.gif",
+    "decodedRecords": 4,
+    "uniqueNote": "2 unique drawings per side",
+    "durationsMs": [
+      880,
+      720,
+      400,
+      960
+    ],
+    "totalLoopMs": 2960,
+    "durationsMatchSchedule": true,
+    "decodedFidelityOk": true,
+    "maxMeanAbsDiffVsSourceRgb": 1.374,
+    "maxFracPixelsDiffOver60": 0,
+    "decodedContactSheet": "audit/belly-shove-preview-slow-decoded.jpg"
+  }
+]

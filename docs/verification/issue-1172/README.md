@@ -1,10 +1,27 @@
-# Bandit's cutscene proportions in fights (#1172) — paired reference, calibration findings and blocker
+# Bandit's cutscene proportions in fights (#1172) — paired reference, calibration findings and first-preview update
 
-Status: **blocked — needs an author decision.** The measurements, the paired lineup and the
-in-game captures below are ready for review; no runtime change is shipped on this branch,
-because the only sanctioned mechanism (one uniform multiplier around the registered floor
-anchor) cannot restore the approved office face-off proportions without breaking approved
-rules and balance.
+> **Stage update (2026-12-26, `kimi-flash` adoption):** the author answered the decision below by updating the
+> issue #1172 body with `Implementation decision` and removing `blocked` at `2026-12-26T01:00:39Z`: produce **new
+> Bandit fight drawings** with the office face-off proportions, keeping `BANDIT_SCALE = 1.32` as the gameplay
+> calibration baseline and reviewing the **first key preview** before expanding the frame set or propagating into runtime.
+>
+> That first key preview is delivered in
+> [`assets/prototypes/gameplay/bandit-proportions-preview/`](../../../assets/prototypes/gameplay/bandit-proportions-preview/README.md)
+> (lineup boards, segment landmarks, both-facings contact sheet, 1×/×4 GIFs and decoded sheets, `check_frames.py` preflight,
+> and live-module combat-contract checks). No runtime or handoff files are modified in this preview stage.
+> The author/independent review stage is pending on this head (`visual_required`), and two preview items are called out
+> for decision there: the `near-straight` near-hand identity / hit-box reach choice (N1 vs N2) and shoulder/elbow flare
+> breadth vs the cutscene.
+>
+> Everything below is the **preserved predecessor calibration evidence** from `minimax-m4` (commits `75e02d23` and
+> `a1fb4f96`), kept intact for reference. Its `BANDIT_SCALE 1.66` and `1.59` uniform-scale options were reference
+> experiments only; the author's updated decision selected new drawings instead, and `bandit-cutscene-proportions.test.ts`
+> below was written for the `1.66` experiment (do not move it unchanged into `scene-lab/tests/`).
+
+Status of original calibration investigation: **uniform-scale options measured and superseded by author's new-drawings decision.**
+The measurements, the paired lineup and the in-game captures below are preserved reference evidence; at that stage no
+runtime change shipped, because one uniform multiplier around the registered floor anchor could not restore the office
+face-off proportions without breaking approved ducking and behaviour rules.
 
 ## Revisions and sources
 

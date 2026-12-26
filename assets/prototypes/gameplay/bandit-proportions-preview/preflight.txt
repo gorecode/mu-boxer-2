@@ -1,0 +1,13 @@
+PASS idle: approved PNG and registration match idle-master
+PASS crouch: ear-to-eye = 51.28 world px, expected 48.26..56.65
+PASS crouch: crown-to-eye = 55.74 world px, expected 53.86..60.74
+PASS guard-low: ear-to-eye = 50.41 world px, expected 48.26..56.65
+PASS guard-low: crown-to-eye = 57.17 world px, expected 53.86..60.74
+PASS near-straight: ear-to-eye = 52.53 world px, expected 48.26..56.65
+PASS near-straight: crown-to-eye = 57.63 world px, expected 53.86..60.74
+PASS belly-hit: ear-to-eye = 48.85 world px, expected 48.26..56.65
+SHORTENED belly-hit: crown-to-eye = 43.71 world px, expected 53.86..60.74; inspect projection: Head pitched upward (chin raised in Belly Shove contact): bald crown silhouette apex moves backward relative to inner eye, shortening projected crown-to-eye chord; rigid tragus-to-inner-eye ear-to-eye passes unexempted within 8%.
+PASS idle -> near-straight: idle-to-near-straight-body: visible pixels differ
+PASS idle -> crouch: idle-to-crouch-body: visible pixels differ
+PASS crouch -> guard-low: crouch-to-guard-low-body: visible pixels differ
+PASS idle -> belly-hit: idle-to-belly-hit-body: visible pixels differ
