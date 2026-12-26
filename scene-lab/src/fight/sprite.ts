@@ -6,6 +6,7 @@ import { dashPhase, dashProgress } from './dash.ts';
 import { FIGHTERS, fighterArtFacesLeft, fighterControlFamily, type FighterRegistry } from './fighters.ts';
 import { dogCel, dogDrawShift, dogInFront } from './dog-animation.ts';
 import { angelikaSpriteSegmentWarp, calibrateFighterFrame, type SpriteSegmentWarp } from './fighter-scale.ts';
+import { backToMarkDrawFacing } from './angelika-back-to-mark.ts';
 import { stoolBackflipAnchorDx, stoolBackflipAnchorLift, stoolBackflipRotation } from './grandma-stool.ts';
 import { lowTumbleAnchorDx, lowTumbleAnchorLift, lowTumbleRotation } from './grandma-tumble.ts';
 import { tumbleAnchorDx, tumbleAnchorLift, tumbleRotation } from './bandit-tumble.ts';
@@ -206,7 +207,11 @@ export function fighterSprites(f: Fighter, worker: boolean, manifest: SpriteMani
     const anchoredX = downed ? fighterAnchor(f, ending, flight).x : f.x;
     // `banditNineCanLeft` drawings already face left (`drawFaces: 'left'`): draw them unmirrored
     // (canvas scaleX = 1) so the body faces left and the white 9 is never mirrored (#1130).
-    const drawFacing = selected.category === 'banditNineCanLeft' ? 1 : facing;
+    // Mark turn-back, release and point cels are authored left-facing (`nativeFacing: -1`): honor each
+    // slot's source orientation so the drawn body faces `f.facing` through the turn, release and recovery.
+    const drawFacing = selected.category === 'angelikaBackToMark'
+      ? backToMarkDrawFacing(selected.index, f.facing)
+      : selected.category === 'banditNineCanLeft' ? 1 : facing;
     const x = fitVisibleX(frame, drawFacing, anchoredX);
     const draw: SpriteDraw = { ...base(worker, selected.category, selected.index, 0, frame, x, combatData.arena.ground - f.y, drawFacing, hurt), ...(slot.warp ? { warp: slot.warp } : {}) };
     // Stool Backflip (#1142) draws each beat cel at its own rigid backward-turn angle

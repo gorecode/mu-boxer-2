@@ -16,9 +16,11 @@ import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints } from './shell.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
-import { FIGHTERS, fighterIdlePose, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, fighterIdlePose, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
+import { fighterSprites } from './sprite.ts';
+import { backToMarkNativeFacing } from './angelika-back-to-mark.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import { useGameFullscreen } from '../game/fullscreen.ts';
@@ -962,6 +964,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // the slot name.
     for (const [name, fighter] of [['player', fight.player], ['worker', fight.worker]] as const) {
       const character = fight.match[name === 'player' ? 'p1' : 'p2'];
+      const markDraw = fighter.action?.kind === 'angelikaBackToMark' && assets
+        ? fighterSprites(fighter, fighterControlFamily(character, fighters) === 'worker', assets.manifest, fight.time, fight.ending, reducedMotion, false, undefined, undefined, session.moves, character, fighters)[0]
+        : undefined;
+      hud.dataset(`${name}MarkSprite`, markDraw && markDraw.category === 'angelikaBackToMark' ? `${markDraw.category}:${markDraw.index}` : '');
+      hud.dataset(`${name}MarkArtFacing`, markDraw && markDraw.category === 'angelikaBackToMark' ? String(markDraw.facing * backToMarkNativeFacing(markDraw.index)) : '');
       if (fighters.descriptor(character).art.reactions !== 'idle') continue;
       const walk = idleFallbackWalkPosition(character, fighter, fighters);
       hud.dataset(`${name}IdleCel`, walk === null ? String(fighterIdlePose(character, fight.time, fighters)) : '');

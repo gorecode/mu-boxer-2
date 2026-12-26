@@ -15,8 +15,10 @@ import { dashPhase } from '../fight/dash.ts';
 import type { ArenaId, ArenaRegistry } from '../fight/arenas.ts';
 import { endingTiming, roundSeed, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
-import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { celAt, moves as baselineMoves } from '../fight/moves.ts';
+import { fighterSprites } from '../fight/sprite.ts';
+import { backToMarkNativeFacing } from '../fight/angelika-back-to-mark.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
@@ -573,6 +575,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // fighter clears the fields so a reselect never leaves the last art behind.
     for (const [prefix, character, fighter] of [['player', lineup.p1, view.player], ['worker', lineup.p2, view.worker]] as const) {
       canvas.dataset[`${prefix}Character`] = character;
+      const markDraw = fighter.action?.kind === 'angelikaBackToMark' && assets
+        ? fighterSprites(fighter, fighterControlFamily(character, matchup.fighters) === 'worker', assets.manifest, view.time, view.ending, reducedMotion, false, undefined, undefined, baselineMoves, character, matchup.fighters)[0]
+        : undefined;
+      canvas.dataset[`${prefix}MarkSprite`] = markDraw && markDraw.category === 'angelikaBackToMark' ? `${markDraw.category}:${markDraw.index}` : '';
+      canvas.dataset[`${prefix}MarkArtFacing`] = markDraw && markDraw.category === 'angelikaBackToMark' ? String(markDraw.facing * backToMarkNativeFacing(markDraw.index)) : '';
       const draw = idleFallbackDrawData(character, fighter, view.time, matchup.fighters);
       if (draw) {
         canvas.dataset[`${prefix}IdleCel`] = draw.idleCel === null ? '' : String(draw.idleCel);

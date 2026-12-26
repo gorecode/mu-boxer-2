@@ -1166,3 +1166,206 @@ test('real Story service chapter at dressing-room runs Mark on Warmup and Street
     }
   }
 });
+
+interface MarkDrawSample {
+  t: number; pose: string; artFacing: number; facing: number; sprite: string;
+  hpB: number; aX: number; bX: number; aY: number; bY: number;
+}
+
+async function sweepMarkDraws(page: Page, slot: 'player' | 'worker', other: 'player' | 'worker'): Promise<MarkDrawSample[]> {
+  const seen: MarkDrawSample[] = [];
+  for (let i = 0; i < 3000; i++) {
+    const action = await attr(page, `${slot}-action`);
+    if (action !== 'angelikaBackToMark') break;
+    seen.push({
+      t: Number(await attr(page, `${slot}-action-time`)),
+      pose: await attr(page, `${slot}-pose`),
+      artFacing: Number(await attr(page, `${slot}-mark-art-facing`)),
+      facing: Number(await attr(page, `${slot}-facing`)),
+      sprite: await attr(page, `${slot}-mark-sprite`),
+      hpB: await hpNow(page, other),
+      aX: await num(page, `${slot}-x`), bX: await num(page, `${other}-x`),
+      aY: await num(page, `${slot}-y`), bY: await num(page, `${other}-y`),
+    });
+    await page.clock.runFor(4);
+  }
+  expect(await attr(page, `${slot}-action`)).toBe('');
+  return seen;
+}
+
+function nearestAt(seen: readonly MarkDrawSample[], target: number): MarkDrawSample {
+  return seen.reduce((best, row) => Math.abs(row.t - target) < Math.abs(best.t - target) ? row : best, seen[0]!);
+}
+
+function assertContinuousArtFacing(seen: readonly MarkDrawSample[]): void {
+  for (let i = 1; i < seen.length; i++) {
+    const prev = seen[i - 1]!, curr = seen[i]!;
+    if ((prev.pose === '4' && curr.pose === '5') || (prev.pose === '5' && curr.pose === '6')) {
+      expect(curr.artFacing, `no mirror snap across ${prev.pose} -> ${curr.pose} at t=${curr.t}`).toBe(prev.artFacing);
+    }
+  }
+}
+
+test('public Versus native Mark facing (#1195): P1 D then D+J and P2 Left then Left+1 turn, release, point and recovery face the new opponent side without mirror snap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'public Versus keyboard game-camera facing sweep on desktop');
+  test.setTimeout(360_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await settings(page, { locale: 'ru', camera: true });
+  await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+
+  // Assignment 1: Angelika P1 on left facing right toward idle Boxer P2 at ~198 units; D, then D+J.
+  await openVersusTwoHuman(page, 'angelika', 'boxer');
+  await positionAtGap(page, 198, 'p1', 4);
+  await waitFightersIdle(page);
+  expect(Math.abs((await gap(page)) - 198)).toBeLessThanOrEqual(14);
+  expect(Number(await attr(page, 'player-facing'))).toBe(1);
+  expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
+  expect(await hpNow(page, 'worker')).toBe(200);
+  await keyboardMark(page, 'p1');
+  await actionBecomes(page, 'player', 'angelikaBackToMark');
+  const p1Seen = await sweepMarkDraws(page, 'player', 'worker');
+  expect(p1Seen.length).toBeGreaterThan(80);
+
+  // Every drawn frame: Mark sprite dataset names the real drawn slot and drawn art direction matches model facing, grounded anchors.
+  for (const row of p1Seen) {
+    expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
+    expect(row.artFacing).toBe(row.facing);
+    expect(row.aY).toBe(0); expect(row.bY).toBe(0);
+  }
+  for (const row of p1Seen.filter(r => r.pose === '2')) expect(row.artFacing, 'turn-front follows start side of linked pivot').toBe(1);
+  for (const row of p1Seen.filter(r => r.pose === '3')) expect(row.artFacing, 'turn-back follows committed pivot side').toBe(-1);
+  assertContinuousArtFacing(p1Seen);
+
+  // Issue reference times: 0.747 release, 0.847 point, 1.055 recovery.
+  const p1Rel = nearestAt(p1Seen, 0.747);
+  expect(p1Rel.pose).toBe('4');
+  expect(p1Rel.artFacing, 'release art faces left toward Boxer on his new side').toBe(-1);
+  expect(p1Rel.hpB, 'Boxer has 188 of 200 HP after one release').toBe(188);
+  expect(p1Rel.bX - p1Rel.aX).toBeCloseTo(-230, 0);
+  const p1Point = nearestAt(p1Seen, 0.847);
+  expect(p1Point.pose).toBe('5'); expect(p1Point.artFacing).toBe(-1);
+  const p1Rec = nearestAt(p1Seen, 1.055);
+  expect(p1Rec.pose).toBe('6'); expect(p1Rec.artFacing).toBe(-1);
+
+  expect(await hpNow(page, 'worker'), 'one 12 HP event total').toBe(188);
+  expect(Number(await attr(page, 'player-facing'))).toBe(-1);
+  expect(Math.sign((await num(page, 'worker-x')) - (await num(page, 'player-x')))).toBe(-1);
+  // Control on first permitted frame: real keyboard movement moves Angelika immediately after hand-back.
+  for (let i = 0; i < 120 && (await attr(page, 'player-reaction')) !== ''; i++) await page.clock.runFor(16);
+  const pxBefore = await num(page, 'player-x');
+  await page.keyboard.down('KeyD'); // step away/toward on resolved side
+  await page.clock.runFor(180);
+  await page.keyboard.up('KeyD');
+  expect(Math.abs((await num(page, 'player-x')) - pxBefore)).toBeGreaterThan(4);
+
+  // Assignment 2: Angelika P2 on right facing left toward idle Boxer P1 at ~198 units; Left, then Left+1 (Digit1).
+  await leaveVersusToMenu(page);
+  await openVersusTwoHuman(page, 'boxer', 'angelika', { navigate: false });
+  await positionAtGap(page, 198, 'p2', 4);
+  await waitFightersIdle(page);
+  expect(Math.abs((await gap(page)) - 198)).toBeLessThanOrEqual(14);
+  expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
+  expect(await hpNow(page, 'player')).toBe(200);
+  await keyboardMark(page, 'p2');
+  await actionBecomes(page, 'worker', 'angelikaBackToMark');
+  const p2Seen = await sweepMarkDraws(page, 'worker', 'player');
+  expect(p2Seen.length).toBeGreaterThan(80);
+  for (const row of p2Seen) {
+    expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
+    expect(row.artFacing).toBe(row.facing);
+    expect(row.aY).toBe(0); expect(row.bY).toBe(0);
+  }
+  for (const row of p2Seen.filter(r => r.pose === '2')) expect(row.artFacing).toBe(-1);
+  for (const row of p2Seen.filter(r => r.pose === '3')) expect(row.artFacing).toBe(1);
+  assertContinuousArtFacing(p2Seen);
+
+  const p2Rel = nearestAt(p2Seen, 0.747);
+  expect(p2Rel.pose).toBe('4');
+  expect(p2Rel.artFacing, 'P2 release art faces right toward Boxer on his new side').toBe(1);
+  expect(p2Rel.hpB).toBe(188);
+  expect(p2Rel.bX - p2Rel.aX).toBeCloseTo(230, 0);
+  const p2Point = nearestAt(p2Seen, 0.847);
+  expect(p2Point.pose).toBe('5'); expect(p2Point.artFacing).toBe(1);
+  const p2Rec = nearestAt(p2Seen, 1.055);
+  expect(p2Rec.pose).toBe('6'); expect(p2Rec.artFacing).toBe(1);
+  expect(await hpNow(page, 'player')).toBe(188);
+  expect(errors).toEqual([]);
+});
+
+test('public Versus native Mark facing (#1195): both wall same-side fallbacks and far whiff without transfer', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'public Versus wall and whiff facing sweep on desktop');
+  test.setTimeout(360_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await settings(page, { locale: 'ru', camera: true });
+  await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+
+  // Left wall: P1 Angelika near minX facing right, same-side release keeps rival on right and drawn art on right throughout.
+  await openVersusTwoHuman(page, 'angelika', 'boxer');
+  await page.keyboard.down('KeyA');
+  await page.clock.runFor(950);
+  await page.keyboard.up('KeyA');
+  await page.clock.runFor(180);
+  await positionAtGap(page, 198, 'p2', 8);
+  await waitFightersIdle(page);
+  expect(await num(page, 'player-x')).toBeLessThan(360);
+  expect(Number(await attr(page, 'player-facing'))).toBe(1);
+  await keyboardMark(page, 'p1');
+  await actionBecomes(page, 'player', 'angelikaBackToMark');
+  const leftSeen = await sweepMarkDraws(page, 'player', 'worker');
+  expect(leftSeen.length).toBeGreaterThan(80);
+  for (const row of leftSeen) {
+    expect(row.artFacing, `left-wall Mark art faces right toward same-side Boxer at t=${row.t}`).toBe(1);
+    expect(row.facing).toBe(1);
+    expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
+    expect(row.aY).toBe(0);
+  }
+  expect(await attr(page, 'back-to-mark-swap')).not.toBe('true');
+  expect(await hpNow(page, 'worker')).toBe(188);
+  expect(await num(page, 'worker-x')).toBeGreaterThan(await num(page, 'player-x'));
+  assertContinuousArtFacing(leftSeen);
+
+  // Right wall: P2 Angelika near maxX facing left, same-side release keeps rival on left and drawn art on left throughout.
+  await leaveVersusToMenu(page);
+  await openVersusTwoHuman(page, 'boxer', 'angelika', { navigate: false });
+  await page.keyboard.down('ArrowRight');
+  await page.clock.runFor(1100);
+  await page.keyboard.up('ArrowRight');
+  await page.clock.runFor(180);
+  await positionAtGap(page, 198, 'p1', 8);
+  await waitFightersIdle(page);
+  expect(await num(page, 'worker-x')).toBeGreaterThan(1240);
+  expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
+  await keyboardMark(page, 'p2');
+  await actionBecomes(page, 'worker', 'angelikaBackToMark');
+  const rightSeen = await sweepMarkDraws(page, 'worker', 'player');
+  expect(rightSeen.length).toBeGreaterThan(80);
+  for (const row of rightSeen) {
+    expect(row.artFacing, `right-wall Mark art faces left toward same-side Boxer at t=${row.t}`).toBe(-1);
+    expect(row.facing).toBe(-1);
+    expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
+  }
+  expect(await hpNow(page, 'player')).toBe(188);
+  expect(await num(page, 'player-x')).toBeLessThan(await num(page, 'worker-x'));
+  assertContinuousArtFacing(rightSeen);
+
+  // Far whiff: no transfer, no turn/release/point poses, open-hand cels and recovery keep initial facing, no damage.
+  await leaveVersusToMenu(page);
+  await openVersusTwoHuman(page, 'angelika', 'boxer', { navigate: false });
+  await positionAtGap(page, 540, 'p1', 10);
+  await waitFightersIdle(page);
+  const hpBeforeWhiff = await hpNow(page, 'worker');
+  await keyboardMark(page, 'p1');
+  await actionBecomes(page, 'player', 'angelikaBackToMark');
+  const whiffSeen = await sweepMarkDraws(page, 'player', 'worker');
+  const whiffPoses = new Set(whiffSeen.map(r => r.pose));
+  for (const p of ['2', '3', '4', '5']) expect(whiffPoses.has(p), `whiff never draws pose ${p}`).toBe(false);
+  expect(whiffPoses.has('0') && whiffPoses.has('1') && whiffPoses.has('6')).toBe(true);
+  for (const row of whiffSeen) {
+    expect(row.artFacing).toBe(1);
+    expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
+  }
+  expect(await hpNow(page, 'worker')).toBe(hpBeforeWhiff);
+  expect(errors).toEqual([]);
+});
