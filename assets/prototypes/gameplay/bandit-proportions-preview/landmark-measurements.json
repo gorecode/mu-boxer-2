@@ -1,0 +1,82 @@
+{
+  "table": {
+    "boxer": {
+      "crownAboveFloor": 586.67,
+      "chinAboveFloor": 479.57,
+      "beltAboveFloor": 332.01,
+      "headHeightCrownToChin": 107.1
+    },
+    "old-idle": {
+      "crownAboveFloor": 488.33,
+      "chinAboveFloor": 414.28,
+      "beltAboveFloor": 261.95,
+      "headHeightCrownToChin": 74.06
+    },
+    "new-idle": {
+      "crownAboveFloor": 609.55,
+      "chinAboveFloor": 504.29,
+      "beltAboveFloor": 324.77,
+      "headHeightCrownToChin": 105.26
+    },
+    "new-other-crowns": {
+      "crouch": 380.26,
+      "guard-low": 379.44,
+      "belly-hit": 593.5,
+      "near-straight": 609.55
+    }
+  },
+  "sourceRows": {
+    "boxer": {
+      "crownRow": 2,
+      "chinRow": 92,
+      "beltRow": 216,
+      "anchor": [
+        164,
+        495
+      ],
+      "scale": 1.19
+    },
+    "old-idle": {
+      "crownRow": 8,
+      "chinRow": 237,
+      "beltRow": 708,
+      "anchor": [
+        420,
+        1518
+      ],
+      "scale": 0.3234
+    },
+    "new-idle": {
+      "crownRow": 68,
+      "chinRow": 455,
+      "beltRow": 1115,
+      "anchor": [
+        875,
+        2309
+      ],
+      "scale": 0.272
+    }
+  },
+  "maxUpperBodySpanAboveBeltWorld": {
+    "boxer": 219.0,
+    "oldBandit": 256.5,
+    "newBandit": 345.4,
+    "newVsBoxerRatio": 1.58,
+    "oldVsBoxerRatio": 1.17
+  },
+  "cutsceneOuterSpanAtRow420Px": {
+    "banditApprox": 443,
+    "boxerApprox": 203,
+    "ratioApprox": 2.18,
+    "note": "Manual ruler read on bandit-final-v1.webp row 420 outer sleeve contours (\u00b15 px per edge); legs below ~565 occluded by desk."
+  },
+  "rowSpanSamplesInformational": {
+    "note": "Fixed-row alpha min..max spans include arms/fists and gaps; summary upper-body bulk comparison uses table-free maxUpperBodySpanAboveBeltWorld below.",
+    "boxerShoulderSpanWorld_row105": 210.6,
+    "boxerOuterArmSpanWorld_row145": 217.8,
+    "newBanditShoulderSpanWorld_row500": 278.0,
+    "newBanditOuterSpanWorld_row650": 317.4,
+    "oldBanditShoulderSpanWorld_row360": 196.6,
+    "oldBanditOuterSpanWorld_row500": 252.6
+  }
+}

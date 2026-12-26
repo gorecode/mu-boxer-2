@@ -1,0 +1,148 @@
+{
+  "ok": true,
+  "banditScale": 1.32,
+  "manifestScale": 0.20606060606060606,
+  "effectiveScale": 0.272,
+  "hurtTops": {
+    "standing": 609.82,
+    "crouch": 380.26,
+    "guardLow": 379.44
+  },
+  "duckHeadroomWorld": {
+    "crouch": 39.74,
+    "guardLow": 40.56
+  },
+  "cameraRows": [
+    {
+      "lineup": "boxer-vs-bandit",
+      "state": "standing",
+      "headLogicalY": 199.02,
+      "soleLogicalY": 891.65
+    },
+    {
+      "lineup": "boxer-vs-bandit",
+      "state": "crouch",
+      "headLogicalY": 459.88,
+      "soleLogicalY": 891.65
+    },
+    {
+      "lineup": "boxer-vs-bandit",
+      "state": "guard-low",
+      "headLogicalY": 460.8,
+      "soleLogicalY": 891.65
+    },
+    {
+      "lineup": "bandit-vs-boxer",
+      "state": "standing",
+      "headLogicalY": 199.02,
+      "soleLogicalY": 891.65
+    },
+    {
+      "lineup": "bandit-vs-boxer",
+      "state": "crouch",
+      "headLogicalY": 459.88,
+      "soleLogicalY": 891.65
+    },
+    {
+      "lineup": "bandit-vs-boxer",
+      "state": "guard-low",
+      "headLogicalY": 460.8,
+      "soleLogicalY": 891.65
+    }
+  ],
+  "bellyApprovedHitWindowsOnCurrentBase": {
+    "boxer-standing": {
+      "minDx": 140,
+      "maxDx": 238
+    },
+    "boxer-crouch": {
+      "minDx": 140,
+      "maxDx": 248
+    },
+    "bandit-standing": {
+      "minDx": 140,
+      "maxDx": 300
+    },
+    "bandit-crouch": {
+      "minDx": 140,
+      "maxDx": 282
+    },
+    "grandma-standing": {
+      "minDx": 140,
+      "maxDx": 306
+    },
+    "grandma-crouch": {
+      "minDx": 140,
+      "maxDx": 292
+    },
+    "angelika-standing": {
+      "minDx": 140,
+      "maxDx": 338
+    },
+    "angelika-crouch": {
+      "minDx": 140,
+      "maxDx": 290
+    }
+  },
+  "nearStraightOpenItemWindowsAtBodyGap140": {
+    "approved": {
+      "boxer-standing": {
+        "minDx": 140,
+        "maxDx": 206
+      },
+      "boxer-crouch": null,
+      "bandit-standing": {
+        "minDx": 140,
+        "maxDx": 268
+      },
+      "bandit-crouch": {
+        "minDx": 140,
+        "maxDx": 252
+      },
+      "grandma-standing": {
+        "minDx": 140,
+        "maxDx": 274
+      },
+      "grandma-crouch": {
+        "minDx": 140,
+        "maxDx": 260
+      },
+      "angelika-standing": {
+        "minDx": 140,
+        "maxDx": 306
+      },
+      "angelika-crouch": {
+        "minDx": 140,
+        "maxDx": 258
+      }
+    },
+    "fitted": {
+      "boxer-standing": {
+        "minDx": 140,
+        "maxDx": 264
+      },
+      "boxer-crouch": null,
+      "bandit-standing": {
+        "minDx": 140,
+        "maxDx": 324
+      },
+      "bandit-crouch": null,
+      "grandma-standing": {
+        "minDx": 140,
+        "maxDx": 324
+      },
+      "grandma-crouch": {
+        "minDx": 140,
+        "maxDx": 316
+      },
+      "angelika-standing": {
+        "minDx": 140,
+        "maxDx": 362
+      },
+      "angelika-crouch": {
+        "minDx": 140,
+        "maxDx": 314
+      }
+    }
+  }
+}

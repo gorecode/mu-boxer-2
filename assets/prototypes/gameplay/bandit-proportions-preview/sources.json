@@ -1,0 +1,89 @@
+{
+  "idle": {
+    "packageFile": "frames/idle.png",
+    "sha256": "3932fd0ba42dd5f1e6bc0d438a0e8bc53b9f1f26b23940c1a974c8eb18b3ec7b",
+    "canvas": [
+      1752,
+      2336
+    ],
+    "generatorModel": "google/gemini-nano-banana-3",
+    "polzaMediaJobId": "gen_2247928279231787009",
+    "rawGeneratorFileByteIdentical": true,
+    "promptFile": "prompts/idle.txt",
+    "referenceInputs": [
+      "handoff/fighters/bandit/base-v1/poses/idle-a.png (editable approved master)",
+      "scene-lab/public/art/bandit-final-v1.webp crop prompts/references/cutscene-upper-body-crop.png",
+      "prompts/references/standing-target-ruler-chart.png",
+      "Refine pass: frames/idle.png (v1) + cutscene crop + ruler chart (see prompts/idle-initial-v1.txt and prompts/idle.txt)"
+    ],
+    "selectionNotes": "v1 initial generation from approved idle-a.png + cutscene crop + ruler chart; v2 proportion refinement (leg-to-midtorso balance). v2 kept head/shoulder size of v1 and is the locked new standing master."
+  },
+  "crouch": {
+    "packageFile": "frames/crouch.png",
+    "sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "canvas": [
+      1752,
+      2336
+    ],
+    "generatorModel": "google/gemini-nano-banana-3",
+    "polzaMediaJobId": "gen_2247932463610753025",
+    "rawGeneratorFileByteIdentical": true,
+    "promptFile": "prompts/crouch.txt",
+    "referenceInputs": [
+      "frames/idle.png (locked new standing master)",
+      "prompts/references/blockout-crouch.png (complete blockout on 1752x2336 canvas)"
+    ],
+    "selectionNotes": "v3 selected: v1 had shallow crouch/source zoom (2172 px crown-to-sole); v2 had an extra third fist (rejected on anatomy check); v3 generated from locked idle master + complete blockout (no competing pose ref) -> two fists, deep squat, crown row 912."
+  },
+  "guard-low": {
+    "packageFile": "frames/guard-low.png",
+    "sha256": "beedb85f4c1b18889c6d0db6c7b3edc24c1f9ae589ad16933a7bd3917be91069",
+    "canvas": [
+      1752,
+      2336
+    ],
+    "generatorModel": "google/gemini-nano-banana-3",
+    "polzaMediaJobId": "gen_2247931334619590657",
+    "rawGeneratorFileByteIdentical": true,
+    "promptFile": "prompts/guard-low.txt",
+    "referenceInputs": [
+      "frames/idle.png (locked new standing master)",
+      "prompts/references/blockout-guard-low.png (complete blockout on 1752x2336 canvas)"
+    ],
+    "selectionNotes": "v2 selected from locked idle master + complete blockout; v1 had too-tall crown (2007 px crown-to-sole span). Two separated closed fists with signet ring on near fist, crown row 915."
+  },
+  "near-straight": {
+    "packageFile": "frames/near-straight.png",
+    "sha256": "757f95ae8335bf04b30edf00d32b50f838b5f738447b74563d43901a75e14ce5",
+    "canvas": [
+      1752,
+      2336
+    ],
+    "generatorModel": "google/gemini-nano-banana-3",
+    "polzaMediaJobId": "gen_2247933974767759361",
+    "rawGeneratorFileByteIdentical": true,
+    "promptFile": "prompts/near-straight.txt",
+    "referenceInputs": [
+      "frames/idle.png (locked new standing master)",
+      "prompts/references/blockout-near-straight.png (complete blockout on 1752x2336 canvas)"
+    ],
+    "selectionNotes": "v4 selected (compact closed punching fist, one signet ring on guard hand, shared standing head/boot positions). v1/v2/v3/v5 explored: v1/v2 far-arm reach, v3 extended far-arm reach, v5 two visible rings (duplicate prop -> rejected). Open integration item: fitted hit reach vs approved hit box (see README)."
+  },
+  "belly-hit": {
+    "packageFile": "frames/belly-hit.png",
+    "sha256": "497dc62379843542c99ae7079cc5d022e9efc2c133bb7822caa5aefe926904be",
+    "canvas": [
+      1752,
+      2336
+    ],
+    "generatorModel": "google/gemini-nano-banana-3",
+    "polzaMediaJobId": "gen_2247933975592333313",
+    "rawGeneratorFileByteIdentical": true,
+    "promptFile": "prompts/belly-hit.txt",
+    "referenceInputs": [
+      "frames/idle.png (locked new standing master)",
+      "prompts/references/blockout-belly-hit.png (complete blockout on 1752x2336 canvas)"
+    ],
+    "selectionNotes": "v2 selected: v1 had head ~29% oversized relative to body (ear-eye 250 src px vs master 193 -> rejected on head-to-body consistency); v2 from locked idle master + complete belly blockout -> matching skull size, two 5-digit open hands with ring, belly thrust contact."
+  }
+}

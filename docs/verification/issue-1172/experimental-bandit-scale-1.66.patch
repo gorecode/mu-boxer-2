@@ -1,0 +1,1068 @@
+diff --git a/scene-lab/src/fight/camera.ts b/scene-lab/src/fight/camera.ts
+index e3409e64..ff0affe0 100644
+--- a/scene-lab/src/fight/camera.ts
++++ b/scene-lab/src/fight/camera.ts
+@@ -5,7 +5,7 @@ import { registeredPose } from './pose-registration.ts';
+ import type { ViewTransform } from './render.ts';
+ import { screamWaveCrosses } from './scream-wave.ts';
+ import { boxerBodyJabForSlot } from './matchup-calibration.ts';
+-import { calibrateGrandmaFrame } from './fighter-scale.ts';
++import { calibrateFighterFrame, calibrateGrandmaFrame } from './fighter-scale.ts';
+ import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
+ import { fighterSprites, spriteDrawBounds, type SpriteManifest } from './sprite.ts';
+ import type { CharacterId, FightView } from './types.ts';
+@@ -201,7 +201,13 @@ function standingTop(fight: FightView, manifest: SpriteManifest, fighters: Fight
+     for (const pose of art.idle.poses) {
+       const binding = art.poses ? registeredPose(art.poses, pose) : null;
+       const frame = manifest[binding?.set ?? art.spriteSet]?.[binding?.frame ?? pose];
+-      if (frame) top = Math.min(top, ARENA.ground + ((frame.visibleBounds?.[1] ?? 0) - frame.anchorY) * frame.scale);
++      // The lineup reserve reads the same calibrated draw scale the renderer
++      // uses, so a scaled fighter's standing crown is not measured from its
++      // uncalibrated handoff registration (#1172).
++      if (frame) {
++        const drawn = calibrateFighterFrame(character, frame);
++        top = Math.min(top, ARENA.ground + ((drawn.visibleBounds?.[1] ?? 0) - drawn.anchorY) * drawn.scale);
++      }
+     }
+   }
+   return top;
+diff --git a/scene-lab/src/fight/fighter-scale.ts b/scene-lab/src/fight/fighter-scale.ts
+index 695e9b59..4003fd1d 100644
+--- a/scene-lab/src/fight/fighter-scale.ts
++++ b/scene-lab/src/fight/fighter-scale.ts
+@@ -2,7 +2,7 @@ import type { Box } from './moves.ts';
+ 
+ /**
+  * Runtime rendered-scale calibration for the short released fighters (#1134,
+- * #1160).
++ * #1160) and for Bandit's cutscene proportions (#1172).
+  *
+  * The approved source drawings keep their pinned files, anchors and handoff
+  * registrations. The runtime draws every frame of a calibrated fighter at a
+@@ -14,11 +14,17 @@ import type { Box } from './moves.ts';
+  * The standing silhouette tops against Boxer's 570 world units are:
+  * Grandma 339.2 × 1.35 = 457.92 (80.3%);
+  * Angelika 313.7 × 1.56 = 489.37 (85.9%);
+- * Bandit 370.9 × 1.32 = 489.59 (85.9%).
++ * Bandit 370.9 × 1.66 = 615.69 (108.0%).
++ *
++ * Bandit's multiplier follows the approved office face-off
++ * (`scene-lab/public/art/bandit-final-v1.webp`) rather than the shorter-adult
++ * pairing of #1160: his belt stands level with Boxer's belt and his crown
++ * slightly above Boxer's crown. The paired lineup and the measured landmarks
++ * are in `docs/verification/issue-1172/README.md`.
+  */
+ export const GRANDMA_SCALE = 1.35;
+ export const ANGELIKA_SCALE = 1.56;
+-export const BANDIT_SCALE = 1.32;
++export const BANDIT_SCALE = 1.66;
+ 
+ const RUNTIME_SCALES: Readonly<Record<string, number>> = {
+   grandma: GRANDMA_SCALE,
+diff --git a/scene-lab/src/fight/matchup-calibration.ts b/scene-lab/src/fight/matchup-calibration.ts
+index 284fbac7..0447a664 100644
+--- a/scene-lab/src/fight/matchup-calibration.ts
++++ b/scene-lab/src/fight/matchup-calibration.ts
+@@ -9,8 +9,9 @@ import type { CharacterId, FighterView as Fighter } from './types.ts';
+  * The standard standing jab is an upright chest-height straight: its active
+  * hit band starts at 420 and ends at 493. The runtime scale calibrations of
+  * the short released fighters (#1134, #1160) raise their standing hurt tops
+- * into that band — Grandma 457.92, Angelika 489.37, Bandit 489.59 — so they
+- * keep the ordinary high jab. An upright, grounded target whose standing
++ * into that band — Grandma 457.92, Angelika 489.37, and Bandit 615.69 after
++ * the #1172 cutscene calibration — so they keep the ordinary high jab. An
++ * upright, grounded target whose standing
+  * silhouette still ends below the band (an uncalibrated staging fixture)
+  * receives the existing approved boxer-8 body-jab drawing and collides with
+  * that same drawing's measured hurt envelope and the matching measured active
+diff --git a/scene-lab/src/fight/rules-identity.ts b/scene-lab/src/fight/rules-identity.ts
+index 21ae8a25..0286cbd4 100644
+--- a/scene-lab/src/fight/rules-identity.ts
++++ b/scene-lab/src/fight/rules-identity.ts
+@@ -935,8 +935,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
+  * `banditNineCan` and left-facing `banditNineCanLeft` geometry tables scale by
+  * `BANDIT_SCALE` and frames calibrate via `calibrateFighterFrame`. Any moment
+  * recorded under version 167 or earlier stays rejected.
++ *
++ * Version 169 raises Bandit's runtime scale calibration to the approved office
++ * face-off proportions (#1172): `BANDIT_SCALE` moves from 1.32 to 1.66, so his
++ * standing hurt top rises from 489.59 to 615.69 world px beside Boxer's 570 and
++ * every Bandit geometry table, attack cel, advance, slide, walk stride, Tumble
++ * travel and Sky Belly marker scales by the same factor. The named `bandit`
++ * policy, his grants and the public pickers stay unchanged; Angelika and
++ * Grandma keep their calibrations. Any moment recorded under version 168 or
++ * earlier stays rejected.
+  */
+-export const RULES_IDENTITY_VERSION = 168;
++export const RULES_IDENTITY_VERSION = 169;
+ 
+ export interface RulesIdentity { version: number; digest: string }
+ 
+diff --git a/scene-lab/tests/angelika-crouch-elbow.test.ts b/scene-lab/tests/angelika-crouch-elbow.test.ts
+index e85528b7..207097a9 100644
+--- a/scene-lab/tests/angelika-crouch-elbow.test.ts
++++ b/scene-lab/tests/angelika-crouch-elbow.test.ts
+@@ -145,7 +145,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the crouching rising elbow joins the catalog on the shared crouched route with the measured heavy tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching rising elbow moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching rising elbow moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchElbow'), true, 'the crouching rising elbow is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
+   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+diff --git a/scene-lab/tests/angelika-crouch-shoo.test.ts b/scene-lab/tests/angelika-crouch-shoo.test.ts
+index 833767f3..43a7e848 100644
+--- a/scene-lab/tests/angelika-crouch-shoo.test.ts
++++ b/scene-lab/tests/angelika-crouch-shoo.test.ts
+@@ -143,7 +143,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the crouching palm shove joins the catalog on the shared crouched route with the measured light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching palm shove moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching palm shove moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchShoo'), true, 'the crouching palm shove is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
+   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+diff --git a/scene-lab/tests/angelika-crouch-slip-nudge.test.ts b/scene-lab/tests/angelika-crouch-slip-nudge.test.ts
+index 27ff8cbc..56ea6dd6 100644
+--- a/scene-lab/tests/angelika-crouch-slip-nudge.test.ts
++++ b/scene-lab/tests/angelika-crouch-slip-nudge.test.ts
+@@ -152,7 +152,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the crouching Lead Kick joins the catalog on the shared crouched route with the measured low tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching Lead Kick moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching Lead Kick moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchSlipNudge'), true, 'the crouching Lead Kick is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
+   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+diff --git a/scene-lab/tests/angelika-crouch-sweep.test.ts b/scene-lab/tests/angelika-crouch-sweep.test.ts
+index dd0bb81f..a70d2bb2 100644
+--- a/scene-lab/tests/angelika-crouch-sweep.test.ts
++++ b/scene-lab/tests/angelika-crouch-sweep.test.ts
+@@ -149,7 +149,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the crouching rear-kick sweep joins the catalog on the shared crouched route with the measured low-sweep tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching rear-kick sweep moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching rear-kick sweep moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchSweep'), true, 'the crouching rear-kick sweep is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'],
+     'the staged Angelika names the near-hand shooing slap, the far-hand backhand, the standing Lead Kick, the crouching light palm shove, the standing shoulder bump, the crouching rising elbow, the crouching Lead Kick, the rehearsal standing Rear Kick and the crouching rear-kick sweep');
+diff --git a/scene-lab/tests/angelika-far-backhand.test.ts b/scene-lab/tests/angelika-far-backhand.test.ts
+index aa48d811..a0229311 100644
+--- a/scene-lab/tests/angelika-far-backhand.test.ts
++++ b/scene-lab/tests/angelika-far-backhand.test.ts
+@@ -126,7 +126,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the far backhand registers the exact clip, the measured envelopes and the light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged Angelika backhand moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged Angelika backhand moves the rules identity');
+   assert.equal(spriteSets.angelikaFarBackhand.count, 3, 'the registered set carries the reused idle, the light-load prep and the far-backhand contact');
+   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaFarBackhand');
+   assert.equal(clip.set, 'angelikaFarBackhand');
+diff --git a/scene-lab/tests/angelika-fighter.test.ts b/scene-lab/tests/angelika-fighter.test.ts
+index da7d6797..7bb382da 100644
+--- a/scene-lab/tests/angelika-fighter.test.ts
++++ b/scene-lab/tests/angelika-fighter.test.ts
+@@ -103,7 +103,7 @@ test('the released Angelika registers once with the approved kit in the public p
+   assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), ['angelika'], 'the released identity joins the player-facing rosters (#1090)');
+   assert.equal(VERSUS_ROSTER.includes('angelika'), true, 'the public versus roster offers the released Angelika (#1090)');
+   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released declaration joins the pickers (#876, #1090)');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+   const d = FIGHTERS.descriptor('angelika');
+   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1090)');
+   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the released attacks');
+diff --git a/scene-lab/tests/angelika-near-palm.test.ts b/scene-lab/tests/angelika-near-palm.test.ts
+index 20ce11db..771c78e7 100644
+--- a/scene-lab/tests/angelika-near-palm.test.ts
++++ b/scene-lab/tests/angelika-near-palm.test.ts
+@@ -124,7 +124,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged Angelika slap moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged Angelika slap moves the rules identity');
+   assert.equal(spriteSets.angelikaNearPalm.count, 3, 'the registered set carries the reused idle, the light-load prep and the near-palm contact');
+   const clip = registeredClip(ANGELIKA_POSE_REGISTRATION, 'angelikaNearPalm');
+   assert.equal(clip.set, 'angelikaNearPalm');
+diff --git a/scene-lab/tests/angelika-rehearsal-kick.test.ts b/scene-lab/tests/angelika-rehearsal-kick.test.ts
+index 1bc48949..260d303f 100644
+--- a/scene-lab/tests/angelika-rehearsal-kick.test.ts
++++ b/scene-lab/tests/angelika-rehearsal-kick.test.ts
+@@ -129,7 +129,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the rehearsal kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Rear Kick joins the combined rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Rear Kick joins the combined rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaRehearsalKick'), true, 'the rehearsal kick is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged Angelika names all nine staged attacks');
+   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns all nine staged attacks');
+diff --git a/scene-lab/tests/angelika-shoulder-bump.test.ts b/scene-lab/tests/angelika-shoulder-bump.test.ts
+index 40bf7807..69e3f3ca 100644
+--- a/scene-lab/tests/angelika-shoulder-bump.test.ts
++++ b/scene-lab/tests/angelika-shoulder-bump.test.ts
+@@ -141,7 +141,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Heavy shoulder bump moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Heavy shoulder bump moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
+   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+diff --git a/scene-lab/tests/angelika-toe-nudge.test.ts b/scene-lab/tests/angelika-toe-nudge.test.ts
+index 47b8e806..ec14b405 100644
+--- a/scene-lab/tests/angelika-toe-nudge.test.ts
++++ b/scene-lab/tests/angelika-toe-nudge.test.ts
+@@ -132,7 +132,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the standing Lead Kick joins the catalog on the shared standing route with the measured low tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Lead Kick moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Lead Kick moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaToeNudge'), true, 'the toe nudge is a catalog attack');
+   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
+   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+diff --git a/scene-lab/tests/animator-claw-pounce.test.ts b/scene-lab/tests/animator-claw-pounce.test.ts
+index 6cfa70a4..6445e9a8 100644
+--- a/scene-lab/tests/animator-claw-pounce.test.ts
++++ b/scene-lab/tests/animator-claw-pounce.test.ts
+@@ -113,7 +113,7 @@ test('the approved pounce owns one four-pose set alongside the unchanged idle an
+   assert.deepEqual(fighterAttackGrants('animator'), [
+     'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise',
+   ]);
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the pounce action, input and CPU route move the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the pounce action, input and CPU route move the rules identity');
+ });
+ 
+ test('all four runtime frames match their pinned sources, checksums, alpha bounds and lossless ledger', () => {
+diff --git a/scene-lab/tests/animator-crouch-kick.test.ts b/scene-lab/tests/animator-crouch-kick.test.ts
+index e368c197..4c7d8209 100644
+--- a/scene-lab/tests/animator-crouch-kick.test.ts
++++ b/scene-lab/tests/animator-crouch-kick.test.ts
+@@ -511,5 +511,5 @@ test('the stand guide, the shared touch panel and the DEV viewer expose the crou
+ });
+ 
+ test('the crouch kick integration moves the rules identity', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+diff --git a/scene-lab/tests/animator-edge-return.test.ts b/scene-lab/tests/animator-edge-return.test.ts
+index 89a1fd33..ff3fde6b 100644
+--- a/scene-lab/tests/animator-edge-return.test.ts
++++ b/scene-lab/tests/animator-edge-return.test.ts
+@@ -150,7 +150,7 @@ test('the staged clip keeps the pinned preview schedule, the preserved claw cont
+   assert.deepEqual(FIGHTERS.descriptor('animator').commands, ['light', 'heavy', 'leadKick', 'rearKick']);
+   assert.equal(meleeRoute('animatorEdgeReturn'), null, 'the standing and crouched starts own no single-stance melee route');
+   assert.equal(combatData.commands.combo.recipes.some(recipe => recipe.moves.includes('animatorEdgeReturn')), false, 'no combo recipe names the edge return');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the registered art slice moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the registered art slice moves the rules identity');
+ });
+ 
+ test('the five runtime cels match their pinned sources, checksums and reuse the approved runtime drawings byte for byte', () => {
+diff --git a/scene-lab/tests/animator-hop-bites.test.ts b/scene-lab/tests/animator-hop-bites.test.ts
+index 59d97ec1..4129535d 100644
+--- a/scene-lab/tests/animator-hop-bites.test.ts
++++ b/scene-lab/tests/animator-hop-bites.test.ts
+@@ -55,7 +55,7 @@ const CHAINS = [
+ const record = (id: string): LedgerRecord => celRecords.find(entry => entry.id === id)!;
+ 
+ test('the two approved hop bites own one four-cel registered set each, and the release wires the runtime', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the released hop bites move the rules identity past the art slice');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the released hop bites move the rules identity past the art slice');
+   for (const chain of CHAINS) {
+     assert.equal(spriteSets[chain.kind].count, 4);
+     assert.equal(animatorClipSets[chain.kind], chain.kind);
+diff --git a/scene-lab/tests/bandit-belly-shove.test.ts b/scene-lab/tests/bandit-belly-shove.test.ts
+index adca25ad..2f5982c4 100644
+--- a/scene-lab/tests/bandit-belly-shove.test.ts
++++ b/scene-lab/tests/bandit-belly-shove.test.ts
+@@ -241,7 +241,7 @@ function stepCpu(f: CpuFixture, humanSample: FightInput): FightEvent[] {
+ }
+ 
+ test('the Belly Shove joins the released Bandit catalog on the standing Back → Forward + Light route with its measured tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the Belly Shove rules and policy memory bump the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the Belly Shove rules and policy memory bump the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditBellyShove'), true);
+   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
+   assert.deepEqual([...fighterAttackGrants('bandit')], [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
+diff --git a/scene-lab/tests/bandit-far-straight.test.ts b/scene-lab/tests/bandit-far-straight.test.ts
+index e5064216..c98a68c8 100644
+--- a/scene-lab/tests/bandit-far-straight.test.ts
++++ b/scene-lab/tests/bandit-far-straight.test.ts
+@@ -126,7 +126,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the far straight joins the catalog, the shared light slots and the measured light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the far-hand straight moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the far-hand straight moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditFarStraight'), true, 'the far straight is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'the released kit names both standing light straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'Bandit owns both standing straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+diff --git a/scene-lab/tests/bandit-fighter.test.ts b/scene-lab/tests/bandit-fighter.test.ts
+index ce93e4f9..451f943a 100644
+--- a/scene-lab/tests/bandit-fighter.test.ts
++++ b/scene-lab/tests/bandit-fighter.test.ts
+@@ -117,7 +117,7 @@ test('the released Bandit registers once with the approved kit in the public pic
+   assert.deepEqual(fighterRoster().filter(id => id === 'bandit'), ['bandit'], 'the released identity joins the player-facing rosters (#1042)');
+   assert.equal(VERSUS_ROSTER.includes('bandit'), true, 'the public versus roster offers the released Bandit (#1042)');
+   assert.equal(fighterPubliclyPickable('bandit'), true, 'the released declaration joins the pickers (#876, #1042)');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+   const d = FIGHTERS.descriptor('bandit');
+   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1042)');
+   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy, Lead Kick and Rear Kick buttons answer the staged attacks');
+diff --git a/scene-lab/tests/bandit-floor-tile.test.ts b/scene-lab/tests/bandit-floor-tile.test.ts
+index dc93d033..796b117d 100644
+--- a/scene-lab/tests/bandit-floor-tile.test.ts
++++ b/scene-lab/tests/bandit-floor-tile.test.ts
+@@ -186,7 +186,7 @@ function induceCpuTile(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
+ }
+ 
+ test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules identity intact', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok(ATTACK_IDS.includes('banditFloorTile'));
+   assert.ok(RANGED_ATTACK_IDS.includes('banditFloorTile'), 'slab resolves through the released projectile, not melee strike zones');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ALL_ATTACKS);
+diff --git a/scene-lab/tests/bandit-ground-wave.test.ts b/scene-lab/tests/bandit-ground-wave.test.ts
+index ed125387..1060a28c 100644
+--- a/scene-lab/tests/bandit-ground-wave.test.ts
++++ b/scene-lab/tests/bandit-ground-wave.test.ts
+@@ -191,7 +191,7 @@ function induceCpuWave(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
+ }
+ 
+ test('Ground Wave joins the released Bandit catalog as a ranged floor-hazard cast with all nine normals and rules 159 intact', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok(ATTACK_IDS.includes('banditGroundWave'));
+   assert.ok(RANGED_ATTACK_IDS.includes('banditGroundWave'), 'wave resolves through the live floor hazard, not melee strike zones');
+   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
+diff --git a/scene-lab/tests/bandit-headlong.test.ts b/scene-lab/tests/bandit-headlong.test.ts
+index 85d8e04c..85359fb1 100644
+--- a/scene-lab/tests/bandit-headlong.test.ts
++++ b/scene-lab/tests/bandit-headlong.test.ts
+@@ -261,7 +261,7 @@ function inducePolicyHeadlong(f: CpuFixture, maxTicks = 900): { startTick: numbe
+ }
+ 
+ test('Running Headbutt joins the released Bandit catalog on Forward → Forward + Heavy with its measured tuning and one terminal hit cel', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the rules identity moves for Running Headbutt');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the rules identity moves for Running Headbutt');
+   assert.ok((ATTACK_IDS as readonly string[]).includes('banditHeadlong'));
+   assert.ok(BANDIT_ATTACK_IDS.includes('banditHeadlong'));
+   assert.ok(fighterAttackGrants('bandit').includes('banditHeadlong'));
+diff --git a/scene-lab/tests/bandit-heavy-drop.test.ts b/scene-lab/tests/bandit-heavy-drop.test.ts
+index 9a1993a1..f5484913 100644
+--- a/scene-lab/tests/bandit-heavy-drop.test.ts
++++ b/scene-lab/tests/bandit-heavy-drop.test.ts
+@@ -131,7 +131,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the heavy drop joins the catalog, the standing Heavy route and the measured heavy tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the downward heavy moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the downward heavy moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditHeavyDrop'), true, 'the heavy drop is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'the released kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+diff --git a/scene-lab/tests/bandit-low-rising.test.ts b/scene-lab/tests/bandit-low-rising.test.ts
+index 225a54ea..5f1d38a3 100644
+--- a/scene-lab/tests/bandit-low-rising.test.ts
++++ b/scene-lab/tests/bandit-low-rising.test.ts
+@@ -146,7 +146,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the rising heavy joins the catalog on the shared crouched route with the measured heavy tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the rising heavy moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the rising heavy moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowRising'), true, 'the rising heavy is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'],
+     'the released kit names both standing straights, the downward heavy, both standing kicks, the crouching straight and the rising heavy');
+diff --git a/scene-lab/tests/bandit-low-shoe.test.ts b/scene-lab/tests/bandit-low-shoe.test.ts
+index 59bb394f..f1370fb1 100644
+--- a/scene-lab/tests/bandit-low-shoe.test.ts
++++ b/scene-lab/tests/bandit-low-shoe.test.ts
+@@ -146,7 +146,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the crouching Lead Kick joins the catalog on the shared crouched route with the measured low tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching Lead Kick moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching Lead Kick moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowShoe'), true, 'the crouching Lead Kick is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'],
+     'the released kit names the standing kit and all three crouching attacks');
+diff --git a/scene-lab/tests/bandit-low-straight.test.ts b/scene-lab/tests/bandit-low-straight.test.ts
+index 00a3c244..76957e5c 100644
+--- a/scene-lab/tests/bandit-low-straight.test.ts
++++ b/scene-lab/tests/bandit-low-straight.test.ts
+@@ -145,7 +145,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the crouching straight joins the catalog on the shared crouched route with the measured light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching straight moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching straight moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowStraight'), true, 'the crouching straight is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'],
+     'the released kit names both standing straights, the downward heavy, both standing kicks and the crouching light straight');
+diff --git a/scene-lab/tests/bandit-low-sweep.test.ts b/scene-lab/tests/bandit-low-sweep.test.ts
+index 6634841b..ffe1ed8d 100644
+--- a/scene-lab/tests/bandit-low-sweep.test.ts
++++ b/scene-lab/tests/bandit-low-sweep.test.ts
+@@ -148,7 +148,7 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ const otherSeat = (b: Branch): 'p1' | 'p2' => b.seat === 'p1' ? 'p2' : 'p1';
+ 
+ test('the crouching Rear Kick sweep joins the catalog on the shared crouched route with the measured sweep tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching Rear Kick sweep moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching Rear Kick sweep moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditLowSweep'), true, 'the crouching sweep is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'],
+     'the released kit names the standing kit and all four crouching attacks');
+diff --git a/scene-lab/tests/bandit-near-straight.test.ts b/scene-lab/tests/bandit-near-straight.test.ts
+index 5227e474..16a74f38 100644
+--- a/scene-lab/tests/bandit-near-straight.test.ts
++++ b/scene-lab/tests/bandit-near-straight.test.ts
+@@ -121,7 +121,7 @@ const handOf = (b: Branch): 'jab' | 'cross' => seatRuntime(b.s, b.seat).lightHan
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the near straight registers the exact clip, the measured envelopes and the light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the Bandit straight moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the Bandit straight moves the rules identity');
+   assert.equal(spriteSets.banditNearStraight.count, 3, 'the registered set carries the reused idle, the hand-load prep and the near-straight contact');
+   const clip = registeredClip(BANDIT_POSE_REGISTRATION, 'banditNearStraight');
+   assert.equal(clip.set, 'banditNearStraight');
+diff --git a/scene-lab/tests/bandit-nine-can.test.ts b/scene-lab/tests/bandit-nine-can.test.ts
+index c5928d87..872a604a 100644
+--- a/scene-lab/tests/bandit-nine-can.test.ts
++++ b/scene-lab/tests/bandit-nine-can.test.ts
+@@ -180,7 +180,7 @@ function cpuStage(banditSeat: Seat, gap: number, options: { difficulty?: Difficu
+ }
+ 
+ test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 168', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok(ATTACK_IDS.includes('banditNineCan'));
+   assert.ok(BANDIT_ATTACK_IDS.includes('banditNineCan'));
+   assert.ok(RANGED_ATTACK_IDS.includes('banditNineCan'), 'non-strike active cel like Umbrella Flight: no melee strike zones');
+diff --git a/scene-lab/tests/bandit-shoe-nudge.test.ts b/scene-lab/tests/bandit-shoe-nudge.test.ts
+index a3c2e5ba..755c7939 100644
+--- a/scene-lab/tests/bandit-shoe-nudge.test.ts
++++ b/scene-lab/tests/bandit-shoe-nudge.test.ts
+@@ -130,7 +130,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the short kick joins the catalog, the standing Lead Kick route and the measured light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Lead Kick moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Lead Kick moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditShoeNudge'), true, 'the short kick is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'the released kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+diff --git a/scene-lab/tests/bandit-shoe-press.test.ts b/scene-lab/tests/bandit-shoe-press.test.ts
+index b5409593..9d4fe701 100644
+--- a/scene-lab/tests/bandit-shoe-press.test.ts
++++ b/scene-lab/tests/bandit-shoe-press.test.ts
+@@ -132,7 +132,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
+ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
+ 
+ test('the heavy kick joins the catalog, the standing Rear Kick route and the shared kick tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing Rear Kick moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Rear Kick moves the rules identity');
+   assert.equal((ATTACK_IDS as readonly string[]).includes('banditShoePress'), true, 'the heavy kick is a catalog attack');
+   assert.deepEqual(BANDIT_ATTACK_IDS, ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'the released kit names both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+   assert.deepEqual(fighterAttackGrants('bandit'), ['banditNearStraight', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'banditLowShoe', 'banditLowSweep', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow'], 'Bandit owns both straights, the downward heavy, the standing Lead Kick and the standing Rear Kick');
+diff --git a/scene-lab/tests/bandit-side-throw.test.ts b/scene-lab/tests/bandit-side-throw.test.ts
+index 5bba0fad..8b852455 100644
+--- a/scene-lab/tests/bandit-side-throw.test.ts
++++ b/scene-lab/tests/bandit-side-throw.test.ts
+@@ -258,7 +258,7 @@ function runThrow(b: Branch, options: {
+ /* ---------------------------------------------------------------- art/data */
+ 
+ test('Close grab and side throw joins the released Bandit catalog with the measured six-cel clip and rules 168', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok(ATTACK_IDS.includes('banditSideThrow'));
+   assert.deepEqual(BANDIT_ATTACK_IDS, [...ALL_BANDIT_ACTIONS]);
+   assert.deepEqual(fighterAttackGrants('bandit'), [...ALL_BANDIT_ACTIONS]);
+diff --git a/scene-lab/tests/bandit-sky-belly.test.ts b/scene-lab/tests/bandit-sky-belly.test.ts
+index 0881be3b..c3cd2d7f 100644
+--- a/scene-lab/tests/bandit-sky-belly.test.ts
++++ b/scene-lab/tests/bandit-sky-belly.test.ts
+@@ -177,7 +177,7 @@ function inducePolicySky(f: ReturnType<typeof cpuStage>, humanSample: () => Figh
+ }
+ 
+ test('Sky Belly joins the released Bandit catalog on Forward → Back + Rear Kick with measured overhead landing tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok(ATTACK_IDS.includes('banditSkyBelly'));
+   assert.ok(BANDIT_ATTACK_IDS.includes('banditSkyBelly'));
+   assert.ok(!RANGED_ATTACK_IDS.includes('banditSkyBelly'), 'landing is a melee contact zone, not an independent projectile');
+diff --git a/scene-lab/tests/bandit-tumble.test.ts b/scene-lab/tests/bandit-tumble.test.ts
+index 96fdc558..743588f1 100644
+--- a/scene-lab/tests/bandit-tumble.test.ts
++++ b/scene-lab/tests/bandit-tumble.test.ts
+@@ -269,7 +269,7 @@ function inducePolicyTumble(f: ReturnType<typeof cpuStage>, humanSample: () => F
+ }
+ 
+ test('Tumble joins the released Bandit catalog on Forward → Forward + Lead Kick with one mid strike and shared roll tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok(ATTACK_IDS.includes('banditTumble'));
+   assert.ok(BANDIT_ATTACK_IDS.includes('banditTumble'));
+   assert.ok(!RANGED_ATTACK_IDS.includes('banditTumble'), 'roll contact is a melee strike, not a projectile');
+diff --git a/scene-lab/tests/boxer-standing-jab-calibration.test.ts b/scene-lab/tests/boxer-standing-jab-calibration.test.ts
+index d7d95bae..de0804a5 100644
+--- a/scene-lab/tests/boxer-standing-jab-calibration.test.ts
++++ b/scene-lab/tests/boxer-standing-jab-calibration.test.ts
+@@ -82,7 +82,7 @@ function playBoxer(d: Duel, first: FightInput, targetInput: FightInput = idleFig
+ }
+ 
+ test('the calibrated body jab uses the existing boxer-8 drawing and its aligned measured geometry', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the matchup calibration moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the matchup calibration moves the rules identity');
+   assert.equal(BOXER_BODY_JAB_POSE, 8, 'the calibrated contact reuses the approved boxer-8 drawing');
+   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.pose, 8);
+   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.hurt, combatData.geometry.boxer[8], 'the hurt envelope is the boxer-8 measured envelope');
+diff --git a/scene-lab/tests/fighter-scale-calibration.test.ts b/scene-lab/tests/fighter-scale-calibration.test.ts
+index 191f7149..4823a034 100644
+--- a/scene-lab/tests/fighter-scale-calibration.test.ts
++++ b/scene-lab/tests/fighter-scale-calibration.test.ts
+@@ -23,7 +23,7 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
+ import type { DirectionFrame, Fight, FightEvent, InputEvent, PressButton } from '../src/fight/types.ts';
+ 
+ /**
+- * Runtime scale calibration of Angelika and Bandit (#1160): the approved art,
++ * Runtime scale calibration of Angelika (#1160) and Bandit (#1160, #1172): the approved art,
+  * anchors and manifest registrations stay untouched while the shared public
+  * fight path draws them uniformly larger and scales every hurt envelope,
+  * attack zone, root advance, slide distance and walk stride together. The
+@@ -41,10 +41,10 @@ const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.m
+ const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
+ 
+ test('Angelika and Bandit calibrations raise both approved silhouettes to the shorter-adult relationship beside Boxer', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the calibration moved the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the calibration moved the rules identity');
+   assert.equal(GRANDMA_SCALE, 1.35);
+   assert.equal(ANGELIKA_SCALE, 1.56);
+-  assert.equal(BANDIT_SCALE, 1.32);
++  assert.equal(BANDIT_SCALE, 1.66);
+   assert.equal(runtimeFighterScale('angelika'), ANGELIKA_SCALE);
+   assert.equal(runtimeFighterScale('bandit'), BANDIT_SCALE);
+   assert.equal(runtimeFighterScale('grandma'), GRANDMA_SCALE);
+@@ -58,15 +58,16 @@ test('Angelika and Bandit calibrations raise both approved silhouettes to the sh
+   assert.ok(Math.abs(angelikaTop - 313.7 * ANGELIKA_SCALE) < 1e-9, 'Angelika idle top scales from 313.7');
+   assert.ok(Math.abs(angelikaTop - 489.372) < 1e-9);
+   assert.ok(Math.abs(banditTop - 370.9 * BANDIT_SCALE) < 1e-9, 'Bandit idle top scales from 370.9');
+-  assert.ok(Math.abs(banditTop - 489.588) < 1e-9);
++  assert.ok(Math.abs(banditTop - 615.694) < 1e-9);
+   assert.ok(angelikaTop > 420 && angelikaTop < 493, 'Angelika sits above the high-jab floor below Boxer top');
+-  assert.ok(banditTop > 420 && banditTop < 493, 'Bandit sits above the high-jab floor below Boxer top');
++  assert.ok(banditTop > 420, 'Bandit sits above the high-jab floor');
+   const angelikaRatio = angelikaTop / boxerTop;
+   const banditRatio = banditTop / boxerTop;
+   assert.ok(angelikaRatio > 0.855 && angelikaRatio < 0.862, `Angelika stands as a shorter adult (${angelikaRatio.toFixed(4)} of Boxer)`);
+-  assert.ok(banditRatio > 0.855 && banditRatio < 0.862, `Bandit stands as a shorter adult (${banditRatio.toFixed(4)} of Boxer)`);
+-  assert.ok(Math.abs(angelikaRatio - banditRatio) < 0.001, 'both shorter adults share the approved head height');
+-  assert.ok(angelikaTop < boxerTop && banditTop < boxerTop, 'both stay visibly shorter than Boxer');
++  // #1172: Bandit's approved office face-off stands him at Boxer's head level or slightly above.
++  assert.ok(banditRatio > 1.07 && banditRatio < 1.09, `Bandit stands at Boxer's head level or slightly above (${banditRatio.toFixed(4)} of Boxer)`);
++  assert.ok(angelikaTop < boxerTop, 'Angelika stays visibly shorter than Boxer');
++  assert.ok(banditTop > boxerTop, 'Bandit stands above Boxer\'s standing envelope');
+   assert.ok(angelikaTop > rawTop('angelika') && banditTop > rawTop('bandit'), 'both draw larger than the uncalibrated handoff art');
+ });
+ 
+@@ -123,7 +124,7 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
+   assert.equal(FIGHTERS.descriptor('angelika').art.walk!.stride, scaleFighterDistance('angelika', 112));
+   assert.equal(FIGHTERS.descriptor('angelika').art.walk!.stride, 174.72);
+   assert.equal(FIGHTERS.descriptor('bandit').art.walk!.stride, scaleFighterDistance('bandit', 144));
+-  assert.equal(FIGHTERS.descriptor('bandit').art.walk!.stride, 190.08);
++  assert.equal(FIGHTERS.descriptor('bandit').art.walk!.stride, 239.04);
+   assert.equal(FIGHTERS.descriptor('grandma').art.walk!.stride, 216);
+ 
+   assert.ok(Math.abs(tumbleTravel(0.44) - 416.176 * BANDIT_SCALE) < 1e-9, 'Tumble root travel scales with Bandit');
+diff --git a/scene-lab/tests/grandma-boot.test.ts b/scene-lab/tests/grandma-boot.test.ts
+index efda5eab..a1435b80 100644
+--- a/scene-lab/tests/grandma-boot.test.ts
++++ b/scene-lab/tests/grandma-boot.test.ts
+@@ -124,7 +124,7 @@ test('the boot joins the catalog once, granted to Grandma on the declared Rear K
+     'the boot is one standalone standing route');
+   assert.equal('advance' in combatData.moves.grandmaBoot, false, 'no step advance is declared');
+   assert.equal('slide' in combatData.moves.grandmaBoot, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the rear-kick catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the rear-kick catalog moves the rules identity');
+ });
+ 
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-far-palm.test.ts b/scene-lab/tests/grandma-far-palm.test.ts
+index b80762fc..2d647fc4 100644
+--- a/scene-lab/tests/grandma-far-palm.test.ts
++++ b/scene-lab/tests/grandma-far-palm.test.ts
+@@ -124,7 +124,7 @@ test('the far palm joins the catalog once, granted to Grandma beside its near si
+   assert.equal(lightHandOf('grandmaFarPalm'), 'cross', 'the far palm takes the far-hand cross slot');
+   assert.equal('advance' in combatData.moves.grandmaFarPalm, false, 'no step advance is declared');
+   assert.equal('slide' in combatData.moves.grandmaFarPalm, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the combined palm catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the combined palm catalog moves the rules identity');
+ });
+ 
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-fighter.test.ts b/scene-lab/tests/grandma-fighter.test.ts
+index 93cc06e5..4c46cc36 100644
+--- a/scene-lab/tests/grandma-fighter.test.ts
++++ b/scene-lab/tests/grandma-fighter.test.ts
+@@ -109,7 +109,7 @@ test('the released Grandma registers once with the approved kit in the public pi
+   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), ['grandma'], 'the released identity joins the player-facing rosters (#1020)');
+   assert.equal(VERSUS_ROSTER.includes('grandma'), true, 'the public versus roster offers the released Grandma (#1020)');
+   assert.equal(fighterPubliclyPickable('grandma'), true, 'the released declaration joins the pickers (#876, #1020)');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+   const d = FIGHTERS.descriptor('grandma');
+   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1020)');
+   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');
+diff --git a/scene-lab/tests/grandma-low-nudge.test.ts b/scene-lab/tests/grandma-low-nudge.test.ts
+index 42377623..3df26702 100644
+--- a/scene-lab/tests/grandma-low-nudge.test.ts
++++ b/scene-lab/tests/grandma-low-nudge.test.ts
+@@ -127,7 +127,7 @@ test('the crouching kick joins the catalog once, granted to Grandma on the share
+     'the crouching kick is one standalone crouched route that holds its stance');
+   assert.equal('advance' in combatData.moves.grandmaLowNudge, false, 'no step advance is declared');
+   assert.equal('slide' in combatData.moves.grandmaLowNudge, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching-kick catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching-kick catalog moves the rules identity');
+ });
+ 
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-low-palm.test.ts b/scene-lab/tests/grandma-low-palm.test.ts
+index c47a6741..c92aca9d 100644
+--- a/scene-lab/tests/grandma-low-palm.test.ts
++++ b/scene-lab/tests/grandma-low-palm.test.ts
+@@ -127,7 +127,7 @@ test('the palm joins the catalog once, granted to Grandma on the shared crouched
+     'the palm is one standalone crouched route that holds its stance');
+   assert.equal('advance' in combatData.moves.grandmaLowPalm, false, 'no step advance is declared');
+   assert.equal('slide' in combatData.moves.grandmaLowPalm, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching-palm catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching-palm catalog moves the rules identity');
+ });
+ 
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-low-rise.test.ts b/scene-lab/tests/grandma-low-rise.test.ts
+index aeb582c8..5bbff067 100644
+--- a/scene-lab/tests/grandma-low-rise.test.ts
++++ b/scene-lab/tests/grandma-low-rise.test.ts
+@@ -127,7 +127,7 @@ test('the rise joins the catalog once, granted to Grandma on the shared crouched
+     'the rise is one standalone crouched route that holds its stance');
+   assert.equal('advance' in combatData.moves.grandmaLowRise, false, 'no step advance is declared');
+   assert.equal('slide' in combatData.moves.grandmaLowRise, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching-heavy catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching-heavy catalog moves the rules identity');
+ });
+ 
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-low-sweep.test.ts b/scene-lab/tests/grandma-low-sweep.test.ts
+index b396ee03..a2dddf43 100644
+--- a/scene-lab/tests/grandma-low-sweep.test.ts
++++ b/scene-lab/tests/grandma-low-sweep.test.ts
+@@ -128,7 +128,7 @@ test('the sweep joins the catalog once, granted to Grandma on the shared crouche
+   assert.deepEqual(meleeRoute('grandmaLowSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
+     'the sweep is one standalone crouched route that holds its stance');
+   assert.equal('slide' in combatData.moves.grandmaLowSweep, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching-sweep catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching-sweep catalog moves the rules identity');
+ });
+ 
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-low-tumble.test.ts b/scene-lab/tests/grandma-low-tumble.test.ts
+index 336089a6..51a4fa1b 100644
+--- a/scene-lab/tests/grandma-low-tumble.test.ts
++++ b/scene-lab/tests/grandma-low-tumble.test.ts
+@@ -213,7 +213,7 @@ test('catalog registration, melee low knockdown contract, grants and measured po
+   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active - DT), 0);
+   assert.equal(strikeAt('grandmaLowTumble', move.windup + move.active), -1);
+   assert.equal(poseLimit('grandmaLowTumble'), 8);
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+ 
+   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaLowTumble!;
+   for (let pose = 0; pose < 9; pose++) {
+diff --git a/scene-lab/tests/grandma-near-palm.test.ts b/scene-lab/tests/grandma-near-palm.test.ts
+index 7fb8290b..e1ffd26f 100644
+--- a/scene-lab/tests/grandma-near-palm.test.ts
++++ b/scene-lab/tests/grandma-near-palm.test.ts
+@@ -93,7 +93,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
+ }
+ 
+ test('the near palm registers the exact clip, the measured envelopes and the light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged Grandma kit moves the rules identity again');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged Grandma kit moves the rules identity again');
+   assert.equal(spriteSets.grandmaNearPalm.count, 3, 'the registered set carries the reused idle, the open and the contact');
+   const clip = registeredClip(GRANDMA_POSE_REGISTRATION, 'grandmaNearPalm');
+   assert.equal(clip.set, 'grandmaNearPalm');
+diff --git a/scene-lab/tests/grandma-scuff.test.ts b/scene-lab/tests/grandma-scuff.test.ts
+index b2cab611..6e160698 100644
+--- a/scene-lab/tests/grandma-scuff.test.ts
++++ b/scene-lab/tests/grandma-scuff.test.ts
+@@ -121,7 +121,7 @@ test('the scuff joins the catalog once, granted to Grandma on the declared Lead
+     'the scuff is one standalone standing route');
+   assert.equal('advance' in combatData.moves.grandmaScuff, false, 'no step advance is declared');
+   assert.equal('slide' in combatData.moves.grandmaScuff, false, 'no slide travel is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the rear-kick, crouching-light, crouching-heavy and bandit catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the rear-kick, crouching-light, crouching-heavy and bandit catalog moves the rules identity');
+ });
+ test('the two runtime cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+   assert.deepEqual(records.map(entry => entry.index), [0, 1]);
+diff --git a/scene-lab/tests/grandma-stool-backflip.test.ts b/scene-lab/tests/grandma-stool-backflip.test.ts
+index 8c8c78bf..cb861fbd 100644
+--- a/scene-lab/tests/grandma-stool-backflip.test.ts
++++ b/scene-lab/tests/grandma-stool-backflip.test.ts
+@@ -209,7 +209,7 @@ test('catalog registration, grant, ranged strike rules and measured pose registr
+   assert.ok(Math.abs(move.windup + move.active + move.recovery - STOOL_BACKFLIP_TOTAL) < 1e-9);
+   assert.ok(move.recovery >= 0.5, 'punishable landing and stance recovery');
+   assert.equal(poseLimit('grandmaStoolBackflip'), 9);
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+ 
+   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaStoolBackflip!;
+   for (let pose = 0; pose < 10; pose++) {
+diff --git a/scene-lab/tests/grandma-ticket.test.ts b/scene-lab/tests/grandma-ticket.test.ts
+index 1f55bb5d..3fc4b33e 100644
+--- a/scene-lab/tests/grandma-ticket.test.ts
++++ b/scene-lab/tests/grandma-ticket.test.ts
+@@ -127,7 +127,7 @@ test('the ticket cast joins the catalog once, granted to Grandma as a ranged att
+     false, 'the ticket cast joins no recipe');
+   assert.deepEqual(meleeRoute('grandmaTicket'), null, 'the ticket has no melee route: the flight is the projectile');
+   assert.equal('advance' in combatData.moves.grandmaTicket, false, 'no step advance is declared');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the ticket catalog moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the ticket catalog moves the rules identity');
+ });
+ 
+ test('the two casting cels match the pinned handoff sources, checksums, registration and lossless ledger', () => {
+diff --git a/scene-lab/tests/grandma-trolley-ride.test.ts b/scene-lab/tests/grandma-trolley-ride.test.ts
+index 66f1618f..a6ff4f46 100644
+--- a/scene-lab/tests/grandma-trolley-ride.test.ts
++++ b/scene-lab/tests/grandma-trolley-ride.test.ts
+@@ -132,7 +132,7 @@ test('Trolley Ride joins the catalog and Grandma grant with the calibrated low t
+   assert.deepEqual(meleeRoute('grandmaTrolleyRide'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
+   assert.equal(RANGED_ATTACK_IDS.includes('grandmaTrolleyRide'), false, 'the trolley is a moving melee contact, not a projectile');
+   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaTrolleyRide')), false, 'no recipe extends the ride');
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   const move = moves.grandmaTrolleyRide;
+   assert.deepEqual(move.cels.map(cel => cel.phase), ['windup', 'windup', 'active', 'active', 'active', 'active', 'settle', 'recovery', 'recovery']);
+   assert.deepEqual(move.cels.map(cel => cel.pose), [0, 1, 1, 1, 1, 1, 1, 0, 2]);
+diff --git a/scene-lab/tests/grandma-trolley-wrap.test.ts b/scene-lab/tests/grandma-trolley-wrap.test.ts
+index 86ac63ea..1f5495ec 100644
+--- a/scene-lab/tests/grandma-trolley-wrap.test.ts
++++ b/scene-lab/tests/grandma-trolley-wrap.test.ts
+@@ -143,7 +143,7 @@ test('Trolley Wrap joins the catalog, art ledger and shared trolley contract wit
+   assert.deepEqual(meleeRoute('grandmaTrolleyWrap'), null, 'ranged push with no melee route, like Stool Backflip');
+   assert.equal(RANGED_ATTACK_IDS.includes('grandmaTrolleyWrap'), true, 'the independent cart owns the contact, not the action cels');
+   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaTrolleyWrap')), false, 'no recipe extends the wrap');
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok((GRANDMA_ATTACKS as readonly string[]).includes('grandmaTrolleyWrap'));
+   assert.ok(fighterSpriteCategories('grandma').includes('grandmaTrolleyWrap'));
+   assert.ok(fighterSpriteCategories('grandma').includes('trolley'), 'the shared tartan cart sprite stays owned');
+diff --git a/scene-lab/tests/grandma-umbrella-boomerang.test.ts b/scene-lab/tests/grandma-umbrella-boomerang.test.ts
+index 7f1dd34b..d00030d6 100644
+--- a/scene-lab/tests/grandma-umbrella-boomerang.test.ts
++++ b/scene-lab/tests/grandma-umbrella-boomerang.test.ts
+@@ -191,7 +191,7 @@ test('Umbrella Boomerang joins the catalog, grant, policy and shared umbrella co
+   assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
+   assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
+   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.deepEqual(meleeRoute('grandmaUmbrellaBoomerang'), null, 'ranged throw with no melee route, like Trolley Wrap');
+   assert.equal(RANGED_ATTACK_IDS.includes('grandmaUmbrellaBoomerang'), true, 'the returning prop owns the contacts');
+   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaUmbrellaBoomerang')), false, 'no recipe extends the boomerang');
+diff --git a/scene-lab/tests/grandma-umbrella-flight.test.ts b/scene-lab/tests/grandma-umbrella-flight.test.ts
+index 5ea2c556..a2ecf1f8 100644
+--- a/scene-lab/tests/grandma-umbrella-flight.test.ts
++++ b/scene-lab/tests/grandma-umbrella-flight.test.ts
+@@ -179,7 +179,7 @@ test('Umbrella Flight joins the catalog, Grandma grant and policy with registere
+   assert.deepEqual(fighterAttackGrants('grandma'), BASE_GRANTS);
+   assert.deepEqual(FIGHTERS.descriptor('grandma').grants, ['walk', 'crouch', 'block', ...BASE_GRANTS]);
+   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.ok((GRANDMA_ATTACKS as readonly string[]).includes('grandmaUmbrellaFlight'));
+   assert.deepEqual(policyPaths('grandma', 'p1'), GRANDMA_POLICY_PATHS);
+   assert.ok(GRANDMA_POLICY_PATHS.some(path => path.length === 1 && path[0] === 'grandmaUmbrellaFlight'));
+diff --git a/scene-lab/tests/grandma-umbrella-poke.test.ts b/scene-lab/tests/grandma-umbrella-poke.test.ts
+index 28847d36..d46dc64e 100644
+--- a/scene-lab/tests/grandma-umbrella-poke.test.ts
++++ b/scene-lab/tests/grandma-umbrella-poke.test.ts
+@@ -240,7 +240,7 @@ test('Umbrella Poke joins the catalog, Grandma grant and policy with the shared
+   assert.deepEqual(GRANDMA_ATTACK_IDS, ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaLowTumble', 'grandmaTrolleyWrap', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
+   assert.deepEqual(fighterAttackGrants('grandma'), ['grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'grandmaLowNudge', 'grandmaLowRise', 'grandmaTicket', 'grandmaQueue', 'grandmaLowSweep', 'grandmaUmbrellaPop', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaPoke', 'grandmaUmbrellaBoomerang']);
+   assert.equal(FIGHTERS.descriptor('grandma').art.poses, GRANDMA_POSE_REGISTRATION);
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   assert.deepEqual(meleeRoute('grandmaUmbrellaPoke'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
+   assert.equal(RANGED_ATTACK_IDS.includes('grandmaUmbrellaPoke'), false, 'tip strike is melee, not a projectile');
+   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaUmbrellaPoke')), false);
+diff --git a/scene-lab/tests/grandma-umbrella-pop.test.ts b/scene-lab/tests/grandma-umbrella-pop.test.ts
+index b6736bd6..171fd2c1 100644
+--- a/scene-lab/tests/grandma-umbrella-pop.test.ts
++++ b/scene-lab/tests/grandma-umbrella-pop.test.ts
+@@ -168,7 +168,7 @@ test('Umbrella Pop joins the catalog and Grandma grant with the calibrated canop
+   assert.deepEqual(meleeRoute('grandmaUmbrellaPop'), { stance: 'standing', entry: 'standalone', transition: 'hold' });
+   assert.equal(RANGED_ATTACK_IDS.includes('grandmaUmbrellaPop'), false, 'the canopy is a melee strike, not a projectile');
+   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes('grandmaUmbrellaPop')), false, 'no recipe extends the opening');
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+   const move = moves.grandmaUmbrellaPop;
+   assert.deepEqual(move.cels.map(cel => cel.phase), ['windup', 'windup', 'windup', 'active', 'settle', 'recovery']);
+   assert.deepEqual(move.cels.map(cel => cel.pose), [0, 1, 1, 1, 1, 0]);
+diff --git a/scene-lab/tests/officer-baton-lunge.test.ts b/scene-lab/tests/officer-baton-lunge.test.ts
+index 89082e03..50015b35 100644
+--- a/scene-lab/tests/officer-baton-lunge.test.ts
++++ b/scene-lab/tests/officer-baton-lunge.test.ts
+@@ -140,7 +140,7 @@ test('the sliding lunge is one approved composite clip with one mid contact and
+   assert.ok(guide, 'the Officer guide teaches the lunge');
+   assert.equal(versusCommand(guide!, null, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + K');
+   assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 9');
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+ });
+ 
+ test('the forward-forward heavy chord starts the lunge on both seats and facings', () => {
+diff --git a/scene-lab/tests/officer-baton-upper-stand.test.ts b/scene-lab/tests/officer-baton-upper-stand.test.ts
+index 92d009b3..f26c5e62 100644
+--- a/scene-lab/tests/officer-baton-upper-stand.test.ts
++++ b/scene-lab/tests/officer-baton-upper-stand.test.ts
+@@ -117,7 +117,7 @@ test('the standing uppercut is one authored five-key clip with one active contac
+   for (const [index, id] of [[32, 'draw'], [33, 'stand-sweep'], [34, 'stand-finish'], [35, 'stow'], [36, 'idle']] as const) {
+     assert.deepEqual(manifest.officer[index], { width: 692, height: 590, anchorX: 466, anchorY: 570, scale: 1.07 }, id);
+   }
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+ 
+ test('the runtime assets are certified: five sources, lossless WebP, SHA-256, the planted footprint and the ledger', () => {
+diff --git a/scene-lab/tests/officer-crouch-kick.test.ts b/scene-lab/tests/officer-crouch-kick.test.ts
+index be6f7299..eafc597a 100644
+--- a/scene-lab/tests/officer-crouch-kick.test.ts
++++ b/scene-lab/tests/officer-crouch-kick.test.ts
+@@ -452,5 +452,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
+ });
+ 
+ test('the crouch kick integration moves the rules identity', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+diff --git a/scene-lab/tests/officer-crouch-punch.test.ts b/scene-lab/tests/officer-crouch-punch.test.ts
+index daa779ca..2861b5ff 100644
+--- a/scene-lab/tests/officer-crouch-punch.test.ts
++++ b/scene-lab/tests/officer-crouch-punch.test.ts
+@@ -467,5 +467,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the cr
+ });
+ 
+ test('the crouch punch integration moves the rules identity', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+diff --git a/scene-lab/tests/officer-folder.test.ts b/scene-lab/tests/officer-folder.test.ts
+index 6174b5fd..074c755e 100644
+--- a/scene-lab/tests/officer-folder.test.ts
++++ b/scene-lab/tests/officer-folder.test.ts
+@@ -170,7 +170,7 @@ test('Case Closed is one approved composite clip, one ranged pass and the produc
+   assert.equal(versusCommand(guide!, null, 'p2', -1, 'officer', FIGHTERS), '← ×2 + Num 7');
+   assert.equal(versusCommand(guide!, { kind: 'pad', uid: 0 }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + A/×');
+   assert.equal(versusCommand(guide!, { kind: 'touch' }, 'p1', 1, 'officer', FIGHTERS), '→ ×2 + УДАР');
+-  assert.equal(RULES_IDENTITY_VERSION, 168);
++  assert.equal(RULES_IDENTITY_VERSION, 169);
+ });
+ 
+ test('the forward-forward light chord throws on both seats and facings; every other route stays', () => {
+diff --git a/scene-lab/tests/officer-lead-kick.test.ts b/scene-lab/tests/officer-lead-kick.test.ts
+index cf46e0a9..83e14daf 100644
+--- a/scene-lab/tests/officer-lead-kick.test.ts
++++ b/scene-lab/tests/officer-lead-kick.test.ts
+@@ -364,5 +364,5 @@ test('the firearm chords, the dog chord and the granted melee buttons keep their
+ });
+ 
+ test('the lead kick integration moves the rules identity', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+diff --git a/scene-lab/tests/officer-lights-double.test.ts b/scene-lab/tests/officer-lights-double.test.ts
+index 78a2fda5..c78819c6 100644
+--- a/scene-lab/tests/officer-lights-double.test.ts
++++ b/scene-lab/tests/officer-lights-double.test.ts
+@@ -92,7 +92,7 @@ test('the double is one finite recipe over the two standalone singles', () => {
+   assert.equal(combatData.commands.combo.damage.lightRight, undefined, 'the link keeps the ordinary right damage');
+   assert.equal(combatData.commands.combo.windup.lightRight, undefined, 'the link keeps the ordinary right windup');
+   assert.equal('advance' in moves.lightRight, false, 'the right stays planted in the chain as standalone');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+ 
+ test('a timely second Light after the landed left plays the uninterrupted double once per hand', () => {
+diff --git a/scene-lab/tests/officer-rear-kick.test.ts b/scene-lab/tests/officer-rear-kick.test.ts
+index 05c668bb..60c6166f 100644
+--- a/scene-lab/tests/officer-rear-kick.test.ts
++++ b/scene-lab/tests/officer-rear-kick.test.ts
+@@ -509,5 +509,5 @@ test('the Officer practice seat, the pause guide and the DEV viewer offer the re
+ });
+ 
+ test('the rear kick integration moves the rules identity', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing requirement of the rear kick moves the rules identity (#688)');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing requirement of the rear kick moves the rules identity (#688)');
+ });
+diff --git a/scene-lab/tests/officer-sweep.test.ts b/scene-lab/tests/officer-sweep.test.ts
+index c8042a7b..d5e43427 100644
+--- a/scene-lab/tests/officer-sweep.test.ts
++++ b/scene-lab/tests/officer-sweep.test.ts
+@@ -369,5 +369,5 @@ test('a moment saved inside the sweep restores the same knockdown and lands it o
+ });
+ 
+ test('the sweep integration moves the rules identity', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the current rules identity version is pinned');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the current rules identity version is pinned');
+ });
+diff --git a/scene-lab/tests/slider-crouch-jab.test.ts b/scene-lab/tests/slider-crouch-jab.test.ts
+index 7af9169d..5acefc14 100644
+--- a/scene-lab/tests/slider-crouch-jab.test.ts
++++ b/scene-lab/tests/slider-crouch-jab.test.ts
+@@ -86,7 +86,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[]
+ }
+ 
+ test('the crouch jab registers the exact clip, the merged horn contact and the light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the crouching jab moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the crouching jab moves the rules identity');
+   assert.equal(spriteSets.sliderCrouchJab.count, 4, 'the registered set carries the four approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderCrouchJab');
+   assert.equal(clip.set, 'sliderCrouchJab');
+diff --git a/scene-lab/tests/slider-double-plunge.test.ts b/scene-lab/tests/slider-double-plunge.test.ts
+index a443088b..25124860 100644
+--- a/scene-lab/tests/slider-double-plunge.test.ts
++++ b/scene-lab/tests/slider-double-plunge.test.ts
+@@ -117,7 +117,7 @@ function recover(b: Branch, other: FightInput = frame()): FightEvent[] {
+ }
+ 
+ test('the Double Plunge registers the exact clip, airborne thrust and standing special tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'Double Plunge moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'Double Plunge moves the rules identity');
+   assert.equal(spriteSets.sliderDoublePlunge.count, 4, 'the registered set carries the four approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderDoublePlunge');
+   assert.equal(clip.set, 'sliderDoublePlunge');
+diff --git a/scene-lab/tests/slider-encore.test.ts b/scene-lab/tests/slider-encore.test.ts
+index c9febd8b..1dbce112 100644
+--- a/scene-lab/tests/slider-encore.test.ts
++++ b/scene-lab/tests/slider-encore.test.ts
+@@ -77,7 +77,7 @@ function runUntil(b: Branch, until: (events: FightEvent[]) => boolean, limit = 2
+ }
+ 
+ test('the Encore registers the exact clip, the sole palm-merged contact and the drawn-step advance', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing heavy moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing heavy moves the rules identity');
+   assert.equal(spriteSets.sliderEncore.count, 5, 'the registered set carries the five approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderEncore');
+   assert.equal(clip.set, 'sliderEncore');
+diff --git a/scene-lab/tests/slider-fighter.test.ts b/scene-lab/tests/slider-fighter.test.ts
+index 89b5a162..b3a16c59 100644
+--- a/scene-lab/tests/slider-fighter.test.ts
++++ b/scene-lab/tests/slider-fighter.test.ts
+@@ -111,7 +111,7 @@ test('the released Slider registers once with the approved kit and public picker
+   assert.deepEqual(fighterRoster().filter(id => id === 'slider'), ['slider'], 'the released identity joins the player-facing rosters');
+   assert.equal(VERSUS_ROSTER.includes('slider'), true, 'the public versus roster offers the released Slider');
+   assert.equal(fighterPubliclyPickable('slider'), true, 'a released declaration reaches the pickers (#876, #943)');
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the staged identity moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the staged identity moves the rules identity');
+   const d = FIGHTERS.descriptor('slider');
+   assert.deepEqual(d.publication, { state: 'released' }, 'the #943 promotion releases the identity');
+   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the standing jabs answer Light, the double-palm Encore answers Heavy (#962), the standing knee answers Lead Kick (#981) and the jumping knee answers Rear Kick (#982)');
+diff --git a/scene-lab/tests/slider-hair-whirl.test.ts b/scene-lab/tests/slider-hair-whirl.test.ts
+index ecffa1ae..dfdb8a89 100644
+--- a/scene-lab/tests/slider-hair-whirl.test.ts
++++ b/scene-lab/tests/slider-hair-whirl.test.ts
+@@ -115,7 +115,7 @@ function waitSpinEnd(b: Branch, other: FightInput = frame()): void {
+ }
+ 
+ test('the Hair Whirl registers the exact clip, lock hit and standing capture tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'Hair Whirl moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'Hair Whirl moves the rules identity');
+   assert.equal(spriteSets.sliderHairWhirl.count, 4, 'the registered set carries the four approved cels');
+   assert.equal(spriteSets.sliderHairWhirlHair.count, 2, 'the distal lock and closing curl stay separate layers');
+   assert.equal(spriteSets.sliderHairWhirlSpin.count, 2, 'the Boxer spin keeps the approved front and back cels');
+diff --git a/scene-lab/tests/slider-jabs-runtime.test.ts b/scene-lab/tests/slider-jabs-runtime.test.ts
+index ebcbb814..0129a267 100644
+--- a/scene-lab/tests/slider-jabs-runtime.test.ts
++++ b/scene-lab/tests/slider-jabs-runtime.test.ts
+@@ -82,7 +82,7 @@ function landOpening(b: Branch, other: FightInput = idleFightInput()): FightEven
+ }
+ 
+ test('the two jabs are standalone lights with either-order pair recipes and light tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the live jab grants move the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the live jab grants move the rules identity');
+   assert.deepEqual(FIGHTERS.descriptor('slider').grants, ['walk', 'crouch', 'block', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill']);
+   assert.deepEqual(combatData.commands.combo.recipes.find(entry => entry.id === 'slider-jab-pair-lr')?.moves, ['sliderJabLeft', 'sliderJabRight']);
+   assert.equal(combatData.commands.combo.recipes.some(entry => entry.moves.length > 2 && entry.moves.includes('sliderJabLeft')), false, 'no third link exists');
+diff --git a/scene-lab/tests/slider-knee-jump.test.ts b/scene-lab/tests/slider-knee-jump.test.ts
+index 4bb42822..62f2c956 100644
+--- a/scene-lab/tests/slider-knee-jump.test.ts
++++ b/scene-lab/tests/slider-knee-jump.test.ts
+@@ -94,7 +94,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[]
+ }
+ 
+ test('the jumping knee registers the exact clip, the measured airborne contact and the arc tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the jumping knee moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the jumping knee moves the rules identity');
+   assert.equal(spriteSets.sliderJumpingKnee.count, 4, 'the registered set carries the dip copy, lift, contact and landing');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeJump');
+   assert.equal(clip.set, 'sliderJumpingKnee');
+diff --git a/scene-lab/tests/slider-knee-slide.test.ts b/scene-lab/tests/slider-knee-slide.test.ts
+index 820ca4e1..1fad0845 100644
+--- a/scene-lab/tests/slider-knee-slide.test.ts
++++ b/scene-lab/tests/slider-knee-slide.test.ts
+@@ -109,7 +109,7 @@ function order(b: Branch): number {
+ }
+ 
+ test('the knee slide registers the exact clip, two scrape pads and the low knockdown tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the Underfoot slide and its CPU start move the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the Underfoot slide and its CPU start move the rules identity');
+   assert.equal(spriteSets.sliderKneeSlide.count, 4, 'the registered set carries the four approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKneeSlide');
+   assert.equal(clip.set, 'sliderKneeSlide');
+diff --git a/scene-lab/tests/slider-knee.test.ts b/scene-lab/tests/slider-knee.test.ts
+index 16986f8e..49d550ed 100644
+--- a/scene-lab/tests/slider-knee.test.ts
++++ b/scene-lab/tests/slider-knee.test.ts
+@@ -93,7 +93,7 @@ function recover(b: Branch, other: FightInput = idleFightInput()): FightEvent[]
+ }
+ 
+ test('the standing knee registers the exact clip, the measured knee contact and the normal tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing knee moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing knee moves the rules identity');
+   assert.equal(spriteSets.sliderStandingKnee.count, 3, 'the registered set carries the three approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderKnee');
+   assert.equal(clip.set, 'sliderStandingKnee');
+diff --git a/scene-lab/tests/slider-mane-windmill.test.ts b/scene-lab/tests/slider-mane-windmill.test.ts
+index 80b0b18e..24506bb0 100644
+--- a/scene-lab/tests/slider-mane-windmill.test.ts
++++ b/scene-lab/tests/slider-mane-windmill.test.ts
+@@ -96,7 +96,7 @@ function windmillHits(events: FightEvent[]): FightEvent[] {
+ }
+ 
+ test('the Mane Windmill registers the four-cel clip, three lash windows and the mid tuning', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the three-lash windmill moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the three-lash windmill moves the rules identity');
+   assert.equal(spriteSets.sliderManeWindmill.count, 4, 'the registered set carries the four approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderManeWindmill');
+   assert.equal(clip.set, 'sliderManeWindmill');
+diff --git a/scene-lab/tests/slider-scream.test.ts b/scene-lab/tests/slider-scream.test.ts
+index fee24f5a..f9dbd2ac 100644
+--- a/scene-lab/tests/slider-scream.test.ts
++++ b/scene-lab/tests/slider-scream.test.ts
+@@ -95,7 +95,7 @@ function runUntil(b: Branch, until: (events: FightEvent[]) => boolean, limit = 2
+ }
+ 
+ test('the scream registers the approved clip, the reused kit drawings and the sole wave zone', () => {
+-  assert.equal(RULES_IDENTITY_VERSION, 168, 'the standing scream moves the rules identity');
++  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing scream moves the rules identity');
+   assert.equal(spriteSets.sliderScream.count, 3, 'the registered set carries the three approved cels');
+   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderScream');
+   assert.equal(clip.set, 'sliderScream');

@@ -1,0 +1,54 @@
+{
+  "idle->near-straight": {
+    "box": [
+      1000,
+      520,
+      1250,
+      770
+    ],
+    "meanAbsDiff": 19.8,
+    "alphaCoverage": [
+      1.0,
+      1.0
+    ]
+  },
+  "idle->crouch": {
+    "box": [
+      600,
+      1400,
+      880,
+      1680
+    ],
+    "meanAbsDiff": 57.7,
+    "alphaCoverage": [
+      0.59,
+      1.0
+    ]
+  },
+  "crouch->guard-low": {
+    "box": [
+      800,
+      1320,
+      1050,
+      1570
+    ],
+    "meanAbsDiff": 34.3,
+    "alphaCoverage": [
+      1.0,
+      1.0
+    ]
+  },
+  "idle->belly-hit": {
+    "box": [
+      1050,
+      880,
+      1290,
+      1120
+    ],
+    "meanAbsDiff": 114.5,
+    "alphaCoverage": [
+      0.75,
+      1.0
+    ]
+  }
+}
