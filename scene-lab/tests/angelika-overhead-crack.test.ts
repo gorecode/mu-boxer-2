@@ -16,6 +16,8 @@ import { versusGuideEntries } from '../src/game/versus-guide.ts';
 import { characterById } from '../src/animation-viewer/catalog.ts';
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession } from '../src/fight/session.ts';
+import { policyAbilities, policyPaths, seatCanScore } from '../src/fight/cpu-policy.ts';
+import { policyRouteAudit, PRODUCTION_HUMAN_ONLY } from '../src/fight/officer-routes.ts';
 import { idleFallbackSprite } from '../src/fight/boxer-animation.ts';
 import { ANGELIKA_X_SCALE, scaleAngelikaBoxes } from '../src/fight/fighter-scale.ts';
 import {
@@ -417,6 +419,102 @@ test('the production angelika CPU starts the crack deterministically on a visibl
   assert.ok(kind, 'the policy opens an exchange');
   assert.ok(OUT_OF_REACH - firstGap > 100, `the CPU measured its walk-in (${OUT_OF_REACH} -> ${firstGap.toFixed(1)})`);
   session.dispose();
+});
+
+test('the named angelika policy declares the Overhead Crack as an installed route and the route audit stays clean', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    assert.ok(policyPaths('angelika', seat).some(path => path.includes(KEY)), `${seat}: an installed policy path names the crack`);
+    assert.ok(policyAbilities('angelika', seat).includes(KEY), `${seat}: the documented reachable abilities include the crack`);
+    assert.equal(seatCanScore('angelika', seat, 'ai', FIGHTERS), true, `${seat}: the CPU seat still scores through its own paths`);
+  }
+  assert.deepEqual(policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, policyPaths), [],
+    'every scoring grant of every registered policy has a complete route or an explicit human-only record');
+});
+
+test('the named angelika policy sustains several exchanges: it opens on a visible upper-line opening, never spends the heavy into a raised guard and respects its reuse pause', () => {
+  const WIDE = 580;
+  const deadline = move.windup + move.active + move.recovery;
+  for (const difficulty of ['warmup', 'street'] as const) {
+    for (const seat of ['p1', 'p2'] as const) {
+      const match = seat === 'p1'
+        ? { p1: 'angelika', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } as const }
+        : { p1: 'boxer', p2: 'angelika', controllers: { p1: 'human', p2: 'ai' } as const };
+      const state = createFightState(difficulty, false, match, FIGHTERS);
+      state.phase = 'fighting'; state.countdown = 0;
+      const slot = seat === 'p1' ? 'player' : 'worker';
+      const target = seat === 'p1' ? 'worker' : 'player';
+      const place = (gap: number): void => {
+        state[slot].x = 800; state[slot].facing = 1;
+        state[target].x = 800 + gap; state[target].facing = -1;
+      };
+      place(WIDE);
+      const session = new FightSession(difficulty, false, state, undefined, undefined, FIGHTERS);
+      const advance = (human: FightInput = idleFightInput()): FightEvent[] => {
+        if (seat === 'p2') session.stepFrame(human);
+        else session.stepRound({ p1: idleFightInput(), p2: human });
+        return [...(state.events as FightEvent[])];
+      };
+      const idle = (): boolean => state[slot].action === null && state[slot].reaction === null
+        && state[target].action === null && state[target].reaction === null && state[target].stun <= 0;
+      const waitIdle = (): void => { for (let i = 0; i < 600 && !idle(); i++) advance(); };
+
+      // A real defense: a raised guard at reachable spacing never draws the heavy.
+      waitIdle();
+      place(WIDE);
+      const guardKinds = new Set<string>();
+      let whipWhileGuarding = 0;
+      for (let i = 0; i < 360; i++) {
+        advance(frame({ block: true }));
+        const kind = state[slot].action?.kind;
+        if (kind) { guardKinds.add(kind); if (kind === KEY) whipWhileGuarding += 1; }
+      }
+      assert.equal(whipWhileGuarding, 0, `${difficulty} ${seat}: no Overhead Crack into a raised guard`);
+      assert.ok(guardKinds.size > 0, `${difficulty} ${seat}: the CPU keeps working against a guard (${[...guardKinds].join(', ')})`);
+
+      for (let cycle = 0; cycle < 2; cycle++) {
+        waitIdle();
+        place(WIDE);
+        const hp0 = state[target].hp, guard0 = state[target].guard;
+        advance(frame({}, [press('light')]));
+        let started = false;
+        const results: string[] = [];
+        for (let i = 0; i < 400 && results.length === 0; i++) {
+          if (state[slot].action?.kind === KEY) started = true;
+          const busy = state[target].action !== null;
+          for (const event of advance(busy ? idleFightInput() : frame({ block: true }))) {
+            if ((event.type === 'hit' || event.type === 'block') && event.attack === KEY) results.push(event.type);
+          }
+        }
+        assert.ok(started, `${difficulty} ${seat} exchange ${cycle}: the policy opens with the Overhead Crack`);
+        assert.deepEqual(results, ['block'], `${difficulty} ${seat} exchange ${cycle}: exactly one blocked result`);
+        assert.equal(state[target].hp, hp0, `${difficulty} ${seat} exchange ${cycle}: the blocked crack scores nothing`);
+        assert.ok(state[target].guard < guard0, `${difficulty} ${seat} exchange ${cycle}: the guard meter pays for the block`);
+
+        // The defender keeps control inside the CPU's own action.
+        let freeAt = -1, actedInside = false;
+        for (let i = 0; i < 200 && state[slot].action !== null; i++) {
+          const free = state[target].stun <= 0 && state[target].reaction === null && state[target].action === null;
+          if (free && freeAt < 0) freeAt = state[slot].action.time;
+          advance(free ? frame({}, [press('light')]) : frame({ block: true }));
+          if (state[target].action !== null) actedInside = true;
+        }
+        assert.ok(freeAt > 0 && freeAt < deadline - 0.3,
+          `${difficulty} ${seat} exchange ${cycle}: the defender is free at ${freeAt.toFixed(3)} of ${deadline.toFixed(3)}`);
+        assert.ok(actedInside, `${difficulty} ${seat} exchange ${cycle}: the defender acts inside the crack's recovery`);
+
+        // The shared heavy reuse pause: no immediate repeat.
+        waitIdle();
+        place(WIDE);
+        let whipInPause = 0;
+        for (let i = 0; i < 300; i++) {
+          advance();
+          if (state[slot].action?.kind === KEY) whipInPause += 1;
+        }
+        assert.equal(whipInPause, 0, `${difficulty} ${seat} exchange ${cycle}: the heavy reuse pause holds`);
+      }
+      session.dispose();
+    }
+  }
 });
 
 test('the registered clip binds its exact pose set and the contact/return envelopes', () => {

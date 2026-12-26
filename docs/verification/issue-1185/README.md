@@ -85,8 +85,34 @@ tops out at `265`).
 `angelikaOverheadCrack` joins `ANGELIKA_ATTACKS`, `ANGELIKA_STANDING_ATTACKS` and
 `ANGELIKA_POLICY_PATHS`, charges the shared heavy reuse pause (`isHeavyCommitment`) and is offered
 from the standing pool on a **visible upper-line opening** — a grounded standing target whose guard is
-not raised — at a spacing the authored tip region reaches. Ordinary walk-in behaviour, difficulty
+not raised (`upperLineClosed()`) — at a spacing the authored tip region reaches
+(`angelikaMinReach` `387.4` … `angelikaReach` `621.5` wu). Ordinary walk-in behaviour, difficulty
 pacing and decision cooldowns are unchanged, so round-start openers stay varied.
+
+Model evidence on both difficulties and both seats (`tests/angelika-overhead-crack.test.ts`):
+
+- **Installed route**: `policyPaths('angelika', seat)` names the crack, `policyAbilities` includes it,
+  `seatCanScore` stays true and `policyRouteAudit(FIGHTERS, PRODUCTION_HUMAN_ONLY, policyPaths)`
+  returns no finding.
+- **Deterministic legal start**: on a standing, unguarded target in a visible recovery at `500` wu the
+  production policy chooses and starts the crack and it reaches its legal contact; outside every reach
+  (`760` wu) the policy still measures its walk-in.
+- **Sustained exchanges**: against a guarding target at reachable spacing the policy never spends the
+  heavy into a raised guard and keeps working with its other kit; on two repeated openings it starts
+  the crack again, each execution resolves exactly once, the defender is free at `0.467 s` of the
+  `1.01 s` action and acts inside that recovery; a `2.5 s` idle window after each exchange starts no
+  second crack (heavy reuse pause).
+
+Browser evidence at the real entry points (`tests/angelika-overhead-crack.spec.ts`, desktop, real
+keyboard, no injected positions or actions):
+
+- **Public Versus Against CPU** (Street): the named CPU starts the crack on the offered opening and
+  lands one heavy contact.
+- **Active Free Practice CPU** (`practice.html`, dummy `angelika`, mode `cpu`): the dummy starts the
+  crack after real backward jumps reopen the spacing its start distance (`~230` wu) does not offer,
+  and lands one heavy contact.
+- **Real Story `service` at `dressing-room`** on Warmup and Street: the named CPU starts the crack and
+  lands one heavy contact (`10` on Warmup through `difficulties.warmup.damageScale`, `14` on Street).
 
 ## Assumption recorded for the owner
 
@@ -98,8 +124,10 @@ one-line follow-up.
 
 ## Verification
 
-- `scene-lab`: `npm run check` (typecheck, lint, 3317 unit tests, build) — green.
-- `scene-lab`: `npx playwright test tests/angelika-overhead-crack.spec.ts` — 3 passed (desktop).
+- `scene-lab`: `npm run check` (typecheck, lint, 3319 unit tests, build) — green.
+- `scene-lab`: `npx playwright test tests/angelika-overhead-crack.spec.ts` — 4 passed (desktop).
 - Screenshots in this folder: DEV stand windup and crack at `1366x768`, the crack frame at
-  `320x568`, `390x844`, `844x390`, `768x1024`, `1366x768` and `1920x1080`, and public two-human
-  Versus for the P1 facing-right crack, the P2 standing-guard block and the P2 facing-left crack.
+  `320x568`, `390x844`, `844x390`, `768x1024`, `1366x768` and `1920x1080`, public two-human Versus
+  for the P1 facing-right crack, the P2 standing-guard block and the P2 facing-left crack, and the
+  named-CPU starts in public Versus CPU, active Free Practice CPU and Story `service` on Warmup and
+  Street.

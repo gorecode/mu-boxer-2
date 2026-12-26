@@ -2,13 +2,17 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { skipIntro } from './cutscene-input.ts';
+import { chooseCpuOpponent } from './versus-arena-step.ts';
 
 /**
  * Angelika's Overhead Crack «Хлопок сверху» (#1185) on the real browser fight
  * surfaces at the game camera: real keyboard Heavy from the standing stance in
  * both facings, the authored upper-line tip contact, a legal standing-guard
  * block, an out-of-range whiff and the rendered handle/lash/tip cue at the
- * required viewports.
+ * required viewports; and the named `angelika` CPU starting the crack on a
+ * visible upper-line opening through the real public Versus CPU, active Free
+ * Practice CPU and Story `service` at `dressing-room` entry points.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1185');
@@ -26,17 +30,20 @@ const hpNow = async (page: Page, seat: 'player' | 'worker'): Promise<number> => 
   throw new Error(`no HP readout for ${seat}`);
 };
 
-const P1_KEYS = { left: ['KeyA'], right: ['KeyD'], light: ['KeyJ'], heavy: ['KeyK'], leadKick: ['KeyN'], rearKick: ['KeyM'], block: ['KeyL'] };
+const P1_KEYS = { left: ['KeyA'], right: ['KeyD'], light: ['KeyJ'], heavy: ['KeyK'], leadKick: ['KeyN'], rearKick: ['KeyM'], block: ['KeyL'], jump: ['KeyI'] };
+const P1_JUMP = 'KeyI';
+/** The crack's authored 14 damage as the difficulty applies it (`difficulties.warmup.damageScale`). */
+const crackDamageOn = (difficulty: 'warmup' | 'street'): number => (difficulty === 'warmup' ? 10 : 14);
 const P2_KEYS = { left: ['ArrowLeft'], right: ['ArrowRight'], block: ['Digit5'], light: ['Digit1'], heavy: ['Digit2'], leadKick: ['Digit3'], rearKick: ['Digit4'] };
 
-const settings = (page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> =>
-  page.addInitScript(({ locale, p1, p2 }) => {
+const settings = (page: Page, locale: 'ru' | 'en' = 'ru', difficulty: 'warmup' | 'street' = 'street'): Promise<void> =>
+  page.addInitScript(({ locale, difficulty, p1, p2 }) => {
     localStorage.setItem('mu-boxer.settings', JSON.stringify({
-      version: 1, locale, difficulty: 'street', soundEnabled: false,
+      version: 1, locale, difficulty, soundEnabled: false,
       dev: { showHitboxes: false, combatCameraEnabled: true },
       controls: { keyboard: { p1, p2 } },
     }));
-  }, { locale, p1: P1_KEYS, p2: P2_KEYS }).then(() => undefined);
+  }, { locale, difficulty, p1: P1_KEYS, p2: P2_KEYS }).then(() => undefined);
 
 async function waitPhase(page: Page, phase: string): Promise<void> {
   for (let i = 0; i < 160 && (await attr(page, 'phase')) !== phase; i++) await page.clock.runFor(100);
@@ -145,6 +152,93 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
   throw new Error(`condition for screenshot ${file} never held`);
 }
 
+/**
+ * Keeps the human at the spacing the authored tip region reaches (480..580 wu)
+ * and offers a visible upper-line opening: a whiffed standing Rear Kick while
+ * unguarded and grounded. The named `angelika` CPU answers that opening with
+ * the Overhead Crack; the driver only observes the start, it never injects one.
+ * `jumpWhenClose` reopens the spacing with real backward jumps where the entry
+ * point stages the fighters inside palm range.
+ */
+async function driveOpeningsUntilCrack(
+  page: Page,
+  slot: 'worker' | 'player',
+  maxSteps = 2400,
+  options: { jumpWhenClose?: boolean } = {},
+): Promise<{ started: boolean; startGap: number; whiffs: number; jumps: number }> {
+  const boxSlot = slot === 'worker' ? 'player' : 'worker';
+  const kickKey = boxSlot === 'player' ? 'KeyM' : 'Digit4';
+  const jumpKey = boxSlot === 'player' ? P1_JUMP : 'Digit6';
+  const leftKey = boxSlot === 'player' ? 'KeyA' : 'ArrowLeft';
+  const rightKey = boxSlot === 'player' ? 'KeyD' : 'ArrowRight';
+  const held = new Set<string>();
+  const setKey = async (key: string, down: boolean): Promise<void> => {
+    if (down && !held.has(key)) { await page.keyboard.down(key); held.add(key); }
+    if (!down && held.has(key)) { await page.keyboard.up(key); held.delete(key); }
+  };
+  const cpuStarted = async (): Promise<boolean> => (await attr(page, `${slot}-action`)) === 'angelikaOverheadCrack';
+  let started = false, startGap = 0, whiffs = 0, jumps = 0, lastWhiff = -100, lastJump = -100;
+  try {
+    for (let i = 0; i < maxSteps && !started; i++) {
+      if ((await attr(page, 'phase')) !== 'fighting') break;
+      if (await cpuStarted()) { started = true; startGap = await gap(page); break; }
+      const bx = Number(await attr(page, `${boxSlot}-x`)), ax = Number(await attr(page, `${slot}-x`));
+      const g = Math.abs(ax - bx);
+      const towardKey = ax > bx ? rightKey : leftKey;
+      const awayKey = ax > bx ? leftKey : rightKey;
+      const busy = (await attr(page, `${boxSlot}-action`)) !== '' || (await attr(page, `${boxSlot}-reaction`)) !== ''
+        || Number(await attr(page, `${boxSlot}-y`)) > 0;
+      if (busy) {
+        await setKey(towardKey, false); await setKey(awayKey, false);
+      } else if (g > 580) {
+        await setKey(awayKey, false); await setKey(towardKey, true);
+      } else if (g < 480) {
+        if (options.jumpWhenClose && i - lastJump >= 20) {
+          lastJump = i; jumps += 1;
+          await setKey(towardKey, false); await setKey(awayKey, true);
+          await page.keyboard.down(jumpKey);
+          await page.clock.runFor(30);
+          await page.keyboard.up(jumpKey);
+          let airborne = false;
+          for (let k = 0; k < 300 && !started; k++) {
+            await page.clock.runFor(16);
+            if (await cpuStarted()) { started = true; startGap = await gap(page); break; }
+            const y = Number(await attr(page, `${boxSlot}-y`));
+            if (y > 0) airborne = true;
+            else if (airborne) break;
+          }
+          await setKey(awayKey, false);
+        } else {
+          await setKey(towardKey, false); await setKey(awayKey, true);
+        }
+      } else if (i - lastWhiff >= 30) {
+        await setKey(towardKey, false); await setKey(awayKey, false);
+        lastWhiff = i; whiffs += 1;
+        await page.keyboard.down(kickKey);
+        await page.clock.runFor(40);
+        await page.keyboard.up(kickKey);
+      } else {
+        await setKey(towardKey, false); await setKey(awayKey, false);
+      }
+      await page.clock.runFor(16);
+      if (!started && await cpuStarted()) { started = true; startGap = await gap(page); }
+    }
+  } finally {
+    for (const key of [...held]) await setKey(key, false);
+  }
+  return { started, startGap, whiffs, jumps };
+}
+
+/** The deepest health the human seat reaches while the CPU action stays live (Free Practice auto-heals). */
+async function minHumanHpDuringAction(page: Page, slot: 'worker' | 'player', before: number): Promise<number> {
+  let min = before;
+  for (let i = 0; i < 260 && (await attr(page, `${slot}-action`)) !== ''; i++) {
+    min = Math.min(min, await hpNow(page, slot === 'worker' ? 'player' : 'worker'));
+    await page.clock.runFor(8);
+  }
+  return min;
+}
+
 const VIEWPORTS: ReadonlyArray<readonly [string, number, number]> = [
   ['320x568', 320, 568],
   ['390x844', 390, 844],
@@ -245,5 +339,113 @@ test('the rendered handle, lash and tip cue stay inside the frame at every requi
       && (await attr(page, 'player-cel')) === 'active',
     `crack-${label}-ru.png`);
     await actionClears(page, 'player');
+  }
+});
+
+test('public Versus CPU, active Free Practice CPU and the real Story service chapter start the Overhead Crack on a visible upper-line opening (#1185)', async ({ page, browser }, info) => {
+  test.skip(info.project.name !== 'desktop', 'CPU entry points on desktop');
+  test.setTimeout(900_000);
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+
+  // 1. Public Versus Against CPU on Street: the named angelika CPU answers the offered opening.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await settings(page, 'ru', 'street');
+  await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+  await page.goto(`${origin}/game.html?lang=ru`);
+  await page.clock.pauseAt(new Date('2026-12-26T10:00:00Z'));
+  await page.locator('#versus').click();
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-seat-p1').click();
+  await page.locator('#versus-card-boxer').click();
+  await page.locator('#versus-ready-p1').click();
+  await chooseCpuOpponent(page, 'angelika');
+  await page.locator('#arena-start').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
+  await waitPhase(page, 'fighting');
+  await arena(page).focus();
+
+  const versus = await driveOpeningsUntilCrack(page, 'worker');
+  expect(versus.started, `public Versus CPU started the Overhead Crack after ${versus.whiffs} offered openings`).toBe(true);
+  const versusHp = await hpNow(page, 'player');
+  await shotWhen(page, async () => (await attr(page, 'worker-action')) === 'angelikaOverheadCrack' && (await attr(page, 'worker-cel')) === 'active',
+    'versus-cpu-crack-1366x768-ru.png');
+  expect(versusHp - await minHumanHpDuringAction(page, 'worker', versusHp), 'the Versus CPU crack lands one heavy contact').toBe(14);
+
+  // 2. Active Free Practice CPU dummy Angelika on practice.html.
+  await page.goto(`${origin}/practice.html?renderScale=0.5`);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.clock.pauseAt(new Date('2026-12-26T11:00:00Z'));
+  const openFreeSetup = async () => {
+    if ((await attr(page, 'practice-mode')) !== 'free') {
+      await page.keyboard.press('Escape');
+      await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+      for (let i = 0; i < 100 && (await attr(page, 'practice-mode')) !== 'free'; i++) await page.clock.runFor(20);
+      await page.clock.runFor(50);
+    }
+    if (await page.locator('#practice-free-setup').isHidden()) {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#practice-free-setup')).toBeVisible();
+    }
+  };
+  await openFreeSetup();
+  const setup = page.locator('#practice-free-setup');
+  await setup.locator('[data-player="boxer"]').click();
+  await setup.locator('[data-dummy="angelika"]').click();
+  await setup.locator('[data-mode="cpu"]').click();
+  await page.clock.runFor(60);
+  if (await page.locator('#practice-free-setup').isVisible()) await page.locator('#resume').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy', 'angelika');
+  await expect(arena(page)).toHaveAttribute('data-free-dummy-mode', 'cpu');
+  await arena(page).focus();
+
+  const free = await driveOpeningsUntilCrack(page, 'worker', 2400, { jumpWhenClose: true });
+  expect(free.started, `active Free Practice CPU started the Overhead Crack after ${free.whiffs} offered openings and ${free.jumps} spacing jumps`).toBe(true);
+  const freeHp = await hpNow(page, 'player');
+  await shotWhen(page, async () => (await attr(page, 'worker-action')) === 'angelikaOverheadCrack' && (await attr(page, 'worker-cel')) === 'active',
+    'free-practice-cpu-crack-1366x768-ru.png');
+  expect(freeHp - await minHumanHpDuringAction(page, 'worker', freeHp), 'the Free Practice CPU crack lands one heavy contact').toBe(14);
+  expect(errors).toEqual([]);
+
+  // 3. Real Story `service` chapter at `dressing-room` on Warmup and Street.
+  for (const difficulty of ['warmup', 'street'] as const) {
+    const story = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+    try {
+      const storyErrors: string[] = []; story.on('pageerror', error => storyErrors.push(error.message));
+      await story.addInitScript(diff => {
+        localStorage.setItem('mu-boxer.settings', JSON.stringify({
+          version: 1, locale: 'ru', difficulty: diff, soundEnabled: false,
+          dev: { showHitboxes: false, combatCameraEnabled: true },
+          controls: { keyboard: { p1: { left: ['KeyA'], right: ['KeyD'], light: ['KeyJ'], heavy: ['KeyK'], leadKick: ['KeyN'], rearKick: ['KeyM'], block: ['KeyL'] } } },
+        }));
+        localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'service' }));
+      }, difficulty);
+      await story.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+      await story.goto(`${origin}/game.html?lang=ru&renderScale=0.5`);
+      await story.clock.pauseAt(new Date('2026-12-26T10:00:00Z'));
+      await story.locator('#continue').click();
+      await expect(story.locator('#game-scene')).toHaveAttribute('data-scene', 'service');
+      await skipIntro(story);
+      await expect(story.locator('body')).toHaveAttribute('data-screen', 'fight');
+      await expect(story.locator('body')).toHaveAttribute('data-stage', 'service');
+      await expect(story.locator('body')).toHaveAttribute('data-arena', 'dressing-room');
+      await expect(story.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'angelika');
+      await expect(arena(story)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+      await expect(arena(story)).toHaveAttribute('data-arena', 'dressing-room');
+      await story.clock.runFor(1800);
+      await waitPhase(story, 'fighting');
+      await arena(story).focus();
+
+      const drive = await driveOpeningsUntilCrack(story, 'worker');
+      expect(drive.started, `Story ${difficulty} named Angelika CPU starts the Overhead Crack after ${drive.whiffs} offered openings`).toBe(true);
+      const storyHp = await hpNow(story, 'player');
+      await shotWhen(story, async () => (await attr(story, 'worker-action')) === 'angelikaOverheadCrack' && (await attr(story, 'worker-cel')) === 'active',
+        `story-service-${difficulty}-crack-1366x768-ru.png`, 500);
+      expect(storyHp - await minHumanHpDuringAction(story, 'worker', storyHp), `Story ${difficulty}: the CPU crack lands one heavy contact`).toBe(crackDamageOn(difficulty));
+      expect(storyErrors).toEqual([]);
+    } finally {
+      await story.close();
+    }
   }
 });
