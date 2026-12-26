@@ -1,0 +1,10 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS load: face = 23.91 world px, expected 17.91..26.32
+PASS load: hair = 60.26 world px, expected 47.44..69.69
+PASS load: slipper = 52.87 world px, expected 38.01..54.69
+PASS release: face = 21.75 world px, expected 17.91..26.32
+PASS release: hair = 61.05 world px, expected 47.44..69.69
+PASS release: slipper = 52.09 world px, expected 38.01..54.69
+PASS recover: face = 22.51 world px, expected 17.91..26.32
+PASS recover: hair = 59.16 world px, expected 47.44..69.69
+PASS recover: slipper = 51.31 world px, expected 38.01..54.69

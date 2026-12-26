@@ -1,0 +1,446 @@
+{
+  "baseRevision": "9aacf2122a4fcd667e7bdc9c0139f4562f6b6061",
+  "previewStandCalibration": {
+    "stand": {
+      "uKnots": [
+        0,
+        76.22,
+        182.31,
+        212
+      ],
+      "hKnots": [
+        0,
+        131.92672093023256,
+        339.34484328165377,
+        393.04321392172045
+      ],
+      "slopes": [
+        1.7308675010526444,
+        1.9551147360865415,
+        1.808634915461997,
+        1.7126509866350779
+      ]
+    },
+    "xScale": 1.7126509866350779,
+    "boxer": {
+      "anchorY": 495,
+      "scale": 1.19,
+      "crownY": 1,
+      "meanSoleY": 486.75
+    }
+  },
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+      "reuse": "idle-a",
+      "nativeFacing": 1
+    },
+    "load": {
+      "file": "poses/load.png",
+      "scale": 0.444,
+      "anchor": [
+        161,
+        717
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            183,
+            98
+          ],
+          [
+            211,
+            144
+          ]
+        ],
+        "hair": [
+          [
+            123,
+            15
+          ],
+          [
+            137,
+            150
+          ]
+        ],
+        "slipper": [
+          [
+            217,
+            693
+          ],
+          [
+            336,
+            697
+          ]
+        ]
+      },
+      "sockets": {
+        "curl-top": [
+          147,
+          25
+        ],
+        "curl-middle": [
+          177,
+          48
+        ],
+        "curl-bottom": [
+          188,
+          74
+        ],
+        "rear-sole": [
+          47,
+          709
+        ],
+        "lead-sole": [
+          276,
+          706
+        ],
+        "waist": [
+          250,
+          293
+        ],
+        "shoulder": [
+          133,
+          184
+        ],
+        "near-knee": [
+          270,
+          574
+        ]
+      },
+      "sourceSheetSha256": "dfaa76f70196a2da45ae09dd450dacb8af03e111e8defd237614df7c75690f35"
+    },
+    "release": {
+      "file": "poses/release.png",
+      "scale": 0.437,
+      "anchor": [
+        201,
+        714
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            323,
+            115
+          ],
+          [
+            342,
+            161
+          ]
+        ],
+        "hair": [
+          [
+            230,
+            14
+          ],
+          [
+            244,
+            153
+          ]
+        ],
+        "slipper": [
+          [
+            255,
+            689
+          ],
+          [
+            374,
+            696
+          ]
+        ]
+      },
+      "sockets": {
+        "curl-top": [
+          266,
+          25
+        ],
+        "curl-middle": [
+          299,
+          51
+        ],
+        "curl-bottom": [
+          318,
+          75
+        ],
+        "rear-sole": [
+          63,
+          705
+        ],
+        "lead-sole": [
+          313,
+          705
+        ],
+        "waist": [
+          277,
+          318
+        ],
+        "shoulder": [
+          156,
+          194
+        ],
+        "near-knee": [
+          304,
+          563
+        ]
+      },
+      "sourceSheetSha256": "dfaa76f70196a2da45ae09dd450dacb8af03e111e8defd237614df7c75690f35"
+    },
+    "recover": {
+      "file": "poses/recover.png",
+      "scale": 0.446,
+      "anchor": [
+        138,
+        718
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            229,
+            113
+          ],
+          [
+            257,
+            155
+          ]
+        ],
+        "hair": [
+          [
+            164,
+            14
+          ],
+          [
+            177,
+            146
+          ]
+        ],
+        "slipper": [
+          [
+            189,
+            697
+          ],
+          [
+            304,
+            700
+          ]
+        ]
+      },
+      "sockets": {
+        "rear-sole": [
+          33,
+          708
+        ],
+        "lead-sole": [
+          232,
+          709
+        ],
+        "waist": [
+          227,
+          351
+        ],
+        "shoulder": [
+          100,
+          194
+        ],
+        "near-knee": [
+          230,
+          566
+        ]
+      },
+      "sourceSheetSha256": "dfaa76f70196a2da45ae09dd450dacb8af03e111e8defd237614df7c75690f35"
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "slipper": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "swatches": {
+    "load": {
+      "robe": {
+        "point": [
+          150,
+          432
+        ],
+        "rgb": [
+          93,
+          57,
+          50
+        ],
+        "hue": 9.8
+      },
+      "skin": {
+        "point": [
+          186,
+          121
+        ],
+        "rgb": [
+          229,
+          144,
+          123
+        ],
+        "hue": 11.9
+      }
+    },
+    "release": {
+      "robe": {
+        "point": [
+          157,
+          428
+        ],
+        "rgb": [
+          107,
+          66,
+          57
+        ],
+        "hue": 10.8
+      },
+      "skin": {
+        "point": [
+          325,
+          143
+        ],
+        "rgb": [
+          225,
+          146,
+          128
+        ],
+        "hue": 11.1
+      }
+    },
+    "recover": {
+      "robe": {
+        "point": [
+          78,
+          447
+        ],
+        "rgb": [
+          185,
+          111,
+          95
+        ],
+        "hue": 10.7
+      },
+      "skin": {
+        "point": [
+          240,
+          141
+        ],
+        "rgb": [
+          193,
+          119,
+          102
+        ],
+        "hue": 11.2
+      }
+    }
+  },
+  "projectile": {
+    "file": "props/roller.png",
+    "sourceSha256": "0567386716a3b709092a02429ab18603f7fcf04707093bc049735ae301caf8f5",
+    "pivot": [
+      480.5,
+      327.0
+    ],
+    "previewWidth": 30,
+    "artFacing": 1
+  }
+}

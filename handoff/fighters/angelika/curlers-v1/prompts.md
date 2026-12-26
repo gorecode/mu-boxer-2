@@ -1,0 +1,5 @@
+# Art direction
+
+`source/cels.png` was drawn from the released Angelika stance, walking and shoulder preparation. Keep the 65-year-old fighter's face, curled rose-copper coiffure, tied leopard robe, dark leggings and compact quilted slippers. Use side-on gameplay scale, true transparent alpha, and the same warm graphite crosshatching across keys. Hands remain empty and away from the hair. The three body keys shift weight back, flick the head and shoulders forward, and settle through the knees with both hands low. Keep the scale and full volume of the curls through each pose.
+
+`source/roller.png` is one isolated fictional hair curler. A hollow perforated red cylinder and several short grey comic spikes let it read as the same object from the person's hair to the end of its screen travel. Draw it as a side-view prop with a visible open rim and pencil hatch. No character or background in the prop sheet. The preview reveals the existing prop gradually at its fixed size and reuses that shape on all three lanes.

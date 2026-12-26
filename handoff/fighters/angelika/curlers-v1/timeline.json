@@ -1,0 +1,400 @@
+{
+  "width": 896,
+  "height": 504,
+  "floor": 447,
+  "worldToPreviewPixels": 0.505,
+  "steps": [
+    {
+      "state": {
+        "cel": "idle-a",
+        "ms": 310,
+        "phase": "Стойка",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "",
+        "dx": 0,
+        "hit": false
+      },
+      "projectileCenters": []
+    },
+    {
+      "state": {
+        "cel": "load",
+        "ms": 160,
+        "phase": "Перенос веса назад",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "",
+        "dx": 0,
+        "hit": false
+      },
+      "projectileCenters": []
+    },
+    {
+      "state": {
+        "cel": "load",
+        "ms": 100,
+        "phase": "Шипы показались из трёх локонов",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "peek",
+        "dx": 0,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            261.62385154087355,
+            166.28824831275517
+          ],
+          "angle": 13,
+          "visibleWidth": 8
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            273.14416966757307,
+            175.12049220989144
+          ],
+          "angle": 1,
+          "visibleWidth": 8
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            277.36828631402955,
+            185.10476791969768
+          ],
+          "angle": -11,
+          "visibleWidth": 8
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "load",
+        "ms": 120,
+        "phase": "Бигуди выдвинулись",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "armed",
+        "dx": 0,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            261.62385154087355,
+            166.28824831275517
+          ],
+          "angle": 13,
+          "visibleWidth": 16
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            273.14416966757307,
+            175.12049220989144
+          ],
+          "angle": 1,
+          "visibleWidth": 16
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            277.36828631402955,
+            185.10476791969768
+          ],
+          "angle": -11,
+          "visibleWidth": 16
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "release",
+        "ms": 60,
+        "phase": "Резкое движение головы · выпуск",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "flight",
+        "dx": 14,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            304.16716489406156,
+            171.55379680352524
+          ],
+          "angle": 13,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            321.03972553258507,
+            181.59066276114984
+          ],
+          "angle": 1,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            333.48089680931076,
+            190.8856159528033
+          ],
+          "angle": -11,
+          "visibleWidth": 99
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "release",
+        "ms": 60,
+        "phase": "Бигуди отделились от причёски",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "flight",
+        "dx": 49,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            335.66716489406156,
+            171.76379680352525
+          ],
+          "angle": 4,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            356.03972553258507,
+            182.32566276114983
+          ],
+          "angle": -8,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            371.6308968093108,
+            192.1806159528033
+          ],
+          "angle": -20,
+          "visibleWidth": 99
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "recover",
+        "ms": 70,
+        "phase": "Залп в полёте",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "flight",
+        "dx": 94,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            376.16716489406156,
+            172.03379680352523
+          ],
+          "angle": -5,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            401.03972553258507,
+            183.27066276114982
+          ],
+          "angle": -17,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            420.68089680931075,
+            193.8456159528033
+          ],
+          "angle": -29,
+          "visibleWidth": 99
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "recover",
+        "ms": 80,
+        "phase": "Залп в полёте",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "flight",
+        "dx": 140,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            417.56716489406153,
+            172.30979680352524
+          ],
+          "angle": -14,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            447.03972553258507,
+            184.23666276114983
+          ],
+          "angle": -26,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            470.8208968093108,
+            195.5476159528033
+          ],
+          "angle": -38,
+          "visibleWidth": 99
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "idle-a",
+        "ms": 80,
+        "phase": "Перед попаданием",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "flight",
+        "dx": 186,
+        "hit": false
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            458.9671648940615,
+            172.58579680352526
+          ],
+          "angle": -23,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            493.03972553258507,
+            185.20266276114984
+          ],
+          "angle": -35,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            520.9608968093107,
+            197.2496159528033
+          ],
+          "angle": -47,
+          "visibleWidth": 99
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "idle-a",
+        "ms": 100,
+        "phase": "Одно попадание",
+        "x": 267,
+        "target": "idle",
+        "tx": 638,
+        "gear": "flight",
+        "dx": 242,
+        "hit": true
+      },
+      "projectileCenters": [
+        {
+          "curl": "curl-top",
+          "xy": [
+            509.36716489406155,
+            172.92179680352524
+          ],
+          "angle": -32,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-middle",
+          "xy": [
+            549.0397255325851,
+            186.37866276114983
+          ],
+          "angle": -44,
+          "visibleWidth": 99
+        },
+        {
+          "curl": "curl-bottom",
+          "xy": [
+            582.0008968093108,
+            199.3216159528033
+          ],
+          "angle": -56,
+          "visibleWidth": 99
+        }
+      ]
+    },
+    {
+      "state": {
+        "cel": "idle-a",
+        "ms": 120,
+        "phase": "Реакция соперника",
+        "x": 267,
+        "target": "hurt",
+        "tx": 664,
+        "gear": "",
+        "dx": 0,
+        "hit": false
+      },
+      "projectileCenters": []
+    },
+    {
+      "state": {
+        "cel": "idle-a",
+        "ms": 340,
+        "phase": "Стойка",
+        "x": 267,
+        "target": "idle",
+        "tx": 673,
+        "gear": "",
+        "dx": 0,
+        "hit": false
+      },
+      "projectileCenters": []
+    }
+  ]
+}

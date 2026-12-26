@@ -1,0 +1,2 @@
+PASS: both grounded actors, clip bounds, hair reveal support, forward fan ordering, standing contact only at the selected beat, and a verified crouch pass.
+PASS: exact mirroring on all 12 stages; all 4 GIF streams independently decoded, 48 entries in total.
