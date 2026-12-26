@@ -53,10 +53,11 @@ const NINE_NORMALS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump',
   'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep',
 ] as const;
-/** The Overhead Crack (#1185) joins the granted kit as the neutral standing Heavy; it owns the neutral Heavy guide row. */
+/** The Overhead Crack (#1185) and Lash Backhand (#1186) join the granted kit as the neutral standing Heavy and Back + Heavy routes. */
 const OVERHEAD_CRACK = 'angelikaOverheadCrack' as const;
-const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK] as const;
-const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK] as const;
+const LASH_BACKHAND = 'angelikaLashBackhand' as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND] as const;
+const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND] as const;
 const BODY_GAP = 140;
 const actionOf = (f: Fighter): Fighter['action'] => f.action;
 
@@ -158,10 +159,10 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 173, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 174, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
-  assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all four specials');
+  assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all five specials');
   assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...ALL_GRANTS]);
   assert.deepEqual(meleeRoute(MOVE_KEY), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf(MOVE_KEY), null, 'the special takes no light-hand slot');
@@ -832,7 +833,7 @@ test('both ordinary Heavy routes, light alternation and all nine normals stay in
 
   // All nine normal routes remain declared and all ten attacks in brain catalog/paths.
   assert.deepEqual([...ANGELIKA_ATTACKS].sort(), [...ALL_ATTACKS].sort());
-  for (const normal of [...NINE_NORMALS, OVERHEAD_CRACK]) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
+  for (const normal of [...NINE_NORMALS, OVERHEAD_CRACK, 'angelikaLashBackhand'] as const) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
 });
 
 test('ordinary move list/guide wiring and Animation Viewer share the cels and real hit, block and whiff outcomes', () => {
@@ -959,36 +960,39 @@ test('named policy starts Take It from the Top after repeated observed short-ran
           for (let i = 0; i < 34; i++) {
             const events: InputEvent[] = i === 0 ? [{ type: 'press', button: 'light' }] : [];
             const rcBefore = f.state.angelika[seat].rushCount, atBefore = f.state.angelika[seat].approachTime;
+            const gapAtStepStart = Math.abs(f.target.x - f.me.x);
             stepCpu(f, rushToward(f, false), events);
             keepCpuAlive(f);
             const a = f.me.action;
             if (a && (a.exec ?? 0) !== lastExec) {
               lastExec = a.exec ?? 0;
-              starts.push({ kind: a.kind, gap: Math.abs(f.target.x - f.me.x), time: f.state.time });
+              starts.push({ kind: a.kind, gap: gapAtStepStart, time: f.state.time });
               if (a.kind === MOVE_KEY) { rushCountAtSpecialStart = rcBefore; approachAtSpecialStart = atBefore; poseAtSpecialStart = celAt(MOVE_KEY, a.time, moves).cel.pose; break; }
             }
           }
           if (starts.some(s => s.kind === MOVE_KEY)) break;
           for (let i = 0; i < 34; i++) {
             const rcBefore = f.state.angelika[seat].rushCount;
+            const gapAtStepStart = Math.abs(f.target.x - f.me.x);
             stepCpu(f, rushToward(f, true));
             keepCpuAlive(f);
             const a = f.me.action;
             if (a && (a.exec ?? 0) !== lastExec) {
               lastExec = a.exec ?? 0;
-              starts.push({ kind: a.kind, gap: Math.abs(f.target.x - f.me.x), time: f.state.time });
+              starts.push({ kind: a.kind, gap: gapAtStepStart, time: f.state.time });
               if (a.kind === MOVE_KEY) { rushCountAtSpecialStart = rcBefore; approachAtSpecialStart = f.state.angelika[seat].approachTime; poseAtSpecialStart = celAt(MOVE_KEY, a.time, moves).cel.pose; break; }
             }
           }
           if (starts.some(s => s.kind === MOVE_KEY)) break;
           for (let i = 0; i < 66; i++) {
             const rcBefore = f.state.angelika[seat].rushCount, atBefore = f.state.angelika[seat].approachTime;
+            const gapAtStepStart = Math.abs(f.target.x - f.me.x);
             stepCpu(f);
             keepCpuAlive(f);
             const a = f.me.action;
             if (a && (a.exec ?? 0) !== lastExec) {
               lastExec = a.exec ?? 0;
-              starts.push({ kind: a.kind, gap: Math.abs(f.target.x - f.me.x), time: f.state.time });
+              starts.push({ kind: a.kind, gap: gapAtStepStart, time: f.state.time });
               if (a.kind === MOVE_KEY) { rushCountAtSpecialStart = rcBefore; approachAtSpecialStart = atBefore; poseAtSpecialStart = celAt(MOVE_KEY, a.time, moves).cel.pose; break; }
             }
           }

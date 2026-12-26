@@ -155,6 +155,8 @@ export const angelikaBackToMarkCount = 7;
 export const angelikaStartAgainCount = 5;
 /** The approved Angelika Overhead Crack (#1185): the reused idle cel plus the a-load raise, the a-strike crack and the b-load gather, in its own four-cel set. */
 export const angelikaOverheadCrackCount = 4;
+/** The approved Angelika Lash Backhand (#1186): the reused idle cel plus the b-load hip load, the b-back shoulder turn and the b-strike contact, in its own four-cel set. */
+export const angelikaLashBackhandCount = 4;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -403,6 +405,8 @@ export const spriteSets = {
   angelikaStartAgain: { count: angelikaStartAgainCount },
   /** The approved Angelika Overhead Crack (#1185): the reused idle cel, the a-load raise, the a-strike crack and the b-load gather at the pinned handoff anchors. */
   angelikaOverheadCrack: { count: angelikaOverheadCrackCount },
+  /** The approved Angelika Lash Backhand (#1186): reused idle-a, b-load, b-back and b-strike at the pinned handoff anchors. */
+  angelikaLashBackhand: { count: angelikaLashBackhandCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -622,6 +626,7 @@ export const angelikaClipSets = {
   angelikaBackToMark: 'angelikaBackToMark',
   angelikaStartAgain: 'angelikaStartAgain',
   angelikaOverheadCrack: 'angelikaOverheadCrack',
+  angelikaLashBackhand: 'angelikaLashBackhand',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
 export function angelikaClipPoseLimit(kind: string): number {
@@ -713,6 +718,7 @@ const reusedFrames = [
   ['angelikaBackToMark', 6, 'angelika', 0],
   ['angelikaStartAgain', 0, 'angelika', 0],
   ['angelikaOverheadCrack', 0, 'angelika', 0],
+  ['angelikaLashBackhand', 0, 'angelika', 0],
   ['angelikaStartAgain', 3, 'angelika', 3],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],

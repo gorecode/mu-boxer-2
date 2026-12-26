@@ -139,8 +139,8 @@ test('the clip keeps the registered phase contract, one front-only catch zone an
 
 test('the granted special keeps the nine normals, its standing route and the named policy path', () => {
   const grants = fighterAttackGrants('angelika');
-  assert.deepEqual(grants, [...NINE_NORMALS, 'angelikaHotSet', MARK, 'angelikaStartAgain', 'angelikaOverheadCrack']);
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, [...NINE_NORMALS, 'angelikaHotSet', MARK, 'angelikaStartAgain', 'angelikaOverheadCrack']);
+  assert.deepEqual(grants, [...NINE_NORMALS, 'angelikaHotSet', MARK, 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand']);
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, [...NINE_NORMALS, 'angelikaHotSet', MARK, 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand']);
   assert.deepEqual(meleeRoute(MARK), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf(MARK), null, 'the special is no light hand');
   assert.ok(ANGELIKA_POLICY_PATHS.some(path => path.length === 1 && path[0] === MARK));

@@ -948,26 +948,27 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
  *
- * Version 173 combines Angelika's Hot Set («Горячая укладка», #1180), Back to
- * Your Mark (#1178), Take It from the Top («Сначала», #1179) and Overhead
- * Crack (#1185) on the 169 rules line. `angelikaHotSet` crosses the standing
- * Back → Forward + Lead Kick chord with its four-cel clip and twelve
- * independent fixed-heading spike projectiles driven by `projectile.hotSet`
- * with per-spike collision, hit or block resolution, flight and lifetime,
- * arena/TTL cleanup and the policy's medium-range corridor, reuse/response
- * pacing and snapshot/replay state; `angelikaBackToMark` adds its standing
- * geometry table, relative Forward → Forward + Light chord, front-only catch
- * contact, linked pivot, side-swap or same-side release plan and policy
- * guard-read branch; `angelikaStartAgain` runs its five-drawing standing clip
- * on relative Back → Forward + Heavy with a finite backward/forward model-root
- * curve, one blockable mid palm strike and observed approach/rush policy
- * reads; `angelikaOverheadCrack` adds the neutral standing Heavy route's
- * four-drawing whip clip with one authored upper-line tip contact, no root
- * travel, no combo recipe link and the policy's visible upper-line opening
- * under the shared heavy reuse pause. Any moment recorded under version 172 or
+ * Version 174 combines Angelika's Hot Set («Горячая укладка», #1180), Back to
+ * Your Mark (#1178), Take It from the Top («Сначала», #1179), Overhead Crack
+ * (#1185) and Lash Backhand (#1186) on the 169 rules line. `angelikaHotSet`
+ * crosses the standing Back → Forward + Lead Kick chord with its four-cel clip
+ * and twelve independent fixed-heading spike projectiles driven by
+ * `projectile.hotSet` with per-spike collision, hit or block resolution, flight
+ * and lifetime, arena/TTL cleanup and the policy's medium-range corridor,
+ * reuse/response pacing and snapshot/replay state; `angelikaBackToMark` adds
+ * its standing geometry table, relative Forward → Forward + Light chord,
+ * front-only catch contact, linked pivot, side-swap or same-side release plan
+ * and policy guard-read branch; `angelikaStartAgain` runs its five-drawing
+ * standing clip on relative Back → Forward + Heavy with a finite
+ * backward/forward model-root curve, one blockable mid palm strike and
+ * observed approach/rush policy reads; `angelikaOverheadCrack` and
+ * `angelikaLashBackhand` add their standing geometry tables and four-drawing
+ * whip clips with authored upper-line and torso-line tip contacts, no root
+ * travel and no combo recipe links, and the named policy's visible openings
+ * under the shared heavy reuse pause. Any moment recorded under version 173 or
  * earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 173;
+export const RULES_IDENTITY_VERSION = 174;
 
 export interface RulesIdentity { version: number; digest: string }
 
