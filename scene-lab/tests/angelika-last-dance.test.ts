@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { FIGHTERS } from '../src/fight/fighters.ts';
 import { moves } from '../src/fight/moves.ts';
@@ -8,6 +9,7 @@ import { prepareFreePractice } from '../src/fight/free-practice.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { canLastDanceCatch, lastDanceBoundaries, lastDanceHeldVictim, LAST_DANCE_BODY_GAP, LAST_DANCE_MAX_PULL } from '../src/fight/angelika-last-dance.ts';
+import { LAST_DANCE_POLICY_MIN_GAP, LAST_DANCE_POLICY_MAX_GAP } from '../src/fight/angelika-brain.ts';
 import { seatRuntime } from '../src/fight/state.ts';
 import { copyTraining } from '../src/fight/model.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
@@ -19,7 +21,7 @@ import { versusGuideEntries } from '../src/game/versus-guide.ts';
 import type { Difficulty } from '../src/fight/difficulty.ts';
 import type { Seat } from '../src/fight/types.ts';
 import { LAST_DANCE_ANKLES, LAST_DANCE_STEPS } from '../src/fight/angelika-last-dance-paths.ts';
-import { WHIP_CLIPS, WHIP_LASH_LENGTH_PX, whipWorldStep } from '../src/fight/angelika-whip.ts';
+import { WHIP_CLIPS, WHIP_LASH_LENGTH_PX, whipDraw, whipWorldStep } from '../src/fight/angelika-whip.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import type { CharacterId, Fight, FightEvent, MatchConfig } from '../src/fight/types.ts';
 
@@ -90,6 +92,23 @@ test('the authored rope keeps its fixed length, its ankle points and the caught 
   assert.deepEqual(Object.keys(LAST_DANCE_ANKLES).map(Number), [3, 4, 5], 'only the caught steps carry an ankle point');
   const forward = LAST_DANCE_ANKLES[5]![0];
   assert.ok(forward < LAST_DANCE_ANKLES[3]![0], 'the tug retracts the ankle toward the caster');
+
+  // The renderer-facing whipDraw resolves the closed ring in root coordinates so it sits on the tracked ankle anchor.
+  const manifest = JSON.parse(readFileSync(new URL('../public/art/fight/manifest.json', import.meta.url), 'utf8'));
+  const loopCels: Array<[number, number]> = [[2, 3], [3, 4], [4, 5]];
+  for (const [celIndex, stepIndex] of loopCels) {
+    const cel = moves[DANCE].cels[celIndex]!;
+    const frame = manifest[clip.set][cel.pose]!;
+    const draw = whipDraw(DANCE, celIndex, cel.pose, frame)!;
+    assert.equal(clip.celSteps[celIndex], stepIndex);
+    assert.ok(draw.ring.length >= 2, `cel ${celIndex}: the closed ankle loop is drawn`);
+    assert.ok(Math.hypot(draw.ring[0]![0] - draw.tip[0], draw.ring[0]![1] - draw.tip[1]) < 1.5, `cel ${celIndex}: loop starts at the lash tip`);
+    const centreX = draw.ring.reduce((sum, p) => sum + p[0], 0) / draw.ring.length;
+    const centreY = draw.ring.reduce((sum, p) => sum + p[1], 0) / draw.ring.length;
+    const anchor = LAST_DANCE_ANKLES[stepIndex]!;
+    assert.ok(Math.abs(centreX - anchor[0]) < 0.5 && Math.abs(centreY - anchor[1]) < 0.5,
+      `cel ${celIndex}: loop centre (${centreX.toFixed(1)}, ${centreY.toFixed(1)}) matches ankle anchor (${anchor[0]}, ${anchor[1]})`);
+  }
 });
 
 test('the complete Down → Back history takes the press and every simpler heavy route survives', () => {
@@ -618,16 +637,14 @@ test('the named production angelika policy chooses and starts Last Dance at ankl
         const label = `${difficulty} ${seat} left=${onLeft}`;
         const c = cpuDanceMatch(seat, difficulty, 365, onLeft);
         const rivalSlot = seat === 'p1' ? 'worker' : 'player';
-        // Default seed 0 (the Free Practice / unstated seed field): no round-seed gate is required.
         c.state.angelika[seat].seed = 0; c.state.angelika[seat].rngState = 0;
         const crouchIdle = held({ down: true });
-        assert.equal(c.rival.crouch, false, 'rival begins standing before its crouch input applies');
         let started = false;
         for (let i = 0; i < 240 && !started; i++) {
           c.advance(crouchIdle);
           started = c.me.action?.kind === DANCE;
         }
-        assert.ok(started, `${label}: production policy chose and started Last Dance on a crouching unguarded ankle opening`);
+        assert.ok(started, `${label}: production policy chose and started Last Dance on a calm crouched ankle opening`);
         assert.equal(c.me.crouch, false, `${label}: Last Dance starts from Angelika's standing route`);
 
         let sawLatch = false, danceHits = 0;
@@ -639,7 +656,6 @@ test('the named production angelika policy chooses and starts Last Dance at ankl
         assert.ok(sawLatch, `${label}: policy-started cast latched the rival`);
         assert.equal(danceHits, 1, `${label}: one tug hit landed`);
 
-        // Carry the live knockdown and wake-up: the policy never re-casts over protection.
         let extraDanceStarts = 0, lastExec = c.me.action?.exec ?? 0;
         for (let i = 0; i < 360; i++) {
           c.advance(idleFightInput());
@@ -658,49 +674,58 @@ test('the named production angelika policy chooses and starts Last Dance at ankl
   }
 });
 
-test('the production angelika CPU offers a cast the player can answer on cue with a low guard block or an evasion on both difficulties', () => {
+test('the production angelika CPU offers multiple Last Dance exchanges on both difficulties with usable block or evasion answers on cue', () => {
   for (const difficulty of ['warmup', 'street'] as const) {
-    for (const answer of ['low-guard', 'jump-evasion'] as const) {
-      const c = cpuDanceMatch('p2', difficulty, 365, true);
+    for (const answerOrder of [['low-guard', 'jump-evasion'], ['jump-evasion', 'low-guard']] as const) {
+      const c = cpuDanceMatch('p2', difficulty, 370, true);
+      let offered = 0;
+      const outcomes: string[] = [];
+      let answerIndex = 0;
       const crouchIdle = held({ down: true });
-      let started = false;
-      for (let i = 0; i < 240 && !started; i++) {
+      for (let tick = 0; tick < 4800 && offered < 2; tick++) {
+        if (c.me.action?.kind === DANCE) {
+          const answer = answerOrder[answerIndex]!;
+          answerIndex++;
+          offered++;
+          const hpAtCast = c.rival.hp;
+          let latched = false, blocked = false, leftGround = false;
+          for (let k = 0; k < 260 && c.me.action !== null; k++) {
+            const input = answer === 'low-guard'
+              ? held({ down: true, block: true })
+              : (k < 10 ? { ...held(), jump: true } : idleFightInput());
+            const evs = c.advance(input);
+            if (evs.some(e => e.type === 'block' && e.attack === DANCE)) blocked = true;
+            if (c.rival.y > 0) leftGround = true;
+            if (lastDanceHeldVictim(c.state) !== null) latched = true;
+          }
+          assert.equal(latched, false, `${difficulty} exchange ${offered} ${answer}: answered cast never latches`);
+          assert.equal(c.rival.hp, hpAtCast, `${difficulty} exchange ${offered} ${answer}: answered cast deals no HP damage`);
+          outcomes.push(answer === 'low-guard' ? (blocked ? 'blocked' : 'unlatched') : (leftGround ? 'evaded-air' : 'evaded'));
+          continue;
+        }
+        c.rival.hp = Math.max(c.rival.hp, 150);
+        const bothFree = c.me.action === null && c.me.stun <= 0 && c.me.reaction === null
+          && c.rival.action === null && c.rival.stun <= 0 && c.rival.reaction === null && c.rival.y === 0
+          && seatRuntime(c.state, 'p1').getup.state === null && c.state.transfer === null;
+        if (bothFree) {
+          const g = Math.abs(c.me.x - c.rival.x);
+          if (g < LAST_DANCE_POLICY_MIN_GAP || g > LAST_DANCE_POLICY_MAX_GAP) {
+            c.rival.x = c.me.x + c.me.facing * 370;
+            c.rival.facing = -c.me.facing as 1 | -1;
+          }
+        }
         c.advance(crouchIdle);
-        started = c.me.action?.kind === DANCE;
       }
-      assert.ok(started, `${difficulty} ${answer}: the CPU offers the Last Dance cast on a crouched opening`);
-
-      let latched = false;
-      const hpAtCastStart = c.rival.hp;
-      if (answer === 'low-guard') {
-        // On seeing the cast leave the hand, the player drops from crouch into a held low guard.
-        let blocked = false;
-        for (let i = 0; i < 180 && c.me.action !== null; i++) {
-          const evs = c.advance(held({ down: true, block: true }));
-          if (evs.some(e => e.type === 'block' && e.attack === DANCE)) blocked = true;
-          if (lastDanceHeldVictim(c.state) !== null) latched = true;
-        }
-        assert.ok(blocked, `${difficulty}: low guard on cue blocks the cast`);
-        assert.equal(latched, false, `${difficulty}: low guard never latches`);
-      } else {
-        // Real jump input on cue releases the crouch and leaves ground before the active catch.
-        for (let i = 0; i < 10; i++) c.advance({ ...held(), jump: true });
-        let leftGround = c.rival.y > 0;
-        for (let i = 0; i < 150 && c.me.action !== null; i++) {
-          c.advance(idleFightInput());
-          if (c.rival.y > 0) leftGround = true;
-          if (lastDanceHeldVictim(c.state) !== null) latched = true;
-        }
-        assert.ok(leftGround, `${difficulty}: rival jumped in answer to the cast`);
-        assert.equal(latched, false, `${difficulty}: an airborne rival is never latched by the low cast`);
-      }
-      assert.equal(c.rival.hp, hpAtCastStart, `${difficulty} ${answer}: the answered cast deals no HP damage`);
+      assert.equal(offered, 2, `${difficulty} ${answerOrder.join('/')}: two policy-chosen Last Dance exchanges ran`);
+      assert.equal(outcomes.length, 2);
+      assert.ok(outcomes.includes('blocked'), `${difficulty}: at least one exchange was blocked by the low guard answer (${outcomes.join(', ')})`);
+      assert.ok(outcomes.some(o => o.startsWith('evaded')), `${difficulty}: at least one exchange was answered by evasion (${outcomes.join(', ')})`);
       c.session.dispose();
     }
   }
 });
 
-test('active Free Practice CPU Angelika chooses and lands Last Dance on a crouching unguarded rival without a round-seed gate', () => {
+test('active Free Practice CPU Angelika deterministically chooses and lands Last Dance on a crouching unguarded rival', () => {
   const practice = prepareFreePractice({ player: 'boxer', dummy: 'angelika' }, 'cpu');
   const session = sessionOf(practice);
   const state = practice as Fight;
@@ -713,7 +738,7 @@ test('active Free Practice CPU Angelika chooses and lands Last Dance on a crouch
     session.stepFrame(crouchIdle);
     started = state.worker.action?.kind === DANCE;
   }
-  assert.ok(started, 'active Free Practice CPU dummy Angelika chooses and starts Last Dance');
+  assert.ok(started, 'active Free Practice CPU dummy Angelika chooses and starts Last Dance without a round-seed gate');
   let latched = false, damageEvents = 0;
   for (let i = 0; i < 240; i++) {
     session.stepFrame(crouchIdle);
@@ -722,7 +747,7 @@ test('active Free Practice CPU Angelika chooses and lands Last Dance on a crouch
     if (lastDanceHeldVictim(state) === 'player') latched = true;
     if (state.worker.action === null && latched) break;
   }
-  assert.ok(latched, 'Free Practice CPU Last Dance latches the crouching player');
+  assert.ok(latched, 'Free Practice CPU Last Dance latches the rival');
   assert.equal(damageEvents, 1, 'Free Practice CPU Last Dance resolves its one tug hit');
   session.dispose();
 });

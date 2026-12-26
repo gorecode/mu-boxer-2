@@ -243,12 +243,13 @@ export function whipDraw(
   const grip = whipGripWorld(frame, gripSource);
   const world = whipWorldStep(step);
   const offset = (point: readonly [number, number]): readonly [number, number] => [grip[0] + point[0], grip[1] + point[1]];
+  const tip = offset(world.tip);
   return {
     grip,
     handleEnd: offset(world.handleEnd),
     lash: world.lash.map(offset),
-    tip: offset(world.tip),
-    ring: world.ring.map(point => [world.tip[0] + point[0], world.tip[1] + point[1]] as const),
+    tip,
+    ring: world.ring.map(point => [tip[0] + point[0], tip[1] + point[1]] as const),
     crack: stepIndex === path.crackStep,
   };
 }

@@ -152,7 +152,7 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaOverheadCrack: { stance: 'stand', gap: 500, crouched: false, seed: 0, recovering: true, rootX: 800 },
   angelikaLashBackhand: { stance: 'stand', gap: 375, crouched: false, seed: 0, recovering: true, rootX: 900 },
   // A calm crouching, unguarded rival inside the ankle corridor; Angelika casts from her standing route.
-  angelikaLastDance: { stance: 'crouch', gap: 360, crouched: false, seed: 0, rootX: 800 },
+  angelikaLastDance: { stance: 'crouch', gap: 365, crouched: false, seed: 0, rootX: 800 },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {

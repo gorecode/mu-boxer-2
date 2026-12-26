@@ -39,6 +39,8 @@ export const LAST_DANCE_BODY_GAP = 140;
 export const LAST_DANCE_MAX_PULL = 220;
 /** Authored backward fall of the released rival, in arena px; clamped by the arena walls. */
 export const LAST_DANCE_FALL_BACK = 57;
+/** Upward velocity of the released rival's standard ballistic knockdown hop, in px/s; the loop has already cleared before floor impact. */
+export const LAST_DANCE_FALL_LIFT = 230;
 
 export interface LastDanceBoundaries {
   /** Start of the interruptible windup. */
@@ -206,7 +208,7 @@ export function startLastDanceCatch(context: CombatContext, owner: FighterId, ta
 }
 
 /** The confirmed tug resolves damage and the same-side fall exactly once. */
-function releaseLastDance(context: CombatContext, live: LastDanceLive, bnd: LastDanceBoundaries): void {
+function releaseLastDance(context: CombatContext, live: LastDanceLive): void {
   const s = context.state, a = s[live.owner], b = s[live.target];
   const m = context.moves.angelikaLastDance;
   const fromSeat = seatOf(live.owner), toSeat = seatOf(live.target);
@@ -218,22 +220,21 @@ function releaseLastDance(context: CombatContext, live: LastDanceLive, bnd: Last
   acceptContact(sequence, plan, m.lift);
   b.action = null; b.dash = null; b.blocking = false; b.crouch = false; b.lowHurt = false;
   b.sliderJabReact = false; b.knockback = 0; b.velocity = 0; b.walk = null; b.vy = 0; b.dodge = 0;
-  b.y = 0;
+  // Standard knockdown fall and landing/get-up path (same fields and flight owner as an ordinary `down` contact):
+  // the rival leaves the ground with a bounded backward fall velocity and a modest hop, and `motion.flight`
+  // lands the body on the floor before `stepSeatGetup` starts the down hold and get-up.
+  b.y = Math.max(0.1, b.y);
+  b.vy = LAST_DANCE_FALL_LIFT;
+  b.knockback = a.facing * LAST_DANCE_FALL_BACK * 12;
   b.reaction = 'down';
   b.stun = m.hitstun;
-  const arc = bnd.landing - bnd.release;
-  b.invulnerable = Math.max(b.invulnerable, arc);
+  b.hurt = 0.28;
+  b.invulnerable = 0.19;
   const rt = seatRuntime(s, toSeat);
   rt.comboQueue = []; rt.series = []; rt.comboActive = false; rt.combo = 0; rt.comboDamage = 0;
   rt.getup.state = rt.getup.policy !== null && b.hp > 0
-    ? { phase: 'down', armed: false, landing: s.time, deadline: null, progress: 0 }
+    ? { phase: 'airborne', armed: false, landing: null, deadline: null, progress: 0 }
     : null;
-  // The rival falls backward on the side it already stands on, never across Angelika.
-  const endX = clamp(b.x + a.facing * LAST_DANCE_FALL_BACK, combatData.arena.minX, combatData.arena.maxX);
-  s.transfer = {
-    victim: live.target, time: 0, duration: arc,
-    startX: b.x, startY: 0, endX, peak: 0, shift: 0,
-  };
   const attacker = seatRuntime(s, fromSeat);
   attacker.hits++;
   attacker.combo = 1;
@@ -268,11 +269,11 @@ export class LastDances {
         // An interruption before the committed tug clears the latch and releases
         // the rival; a committed tug still resolves its one damage and fall.
         if (live.stage === 'latched') freeHeldVictim(s, live.target);
-        else if (live.stage === 'tugging' && dt > 0 && !s.transfer) releaseLastDance(this.context, live, bnd);
+        else if (live.stage === 'tugging' && dt > 0) releaseLastDance(this.context, live);
         s.lastDance.live = null;
       } else if (live.stage !== 'released') {
         if (action.time >= bnd.release - 1e-9) {
-          if (dt > 0) releaseLastDance(this.context, live, bnd);
+          if (dt > 0) releaseLastDance(this.context, live);
           else alignLink(this.context, live, Math.min(action.time, bnd.release - 1e-9));
         } else {
           if (action.time >= bnd.tug - 1e-9) live.stage = 'tugging';

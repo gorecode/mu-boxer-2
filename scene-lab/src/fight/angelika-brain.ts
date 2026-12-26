@@ -808,16 +808,20 @@ export class AngelikaBrain implements CpuPolicy {
   }
 
   /**
-   * Last Dance (#1188) as a credible standing-route opening at the authored ankle
-   * distance: the seat watches a grounded rival crouching low without a guard
-   * inside the forward ankle corridor and offers the standing low cast only when
-   * every live catch condition holds (no low guard, no active strike, no
-   * protection, down/get-up state or wake-up). It never targets a held guard
-   * (which blocks the cast) and never loops over a wake-up; Warmup asks for a
-   * longer read and leaves longer intervals between offers than Street, and the
-   * shared heavy reuse pause and post-cast cooldown keep a usable response window
-   * after every attempt. Round seeds are not required, so Story, Versus CPU and
-   * Free Practice CPU all reach the move through the same policy.
+   * Last Dance (#1188) on a calm crouching opening at the authored ankle
+   * distance: the seat offers its standing low cast at a grounded rival
+   * crouching low without a guard inside the forward ankle corridor, after the
+   * configured observation read and once its cooldown, the shared heavy reuse
+   * pause and the neutral response interval allow a new heavy start. It never
+   * targets a held guard (which blocks the cast) and never loops over a wake-up;
+   * while the read or interval is still running she holds her stance and watches
+   * instead of walking into the crouching rival's close range, and she returns to
+   * her ordinary policy on the next step whenever the stance or spacing cue
+   * disappears. Standing rivals keep their ordinary standing and whip openers,
+   * so round-start openings stay varied across seeds and spawn approaches close
+   * on foot. Warmup reads longer and leaves longer intervals between offers than
+   * Street. No round-seed gate is used, so Story, Versus CPU and Free Practice CPU
+   * all reach the move through the same policy.
    */
   private considerLastDance(dt: number): boolean {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot], memory = this.memory;
@@ -833,11 +837,12 @@ export class AngelikaBrain implements CpuPolicy {
       && opponent.getup.state === null
       && (p.x - me.x) * me.facing > 0
       && gap >= LAST_DANCE_POLICY_MIN_GAP && gap <= LAST_DANCE_POLICY_MAX_GAP;
-    const open = legal && memory.lastDancePause <= 0 && memory.attackPause <= 0 && memory.heavyPause <= 0
-      && memory.lastKind !== 'angelikaLastDance';
-    memory.lastDanceRead = open ? memory.lastDanceRead + dt : 0;
-    if (!open) return false;
-    if (memory.lastDanceRead < pacing.lastDanceRead) {
+    memory.lastDanceRead = legal ? memory.lastDanceRead + dt : 0;
+    if (!legal) return false;
+    const ready = memory.lastDancePause <= 0 && memory.attackPause <= 0 && memory.heavyPause <= 0
+      && memory.lastDanceRead >= pacing.lastDanceRead;
+    if (!ready) {
+      if (me.crouch) me.crouch = false;
       this.plant(dt);
       return true;
     }
