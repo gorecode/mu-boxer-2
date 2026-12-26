@@ -51,12 +51,12 @@ import { BACK_TO_MARK_BODY_GAP } from './angelika-back-to-mark.ts';
 export const ANGELIKA_ATTACKS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
-  'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack',
+  'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand',
 ] as const;
 export type AngelikaAttack = (typeof ANGELIKA_ATTACKS)[number];
 export const ANGELIKA_STANDING_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
-  'angelikaOverheadCrack',
+  'angelikaOverheadCrack', 'angelikaLashBackhand',
 ];
 export const ANGELIKA_CROUCH_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
@@ -71,7 +71,7 @@ export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
-  ['angelikaBackToMark'], ['angelikaStartAgain'], ['angelikaOverheadCrack'],
+  ['angelikaBackToMark'], ['angelikaStartAgain'], ['angelikaOverheadCrack'], ['angelikaLashBackhand'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
 
@@ -79,6 +79,9 @@ export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Se
 const THREAT_MARGIN = 60;
 /** Safety margin kept inside each move's measured catalog contact reach, including its declared advance. */
 export const ANGELIKA_CONTACT_SLACK = 2;
+/** Torso-line policy start band of Lash Backhand (#1186): inside its measured contact band and below the Overhead Crack's tip band. */
+export const BACKHAND_TORSO_POLICY_MIN_GAP = 352;
+export const BACKHAND_TORSO_POLICY_MAX_GAP = 470;
 
 export interface AngelikaPacingProfile {
   /** Combat seconds of neutral wait after an ordinary finished action. */
@@ -166,6 +169,7 @@ export interface AngelikaReaches {
   readonly crouchSlipNudge: number;
   readonly crouchSweep: number;
   readonly overheadCrack: number;
+  readonly lashBackhand: number;
 }
 
 export function angelikaReaches(context: CombatContext): AngelikaReaches {
@@ -180,6 +184,7 @@ export function angelikaReaches(context: CombatContext): AngelikaReaches {
     crouchSlipNudge: angelikaReach(context, 'angelikaCrouchSlipNudge'),
     crouchSweep: angelikaReach(context, 'angelikaCrouchSweep'),
     overheadCrack: angelikaReach(context, 'angelikaOverheadCrack'),
+    lashBackhand: angelikaReach(context, 'angelikaLashBackhand'),
   };
 }
 
@@ -215,7 +220,7 @@ function incomingThreat(context: CombatContext, seat: Seat): IncomingThreat | nu
 
 function isHeavyCommitment(kind: AngelikaAttack | null): boolean {
   return kind === 'angelikaShoulderBump' || kind === 'angelikaRehearsalKick' || kind === 'angelikaCrouchElbow'
-    || kind === 'angelikaOverheadCrack';
+    || kind === 'angelikaOverheadCrack' || kind === 'angelikaLashBackhand';
 }
 
 function isShoo(kind: AngelikaAttack | null): boolean {
@@ -939,6 +944,7 @@ export class AngelikaBrain implements CpuPolicy {
       : kind === 'angelikaCrouchSlipNudge' ? reach.crouchSlipNudge
       : kind === 'angelikaCrouchSweep' ? reach.crouchSweep
       : kind === 'angelikaOverheadCrack' ? reach.overheadCrack
+      : kind === 'angelikaLashBackhand' ? reach.lashBackhand
       : angelikaReach(this.context, kind);
     const canWalk = this.context.abilities.declares(s.match[this.seat], 'walk');
     const crouchGranted = ANGELIKA_CROUCH_ATTACKS.filter(kind => granted.includes(kind));
@@ -1032,6 +1038,13 @@ export class AngelikaBrain implements CpuPolicy {
     if (canWalk && gap > standingMeasure && !targetRecovering && memory.shooStreak < 2) {
       if (this.walk(dt, p)) return;
     }
+    // The Lash Backhand (#1186) answers a visible torso-line opening (a target
+    // stuck in strike recovery, standing and unguarded) inside its body-line
+    // band before the weighted pool. The shared heavy reuse pause, the policy
+    // cooldowns and the explicit last-kind guard prevent repeated heavies.
+    if (canStart && targetRecovering && gap >= BACKHAND_TORSO_POLICY_MIN_GAP && gap <= BACKHAND_TORSO_POLICY_MAX_GAP
+      && memory.lastKind !== 'angelikaLashBackhand' && this.readySoon('angelikaLashBackhand', gap, reach.lashBackhand)
+      && !this.upperLineClosed() && this.start('angelikaLashBackhand')) return;
     const standingPool = this.standingCandidates(gap, targetRecovering);
     if (canStart && standingPool.length > 0) {
       const kind = this.select(standingPool);

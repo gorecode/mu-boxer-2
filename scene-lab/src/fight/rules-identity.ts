@@ -968,8 +968,15 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * and the named policy's visible upper-line opening under the shared heavy
  * reuse pause all change the simulation mechanics. Any moment recorded under
  * version 171 or earlier stays rejected.
+ *
+ * Version 173 adds Angelika's Lash Backhand (#1186): the `angelikaLashBackhand`
+ * catalog entry and standing geometry table, its four-drawing body-line whip
+ * clip on relative Back + Heavy with one authored tip contact, no root travel
+ * and no combo recipe link, and the named policy's torso-line opening route
+ * under the shared heavy reuse pause all change the simulation mechanics.
+ * Any moment recorded under version 172 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 172;
+export const RULES_IDENTITY_VERSION = 173;
 
 export interface RulesIdentity { version: number; digest: string }
 
