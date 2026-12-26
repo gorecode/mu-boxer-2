@@ -13,6 +13,10 @@ matrix and the verdict. The docs-only path continues to skip the matrix.
 
 The local `--chunks` and `report` commands can split a shard for diagnosis.
 
+Git aborts an HTTP transfer below 1 KiB/s for 45 seconds so checkout can run
+its built-in fetch retries. The checkout step has a six-minute cap within the
+unchanged 35-minute browser job budget. [Stalled fetch before the fix](https://github.com/gorecode/mu-boxer-2/actions/runs/51947328446/job/160611195519)
+
 Прогон падает, если список пуст, строка списка не разобрана, id повторяется, нет проекта `desktop` или `mobile`, шард пустой, номер шарда неверный, манифест повреждён или фильтр файлов не совпал со списком. Скорость не является порогом: нет правила «медленнее +10%». Отчёт шарда — `test-results/browser-shard-report.json`, подробные результаты — `test-results/browser-test-results.json`. Оба файла забирает артефакт `browser-shard-report-<n>` на успехе и падении; при падении дополнительно сохраняется весь `test-results` с трассами и скриншотами.
 
 Локально запускайте затронутые сценарии через `npm run test:browser -- tests/<file>.spec.ts`. Playwright записывает трассы в GitHub Actions при первом повторе упавшего теста. Для локальной диагностики одного сценария используйте `npm run test:browser -- tests/<file>.spec.ts --project=desktop --grep '<scenario>' --trace on`.

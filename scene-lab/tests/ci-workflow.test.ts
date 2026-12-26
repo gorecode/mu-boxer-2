@@ -608,6 +608,18 @@ test('classification checks out the verdict script with the history needed for t
   assert.match(checkout.raw, /persist-credentials: false/);
 });
 
+test('checkout can retry a stalled Git HTTP transfer without consuming a browser job', () => {
+  assert.match(workflow, /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n {2}GIT_HTTP_LOW_SPEED_TIME: '45'$/m);
+  const checkout = jobSteps(jobBlock('check')).find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(checkout);
+  assert.equal(checkout.props.get('timeout-minutes'), '6');
+  assert.equal(jobProps(jobBlock('check')).get('timeout-minutes'), '35');
+  for (const filename of ['lfs-connectivity.yml', 'lfs-objects.yml']) {
+    const lfsWorkflow = readFileSync(new URL(`../../.github/workflows/${filename}`, import.meta.url), 'utf8');
+    assert.match(lfsWorkflow, /uses: actions\/checkout@v4\n {8}env:\n {10}GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n {10}GIT_HTTP_LOW_SPEED_TIME: '30'/);
+  }
+});
+
 test('deploy continues past the skipped classification only through explicit outcome checks', () => {
   const check = jobBlock('check');
   const deploy = jobBlock('deploy');

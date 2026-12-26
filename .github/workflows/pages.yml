@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: '1024'
+  GIT_HTTP_LOW_SPEED_TIME: '45'
+
 jobs:
   classify:
     name: Candidate classification
@@ -69,6 +73,7 @@ jobs:
         working-directory: scene-lab
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 6
         with:
           persist-credentials: false
       - name: Download runtime assets and animation reference frames from LFS
