@@ -12,6 +12,8 @@ Angelika shifts her weight back. Sharp points emerge among her curls, and a head
 
 ## Runtime handoff
 
-The proposed input is **Back → Forward + Lead Kick**, grounded and standing. The reveal provides an interruptible warning and the move releases once. The entire fan gives at most one hit or one block response. After the first resolution, remaining spikes can briefly continue as visual effects. An appropriately spaced crouch can pass below the complete high fan. Preserve a clear recovery window. Confirm the keyboard, pad, touch and named `angelika` CPU routes in [#1180](https://github.com/gorecode/mu-boxer-2/issues/1180).
+The proposed input is **Back → Forward + Lead Kick**, grounded and standing. The interruptible reveal leads to one release of **12 separate simulated projectiles**. Each uses its registered socket, launch velocity and angle. It has its own hit geometry and lifetime. Its flight effect follows its own path, and its hit or block effect appears at its own contact point. At most one hit or block resolves per spike. Several spikes can land, and one spike resolving leaves the others active until their own contact, boundary or expiry. Tune cumulative damage and stun for the volley as part of the special's balance. An appropriately spaced crouch can pass below the complete high fan. Preserve a clear recovery window. Confirm the keyboard, pad, touch and named `angelika` CPU routes in [#1180](https://github.com/gorecode/mu-boxer-2/issues/1180).
+
+The GIFs stage one sample impact and show the visual spread. In the game the surviving spikes continue with their own collision and effects.
 
 This revision supersedes the earlier projectile art for #1180. The game baseline for staging is `9aacf2122a4fcd667e7bdc9c0139f4562f6b6061`.
