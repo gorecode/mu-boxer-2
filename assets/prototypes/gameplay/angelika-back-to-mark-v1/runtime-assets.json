@@ -1,0 +1,752 @@
+{
+ "key": "angelikaBackToMark",
+ "issue": 1178,
+ "source_revision": "3eb6ed9ee2bf415e0cae77b00ccbef463edee91f",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   896,
+   504
+  ],
+  "floor": 447,
+  "worldToPreviewPx": 0.505
+ },
+ "preview_timeline": [
+  {
+   "cel": "idle-a",
+   "x": 366,
+   "ms": 320,
+   "phase": "Стойка",
+   "boxer": "guard",
+   "tx": 530,
+   "face": 1,
+   "target_face": -1,
+   "boxer_in_front": false,
+   "impact": false
+  },
+  {
+   "cel": "mark-invite",
+   "x": 380,
+   "ms": 180,
+   "phase": "Открытые ладони · приглашение",
+   "boxer": "guard",
+   "tx": 530,
+   "face": 1,
+   "target_face": -1,
+   "boxer_in_front": false,
+   "impact": false
+  },
+  {
+   "cel": "mark-hold",
+   "x": 392,
+   "ms": 130,
+   "phase": "Подхват в упор",
+   "boxer": "caught",
+   "tx": 528,
+   "face": 1,
+   "target_face": -1,
+   "boxer_in_front": false,
+   "impact": false
+  },
+  {
+   "cel": "mark-turn-front",
+   "x": 415,
+   "ms": 90,
+   "phase": "Первый шаг разворота",
+   "boxer": "pivot",
+   "tx": 510,
+   "face": 1,
+   "target_face": 1,
+   "boxer_in_front": false,
+   "impact": false
+  },
+  {
+   "cel": "mark-turn-back",
+   "x": 465,
+   "ms": 120,
+   "phase": "Вместе доворачиваются",
+   "boxer": "pivot",
+   "tx": 404,
+   "face": -1,
+   "target_face": 1,
+   "boxer_in_front": true,
+   "impact": false
+  },
+  {
+   "cel": "mark-release",
+   "x": 472,
+   "ms": 100,
+   "phase": "Отпустила · оба на ногах",
+   "boxer": "release",
+   "tx": 364,
+   "face": -1,
+   "target_face": 1,
+   "boxer_in_front": false,
+   "impact": false
+  },
+  {
+   "cel": "mark-point",
+   "x": 472,
+   "ms": 200,
+   "phase": "Указывает место",
+   "boxer": "release",
+   "tx": 346,
+   "face": -1,
+   "target_face": 1,
+   "boxer_in_front": false,
+   "impact": false
+  },
+  {
+   "cel": "idle-a",
+   "x": 470,
+   "ms": 400,
+   "phase": "Смена сторон · стойка",
+   "boxer": "idle",
+   "tx": 334,
+   "face": -1,
+   "target_face": 1,
+   "boxer_in_front": false,
+   "impact": false
+  }
+ ],
+ "slots": [
+  {
+   "pose": "mark-invite",
+   "slot": 0,
+   "source": "poses/mark-invite.png",
+   "sha256": "b382f293f360fe4bc9617cec874acbacc166f8c1995f8bdfc828233a9ac4074b",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 439,
+    "height": 753,
+    "anchorX": 202,
+    "anchorY": 745,
+    "scale": 0.424
+   },
+   "hurt": [
+    {
+     "left": -82.7,
+     "bottom": 0.0,
+     "right": 34.3,
+     "top": 78.2
+    },
+    {
+     "left": -81.8,
+     "bottom": 78.2,
+     "right": 45.8,
+     "top": 156.4
+    },
+    {
+     "left": -67.0,
+     "bottom": 156.4,
+     "right": 96.7,
+     "top": 234.7
+    },
+    {
+     "left": -42.4,
+     "bottom": 234.7,
+     "right": 97.1,
+     "top": 312.9
+    }
+   ],
+   "sockets": {
+    "nearHand": {
+     "source": [
+      284,
+      312
+     ],
+     "world_x": 34.768,
+     "world_height": 183.592
+    },
+    "farHand": {
+     "source": [
+      385,
+      218
+     ],
+     "world_x": 77.592,
+     "world_height": 223.448
+    },
+    "rearSole": {
+     "source": [
+      59,
+      743
+     ],
+     "world_x": -60.632,
+     "world_height": 0.848
+    },
+    "waist": {
+     "source": [
+      236,
+      371
+     ],
+     "world_x": 14.416,
+     "world_height": 158.576
+    },
+    "loadedKnee": {
+     "source": [
+      96,
+      599
+     ],
+     "world_x": -44.944,
+     "world_height": 61.904
+    }
+   }
+  },
+  {
+   "pose": "mark-hold",
+   "slot": 1,
+   "source": "poses/mark-hold.png",
+   "sha256": "b7353f3fc5f6e996b69246f7651f8d12b4b2b6b4ead98a77e7d19e2b49222d16",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 512,
+    "height": 752,
+    "anchorX": 191,
+    "anchorY": 744,
+    "scale": 0.416
+   },
+   "hurt": [
+    {
+     "left": -76.1,
+     "bottom": 0.0,
+     "right": 78.2,
+     "top": 76.7
+    },
+    {
+     "left": -69.9,
+     "bottom": 76.7,
+     "right": 57.8,
+     "top": 153.3
+    },
+    {
+     "left": -56.6,
+     "bottom": 153.3,
+     "right": 123.6,
+     "top": 230.0
+    },
+    {
+     "left": -35.8,
+     "bottom": 230.0,
+     "right": 130.6,
+     "top": 306.6
+    }
+   ],
+   "sockets": {
+    "nearHand": {
+     "source": [
+      410,
+      272
+     ],
+     "world_x": 91.104,
+     "world_height": 196.352
+    },
+    "farHand": {
+     "source": [
+      469,
+      168
+     ],
+     "world_x": 115.648,
+     "world_height": 239.616
+    },
+    "rearSole": {
+     "source": [
+      60,
+      739
+     ],
+     "world_x": -54.496,
+     "world_height": 2.08
+    },
+    "leadSole": {
+     "source": [
+      317,
+      735
+     ],
+     "world_x": 52.416,
+     "world_height": 3.744
+    },
+    "waist": {
+     "source": [
+      218,
+      363
+     ],
+     "world_x": 11.232,
+     "world_height": 158.496
+    },
+    "loadedKnee": {
+     "source": [
+      265,
+      605
+     ],
+     "world_x": 30.784,
+     "world_height": 57.824
+    }
+   },
+   "contact_scene": {
+    "x": 103.376,
+    "height": 217.984
+   }
+  },
+  {
+   "pose": "mark-turn-front",
+   "slot": 2,
+   "source": "poses/mark-turn-front.png",
+   "sha256": "9ba871112a8885ed976e8d656274effd058ed9279bec7a52b63c347997951400",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 464,
+    "height": 750,
+    "anchorX": 159,
+    "anchorY": 742,
+    "scale": 0.424
+   },
+   "hurt": [
+    {
+     "left": -64.4,
+     "bottom": 0.0,
+     "right": 79.3,
+     "top": 77.9
+    },
+    {
+     "left": -64.0,
+     "bottom": 77.9,
+     "right": 75.9,
+     "top": 155.8
+    },
+    {
+     "left": -64.4,
+     "bottom": 155.8,
+     "right": 126.4,
+     "top": 233.7
+    },
+    {
+     "left": -43.7,
+     "bottom": 233.7,
+     "right": 44.1,
+     "top": 311.6
+    }
+   ],
+   "sockets": {
+    "nearHand": {
+     "source": [
+      151,
+      234
+     ],
+     "world_x": -3.392,
+     "world_height": 215.392
+    },
+    "farHand": {
+     "source": [
+      406,
+      280
+     ],
+     "world_x": 104.728,
+     "world_height": 195.888
+    },
+    "leadSole": {
+     "source": [
+      284,
+      737
+     ],
+     "world_x": 53.0,
+     "world_height": 2.12
+    },
+    "waist": {
+     "source": [
+      184,
+      327
+     ],
+     "world_x": 10.6,
+     "world_height": 175.96
+    },
+    "loadedKnee": {
+     "source": [
+      273,
+      598
+     ],
+     "world_x": 48.336,
+     "world_height": 61.056
+    }
+   }
+  },
+  {
+   "pose": "mark-turn-back",
+   "slot": 3,
+   "source": "poses/mark-turn-back.png",
+   "sha256": "dd97b8199ad8afa8986fcb0d007373c1124859cc2c1211b9fd129f8fe91472ac",
+   "nativeFacing": -1,
+   "registration": {
+    "width": 477,
+    "height": 714,
+    "anchorX": 288,
+    "anchorY": 706,
+    "scale": 0.454
+   },
+   "hurt": [
+    {
+     "left": -106.7,
+     "bottom": 0.0,
+     "right": 82.6,
+     "top": 79.3
+    },
+    {
+     "left": -66.3,
+     "bottom": 79.3,
+     "right": 80.8,
+     "top": 158.7
+    },
+    {
+     "left": -127.6,
+     "bottom": 158.7,
+     "right": 64.9,
+     "top": 238.0
+    },
+    {
+     "left": -116.2,
+     "bottom": 238.0,
+     "right": 34.1,
+     "top": 317.3
+    }
+   ],
+   "sockets": {
+    "nearHand": {
+     "source": [
+      35,
+      243
+     ],
+     "world_x": -114.862,
+     "world_height": 210.202
+    },
+    "farHand": {
+     "source": [
+      61,
+      163
+     ],
+     "world_x": -103.058,
+     "world_height": 246.522
+    },
+    "rearSole": {
+     "source": [
+      394,
+      703
+     ],
+     "world_x": 48.124,
+     "world_height": 1.362
+    },
+    "leadSole": {
+     "source": [
+      118,
+      700
+     ],
+     "world_x": -77.18,
+     "world_height": 2.724
+    },
+    "waist": {
+     "source": [
+      276,
+      288
+     ],
+     "world_x": -5.448,
+     "world_height": 189.772
+    },
+    "loadedKnee": {
+     "source": [
+      160,
+      591
+     ],
+     "world_x": -58.112,
+     "world_height": 52.21
+    }
+   }
+  },
+  {
+   "pose": "mark-release",
+   "slot": 4,
+   "source": "poses/mark-release.png",
+   "sha256": "2403b25f6ce2d82d93ab67e8156ba956b527f6f1825d336d838fa4515ab9b7a0",
+   "nativeFacing": -1,
+   "registration": {
+    "width": 483,
+    "height": 716,
+    "anchorX": 291,
+    "anchorY": 708,
+    "scale": 0.433
+   },
+   "hurt": [
+    {
+     "left": -83.1,
+     "bottom": 0.0,
+     "right": 59.8,
+     "top": 75.9
+    },
+    {
+     "left": -55.0,
+     "bottom": 75.9,
+     "right": 79.7,
+     "top": 151.8
+    },
+    {
+     "left": -123.0,
+     "bottom": 151.8,
+     "right": 76.2,
+     "top": 227.6
+    },
+    {
+     "left": -116.0,
+     "bottom": 227.6,
+     "right": 47.6,
+     "top": 303.5
+    }
+   ],
+   "sockets": {
+    "nearHand": {
+     "source": [
+      51,
+      205
+     ],
+     "world_x": -103.92,
+     "world_height": 217.799
+    },
+    "leadSole": {
+     "source": [
+      146,
+      700
+     ],
+     "world_x": -62.785,
+     "world_height": 3.464
+    },
+    "rearSole": {
+     "source": [
+      369,
+      700
+     ],
+     "world_x": 33.774,
+     "world_height": 3.464
+    },
+    "waist": {
+     "source": [
+      230,
+      299
+     ],
+     "world_x": -26.413,
+     "world_height": 177.097
+    },
+    "loadedKnee": {
+     "source": [
+      203,
+      594
+     ],
+     "world_x": -38.104,
+     "world_height": 49.362
+    }
+   }
+  },
+  {
+   "pose": "mark-point",
+   "slot": 5,
+   "source": "poses/mark-point.png",
+   "sha256": "2d24d881c6a7b767882f41e90be073f017acae2d0785b37da2472b48a893c4ff",
+   "nativeFacing": -1,
+   "registration": {
+    "width": 431,
+    "height": 716,
+    "anchorX": 267,
+    "anchorY": 708,
+    "scale": 0.442
+   },
+   "hurt": [
+    {
+     "left": -79.6,
+     "bottom": 0.0,
+     "right": 61.9,
+     "top": 77.5
+    },
+    {
+     "left": -114.9,
+     "bottom": 77.5,
+     "right": 69.0,
+     "top": 154.9
+    },
+    {
+     "left": -108.7,
+     "bottom": 154.9,
+     "right": 65.9,
+     "top": 232.4
+    },
+    {
+     "left": -33.1,
+     "bottom": 232.4,
+     "right": 42.9,
+     "top": 309.8
+    }
+   ],
+   "sockets": {
+    "nearHand": {
+     "source": [
+      16,
+      374
+     ],
+     "world_x": -110.942,
+     "world_height": 147.628
+    },
+    "leadSole": {
+     "source": [
+      147,
+      698
+     ],
+     "world_x": -53.04,
+     "world_height": 4.42
+    },
+    "waist": {
+     "source": [
+      230,
+      297
+     ],
+     "world_x": -16.354,
+     "world_height": 181.662
+    },
+    "loadedKnee": {
+     "source": [
+      189,
+      589
+     ],
+     "world_x": -34.476,
+     "world_height": 52.598
+    }
+   }
+  },
+  {
+   "pose": "idle-a",
+   "slot": 6,
+   "source": "poses/idle-a.png",
+   "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 840,
+    "height": 1548,
+    "anchorX": 361,
+    "anchorY": 1535,
+    "scale": 0.206
+   },
+   "hurt": [
+    {
+     "left": -68.6,
+     "bottom": 0.0,
+     "right": 72.3,
+     "top": 78.6
+    },
+    {
+     "left": -71.9,
+     "bottom": 78.6,
+     "right": 64.5,
+     "top": 157.0
+    },
+    {
+     "left": -69.0,
+     "bottom": 157.0,
+     "right": 95.8,
+     "top": 235.4
+    },
+    {
+     "left": -45.9,
+     "bottom": 235.4,
+     "right": 96.0,
+     "top": 313.7
+    }
+   ]
+  }
+ ],
+ "uniqueWebps": {
+  "0": {
+   "path": "scene-lab/public/art/fight/angelika-back-to-mark-0.webp",
+   "sha256": "5a3554809c52c7054edad54781bc90c4f6fe4a47377d17d08a14c6fb515dc7df"
+  },
+  "1": {
+   "path": "scene-lab/public/art/fight/angelika-back-to-mark-1.webp",
+   "sha256": "2939eef9b07ef01c4434b213ee55c3ac89afeaa83123ad37cf8766d55c1dcdcc"
+  },
+  "2": {
+   "path": "scene-lab/public/art/fight/angelika-back-to-mark-2.webp",
+   "sha256": "6a5633b12a8d221bee6770153d9a02bd6a3af108b06f200d5368dc9bafafdd6d"
+  },
+  "3": {
+   "path": "scene-lab/public/art/fight/angelika-back-to-mark-3.webp",
+   "sha256": "7fcc9e99182308ef984b0ec648358a34880d18a611b773438eec75b995af3d6a"
+  },
+  "4": {
+   "path": "scene-lab/public/art/fight/angelika-back-to-mark-4.webp",
+   "sha256": "ab5a2d3e363254684e1667af16d73694a8b90538a5c93a5b35ef637cad024348"
+  },
+  "5": {
+   "path": "scene-lab/public/art/fight/angelika-back-to-mark-5.webp",
+   "sha256": "7dd35aa0242795f684a5b6eeed3cad6590072bf5b898c60ae916fef5b783a0f1"
+  }
+ },
+ "reusedFrames": [
+  [
+   "angelikaBackToMark",
+   6,
+   "angelika",
+   0
+  ]
+ ],
+ "segment_calibration": {
+  "stand": {
+   "uKnots": [
+    0,
+    76.22,
+    182.31,
+    212
+   ],
+   "hKnots": [
+    0,
+    131.92672093023256,
+    339.34484328165377,
+    393.04321392172045
+   ],
+   "slopes": [
+    1.7308675010526444,
+    1.9551147360865415,
+    1.808634915461997,
+    1.7126509866350779
+   ]
+  },
+  "xScale": 1.7126509866350779,
+  "boxer": {
+   "anchorY": 495,
+   "scale": 1.19,
+   "crownY": 1,
+   "meanSoleY": 486.75
+  }
+ },
+ "catch_zone": {
+  "left": 30.0,
+  "bottom": 0.0,
+  "right": 132.0,
+  "top": 318.0
+ },
+ "contact_scene_slot": 1,
+ "move": {
+  "damage": 12,
+  "level": "mid",
+  "push": 0,
+  "hitstun": 0.38,
+  "stop": [
+   0.03,
+   0.05
+  ],
+  "reaction": "heavy",
+  "lift": 0
+ },
+ "boundaries": {
+  "catchStart": 0.18,
+  "catchEnd": 0.31,
+  "whiffEnd": 0.53,
+  "pivot": 0.53,
+  "release": 0.74,
+  "point": 0.84,
+  "recoveryStart": 1.04,
+  "total": 1.44
+ },
+ "clearance": 230.0,
+ "body_gap": 140.0
+}

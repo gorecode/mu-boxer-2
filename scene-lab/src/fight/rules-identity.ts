@@ -957,7 +957,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * windows in per-seat memory. Any moment recorded under version 169 or earlier
  * stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 170;
+/**
+ * Version 171 combines Angelika's Back to Your Mark (#1178) with Take It from
+ * the Top (#1179): the new `angelikaBackToMark` catalog entry and its standing
+ * geometry table, the relative Forward → Forward + Light chord, the front-only
+ * catch contact, the linked pivot and its one release boundary, the
+ * side-swap/same-side release plan and the named Angelika policy's guard-read
+ * branch all change the simulation mechanics alongside the #1179 catalog and
+ * policy entries. Any moment recorded under version 170 or earlier stays
+ * rejected.
+ */
+export const RULES_IDENTITY_VERSION = 171;
 
 export interface RulesIdentity { version: number; digest: string }
 

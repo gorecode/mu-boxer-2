@@ -53,7 +53,7 @@ const NINE_NORMALS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump',
   'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep',
 ] as const;
-const TEN_ATTACKS = [...NINE_NORMALS, MOVE_KEY] as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY] as const;
 const BODY_GAP = 140;
 const actionOf = (f: Fighter): Fighter['action'] => f.action;
 
@@ -155,11 +155,11 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 170, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 171, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
-  assert.deepEqual(fighterAttackGrants('angelika'), TEN_ATTACKS, 'Angelika owns all nine normal attacks plus the new special');
-  assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...NINE_NORMALS, MOVE_KEY]);
+  assert.deepEqual(fighterAttackGrants('angelika'), ALL_ATTACKS, 'Angelika owns all nine normal attacks plus both signature specials');
+  assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY]);
   assert.deepEqual(meleeRoute(MOVE_KEY), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf(MOVE_KEY), null, 'the special takes no light-hand slot');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes(MOVE_KEY)), false,
@@ -828,7 +828,7 @@ test('both ordinary Heavy routes, light alternation and all nine normals stay in
   b.round.dispose();
 
   // All nine normal routes remain declared and all ten attacks in brain catalog/paths.
-  assert.deepEqual([...ANGELIKA_ATTACKS].sort(), [...TEN_ATTACKS].sort());
+  assert.deepEqual([...ANGELIKA_ATTACKS].sort(), [...ALL_ATTACKS].sort());
   for (const normal of NINE_NORMALS) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
 });
 

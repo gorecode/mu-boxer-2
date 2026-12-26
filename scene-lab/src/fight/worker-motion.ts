@@ -234,6 +234,14 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     else w.velocity = 0;
     return;
   }
+  // Angelika's Back to Your Mark (#1178): the attacker stays planted at her cast
+  // root through the invitation, the linked pivot and the release; the rival is
+  // carried by the back-to-mark component.
+  if (w.action?.kind === 'angelikaBackToMark') {
+    if (dt > 0 && s.phase === 'fighting') context.fighter(id).motion.move(0, dt);
+    else w.velocity = 0;
+    return;
+  }
   // The Bandit's Running Headbutt (#1125): the planted load and the recovery
   // spend no travel. During the run cels (`slide.cels`) the root slides smoothly
   // along the committed facing toward the finite budget `slide.distance`,
