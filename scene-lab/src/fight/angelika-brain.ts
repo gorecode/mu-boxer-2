@@ -810,7 +810,7 @@ export class AngelikaBrain implements CpuPolicy {
    * wake-up; the declared heavy reuse pause keeps the cast rare and leaves a
    * usable response interval after every attempt.
    */
-  private considerLastDance(dt: number): boolean {
+  private considerLastDance(): boolean {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
     const p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory;
     if (!this.complete('angelikaLastDance')) return false;
@@ -955,7 +955,7 @@ export class AngelikaBrain implements CpuPolicy {
       return;
     }
     if (this.considerMark(dt)) return;
-    if (this.considerLastDance(dt)) return;
+    if (this.considerLastDance()) return;
     const recovery = uncancellableLauncherRecovery(this.context, this.seat);
     if (recovery && this.punishLauncherRecovery(recovery, dt)) return;
     const targetCrouching = !!p.crouch, targetStanding = !p.crouch;
