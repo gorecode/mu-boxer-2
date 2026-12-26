@@ -43,7 +43,7 @@ Bandit against Boxer in the same frame:
 
 | Landmark | Bandit `idle-a.png` (810×1525, anchor y 1518, scale 0.245) | Boxer `boxer-0.webp` (281×493, anchor y 495, scale 1.19) |
 | --- | --- | --- |
-| Crown | row 8 → 370.2 | row 0 → 589.0 (skull top ≈ row 25 → 559.3) |
+| Crown | row 8 → 370.0 | row 0 → 589.0 (skull top ≈ row 25 → 559.3) |
 | Chin | row 236 → 314.1 | row 102 → 467.9 |
 | Belt / waistband | row 700 → 200.4 | row 215 → 333.2 |
 | Sole | row 1518 → 0 | row 492 → 3.6 |
@@ -53,8 +53,8 @@ Bandit against Boxer in the same frame:
 | Relationship from the face-off | Required `BANDIT_SCALE` |
 | --- | --- |
 | Belt level with Boxer's belt | 333.2 / 200.4 = **1.663** |
-| Crown 3.7% above Boxer's hair tips | 589 × 1.037 / 370.2 = **1.649** |
-| Crown level with Boxer's skull top (570) | 570 / 370.2 = **1.540** |
+| Crown 3.7% above Boxer's hair tips | 589 × 1.037 / 370.0 = **1.651** |
+| Crown level with Boxer's skull top (570) | 570 / 370.0 = **1.541** |
 
 The shipped calibration is `1.32` (#1160), which stands Bandit at 84–86% of Boxer.
 
@@ -118,6 +118,28 @@ At the cutscene-derived multiplier the approved behaviour breaks. Measured on th
 - A smaller multiplier keeps the duck rule (`S < 1.596`) but then leaves Bandit's belt about
   4% above Boxer's and his crown only level with Boxer's hair tips — the cutscene
   relationship is not reached and the upper-body mass stays below the approved face-off.
+
+### Conservative option that keeps the vertical duck rule (`BANDIT_SCALE 1.59`)
+
+`lineup-bandit-scale-1.59-duck-safe.png` shows a duck-safe pair just under the ceiling (the
+low-guard ceiling is `420 / 263.2 = 1.5957`; the held crouch alone would allow
+`420 / 258 = 1.628`).
+
+| Measure at 1.59 | Bandit vs Boxer | Cutscene face-off |
+| --- | --- | --- |
+| Crown | 588.2 vs 589.0 (level, 0.999) | 1.031 above the hair tips |
+| Belt | 318.7 vs 333.2 (4.4% above) | level |
+| Held-crouch top | 410.2 (band starts at 420, 9.8 px headroom) | — |
+| Low-guard top | 418.5 (band starts at 420, 1.5 px headroom) | — |
+| Head height (crown→chin) | 88.8 vs 91.6 (0.97) | 1.08–1.27 |
+| Chin→belt | 180.8 vs 140.6 (1.29) | 1.10 |
+
+This option reaches "head level" but not "slightly above", leaves the belt above Boxer's and
+keeps only 1.5 world px of low-guard headroom under the standing-jab band, so any later scale
+increase or envelope re-measurement would drop the duck again. The failing-test set was
+measured at `1.66` only; at this multiplier the same family of approved behaviour tests
+(headlong bounds, animation-viewer staging, #1131 finale witnesses, CPU routes) still needs
+re-derivation, but the exact count was not run.
 
 ## Preserved work
 
