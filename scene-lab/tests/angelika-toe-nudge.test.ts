@@ -134,8 +134,8 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 test('the standing Lead Kick joins the catalog on the shared standing route with the measured low tuning', () => {
   assert.equal(RULES_IDENTITY_VERSION, 171, 'the standing Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaToeNudge'), true, 'the toe nudge is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged kit names all nine staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged kit names all eleven staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'Angelika owns the eleven staged attacks');
   assert.deepEqual(meleeRoute('angelikaToeNudge'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the toe nudge is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaToeNudge'), null, 'the toe nudge takes no standing Light hand slot');

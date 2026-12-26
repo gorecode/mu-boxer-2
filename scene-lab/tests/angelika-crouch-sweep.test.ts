@@ -153,8 +153,8 @@ test('the crouching rear-kick sweep joins the catalog on the shared crouched rou
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchSweep'), true, 'the crouching rear-kick sweep is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'],
     'the staged Angelika names the near-hand shooing slap, the far-hand backhand, the standing Lead Kick, the crouching light palm shove, the standing shoulder bump, the crouching rising elbow, the crouching Lead Kick, the rehearsal standing Rear Kick and the crouching rear-kick sweep');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight'],
-    'Angelika owns the nine staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'],
+    'Angelika owns the eleven staged attacks');
   assert.deepEqual(meleeRoute('angelikaCrouchSweep'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching rear-kick sweep is one standalone crouched route that holds its stance');
   assert.equal(lightHandOf('angelikaCrouchSweep'), null, 'the kick takes no standing Light hand slot');

@@ -192,6 +192,9 @@ test('the chord answers Back → Forward + Rear Kick and stays disjoint from sib
   // Mirrored facing-left input (relative Back → Forward = screen right → left) starts Starlight on Rear Kick too.
   const mirror = branch();
   mirror.s.player.facing = -1;
+  mirror.s.worker.x = mirror.s.player.x - CLOSE;
+  mirror.s.worker.facing = 1;
+  step(mirror, idle());
   step(mirror, frame({ right: true }));
   step(mirror, frame({ left: true }, [press('rearKick')]));
   assert.equal(mirror.me.action?.kind, 'angelikaStarlight', 'relative Back → Forward + Rear Kick works facing left');

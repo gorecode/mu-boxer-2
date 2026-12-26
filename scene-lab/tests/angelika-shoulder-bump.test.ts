@@ -143,8 +143,8 @@ const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
   assert.equal(RULES_IDENTITY_VERSION, 171, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged kit names all nine staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged kit names all eleven staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'], 'Angelika owns the eleven staged attacks');
   assert.deepEqual(meleeRoute('angelikaShoulderBump'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the shoulder bump is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaShoulderBump'), null, 'the heavy shoulder bump takes no standing Light hand slot');
@@ -477,7 +477,7 @@ test('refused stances and directions leave the buffer untouched, and a denied pr
   const handBefore = seatRuntime(b.s, b.seat).lightHand;
   const buffer = () => seatRuntime(b.s, b.seat).buffered;
   // The held-Down Heavy press belongs to the #1099 crouching rising elbow and the
-  // Back → Forward + Heavy chord to Starlight Entrance (#1184), so each refusal
+  // Back → Forward + Heavy chord to Take It from the Top (#1179), so each refusal
   // here runs on its own fresh branch: one held direction never opens a chord
   // window, starts nothing and buffers nothing.
   for (const [label, sample] of [

@@ -17,8 +17,14 @@ Head: see the pull request. All commands run from `scene-lab/` in the task workt
 
 ## Move contract
 
-`angelikaStarlight` is a standing grounded special on relative **Back → Forward + Heavy** through
+`angelikaStarlight` is a standing grounded special on relative **Back → Forward + Rear Kick** through
 the shared directional-history grammar, so keyboard, gamepad and touch read the same windows.
+After merging `origin/main` (`#1179` Take It from the Top), Starlight moved off Back → Forward + Heavy
+because `#1179` (`angelikaStartAgain`) now owns that chord on the released `angelika` descriptor:
+Back → Forward + Rear Kick is disjoint from Start Again's Back → Forward + Heavy, plain neutral
+Rear Kick (`angelikaRehearsalKick`), held-Down Rear Kick (`angelikaCrouchSweep`) and all sibling
+special inputs (`#1178` Forward → Forward + Light, `#1180` Back → Forward + Lead Kick, `#1186`
+Back + Heavy).
 
 | Cel | Phase | Pose | Duration (s) |
 | --- | --- | --- | --- |
@@ -51,13 +57,21 @@ started action.
 
 ## Checks
 
-`npm run check` in `scene-lab/` is green on this head: typecheck, lint, 3301 unit tests and build.
+`npm run check` in `scene-lab/` is green after merging `origin/main` (`7460a6bf`): typecheck
+(`tsc` and `fighter-handoffs.ts`), lint, all 3321 unit tests and build. `RULES_IDENTITY_VERSION`
+is `171` (main's `170` for Take It from the Top combined with Starlight Entrance).
+
 New coverage: `scene-lab/tests/angelika-starlight.test.ts` (art certification and registration,
-the pinned beats and the front-only volume, the chord and its refusals, clean application with
-preserved input, both legal guards, out-of-range/rear/invulnerable misses, interrupted startup,
-one release, hitstop, expiry with restored tracking, round transition, repeated applications,
-the blinded CPU seat and the saved-moment round trip before impact and while blinded), plus the
-named-policy witness for the special in `scene-lab/tests/angelika-policy.test.ts`.
+the pinned beats and the front-only volume, the Rear Kick chord, its refusals and disjointness
+from Start Again's Heavy chord and plain/crouching Rear Kick in both facings, clean application
+with preserved input, both legal guards, out-of-range/rear/invulnerable misses, interrupted
+startup, one release, hitstop, expiry with restored tracking, round transition, repeated
+applications, the blinded CPU seat and the saved-moment round trip before impact and while
+blinded), plus the named-policy witness for both specials in `scene-lab/tests/angelika-policy.test.ts`.
+
+Browser coverage updated for the combined Angelika kit: the Animation Viewer selector list in
+`tests/angelika-fighter.spec.ts` (the exact CI shard 5 failure on `953c6daf`) and the unit viewer
+expectations now include both `angelikaStartAgain` and `angelikaStarlight`.
 
 ## Not covered here
 
