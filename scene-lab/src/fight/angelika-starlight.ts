@@ -4,7 +4,7 @@ import type { Fight } from './types.ts';
 
 /**
  * Angelika's Starlight Entrance («Звёздный выход», #1184): one standing grounded
- * special on relative Back → Forward + Heavy. The lapel grip is a readable,
+ * special on relative Back → Forward + Rear Kick. The lapel grip is a readable,
  * interruptible cue (`ready`, windup); the robe opens on an opaque lining
  * (`open`), the stars spin up, and one forward flash is released on the single
  * active cel. A vulnerable rival in front and inside the flash volume receives

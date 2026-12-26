@@ -16,7 +16,8 @@ import { ANGELIKA_X_SCALE, scaleAngelikaBoxes } from '../src/fight/fighter-scale
 import { STARLIGHT_BLIND_SECONDS, starlightBoundaries, starlightReveal } from '../src/fight/angelika-starlight.ts';
 import { parseTrainingSnapshot, restoreTrainingSnapshot, serializeTrainingSnapshot } from '../src/fight/snapshot.ts';
 import { FightSession } from '../src/fight/session.ts';
-import type { DirectionFrame, Fight, Fighter, InputEvent, PressButton } from '../src/fight/types.ts';
+import type { DirectionFrame, Fight, FightEvent, Fighter, InputEvent, MatchConfig, PressButton, Seat } from '../src/fight/types.ts';
+import type { Difficulty } from '../src/fight/difficulty.ts';
 
 /**
  * Angelika's Starlight Entrance «Звёздный выход» (#1184): the standing grounded
@@ -395,4 +396,83 @@ test('a saved moment round-trips immediately before impact and while blinded', (
 test('the seat runtime keeps the special reachable through the named policy paths', () => {
   const runtime = seatRuntime(branch().s, 'p1');
   assert.equal(typeof runtime.lightHand, 'string');
+});
+
+test('the production angelika policy starts Starlight Entrance from a legal recovery opening on both seats, facings and difficulties; guard blocks on cue and clean flashes leave a usable turn', () => {
+  const CPU = 'angelikaStarlight' as const;
+  for (const difficulty of ['warmup', 'street'] as const satisfies readonly Difficulty[]) {
+    for (const seat of ['p1', 'p2'] as const satisfies readonly Seat[]) {
+      // Natural seat placement gives CPU p1 Angelika facing right and CPU p2 Angelika facing left.
+      const match: MatchConfig = seat === 'p1'
+        ? { p1: 'angelika', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }
+        : { p1: 'boxer', p2: 'angelika', controllers: { p1: 'human', p2: 'ai' } };
+      for (const mode of ['block', 'clean'] as const) {
+        const state = createFightState(difficulty, false, match, FIGHTERS);
+        const session = new FightSession(difficulty, false, state, undefined, undefined, FIGHTERS, { p1: 4, p2: 4 });
+        session.start();
+        const stepHuman = (input: FightInput): readonly FightEvent[] => {
+          if (seat === 'p2') session.stepFrame(input);
+          else session.stepRound({ p1: idleFightInput(), p2: input });
+          return state.events as readonly FightEvent[];
+        };
+        for (let i = 0; i < 600 && state.phase !== 'fighting'; i++) stepHuman(idleFightInput());
+        assert.equal(state.phase, 'fighting', `${difficulty}/${seat}: the round reaches fighting from the countdown`);
+        const cpu = seat === 'p1' ? state.player : state.worker;
+        const human = seat === 'p1' ? state.worker : state.player;
+        const gapNow = (): number => Math.abs(cpu.x - human.x);
+        let phase: 'wait' | 'approach' | 'post' = 'wait', started = false, startGap = 0;
+        let blocked = 0, blindMax = 0, hpAtContact = human.hp, contactSeen = false;
+        const hpBefore = human.hp;
+        let humanActedWhileBlind = false;
+        for (let step = 0; step < 900 && state.phase === 'fighting'; step++) {
+          let sample: FightInput = frame();
+          if (!started) {
+            if (phase === 'wait' && gapNow() <= 412) phase = 'approach';
+            if (phase === 'approach') {
+              const toward = cpu.x > human.x ? 'right' : 'left';
+              if (gapNow() > 350) sample = frame({ [toward]: true });
+              else { sample = frame({}, [press('heavy')]); phase = 'post'; }
+            }
+          } else if (mode === 'block') {
+            sample = frame({ block: true });
+          } else if (contactSeen && cpu.action?.kind !== CPU && !human.action && !human.reaction && !humanActedWhileBlind) {
+            sample = frame({}, [press('light')]);
+            humanActedWhileBlind = true;
+          }
+          const events = stepHuman(sample);
+          if (!started && cpu.action?.kind === CPU) {
+            started = true;
+            startGap = gapNow();
+          }
+          for (const event of events) if (event.type === 'block' && event.attack === CPU) blocked++;
+          if (started && !contactSeen && (human.blind > 0 || blocked > 0)) {
+            contactSeen = true;
+            blindMax = Math.max(blindMax, human.blind);
+            hpAtContact = human.hp;
+          } else if (started) blindMax = Math.max(blindMax, human.blind);
+          if (started && cpu.action?.kind !== CPU && mode === 'block' && step > 0) {
+            // The block ends; the human still has a usable turn to act.
+            humanActedWhileBlind = true;
+            break;
+          }
+          if (mode === 'clean' && humanActedWhileBlind && human.blind <= 0 && !human.action) break;
+        }
+        assert.equal(started, true, `${difficulty}/${seat}/${mode}: the production policy starts Starlight Entrance from the outer-band recovery opening`);
+        assert.ok(startGap > 282 && startGap <= 389, `${difficulty}/${seat}/${mode}: the start sits inside the measured outer band (${startGap.toFixed(1)})`);
+        assert.equal(contactSeen, true, `${difficulty}/${seat}/${mode}: the released flash reaches its contact beat`);
+        assert.equal(hpAtContact, hpBefore, `${difficulty}/${seat}/${mode}: Starlight deals zero direct damage`);
+        if (mode === 'block') {
+          assert.equal(blocked, 1, `${difficulty}/${seat}: one legal guard contact reports one block response`);
+          assert.equal(blindMax, 0, `${difficulty}/${seat}: a guard at contact never starts the blind timer`);
+        } else {
+          assert.equal(blocked, 0, `${difficulty}/${seat}: an open target does not block the flash`);
+          assert.equal(blindMax, STARLIGHT_BLIND_SECONDS, `${difficulty}/${seat}: a clean contact applies the full 0.9 s blind status`);
+          assert.equal(humanActedWhileBlind, true, `${difficulty}/${seat}: manual attack input remains available after the flash`);
+          assert.equal(human.blind, 0, `${difficulty}/${seat}: the blind status expires`);
+          assert.equal(human.action?.kind, undefined, `${difficulty}/${seat}: the human attack completes after the flash`);
+        }
+        session.dispose();
+      }
+    }
+  }
 });

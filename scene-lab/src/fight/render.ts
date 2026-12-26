@@ -768,9 +768,14 @@ export class FightRenderer {
     // Reveal through rotation and fade: the field spins up while the robe opens.
     const spin = f.action!.time * 2.6;
     const cx = lining.reduce((sum, point) => sum + point[0], 0) / lining.length;
-    const cy = lining.reduce((sum, point) => sum + point[1], 0) / lining.length;
+    const cy = lining.reduce((sum, point) => sum - point[1], 0) / lining.length;
+    const starScale = starlightWorldPoint([0, 100])[1] / 100;
+    const stars = STARLIGHT_STARS.map(star => {
+      const [x, height] = starlightWorldPoint([star.x, star.y]);
+      return { x, y: -height, size: star.size * starScale, speed: star.speed, alpha: star.alpha };
+    });
     c.fillStyle = '#fff3c4';
-    for (const star of STARLIGHT_STARS) {
+    for (const star of stars) {
       const dx = star.x - cx, dy = star.y - cy;
       const cos = Math.cos(spin * star.speed), sin = Math.sin(spin * star.speed);
       const x = cx + dx * cos - dy * sin, y = cy + dx * sin + dy * cos;
