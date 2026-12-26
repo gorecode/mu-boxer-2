@@ -822,6 +822,11 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       const boomerangRoute = fight.umbrellaBoomerang.routes[name];
       const umbrella = umbrellaPropForFighter(fighter, session.moves, boomerangRoute);
       hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
+      const hotGroup = fight.hotSet.groups[name];
+      hud.dataset(`${name}HotSet`, hotGroup ? `live@${hotGroup.age.toFixed(3)}:${hotGroup.spikes.length}:${hotGroup.hits}:${hotGroup.blocks}:${hotGroup.suppressed}` : '');
+      hud.dataset(`${name}HotSetSpikes`, hotGroup ? hotGroup.spikes.map(spike => `${spike.trackId}@${spike.x.toFixed(1)},${spike.y.toFixed(1)},${spike.age.toFixed(3)}`).join(';') : '');
+      const hotLast = fight.hotSet.lastResult[name];
+      hud.dataset(`${name}HotSetLast`, hotLast ? `${hotLast.result}@${hotLast.hits}:${hotLast.blocks}:${hotLast.suppressed}` : '');
       hud.dataset(`${name}Boomerang`, boomerangRoute
         ? `${boomerangRoute.phase}@${boomerangRoute.x.toFixed(1)}:${boomerangRoute.y.toFixed(1)}:${boomerangRoute.time.toFixed(3)}:${boomerangRoute.age.toFixed(3)}:${boomerangRoute.outboundContacted ? 1 : 0}:${boomerangRoute.inboundContacted ? 1 : 0}`
         : '');

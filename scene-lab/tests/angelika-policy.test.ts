@@ -33,6 +33,7 @@ const BEYOND = 700;
 
 /** The complete policy kit derived from the shared registry, never a second hand-written attack list. */
 const CATALOG = fighterAttackGrants('angelika') as readonly AngelikaAttack[];
+const NORMALS = (CATALOG as readonly string[]).filter(kind => kind !== 'angelikaHotSet') as readonly AngelikaAttack[];
 
 type Stance = 'stand' | 'crouch' | 'guard';
 
@@ -189,7 +190,8 @@ function roundFixture(seat: Seat, difficulty: Difficulty, seed: number): Fixture
 }
 
 test('the named Angelika policy declares both seats and the complete grounded kit from the shared catalog', () => {
-  assert.deepEqual([...CATALOG].sort(), [...ANGELIKA_ATTACKS].sort(), 'the policy attack list matches the declared grants');
+  assert.deepEqual([...NORMALS].sort(), [...ANGELIKA_ATTACKS].sort(), 'the policy normal list matches the declared grounded normals');
+  assert.ok((CATALOG as readonly string[]).includes('angelikaHotSet'), 'the granted Hot Set special joins the catalog');
   assert.deepEqual([...FIGHTERS.descriptor('angelika').grants].sort(), [...policyAbilities('angelika', 'p1')].sort(),
     'every declared grant is reachable through a completed policy path on seat p1');
   assert.deepEqual(policyAbilities('angelika', 'p1'), policyAbilities('angelika', 'p2'));
@@ -203,7 +205,8 @@ test('the named Angelika policy declares both seats and the complete grounded ki
   assert.deepEqual(policyPaths('angelika', 'p2'), ANGELIKA_POLICY_PATHS);
   assert.deepEqual(policyAbilities('angelika', 'p1'), ANGELIKA_POLICY_ABILITIES);
   assert.deepEqual(policyAbilities('angelika', 'p2'), ANGELIKA_POLICY_ABILITIES);
-  for (const kind of CATALOG) {
+  assert.ok(ANGELIKA_POLICY_PATHS.some(path => path.length === 1 && path[0] === 'angelikaHotSet'), 'the policy declares its Hot Set route');
+  for (const kind of NORMALS) {
     const route = meleeRoute(kind);
     assert.ok(route, `${kind} has a registered human command route`);
     const path = policyPaths('angelika', 'p1').find(entry => entry.at(-1) === kind);
@@ -241,9 +244,9 @@ test('the named Angelika policy declares both seats and the complete grounded ki
 });
 
 test('the production policy starts each grounded normal from a legal setup on both seats and facings', () => {
-  assert.deepEqual(Object.keys(WITNESSES).sort(), [...CATALOG].sort(), 'the witnesses cover exactly the declared kit');
+  assert.deepEqual(Object.keys(WITNESSES).sort(), [...NORMALS].sort(), 'the witnesses cover exactly the declared grounded normals');
   const reachContext = { moves } as unknown as Parameters<typeof angelikaReach>[0];
-  for (const kind of CATALOG) {
+  for (const kind of NORMALS) {
     const witness = WITNESSES[kind];
     assert.ok(witness.gap <= angelikaReach(reachContext, kind), `${kind} witness sits inside its measured contact reach`);
     for (const seat of ['p1', 'p2'] as const) {

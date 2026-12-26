@@ -209,7 +209,7 @@ test('catalog registration, grant, ranged strike rules and measured pose registr
   assert.ok(Math.abs(move.windup + move.active + move.recovery - STOOL_BACKFLIP_TOTAL) < 1e-9);
   assert.ok(move.recovery >= 0.5, 'punishable landing and stance recovery');
   assert.equal(poseLimit('grandmaStoolBackflip'), 9);
-  assert.equal(RULES_IDENTITY_VERSION, 174);
+  assert.equal(RULES_IDENTITY_VERSION, 175);
 
   const rawGeom = (rawCombat.geometry as unknown as Record<string, Box[][]>).grandmaStoolBackflip!;
   for (let pose = 0; pose < 10; pose++) {

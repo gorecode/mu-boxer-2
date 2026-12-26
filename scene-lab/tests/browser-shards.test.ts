@@ -302,6 +302,17 @@ test('chunk splitting tiles a shard deterministically and keeps every test exact
   );
 });
 
+test('chunk splitting fills the second worker beside a dominant file instead of idling it', () => {
+  const files = ['heavy.spec.ts', 'b.spec.ts', 'c.spec.ts', 'd.spec.ts', 'e.spec.ts'];
+  const tests = files.map(file => listed('desktop', file, 'hit'));
+  const timings = Object.fromEntries(tests.map(item => [item.id, item.file === 'heavy.spec.ts' ? 100_000 : 20_000]));
+  const assignment = { shard: 1, testIds: tests.map(item => item.id), filesByProject: { desktop: [...files] }, estimatedTestMs: 180_000, estimatedWallMs: 100_000 };
+  const chunks = splitShardChunks({ tests, assignment, manifest: manifest(timings), chunks: 3, workers: CI_WORKERS });
+  assert.ok(chunks.every(chunk => chunk.testIds.length > 0), 'every chunk keeps tests');
+  assert.ok(chunks.reduce((sum, chunk) => sum + chunk.estimatedWallMs, 0) <= 140_000,
+    `sequential chunk spans fill the spare worker (${chunks.map(chunk => chunk.estimatedWallMs).join(', ')})`);
+});
+
 test('merged chunk results restore the full shard contract', () => {
   const files = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', 'd.spec.ts'];
   const tests = files.flatMap(file => [listed('desktop', file, 'hit'), listed('mobile', file, 'hit')]);

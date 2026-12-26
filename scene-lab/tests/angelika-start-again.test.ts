@@ -53,9 +53,11 @@ const NINE_NORMALS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump',
   'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep',
 ] as const;
-/** The Overhead Crack (#1185) joins the granted kit as the neutral standing Heavy; it owns the neutral Heavy guide row. */
+/** The Overhead Crack (#1185) and Lash Backhand (#1186) join the granted kit as the neutral standing Heavy and Back + Heavy routes. */
 const OVERHEAD_CRACK = 'angelikaOverheadCrack' as const;
-const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, 'angelikaLashBackhand'] as const;
+const LASH_BACKHAND = 'angelikaLashBackhand' as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND] as const;
+const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND] as const;
 const BODY_GAP = 140;
 const actionOf = (f: Fighter): Fighter['action'] => f.action;
 
@@ -157,11 +159,11 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 174, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 175, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
-  assert.deepEqual(fighterAttackGrants('angelika'), ALL_ATTACKS, 'Angelika owns all nine normal attacks plus the signature specials');
-  assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...ALL_ATTACKS]);
+  assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all five specials');
+  assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...ALL_GRANTS]);
   assert.deepEqual(meleeRoute(MOVE_KEY), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf(MOVE_KEY), null, 'the special takes no light-hand slot');
   assert.equal(combatData.commands.combo.recipes.some(recipe => (recipe.moves as readonly string[]).includes(MOVE_KEY)), false,
@@ -937,7 +939,7 @@ function rushToward(f: CpuFixture, away: boolean): Partial<DirectionFrame> {
 }
 
 test('policy registry declares angelikaStartAgain on both seats with clean route audit and measured reach', () => {
-  assert.deepEqual([...fighterAttackGrants('angelika')].sort(), [...ANGELIKA_ATTACKS].sort());
+  assert.deepEqual([...fighterAttackGrants('angelika')].sort(), [...ANGELIKA_ATTACKS, 'angelikaHotSet'].sort());
   for (const seat of ['p1', 'p2'] as const) {
     assert.ok(policyPaths('angelika', seat).some(path => path.length === 1 && path[0] === MOVE_KEY));
     assert.ok(policyAbilities('angelika', seat).includes(MOVE_KEY));
