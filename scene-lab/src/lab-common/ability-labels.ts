@@ -88,6 +88,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   angelikaStartAgain: 'сначала (ладонь после отступа, назад → вперёд + Heavy)',
   angelikaOverheadCrack: 'хлопок сверху (плеть, стоячий Heavy)',
   angelikaLashBackhand: 'наотмашь (плеть, назад + Heavy)',
+  angelikaLastDance: 'последний танец (петля по лодыжке, вниз → назад + Heavy)',
   dogSummon: 'вызов собаки',
   scoring: 'результативный приём',
   workerBrain: 'ИИ Рабочего',

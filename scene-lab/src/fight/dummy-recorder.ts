@@ -134,6 +134,8 @@ const DOUBLE_FORWARD: readonly SemanticEvent[] =
   [relDir(REL), relDir(REL_FORWARD), relDir(REL), relDir(REL_FORWARD)];
 /** Back→forward: the release clears a held back so both edges land inside the direction window. */
 const BACK_FORWARD: readonly SemanticEvent[] = [relDir(REL), relDir(REL_BACK), relDir(REL_FORWARD)];
+/** Down→back: the release clears a held down so both edges land inside the direction window (#1188). */
+const DOWN_BACK: readonly SemanticEvent[] = [relDir(REL_DOWN), relDir(REL), relDir(REL_BACK)];
 /** Forward→back: the release clears a held forward so both edges land inside the direction window (#522). */
 const FORWARD_BACK: readonly SemanticEvent[] = [relDir(REL), relDir(REL_FORWARD), relDir(REL_BACK)];
 /**
@@ -332,6 +334,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaOverheadCrack: [relPress('heavy')],
   // Angelika's Lash Backhand (#1186) rides its recognizer's held relative Back + Heavy press.
   angelikaLashBackhand: [relDir(REL_BACK), relPress('heavy')],
+  // Angelika's Last Dance (#1188) rides its recognizer's relative Down → Back + Heavy chord.
+  angelikaLastDance: [...DOWN_BACK, relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

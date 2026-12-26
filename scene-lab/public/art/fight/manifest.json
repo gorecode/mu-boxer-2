@@ -3722,5 +3722,28 @@
       "anchorY": 1685,
       "scale": 0.187
     }
+  ],
+  "angelikaLastDance": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 571,
+      "height": 870,
+      "anchorX": 220,
+      "anchorY": 866,
+      "scale": 0.32
+    },
+    {
+      "width": 461,
+      "height": 967,
+      "anchorX": 203,
+      "anchorY": 964,
+      "scale": 0.326
+    }
   ]
 }

@@ -54,6 +54,11 @@ const manifest: SpriteManifest = {
   angelikaStartAgain: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaOverheadCrack: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaLashBackhand: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaLastDance: [
+    { width: 500, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 },
+    { width: 501, height: 401, anchorX: 51, anchorY: 391, scale: 0.4 },
+    { width: 503, height: 403, anchorX: 53, anchorY: 393, scale: 0.4 },
+  ],
   angelikaShoulderBump: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditNearStraight: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaNearPalm: Array.from({ length: 3 }, (_, i) => ({ width: 480 + i, height: 390 + i, anchorX: 48 + i, anchorY: 380 + i, scale: 0.4 })),

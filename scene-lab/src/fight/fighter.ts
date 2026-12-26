@@ -45,6 +45,9 @@ export class FighterEntity {
     // The linked rival of Back to Your Mark (#1178) rides the committed pivot
     // path and takes no own step until the release hands control back.
     if (s.backToMark?.live && !s.backToMark.live.released && s.backToMark.live.target === this.id) return false;
+    // The latched rival of Last Dance (#1188) rides the authored rope and takes
+    // no own step until the release hands it into the ordinary knockdown.
+    if (s.lastDance?.live && s.lastDance.live.stage !== 'released' && s.lastDance.live.target === this.id) return false;
     if (this.reaction.frozen(dt)) return false;
     if (s.transfer?.victim === this.id) { this.context.contacts.advanceTransfer(dt); return true; }
     this.reaction.advance(dt); this.defense.advance(dt); this.reaction.dodge(dt); this.dash.advance(dt);

@@ -109,7 +109,7 @@ test('the released Grandma registers once with the approved kit in the public pi
   assert.deepEqual(fighterRoster().filter(id => id === 'grandma'), ['grandma'], 'the released identity joins the player-facing rosters (#1020)');
   assert.equal(VERSUS_ROSTER.includes('grandma'), true, 'the public versus roster offers the released Grandma (#1020)');
   assert.equal(fighterPubliclyPickable('grandma'), true, 'the released declaration joins the pickers (#876, #1020)');
-  assert.equal(RULES_IDENTITY_VERSION, 175, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 176, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('grandma');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1020)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the palms declare the standing Light and Heavy buttons, the scuff the Lead Kick and the boot the Rear Kick');

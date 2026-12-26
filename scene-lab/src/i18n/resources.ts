@@ -592,6 +592,7 @@ export const hud = {
     angelikaStartAgain: 'СНАЧАЛА',
     angelikaOverheadCrack: 'ХЛОПОК СВЕРХУ',
     angelikaLashBackhand: 'НАОТМАШЬ',
+    angelikaLastDance: 'ПОСЛЕДНИЙ ТАНЕЦ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

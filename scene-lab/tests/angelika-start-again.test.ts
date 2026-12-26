@@ -56,8 +56,8 @@ const NINE_NORMALS = [
 /** The Overhead Crack (#1185) and Lash Backhand (#1186) join the granted kit as the neutral standing Heavy and Back + Heavy routes. */
 const OVERHEAD_CRACK = 'angelikaOverheadCrack' as const;
 const LASH_BACKHAND = 'angelikaLashBackhand' as const;
-const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND] as const;
-const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND] as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND, 'angelikaLastDance'] as const;
+const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK, LASH_BACKHAND, 'angelikaLastDance'] as const;
 const BODY_GAP = 140;
 const actionOf = (f: Fighter): Fighter['action'] => f.action;
 
@@ -159,7 +159,7 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 175, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 176, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
   assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all five specials');
@@ -833,7 +833,7 @@ test('both ordinary Heavy routes, light alternation and all nine normals stay in
 
   // All nine normal routes remain declared and all ten attacks in brain catalog/paths.
   assert.deepEqual([...ANGELIKA_ATTACKS].sort(), [...ALL_ATTACKS].sort());
-  for (const normal of [...NINE_NORMALS, OVERHEAD_CRACK, 'angelikaLashBackhand'] as const) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
+  for (const normal of [...NINE_NORMALS, OVERHEAD_CRACK, 'angelikaLashBackhand', 'angelikaLastDance'] as const) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
 });
 
 test('ordinary move list/guide wiring and Animation Viewer share the cels and real hit, block and whiff outcomes', () => {

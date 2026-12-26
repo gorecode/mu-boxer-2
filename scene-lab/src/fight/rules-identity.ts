@@ -978,7 +978,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * version 174 or earlier stays rejected.
 
  */
-export const RULES_IDENTITY_VERSION = 175;
+/**
+ * Version 176 adds Angelika's Last Dance (#1188) on top of the combined
+ * version 175 line: the standing Down → Back + Heavy chord with its
+ * complete-history precedence, the low cast with its single active catch
+ * window, the looped latch, the committed tug with its bounded same-side
+ * travel, the one release into an ordinary knockdown, the low-guard block
+ * answer and the named policy's Last Dance route. Any moment recorded under
+ * version 175 or earlier stays rejected.
+ */
+export const RULES_IDENTITY_VERSION = 176;
 
 export interface RulesIdentity { version: number; digest: string }
 
