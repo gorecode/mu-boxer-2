@@ -44,7 +44,7 @@ const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.m
 const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
 
 test('Angelika and Bandit calibrations raise both approved silhouettes beside Boxer with aligned standing tops', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 169, 'the calibration moved the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 170, 'the calibration moved the rules identity');
   assert.equal(GRANDMA_SCALE, 1.35);
   assert.ok(Math.abs(ANGELIKA_X_SCALE - 1.712651) < 1e-5, `Angelika horizontal scale is derived from cutscene landmarks (${ANGELIKA_X_SCALE})`);
   assert.equal(BANDIT_SCALE, 1.32);
@@ -154,7 +154,7 @@ test('every Angelika and Bandit geometry table, attack cel, advance, slide, stri
   assert.ok(Math.abs(scaled.left + 1.32) < 1e-9 && scaled.bottom === 0 && Math.abs(scaled.right - 2.64) < 1e-9 && Math.abs(scaled.top - 3.96) < 1e-9);
 
   // Angelika draw frames keep width, anchorX and horizontal draw scale; height and anchorY come from the segment curve.
-  for (const category of Object.keys(manifest).filter(c => c === 'angelika' || c.startsWith('angelika')) as Array<keyof SpriteManifest>) {
+  for (const category of Object.keys(manifest).filter(c => c === 'angelika' || (c.startsWith('angelika') && c !== 'angelikaHotSetSpikes')) as Array<keyof SpriteManifest>) {
     manifest[category]!.forEach((rawFrame, index) => {
       const calibrated = calibrateFighterFrame('angelika', rawFrame, category, index);
       assert.equal(calibrated.scale, rawFrame.scale * ANGELIKA_X_SCALE, `${category}[${index}]: horizontal draw scale`);

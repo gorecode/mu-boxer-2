@@ -62,10 +62,14 @@ export const ANGELIKA_LOW_ATTACKS: readonly AngelikaAttack[] = [
 ];
 export const ANGELIKA_CROUCH_LOW_ATTACKS: readonly AngelikaAttack[] = ['angelikaCrouchSlipNudge', 'angelikaCrouchSweep'];
 export const ANGELIKA_SHOO_ATTACKS: readonly AngelikaAttack[] = ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaCrouchShoo'];
+export type AngelikaChoice = AngelikaAttack | 'angelikaHotSet';
+/** Medium-range Hot Set corridor: standing opponent closing or recovering; closer prefers normals, farther walks in. */
+export const ANGELIKA_HOT_SET_MIN_GAP = 420;
+export const ANGELIKA_HOT_SET_MAX_GAP = 780;
 
 export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
-  ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'],
+  ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'], ['angelikaHotSet'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
@@ -94,11 +98,17 @@ export interface AngelikaPacingProfile {
   readonly responseSkipEvery: number;
   /** Guard-meter reserve at or above which a live launcher meets the standing block instead of a counter or retreat. */
   readonly guardReserve: number;
+  /** Combat seconds before a failed Hot Set fan may be tried again. */
+  readonly hotSetCooldown: number;
+  /** Combat seconds the policy yields to ordinary movement, guard and normals after a Hot Set turn. */
+  readonly hotSetYield: number;
+  /** Consecutive non-hit Hot Set volleys after which the policy abandons the fan for ordinary tools. */
+  readonly hotSetDefeatLimit: number;
 }
 
 const PACING: Readonly<Record<Difficulty, AngelikaPacingProfile>> = {
-  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68 },
-  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56 },
+  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68, hotSetCooldown: 2.2, hotSetYield: 1.1, hotSetDefeatLimit: 2 },
+  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56, hotSetCooldown: 1.3, hotSetYield: 0.65, hotSetDefeatLimit: 3 },
 };
 
 /** Safety margin a counter strike's windup must beat inside the live launcher windup. */
@@ -301,7 +311,7 @@ export class AngelikaBrain implements CpuPolicy {
 
   private get memory(): AngelikaPolicyMemory { return this.context.state.angelika[this.seat]; }
 
-  private complete(kind: AngelikaAttack): boolean {
+  private complete(kind: AngelikaChoice): boolean {
     return this.context.abilities.granted(this.context.state.match[this.seat]).includes(kind);
   }
 
@@ -465,7 +475,7 @@ export class AngelikaBrain implements CpuPolicy {
   }
 
   /** Starts one chosen grounded normal through the shared gate and records its execution. */
-  private start(kind: AngelikaAttack): boolean {
+  private start(kind: AngelikaChoice): boolean {
     if (!requestMelee(this.context, this.seat, kind)) return false;
     const action = this.context.state[seatSlot[this.seat]].action, memory = this.memory;
     memory.lastKind = kind;
@@ -607,6 +617,26 @@ export class AngelikaBrain implements CpuPolicy {
   private observeAction(): boolean {
     const s = this.context.state, me = s[seatSlot[this.seat]], memory = this.memory, action = me.action;
     if (memory.liveExec === 0) return false;
+    if (memory.lastKind === 'angelikaHotSet') {
+      // Hot Set outcome rides its live spike volley: wait until every independent
+      // spike resolves or expires and the action clip finishes, then charge the
+      // reuse pause and readable defensive yield from the completed volley.
+      const ownerSlot = seatSlot[this.seat];
+      const group = s.hotSet.groups[ownerSlot];
+      if (group && group.exec === memory.liveExec) return false;
+      if (action && action.exec === memory.liveExec && action.kind === 'angelikaHotSet') return false;
+      const result = s.hotSet.lastResult[ownerSlot];
+      const outcome = result && result.exec === memory.liveExec ? result.result : 'whiff';
+      const pacing = angelikaPacing(s.difficulty);
+      memory.hotSetPause = Math.max(memory.hotSetPause, pacing.hotSetCooldown);
+      memory.hotSetResponse = Math.max(memory.hotSetResponse, pacing.hotSetYield, pacing.neutralGap);
+      memory.attackPause = Math.max(memory.attackPause, memory.hotSetResponse);
+      memory.burstUsed = 0;
+      memory.hotSetDefeats = outcome === 'hit' ? 0 : Math.min(64, memory.hotSetDefeats + 1);
+      memory.liveExec = 0;
+      memory.lastResult = outcome;
+      return true;
+    }
     if (action && action.exec === memory.liveExec) {
       if (action.result === 'hit' || action.result === 'block') memory.lastResult = action.result;
       return false;
@@ -642,6 +672,8 @@ export class AngelikaBrain implements CpuPolicy {
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
+    memory.hotSetPause = Math.max(0, memory.hotSetPause - dt);
+    memory.hotSetResponse = Math.max(0, memory.hotSetResponse - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const launcherCue = s.phase === 'fighting' ? liveLauncherCue(this.context, this.seat) : null;
     const threat = s.phase === 'fighting' ? incomingThreat(this.context, this.seat) : null;
@@ -698,6 +730,18 @@ export class AngelikaBrain implements CpuPolicy {
     const targetRecovering = !!targetAction
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
+    // Hot Set (#1180): medium-range fan for a standing opponent closing or recovering.
+    // A crouching or guarding target, wrong range, a live own volley or a failed-volley
+    // memory leaves ordinary movement, guard and normals in charge.
+    if (!me.crouch && canStart && !p.crouch && !p.blocking && targetReady
+      && !memory.hotSetPause && !memory.hotSetResponse
+      && memory.hotSetDefeats < pacing.hotSetDefeatLimit
+      && gap >= ANGELIKA_HOT_SET_MIN_GAP && gap <= ANGELIKA_HOT_SET_MAX_GAP
+      && (p.x - me.x) * me.facing > 0
+      && (targetRecovering || (p.walk !== null && Math.abs(p.velocity) > 1 && Math.sign(p.velocity) === Math.sign(me.x - p.x)))
+      && this.complete('angelikaHotSet')
+      && this.context.abilities.allows(s, this.seat, 'angelikaHotSet')
+      && this.start('angelikaHotSet')) return;
     const granted = this.context.abilities.granted(s.match[this.seat]);
     const canCrouch = granted.includes('crouch') && ANGELIKA_CROUCH_ATTACKS.some(kind => granted.includes(kind));
     const reach = angelikaReaches(this.context);

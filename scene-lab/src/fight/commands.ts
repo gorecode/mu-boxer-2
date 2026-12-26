@@ -442,6 +442,23 @@ export function banditFloorTileChord(state: CommandState, input: Input, facing: 
 }
 
 /**
+ * Angelika's Hot Set chord (#1180): grounded standing relative Back → Forward
+ * + Lead Kick through the shared direction history so keyboard, pad and touch
+ * follow one window. Held Back, Down, Up, guard or both sides refuse it;
+ * relative Forward may remain held or be released at the press. A resolved
+ * chord consumes all direction stamps so one sequence starts one volley and
+ * never leaks into plain Lead Kick or the crouching slipper route. A denied
+ * chord consumes nothing.
+ */
+export function angelikaHotSetChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * Bandit's Red '9' can («Красная девятка», #1130) chord: grounded relative
  * Forward → Back + Heavy through the shared directional-history grammar so
  * keyboard, pad and touch read the same window and recency rules. Held Forward,

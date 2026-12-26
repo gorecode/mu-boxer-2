@@ -49,6 +49,12 @@ export function resolveEventSound(event: FightSoundEvent, cast: SoundCast = lega
   if (type === 'projectile') {
     const feedback = dirtFeedback(event.projectile);
     if (!feedback) return null;
+    // Hot Set's twelve spike releases and expiries read through the actor clip and
+    // visuals; only each spike's own contact emits impact or guard audio (#1180).
+    if (event.projectile.trackId) {
+      if (event.projectile.phase !== 'contact') return null;
+      return { kind: feedback === 'blocked' ? 'block' : 'impact', material: 'body', heavy: false };
+    }
     return { kind: feedback === 'release' || feedback === 'miss' ? 'whiff' : 'impact', material: 'body', heavy: false };
   }
   const attackerSlot: 'player' | 'worker' = type === 'miss' ? target : target === 'player' ? 'worker' : 'player';

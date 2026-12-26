@@ -160,6 +160,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       : move === 'grandmaUmbrellaPop' ? 300
       : move === 'grandmaUmbrellaPoke' ? 500
       : move === 'grandmaUmbrellaBoomerang' ? (outcome === 'block' ? 600 : 740)
+      : move === 'angelikaHotSet' ? (outcome === 'block' ? 620 : 740)
       : move === 'grandmaLowTumble' ? 640
       : move === 'grandmaTrolleyRide' ? 550
       // Trolley Wrap's cart rolls out, waits off-screen, returns and is caught; the
@@ -196,7 +197,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     ? Math.ceil(kind.cels.slice(0, lastActive).reduce((sum, cel) => sum + cel.duration, 0) / STEP) : Number.POSITIVE_INFINITY;
   const simpleLow = !kind.strikes && kind.level === 'low';
   // Дальняя атака (#261): сцена живёт дольше приёма — до реального исхода летящего комка.
-  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' && move !== 'banditFloorTile' && move !== 'banditNineCan' ? clodFlightSeconds(distance) : 0;
+  const dirtFlight = kind.cels.every(cel => !cel.hit.length) && move !== 'banditGroundWave' && move !== 'banditFloorTile' && move !== 'banditNineCan' && move !== 'angelikaHotSet' ? clodFlightSeconds(distance) : 0;
+  const hotSetFlight = move === 'angelikaHotSet' ? 1.1 : 0;
   const waveFlight = move === 'banditGroundWave' ? 1.25 : 0;
   const tileFlight = move === 'banditFloorTile' ? 1.0 : 0;
   // The double's second plain Light lands after the opening hit; its own step
@@ -211,7 +213,7 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     : kind.windup + kind.active + kind.recovery;
   const wrapFlight = move === 'grandmaTrolleyWrap' ? 1.1 : 0;
   const boomerangFlight = move === 'grandmaUmbrellaBoomerang' ? 1.25 : 0;
-  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + boomerangFlight + waveFlight + tileFlight + (outcome === 'block' ? .35 : 0) + (move === 'banditTumble' ? .35 : 0));
+  const steps = previewSteps(sequence + PREVIEW_TAIL_SECONDS + dirtFlight + wrapFlight + boomerangFlight + hotSetFlight + waveFlight + tileFlight + (outcome === 'block' ? .35 : 0) + (move === 'banditTumble' ? .35 : 0));
   // The crouching rock-horns jab (#964), Bandit's crouching light straight
   // (#1056), Bandit's crouching rising heavy (#1057), Bandit's crouching
   // Lead Kick (#1058), Bandit's crouching Rear Kick sweep (#1059),
@@ -231,7 +233,12 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
     setup(): Fight {
       const fight = previewFight(character, matchup, source);
       fight.training.dummy = dummyGuards ? 'guard' : 'idle';
-      if (miss && move === 'grandmaUmbrellaBoomerang') {
+      if (miss && move === 'angelikaHotSet') {
+        // A Hot Set whiff stages the target behind the owner's committed bearing:
+        // the fan leaves past the empty forward lane while the target stays untouched.
+        const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];
+        actor.x = 900; actor.facing = 1; partner.x = 400; partner.facing = 1;
+      } else if (miss && move === 'grandmaUmbrellaBoomerang') {
         // The boomerang whiff stands the target on the far side of the owner's
         // bearing: the arc and the returning catch stay out of its reach.
         const actor = fight[seatSlot[matchup.actorSeat]], partner = fight[seatSlot[opponentSeat(matchup.actorSeat)]];

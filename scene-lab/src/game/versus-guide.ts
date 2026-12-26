@@ -218,6 +218,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaHotSet', group: 'kicks', move: 'angelikaHotSet', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Горячая укладка', use: 'Стоячий спецприём «Горячая укладка»: Анжелика переносит вес назад, из её локонов показываются острые кончики, затем короткий кивок головой выпускает веер из двенадцати отдельных шипов вперёд на средней высоте. Каждый шип — самостоятельный снаряд со своими зарегистрированными размерами, направлением и траекторией.', limit: 'Только с земли из стойки: назад → вперёд + Lead Kick. Читаемая подготовка и выпуск прерываются ударом до выпуска; стоячий блок удерживает отдельные шипы, а присед под полным веером на верной дистанции избегает урона, низкий блок также держит средний веер. Каждый шип даёт не больше одного попадания или блока и исчезает независимо у стены или по времени жизни, пока остальные продолжают лететь; короткое оглушение оставляет окно для ответа.' },
+      en: { label: 'Hot Set', use: 'A standing special: Angelika shifts her weight back, sharp points appear among her curls, then a short head flick fires a high fan of twelve individual spikes forward at medium range. Each spike is an independent projectile with its registered size, heading and trajectory.', limit: 'Grounded and standing only, on the relative Back → Forward + Lead Kick chord. The readable reveal and release are interruptible before the launch; a standing guard blocks the individual spikes, or a crouch under the complete fan at the right spacing avoids damage, and either guard holds the mid band. Each spike resolves at most one hit or block and expires independently at the wall or after its finite lifetime while the others keep flying; the short hitstun leaves a response window.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },

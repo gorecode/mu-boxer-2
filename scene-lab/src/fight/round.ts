@@ -5,6 +5,7 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 import { resetUmbrellaState } from './umbrella.ts';
 import { resetUmbrellaFlightState } from './umbrella-flight.ts';
 import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
+import { resetHotSetState } from './hot-set.ts';
 import { resetTrolleyState } from './trolley.ts';
 import { clearBanditNineCanPending } from './bandit-nine-can.ts';
 export class RoundLifecycle {
@@ -47,6 +48,7 @@ export class RoundLifecycle {
     resetUmbrellaState(s);
     resetUmbrellaFlightState(s);
     resetUmbrellaBoomerangState(s);
+    resetHotSetState(s);
     // Both trolley slots return to ready at round end (#1137).
     resetTrolleyState(s);
     // No pending can heal survives KO or round end (#1130); spent charges stay spent for the round.

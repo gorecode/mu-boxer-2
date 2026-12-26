@@ -258,7 +258,7 @@ function runThrow(b: Branch, options: {
 /* ---------------------------------------------------------------- art/data */
 
 test('Close grab and side throw joins the released Bandit catalog with the measured six-cel clip and rules 168', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 169);
+  assert.equal(RULES_IDENTITY_VERSION, 170);
   assert.ok(ATTACK_IDS.includes('banditSideThrow'));
   assert.deepEqual(BANDIT_ATTACK_IDS, [...ALL_BANDIT_ACTIONS]);
   assert.deepEqual(fighterAttackGrants('bandit'), [...ALL_BANDIT_ACTIONS]);

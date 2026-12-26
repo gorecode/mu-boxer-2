@@ -13,6 +13,7 @@ import { initialCooldownState } from './cooldowns.ts';
 import { initialUmbrellaState } from './umbrella.ts';
 import { initialUmbrellaFlightState } from './umbrella-flight.ts';
 import { initialUmbrellaBoomerangState } from './umbrella-boomerang.ts';
+import { initialHotSetState } from './hot-set.ts';
 import { initialTrolleyState } from './trolley.ts';
 import { initialSideThrowState } from './bandit-side-throw.ts';
 import { freshSequence } from './sequence.ts';
@@ -116,7 +117,7 @@ export function initialGrandmaMemory(): Fight['grandma'] {
 }
 /** A new round starts without the previous Angelika pause, burst, guard streak, reuse timers, shooing streak, draw state or cue episode (#1091). */
 export function initialAngelikaMemory(): Fight['angelika'] {
-  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0 };
+  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, hotSetPause: 0, hotSetResponse: 0, hotSetDefeats: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {
@@ -136,6 +137,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     umbrella: initialUmbrellaState(),
     umbrellaFlight: initialUmbrellaFlightState(),
     umbrellaBoomerang: initialUmbrellaBoomerangState(),
+    hotSet: initialHotSetState(),
     trolley: initialTrolleyState(),
     shot: initialShotState(),
     folder: initialFolderState(),

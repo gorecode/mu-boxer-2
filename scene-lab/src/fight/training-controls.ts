@@ -21,6 +21,7 @@ import { resetTrolleyState } from './trolley.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
 import { resetBanditTileState } from './bandit-floor-tile.ts';
+import { resetHotSetState } from './hot-set.ts';
 import { resetSideThrowState } from './bandit-side-throw.ts';
 import { resetBanditNineCanState } from './bandit-nine-can.ts';
 
@@ -83,6 +84,7 @@ export class TrainingControls {
     st.ground.player = null; st.ground.worker = null; st.active.length = 0;
     s.banditWave.active.length = 0;
     resetBanditTileState(s);
+    resetHotSetState(s);
     resetSideThrowState(s);
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
@@ -106,6 +108,7 @@ export class TrainingControls {
     s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
     s.banditWave.active.length = 0;
     resetBanditTileState(s);
+    resetHotSetState(s);
     resetSideThrowState(s);
   }
   /**
@@ -202,6 +205,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.stool.ground.player = null; s.stool.ground.worker = null; s.stool.active.length = 0;
   s.banditWave.active.length = 0;
     resetBanditTileState(s);
+  resetHotSetState(s);
   resetBanditNineCanState(s);
   resetShotState(s);
   resetFolderState(s);

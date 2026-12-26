@@ -947,8 +947,17 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * identical coordinate map and root advances and walk stride scale by the
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
+ *
+ * Version 170 adds Angelika's Hot Set special (#1180) to the 169 rules line:
+ * the standing `angelikaHotSet` grant on relative Back -> Forward + Lead Kick
+ * with its four-cel registered clip, twelve independent fixed-heading spike
+ * projectiles driven by `projectile.hotSet` with per-spike collision, hit or
+ * block resolution, flight and lifetime, arena wall/TTL cleanup, state/snapshot
+ * replay and the named `angelika` policy's medium-range closing or recovering
+ * corridor with difficulty-tuned gaps between turns. Any moment recorded under
+ * version 169 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 169;
+export const RULES_IDENTITY_VERSION = 170;
 
 export interface RulesIdentity { version: number; digest: string }
 
