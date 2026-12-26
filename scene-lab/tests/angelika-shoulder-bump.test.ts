@@ -143,10 +143,10 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 172, 'the standing Heavy shoulder bump moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 173, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack'], 'the staged kit names all nine normals and the signature special');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand'], 'the staged kit names all nine normals and the signature special');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand'], 'Angelika owns the nine staged attacks');
   assert.deepEqual(meleeRoute('angelikaShoulderBump'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the shoulder bump is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaShoulderBump'), null, 'the heavy shoulder bump takes no standing Light hand slot');
@@ -275,7 +275,7 @@ test('the active zone follows the measured front shoulder at the marked contact 
 test('the staged descriptor, guide and Animation Viewer list the standing Heavy shoulder bump', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack'], 'the base controls and all nine normals and the signature special are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand'], 'the base controls and all nine normals and the signature special are granted');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy and Lead Kick buttons are the declared attack commands');
@@ -295,7 +295,7 @@ test('the staged descriptor, guide and Animation Viewer list the standing Heavy 
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 
@@ -484,15 +484,14 @@ test('refused stances and directions leave the buffer untouched, and a denied pr
   const b = branch('p1');
   const handBefore = seatRuntime(b.s, b.seat).lightHand;
   const buffer = () => seatRuntime(b.s, b.seat).buffered;
-  // The held-Down Heavy press belongs to the #1099 crouching rising elbow,
-  // so the refusals here cover the standing-route directions and the guard.
+  // The held-Down Heavy press belongs to Crouch Elbow and relative Left
+  // (Back) + Heavy to Lash Backhand (#1186), so the refusals here cover the
+  // remaining non-route directions, both sides and the guard.
   for (const [label, sample] of [
     ['held guard + Heavy', frame({ block: true }, [press('heavy')])],
     ['Up + Heavy', frame({ up: true }, [press('heavy')])],
-    // Forward + Heavy runs before the Back tap so the two cases never combine
-    // into an unintended Back → Forward + Heavy chord history.
     ['Right + Heavy', frame({ right: true }, [press('heavy')])],
-    ['Left + Heavy', frame({ left: true }, [press('heavy')])],
+    ['Both sides + Heavy', frame({ left: true, right: true }, [press('heavy')])],
   ] as const) {
     step(b, sample);
     assert.equal(b.me.action, null, `${label}: the press starts nothing`);

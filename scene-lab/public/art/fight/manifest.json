@@ -3639,5 +3639,35 @@
       "anchorY": 964,
       "scale": 0.326
     }
+  ],
+  "angelikaLashBackhand": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 461,
+      "height": 967,
+      "anchorX": 203,
+      "anchorY": 964,
+      "scale": 0.326
+    },
+    {
+      "width": 625,
+      "height": 966,
+      "anchorX": 363,
+      "anchorY": 963,
+      "scale": 0.327
+    },
+    {
+      "width": 840,
+      "height": 1688,
+      "anchorX": 385,
+      "anchorY": 1685,
+      "scale": 0.187
+    }
   ]
 }
