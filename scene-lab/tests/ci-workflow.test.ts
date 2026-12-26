@@ -599,6 +599,15 @@ test('candidate events fail closed on classification and never publish Pages', (
   }
 });
 
+test('classification checks out the verdict script with the history needed for the candidate diff', () => {
+  const steps = jobSteps(jobBlock('classify'));
+  const checkout = steps.find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(checkout);
+  assert.match(checkout.raw, /sparse-checkout: scripts\/verdict/);
+  assert.match(checkout.raw, /fetch-depth: \$\{\{ github\.event_name == 'merge_group' && '0' \|\| '2' \}\}/);
+  assert.match(checkout.raw, /persist-credentials: false/);
+});
+
 test('deploy continues past the skipped classification only through explicit outcome checks', () => {
   const check = jobBlock('check');
   const deploy = jobBlock('deploy');

@@ -778,6 +778,31 @@ class CommandLineTest(unittest.TestCase):
             self.assertEqual(artifact["event"], "pull_request")
             self.assertIn("not a documentation file", artifact["excluded"]["scene-lab/src/x.ts"])
 
+    def test_sparse_classification_includes_both_paths_of_a_move(self):
+        with tempfile.TemporaryDirectory() as location:
+            repo = Path(location)
+            self.git("init", "--quiet", cwd=repo)
+            self.git("config", "user.name", "Factory Test", cwd=repo)
+            self.git("config", "user.email", "factory@example.test", cwd=repo)
+            (repo / "src").mkdir()
+            (repo / "src/example.js").write_text("export const answer = 42;\n")
+            self.git("add", ".", cwd=repo)
+            self.git("commit", "--quiet", "-m", "base", cwd=repo)
+            (repo / "docs").mkdir()
+            self.git("mv", "src/example.js", "docs/example.md", cwd=repo)
+            self.git("commit", "--quiet", "-m", "move", cwd=repo)
+            self.git("sparse-checkout", "set", "scripts/verdict", cwd=repo)
+            self.assertFalse((repo / "docs/example.md").exists())
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/verdict/verdict.py"), "classify",
+                 "--base", "HEAD^1", "--head", "HEAD", "--out", "classification.json"],
+                cwd=repo, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            artifact = json.loads((repo / "classification.json").read_text())
+            self.assertEqual(artifact["mode"], "full")
+            self.assertEqual(artifact["files"], ["docs/example.md", "src/example.js"])
+
     def test_the_merge_group_two_pr_fixture_passes_the_rehearsal_command(self):
         classification = json.loads(
             (FIXTURES / "merge-group-two-pr/evidence/classification/classification.json").read_text())

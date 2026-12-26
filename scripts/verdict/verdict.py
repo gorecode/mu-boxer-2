@@ -489,7 +489,7 @@ def command_classify(args):
     head = git("rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}")
     tree = git("rev-parse", f"{args.head}^{{tree}}")
     event = args.event or "unknown"
-    files = [line for line in git("diff", "--name-only", base, head).splitlines() if line]
+    files = git("diff", "--name-only", "--no-renames", base, head).splitlines()
     mode, excluded = classify_paths(files)
     artifact = {
         "version": 1,

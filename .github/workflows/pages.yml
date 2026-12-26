@@ -26,6 +26,7 @@ jobs:
         with:
           fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '2' }}
           persist-credentials: false
+          sparse-checkout: scripts/verdict
       - name: Classify the candidate diff
         id: classify
         env:
