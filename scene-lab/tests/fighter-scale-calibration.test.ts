@@ -44,7 +44,7 @@ const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.m
 const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
 
 test('Angelika and Bandit calibrations raise both approved silhouettes beside Boxer with aligned standing tops', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 171, 'the calibration moved the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 172, 'the calibration moved the rules identity');
   assert.equal(GRANDMA_SCALE, 1.35);
   assert.ok(Math.abs(ANGELIKA_X_SCALE - 1.712651) < 1e-5, `Angelika horizontal scale is derived from cutscene landmarks (${ANGELIKA_X_SCALE})`);
   assert.equal(BANDIT_SCALE, 1.32);

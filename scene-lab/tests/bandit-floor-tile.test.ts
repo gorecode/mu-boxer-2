@@ -186,7 +186,7 @@ function induceCpuTile(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
 }
 
 test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules identity intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 171);
+  assert.equal(RULES_IDENTITY_VERSION, 172);
   assert.ok(ATTACK_IDS.includes('banditFloorTile'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditFloorTile'), 'slab resolves through the released projectile, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, ALL_ATTACKS);
