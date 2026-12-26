@@ -3521,5 +3521,42 @@
       "anchorY": 1505,
       "scale": 0.238
     }
+  ],
+  "angelikaStartAgain": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 447,
+      "height": 712,
+      "anchorX": 257,
+      "anchorY": 704,
+      "scale": 0.428
+    },
+    {
+      "width": 416,
+      "height": 715,
+      "anchorX": 248,
+      "anchorY": 707,
+      "scale": 0.42
+    },
+    {
+      "width": 594,
+      "height": 1026,
+      "anchorX": 275,
+      "anchorY": 1013,
+      "scale": 0.307
+    },
+    {
+      "width": 1225,
+      "height": 1007,
+      "anchorX": 618,
+      "anchorY": 999,
+      "scale": 0.286
+    }
   ]
 }

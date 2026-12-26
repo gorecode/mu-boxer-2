@@ -337,6 +337,24 @@ export function grandmaUmbrellaPopChord(state: CommandState, input: Input, facin
 }
 
 /**
+ * Angelika's Take It from the Top («Сначала», #1179) chord: grounded relative
+ * Back → Forward + Heavy from the standing stance through the shared
+ * directional-history grammar so keyboard, pad and touch read the same window
+ * and recency rules. Held Back, Down, Up, guard or both sides refuse it (so plain
+ * Down+Heavy keeps Crouch Elbow and neutral Heavy keeps Shoulder Bump); relative
+ * Forward may be held or released at the press. A resolved chord consumes all
+ * direction stamps so one sequence starts one special and never leaves stamps
+ * for ordinary Heavy or sibling chords. A denied chord consumes nothing.
+ */
+export function angelikaStartAgainChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
+/**
  * Grandma's Trolley Ride chord (#1137): grounded relative Forward → Forward +
  * Lead Kick from the standing stance, read without a held Back, Down, Up, guard
  * or both sides and after any newer Back → Forward tap. Forward may still be
@@ -585,6 +603,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   angelikaCrouchSlipNudge: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaCrouchSweep: { stance: 'crouched', entry: 'standalone', transition: 'hold' },
   angelikaShoulderBump: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  angelikaStartAgain: { stance: 'standing', entry: 'standalone', transition: 'hold' },
 };
 /** The declared route of one melee kind, or `null` when the kind owns no route. */
 export function meleeRoute(kind: Attack): MeleeRoute | null {
