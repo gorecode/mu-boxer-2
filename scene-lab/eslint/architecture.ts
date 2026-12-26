@@ -88,6 +88,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/bandit-side-throw.ts': 'core',
   'fight/bandit-nine-can.ts': 'core',
   'fight/angelika-back-to-mark.ts': 'core',
+  'fight/angelika-starlight.ts': 'core',
   'fight/trolley.ts': 'core',
   'fight/player-controller.ts': 'core',
   'fight/round.ts': 'core',

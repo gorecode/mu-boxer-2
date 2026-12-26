@@ -613,11 +613,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.playerAction = view.player.action?.kind ?? '';
     canvas.dataset.playerReaction = view.player.reaction ?? '';
     canvas.dataset.playerBlocking = String(view.player.blocking);
+    canvas.dataset.playerBlind = view.player.blind > 0 ? view.player.blind.toFixed(3) : '';
     canvas.dataset.workerX = view.worker.x.toFixed(1);
     canvas.dataset.workerY = view.worker.y.toFixed(1);
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
     canvas.dataset.workerBlocking = String(view.worker.blocking);
+    canvas.dataset.workerBlind = view.worker.blind > 0 ? view.worker.blind.toFixed(3) : '';
     canvas.dataset.playerFacing = String(view.player.facing);
     canvas.dataset.workerFacing = String(view.worker.facing);
     canvas.dataset.playerActionTime = String(view.player.action?.time ?? 0);

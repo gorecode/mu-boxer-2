@@ -141,6 +141,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaStarlight', group: 'punches', move: 'angelikaStarlight', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Звёздный выход', use: 'Анжелика берётся за лацканы, распахивает халат на непрозрачном поле звёзд и выпускает одну короткую вспышку вперёд: открытая цель в зоне вспышки получает временную слепоту без урона.', limit: 'Только с земли из стойки: назад → вперёд + Rear Kick. Вспышка бьёт один раз и только вперёд; законный блок в момент контакта даёт только визуальный ответ, цель вне зоны и позади не задевается. Замах прерываем, а перезарядка не даёт повторять вспышку без паузы.' },
+      en: { label: 'Starlight Entrance', use: 'Angelika grips her lapels, opens the robe on an opaque field of stars and releases one short flash forward: an open target inside the flash volume is temporarily blinded and takes no damage.', limit: 'Grounded and standing only: Back → Forward + Rear Kick. The flash resolves once and only forward; a legal guard at contact takes the visual block response only, and a target outside the volume or behind her is untouched. The grip is interruptible and the reuse cooldown prevents back-to-back flashes.' },
+    },
+  },
+  {
     id: 'angelikaLastDance', group: 'punches', move: 'angelikaLastDance', steps: [{ seq: [{ dir: 'down' }, { dir: 'back' }], button: 'heavy' }],
     copy: {
       ru: { label: 'Последний танец', use: 'Анжелика посылает плеть низом, петля обхватывает ведущую лодыжку соперника и она тянет на себя: соперник теряет опору, падает на спину и остаётся на своей стороне.', limit: 'Только с земли из стойки: вниз → назад + Heavy. Полная история нажатий важнее простого «назад + Heavy». Ловит только наземную активную цель в зоне лодыжки впереди; низкий блок даёт обычный ответ без захвата, прыжок, нокдаун, защита и дальняя дистанция оставляют промах с наказываемым возвратом плети.' },

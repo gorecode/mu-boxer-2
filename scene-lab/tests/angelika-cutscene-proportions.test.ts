@@ -195,20 +195,20 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     angelikaStartAgain: 'angelika-start-again-v1',
     angelikaOverheadCrack: 'angelika-overhead-crack-v1',
     angelikaLashBackhand: 'angelika-lash-backhand-v1',
+    angelikaStarlight: 'angelika-starlight-v1',
     angelikaLastDance: 'angelika-last-dance-v1',
   };
   for (const [kind, dir] of Object.entries(dirs) as Array<[AngelikaAttack, string]>) {
     const ledger = JSON.parse(readFileSync(new URL(`../../assets/prototypes/gameplay/${dir}/runtime-assets.json`, import.meta.url), 'utf8'));
-    // Each approved ledger records the contact landmark on its own active cel slot.
-    const contactRecord = Array.isArray(ledger)
-      ? (ledger.find((entry: { contact_scene?: unknown }) => entry.contact_scene) ?? ledger[2])
-      : ledger.slots[ledger.contact_scene_slot ?? 2];
+    const slots = (Array.isArray(ledger) ? ledger : ledger.slots) as Array<{ contact_scene?: { x: number; height: number } }>;
+    const move = moves[kind as Attack];
+    const activeIndex = move.cels.findIndex(cel => cel.phase === 'active');
+    const preferred = !Array.isArray(ledger) && typeof ledger.contact_scene_slot === 'number' ? slots[ledger.contact_scene_slot] : undefined;
+    const contactRecord = (preferred?.contact_scene ? preferred : undefined) ?? slots.find(entry => entry.contact_scene) ?? slots[move.cels[activeIndex]!.pose]!;
     const point = contactRecord.contact_scene as { x: number; height: number };
     const family = angelikaMoveFamily(kind);
     const mx = point.x * ANGELIKA_X_SCALE;
     const mh = scaleAngelikaHeight(point.height, family);
-    const move = moves[kind as Attack];
-    const activeIndex = move.cels.findIndex(cel => cel.phase === 'active');
     const active = move.cels[activeIndex]!;
     const box = active.hit[0]!;
     assert.ok(mx >= box.left && mx <= box.right && mh >= box.bottom && mh <= box.top,

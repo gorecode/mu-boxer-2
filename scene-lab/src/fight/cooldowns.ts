@@ -11,16 +11,19 @@ import type { Fight, Seat } from './types.ts';
  * way its commit is defined: both shot aims share the `shot` timer that a confirmed
  * release starts (hit, block or miss alike), the dog call starts the independent
  * `dogSummon` timer at its whistle, and the brick toss starts the independent
- * `brickToss` timer at the brick's release (#891), so a canceled start spends nothing.
+ * `brickToss` timer at the brick's release (#891), and Starlight Entrance starts its
+ * independent `starlight` timer at the released flash (#1184), so a canceled start
+ * spends nothing.
  * Abilities outside this mapping carry no cooldown at all.
  */
-export type CooldownSpecial = 'shot' | 'dogSummon' | 'brickToss';
+export type CooldownSpecial = 'shot' | 'dogSummon' | 'brickToss' | 'starlight';
 
 /** The cooldown special a voluntary ability belongs to; null for every ungated ability. */
 export const cooldownSpecialOf = (ability: string): CooldownSpecial | null =>
   ability === 'shot' || ability === 'shotDown' ? 'shot'
   : ability === 'dogSummon' ? 'dogSummon'
   : ability === 'animatorBrickPocket' ? 'brickToss'
+  : ability === 'angelikaStarlight' ? 'starlight'
   : null;
 
 /** Whether the seat's special is ready now: no configured wait, or its deadline has passed. */
@@ -46,6 +49,7 @@ export function initialCooldownState(): Fight['cooldowns'] {
     shot: { player: 0, worker: 0 },
     dogSummon: { player: 0, worker: 0 },
     brickToss: { player: 0, worker: 0 },
+    starlight: { player: 0, worker: 0 },
   };
 }
 
@@ -57,4 +61,6 @@ export function resetCooldownState(s: Fight): void {
   s.cooldowns.dogSummon.worker = 0;
   s.cooldowns.brickToss.player = 0;
   s.cooldowns.brickToss.worker = 0;
+  s.cooldowns.starlight.player = 0;
+  s.cooldowns.starlight.worker = 0;
 }

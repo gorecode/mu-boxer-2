@@ -31,7 +31,7 @@ export type PoseContactTable =
   | 'grandmaTicket' | 'grandmaLowSweep' | 'grandmaUmbrellaPop' | 'grandmaUmbrellaPoke' | 'grandmaUmbrellaBoomerang' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditBellyShove' | 'banditHeadlong'
   | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditNineCan' | 'banditNineCanLeft' | 'banditSideThrow'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep' | 'angelikaHotSet' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | 'angelikaLashBackhand' | 'angelikaLastDance';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep' | 'angelikaHotSet' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaStarlight' | 'angelikaOverheadCrack' | 'angelikaLashBackhand' | 'angelikaLastDance';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -714,6 +714,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     angelikaHotSet: clipSet('angelikaHotSet'),
     angelikaBackToMark: clipSet('angelikaBackToMark'),
     angelikaStartAgain: clipSet('angelikaStartAgain'),
+    angelikaStarlight: clipSet('angelikaStarlight'),
     angelikaOverheadCrack: clipSet('angelikaOverheadCrack'),
     angelikaLashBackhand: clipSet('angelikaLashBackhand'),
     angelikaLastDance: clipSet('angelikaLastDance'),

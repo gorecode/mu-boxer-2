@@ -907,6 +907,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('lastDance', liveDance ? `${liveDance.owner}>${liveDance.target}` : '');
     hud.dataset('lastDanceStage', liveDance ? liveDance.stage : '');
     for (const name of ['player', 'worker'] as const) {
+      hud.dataset(`${name}Blind`, fight[name].blind > 0 ? fight[name].blind.toFixed(3) : '');
       const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;
       hud.dataset(`${name}SkyLanding`, sky?.landing != null ? sky.landing.toFixed(1) : '');
     }

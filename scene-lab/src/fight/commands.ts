@@ -495,6 +495,23 @@ export function angelikaBackToMarkChord(state: CommandState, input: Input, facin
   return true;
 }
 
+/**
+ * Angelika's Starlight Entrance chord (#1184): grounded relative Back → Forward
+ * + Rear Kick from the standing stance, through the shared directional-history
+ * grammar so keyboard, pad and touch read the same window and press window.
+ * Held Back, Down, Up, guard or both sides refuse it; relative Forward may be
+ * held or released at the press. Disjoint from Take It from the Top's Back →
+ * Forward + Heavy (#1179) and from neutral/crouching Rear Kick. A resolved chord
+ * consumes all direction stamps so one sequence starts one lapel grip.
+ */
+export function angelikaStarlightChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
+  const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
+  if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
+  if (!(now - state.backForward <= combatData.commands.specialWindow) || state.backForward < state.forwardDouble) return false;
+  state.forwardTap = state.forwardDouble = state.backTap = state.backForward = state.forwardBack = -Infinity;
+  return true;
+}
+
 export function banditFloorTileChord(state: CommandState, input: Input, facing: number, now: number, grounded = true): boolean {
   const back = facing === 1 ? input.left && !input.right : input.right && !input.left;
   if (!grounded || back || input.down || input.up || input.block || input.left && input.right) return false;
@@ -666,6 +683,7 @@ const MELEE_ROUTES: Readonly<Record<string, MeleeRoute>> = {
   angelikaShoulderBump: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaBackToMark: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaStartAgain: { stance: 'standing', entry: 'standalone', transition: 'hold' },
+  angelikaStarlight: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaOverheadCrack: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaLashBackhand: { stance: 'standing', entry: 'standalone', transition: 'hold' },
   angelikaLastDance: { stance: 'standing', entry: 'standalone', transition: 'hold' },

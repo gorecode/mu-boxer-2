@@ -77,7 +77,7 @@ function runUntil(b: Branch, until: (events: FightEvent[]) => boolean, limit = 2
 }
 
 test('the Encore registers the exact clip, the sole palm-merged contact and the drawn-step advance', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 176, 'the standing heavy moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 177, 'the standing heavy moves the rules identity');
   assert.equal(spriteSets.sliderEncore.count, 5, 'the registered set carries the five approved cels');
   const clip = registeredClip(SLIDER_POSE_REGISTRATION, 'sliderEncore');
   assert.equal(clip.set, 'sliderEncore');

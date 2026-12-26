@@ -86,6 +86,7 @@ const LABELS: Readonly<Record<ScenarioCondition, string>> = {
   angelikaHotSet: 'горячая укладка (назад → вперёд + Lead Kick)',
   angelikaBackToMark: 'на своё место (вперёд → вперёд + Light)',
   angelikaStartAgain: 'сначала (ладонь после отступа, назад → вперёд + Heavy)',
+  angelikaStarlight: 'звёздный выход (назад → вперёд + Rear Kick)',
   angelikaOverheadCrack: 'хлопок сверху (плеть, стоячий Heavy)',
   angelikaLashBackhand: 'наотмашь (плеть, назад + Heavy)',
   angelikaLastDance: 'последний танец (петля по лодыжке, вниз → назад + Heavy)',
