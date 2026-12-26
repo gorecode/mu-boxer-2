@@ -143,6 +143,10 @@ export const angelikaCrouchSlipNudgeCount = 3;
 export const angelikaRehearsalKickCount = 3;
 /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel plus the sweep-load preparation and the crouch-sweep contact, in its own three-cel set. */
 export const angelikaCrouchSweepCount = 3;
+/** The approved Angelika Hot Set special (#1180): the reused idle-a, the load/reveal/armed cel, the release head flick and the recover cel in their own four-cel set. */
+export const angelikaHotSetCount = 4;
+/** The three tapered Hot Set spike prop silhouettes (#1180): short, silver and warm; independent projectile sprites, not fighter poses. */
+export const angelikaHotSetSpikesCount = 3;
 /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel plus the heavy-load preparation and the shoulder-bump contact, in its own three-cel set. */
 export const angelikaShoulderBumpCount = 3;
 /** The approved Angelika Back to Your Mark special (#1178): the open-hands invitation, the catch, the first pivot step, the completed turn, the release and the pointing, plus the reused idle-a stance slot, in its own seven-slot set. */
@@ -516,6 +520,10 @@ export const spriteSets = {
   banditNineCanLeft: { count: banditNineCanLeftCount },
   /** The Bandit's Floor slab prop sprites (#1129): slab in flight, cosmetic floor crack and shatter chips; not fighter poses. */
   banditFloorTileFx: { count: 3 },
+  /** The approved Angelika Hot Set clip (#1180): reused idle-a, load/reveal, release and recover cels. */
+  angelikaHotSet: { count: angelikaHotSetCount },
+  /** The Angelika Hot Set spike prop sprites (#1180): short, silver and warm silhouettes; not fighter poses. */
+  angelikaHotSetSpikes: { count: angelikaHotSetSpikesCount },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -618,6 +626,7 @@ export const angelikaClipSets = {
   angelikaCrouchSlipNudge: 'angelikaCrouchSlipNudge',
   angelikaRehearsalKick: 'angelikaRehearsalKick',
   angelikaCrouchSweep: 'angelikaCrouchSweep',
+  angelikaHotSet: 'angelikaHotSet',
   angelikaBackToMark: 'angelikaBackToMark',
   angelikaStartAgain: 'angelikaStartAgain',
   angelikaOverheadCrack: 'angelikaOverheadCrack',
@@ -710,6 +719,7 @@ const reusedFrames = [
   ['angelikaRehearsalKick', 0, 'angelika', 0],
   ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
+  ['angelikaHotSet', 0, 'angelika', 0],
   ['angelikaBackToMark', 6, 'angelika', 0],
   ['angelikaStartAgain', 0, 'angelika', 0],
   ['angelikaOverheadCrack', 0, 'angelika', 0],

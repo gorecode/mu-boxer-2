@@ -152,10 +152,10 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching Lead Kick joins the catalog on the shared crouched route with the measured low tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 174, 'the crouching Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 175, 'the crouching Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchSlipNudge'), true, 'the crouching Lead Kick is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the staged kit names all nine normals and the signature special');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the staged kit names all nine staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'Angelika owns the nine staged attacks');
   assert.equal((fighterAttackGrants('angelika') as readonly string[]).includes('crouchSweep'), false, 'the swept knockdown stays absent from the staged kit');
   assert.deepEqual(meleeRoute('angelikaCrouchSlipNudge'), { stance: 'crouched', entry: 'standalone', transition: 'hold' },
     'the crouching Lead Kick is one standalone crouched route that holds its stance');
@@ -292,7 +292,7 @@ test('the active zone follows the flicked slipper near the floor at the marked c
 test('the staged descriptor answers the crouching Lead Kick and the viewer and guide list the slipper nudge', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the base controls and all nine normals and the signature special are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the base controls and all nine staged attacks are granted');
   assert.equal(d.policy, 'angelika', 'the named CPU policy drives the staged identity (#1091)');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
   const profile = humanProfile('angelika');
@@ -311,7 +311,7 @@ test('the staged descriptor answers the crouching Lead Kick and the viewer and g
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 
@@ -534,7 +534,7 @@ test('refused stances, release boundary and held buttons leave the buffer and th
     ['held guard', frame({ block: true }, [press('leadKick')])],
     ['Up + Lead Kick', frame({ up: true }, [press('leadKick')])],
     ['Left + Lead Kick', frame({ left: true }, [press('leadKick')])],
-    ['Right + Lead Kick', frame({ right: true }, [press('leadKick')])],
+    ['Right + Up + Lead Kick', frame({ right: true, up: true }, [press('leadKick')])],
   ] as const) {
     step(b, sample);
     assert.equal(b.me.action, null, `${label}: the press starts nothing`);

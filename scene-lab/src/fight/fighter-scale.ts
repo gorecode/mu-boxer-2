@@ -229,6 +229,7 @@ export function angelikaBasePoseFamily(pose: number): AngelikaSegmentFamily {
 /** Segment family of one Angelika sprite set frame; non-Angelika categories return undefined. */
 export function angelikaSpriteFamily(category: string, index: number): AngelikaSegmentFamily | undefined {
   if (category === 'angelika') return angelikaBasePoseFamily(index);
+  if (category === 'angelikaHotSetSpikes') return undefined;
   if (CROUCH_CLIP_SETS.has(category)) return 'crouch';
   if (category.startsWith('angelika')) return 'stand';
   return undefined;

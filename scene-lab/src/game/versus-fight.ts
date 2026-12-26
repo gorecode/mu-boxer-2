@@ -685,6 +685,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const route = view.umbrellaBoomerang.routes[name];
       const umbrella = umbrellaPropForFighter(fighter, baselineMoves, route);
       canvas.dataset[`${name}Umbrella`] = umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '';
+      const hotGroup = view.hotSet.groups[name];
+      canvas.dataset[`${name}HotSet`] = hotGroup ? `live@${hotGroup.age.toFixed(3)}:${hotGroup.spikes.length}:${hotGroup.hits}:${hotGroup.blocks}:${hotGroup.suppressed}` : '';
+      canvas.dataset[`${name}HotSetSpikes`] = hotGroup ? hotGroup.spikes.map(spike => `${spike.trackId}@${spike.x.toFixed(1)},${spike.y.toFixed(1)},${spike.age.toFixed(3)}`).join(';') : '';
+      const hotLast = view.hotSet.lastResult[name];
+      canvas.dataset[`${name}HotSetLast`] = hotLast ? `${hotLast.result}@${hotLast.hits}:${hotLast.blocks}:${hotLast.suppressed}` : '';
       canvas.dataset[`${name}Boomerang`] = route
         ? `${route.phase}@${route.x.toFixed(1)}:${route.y.toFixed(1)}:${route.time.toFixed(3)}:${route.age.toFixed(3)}:${route.outboundContacted ? 1 : 0}:${route.inboundContacted ? 1 : 0}`
         : '';
