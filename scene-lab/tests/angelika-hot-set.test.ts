@@ -146,9 +146,9 @@ function assertUniqueTerminals(spawns: FightEvent[], contacts: FightEvent[], exp
 }
 
 test('Hot Set registers the revised handoff, four-cel clip, twelve spike tracks and policy path', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 172, 'Hot Set moves the shared rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 173, 'Hot Set moves the shared rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaHotSet'), true);
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain']);
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack']);
   assert.equal(RANGED_ATTACK_IDS.includes('angelikaHotSet'), true, 'the spike fan owns the contacts');
   assert.deepEqual(fighterAttackGrants('angelika'), [...ANGELIKA_ATTACK_IDS]);
   assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...ANGELIKA_ATTACK_IDS]);
@@ -816,7 +816,7 @@ test('the named production angelika policy selects Hot Set at medium range for a
   }
   // Recovering opponent also opens the corridor; wrong range, crouch, guard and live-volley states do not.
   for (const difficulty of ['warmup', 'street'] as const) {
-    const recovering = aiFixture('p2', 560, { difficulty });
+    const recovering = aiFixture('p2', 700, { difficulty });
     const m = moves.leadKick;
     recovering.target.action = { kind: 'leadKick', time: m.windup + m.active + 0.05, connected: false, exec: 0, chain: 0 };
     let started = false;

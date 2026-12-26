@@ -590,6 +590,7 @@ export const hud = {
     angelikaHotSet: 'ГОРЯЧАЯ УКЛАДКА',
     angelikaBackToMark: 'НА СВОЁ МЕСТО',
     angelikaStartAgain: 'СНАЧАЛА',
+    angelikaOverheadCrack: 'ХЛОПОК СВЕРХУ',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

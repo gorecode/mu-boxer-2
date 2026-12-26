@@ -328,6 +328,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaHotSet: [...BACK_FORWARD, relPress('leadKick')],
   // Angelika's Take It from the Top (#1179) rides its relative Back → Forward + Heavy chord.
   angelikaStartAgain: [...BACK_FORWARD, relPress('heavy')],
+  // Angelika's Overhead Crack (#1185) rides its recognizer's plain neutral Heavy press.
+  angelikaOverheadCrack: [relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

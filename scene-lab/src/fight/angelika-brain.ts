@@ -51,11 +51,12 @@ import { BACK_TO_MARK_BODY_GAP } from './angelika-back-to-mark.ts';
 export const ANGELIKA_ATTACKS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
-  'angelikaBackToMark', 'angelikaStartAgain',
+  'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack',
 ] as const;
 export type AngelikaAttack = (typeof ANGELIKA_ATTACKS)[number];
 export const ANGELIKA_STANDING_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
+  'angelikaOverheadCrack',
 ];
 export const ANGELIKA_CROUCH_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
@@ -74,7 +75,7 @@ export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'], ['angelikaHotSet'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
-  ['angelikaBackToMark'], ['angelikaStartAgain'],
+  ['angelikaBackToMark'], ['angelikaStartAgain'], ['angelikaOverheadCrack'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
 
@@ -174,6 +175,7 @@ export interface AngelikaReaches {
   readonly crouchElbow: number;
   readonly crouchSlipNudge: number;
   readonly crouchSweep: number;
+  readonly overheadCrack: number;
 }
 
 export function angelikaReaches(context: CombatContext): AngelikaReaches {
@@ -187,6 +189,7 @@ export function angelikaReaches(context: CombatContext): AngelikaReaches {
     crouchElbow: angelikaReach(context, 'angelikaCrouchElbow'),
     crouchSlipNudge: angelikaReach(context, 'angelikaCrouchSlipNudge'),
     crouchSweep: angelikaReach(context, 'angelikaCrouchSweep'),
+    overheadCrack: angelikaReach(context, 'angelikaOverheadCrack'),
   };
 }
 
@@ -221,7 +224,8 @@ function incomingThreat(context: CombatContext, seat: Seat): IncomingThreat | nu
 }
 
 function isHeavyCommitment(kind: AngelikaAttack | null): boolean {
-  return kind === 'angelikaShoulderBump' || kind === 'angelikaRehearsalKick' || kind === 'angelikaCrouchElbow';
+  return kind === 'angelikaShoulderBump' || kind === 'angelikaRehearsalKick' || kind === 'angelikaCrouchElbow'
+    || kind === 'angelikaOverheadCrack';
 }
 
 function isShoo(kind: AngelikaAttack | null): boolean {
@@ -473,6 +477,12 @@ export class AngelikaBrain implements CpuPolicy {
     return other.length > 0 ? other : [...candidates];
   }
 
+  /** Whether the opposing upper line is visibly open: grounded, standing and not guarding. */
+  private upperLineClosed(): boolean {
+    const p = this.context.state[seatSlot[opponentSeat(this.seat)]];
+    return p.crouch || p.blocking || p.y !== 0 || p.invulnerable > 0 || p.reaction === 'down' || p.reaction === 'getup';
+  }
+
   private standingCandidates(gap: number, targetRecovering: boolean): Candidate[] {
     const rt = seatRuntime(this.context.state, this.seat), reach = angelikaReaches(this.context);
     const out: Candidate[] = [];
@@ -492,6 +502,14 @@ export class AngelikaBrain implements CpuPolicy {
     if (this.readySoon('angelikaShoulderBump', gap, reach.shoulderBump)) {
       const base = 2.8 * (gap <= reach.toeNudge ? 1.2 : 1) * (this.memory.shooStreak >= 2 ? 1.3 : 1);
       out.push({ kind: 'angelikaShoulderBump', weight: base * this.penalty('angelikaShoulderBump') });
+    }
+    // The Overhead Crack (#1185) answers a visible upper-line opening at the
+    // spacing its authored tip region reaches: a standing target whose guard is
+    // not raised. It is a committed heavy, so the shared heavy reuse pause and
+    // the ordinary decision cooldowns still gate it on both difficulties.
+    if (this.readySoon('angelikaOverheadCrack', gap, reach.overheadCrack) && !this.upperLineClosed()) {
+      const base = 2.6 * (this.memory.shooStreak >= 2 ? 1.3 : 1);
+      out.push({ kind: 'angelikaOverheadCrack', weight: base * this.penalty('angelikaOverheadCrack') });
     }
     if (this.readySoon('angelikaRehearsalKick', gap, reach.rehearsalKick)) {
       const base = (targetRecovering ? 4.5 : 2.4) * (gap > handReach ? 1.5 : 1) * kickBoost;
@@ -934,9 +952,13 @@ export class AngelikaBrain implements CpuPolicy {
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
     // Hot Set (#1180): medium-range fan for a standing opponent closing or recovering.
-    // A crouching or guarding target, wrong range, a live own volley or a failed-volley
-    // memory leaves ordinary movement, guard and normals in charge.
+    // Within the neutral Heavy's authored recovery reach the Overhead Crack (#1185)
+    // keeps that opening; a crouching or guarding target, wrong range, a live own
+    // volley or a failed-volley memory leaves ordinary movement, guard and normals in charge.
+    const heavyRecovery = targetRecovering && this.complete('angelikaOverheadCrack')
+      && gap <= angelikaReach(this.context, 'angelikaOverheadCrack');
     if (!me.crouch && canStart && !p.crouch && !p.blocking && targetReady
+      && !heavyRecovery
       && !memory.hotSetPause && !memory.hotSetResponse
       && memory.hotSetDefeats < pacing.hotSetDefeatLimit
       && gap >= ANGELIKA_HOT_SET_MIN_GAP && gap <= ANGELIKA_HOT_SET_MAX_GAP
@@ -964,6 +986,7 @@ export class AngelikaBrain implements CpuPolicy {
       : kind === 'angelikaCrouchElbow' ? reach.crouchElbow
       : kind === 'angelikaCrouchSlipNudge' ? reach.crouchSlipNudge
       : kind === 'angelikaCrouchSweep' ? reach.crouchSweep
+      : kind === 'angelikaOverheadCrack' ? reach.overheadCrack
       : angelikaReach(this.context, kind);
     const canWalk = this.context.abilities.declares(s.match[this.seat], 'walk');
     const crouchGranted = ANGELIKA_CROUCH_ATTACKS.filter(kind => granted.includes(kind));

@@ -53,8 +53,10 @@ const NINE_NORMALS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump',
   'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep',
 ] as const;
-const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY] as const;
-const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY] as const;
+/** The Overhead Crack (#1185) joins the granted kit as the neutral standing Heavy; it owns the neutral Heavy guide row. */
+const OVERHEAD_CRACK = 'angelikaOverheadCrack' as const;
+const ALL_ATTACKS = [...NINE_NORMALS, 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK] as const;
+const ALL_GRANTS = [...NINE_NORMALS, 'angelikaHotSet', 'angelikaBackToMark', MOVE_KEY, OVERHEAD_CRACK] as const;
 const BODY_GAP = 140;
 const actionOf = (f: Fighter): Fighter['action'] => f.action;
 
@@ -156,10 +158,10 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 172, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 173, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
-  assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all three specials');
+  assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all four specials');
   assert.deepEqual(FIGHTERS.descriptor('angelika').grants, ['walk', 'crouch', 'block', ...ALL_GRANTS]);
   assert.deepEqual(meleeRoute(MOVE_KEY), { stance: 'standing', entry: 'standalone', transition: 'hold' });
   assert.equal(lightHandOf(MOVE_KEY), null, 'the special takes no light-hand slot');
@@ -665,7 +667,7 @@ test('clean palm contact lands once for -14 in both seats/facings and ordinary g
     assert.ok(Math.abs(b.me.x - x0 - 30 * b.me.facing) < 4, 'root settles at its committed forward plateau');
     // Fresh ordinary action works immediately after control return.
     step(b, frame({}, [press('heavy')]));
-    assert.equal(actionOf(b.me)?.kind, 'angelikaShoulderBump', 'immediate neutral Heavy after recovery starts ordinary Heavy');
+    assert.equal(actionOf(b.me)?.kind, OVERHEAD_CRACK, 'immediate neutral Heavy after recovery starts ordinary Heavy');
     b.round.dispose();
   }
 });
@@ -803,9 +805,9 @@ test('both ordinary Heavy routes, light alternation and all nine normals stay in
   drain(b);
   assert.equal(seatRuntime(b.s, b.seat).lightHand, initialHand, 'special never moves light-hand alternation');
 
-  // Neutral Heavy -> shoulder bump.
+  // Neutral Heavy -> Overhead Crack (#1185).
   step(b, frame({}, [press('heavy')]));
-  assert.equal(actionOf(b.me)?.kind, 'angelikaShoulderBump', 'neutral Heavy route preserved');
+  assert.equal(actionOf(b.me)?.kind, OVERHEAD_CRACK, 'neutral Heavy route preserved');
   drain(b);
 
   // Down + Heavy -> crouch elbow (and returns to standing control after recovery? crouch route holds Down while held).
@@ -830,7 +832,7 @@ test('both ordinary Heavy routes, light alternation and all nine normals stay in
 
   // All nine normal routes remain declared and all ten attacks in brain catalog/paths.
   assert.deepEqual([...ANGELIKA_ATTACKS].sort(), [...ALL_ATTACKS].sort());
-  for (const normal of NINE_NORMALS) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
+  for (const normal of [...NINE_NORMALS, OVERHEAD_CRACK]) assert.ok(meleeRoute(normal), `${normal} melee route intact`);
 });
 
 test('ordinary move list/guide wiring and Animation Viewer share the cels and real hit, block and whiff outcomes', () => {
@@ -841,7 +843,11 @@ test('ordinary move list/guide wiring and Animation Viewer share the cels and re
   assert.equal(row[0]!.copy.ru.label, 'Сначала');
   assert.equal(row[0]!.copy.en.label, 'Take It from the Top');
   // All nine normal guide rows remain.
-  for (const kind of NINE_NORMALS) assert.equal(entries.filter(entry => entry.move === kind).length, 1, `${kind} keeps its guide row`);
+  for (const kind of NINE_NORMALS) {
+    // The shoulder bump handed its neutral Heavy guide row to the Overhead Crack (#1185).
+    assert.equal(entries.filter(entry => entry.move === kind).length, kind === 'angelikaShoulderBump' ? 0 : 1, `${kind} guide row`);
+  }
+  assert.equal(entries.filter(entry => entry.move === OVERHEAD_CRACK).length, 1, 'the Overhead Crack owns the neutral Heavy guide row');
 
   const viewer = characterById('angelika');
   const scene = viewer.scenes.find(entry => entry.id === MOVE_KEY);
