@@ -1,0 +1,21 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS a-load: face = 21.87 world px, expected 18.80..25.43
+PASS a-load: hair = 61.07 world px, expected 51.54..65.59
+PASS a-load: slipper = 50.34 world px, expected 39.40..53.30
+PASS a-load: frontShin = 52.91 world px, expected 48.13..70.71
+PASS a-strike: face = 22.35 world px, expected 18.80..25.43
+PASS a-strike: hair = 61.09 world px, expected 51.54..65.59
+PASS a-strike: slipper = 51.34 world px, expected 39.40..53.30
+PASS a-strike: frontShin = 53.89 world px, expected 48.13..70.71
+PASS b-load: face = 24.23 world px, expected 18.80..25.43
+PASS b-load: hair = 61.03 world px, expected 51.54..65.59
+PASS b-load: slipper = 43.21 world px, expected 39.40..53.30
+PASS b-load: frontShin = 48.15 world px, expected 48.13..70.71
+PASS b-back: face = 25.31 world px, expected 18.80..25.43
+PASS b-back: hair = 60.30 world px, expected 51.54..65.59
+PASS b-back: slipper = 48.94 world px, expected 39.40..53.30
+PASS b-back: frontShin = 48.95 world px, expected 48.13..70.71
+PASS b-strike: face = 20.36 world px, expected 18.80..25.43
+PASS b-strike: hair = 56.38 world px, expected 51.54..65.59
+PASS b-strike: slipper = 46.42 world px, expected 39.40..53.30
+PASS b-strike: frontShin = 55.35 world px, expected 48.13..70.71

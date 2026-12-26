@@ -225,10 +225,10 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
-    id: 'angelikaShoulderBump', group: 'punches', move: 'angelikaShoulderBump', steps: [{ button: 'heavy' }],
+    id: 'angelikaOverheadCrack', group: 'punches', move: 'angelikaOverheadCrack', steps: [{ button: 'heavy' }],
     copy: {
-      ru: { label: 'Мы закрыты!', use: 'Стоячий тяжёлый толчок плечом: после видимой загрузки корпус подаётся передним плечом вперёд с коротким доводом веса, руки прижаты к груди, переднее колено принимает вес, и один блокируемый средний контакт приходится на плечо.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких ударов, короткий довод ограничен обычным зазором тел и краем арены; присед, блок, направления и воздух отвечают отказом.' },
-      en: { label: 'We Are Closed!', use: 'A standing heavy shoulder bump: after a visible load the torso drives the front shoulder forward with a short weight shift, the arms stay tucked close to the chest, the front knee takes the weight, and one blockable mid contact lands on the shoulder.', limit: 'Grounded and standing only, on the neutral Heavy press; one contact and no chain. The long preparation and return commit longer than the light normals, the short advance stays bounded by the shared body separation and arena wall, and a crouch, guard, held direction or airborne press is refused.' },
+      ru: { label: 'Хлопок сверху', use: 'Стоячий тяжёлый хлопок плетью сверху: передняя нога ставится чуть дальше, рукоять поднимается за голову, и плеть постоянной длины ведёт высокую дугу и щёлкает кончиком по верхней линии соперника, а задняя опора остаётся на месте.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт кончиком, без шага и связки. Кончик активен один раз на щелчке; промах и блок оставляют наказуемое восстановление, а присевшая цель ниже полосы кончика не задевается.' },
+      en: { label: 'Overhead Crack', use: 'A standing heavy whip crack from above: the lead foot plants slightly farther forward, the handle rises behind her head, and the fixed-length lash sweeps a high arc and cracks at the rival\'s upper line while the rear support stays planted.', limit: 'Grounded and standing only, on the neutral Heavy press; one tip contact, no step and no chain. The tip is active once at the crack; a whiff or a block leaves a punishable recovery, and a crouching target below the tip band is never touched.' },
     },
   },
   {

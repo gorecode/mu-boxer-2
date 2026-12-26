@@ -103,11 +103,11 @@ test('the released Angelika registers once with the approved kit in the public p
   assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), ['angelika'], 'the released identity joins the player-facing rosters (#1090)');
   assert.equal(VERSUS_ROSTER.includes('angelika'), true, 'the public versus roster offers the released Angelika (#1090)');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released declaration joins the pickers (#876, #1090)');
-  assert.equal(RULES_IDENTITY_VERSION, 172, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 173, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1090)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the released attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight'], 'walk, crouch, block and all twelve released attacks are the grants');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack'], 'walk, crouch, block and all thirteen released attacks are the grants');
   assert.equal(d.policy, 'angelika', 'the released identity names its own CPU policy (#1091)');
   assert.equal(d.getup, 'natural', 'a downed Angelika takes the shared natural rise');
   assert.equal(d.roster, true);
@@ -138,7 +138,7 @@ test('the released Angelika registers once with the approved kit in the public p
   const viewer = viewerCharacters().find(character => character.id === 'angelika');
   assert.ok(viewer, 'the shared viewer catalog discovers the released identity');
   assert.deepEqual(viewer!.scenes.map(scene => scene.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],    'the viewer exposes the staged attacks and the base states');
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],    'the viewer exposes the staged attacks and the base states');
 });
 
 test('the pose registration binds every approved drawing to its measured envelope', () => {
@@ -160,7 +160,7 @@ test('the pose registration binds every approved drawing to its measured envelop
     assert.equal(binding.set, 'angelika');
     assert.equal(binding.frame, pose, 'the state cels draw their own base-set frames');
   }
-  assert.deepEqual(Object.keys(ANGELIKA_POSE_REGISTRATION.clips), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight'], 'the staged registration declares all twelve attack clips');
+  assert.deepEqual(Object.keys(ANGELIKA_POSE_REGISTRATION.clips), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack'], 'the staged registration declares all thirteen attack clips');
 });
 
 test('the runtime manifest carries the approved cels at the handoff registration', () => {
@@ -333,7 +333,8 @@ test('the staged Angelika holds its base states through the shared controls', ()
 });
 
 test('undeclared attacks, jump and dodge stay refused; the declared buttons answer only their legal routes', () => {
-  const refused = humanAngelikaFixture('street', 500);
+  // 700 px sits beyond every granted reach, including the Overhead Crack's authored tip band (#1185).
+  const refused = humanAngelikaFixture('street', 700);
   const boxerHp = refused.boxer.hp;
   const angelikaHp = refused.angelika.hp;
   // rearKick is declared (#1101): its held-Down sweep route is the sweep
@@ -365,7 +366,7 @@ test('undeclared attacks, jump and dodge stay refused; the declared buttons answ
   assert.equal(startedKind(), 'angelikaToeNudge', 'the plain Lead Kick press starts the toe nudge');
   for (let i = 0; i < 160 && refused.angelika.action !== null; i++) step(refused, idleFightInput());
   step(refused, frame({}, [press('heavy')]));
-  assert.equal(startedKind(), 'angelikaShoulderBump', 'the plain Heavy press starts the shoulder bump');
+  assert.equal(startedKind(), 'angelikaOverheadCrack', 'the plain Heavy press starts the Overhead Crack (#1185)');
   for (let i = 0; i < 160 && refused.angelika.action !== null; i++) step(refused, idleFightInput());
   step(refused, frame({}, [press('rearKick')]));
   assert.equal(startedKind(), 'angelikaRehearsalKick', 'the plain Rear Kick press starts the rehearsal kick');

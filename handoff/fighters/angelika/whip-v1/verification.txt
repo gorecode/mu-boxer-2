@@ -1,0 +1,1 @@
+32 GIF frames decoded and matched to quantized source pixels and durations. Rechecked mirrored art, anchor placements, fixed 195 px lash path and contact only on the active beat.

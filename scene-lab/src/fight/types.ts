@@ -833,7 +833,7 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaStarlight' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaStarlight' | 'angelikaOverheadCrack' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;

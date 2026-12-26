@@ -2,25 +2,27 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { moves } from '../src/fight/moves.ts';
 
 /**
- * Angelika's standing Heavy shoulder bump «Мы закрыты!» (#1095) on the real
- * DEV surfaces: the stand stages Angelika in either seat and the plain neutral
- * Heavy press starts the registered `angelikaShoulderBump` clip by keyboard —
- * including a remapped Heavy key — by an API-emulated pad and by the touch
- * panel. The real training dummy witnesses a clean hit for −14, the standing
- * and crouching guards hold the single mid contact, a far whiff and a usable
- * recovery play at the gameplay camera; the cel clock replays heavy-load,
- * shoulder-bump, the recoil on the contact drawing, heavy-load return and
- * idle-a. A held crouch refuses Heavy without buffering anything, Retry
- * carries no stale action or duplicate damage, the stand move list names
- * «Мы закрыты!» with its Heavy command and the Animation Viewer stages hit,
- * whiff and mirrored facings. The named CPU proof stays #1091 and public
- * release #1090.
+ * Angelika's neutral standing Heavy route on the real DEV surfaces after the
+ * Overhead Crack «Хлопок сверху» (#1185) took it over from the shoulder bump
+ * «Мы закрыты!» (#1095): a remapped Heavy key, an API-emulated pad and the
+ * touch panel start the registered `angelikaOverheadCrack` clip on the real
+ * training dummy at the spacing its authored tip region reaches, Retry
+ * relaunches without a stale action or duplicate damage, the stand move list
+ * names «Хлопок сверху» with its Heavy command and no longer names the bump,
+ * and the English HUD names OVERHEAD CRACK. The shoulder bump keeps its own
+ * surfaces: the mirrored second seat stages it and the Animation Viewer plays
+ * hit, whiff and both facings on the approved cels. The crack's own keyboard,
+ * viewport, Versus and named-CPU evidence lives in
+ * `tests/angelika-overhead-crack.spec.ts`; the named CPU proof of the bump
+ * stays #1091 and public release #1090.
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1095');
+const crackShots = path.resolve(process.cwd(), '../docs/verification/issue-1185');
+/** The spacing the authored tip region reaches: inside the 387..623 wu band and clear of the palm reach. */
+const CRACK_GAP = 490;
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -82,11 +84,21 @@ async function setDummy(page: Page, value: 'idle' | 'guard'): Promise<void> {
   await page.clock.runFor(120);
 }
 
-async function walkTo(page: Page, key: string, stop: number, closer = true): Promise<void> {
-  await page.keyboard.down(key);
-  for (let i = 0; i < 600 && (closer ? await gap(page) > stop : await gap(page) < stop); i++) await page.clock.runFor(40);
-  await page.keyboard.up(key);
-  await page.clock.runFor(200);
+/** Walks in either direction until the gap sits at the spacing the crack's tip region reaches. */
+async function positionAt(page: Page, target: number, tolerance = 25): Promise<number> {
+  for (let i = 0; i < 200; i++) {
+    const g = await gap(page);
+    if (Math.abs(g - target) <= tolerance) break;
+    const key = g > target ? 'KeyD' : 'KeyA';
+    await page.keyboard.down(key);
+    await page.clock.runFor(24);
+    await page.keyboard.up(key);
+    await page.clock.runFor(40);
+  }
+  await page.clock.runFor(120);
+  const settled = await gap(page);
+  expect(Math.abs(settled - target), `positionAt(${target}) settled at ${settled.toFixed(1)}`).toBeLessThanOrEqual(tolerance + 25);
+  return settled;
 }
 
 async function tapKey(page: Page, code: string): Promise<void> {
@@ -108,10 +120,10 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
   expect(await attr(page, `${seat}-action`)).toBe('');
 }
 
-async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
+async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string, dir: string = shots): Promise<void> {
   for (let i = 0; i < 160; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(dir, name) });
       return;
     }
     await page.clock.runFor(6);
@@ -171,119 +183,29 @@ async function padButton(page: Page, index: number): Promise<void> {
 
 test.beforeAll(() => {
   mkdirSync(shots, { recursive: true });
+  mkdirSync(crackShots, { recursive: true });
 });
 
-test('the plain standing Heavy press lands one shoulder bump on the idle dummy at the gameplay camera', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
-  test.setTimeout(120_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await load(page, { p1: 'angelika', p2: 'boxer' });
-  await launch(page);
-  await setDummy(page, 'idle');
-  await expect(arena(page)).toHaveAttribute('data-player-character', 'angelika');
-  await expect(arena(page), 'the first seat faces right; the right-facing art stays unmirrored').toHaveAttribute('data-player-facing', '1');
-  await walkTo(page, 'KeyD', 140);
-  expect(await gap(page), 'the walk stops inside the shoulder-bump reach').toBeLessThan(150);
-  const rootX = Number(await attr(page, 'player-x'));
-  const hp0 = await hpNow(page, 'worker');
-  await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await celShot(page, 'player', 'windup', 'angelika-shoulder-bump-windup-p1-1366x768-ru.png');
-  expect(await attr(page, 'player-pose'), 'the windup draws the heavy-load preparation cel').toBe('1');
-  await celShot(page, 'player', 'active', 'angelika-shoulder-bump-contact-p1-1366x768-ru.png');
-  expect(await attr(page, 'player-cel')).toBe('active');
-  expect(await attr(page, 'player-pose'), 'the contact draws the shoulder-bump cel').toBe('2');
-  expect(await attr(page, 'player-contacts'), 'the clean shoulder contact resolves once').toContain('0');
-  await celShot(page, 'player', 'recovery', 'angelika-shoulder-bump-recovery-p1-1366x768-ru.png');
-  expect(await attr(page, 'player-pose'), 'the return starts by replaying heavy-load').toBe('1');
-  await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the shoulder bump takes exactly one heavy hit').toBe(hp0 - 14);
-  const advanced = Number(await attr(page, 'player-x')) - rootX;
-  expect(advanced, 'the authored lunge advances the root only a small controlled amount').toBeGreaterThanOrEqual(0);
-  expect(advanced, 'the calibrated lunge stays at the scaled advance budget').toBeLessThanOrEqual(Math.max(...(moves.angelikaShoulderBump.advance ?? [0])) + 0.5);
-  expect(await gap(page), 'the lunge never walks through the target').toBeGreaterThan(80);
-  expect(['0', '1'], 'the bump settles back into an idle cel').toContain(await attr(page, 'player-pose'));
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-shoulder-bump-aftermath-p1-1366x768-ru.png') });
-  expect(errors).toEqual([]);
-});
-
-test('the guards hold the shoulder bump and a far whiff leaves a usable recovery', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
-  test.setTimeout(120_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await load(page, { p1: 'angelika', p2: 'boxer' });
-  await launch(page);
-  await setDummy(page, 'guard');
-  await walkTo(page, 'KeyD', 140);
-  const hp0 = await hpNow(page, 'worker');
-  await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await celShot(page, 'player', 'active', 'angelika-shoulder-bump-guard-p1-1366x768-ru.png');
-  await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the training guard holds the single mid shoulder bump without health damage').toBe(hp0);
-
-  await setDummy(page, 'idle');
-  await page.clock.runFor(400);
-  await page.keyboard.down('KeyA');
-  for (let i = 0; i < 600 && await gap(page) < 300; i++) await page.clock.runFor(40);
-  await page.keyboard.up('KeyA');
-  await page.clock.runFor(200);
-  expect(await gap(page), 'the retreat clears the shoulder-bump reach').toBeGreaterThan(260);
-  const farHp = await hpNow(page, 'worker');
-  await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await celShot(page, 'player', 'active', 'angelika-shoulder-bump-whiff-p1-1366x768-ru.png');
-  await actionClears(page, 'player');
-  expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
-  expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-shoulder-bump-whiff-arena-p1-1366x768-ru.png') });
-  // The recovery is usable: walking back in and pressing Heavy lands its single −14 hit again.
-  await page.clock.runFor(120);
-  await walkTo(page, 'KeyD', 140);
-  await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the recovered shoulder bump lands its own single contact').toBe(farHp - 14);
-
-  // A held crouch + Heavy takes the #1099 crouching rising elbow (its own
-  // spec covers the clip in depth); a single −14 lands on the dummy.
-  await page.clock.runFor(120);
-  await page.keyboard.down('KeyS');
-  await page.clock.runFor(120);
-  await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaCrouchElbow');
-  await actionClears(page, 'player');
-  await page.keyboard.up('KeyS');
-  await page.clock.runFor(200);
-  await walkTo(page, 'KeyD', 140);
-  const lastHp = await hpNow(page, 'worker');
-  await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the released crouch restores the plain Heavy press').toBe(lastHp - 14);
-  expect(errors).toEqual([]);
-});
-
-test('the remapped Heavy key starts the shoulder bump and the old key refuses', async ({ page }, info) => {
+test('the remapped Heavy key starts the Overhead Crack and the old key refuses', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p1: 'angelika', p2: 'boxer' }, { heavy: ['KeyI'] });
   await launch(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 140);
+  await positionAt(page, CRACK_GAP);
   const hp0 = await hpNow(page, 'worker');
   await tapKey(page, 'KeyK');
   await page.clock.runFor(160);
   expect(await attr(page, 'player-action'), 'the old Heavy binding answers nothing after the remap').toBe('');
   await tapKey(page, 'KeyI');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the remapped Heavy press lands the shoulder bump').toBe(hp0 - 14);
+  expect(await hpNow(page, 'worker'), 'the remapped Heavy press lands the crack').toBe(hp0 - 14);
   expect(errors).toEqual([]);
 });
 
-test('the emulated pad Heavy starts the shoulder bump on the shared route', async ({ page }, info) => {
+test('the emulated pad Heavy starts the Overhead Crack on the shared route', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'API-emulated pads on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -292,25 +214,25 @@ test('the emulated pad Heavy starts the shoulder bump on the shared route', asyn
   await launch(page);
   await wakePad(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 140);
+  await positionAt(page, CRACK_GAP);
   const hp0 = await hpNow(page, 'worker');
   await padButton(page, 2);
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the pad Heavy press lands the shoulder bump').toBe(hp0 - 14);
+  expect(await hpNow(page, 'worker'), 'the pad Heavy press lands the crack').toBe(hp0 - 14);
   expect(errors).toEqual([]);
 });
 
-test('Retry relaunches without a stale action and scores the shoulder bump exactly once again', async ({ page }, info) => {
+test('Retry relaunches without a stale action and scores the Overhead Crack exactly once again', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p1: 'angelika', p2: 'boxer' });
   await launch(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 140);
+  await positionAt(page, CRACK_GAP);
   await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker')).toBe(200 - 14);
 
@@ -321,15 +243,15 @@ test('Retry relaunches without a stale action and scores the shoulder bump exact
   await arena(page).focus();
   expect(await attr(page, 'player-action'), 'the rebuilt round carries no stale action').toBe('');
   expect(await hpNow(page, 'worker'), 'the rebuilt round restores the dummy health').toBe(200);
-  await walkTo(page, 'KeyD', 140);
+  await positionAt(page, CRACK_GAP);
   await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
   await actionClears(page, 'player');
-  expect(await hpNow(page, 'worker'), 'the retry lands the shoulder bump exactly once').toBe(200 - 14);
+  expect(await hpNow(page, 'worker'), 'the retry lands the crack exactly once').toBe(200 - 14);
   expect(errors).toEqual([]);
 });
 
-test('the stand move list names the shoulder bump with its Heavy command', async ({ page }, info) => {
+test('the stand move list names the Overhead Crack with its Heavy command and no longer names the bump', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard and guide routes on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -339,9 +261,10 @@ test('the stand move list names the shoulder bump with its Heavy command', async
   await page.locator('#pause-guide').click();
   const guide = page.locator('#guide-list');
   await page.locator('#guide-groups .guide-tab[data-group="punches"]').click();
-  const heavyRow = guide.locator('.guide-item').filter({ hasText: 'Мы закрыты!' });
+  const heavyRow = guide.locator('.guide-item').filter({ hasText: 'Хлопок сверху' });
   await expect(heavyRow).toHaveCount(1);
   await expect(heavyRow).toContainText('K');
+  await expect(guide.locator('.guide-item').filter({ hasText: 'Мы закрыты' }), 'the shoulder bump keeps no human Heavy row').toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -365,7 +288,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers the standing Heavy shoulder bump beside the base states').toEqual(expect.arrayContaining([
-    'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko',
+    'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko',
   ]));
   const total = Number(await frame.getAttribute('data-total'));
   expect(total, 'the scene timeline is known').toBeGreaterThan(10);
@@ -410,7 +333,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   expect(errors).toEqual([]);
 });
 
-test('the DEV touch panel taps Heavy for the shoulder bump', async ({ page }, info) => {
+test('the DEV touch panel taps Heavy for the Overhead Crack', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'mobile touch project and viewport evidence');
   test.setTimeout(180_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
@@ -440,68 +363,45 @@ test('the DEV touch panel taps Heavy for the shoulder bump', async ({ page }, in
     expect(target, `${input} has a box`).not.toBeNull();
     return { x: target!.x + target!.width / 2, y: target!.y + target!.height / 2, id };
   };
-  const rightPoint = await center('right', 1);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [rightPoint] });
-  for (let i = 0; i < 600 && await gap(page) > 140; i++) await page.clock.runFor(40);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // Real fingers walk to the spacing the authored tip region reaches, in either direction.
+  for (let i = 0; i < 120; i++) {
+    const g = await gap(page);
+    if (Math.abs(g - CRACK_GAP) <= 25) break;
+    const point = await center(g > CRACK_GAP ? 'right' : 'left', 1);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await page.clock.runFor(40);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.clock.runFor(40);
+  }
   await page.clock.runFor(200);
-  expect(await gap(page), 'the touch walk stops inside the shoulder-bump reach').toBeLessThan(150);
+  expect(Math.abs(await gap(page) - CRACK_GAP), 'the touch walk stops inside the crack band').toBeLessThanOrEqual(50);
   const hp0 = await hpNow(page, 'worker');
   const heavyPoint = await center('heavy', 2);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [heavyPoint] });
   await page.clock.runFor(30);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.clock.runFor(30);
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await celShot(page, 'player', 'active', 'angelika-shoulder-bump-touch-p1-360x800-ru.png');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
+  await celShot(page, 'player', 'active', 'angelika-overhead-crack-touch-p1-360x800-ru.png', crackShots);
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch Heavy tap lands the single heavy contact').toBe(hp0 - 14);
   expect(errors).toEqual([]);
 });
 
-test('the shoulder bump contact stays framed across the required RU viewports', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'responsive viewport evidence on the desktop project');
-  test.setTimeout(180_000);
-  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await load(page, { p1: 'angelika', p2: 'boxer' });
-  await launch(page);
-  await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 140);
-  const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [1920, 1080]] as const;
-  for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height });
-    await page.clock.runFor(120);
-    await tapKey(page, 'KeyK');
-    await actionBecomes(page, 'player', 'angelikaShoulderBump');
-    for (let i = 0; i < 120 && await attr(page, 'player-cel') !== 'active'; i++) await page.clock.runFor(4);
-    expect(await attr(page, 'player-cel'), `${width}x${height}: the active contact cel is live`).toBe('active');
-    expect(await attr(page, 'player-pose'), `${width}x${height}: the contact cel draws pose 2`).toBe('2');
-    const canvas = await arena(page).boundingBox();
-    expect(canvas, `${width}x${height}: the arena canvas has a visible box`).not.toBeNull();
-    expect(canvas!.width, `${width}x${height}: the arena canvas keeps a usable width`).toBeGreaterThan(200);
-    expect(canvas!.height, `${width}x${height}: the arena canvas keeps a usable height`).toBeGreaterThan(100);
-    await page.screenshot({ path: path.join(shots, `angelika-shoulder-bump-contact-${width}x${height}-ru.png`) });
-    await actionClears(page, 'player');
-    await page.clock.runFor(120);
-    if (await gap(page) > 160) await walkTo(page, 'KeyD', 140);
-  }
-  expect(errors).toEqual([]);
-});
-
-test('the English HUD names the shoulder bump and keeps the active contact framed', async ({ page }, info) => {
+test('the English HUD names the Overhead Crack and keeps the active contact framed', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'locale evidence on the desktop project');
   test.setTimeout(120_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await load(page, { p1: 'angelika', p2: 'boxer' }, { locale: 'en' });
   await launch(page);
   await setDummy(page, 'idle');
-  await walkTo(page, 'KeyD', 140);
+  await positionAt(page, CRACK_GAP);
   await tapKey(page, 'KeyK');
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
-  await expect(page.locator('#player-technique')).toContainText('WE ARE CLOSED');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
+  await expect(page.locator('#player-technique')).toContainText('OVERHEAD CRACK');
   for (let i = 0; i < 120 && await attr(page, 'player-cel') !== 'active'; i++) await page.clock.runFor(4);
   expect(await attr(page, 'player-pose'), 'the English active contact draws pose 2').toBe('2');
-  await page.screenshot({ path: path.join(shots, 'angelika-shoulder-bump-contact-1366x768-en.png') });
+  await page.screenshot({ path: path.join(crackShots, 'angelika-overhead-crack-contact-1366x768-en.png') });
   await actionClears(page, 'player');
   expect(errors).toEqual([]);
 });

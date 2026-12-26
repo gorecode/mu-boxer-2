@@ -14,7 +14,8 @@ import { harness } from '../browser-harness.ts';
  * crouch-elbow → recoil → low-hand-load → crouch, releasing Down before the
  * command refuses and releasing it during the committed clip finishes the
  * clip and stands after it, a held Heavy never doubles the execution, the
- * neutral Heavy keeps its installed standing shoulder bump (#1095), and the
+ * neutral Heavy now takes the Overhead Crack (#1185) at the spacing its
+ * authored tip region reaches, and the
  * standing Light side selection stays untouched. The stand move list names «В очередь» with its
  * Down + Heavy command and the Animation Viewer stages and mirrors both
  * facings. Public pickers, the Story queue and the named CPU policy stay
@@ -264,16 +265,17 @@ test('releasing Down before the command refuses and the neutral Heavy and Light 
   await actionClears(page, 'player');
   expect(await attr(page, 'player-action'), 'the standing clips return to idle').toBe('');
 
-  // The neutral Heavy press keeps its installed standing shoulder bump route
-  // (#1095, its own spec); the crouching elbow below still needs its held Down.
-  await walkTo(page, 'KeyD', 140);
+  // The neutral Heavy press now takes the Overhead Crack (#1185, its own spec)
+  // at the spacing its authored tip region reaches; the crouching elbow below
+  // still needs its held Down.
+  await walkTo(page, 'KeyA', 490, false);
   const hpAfterStanding = await hpNow(page, 'worker');
   await tapHeavy(page);
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
   await actionClears(page, 'player');
-  expect(await attr(page, 'player-action'), 'the standing shoulder bump returns to idle').toBe('');
-  expect(await hpNow(page, 'worker'), 'the neutral Heavy lands the standing shoulder bump').toBe(hpAfterStanding - 14);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-elbow-neutral-shoulder-bump-p1-1366x768-ru.png') });
+  expect(await attr(page, 'player-action'), 'the standing crack returns to idle').toBe('');
+  expect(await hpNow(page, 'worker'), 'the neutral Heavy lands the standing crack').toBe(hpAfterStanding - 14);
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-elbow-neutral-overhead-crack-p1-1366x768-ru.png') });
   await page.clock.runFor(120);
   await walkTo(page, 'KeyD', 140);
 

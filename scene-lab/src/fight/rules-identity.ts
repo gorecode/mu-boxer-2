@@ -956,21 +956,30 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * `angelika` policy's observed approach/rush reads, reuse cooldown and response
  * windows in per-seat memory. Any moment recorded under version 169 or earlier
  * stays rejected.
- */
-/**
- * Version 172 combines main's version 171 (Angelika's Back to Your Mark #1178 and
- * Take It from the Top #1179) with Angelika's Starlight Entrance (#1184): the
- * `angelikaStarlight` catalog entry and its standing geometry table, the free
+ *
+ * Version 172 combines Angelika's Back to Your Mark (#1178) and her Overhead
+ * Crack (#1185) with Take It from the Top (#1179): the new `angelikaBackToMark`
+ * and `angelikaOverheadCrack` catalog entries and their standing geometry
+ * tables, the relative Forward → Forward + Light chord, the front-only catch
+ * contact, the linked pivot and its one release boundary, the
+ * side-swap/same-side release plan and the named Angelika policy's guard-read
+ * branch, plus the neutral standing Heavy route's four-drawing whip clip with
+ * one authored upper-line tip contact, no root travel and no combo recipe link,
+ * and the named policy's visible upper-line opening under the shared heavy
+ * reuse pause all change the simulation mechanics. Any moment recorded under
+ * version 171 or earlier stays rejected.
+ *
+ * Version 173 adds Angelika's Starlight Entrance (#1184) on top of version 172:
+ * the `angelikaStarlight` catalog entry and its standing geometry table, the free
  * relative Back → Forward + Rear Kick chord (disjoint from Back to Your Mark's
- * Forward → Forward + Light and Start Again's Back → Forward + Heavy), the
- * front-only flash contact, the timed blind status with zero direct damage, the
- * suspended automatic tracking, the blinded CPU seat's refused offensive starts,
- * the flash-keyed reuse cooldown and the named Angelika policy's special branch
- * all change the simulation mechanics alongside the #1178 and #1179 catalogs and
- * policy entries. Any moment recorded under version 171 or earlier stays
- * rejected.
+ * Forward → Forward + Light, Start Again's Back → Forward + Heavy and Overhead
+ * Crack's neutral standing Heavy route), the front-only flash contact, the timed
+ * blind status with zero direct damage, the suspended automatic tracking, the
+ * blinded CPU seat's refused offensive starts, the flash-keyed reuse cooldown and
+ * the named Angelika policy's special branch all change the simulation mechanics.
+ * Any moment recorded under version 172 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 172;
+export const RULES_IDENTITY_VERSION = 173;
 
 export interface RulesIdentity { version: number; digest: string }
 

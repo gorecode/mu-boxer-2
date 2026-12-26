@@ -240,10 +240,11 @@ test('DEV stand at game camera: keyboard chord shows stop-palm cue, load, one -1
   expect(Math.abs(Number(await attr(page, 'player-x')) - xAfter), 'root walks immediately after control return').toBeGreaterThan(5);
   await waitFightersIdle(page);
 
-  // Both ordinary Heavy routes after the change.
+  // Both ordinary Heavy routes after the change: the neutral Heavy now takes
+  // the Overhead Crack (#1185) and the held Down keeps the crouching elbow.
   await positionAtGap(page, 280, 'p1');
   await tap(page, 'KeyK', 30, 30);
-  await actionBecomes(page, 'player', 'angelikaShoulderBump');
+  await actionBecomes(page, 'player', 'angelikaOverheadCrack');
   await actionClears(page, 'player');
   await waitFightersIdle(page);
   await positionAtGap(page, 260, 'p1');
