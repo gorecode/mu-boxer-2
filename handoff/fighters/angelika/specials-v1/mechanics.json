@@ -1,0 +1,16 @@
+{
+  "put-in-place": {
+    "ru": "На своё место",
+    "en": "Back to Your Mark",
+    "input": "Forward → Forward + Light",
+    "contract": "From grounded neutral at close front reach, two open hands telegraph an inactive invitation. One short catch window takes a grounded reachable rival through either held guard. At a legal catch, link both figures through the pivot, release once with light damage and a brief standing stumble; both remain grounded. The target ends on the opposite side and both fighters update their facing at release. If a legal side swap cannot fit, use a short same-side release into open space with readable facing and the same control hand-back. Resolve once; no knockdown, forced launcher, uninterruptible approach, loop or guaranteed special after release. Withdrawal before catch and an intercepting legal attack stop it. A missed invitation recovers visibly with hands extended. Generic facing-correct upright victim responses are supported; the supplied Boxer poses witness the intended grounded timing/choreography.",
+    "policy": "On Warmup use only after repeated observed sustained guard at catchable distance, with more time between opportunities. On Street allow a planned response after a credible guard read at short range, without reading raw input or starting during opponent protection. Return to ordinary movement, guard and normals when legal catch conditions are absent. Its startup and whiff can be answered, and the post-release neutral interval must be usable."
+  },
+  "start-again": {
+    "ru": "Сначала",
+    "en": "Take It from the Top",
+    "input": "Back → Forward + Heavy",
+    "contract": "From grounded neutral use the visible stop-palm cue and one short backward step into a load, then return with one committed forward step and one blockable mid palm contact. Actual root movement and ordinary hurt geometry let a short retaliation miss; keep Angelika interruptible throughout retreat and entry with an attack that reaches. The sequence is a committed single action and does not automatically intercept or retarget. Stepping forward or withdrawing due to a wall respects separation and arena bounds; lead and recovery never deal damage. On block or whiff there is a readable, usable response interval. Keep light-hand alternation and neutral/crouch normal control. No forced cancel link or repeat that bypasses finite combo or wake-up protection.",
+    "policy": "Warmup offers it after repeated obvious short-range rushes, with a larger response interval. Street can use it after a credible approaching movement pattern at a distance where the retreat can make the expected short action miss and the return can reach. Same readable cue on both difficulties and no reaction to raw player input. Longer active opponents can interrupt; waiting or blocking gets a real response interval."
+  }
+}
