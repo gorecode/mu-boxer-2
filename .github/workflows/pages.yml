@@ -49,7 +49,7 @@ jobs:
           if-no-files-found: error
 
   check:
-    name: check (${{ matrix.shard }})
+    name: ${{ matrix.shard == 0 && 'Release validation' || format('check ({0})', matrix.shard) }}
     needs: [classify]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}
     runs-on: ubuntu-latest
@@ -58,6 +58,8 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
+        include:
+          - shard: 0
     concurrency:
       group: scene-check-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
@@ -106,10 +108,10 @@ jobs:
           cache-dependency-path: scene-lab/package-lock.json
       - run: npm ci
       - name: Typecheck, lint, unit tests and build
-        if: matrix.shard == 1
+        if: matrix.shard == 0
         run: npm run check
       - name: Build preview bundle
-        if: matrix.shard != 1
+        if: matrix.shard != 0
         run: npm run build
       - name: Prepare browser
         run: |
@@ -119,34 +121,20 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - name: Browser shard
-        if: matrix.shard != 1
+        if: matrix.shard != 0
         run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 6 --workers 2
-      - name: Browser shard 1 (chunk 1/3)
-        if: matrix.shard == 1
-        run: node scripts/ci/browser-shards.ts run --shard 1 --shards 6 --workers 2 --chunks 3 --chunk 1
-      - name: Browser shard 1 (chunk 2/3)
-        if: matrix.shard == 1
-        run: node scripts/ci/browser-shards.ts run --shard 1 --shards 6 --workers 2 --chunks 3 --chunk 2
-      - name: Browser shard 1 (chunk 3/3)
-        if: matrix.shard == 1
-        run: node scripts/ci/browser-shards.ts run --shard 1 --shards 6 --workers 2 --chunks 3 --chunk 3
-      - name: Merge browser shard 1 evidence
-        if: matrix.shard == 1
-        run: node scripts/ci/browser-shards.ts report --shard 1 --shards 6 --workers 2 --chunks 3
       - name: Package release Pages bundle
-        if: matrix.shard == 1
+        if: matrix.shard == 0
         run: npm run package:pages -- --revision "${{ github.sha }}"
       - name: Release staging browser smoke
-        if: matrix.shard == 1
+        if: matrix.shard == 0
         run: npm run release:smoke
-      - if: failure()
+      - if: failure() && matrix.shard != 0
         uses: actions/upload-artifact@v4
         with:
           name: browser-test-results-${{ matrix.shard }}
-          path: |
-            scene-lab/test-results
-            scene-lab/artifacts/browser-chunks
-      - if: always()
+          path: scene-lab/test-results
+      - if: always() && matrix.shard != 0
         uses: actions/upload-artifact@v4
         with:
           name: browser-shard-report-${{ matrix.shard }}
@@ -154,7 +142,7 @@ jobs:
             scene-lab/test-results/browser-shard-report.json
             scene-lab/test-results/browser-test-results.json
           if-no-files-found: warn
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 1
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 0
         uses: actions/upload-pages-artifact@v4
         with:
           path: scene-lab/release/pages

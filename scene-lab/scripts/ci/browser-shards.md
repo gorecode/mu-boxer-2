@@ -2,13 +2,19 @@
 
 Шесть шардов и два воркера сохраняются (пилот #853). `scripts/ci/browser-shards.ts` не пользуется счётным `--shard`: перед прогоном читает `playwright test --list` и отдаёт каждому шарду свой набор файлов по проектам. Веса — медиана миллисекунд из `browser-timings.json`. Теста нет в карте — он всё равно запускается с `fallbackMs` (сейчас 2450) и попадает ровно в один шард. Карта не может исключить spec.
 
-## Куски шарда 1 (#1001)
+## Release validation
 
-Шард 1 дополнительно выполняет полный `npm run check`, packaging и release smoke, поэтому его браузерный шаг разбит на три последовательных шага workflow — «Browser shard 1 (chunk N/3)». Каждый шаг это обычный прогон одного шарда, ограниченный своим набором файлов: `run --shard 1 --chunks 3 --chunk N`. Разбиение считает `splitShardChunks` тем же жадным правилом баланса, что и шарды, поэтому состав кусков детерминирован для одной ревизии и карты. Шаг «Merge browser shard 1 evidence» (`report --shard 1 --chunks 3`) читает результаты кусков из `test-results/browser-shard-1-chunk-N-results.json`, проверяет полноту против плана шарда и пишет обычные `browser-shard-report.json` и `browser-test-results.json`; verdict проверяет их как раньше. Упавший или зависший кусок виден в timeline шагов job даже при жёсткой отмене по лимиту: имя активного шага называет кусок, длительности завершённых кусков сохраняются, а незавершённый прогон verdict отклоняет.
+Each of the six browser jobs builds the preview and runs one complete shard.
+The parallel `Release validation` job uses the same checkout and asset setup.
+It runs `npm run check` once, stages Pages for the candidate SHA and runs the
+release smoke. The full contract verdict requires the release job, all six
+shard reports and the production Versus result. Pages deploy waits for the
+matrix and the verdict. The docs-only path continues to skip the matrix.
 
-В CI шард 1 выполняет полный `npm run check` (typecheck, lint, unit, build), остальные шарды — только `npm run build`. Поэтому typecheck/lint/unit выполняются один раз на ревизию, а каждый шард запускает свой браузерный набор на сборке этого же head; deploy Pages ждёт все шарды.
+The local `--chunks` and `report` commands remain available for reproducing
+the sequential workflow used by [#1001](https://github.com/gorecode/mu-boxer-2/issues/1001).
 
-Прогон падает, если список пуст, строка списка не разобрана, id повторяется, нет проекта `desktop` или `mobile`, шард пустой, номер шарда неверный, манифест повреждён или фильтр файлов не совпал со списком. Скорость не является порогом: нет правила «медленнее +10%». Отчёт шарда — `test-results/browser-shard-report.json`, подробные результаты — `test-results/browser-test-results.json`. Оба файла забирает артефакт `browser-shard-report-<n>` на успехе и падении; при падении дополнительно сохраняется весь `test-results` с трассами и скриншотами, а также куски шарда 1 из `artifacts/browser-chunks/` (Playwright сам чистит `test-results` перед следующим куском, поэтому доказательства кусков живут вне его выходного каталога).
+Прогон падает, если список пуст, строка списка не разобрана, id повторяется, нет проекта `desktop` или `mobile`, шард пустой, номер шарда неверный, манифест повреждён или фильтр файлов не совпал со списком. Скорость не является порогом: нет правила «медленнее +10%». Отчёт шарда — `test-results/browser-shard-report.json`, подробные результаты — `test-results/browser-test-results.json`. Оба файла забирает артефакт `browser-shard-report-<n>` на успехе и падении; при падении дополнительно сохраняется весь `test-results` с трассами и скриншотами.
 
 Локально запускайте затронутые сценарии через `npm run test:browser -- tests/<file>.spec.ts`. Playwright записывает трассы в GitHub Actions при первом повторе упавшего теста. Для локальной диагностики одного сценария используйте `npm run test:browser -- tests/<file>.spec.ts --project=desktop --grep '<scenario>' --trace on`.
 
