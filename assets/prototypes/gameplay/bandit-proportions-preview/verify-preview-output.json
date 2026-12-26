@@ -50,7 +50,7 @@
       "soleLogicalY": 891.65
     }
   ],
-  "bellyApprovedHitWindowsUnchanged": {
+  "bellyApprovedHitWindowsOnCurrentBase": {
     "boxer-standing": {
       "minDx": 140,
       "maxDx": 238
@@ -77,11 +77,11 @@
     },
     "angelika-standing": {
       "minDx": 140,
-      "maxDx": 322
+      "maxDx": 338
     },
     "angelika-crouch": {
       "minDx": 140,
-      "maxDx": 280
+      "maxDx": 290
     }
   },
   "nearStraightOpenItemWindowsAtBodyGap140": {
@@ -109,11 +109,11 @@
       },
       "angelika-standing": {
         "minDx": 140,
-        "maxDx": 292
+        "maxDx": 306
       },
       "angelika-crouch": {
         "minDx": 140,
-        "maxDx": 248
+        "maxDx": 258
       }
     },
     "fitted": {
@@ -137,11 +137,11 @@
       },
       "angelika-standing": {
         "minDx": 140,
-        "maxDx": 348
+        "maxDx": 362
       },
       "angelika-crouch": {
         "minDx": 140,
-        "maxDx": 304
+        "maxDx": 314
       }
     }
   }

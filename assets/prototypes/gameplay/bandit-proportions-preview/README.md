@@ -59,7 +59,7 @@ Machine evidence and manifests:
 - Landmark measurements: [landmark-measurements.json](landmark-measurements.json), hurt band and fist/belly geometry:
   [measured-geometry.json](measured-geometry.json).
 - Live-module combat contract checks: `node assets/prototypes/gameplay/bandit-proportions-preview/verify-preview.mjs`
-  → writes [verify-preview-output.json](verify-preview-output.json) (`contract-report.json` holds the fuller window dump).
+  → writes [verify-preview-output.json](verify-preview-output.json) with live connect windows on the current merged base.
 - GIF decode and browser playback verification: [gif-verification.json](gif-verification.json).
 
 ## 1. Paired grounded reference and target derivation
@@ -224,18 +224,18 @@ On selected preview key `near-straight` (`frames/near-straight.png`), measured v
    on extended fist). So this contact key is a geometry candidate, **not yet an approved identity match** for `banditNearStraight`.
 2. **Reach/band coupling with raised shoulders:** with the higher/wider torso, fist sits around `x 123.8..191.2`, `y 366.9..431.1`
    vs approved `hit` `[left 39.6, bottom 323.4, right 142.56, top 389.4]`. At legal standing separation (`BODY_GAP = 140` minimum root distance),
-   measured live connect windows `maxDx` (`dx` = target root offset from attacker root, `140..420` swept at 2 px step):
+   measured live connect windows (`dx` = target root offset from attacker root, `140..420` swept at 2 px step) on this branch after merging `origin/main` (which includes #1171 Angelika hurt-envelope updates):
 
-   | Target pose | Approved `hit` legal `dx` window | Fist-fitted `hit` `[115.8, 358.9, 199.2, 439.1]` (N1) | Fist-fitted with bottom lowered to 334 |
-   | --- | --- | --- | --- |
-   | `boxer` standing | `140..206` | `140..264` (+58 max reach) | `140..264` |
-   | `boxer` crouch | none (`null`) | none (`null`) — preserved | none (`null`) — preserved |
-   | `bandit` standing | `140..268` | `140..324` (+56) | `140..324` |
-   | `bandit` crouch | `140..252` | **none (`null`) — lost** | `140..308` (kept, longer max) |
-   | `grandma` standing | `140..274` | `140..324` (+50) | `140..330` |
-   | `grandma` crouch | `140..260` | `140..316` (+56) | `140..316` |
-   | `angelika` standing | `140..292` | `140..348` (+56) | `140..348` |
-   | `angelika` crouch | `140..248` | `140..304` (+56) | `140..304` |
+   | Target pose | Approved `hit` legal `dx` window | Fist-fitted `hit` `[115.8, 358.9, 199.2, 439.1]` (N1) |
+| --- | --- | --- |
+| `boxer` standing | `140..206` | `140..264` (+58) |
+| `boxer` crouch | none (`null`) | **none — lost** |
+| `bandit` standing | `140..268` | `140..324` (+56) |
+| `bandit` crouch | `140..252` | **none — lost** |
+| `grandma` standing | `140..274` | `140..324` (+50) |
+| `grandma` crouch | `140..260` | `140..316` (+56) |
+| `angelika` standing | `140..306` | `140..362` (+56) |
+| `angelika` crouch | `140..258` | `140..314` (+56) |
 
    Options for review before integration:
    - **N1:** accept fitted hit on a revised key and re-derive `banditNearStraight` CPU spacing, legal ranges and affected #1131 bounds.
@@ -268,7 +268,7 @@ Questions for reviewer/author on this first preview:
 ## Baseline checks run in this worktree
 
 - `check_frames.py` on new `preview.json`: PASS. `check_frames.py` on untouched `base-v1`, `normals-v1`, `specials-v1` registrations: all PASS.
-- `node assets/prototypes/gameplay/bandit-proportions-preview/verify-preview.mjs`: PASS.
+- `node assets/prototypes/gameplay/bandit-proportions-preview/verify-preview.mjs`: PASS (re-run after merging `origin/main` `7460a6bf`).
 - `npm run typecheck` (in `scene-lab/`): PASS (includes `fighter-handoffs.ts`).
 - Targeted model unit tests (`boxer-standing-jab-calibration.test.ts`, `bandit-fighter.test.ts`, `bandit-finale.test.ts`,
   `bandit-belly-shove.test.ts`, `bandit-near-straight.test.ts`): **73 passed, 0 failed**.

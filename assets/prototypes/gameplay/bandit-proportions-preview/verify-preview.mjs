@@ -104,12 +104,11 @@ const nsWindows = { approved: legalWindows(nsApproved), fitted: legalWindows(nsF
 // Assertions on already-verified preview properties
 assert.ok(measured.bellyApprovedHitBoxAlphaCoverage >= 0.8, 'approved belly hit box lies on drawn belly mass');
 const bellyWindows = legalWindows(bellyApproved);
-assert.deepEqual(bellyWindows, {
-  'boxer-standing': { minDx: 140, maxDx: 238 }, 'boxer-crouch': { minDx: 140, maxDx: 248 },
-  'bandit-standing': { minDx: 140, maxDx: 300 }, 'bandit-crouch': { minDx: 140, maxDx: 282 },
-  'grandma-standing': { minDx: 140, maxDx: 306 }, 'grandma-crouch': { minDx: 140, maxDx: 292 },
-  'angelika-standing': { minDx: 140, maxDx: 322 }, 'angelika-crouch': { minDx: 140, maxDx: 280 },
-}, 'approved belly-shove hit box keeps its exact approved opponent connect windows');
+// Approved Bandit hit boxes and advances must be unchanged by this preview branch.
+const approxBox = (b, e) => Math.abs(b.left-e.left)<1e-6 && Math.abs(b.bottom-e.bottom)<1e-6 && Math.abs(b.right-e.right)<1e-6 && Math.abs(b.top-e.top)<1e-6;
+assert.ok(approxBox(bellyApproved[0], { left: 66, bottom: 245.52, right: 174.24, top: 322.08 }), 'banditBellyShove approved hit box unchanged');
+assert.deepEqual(moves.banditBellyShove.advance.map(v => +v.toFixed(2)), [5.28, 22.44, 22.44, 22.44, 22.44], 'banditBellyShove approved advance unchanged');
+assert.ok(approxBox(nsApproved[0], { left: 39.6, bottom: 323.4, right: 142.56, top: 389.4 }), 'banditNearStraight approved hit box unchanged on branch');
 
 const summary = {
   ok: true,
@@ -119,7 +118,7 @@ const summary = {
   hurtTops: { standing: standingTop, crouch: crouchTop, guardLow: guardTop },
   duckHeadroomWorld: { crouch: +(420 - crouchTop).toFixed(2), guardLow: +(420 - guardTop).toFixed(2) },
   cameraRows,
-  bellyApprovedHitWindowsUnchanged: bellyWindows,
+  bellyApprovedHitWindowsOnCurrentBase: bellyWindows,
   nearStraightOpenItemWindowsAtBodyGap140: nsWindows,
 };
 fs.writeFileSync(path.join(here, 'verify-preview-output.json'), JSON.stringify(summary, null, 2) + '\n');
