@@ -132,6 +132,8 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaCrouchElbow: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 6 },
   angelikaCrouchSlipNudge: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 1 },
   angelikaCrouchSweep: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 4 },
+  // The outer band past the near palm, where only the long kick and the flash reach; a recovering target keeps her from walking in first.
+  angelikaStarlight: { stance: 'stand', gap: 330, crouched: false, seed: 4, recovering: true },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -235,13 +237,21 @@ test('the production policy starts each grounded normal from a legal setup on bo
         assert.equal(started.time, 0, `${kind} ${seat}: the clip starts on its first step`);
         assert.equal(f.angelika.crouch, witness.crouched, `${kind} ${seat}: the move starts from its valid stance`);
         // Run the started clip to its single contact without staging another action.
+        // Starlight Entrance resolves as a status, not as a strike event: its open
+        // target is blinded and takes no damage.
+        const status = kind === 'angelikaStarlight';
         let hit: FightEvent | undefined;
-        for (let i = 0; i < 120 && !hit; i++) {
+        for (let i = 0; i < 120 && !hit && !(status && f.target.blind > 0); i++) {
           stepFight(f, sample);
           hit = f.state.events.find(event => event.type === 'hit' && event.attack === kind) as FightEvent | undefined;
         }
-        assert.ok(hit, `${kind} ${seat} ${onLeft ? 'left' : 'right'}: the started move reaches its legal contact`);
-        assert.equal(hit!.target, f.targetSlot, `${kind} ${seat}: the contact lands on the opposing seat`);
+        if (status) {
+          assert.ok(f.target.blind > 0, `${kind} ${seat} ${onLeft ? 'left' : 'right'}: the released flash blinds its open target`);
+          assert.equal(f.target.hp, f.target.maxHp, `${kind} ${seat}: the contact applies zero direct damage`);
+        } else {
+          assert.ok(hit, `${kind} ${seat} ${onLeft ? 'left' : 'right'}: the started move reaches its legal contact`);
+          assert.equal(hit!.target, f.targetSlot, `${kind} ${seat}: the contact lands on the opposing seat`);
+        }
         f.session.dispose();
       }
     }
@@ -270,7 +280,7 @@ test('an unavailable grant or contact opportunity refuses the inaccessible norma
 
   // Missing sweep grant against a crouching target: the policy never invents the sweep
   // while the rest of the crouching kit still answers.
-  const noSweep = withoutGrants('angelika-no-sweep', ['angelikaCrouchSweep']);
+  const noSweep = withoutGrants('angelika-no-sweep', ['angelikaCrouchSweep', 'angelikaStarlight']);
   for (const seat of ['p1', 'p2'] as const) {
     const f = angelikaFight(seat, CROUCH_CLOSE, { registry: noSweep, id: 'angelika-no-sweep' });
     const started = new Set<string>();

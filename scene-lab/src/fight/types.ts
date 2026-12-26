@@ -94,6 +94,13 @@ export interface Fighter {
    * finite no-control window. Presentation reads it; the fight model owns the clock.
    */
   hairWhirlSpin: number;
+  /**
+   * Remaining seconds of Starlight Entrance blindness (#1184). Zero while sighted.
+   * The blinded fighter loses automatic opponent tracking, a CPU seat starts no new
+   * opponent-reactive decision, and manual movement, attack and guard stay. The
+   * status rides the unfrozen simulation clock and clears at a round transition.
+   */
+  blind: number;
 }
 export type FightSignal = 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'shot' | 'dog' | 'folder' | 'brick' | 'scream';
 
@@ -482,6 +489,8 @@ export interface CooldownState {
   shot: { player: number; worker: number };
   dogSummon: { player: number; worker: number };
   brickToss: { player: number; worker: number };
+  /** Starlight Entrance's own per-seat timer (#1184); it starts at the released flash. */
+  starlight: { player: number; worker: number };
 }
 /**
  * One released scream wave (#970): a stable per-session id, the owning seat, the
@@ -803,7 +812,7 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaStarlight' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -824,6 +833,10 @@ export interface AngelikaPolicyMemory {
   threatRespond: boolean;
   /** Decided cue episodes of the round for the deliberate skip cadence. */
   cueDecisions: number;
+  /** Remaining seconds before Starlight Entrance (#1184) may start again. */
+  starlightPause: number;
+  /** Completed Starlight Entrance starts of the round. */
+  starlightUses: number;
 }
 
 export interface AnimatorOutcomeRecord {

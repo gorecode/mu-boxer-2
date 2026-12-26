@@ -134,6 +134,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaStarlight', group: 'punches', move: 'angelikaStarlight', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Звёздный выход', use: 'Анжелика берётся за лацканы, распахивает халат на непрозрачном поле звёзд и выпускает одну короткую вспышку вперёд: открытая цель в зоне вспышки получает временную слепоту без урона.', limit: 'Только с земли из стойки: назад → вперёд + Heavy. Вспышка бьёт один раз и только вперёд; законный блок в момент контакта даёт только визуальный ответ, цель вне зоны и позади не задевается. Замах прерываем, а перезарядка не даёт повторять вспышку без паузы.' },
+      en: { label: 'Starlight Entrance', use: 'Angelika grips her lapels, opens the robe on an opaque field of stars and releases one short flash forward: an open target inside the flash volume is temporarily blinded and takes no damage.', limit: 'Grounded and standing only: Back → Forward + Heavy. The flash resolves once and only forward; a legal guard at contact takes the visual block response only, and a target outside the volume or behind her is untouched. The grip is interruptible and the reuse cooldown prevents back-to-back flashes.' },
+    },
+  },
+  {
     id: 'banditHeadlong', group: 'punches', move: 'banditHeadlong', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
     copy: {
       ru: { label: 'С разбега', use: 'Бандит собирается в наклоне и с разбега несётся вперёд по выбранному направлению на ограниченную дистанцию, а в конце бега бьёт один раз лбом: в подготовке и раннем беге зоны удара нет, бьёт только лоб на средней высоте.', limit: 'Только с земли из стойки: вперёд → вперёд + Heavy. Один контакт, без переноса сторон и нокдауна; чистое попадание отталкивает, стена или упор в тело останавливают бег в явное торможение. Блок или раннее прерывание гасят разбег и оставляют окно для наказания, нейтральный Heavy сохраняет удар сверху.' },

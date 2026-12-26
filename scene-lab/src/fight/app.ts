@@ -891,6 +891,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('sideThrowFacing', liveThrow ? String(liveThrow.facing) : '');
     hud.dataset('sideThrowLanding', liveThrow ? liveThrow.landingX.toFixed(1) : '');
     for (const name of ['player', 'worker'] as const) {
+      hud.dataset(`${name}Blind`, fight[name].blind > 0 ? fight[name].blind.toFixed(3) : '');
       const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;
       hud.dataset(`${name}SkyLanding`, sky?.landing != null ? sky.landing.toFixed(1) : '');
     }

@@ -141,10 +141,10 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 169, 'the standing Heavy shoulder bump moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 170, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the staged kit names all nine staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight'], 'the staged kit names all nine staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight'], 'Angelika owns the nine staged attacks');
   assert.deepEqual(meleeRoute('angelikaShoulderBump'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the shoulder bump is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaShoulderBump'), null, 'the heavy shoulder bump takes no standing Light hand slot');
@@ -273,7 +273,7 @@ test('the active zone follows the measured front shoulder at the marked contact 
 test('the staged descriptor, guide and Animation Viewer list the standing Heavy shoulder bump', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep'], 'the base controls and all nine staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight'], 'the base controls and all nine staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy and Lead Kick buttons are the declared attack commands');
@@ -291,7 +291,7 @@ test('the staged descriptor, guide and Animation Viewer list the standing Heavy 
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStarlight', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 
@@ -476,18 +476,22 @@ test('refused stances and directions leave the buffer untouched, and a denied pr
   const b = branch('p1');
   const handBefore = seatRuntime(b.s, b.seat).lightHand;
   const buffer = () => seatRuntime(b.s, b.seat).buffered;
-  // The held-Down Heavy press belongs to the #1099 crouching rising elbow,
-  // so the refusals here cover the standing-route directions and the guard.
+  // The held-Down Heavy press belongs to the #1099 crouching rising elbow and the
+  // Back → Forward + Heavy chord to Starlight Entrance (#1184), so each refusal
+  // here runs on its own fresh branch: one held direction never opens a chord
+  // window, starts nothing and buffers nothing.
   for (const [label, sample] of [
     ['held guard + Heavy', frame({ block: true }, [press('heavy')])],
     ['Up + Heavy', frame({ up: true }, [press('heavy')])],
     ['Left + Heavy', frame({ left: true }, [press('heavy')])],
     ['Right + Heavy', frame({ right: true }, [press('heavy')])],
   ] as const) {
-    step(b, sample);
-    assert.equal(b.me.action, null, `${label}: the press starts nothing`);
-    assert.equal(buffer(), null, `${label}: the refused press buffers nothing`);
-    step(b, idleFightInput());
+    const one = branch('p1');
+    step(one, sample);
+    assert.equal(one.me.action, null, `${label}: the press starts nothing`);
+    assert.equal(seatRuntime(one.s, one.seat).buffered, null, `${label}: the refused press buffers nothing`);
+    step(one, idleFightInput());
+    one.round.dispose();
   }
   // Releasing the crouch and pressing Heavy on the same transition still
   // refuses until the held stance has released on a later step.

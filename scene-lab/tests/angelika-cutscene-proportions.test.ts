@@ -191,15 +191,18 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     angelikaCrouchElbow: 'angelika-crouch-elbow-v1',
     angelikaCrouchSlipNudge: 'angelika-crouch-slip-nudge-v1',
     angelikaCrouchSweep: 'angelika-crouch-sweep-v1',
+    angelikaStarlight: 'angelika-starlight-v1',
   };
   for (const [kind, dir] of Object.entries(dirs) as Array<[AngelikaAttack, string]>) {
     const ledger = JSON.parse(readFileSync(new URL(`../../assets/prototypes/gameplay/${dir}/runtime-assets.json`, import.meta.url), 'utf8'));
-    const point = ledger[2].contact_scene as { x: number; height: number };
+    // The slot records are a plain array, or the `slots` member of a ledger that also keeps its own metadata.
+    const slots = (Array.isArray(ledger) ? ledger : ledger.slots) as Array<{ contact_scene?: { x: number; height: number } }>;
+    const move = moves[kind as Attack];
+    const activeIndex = move.cels.findIndex(cel => cel.phase === 'active');
+    const point = slots[move.cels[activeIndex]!.pose]!.contact_scene!;
     const family = angelikaMoveFamily(kind);
     const mx = point.x * ANGELIKA_X_SCALE;
     const mh = scaleAngelikaHeight(point.height, family);
-    const move = moves[kind as Attack];
-    const activeIndex = move.cels.findIndex(cel => cel.phase === 'active');
     const active = move.cels[activeIndex]!;
     const box = active.hit[0]!;
     assert.ok(mx >= box.left && mx <= box.right && mh >= box.bottom && mh <= box.top,

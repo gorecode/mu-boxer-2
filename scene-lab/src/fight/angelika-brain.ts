@@ -48,8 +48,10 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 
 export const ANGELIKA_ATTACKS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
-  'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
+  'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaStarlight',
 ] as const;
+/** The standing Starlight Entrance special (#1184); it never joins the ordinary weighted pools. */
+export const ANGELIKA_SPECIAL_ATTACKS: readonly AngelikaAttack[] = ['angelikaStarlight'];
 export type AngelikaAttack = (typeof ANGELIKA_ATTACKS)[number];
 export const ANGELIKA_STANDING_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
@@ -67,6 +69,7 @@ export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
+  ['angelikaStarlight'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
 
@@ -94,11 +97,13 @@ export interface AngelikaPacingProfile {
   readonly responseSkipEvery: number;
   /** Guard-meter reserve at or above which a live launcher meets the standing block instead of a counter or retreat. */
   readonly guardReserve: number;
+  /** Combat seconds between two Starlight Entrance opportunities (#1184); Warmup leaves room to learn the tell. */
+  readonly starlightYield: number;
 }
 
 const PACING: Readonly<Record<Difficulty, AngelikaPacingProfile>> = {
-  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68 },
-  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56 },
+  warmup: { neutralGap: 0.55, burstMax: 2, burstYield: 0.9, guardYieldAfter: 2, heavyYield: 1.5, sweepYield: 2.4, reactionDelay: 0.05, responseSkipEvery: 4, guardReserve: 68, starlightYield: 6 },
+  street: { neutralGap: 0.32, burstMax: 2, burstYield: 0.55, guardYieldAfter: 2, heavyYield: 1, sweepYield: 1.8, reactionDelay: 0.03, responseSkipEvery: 5, guardReserve: 56, starlightYield: 3.5 },
 };
 
 /** Safety margin a counter strike's windup must beat inside the live launcher windup. */
@@ -138,6 +143,7 @@ export interface AngelikaReaches {
   readonly crouchElbow: number;
   readonly crouchSlipNudge: number;
   readonly crouchSweep: number;
+  readonly starlight: number;
 }
 
 export function angelikaReaches(context: CombatContext): AngelikaReaches {
@@ -151,6 +157,7 @@ export function angelikaReaches(context: CombatContext): AngelikaReaches {
     crouchElbow: angelikaReach(context, 'angelikaCrouchElbow'),
     crouchSlipNudge: angelikaReach(context, 'angelikaCrouchSlipNudge'),
     crouchSweep: angelikaReach(context, 'angelikaCrouchSweep'),
+    starlight: angelikaReach(context, 'angelikaStarlight'),
   };
 }
 
@@ -424,6 +431,16 @@ export class AngelikaBrain implements CpuPolicy {
       const base = (targetRecovering ? 4.5 : 2.4) * (gap > handReach ? 1.5 : 1) * kickBoost;
       out.push({ kind: 'angelikaRehearsalKick', weight: base * this.penalty('angelikaRehearsalKick') });
     }
+    // Starlight Entrance (#1184) is an occasional standing alternative with its own
+    // reuse pause: Warmup draws it less often so the lapel-grip tell stays readable,
+    // Street may spend it as an established opening.
+    // The flash is an outer-band answer: the close standing field keeps its own
+    // ordinary openers, and the special answers where only the long kick reaches.
+    if (this.memory.starlightPause <= 0 && gap > reach.nearPalm
+      && this.readySoon('angelikaStarlight', gap, reach.starlight)) {
+      const base = this.context.state.difficulty === 'street' ? 2.4 : 1.1;
+      out.push({ kind: 'angelikaStarlight', weight: base * this.penalty('angelikaStarlight') });
+    }
     return this.breakPoke(out);
   }
 
@@ -472,6 +489,10 @@ export class AngelikaBrain implements CpuPolicy {
     memory.lastResult = null;
     memory.liveExec = action?.exec ?? 0;
     memory.burstUsed += 1;
+    if (kind === 'angelikaStarlight') {
+      memory.starlightPause = angelikaPacing(this.context.state.difficulty).starlightYield;
+      memory.starlightUses += 1;
+    }
     return true;
   }
 
@@ -642,6 +663,7 @@ export class AngelikaBrain implements CpuPolicy {
     rt.linkDelay = Math.max(0, rt.linkDelay - dt);
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
+    memory.starlightPause = Math.max(0, memory.starlightPause - dt);
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const launcherCue = s.phase === 'fighting' ? liveLauncherCue(this.context, this.seat) : null;
     const threat = s.phase === 'fighting' ? incomingThreat(this.context, this.seat) : null;
@@ -709,6 +731,7 @@ export class AngelikaBrain implements CpuPolicy {
       : kind === 'angelikaCrouchShoo' ? reach.crouchShoo
       : kind === 'angelikaCrouchElbow' ? reach.crouchElbow
       : kind === 'angelikaCrouchSlipNudge' ? reach.crouchSlipNudge
+      : kind === 'angelikaStarlight' ? reach.starlight
       : reach.crouchSweep;
     const canWalk = this.context.abilities.declares(s.match[this.seat], 'walk');
     const crouchGranted = ANGELIKA_CROUCH_ATTACKS.filter(kind => granted.includes(kind));

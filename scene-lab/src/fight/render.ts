@@ -8,7 +8,7 @@ import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerView
 import { dogSprites, fighterSprites, fighterAnchor, hairWhirlSprites } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
-import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, dirtFeedback, muzzleFlashHandler, muzzleFlashLifeAt, type DirtFeedback, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
@@ -25,6 +25,7 @@ import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
 import { banditNineCanHealCue } from './bandit-nine-can.ts';
+import { STARLIGHT_FLASH_ORIGIN, STARLIGHT_LINING, starlightReveal, starlightWorldPoint } from './angelika-starlight.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -192,6 +193,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditFloorTile: index => `bandit-floor-tile-${index}.webp`,
   banditSideThrow: index => `bandit-side-throw-${index}.webp`,
   banditNineCan: index => `bandit-nine-can-${index}.webp`,
+  angelikaStarlight: index => `angelika-starlight-${index}.webp`,
   banditNineCanLeft: index => `bandit-nine-can-left-${index}.webp`,
   banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
 };
@@ -301,6 +303,26 @@ interface ActiveFlash extends MuzzleFlashEffect { fresh: boolean; pending: numbe
  * draw; a replay that rebuilds thousands of steps without drawing drops it.
  */
 const FRESH_FLASH_LIMIT = 0.12;
+
+/**
+ * The procedural stars of the opened robe (#1184): fixed positions inside the
+ * registered lining, in uncalibrated handoff world pixels, each with its own
+ * spin speed, size and brightness. The table is constant, so the field is the
+ * same picture in every frame, replay and restored moment.
+ */
+const STARLIGHT_STARS: ReadonlyArray<{ readonly x: number; readonly y: number; readonly size: number; readonly speed: number; readonly alpha: number }> = [
+  { x: -18, y: 96, size: 5, speed: 1.3, alpha: .95 }, { x: 4, y: 118, size: 3.4, speed: -1.7, alpha: .8 },
+  { x: 22, y: 92, size: 4.2, speed: 2.1, alpha: .9 }, { x: -6, y: 148, size: 3, speed: -1.2, alpha: .75 },
+  { x: 30, y: 140, size: 5.4, speed: 1.6, alpha: 1 }, { x: 12, y: 176, size: 3.2, speed: -2.2, alpha: .8 },
+  { x: -20, y: 182, size: 4, speed: 1.1, alpha: .85 }, { x: 44, y: 196, size: 3.6, speed: -1.4, alpha: .8 },
+  { x: 8, y: 208, size: 4.6, speed: 1.9, alpha: .95 }, { x: 36, y: 166, size: 2.8, speed: -2.4, alpha: .7 },
+  { x: -26, y: 132, size: 2.6, speed: 2.3, alpha: .7 }, { x: 52, y: 214, size: 3, speed: 1.5, alpha: .8 },
+  { x: 18, y: 224, size: 2.4, speed: -1.9, alpha: .7 }, { x: -10, y: 214, size: 3.4, speed: 1.7, alpha: .85 },
+];
+/** Forward reach of the drawn flash cone in runtime arena pixels: the registered flash volume, calibrated like the art. */
+const STARLIGHT_FLASH_REACH = starlightWorldPoint([190, 0])[0];
+/** Half-height of the flash cone at its far end, in runtime arena pixels. */
+const STARLIGHT_FLASH_SPREAD = 96;
 
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
@@ -585,6 +607,99 @@ export class FightRenderer {
         c.stroke(); c.restore();
       }
     }
+  }
+  /**
+   * Starlight Entrance (#1184): the procedural star layer of the opened robe,
+   * the released forward flash and the blind orbit of a blinded fighter. Every
+   * element is derived from live state, so pause, hitstop and a restored moment
+   * draw exactly the same picture.
+   */
+  private starlight(s: Fight): void {
+    for (const id of ['player', 'worker'] as const) {
+      const f = s[id];
+      if (f.hp <= 0) continue;
+      if (f.action?.kind === 'angelikaStarlight') this.starlightRelease(f);
+      if (f.blind > 0) this.blindOrbit(s, id);
+    }
+  }
+  /**
+   * The star layer of the open robe and the outward flash. The stars are a
+   * separate layer clipped to the registered opaque lining, so the lining stays
+   * visible on every open frame, and the flash stays local to the hit volume:
+   * no full-screen whiteout and no repeated strobe.
+   */
+  private starlightRelease(f: Fighter): void {
+    const c = this.ctx, reveal = starlightReveal(f.action!.time);
+    if (!reveal.open || reveal.night <= 0) return;
+    const lining = STARLIGHT_LINING.map(starlightWorldPoint);
+    const [originX, originHeight] = starlightWorldPoint(STARLIGHT_FLASH_ORIGIN);
+    c.save();
+    c.translate(f.x, combatData.arena.ground - f.y);
+    c.scale(f.facing, 1);
+    c.beginPath();
+    lining.forEach(([x, height], index) => index === 0 ? c.moveTo(x, -height) : c.lineTo(x, -height));
+    c.closePath();
+    c.clip();
+    // Reveal through rotation and fade: the field spins up while the robe opens.
+    const spin = f.action!.time * 2.6;
+    const cx = lining.reduce((sum, point) => sum + point[0], 0) / lining.length;
+    const cy = lining.reduce((sum, point) => sum + point[1], 0) / lining.length;
+    c.fillStyle = '#fff3c4';
+    for (const star of STARLIGHT_STARS) {
+      const dx = star.x - cx, dy = star.y - cy;
+      const cos = Math.cos(spin * star.speed), sin = Math.sin(spin * star.speed);
+      const x = cx + dx * cos - dy * sin, y = cy + dx * sin + dy * cos;
+      c.globalAlpha = Math.min(1, reveal.night) * star.alpha;
+      c.beginPath();
+      c.moveTo(x, y - star.size); c.lineTo(x + star.size * .32, y); c.lineTo(x, y + star.size); c.lineTo(x - star.size * .32, y);
+      c.closePath(); c.fill();
+      c.fillRect(x - star.size * .9, y - star.size * .12, star.size * 1.8, star.size * .24);
+    }
+    c.restore();
+    if (reveal.wave <= 0) return;
+    // The one directional flash: a bounded forward cone that reaches the flash
+    // volume and fades on its own contact beat.
+    const reach = STARLIGHT_FLASH_REACH * Math.min(1.08, reveal.wave);
+    const alpha = reveal.wave >= 1 ? Math.max(0, 1 - (reveal.wave - 1) / .08) * .55 : Math.min(.55, reveal.wave * .8);
+    if (alpha <= 0) return;
+    c.save();
+    c.translate(f.x + f.facing * originX, combatData.arena.ground - f.y - originHeight);
+    c.scale(f.facing, 1);
+    const beam = c.createLinearGradient(0, 0, reach, 0);
+    beam.addColorStop(0, `rgba(255,246,205,${alpha})`);
+    beam.addColorStop(1, 'rgba(255,246,205,0)');
+    c.fillStyle = beam;
+    c.beginPath();
+    c.moveTo(0, -18); c.lineTo(reach, -STARLIGHT_FLASH_SPREAD); c.lineTo(reach, STARLIGHT_FLASH_SPREAD); c.lineTo(0, 18);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+  /**
+   * The eye-level blindness cue (#1184): a small fading star orbit anchored to
+   * the blinded fighter's own head envelope, so it follows the target through
+   * movement, crouching and side changes and disappears when the status ends.
+   */
+  private blindOrbit(s: Fight, id: 'player' | 'worker'): void {
+    const c = this.ctx, f = s[id], character = s.match[id === 'player' ? 'p1' : 'p2'];
+    const hurt = fighterGeometry(f, fighterControlFamily(character, this.fighters) === 'worker', this.catalog(), character, this.fighters).hurt;
+    if (!hurt.length) return;
+    const head = hurt.reduce((best, box) => box.top > best.top ? box : best);
+    const x = (head.left + head.right) / 2, y = combatData.arena.ground - (head.top - (head.top - head.bottom) * .32);
+    const alpha = Math.min(1, f.blind / .35) * .9;
+    const turn = this.reducedMotion ? 0 : s.time * 5.2;
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = '#fff3c4';
+    for (let i = 0; i < 6; i++) {
+      const angle = turn + i * Math.PI / 3;
+      const sx = Math.cos(angle) * 46, sy = Math.sin(angle) * 15;
+      c.globalAlpha = alpha * (.55 + .45 * Math.cos(angle));
+      c.beginPath();
+      c.moveTo(sx, sy - 7); c.lineTo(sx + 2.2, sy); c.lineTo(sx, sy + 7); c.lineTo(sx - 2.2, sy);
+      c.closePath(); c.fill();
+      c.fillRect(sx - 6, sy - .9, 12, 1.8);
+    }
+    c.restore();
   }
   private workerCue(f: Fighter): void {
     const a = f.action, c = this.ctx;
@@ -1224,6 +1339,7 @@ export class FightRenderer {
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
+    this.starlight(s);
     for (const clod of s.dirtFlick.active) this.clod(clod);
     for (const ticket of s.ticket.active) this.ticket(ticket);
     for (const flight of s.stool.active) this.stool(flight.x, flight.y, flight.angle, flight.facing);

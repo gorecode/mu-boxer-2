@@ -587,6 +587,7 @@ export const hud = {
     angelikaCrouchSlipNudge: 'НОГИ УБЕРИ',
     angelikaCrouchSweep: 'СЦЕНА ЗАКРЫТА',
     angelikaShoulderBump: 'МЫ ЗАКРЫТЫ',
+    angelikaStarlight: 'ЗВЁЗДНЫЙ ВЫХОД',
   },
   hints: {
     gripSwap: 'МЕНЯЕТ ХВАТ — МОЖНО АТАКОВАТЬ',

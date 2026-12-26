@@ -29,6 +29,8 @@ import { DogSummons, startDogSummon } from './dog.ts';
 import { HairWhirls } from './hair-whirl.ts';
 import { SideThrows } from './bandit-side-throw.ts';
 import { Screams } from './scream.ts';
+import { advanceBlindness, starlightBoundaries } from './angelika-starlight.ts';
+import { startSpecialCooldown } from './cooldowns.ts';
 import { RoundLifecycle } from './round.ts';
 import { syncTrolleyState, isTrolleyAction } from './trolley.ts';
 import { syncUmbrellaFlightState } from './umbrella-flight.ts';
@@ -380,6 +382,10 @@ export class FightSession {
     const walkers: FighterId[] = ['player', 'worker'];
     const beforeWalk = new Map(walkers.map(id => [id, s[id].x]));
     const frozen = s.hitstop > 0;
+    // Starlight Entrance (#1184): the reuse cooldown commits when the released
+    // flash opens, hit, block or miss alike, and an interruption before it spends
+    // nothing.
+    const starlightBefore = { player: s.player.action?.kind === 'angelikaStarlight' ? s.player.action.time : null, worker: s.worker.action?.kind === 'angelikaStarlight' ? s.worker.action.time : null };
     s.hitstop = Math.max(0, s.hitstop - dt);
     if (!frozen) {
       s.time += dt; if (!s.training.enabled) s.remaining = Math.max(0, s.remaining - dt); s.comboTime = Math.max(0, s.comboTime - dt);
@@ -419,7 +425,11 @@ export class FightSession {
     this.contacts.separate(dt);
     if (playerReady) this.updateWalk(s, 'player', beforeWalk.get('player')!, acted.get('player')!);
     if (workerReady) this.updateWalk(s, 'worker', beforeWalk.get('worker')!, acted.get('worker')!);
+    // Starlight blindness (#1184) rides the same unfrozen clock: pause and hitstop hold the
+    // status, and a contact of this step applies its full window on top of the spent time.
+    advanceBlindness(s, frozen ? 0 : dt);
     this.contacts.resolve();
+    this.commitStarlightFlash(starlightBefore);
     // The shepherd runs on the same unfrozen clock as the clod and the shot (#568); it
     // sees this step's contacts, so a hit before the whistle cancels the call at once.
     this.dogs.step(frozen ? 0 : dt);
@@ -436,6 +446,21 @@ export class FightSession {
     settleSequences(s, frozen, startedFree);
     if (s.phase === 'fighting') syncTrolleyState(s, trolleyBefore);
     for (const id of walkers) if (!canWalk(s[id]) || s.ending) s[id].walk = null;
+  }
+  /**
+   * Starts a seat's Starlight Entrance reuse cooldown (#1184) exactly once, at the
+   * step where the live action crosses into its released flash window. An action
+   * interrupted before that boundary never reaches it and spends nothing.
+   */
+  private commitStarlightFlash(before: { player: number | null; worker: number | null }): void {
+    const s = this.mutable, flashStart = starlightBoundaries(this.moves).flashStart;
+    for (const [id, seat] of [['player', 'p1'], ['worker', 'p2']] as const) {
+      const from = before[id];
+      if (from === null || !(from < flashStart)) continue;
+      const action = s[id].action;
+      if (!action || action.kind !== 'angelikaStarlight' || !(action.time >= flashStart)) continue;
+      startSpecialCooldown(s, seat, 'starlight');
+    }
   }
   /**
    * Advances one seat's walk cycle from the resolved displacement of this step. `acted`

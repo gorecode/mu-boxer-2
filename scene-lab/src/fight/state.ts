@@ -26,7 +26,7 @@ function fighter(x: number, hp: number, facing: 1 | -1): Fighter {
   return {
     x, y: 0, vy: 0, velocity: 0, facing, hp, maxHp: hp, guard: 100, crouch: false, blocking: false,
     guardDelay: 0, dodge: 0, dodgeCooldown: 0, dodgeDirection: 0, stun: 0, invulnerable: 0, action: null, dash: null, dashCooldown: 0,
-    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null, lowHurt: false, sliderJabReact: false, hairWhirlSpin: 0
+    travel: 0, walk: null, hurt: 0, stop: 0, knockback: 0, reaction: null, lowHurt: false, sliderJabReact: false, hairWhirlSpin: 0, blind: 0
   };
 }
 /** The DTO slot that carries a seat's fighter; the names are legacy, the seat decides who plays. */
@@ -116,7 +116,7 @@ export function initialGrandmaMemory(): Fight['grandma'] {
 }
 /** A new round starts without the previous Angelika pause, burst, guard streak, reuse timers, shooing streak, draw state or cue episode (#1091). */
 export function initialAngelikaMemory(): Fight['angelika'] {
-  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0 };
+  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0, starlightPause: 0, starlightUses: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {

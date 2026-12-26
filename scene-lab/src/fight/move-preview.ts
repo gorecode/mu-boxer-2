@@ -33,7 +33,7 @@ function seatPreview(fight: Fight, character: CharacterId): void {
 /** Contact scene of one move: both fighters face each other at the move's reach. */
 function attackScene(move: Attack, character?: CharacterId): PreviewScene {
   const kind = moves[move];
-  const distance = move === 'banditSideThrow' ? 190 : contactDistance(move);
+  const distance = move === 'banditSideThrow' ? 190 : move === 'angelikaStarlight' ? 200 : contactDistance(move);
   const owner = previewOwner(move, character);
   return {
     steps: previewSteps(kind.windup + kind.active + kind.recovery + PREVIEW_TAIL_SECONDS),

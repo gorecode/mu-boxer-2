@@ -7,7 +7,7 @@ import { clamp } from './math.ts';
 import { heldInput, type FightInput } from './control-input.ts';
 import { legacyRequests } from './legacy-input.ts';
 import { idleInput, directionFrame, seatRuntime, opponentSeat, seatSlot, stepSeatGetup } from './state.ts';
-import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, sliderKneeSlideChord, sliderDoublePlungeChord, sliderManeWindmillChord, sliderHairWhirlChord, sliderScreamChord, banditBellyShoveChord, banditHeadlongChord, banditGroundWaveChord, banditSkyBellyChord, banditTumbleChord, grandmaUmbrellaPokeChord, grandmaUmbrellaBoomerangChord, grandmaUmbrellaPopChord, grandmaStoolBackflipChord, grandmaUmbrellaFlightChord, grandmaTrolleyRideChord, grandmaTrolleyWrapChord, grandmaLowTumbleChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute, banditFloorTileChord, banditNineCanChord, banditSideThrowChord } from './commands.ts';
+import { observeDirections, heavyCommand, lightCommand, kickCommand, workerCommand, officerButton, officerKickCommand, officerCommand, officerChordAim, officerLungeChord, officerFolderChord, animatorAirWheelChord, sliderKneeSlideChord, sliderDoublePlungeChord, sliderManeWindmillChord, sliderHairWhirlChord, sliderScreamChord, banditBellyShoveChord, banditHeadlongChord, banditGroundWaveChord, banditSkyBellyChord, banditTumbleChord, grandmaUmbrellaPokeChord, grandmaUmbrellaBoomerangChord, grandmaUmbrellaPopChord, grandmaStoolBackflipChord, grandmaUmbrellaFlightChord, grandmaTrolleyRideChord, grandmaTrolleyWrapChord, grandmaLowTumbleChord, lightHandOf, lightKindOf, rebaseDirections, continuesRecipe, startsRecipe, comboWindup, maxChain, meleeRoute, banditFloorTileChord, banditNineCanChord, banditSideThrowChord, angelikaStarlightChord } from './commands.ts';
 import { fighterVitals } from './fighters.ts';
 import type { VoluntaryAbility } from './abilities.ts';
 import { playMelee, requestMelee, edgeReturnPlan } from './abilities.ts';
@@ -339,6 +339,13 @@ export class PlayerCommandSource {
       // the guard, the air and the shared ability gate keep their own
       // refusals, so a denied press never reaches the buffer. Heavy is no
       // light hand and never moves the shared light-side selector.
+      // Angelika's Starlight Entrance (#1184): the relative Back → Forward +
+      // Heavy chord starts the standing lapel grip out of the stance and
+      // consumes its own taps so one sequence starts one flash. It is asked
+      // before the ordinary Heavy routes, so the plain neutral press keeps the
+      // shoulder bump and the held-Down press keeps the crouching rising elbow.
+      if (button === 'heavy' && this.declares(s, 'angelikaStarlight') && !p.crouch
+        && angelikaStarlightChord(rt.commands, held, p.facing, s.time, grounded)) return 'angelikaStarlight';
       if (button === 'heavy' && (this.declares(s, 'angelikaShoulderBump') || this.declares(s, 'angelikaCrouchElbow'))) {
         if (grounded && held.down && this.declares(s, 'angelikaCrouchElbow')) return 'angelikaCrouchElbow';
         const plain = !held.left && !held.right && !held.up && !held.down && !held.block;

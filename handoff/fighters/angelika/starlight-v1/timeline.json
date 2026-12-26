@@ -1,0 +1,203 @@
+{
+  "width": 896,
+  "height": 504,
+  "floor": 447,
+  "worldToPreviewPixels": 0.505,
+  "origin": {
+    "angelika": 303,
+    "boxer": 608
+  },
+  "starlightLocalOrigin": [
+    315.54,
+    243.77
+  ],
+  "steps": [
+    {
+      "time": 0,
+      "cel": "idle-a",
+      "ms": 300,
+      "phase": "Стойка",
+      "night": 0,
+      "wave": 0,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 300,
+      "cel": "ready",
+      "ms": 140,
+      "phase": "Берётся за лацканы",
+      "night": 0,
+      "wave": 0,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 440,
+      "cel": "ready",
+      "ms": 130,
+      "phase": "Натягивает ткань",
+      "night": 0.12,
+      "wave": 0,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 570,
+      "cel": "open",
+      "ms": 70,
+      "phase": "Распахивает халат",
+      "night": 0.5,
+      "wave": 0,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 640,
+      "cel": "open",
+      "ms": 70,
+      "phase": "Звёзды раскручиваются",
+      "night": 0.93,
+      "wave": 0.16,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 710,
+      "cel": "open",
+      "ms": 60,
+      "phase": "Свет идёт вперёд",
+      "night": 1,
+      "wave": 0.44,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 770,
+      "cel": "open",
+      "ms": 60,
+      "phase": "Вспышка",
+      "night": 0.91,
+      "wave": 0.75,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 830,
+      "cel": "open",
+      "ms": 100,
+      "phase": "Контакт",
+      "night": 0.72,
+      "wave": 1,
+      "condition": 1,
+      "targetHit": "blind",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 930,
+      "cel": "open",
+      "ms": 80,
+      "phase": "Вспышка затухает",
+      "night": 0.54,
+      "wave": 1.08,
+      "condition": 0.95,
+      "targetHit": "blind",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 1010,
+      "cel": "open",
+      "ms": 80,
+      "phase": "Халат ещё открыт",
+      "night": 0.3,
+      "wave": 0,
+      "condition": 0.93,
+      "targetHit": "blind",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 1090,
+      "cel": "ready",
+      "ms": 80,
+      "phase": "Закрывает халат",
+      "night": 0,
+      "wave": 0,
+      "condition": 0.9,
+      "targetHit": "blind",
+      "targetBlock": "guard"
+    },
+    {
+      "time": 1170,
+      "cel": "idle-a",
+      "ms": 100,
+      "phase": "Возврат в стойку",
+      "night": 0,
+      "wave": 0,
+      "condition": 0.86,
+      "targetHit": "blind",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 1270,
+      "cel": "idle-a",
+      "ms": 110,
+      "phase": "Эффект держится",
+      "night": 0,
+      "wave": 0,
+      "condition": 0.8,
+      "targetHit": "blind",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 1380,
+      "cel": "idle-a",
+      "ms": 110,
+      "phase": "Звёздочки затухают",
+      "night": 0,
+      "wave": 0,
+      "condition": 0.68,
+      "targetHit": "blind",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 1490,
+      "cel": "idle-a",
+      "ms": 110,
+      "phase": "Зрение возвращается",
+      "night": 0,
+      "wave": 0,
+      "condition": 0.46,
+      "targetHit": "blind",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 1600,
+      "cel": "idle-a",
+      "ms": 130,
+      "phase": "Восстановление",
+      "night": 0,
+      "wave": 0,
+      "condition": 0.18,
+      "targetHit": "blind",
+      "targetBlock": "idle"
+    },
+    {
+      "time": 1730,
+      "cel": "idle-a",
+      "ms": 370,
+      "phase": "Стойка",
+      "night": 0,
+      "wave": 0,
+      "condition": 0,
+      "targetHit": "idle",
+      "targetBlock": "idle"
+    }
+  ]
+}
