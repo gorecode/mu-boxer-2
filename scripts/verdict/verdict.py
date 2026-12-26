@@ -6,8 +6,8 @@ candidate commit and produced a complete, consistent result set. Evidence
 sources:
 
 - completed check runs of the candidate commit from the GitHub Actions app:
-  the pages.yml shard jobs and, on pull_request/merge_group candidates, the
-  LFS gate;
+  the pages.yml shard jobs, release validation and, on pull_request/merge_group
+  candidates, the LFS gate;
 - the shard evidence artifacts of the same workflow run (per-shard reports
   bound to the candidate SHA plus the real Versus acceptance route result);
 - on pull_request and merge_group candidates, the narrow diff classification
@@ -29,7 +29,8 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SOURCE_APP_SLUG = "github-actions"
-SHARD_COUNT = 6
+SHARD_COUNT = 7
+RELEASE_JOB_NAME = "Release validation"
 LFS_JOB_NAME = "LFS objects available"
 VERSUS_TEST_ID = (
     "[desktop] fight-versus-acceptance.spec.ts › "
@@ -90,12 +91,13 @@ class Manifest:
 
 def manifest_for(mode, require_lfs, classification, shard_count=SHARD_COUNT):
     """Build the mandatory set. An absent classification never shrinks it."""
+    full_checks = shard_job_names(shard_count) + [RELEASE_JOB_NAME]
     if mode in ("pull_request", "merge_group"):
         if classification == "docs-only":
             return Manifest([LFS_JOB_NAME] if require_lfs else [], False, False, True)
-        names = shard_job_names(shard_count) + ([LFS_JOB_NAME] if require_lfs else [])
+        names = full_checks + ([LFS_JOB_NAME] if require_lfs else [])
         return Manifest(names, True, True, True)
-    return Manifest(shard_job_names(shard_count), True, True, False)
+    return Manifest(full_checks, True, True, False)
 
 
 def read_check_runs(payload):
@@ -487,7 +489,7 @@ def command_classify(args):
     head = git("rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}")
     tree = git("rev-parse", f"{args.head}^{{tree}}")
     event = args.event or "unknown"
-    files = [line for line in git("diff", "--name-only", base, head).splitlines() if line]
+    files = git("diff", "--name-only", "--no-renames", base, head).splitlines()
     mode, excluded = classify_paths(files)
     artifact = {
         "version": 1,

@@ -366,7 +366,7 @@ function simulateWorkflow(event: WorkflowEvent): Map<string, SimulatedJob> {
   return simulated;
 }
 
-test('one shard owns typecheck, lint and unit tests while every shard builds the head', () => {
+test('release validation runs once in parallel with all browser shards', () => {
   assert.match(workflow, /^on:$/m);
   assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]$/m);
   assert.match(workflow, /^ {2}pull_request:$/m);
@@ -377,6 +377,9 @@ test('one shard owns typecheck, lint and unit tests while every shard builds the
   assert.match(check, /^ {6}fail-fast: false$/m);
   const shardList = Array.from({ length: CI_SHARDS }, (_, index) => index + 1).join(', ');
   assert.ok(check.includes(`        shard: [${shardList}]`), `matrix lists shards 1..${CI_SHARDS}`);
+  assert.match(check, /^ {8}include:\n {10}- shard: 0$/m);
+  assert.equal(jobProps(check).get('name'),
+    "${{ matrix.shard == 0 && 'Release validation' || format('check ({0})', matrix.shard) }}");
   assert.match(check, /^ {6}group: scene-check-\$\{\{ github\.ref \}\}-\$\{\{ matrix\.shard \}\}$/m);
   assert.match(check, /^ {6}cancel-in-progress: true$/m);
   assert.match(check, /^ {10}node-version: 24$/m);
@@ -386,21 +389,11 @@ test('one shard owns typecheck, lint and unit tests while every shard builds the
   const verify = singleStepByRun(steps, 'npm run check');
   const build = singleStepByRun(steps, 'npm run build');
   const browser = singleStepByName(steps, 'Browser shard');
-  const chunks = [1, 2, 3].map(number => singleStepByName(steps, `Browser shard 1 (chunk ${number}/3)`));
-  const merged = singleStepByName(steps, 'Merge browser shard 1 evidence');
-
-  assert.equal(verify.props.get('if'), 'matrix.shard == 1');
-  assert.equal(build.props.get('if'), 'matrix.shard != 1');
-  assert.equal(browser.props.get('if'), 'matrix.shard != 1');
-  for (const chunk of chunks) assert.equal(chunk.props.get('if'), 'matrix.shard == 1');
-  assert.equal(merged.props.get('if'), 'matrix.shard == 1');
+  assert.equal(verify.props.get('if'), 'matrix.shard == 0');
+  assert.equal(build.props.get('if'), 'matrix.shard != 0');
+  assert.equal(browser.props.get('if'), 'matrix.shard != 0');
   assert.ok(install.index < verify.index && verify.index < browser.index);
   assert.ok(build.index < browser.index);
-  // The chunk steps replace the whole-shard gate on shard 1 and their merged
-  // evidence still precedes the release staging.
-  assert.ok(browser.index < chunks[0]!.index, 'the chunk steps follow the whole-shard gate');
-  assert.ok(chunks[0]!.index < chunks[1]!.index && chunks[1]!.index < chunks[2]!.index, 'the chunk steps run in order');
-  assert.ok(chunks[2]!.index < merged.index, 'the merged evidence is written after every chunk');
 
   const checkParts = (packageJson.scripts?.check ?? '').split(' && ');
   for (const gate of ['npm run typecheck', 'npm run lint', 'npm test', 'npm run build']) {
@@ -417,21 +410,7 @@ test('every shard runs the same browser gate on the configured worker count', ()
     `node scripts/ci/browser-shards.ts run --shard \${{ matrix.shard }} --shards ${CI_SHARDS} --workers ${CI_WORKERS}`,
   );
   assert.doesNotMatch(browser.props.get('run') ?? '', /--last-failed|--grep|--project/);
-  // Shard 1 replaces the single gate with three chunk gates over the same shard
-  // plan, and merges their evidence back into one version 2 shard report.
-  const chunks = [1, 2, 3].map(number => singleStepByName(steps, `Browser shard 1 (chunk ${number}/3)`));
-  for (const [index, chunk] of chunks.entries()) {
-    assert.equal(
-      chunk.props.get('run'),
-      `node scripts/ci/browser-shards.ts run --shard 1 --shards ${CI_SHARDS} --workers ${CI_WORKERS} --chunks 3 --chunk ${index + 1}`,
-    );
-    assert.doesNotMatch(chunk.props.get('run') ?? '', /--last-failed|--grep|--project/);
-  }
-  const merged = singleStepByName(steps, 'Merge browser shard 1 evidence');
-  assert.equal(
-    merged.props.get('run'),
-    `node scripts/ci/browser-shards.ts report --shard 1 --shards ${CI_SHARDS} --workers ${CI_WORKERS} --chunks 3`,
-  );
+  assert.equal(steps.filter(step => step.props.get('run')?.includes('browser-shards.ts')).length, 1);
 });
 
 test('the workflow matrix, planner and verdict require the same shard count', () => {
@@ -450,20 +429,20 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   assert.match(lfs.raw, /LFS asset not hydrated/);
   assert.match(lfs.raw, /LFS reference not hydrated/);
 
-  const traces = steps.find(step => step.props.get('if') === 'failure()');
+  const traces = steps.find(step => step.props.get('if') === 'failure() && matrix.shard != 0');
   assert.ok(traces, 'failing shards still upload their traces');
   assert.equal(traces.props.get('uses'), 'actions/upload-artifact@v4');
   assert.match(traces.raw, /name: browser-test-results-\$\{\{ matrix\.shard \}\}/);
-  assert.match(traces.raw, /path: \|\n {12}scene-lab\/test-results\n {12}scene-lab\/artifacts\/browser-chunks/, 'the upload keeps the traces and the shard 1 chunk evidence');
+  assert.match(traces.raw, /path: scene-lab\/test-results/);
 
-  const report = steps.find(step => step.props.get('if') === 'always()');
+  const report = steps.find(step => step.props.get('if') === 'always() && matrix.shard != 0');
   assert.ok(report, 'every shard still uploads its report');
   assert.match(report.raw, /name: browser-shard-report-\$\{\{ matrix\.shard \}\}/);
   assert.match(report.raw, /browser-shard-report\.json/);
   assert.match(report.raw, /browser-test-results\.json/);
 });
 
-test('Pages publishes the packaged release bundle of the same head from shard 1 only', () => {
+test('Pages accepts a packaged release only from the release validation job on main', () => {
   const steps = jobSteps(jobBlock('check'));
   const pages = steps.filter(step => step.props.get('uses') === 'actions/upload-pages-artifact@v4');
   assert.equal(pages.length, 1);
@@ -471,26 +450,24 @@ test('Pages publishes the packaged release bundle of the same head from shard 1 
   assert.ok(upload);
   assert.equal(
     upload.props.get('if'),
-    "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 1",
+    "github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 0",
   );
   assert.match(upload.raw, /path: scene-lab\/release\/pages/);
 });
 
-test('shard 1 stages the release package and smokes it after the browser gate', () => {
+test('release validation stages and smokes the package after the static checks', () => {
   const steps = jobSteps(jobBlock('check'));
-  const browser = singleStepByName(steps, 'Browser shard');
-  const merged = singleStepByName(steps, 'Merge browser shard 1 evidence');
+  const verify = singleStepByRun(steps, 'npm run check');
   const pack = singleStepByName(steps, 'Package release Pages bundle');
   const smoke = singleStepByName(steps, 'Release staging browser smoke');
   const upload = steps.find(step => step.props.get('uses') === 'actions/upload-pages-artifact@v4');
   assert.ok(upload, 'the pages upload exists');
 
-  assert.equal(pack.props.get('if'), 'matrix.shard == 1');
+  assert.equal(pack.props.get('if'), 'matrix.shard == 0');
   assert.equal(pack.props.get('run'), 'npm run package:pages -- --revision "${{ github.sha }}"');
-  assert.equal(smoke.props.get('if'), 'matrix.shard == 1');
+  assert.equal(smoke.props.get('if'), 'matrix.shard == 0');
   assert.equal(smoke.props.get('run'), 'npm run release:smoke');
-  assert.ok(browser.index < pack.index, 'the full browser gate runs before staging');
-  assert.ok(merged.index < pack.index, 'the merged shard 1 evidence is complete before staging');
+  assert.ok(verify.index < pack.index, 'the static checks are complete before staging');
   assert.ok(pack.index < smoke.index, 'the smoke runs on the staged package');
   assert.ok(smoke.index < upload.index, 'only the smoked package is uploaded');
 });
@@ -519,12 +496,13 @@ test('main push runs check, stages the push revision, smokes and deploys without
     eventName: 'push',
     ref: 'refs/heads/main',
     sha,
-    matrixShard: 1,
+    matrixShard: 0,
     results: { classify: 'skipped', check: 'success' },
     outputs: {},
     cancelled: false,
   };
-  assert.equal(stepConditionRuns(upload.props.get('if'), context), true, 'main push shard 1 uploads Pages');
+  assert.equal(stepConditionRuns(upload.props.get('if'), context), true, 'main push release validation uploads Pages');
+  assert.equal(stepConditionRuns(upload.props.get('if'), { ...context, matrixShard: 1 }), false);
   assert.equal(simulated.get('verdict')?.scheduled, true, 'the contract verdict still verifies the main push evidence');
 });
 
@@ -612,13 +590,54 @@ test('candidate events fail closed on classification and never publish Pages', (
       eventName,
       ref: 'refs/heads/main',
       sha,
-      matrixShard: 1,
+      matrixShard: 0,
       results: { classify: 'success', check: 'success' },
       outputs: { classify: 'full' },
       cancelled: false,
     };
     assert.equal(stepConditionRuns(upload.props.get('if'), context), false, `${eventName} never uploads Pages`);
   }
+});
+
+test('classification checks out the verdict script with the history needed for the candidate diff', () => {
+  const steps = jobSteps(jobBlock('classify'));
+  const checkout = steps.find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(checkout);
+  assert.match(checkout.raw, /sparse-checkout: scripts\/verdict/);
+  assert.match(checkout.raw, /fetch-depth: \$\{\{ github\.event_name == 'merge_group' && '0' \|\| '2' \}\}/);
+  assert.match(checkout.raw, /persist-credentials: false/);
+});
+
+test('checkout can retry a stalled Git HTTP transfer without consuming a browser job', () => {
+  assert.match(workflow, /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n {2}GIT_HTTP_LOW_SPEED_TIME: '45'$/m);
+  const checkout = jobSteps(jobBlock('check')).find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(checkout);
+  assert.equal(checkout.props.get('timeout-minutes'), '6');
+  assert.equal(jobProps(jobBlock('check')).get('timeout-minutes'), '35');
+  for (const filename of ['lfs-connectivity.yml', 'lfs-objects.yml']) {
+    const lfsWorkflow = readFileSync(new URL(`../../.github/workflows/${filename}`, import.meta.url), 'utf8');
+    assert.match(lfsWorkflow, /^( +)GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n\1GIT_HTTP_LOW_SPEED_TIME: '30'$/m);
+  }
+});
+
+test('LFS and verdict jobs fetch only their working files while retaining the candidate history', () => {
+  const connectivity = readFileSync(new URL('../../.github/workflows/lfs-connectivity.yml', import.meta.url), 'utf8');
+  assert.match(connectivity, /sparse-checkout-cone-mode: false/);
+  assert.match(connectivity, /sparse-checkout: \|\n +\/\.gitattributes\n +\/\.lfsconfig\n +\/assets\/prototypes\/gameplay\/fight-ending-result-mobile\.png\n {6}- /);
+  assert.match(connectivity, /GIT_LFS_SKIP_SMUDGE: '1'\n {8}with:/);
+  assert.match(connectivity, /git show "HEAD:\$asset" \| git lfs smudge "\$asset" > "\$RUNNER_TEMP\/lfs-probe\.png"/);
+  assert.match(connectivity, /"\$RUNNER_TEMP\/lfs-probe\.png" \| sha256sum --check/);
+
+  const objects = readFileSync(new URL('../../.github/workflows/lfs-objects.yml', import.meta.url), 'utf8');
+  const verdictCheckout = jobSteps(jobBlock('verdict')).find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(verdictCheckout);
+  for (const checkout of [objects, verdictCheckout.raw]) {
+    assert.match(checkout, /fetch-depth: \$\{\{ github\.event_name == 'merge_group' && '0' \|\| '2' \}\}/);
+    assert.match(checkout, /persist-credentials: false/);
+  }
+  assert.match(objects, /sparse-checkout: \|\n +scripts\/factory\n +tests\/factory\n {6}- /);
+  assert.match(verdictCheckout.raw, /sparse-checkout: \|\n +\.github\/workflows\n +scripts\/factory\n +scripts\/verdict\n +tests\/factory\n +tests\/verdict\n +scene-lab\/scripts\/ci/);
+  assert.equal(verdictCheckout.props.get('timeout-minutes'), '6');
 });
 
 test('deploy continues past the skipped classification only through explicit outcome checks', () => {
