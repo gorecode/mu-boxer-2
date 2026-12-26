@@ -21,9 +21,10 @@ Head: see the pull request. All commands run from `scene-lab/` in the task workt
 the shared directional-history grammar, so keyboard, gamepad and touch read the same windows.
 After merging `origin/main` (`#1179` Take It from the Top), Starlight moved off Back → Forward + Heavy
 because `#1179` (`angelikaStartAgain`) now owns that chord on the released `angelika` descriptor:
-Back → Forward + Rear Kick is disjoint from Start Again's Back → Forward + Heavy, plain neutral
-Rear Kick (`angelikaRehearsalKick`), held-Down Rear Kick (`angelikaCrouchSweep`) and all sibling
-special inputs (`#1178` Forward → Forward + Light, `#1180` Back → Forward + Lead Kick, `#1186`
+Back → Forward + Rear Kick is disjoint from Start Again's Back → Forward + Heavy, the neutral
+standing Heavy route (`angelikaOverheadCrack`, #1185), plain neutral Rear Kick
+(`angelikaRehearsalKick`), held-Down Rear Kick (`angelikaCrouchSweep`) and all sibling special
+inputs (`#1178` Forward → Forward + Light, `#1180` Back → Forward + Lead Kick, `#1186`
 Back + Heavy).
 
 | Cel | Phase | Pose | Duration (s) |
@@ -57,10 +58,11 @@ started action.
 
 ## Checks
 
-`npm run check` in `scene-lab/` is green after merging `origin/main` (`9f27331b`, Back to Your Mark
-#1178 and Take It from the Top #1179): typecheck (`tsc` and `fighter-handoffs.ts`), lint, all 3333
-unit tests and build. `RULES_IDENTITY_VERSION` is `172` (main's `171` for Back to Your Mark + Take
-It from the Top combined with Starlight Entrance).
+`npm run check` in `scene-lab/` is green after merging `origin/main` (`4ac64937`, Back to Your Mark
+#1178, Take It from the Top #1179 and Overhead Crack #1185): typecheck (`tsc` and
+`fighter-handoffs.ts`), lint, all 3344 unit tests and build. `RULES_IDENTITY_VERSION` is `173`
+(main's `172` for Back to Your Mark + Take It from the Top + Overhead Crack combined with Starlight
+Entrance).
 
 New coverage: `scene-lab/tests/angelika-starlight.test.ts` (art certification and registration,
 the pinned beats and the front-only volume, the Rear Kick chord, its refusals and disjointness
@@ -72,14 +74,12 @@ blinded), plus the named-policy witness for both specials in `scene-lab/tests/an
 
 Browser coverage updated for the combined Angelika kit: the Animation Viewer selector list in
 `tests/angelika-fighter.spec.ts` and `tests/angelika-rehearsal-kick.spec.ts` and the unit viewer
-expectations include all 12 released Angelika attacks (9 normals + `angelikaBackToMark` +
-`angelikaStartAgain` + `angelikaStarlight`).
+expectations include all 13 released Angelika attacks (9 normals + `angelikaBackToMark` +
+`angelikaStartAgain` + `angelikaStarlight` + `angelikaOverheadCrack`).
 
-Browser runs on dedicated ports (`PREVIEW_PORT=4617`, `DEV_PORT=4618`, worktree servers):
-`tests/angelika-fighter.spec.ts`, `tests/angelika-rehearsal-kick.spec.ts` (incl. mobile touch),
-`tests/angelika-start-again.spec.ts` (incl. mobile touch) and `tests/angelika-back-to-mark.spec.ts`
-(incl. mobile touch, Versus CPU, Free Practice CPU and Story `service` Warmup/Street) — 39 passed,
-0 failed (39 cross-project skips).
+Browser evidence is not attached to this head. The Angelika Playwright specs were last run on the
+previous head (`84edacba`, before the Overhead Crack merge); this head carries `npm run check` and
+the unit coverage above.
 
 ## Not covered here
 
