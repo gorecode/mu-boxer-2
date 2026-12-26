@@ -124,7 +124,9 @@ one-line follow-up.
 
 ## Verification
 
-- `scene-lab`: `npm run check` (typecheck, lint, 3319 unit tests, build) — green.
+- `scene-lab`: `npm run check` (typecheck, lint, 3331 unit tests, build) — green on the merged tree
+  (`origin/main` `9f27331b`, Angelika special · Back to Your Mark #1178/#1181); the branch keeps both
+  new Angelika attacks and pins `RULES_IDENTITY_VERSION` 172 for the combined rules change.
 - `scene-lab`: `npx playwright test tests/angelika-overhead-crack.spec.ts` — 4 passed (desktop).
 - `scene-lab`: `npx playwright test tests/angelika-shoulder-bump.spec.ts` — 7 passed, 7 skipped
   (desktop + mobile): the neutral Heavy route's remapped key, API-emulated pad, touch panel, Retry
