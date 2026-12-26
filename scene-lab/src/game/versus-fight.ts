@@ -655,6 +655,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.sideThrowSwap = liveSideThrow ? String(liveSideThrow.swap) : '';
     canvas.dataset.sideThrowFacing = liveSideThrow ? String(liveSideThrow.facing) : '';
     canvas.dataset.sideThrowLanding = liveSideThrow ? liveSideThrow.landingX.toFixed(1) : '';
+    const liveMark = view.backToMark?.live ?? null;
+    canvas.dataset.backToMark = liveMark ? `${liveMark.owner}>${liveMark.target}` : '';
+    canvas.dataset.backToMarkReleased = liveMark ? String(liveMark.released) : '';
+    canvas.dataset.backToMarkSwap = liveMark ? String(liveMark.swap) : '';
+    canvas.dataset.backToMarkFacing = liveMark ? String(liveMark.facing) : '';
+    canvas.dataset.backToMarkReleaseX = liveMark ? liveMark.releaseX.toFixed(1) : '';
     canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     canvas.dataset.transfer = view.transfer?.victim ?? '';

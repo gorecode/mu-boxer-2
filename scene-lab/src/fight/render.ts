@@ -194,6 +194,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditDustFx: () => 'vfx/bandit-landing-dust.webp',
   banditFloorTile: index => `bandit-floor-tile-${index}.webp`,
   banditSideThrow: index => `bandit-side-throw-${index}.webp`,
+  angelikaBackToMark: index => `angelika-back-to-mark-${index}.webp`,
   banditNineCan: index => `bandit-nine-can-${index}.webp`,
   banditNineCanLeft: index => `bandit-nine-can-left-${index}.webp`,
   banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
@@ -601,7 +602,7 @@ export class FightRenderer {
       const m = this.catalog()[f.action.kind], t = f.action.time;
       const hit = boxerBodyJab ? BOXER_BODY_JAB_GEOMETRY.hit[0] : celAt(f.action.kind, t, this.catalog()).cel.hit[0];
       // A ranged active cel owns no strike zone (#261): its effect is the flying clod, not a melee swing arc.
-      if (hit && strikeAt(f.action.kind, t, this.catalog()) >= 0 && f.action.kind !== 'banditSideThrow') {
+      if (hit && strikeAt(f.action.kind, t, this.catalog()) >= 0 && f.action.kind !== 'banditSideThrow' && f.action.kind !== 'angelikaBackToMark') {
         c.save(); c.globalAlpha = .28 * (1 - (t - m.windup) / m.active);
         c.strokeStyle = '#ffd1aa'; c.lineWidth = worker ? 5 : 8;
         const kick = f.action.kind === 'leadKick' || f.action.kind === 'rearKick' || f.action.kind === 'doublePiston' || f.action.kind === 'heelSlide' || f.action.kind === 'crouchKick' || f.action.kind === 'crouchSweep';

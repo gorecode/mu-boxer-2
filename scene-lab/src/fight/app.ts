@@ -895,6 +895,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     hud.dataset('sideThrowSwap', liveThrow ? String(liveThrow.swap) : '');
     hud.dataset('sideThrowFacing', liveThrow ? String(liveThrow.facing) : '');
     hud.dataset('sideThrowLanding', liveThrow ? liveThrow.landingX.toFixed(1) : '');
+    const liveMark = fight.backToMark?.live ?? null;
+    hud.dataset('backToMark', liveMark ? `${liveMark.owner}>${liveMark.target}` : '');
+    hud.dataset('backToMarkReleased', liveMark ? String(liveMark.released) : '');
+    hud.dataset('backToMarkSwap', liveMark ? String(liveMark.swap) : '');
+    hud.dataset('backToMarkFacing', liveMark ? String(liveMark.facing) : '');
+    hud.dataset('backToMarkReleaseX', liveMark ? liveMark.releaseX.toFixed(1) : '');
     for (const name of ['player', 'worker'] as const) {
       const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;
       hud.dataset(`${name}SkyLanding`, sky?.landing != null ? sky.landing.toFixed(1) : '');

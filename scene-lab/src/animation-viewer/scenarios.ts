@@ -186,6 +186,8 @@ function attackScene(character: CharacterId, meta: SceneMeta, outcome: OutcomeId
       : move === 'banditTumble' ? 430
       // Side throw (#1124) catches close in front and throws the victim to the opposite side.
       : move === 'banditSideThrow' ? 190
+      // Back to Your Mark (#1178) catches close in front and releases the rival to the opposite side.
+      : move === 'angelikaBackToMark' ? 210
       : meta.series
         ? (links[0] === 'sliderJabLeft' || links[0] === 'sliderJabRight' ? 230 : Math.min(...links.map(contactDistance)))
         : contactDistance(move);
