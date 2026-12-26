@@ -858,7 +858,7 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AngelikaPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'starlightPause', 'starlightUses']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft', 'starlightPause', 'starlightUses']);
     const threatExec = s.int(m.threatExec, 0, 1e9, 'threatExec');
     const threatLevel = s.nullable(m.threatLevel, value => s.oneOf(value, ['high', 'mid', 'low', 'overhead'] as const, 'threatLevel'));
     const threatSince = s.num(m.threatSince, 0, time, 'threatSince');
@@ -872,7 +872,7 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaStarlight'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaStartAgain', 'angelikaStarlight'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -881,6 +881,13 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
       threatExec, threatLevel, threatSince, threatDecided, threatRespond,
       cueDecisions: s.int(m.cueDecisions, 0, 1e6, 'cueDecisions'),
+      startAgainPause: s.num(m.startAgainPause, 0, 10, 'startAgainPause'),
+      startAgainResponse: s.num(m.startAgainResponse, 0, 10, 'startAgainResponse'),
+      rushCount: s.int(m.rushCount, 0, 64, 'rushCount'),
+      rushWindow: s.num(m.rushWindow, 0, 30, 'rushWindow'),
+      rushReleaseLeft: s.num(m.rushReleaseLeft, 0, 10, 'rushReleaseLeft'),
+      approachTime: s.num(m.approachTime, 0, 10, 'approachTime'),
+      approachLullLeft: s.num(m.approachLullLeft, 0, 10, 'approachLullLeft'),
       // Moments recorded before Starlight Entrance (#1184) carry no special memory.
       starlightPause: m.starlightPause === undefined ? 0 : s.num(m.starlightPause, 0, 60, 'starlightPause'),
       starlightUses: m.starlightUses === undefined ? 0 : s.int(m.starlightUses, 0, 64, 'starlightUses'),

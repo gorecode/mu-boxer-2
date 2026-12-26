@@ -1,0 +1,29 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS walk-2: approved PNG and registration match walk-2
+PASS mark-invite: face = 25.92 world px, expected 17.91..26.32
+PASS mark-invite: hair = 58.52 world px, expected 47.44..69.69
+PASS mark-invite: slipper = 43.70 world px, expected 38.01..54.69
+PASS mark-hold: face = 26.18 world px, expected 17.91..26.32
+PASS mark-hold: hair = 55.33 world px, expected 47.44..69.69
+PASS mark-hold: slipper = 50.38 world px, expected 38.01..54.69
+PASS mark-turn-front: face = 26.01 world px, expected 17.91..26.32
+PASS mark-turn-front: hair = 55.55 world px, expected 47.44..69.69
+PASS mark-turn-front: slipper = 47.58 world px, expected 38.01..54.69
+PASS mark-turn-back: face = 20.49 world px, expected 17.91..26.32
+PASS mark-turn-back: hair = 61.51 world px, expected 47.44..69.69
+PASS mark-turn-back: slipper = 54.06 world px, expected 38.01..54.69
+PASS mark-release: face = 25.41 world px, expected 17.91..26.32
+PASS mark-release: hair = 59.45 world px, expected 47.44..69.69
+PASS mark-release: slipper = 54.24 world px, expected 38.01..54.69
+PASS mark-point: face = 25.45 world px, expected 17.91..26.32
+PASS mark-point: hair = 61.12 world px, expected 47.44..69.69
+PASS mark-point: slipper = 54.43 world px, expected 38.01..54.69
+PASS reset-stop: face = 22.64 world px, expected 17.91..26.32
+PASS reset-stop: hair = 59.14 world px, expected 47.44..69.69
+PASS reset-stop: slipper = 54.36 world px, expected 38.01..54.69
+PASS reset-back: face = 26.21 world px, expected 17.91..26.32
+PASS reset-back: hair = 56.59 world px, expected 47.44..69.69
+PASS reset-back: slipper = 49.16 world px, expected 38.01..54.69
+PASS reset-slap: face = 24.71 world px, expected 17.91..26.32
+PASS reset-slap: hair = 62.92 world px, expected 47.44..69.69
+PASS reset-slap: slipper = 53.20 world px, expected 38.01..54.69

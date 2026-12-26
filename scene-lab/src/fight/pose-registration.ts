@@ -31,7 +31,7 @@ export type PoseContactTable =
   | 'grandmaTicket' | 'grandmaLowSweep' | 'grandmaUmbrellaPop' | 'grandmaUmbrellaPoke' | 'grandmaUmbrellaBoomerang' | 'grandmaStoolBackflip' | 'grandmaTrolleyRide' | 'grandmaTrolleyWrap' | 'grandmaLowTumble' | 'grandmaUmbrellaFlight'
   | 'bandit' | 'banditStates' | 'banditWalk' | 'banditNearStraight' | 'banditFarStraight' | 'banditHeavyDrop' | 'banditShoeNudge' | 'banditShoePress' | 'banditLowStraight' | 'banditLowRising' | 'banditBellyShove' | 'banditHeadlong'
   | 'banditGroundWave' | 'banditSkyBelly' | 'banditTumble' | 'banditFloorTile' | 'banditNineCan' | 'banditNineCanLeft' | 'banditSideThrow'
-  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep' | 'angelikaStarlight';
+  | 'angelika' | 'angelikaStates' | 'angelikaWalk' | 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaToeNudge' | 'angelikaCrouchShoo' | 'angelikaShoulderBump' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchSweep' | 'angelikaStartAgain' | 'angelikaStarlight';
 /** One contact geometry reference: a whole flat envelope or one entry of a keyed table. */export interface PoseContactRef { readonly table: PoseContactTable; readonly entry?: number }
 
 /** One registered pose: identity, frame set, frame and the contact geometry of that drawing. */
@@ -711,6 +711,7 @@ export const ANGELIKA_POSE_REGISTRATION: PoseRegistration = {
     angelikaCrouchSlipNudge: clipSet('angelikaCrouchSlipNudge'),
     angelikaRehearsalKick: clipSet('angelikaRehearsalKick'),
     angelikaCrouchSweep: clipSet('angelikaCrouchSweep'),
+    angelikaStartAgain: clipSet('angelikaStartAgain'),
     angelikaStarlight: clipSet('angelikaStarlight'),
   },
 };

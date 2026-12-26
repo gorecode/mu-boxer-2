@@ -134,10 +134,10 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
-    id: 'angelikaStarlight', group: 'punches', move: 'angelikaStarlight', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    id: 'angelikaStarlight', group: 'punches', move: 'angelikaStarlight', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'rearKick' }],
     copy: {
-      ru: { label: 'Звёздный выход', use: 'Анжелика берётся за лацканы, распахивает халат на непрозрачном поле звёзд и выпускает одну короткую вспышку вперёд: открытая цель в зоне вспышки получает временную слепоту без урона.', limit: 'Только с земли из стойки: назад → вперёд + Heavy. Вспышка бьёт один раз и только вперёд; законный блок в момент контакта даёт только визуальный ответ, цель вне зоны и позади не задевается. Замах прерываем, а перезарядка не даёт повторять вспышку без паузы.' },
-      en: { label: 'Starlight Entrance', use: 'Angelika grips her lapels, opens the robe on an opaque field of stars and releases one short flash forward: an open target inside the flash volume is temporarily blinded and takes no damage.', limit: 'Grounded and standing only: Back → Forward + Heavy. The flash resolves once and only forward; a legal guard at contact takes the visual block response only, and a target outside the volume or behind her is untouched. The grip is interruptible and the reuse cooldown prevents back-to-back flashes.' },
+      ru: { label: 'Звёздный выход', use: 'Анжелика берётся за лацканы, распахивает халат на непрозрачном поле звёзд и выпускает одну короткую вспышку вперёд: открытая цель в зоне вспышки получает временную слепоту без урона.', limit: 'Только с земли из стойки: назад → вперёд + Rear Kick. Вспышка бьёт один раз и только вперёд; законный блок в момент контакта даёт только визуальный ответ, цель вне зоны и позади не задевается. Замах прерываем, а перезарядка не даёт повторять вспышку без паузы.' },
+      en: { label: 'Starlight Entrance', use: 'Angelika grips her lapels, opens the robe on an opaque field of stars and releases one short flash forward: an open target inside the flash volume is temporarily blinded and takes no damage.', limit: 'Grounded and standing only: Back → Forward + Rear Kick. The flash resolves once and only forward; a legal guard at contact takes the visual block response only, and a target outside the volume or behind her is untouched. The grip is interruptible and the reuse cooldown prevents back-to-back flashes.' },
     },
   },
   {
@@ -222,6 +222,13 @@ const workerEntries: readonly GuideEntry[] = [
     copy: {
       ru: { label: 'Мы закрыты!', use: 'Стоячий тяжёлый толчок плечом: после видимой загрузки корпус подаётся передним плечом вперёд с коротким доводом веса, руки прижаты к груди, переднее колено принимает вес, и один блокируемый средний контакт приходится на плечо.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких ударов, короткий довод ограничен обычным зазором тел и краем арены; присед, блок, направления и воздух отвечают отказом.' },
       en: { label: 'We Are Closed!', use: 'A standing heavy shoulder bump: after a visible load the torso drives the front shoulder forward with a short weight shift, the arms stay tucked close to the chest, the front knee takes the weight, and one blockable mid contact lands on the shoulder.', limit: 'Grounded and standing only, on the neutral Heavy press; one contact and no chain. The long preparation and return commit longer than the light normals, the short advance stays bounded by the shared body separation and arena wall, and a crouch, guard, held direction or airborne press is refused.' },
+    },
+  },
+  {
+    id: 'angelikaStartAgain', group: 'punches', move: 'angelikaStartAgain', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Сначала', use: 'Фирменный спецприём Анжелики: после видимой ладони «стоп» она делает один короткий шаг назад в загрузку, затем возвращается одним обязательным шагом вперёд с одним блокируемым средним контактом открытой ладони. Короткий джеб проходит мимо на отступе, пока настоящий корень и обычная геометрия тела уводят её назад.', limit: 'Только с земли из стойки по назад → вперёд + Heavy; один контакт, без переноса стороны и нокдауна. Во время отступа и входа она уязвима для достающей длинной атаки, а промах или блок оставляют заметный интервал для ответа. Нейтральный Heavy сохраняет «Мы закрыты!», вниз + Heavy — восходящий локоть, а чередование лёгкой руки не меняется.' },
+      en: { label: 'Take It from the Top', use: 'Angelika\'s signature special: after a visible stop palm she takes one short backward step into a load, then returns with one committed forward step and one blockable mid open-palm contact. A short jab misses on the retreat because her real root and ordinary hurt geometry move back.', limit: 'Grounded standing stance only on Back → Forward + Heavy; one contact, no side swap and no knockdown. Longer reachable attacks interrupt throughout retreat and entry, and a whiff or block leaves a readable, usable response interval. Neutral Heavy keeps We Are Closed!, Down + Heavy keeps the rising elbow, and light-hand alternation is unchanged.' },
     },
   },
   {

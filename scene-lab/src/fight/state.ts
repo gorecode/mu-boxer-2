@@ -116,7 +116,7 @@ export function initialGrandmaMemory(): Fight['grandma'] {
 }
 /** A new round starts without the previous Angelika pause, burst, guard streak, reuse timers, shooing streak, draw state or cue episode (#1091). */
 export function initialAngelikaMemory(): Fight['angelika'] {
-  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0, starlightPause: 0, starlightUses: 0 };
+  const ready: AngelikaPolicyMemory = { attackPause: 0, burstUsed: 0, guardedStreak: 0, liveExec: 0, lastKind: null, lastResult: null, heavyPause: 0, sweepPause: 0, shooStreak: 0, seed: 0, rngState: 0, threatExec: 0, threatLevel: null, threatSince: 0, threatDecided: false, threatRespond: false, cueDecisions: 0, startAgainPause: 0, startAgainResponse: 0, rushCount: 0, rushWindow: 0, rushReleaseLeft: 0, approachTime: 0, approachLullLeft: 0, starlightPause: 0, starlightUses: 0 };
   return { p1: { ...ready }, p2: { ...ready } };
 }
 export function createFightState(difficulty: Difficulty = 'street', training = false, match: MatchConfig = legacyMatch(), fighters: FighterRegistry = FIGHTERS): Fight {

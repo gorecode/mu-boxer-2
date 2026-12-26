@@ -20,7 +20,7 @@ import type { DirectionFrame, Fight, Fighter, InputEvent, PressButton } from '..
 
 /**
  * Angelika's Starlight Entrance «Звёздный выход» (#1184): the standing grounded
- * special on relative Back → Forward + Heavy. The lapel grip is an interruptible
+ * special on relative Back → Forward + Rear Kick. The lapel grip is an interruptible
  * cue, the robe opens on an opaque lining, and one forward flash is released on
  * the single active cel. A vulnerable rival in front and inside the volume is
  * blinded for 0.9 s and takes no damage; a legal guard at the same contact takes
@@ -77,10 +77,10 @@ const step = (b: Branch, p1: FightInput = idle(), p2: FightInput = idle()): void
   if (b.cpu) b.round.stepCpuRound(p1);
   else b.round.stepFrame({ p1, p2 });
 };
-/** Back → Forward + Heavy from the standing stance, facing right. */
+/** Back → Forward + Rear Kick from the standing stance, facing right. */
 function chord(b: Branch): void {
   step(b, frame({ left: true }));
-  step(b, frame({ right: true }, [press('heavy')]));
+  step(b, frame({ right: true }, [press('rearKick')]));
 }
 function drain(b: Branch, p2: FightInput = idle(), limit = 400): void {
   for (let i = 0; i < limit && (b.me.action || b.other.action); i++) step(b, idle(), p2);
@@ -142,32 +142,60 @@ test('the clip keeps the pinned beats, one released flash and a front-only volum
   assert.equal(ledger.blind_seconds, STARLIGHT_BLIND_SECONDS);
 });
 
-test('the chord answers Back → Forward + Heavy and refuses every other direction and stance', () => {
+test('the chord answers Back → Forward + Rear Kick and stays disjoint from sibling specials and Angelika normals', () => {
   const b = branch();
-  const state = { ...directionFrame(idleInput()) };
   assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
     { ...idleInput(), right: true }, 1, 0, true), true);
   assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
     { ...idleInput(), left: true }, 1, 0, true), false, 'held Back at the press refuses');
   assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
-    { ...idleInput(), right: true, down: true }, 1, 0, true), false, 'Down keeps the crouching elbow');
+    { ...idleInput(), right: true, down: true }, 1, 0, true), false, 'Down keeps the crouching sweep');
   assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
     { ...idleInput(), right: true, block: true }, 1, 0, true), false, 'the guard keeps its own route');
   assert.equal(angelikaStarlightChord({ forward: false, back: false, facing: 0, forwardTap: -Infinity, forwardDouble: -Infinity, backTap: -Infinity, backForward: 0, forwardBack: -Infinity, modifier: null, modifierUntil: -Infinity, heldModifier: null },
     { ...idleInput(), right: true }, 1, 0, false), false, 'airborne refuses');
-  void state;
   chord(b);
   assert.equal(b.me.action?.kind, 'angelikaStarlight');
   drain(b);
   b.round.dispose();
 
+  // Take It from the Top (#1179) owns Back → Forward + Heavy on main and never triggers Starlight.
+  const startAgain = branch();
+  step(startAgain, frame({ left: true }));
+  step(startAgain, frame({ right: true }, [press('heavy')]));
+  assert.equal(startAgain.me.action?.kind, 'angelikaStartAgain', 'Back → Forward + Heavy starts Start Again, never Starlight');
+  drain(startAgain);
+  startAgain.round.dispose();
+
+  // Starlight's chord never steals plain Rear Kick or held-Down Rear Kick, and plain Heavy/Lead Kick stay normal.
   const plain = branch();
+  step(plain, frame({}, [press('rearKick')]));
+  assert.equal(plain.me.action?.kind, 'angelikaRehearsalKick', 'neutral Rear Kick keeps the rehearsal kick');
+  drain(plain);
+  step(plain, frame({ down: true }, [press('rearKick')]));
+  assert.equal(plain.me.action?.kind, 'angelikaCrouchSweep', 'held-Down Rear Kick keeps the crouching sweep');
+  drain(plain);
   step(plain, frame({}, [press('heavy')]));
-  assert.equal(plain.me.action?.kind, 'angelikaShoulderBump', 'the plain press keeps the shoulder bump');
+  assert.equal(plain.me.action?.kind, 'angelikaShoulderBump', 'neutral Heavy keeps the shoulder bump');
   drain(plain);
   step(plain, frame({ down: true }, [press('heavy')]));
-  assert.equal(plain.me.action?.kind, 'angelikaCrouchElbow', 'the held-Down press keeps the rising elbow');
-  plain.round.dispose();
+  assert.equal(plain.me.action?.kind, 'angelikaCrouchElbow', 'held-Down Heavy keeps the rising elbow');
+  drain(plain);
+
+  // Back → Forward + Lead Kick belongs to no Starlight binding (Hot Set sibling input) and never starts Starlight.
+  const lead = branch();
+  step(lead, frame({ left: true }));
+  step(lead, frame({ right: true }, [press('leadKick')]));
+  assert.notEqual(lead.me.action?.kind, 'angelikaStarlight', 'Back → Forward + Lead Kick never starts Starlight');
+  lead.round.dispose();
+
+  // Mirrored facing-left input (relative Back → Forward = screen right → left) starts Starlight on Rear Kick too.
+  const mirror = branch();
+  mirror.s.player.facing = -1;
+  step(mirror, frame({ right: true }));
+  step(mirror, frame({ left: true }, [press('rearKick')]));
+  assert.equal(mirror.me.action?.kind, 'angelikaStarlight', 'relative Back → Forward + Rear Kick works facing left');
+  mirror.round.dispose();
 });
 
 test('an open target in reach is blinded with zero damage and keeps its own inputs', () => {
@@ -336,7 +364,7 @@ test('a saved moment round-trips immediately before impact and while blinded', (
   state.player.x = 500; state.player.facing = 1; state.worker.x = 500 + CLOSE; state.worker.facing = -1;
   const stepSession = (p1: FightInput = idle()): void => session.stepFrame(p1);
   stepSession(frame({ left: true }));
-  stepSession(frame({ right: true }, [press('heavy')]));
+  stepSession(frame({ right: true }, [press('rearKick')]));
   assert.equal(state.player.action?.kind, 'angelikaStarlight');
   const before = parseTrainingSnapshot(serializeTrainingSnapshot(state, { speed: 1, hitboxes: false }));
   const restoredBefore = restoreTrainingSnapshot(before);

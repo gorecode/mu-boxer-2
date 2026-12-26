@@ -4,6 +4,7 @@ import { celAt, doublePlungeTravel, edgeReturnX, hopBiteTravel, hopTravel, kneeJ
 import { stoolBackflipTravel } from './grandma-stool.ts';
 import { lowTumbleTravel } from './grandma-tumble.ts';
 import { advanceTumbleTravel } from './bandit-tumble.ts';
+import { advanceStartAgainTravel } from './angelika-start-again.ts';
 import type { Fight } from './types.ts';
 
 /** Same body gap `ContactResolver.separate` keeps between standing fighters. */
@@ -216,6 +217,13 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
   // transport own their exact boundaries inside advanceTumbleTravel.
   if (w.action?.kind === 'banditTumble') {
     advanceTumbleTravel(context, id, dt);
+    return;
+  }
+  // Angelika's Take It from the Top (#1179) moves the model root itself along one
+  // finite backward retreat and committed forward return; walls and body gap cap
+  // each step inside advanceStartAgainTravel.
+  if (w.action?.kind === 'angelikaStartAgain') {
+    advanceStartAgainTravel(context, id, dt);
     return;
   }
   // Angelika's Starlight Entrance (#1184): the attacker stays planted at her

@@ -113,6 +113,7 @@ interface Witness {
   readonly seed: number;
   readonly hand?: 'jab' | 'cross';
   readonly recovering?: boolean;
+  readonly approach?: boolean;
 }
 
 /**
@@ -132,6 +133,8 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaCrouchElbow: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 6 },
   angelikaCrouchSlipNudge: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 1 },
   angelikaCrouchSweep: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 4 },
+  // Observed repeated rush pattern in the [215, 340] start band (staged as legal decision memory, never an action).
+  angelikaStartAgain: { stance: 'stand', gap: 280, crouched: false, seed: 0, approach: true },
   // The outer band past the near palm, where only the long kick and the flash reach; a recovering target keeps her from walking in first.
   angelikaStarlight: { stance: 'stand', gap: 330, crouched: false, seed: 4, recovering: true },
 };
@@ -146,6 +149,12 @@ function stageWitness(f: Fixture, witness: Witness): FightInput {
   if (witness.recovering) {
     const m = moves.leadKick;
     f.target.action = { kind: 'leadKick', time: m.windup + m.active + 0.05, connected: false, exec: 0, chain: 0 };
+  }
+  if (witness.approach) {
+    const memory = f.state.angelika[f.seat];
+    memory.rushCount = 3;
+    memory.rushWindow = 4;
+    memory.approachTime = 0.5;
   }
   return stanceInput(witness.stance);
 }

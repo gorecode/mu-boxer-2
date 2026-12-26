@@ -302,8 +302,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditFloorTile: [...BACK_FORWARD, relPress('rearKick')],
   // The Close grab and side throw special (#1124) rides its relative Forward → Back + Light chord.
   banditSideThrow: [...FORWARD_BACK, relPress('light')],
-  // Angelika's Starlight Entrance special (#1184) rides its recognizer's relative Back → Forward + Heavy chord.
-  angelikaStarlight: [...BACK_FORWARD, relPress('heavy')],
+  // Angelika's Starlight Entrance special (#1184) rides its recognizer's relative Back → Forward + Rear Kick chord.
+  angelikaStarlight: [...BACK_FORWARD, relPress('rearKick')],
   // The Sky Belly special (#1127) rides its recognizer's relative Forward → Back + Rear Kick chord.
   banditSkyBelly: [...FORWARD_BACK, relPress('rearKick')],
   // Red '9' can (#1130) rides its recognizer's relative Forward → Back + Heavy chord.
@@ -324,6 +324,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaCrouchSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // Angelika's standing Heavy shoulder bump (#1095) rides its recognizer's plain neutral Heavy press.
   angelikaShoulderBump: [relPress('heavy')],
+  // Angelika's Take It from the Top (#1179) rides its relative Back → Forward + Heavy chord.
+  angelikaStartAgain: [...BACK_FORWARD, relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

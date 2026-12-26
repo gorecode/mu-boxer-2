@@ -1,0 +1,1105 @@
+{
+  "baseRevision": "9aacf2122a4fcd667e7bdc9c0139f4562f6b6061",
+  "previewStandCalibration": {
+    "stand": {
+      "uKnots": [
+        0,
+        76.22,
+        182.31,
+        212
+      ],
+      "hKnots": [
+        0,
+        131.92672093023256,
+        339.34484328165377,
+        393.04321392172045
+      ],
+      "slopes": [
+        1.7308675010526444,
+        1.9551147360865415,
+        1.808634915461997,
+        1.7126509866350779
+      ]
+    },
+    "xScale": 1.7126509866350779,
+    "boxer": {
+      "anchorY": 495,
+      "scale": 1.19,
+      "crownY": 1,
+      "meanSoleY": 486.75
+    }
+  },
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
+    },
+    "walk-2": {
+      "file": "poses/walk-2.png",
+      "scale": 0.307,
+      "anchor": [
+        275,
+        1013
+      ],
+      "segments": {
+        "face": [
+          [
+            347,
+            159
+          ],
+          [
+            381,
+            229
+          ]
+        ],
+        "hair": [
+          [
+            255,
+            14
+          ],
+          [
+            290,
+            200
+          ]
+        ],
+        "slipper": [
+          [
+            233,
+            992
+          ],
+          [
+            409,
+            994
+          ]
+        ]
+      },
+      "sha256": "f90df4a2c3b5f2be30b5f401aaac205ce99a1411372244965964b39aa830b749"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+      "reuse": "idle-a",
+      "nativeFacing": 1
+    },
+    "walk-2": {
+      "file": "poses/walk-2.png",
+      "scale": 0.307,
+      "anchor": [
+        275,
+        1013
+      ],
+      "segments": {
+        "face": [
+          [
+            347,
+            159
+          ],
+          [
+            381,
+            229
+          ]
+        ],
+        "hair": [
+          [
+            255,
+            14
+          ],
+          [
+            290,
+            200
+          ]
+        ],
+        "slipper": [
+          [
+            233,
+            992
+          ],
+          [
+            409,
+            994
+          ]
+        ]
+      },
+      "sha256": "f90df4a2c3b5f2be30b5f401aaac205ce99a1411372244965964b39aa830b749",
+      "reuse": "walk-2",
+      "nativeFacing": 1
+    },
+    "mark-invite": {
+      "file": "poses/mark-invite.png",
+      "scale": 0.424,
+      "anchor": [
+        202,
+        745
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            249,
+            112
+          ],
+          [
+            265,
+            171
+          ]
+        ],
+        "hair": [
+          [
+            203,
+            14
+          ],
+          [
+            205,
+            152
+          ]
+        ],
+        "slipper": [
+          [
+            13,
+            723
+          ],
+          [
+            116,
+            727
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          284,
+          312
+        ],
+        "farHand": [
+          385,
+          218
+        ],
+        "rearSole": [
+          59,
+          743
+        ],
+        "waist": [
+          236,
+          371
+        ],
+        "loadedKnee": [
+          96,
+          599
+        ]
+      },
+      "sourceSheetSha256": "8a2a13fea163efa96ec94290ff7707f1ac3a061e0ad275658fe983ae6d2d6cf5"
+    },
+    "mark-hold": {
+      "file": "poses/mark-hold.png",
+      "scale": 0.416,
+      "anchor": [
+        191,
+        744
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            254,
+            109
+          ],
+          [
+            273,
+            169
+          ]
+        ],
+        "hair": [
+          [
+            203,
+            14
+          ],
+          [
+            203,
+            147
+          ]
+        ],
+        "slipper": [
+          [
+            252,
+            715
+          ],
+          [
+            373,
+            720
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          410,
+          272
+        ],
+        "farHand": [
+          469,
+          168
+        ],
+        "rearSole": [
+          60,
+          739
+        ],
+        "leadSole": [
+          317,
+          735
+        ],
+        "waist": [
+          218,
+          363
+        ],
+        "loadedKnee": [
+          265,
+          605
+        ]
+      },
+      "sourceSheetSha256": "8a2a13fea163efa96ec94290ff7707f1ac3a061e0ad275658fe983ae6d2d6cf5"
+    },
+    "mark-turn-front": {
+      "file": "poses/mark-turn-front.png",
+      "scale": 0.424,
+      "anchor": [
+        159,
+        742
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            204,
+            108
+          ],
+          [
+            224,
+            166
+          ]
+        ],
+        "hair": [
+          [
+            165,
+            13
+          ],
+          [
+            166,
+            144
+          ]
+        ],
+        "slipper": [
+          [
+            227,
+            712
+          ],
+          [
+            339,
+            719
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          151,
+          234
+        ],
+        "farHand": [
+          406,
+          280
+        ],
+        "leadSole": [
+          284,
+          737
+        ],
+        "waist": [
+          184,
+          327
+        ],
+        "loadedKnee": [
+          273,
+          598
+        ]
+      },
+      "sourceSheetSha256": "8a2a13fea163efa96ec94290ff7707f1ac3a061e0ad275658fe983ae6d2d6cf5"
+    },
+    "mark-turn-back": {
+      "file": "poses/mark-turn-back.png",
+      "scale": 0.454,
+      "anchor": [
+        288,
+        706
+      ],
+      "nativeFacing": -1,
+      "segments": {
+        "face": [
+          [
+            215,
+            109
+          ],
+          [
+            205,
+            153
+          ]
+        ],
+        "hair": [
+          [
+            288,
+            13
+          ],
+          [
+            268,
+            147
+          ]
+        ],
+        "slipper": [
+          [
+            60,
+            679
+          ],
+          [
+            179,
+            683
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          35,
+          243
+        ],
+        "farHand": [
+          61,
+          163
+        ],
+        "rearSole": [
+          394,
+          703
+        ],
+        "leadSole": [
+          118,
+          700
+        ],
+        "waist": [
+          276,
+          288
+        ],
+        "loadedKnee": [
+          160,
+          591
+        ]
+      },
+      "sourceSheetSha256": "63c55a6b688f40a160f113d8bbcd0a0bd21531c720446155e754144a0cc734a4",
+      "shortened": {
+        "face": "Far cheek and lower jaw are shortened in a three-quarter back projection during the pivot."
+      }
+    },
+    "mark-release": {
+      "file": "poses/mark-release.png",
+      "scale": 0.433,
+      "anchor": [
+        291,
+        708
+      ],
+      "nativeFacing": -1,
+      "segments": {
+        "face": [
+          [
+            265,
+            110
+          ],
+          [
+            242,
+            164
+          ]
+        ],
+        "hair": [
+          [
+            312,
+            13
+          ],
+          [
+            337,
+            148
+          ]
+        ],
+        "slipper": [
+          [
+            100,
+            677
+          ],
+          [
+            225,
+            685
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          51,
+          205
+        ],
+        "leadSole": [
+          146,
+          700
+        ],
+        "rearSole": [
+          369,
+          700
+        ],
+        "waist": [
+          230,
+          299
+        ],
+        "loadedKnee": [
+          203,
+          594
+        ]
+      },
+      "sourceSheetSha256": "63c55a6b688f40a160f113d8bbcd0a0bd21531c720446155e754144a0cc734a4"
+    },
+    "mark-point": {
+      "file": "poses/mark-point.png",
+      "scale": 0.442,
+      "anchor": [
+        267,
+        708
+      ],
+      "nativeFacing": -1,
+      "segments": {
+        "face": [
+          [
+            222,
+            109
+          ],
+          [
+            202,
+            163
+          ]
+        ],
+        "hair": [
+          [
+            280,
+            13
+          ],
+          [
+            305,
+            149
+          ]
+        ],
+        "slipper": [
+          [
+            91,
+            677
+          ],
+          [
+            214,
+            683
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          16,
+          374
+        ],
+        "leadSole": [
+          147,
+          698
+        ],
+        "waist": [
+          230,
+          297
+        ],
+        "loadedKnee": [
+          189,
+          589
+        ]
+      },
+      "sourceSheetSha256": "63c55a6b688f40a160f113d8bbcd0a0bd21531c720446155e754144a0cc734a4"
+    },
+    "reset-stop": {
+      "file": "poses/reset-stop.png",
+      "scale": 0.428,
+      "anchor": [
+        257,
+        704
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            316,
+            108
+          ],
+          [
+            330,
+            159
+          ]
+        ],
+        "hair": [
+          [
+            248,
+            8
+          ],
+          [
+            241,
+            146
+          ]
+        ],
+        "slipper": [
+          [
+            293,
+            676
+          ],
+          [
+            420,
+            676
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          415,
+          154
+        ],
+        "rearSole": [
+          48,
+          694
+        ],
+        "leadSole": [
+          346,
+          693
+        ],
+        "waist": [
+          313,
+          307
+        ],
+        "loadedKnee": [
+          71,
+          575
+        ]
+      },
+      "sourceSheetSha256": "814583e25d49e3800c08fc24bb8b9f83dff484ceff831f215bf0911a4c358381"
+    },
+    "reset-back": {
+      "file": "poses/reset-back.png",
+      "scale": 0.42,
+      "anchor": [
+        248,
+        707
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            308,
+            110
+          ],
+          [
+            331,
+            168
+          ]
+        ],
+        "hair": [
+          [
+            241,
+            13
+          ],
+          [
+            227,
+            147
+          ]
+        ],
+        "slipper": [
+          [
+            247,
+            680
+          ],
+          [
+            364,
+            683
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          231,
+          211
+        ],
+        "rearSole": [
+          33,
+          663
+        ],
+        "leadSole": [
+          295,
+          701
+        ],
+        "waist": [
+          300,
+          313
+        ],
+        "loadedKnee": [
+          276,
+          581
+        ]
+      },
+      "sourceSheetSha256": "814583e25d49e3800c08fc24bb8b9f83dff484ceff831f215bf0911a4c358381"
+    },
+    "reset-slap": {
+      "file": "poses/reset-slap.png",
+      "scale": 0.286,
+      "anchor": [
+        618,
+        999
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            826,
+            185
+          ],
+          [
+            850,
+            268
+          ]
+        ],
+        "hair": [
+          [
+            711,
+            17
+          ],
+          [
+            713,
+            237
+          ]
+        ],
+        "slipper": [
+          [
+            718,
+            972
+          ],
+          [
+            904,
+            972
+          ]
+        ]
+      },
+      "sockets": {
+        "nearHand": [
+          1175,
+          280
+        ],
+        "impact": [
+          1199,
+          237
+        ],
+        "leadSole": [
+          816,
+          998
+        ],
+        "waist": [
+          666,
+          509
+        ],
+        "loadedKnee": [
+          867,
+          660
+        ]
+      },
+      "sourceSheetSha256": "db513d06f5dcd4d49a12f2b6a90a9878cf78b843acf0448858f7f736b5e3ecf2"
+    }
+  },
+  "previewOnlyBoxer": {
+    "caught": {
+      "file": "preview-boxer/caught.png",
+      "scale": 0.836,
+      "anchor": [
+        312,
+        718
+      ],
+      "nativeFacing": -1,
+      "sockets": {
+        "shoulder": [
+          241,
+          173
+        ],
+        "upperArm": [
+          259,
+          227
+        ]
+      },
+      "sourceSheetSha256": "42d153e2f13e50b406efd5a3f6409868d0fec3c6d8ee56c08b0f8b397634797b"
+    },
+    "pivot": {
+      "file": "preview-boxer/pivot.png",
+      "scale": 0.836,
+      "anchor": [
+        253,
+        718
+      ],
+      "nativeFacing": 1,
+      "sockets": {
+        "shoulder": [
+          255,
+          151
+        ],
+        "upperArm": [
+          185,
+          226
+        ]
+      },
+      "sourceSheetSha256": "42d153e2f13e50b406efd5a3f6409868d0fec3c6d8ee56c08b0f8b397634797b"
+    },
+    "release": {
+      "file": "preview-boxer/release.png",
+      "scale": 0.835,
+      "anchor": [
+        258,
+        717
+      ],
+      "nativeFacing": 1,
+      "sockets": {
+        "shoulder": [
+          227,
+          166
+        ],
+        "upperArm": [
+          226,
+          231
+        ]
+      },
+      "sourceSheetSha256": "42d153e2f13e50b406efd5a3f6409868d0fec3c6d8ee56c08b0f8b397634797b"
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "slipper": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "swatches": {
+    "mark-invite": {
+      "robe": {
+        "point": [
+          168,
+          429
+        ],
+        "rgb": [
+          194,
+          116,
+          101
+        ],
+        "hue": 9.7
+      },
+      "skin": {
+        "point": [
+          251,
+          147
+        ],
+        "rgb": [
+          210,
+          139,
+          121
+        ],
+        "hue": 12.1
+      }
+    },
+    "mark-hold": {
+      "robe": {
+        "point": [
+          104,
+          427
+        ],
+        "rgb": [
+          195,
+          118,
+          104
+        ],
+        "hue": 9.2
+      },
+      "skin": {
+        "point": [
+          248,
+          150
+        ],
+        "rgb": [
+          227,
+          153,
+          133
+        ],
+        "hue": 12.8
+      }
+    },
+    "mark-turn-front": {
+      "robe": {
+        "point": [
+          146,
+          442
+        ],
+        "rgb": [
+          185,
+          112,
+          99
+        ],
+        "hue": 9.1
+      },
+      "skin": {
+        "point": [
+          197,
+          151
+        ],
+        "rgb": [
+          225,
+          148,
+          129
+        ],
+        "hue": 11.9
+      }
+    },
+    "mark-turn-back": {
+      "robe": {
+        "point": [
+          290,
+          383
+        ],
+        "rgb": [
+          140,
+          85,
+          74
+        ],
+        "hue": 10.0
+      },
+      "skin": {
+        "point": [
+          217,
+          136
+        ],
+        "rgb": [
+          224,
+          152,
+          133
+        ],
+        "hue": 12.5
+      }
+    },
+    "mark-release": {
+      "robe": {
+        "point": [
+          369,
+          392
+        ],
+        "rgb": [
+          180,
+          103,
+          92
+        ],
+        "hue": 7.5
+      },
+      "skin": {
+        "point": [
+          269,
+          146
+        ],
+        "rgb": [
+          222,
+          147,
+          126
+        ],
+        "hue": 13.1
+      }
+    },
+    "mark-point": {
+      "robe": {
+        "point": [
+          238,
+          440
+        ],
+        "rgb": [
+          118,
+          71,
+          65
+        ],
+        "hue": 6.8
+      },
+      "skin": {
+        "point": [
+          226,
+          145
+        ],
+        "rgb": [
+          227,
+          154,
+          135
+        ],
+        "hue": 12.4
+      }
+    },
+    "reset-stop": {
+      "robe": {
+        "point": [
+          225,
+          416
+        ],
+        "rgb": [
+          161,
+          99,
+          86
+        ],
+        "hue": 10.4
+      },
+      "skin": {
+        "point": [
+          309,
+          141
+        ],
+        "rgb": [
+          221,
+          151,
+          133
+        ],
+        "hue": 12.3
+      }
+    },
+    "reset-back": {
+      "robe": {
+        "point": [
+          179,
+          443
+        ],
+        "rgb": [
+          172,
+          97,
+          87
+        ],
+        "hue": 7.1
+      },
+      "skin": {
+        "point": [
+          299,
+          148
+        ],
+        "rgb": [
+          225,
+          152,
+          134
+        ],
+        "hue": 11.9
+      }
+    },
+    "reset-slap": {
+      "robe": {
+        "point": [
+          490,
+          630
+        ],
+        "rgb": [
+          178,
+          104,
+          92
+        ],
+        "hue": 8.4
+      },
+      "skin": {
+        "point": [
+          828,
+          236
+        ],
+        "rgb": [
+          224,
+          153,
+          137
+        ],
+        "hue": 11.0
+      }
+    }
+  }
+}
