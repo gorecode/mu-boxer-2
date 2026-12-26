@@ -133,8 +133,13 @@ test('the clip keeps the pinned beats, one released flash and a front-only volum
   const zone = move.cels[4]!.hit[0]!;
   assert.ok(zone.left > 0, 'the volume never reaches behind her');
   assert.deepEqual(starlightReveal(0), { night: 0, wave: 0, open: false });
+  assert.equal(starlightReveal(0.2).open, false, 'the closed ready windup displays no open-robe effect');
+  assert.equal(starlightReveal(b.gripEnd - 1e-6).open, false, 'stars stay hidden until the open pose begins');
+  assert.equal(starlightReveal(b.gripEnd).open, true, 'the robe opens on the registered open-pose start');
   assert.equal(starlightReveal(0.5).open, true);
   assert.ok(starlightReveal(0.47).wave > starlightReveal(0.41).wave, 'the flash travels forward inside its window');
+  assert.equal(starlightReveal(b.closeStart - 1e-6).open, true);
+  assert.equal(starlightReveal(b.closeStart).open, false, 'the closing ready grip carries no stars');
   assert.equal(starlightReveal(1).open, false, 'the closing stance carries no effect');
   const active = move.cels[4]!;
   const point = ledger.slots[1]!.contact_scene!;

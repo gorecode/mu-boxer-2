@@ -92,15 +92,19 @@ const REVEAL_BEATS: ReadonlyArray<readonly [number, number, number]> = [
 
 export interface StarlightReveal { readonly night: number; readonly wave: number; readonly open: boolean }
 
+/** The `open` pose is displayed only between the end of the `ready` windup and the closing `ready` cel. */
+const OPEN_POSE = starlightBoundaries();
+
 /** Reveal state of one live Starlight Entrance action at `time`; `open` is false outside the robe-open cels. */
 export function starlightReveal(time: number): StarlightReveal {
   const beats = REVEAL_BEATS;
   if (time <= beats[0]![0]!) return { night: 0, wave: 0, open: false };
+  const open = time >= OPEN_POSE.gripEnd && time < OPEN_POSE.closeStart;
   for (let index = 1; index < beats.length; index++) {
     const [from, fromNight, fromWave] = beats[index - 1]!, [to, toNight, toWave] = beats[index]!;
     if (time <= to) {
       const u = (time - from) / (to - from);
-      return { night: fromNight + (toNight - fromNight) * u, wave: fromWave + (toWave - fromWave) * u, open: true };
+      return { night: fromNight + (toNight - fromNight) * u, wave: fromWave + (toWave - fromWave) * u, open };
     }
   }
   return { night: 0, wave: 0, open: false };

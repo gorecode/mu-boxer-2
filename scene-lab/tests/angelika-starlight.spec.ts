@@ -337,6 +337,8 @@ test('DEV stand at game camera: real keyboard Starlight Entrance shows both lape
   await shotWhen(page, async () => (await attr(page, 'player-action')) === KEY && (await attr(page, 'player-cel')) === 'windup'
     && (await num(page, 'player-action-time')) >= 0.19 && (await num(page, 'player-action-time')) < 0.27,
   'starlight-grip-tension-1366x768-ru.png');
+  const windupLight = await canvasLight(page);
+  expect(windupLight.starPixels - baselineLight.starPixels, 'the closed ready windup draws no stars over the robe').toBeLessThanOrEqual(6);
   await shotWhen(page, async () => (await attr(page, 'player-action')) === KEY && (await attr(page, 'player-cel')) === 'settle'
     && (await num(page, 'player-action-time')) >= 0.32 && (await num(page, 'player-action-time')) < 0.36,
   'starlight-reveal-open-1366x768-ru.png');
@@ -522,6 +524,7 @@ test('public two-human Versus: both facings, standing and crouching guard blocks
   await waitFightersIdle(page);
   expect(await attr(page, 'worker-facing'), 'P2 Angelika starts facing left').toBe('-1');
   const hpP1 = await hpNow(page, 'player');
+  const versusBase = await canvasLight(page);
   await starlightChord(page, 'p2');
   await actionBecomes(page, 'worker', KEY);
   await shotWhen(page, async () => (await attr(page, 'worker-action')) === KEY && (await attr(page, 'worker-cel')) === 'windup'
@@ -530,9 +533,13 @@ test('public two-human Versus: both facings, standing and crouching guard blocks
   await shotWhen(page, async () => (await attr(page, 'worker-action')) === KEY && (await attr(page, 'worker-cel')) === 'windup'
     && (await num(page, 'worker-action-time')) >= 0.19 && (await num(page, 'worker-action-time')) < 0.27,
   'versus-p2-facing-left-starlight-grip-tension-1366x768-ru.png');
+  const versusWindup = await canvasLight(page);
+  expect(versusWindup.starPixels - versusBase.starPixels, 'mirrored closed ready windup draws no stars over the robe').toBeLessThanOrEqual(6);
   await shotWhen(page, async () => (await attr(page, 'worker-action')) === KEY && (await attr(page, 'worker-cel')) === 'settle'
-    && (await num(page, 'worker-action-time')) >= 0.32 && (await num(page, 'worker-action-time')) < 0.39,
+    && (await num(page, 'worker-action-time')) >= 0.35 && (await num(page, 'worker-action-time')) < 0.40,
   'versus-p2-facing-left-starlight-reveal-1366x768-ru.png');
+  const versusReveal = await canvasLight(page);
+  expect(versusReveal.starPixels - versusBase.starPixels, 'mirrored open robe still shows its clipped star field').toBeGreaterThan(5);
   await shotWhen(page, async () => (await attr(page, 'worker-action')) === KEY && (await attr(page, 'worker-cel')) === 'active'
     && (await attr(page, 'player-blind')) !== '',
   'versus-p2-facing-left-starlight-flash-blind-1366x768-ru.png');
