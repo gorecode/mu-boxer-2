@@ -956,12 +956,12 @@ export class AngelikaBrain implements CpuPolicy {
     const targetRecovering = !!targetAction
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
-    // During the readable post-volley yield, hold spacing instead of walking into
-    // an opponent's non-threatening action when it is close to that attack's reach;
-    // outside the buffer she may keep closing so torso-line recovery reads still enter
-    // their policy band. Once the action recovers, ordinary answers can start normally.
+    // Hold spacing instead of walking into an opponent's non-recovering action when
+    // it is close to that attack's reach; outside the buffer she may keep closing so
+    // recovery reads still enter their policy bands. Once the action recovers, ordinary
+    // answers can start normally.
     const targetReach = targetAction ? this.context.moves[targetAction.kind]?.range ?? 0 : 0;
-    if (memory.hotSetResponse > 0 && targetAction && !targetRecovering && !p.crouch && !highGuard
+    if (targetAction && !targetRecovering && !p.crouch && !highGuard
       && gap <= targetReach + 140) {
       this.plant(dt);
       return;
@@ -1103,6 +1103,14 @@ export class AngelikaBrain implements CpuPolicy {
     if (canStart && targetRecovering && gap >= BACKHAND_TORSO_POLICY_MIN_GAP && gap <= BACKHAND_TORSO_POLICY_MAX_GAP
       && memory.lastKind !== 'angelikaLashBackhand' && this.readySoon('angelikaLashBackhand', gap, reach.lashBackhand)
       && !this.upperLineClosed() && this.start('angelikaLashBackhand')) return;
+    // Just outside the authored torso-line band, keep stepping in during a recovery
+    // opening when Lash Backhand is ready, so the band is reached instead of spending
+    // the shared heavy pause on a farther read first. The neutral Heavy keeps openings
+    // at 500+ wu (its authored tip witness) and farther recovery reads.
+    if (canWalk && targetRecovering && gap > BACKHAND_TORSO_POLICY_MAX_GAP
+      && gap < BACKHAND_TORSO_POLICY_MAX_GAP + 30
+      && memory.lastKind !== 'angelikaLashBackhand' && this.readySoon('angelikaLashBackhand', gap, reach.lashBackhand)
+      && !this.upperLineClosed() && this.walk(dt, p)) return;
     const standingPool = this.standingCandidates(gap, targetRecovering);
     if (canStart && standingPool.length > 0) {
       const kind = this.select(standingPool);
