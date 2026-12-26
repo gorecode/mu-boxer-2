@@ -191,12 +191,16 @@ test('the mapped visual contact landmark of every Angelika attack stays inside i
     angelikaCrouchElbow: 'angelika-crouch-elbow-v1',
     angelikaCrouchSlipNudge: 'angelika-crouch-slip-nudge-v1',
     angelikaCrouchSweep: 'angelika-crouch-sweep-v1',
+    angelikaBackToMark: 'angelika-back-to-mark-v1',
     angelikaStartAgain: 'angelika-start-again-v1',
     angelikaOverheadCrack: 'angelika-overhead-crack-v1',
   };
   for (const [kind, dir] of Object.entries(dirs) as Array<[AngelikaAttack, string]>) {
     const ledger = JSON.parse(readFileSync(new URL(`../../assets/prototypes/gameplay/${dir}/runtime-assets.json`, import.meta.url), 'utf8'));
-    const contactRecord = ledger.find((entry: { contact_scene?: unknown }) => entry.contact_scene) ?? ledger[2];
+    // Each approved ledger records the contact landmark on its own active cel slot.
+    const contactRecord = Array.isArray(ledger)
+      ? (ledger.find((entry: { contact_scene?: unknown }) => entry.contact_scene) ?? ledger[2])
+      : ledger.slots[ledger.contact_scene_slot ?? 2];
     const point = contactRecord.contact_scene as { x: number; height: number };
     const family = angelikaMoveFamily(kind);
     const mx = point.x * ANGELIKA_X_SCALE;

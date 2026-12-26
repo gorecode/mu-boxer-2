@@ -50,6 +50,7 @@ const manifest: SpriteManifest = {
   angelikaCrouchElbow: Array.from({ length: 3 }, () => ({ width: 578, height: 721, anchorX: 261.775, anchorY: 708, scale: 0.324 })),
   angelikaCrouchSlipNudge: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaCrouchSweep: Array.from({ length: 3 }, () => ({ width: 1088, height: 1297, anchorX: 600.048, anchorY: 1284, scale: 0.167 })),
+  angelikaBackToMark: Array.from({ length: 7 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaStartAgain: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaOverheadCrack: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaShoulderBump: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
