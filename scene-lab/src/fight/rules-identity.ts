@@ -956,18 +956,20 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * `angelika` policy's observed approach/rush reads, reuse cooldown and response
  * windows in per-seat memory. Any moment recorded under version 169 or earlier
  * stays rejected.
- */
-/**
- * Version 171 combines Angelika's Back to Your Mark (#1178) with Take It from
- * the Top (#1179): the new `angelikaBackToMark` catalog entry and its standing
- * geometry table, the relative Forward → Forward + Light chord, the front-only
- * catch contact, the linked pivot and its one release boundary, the
+ *
+ * Version 172 combines Angelika's Back to Your Mark (#1178) and her Overhead
+ * Crack (#1185) with Take It from the Top (#1179): the new `angelikaBackToMark`
+ * and `angelikaOverheadCrack` catalog entries and their standing geometry
+ * tables, the relative Forward → Forward + Light chord, the front-only catch
+ * contact, the linked pivot and its one release boundary, the
  * side-swap/same-side release plan and the named Angelika policy's guard-read
- * branch all change the simulation mechanics alongside the #1179 catalog and
- * policy entries. Any moment recorded under version 170 or earlier stays
- * rejected.
+ * branch, plus the neutral standing Heavy route's four-drawing whip clip with
+ * one authored upper-line tip contact, no root travel and no combo recipe link,
+ * and the named policy's visible upper-line opening under the shared heavy
+ * reuse pause all change the simulation mechanics. Any moment recorded under
+ * version 171 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 171;
+export const RULES_IDENTITY_VERSION = 172;
 
 export interface RulesIdentity { version: number; digest: string }
 
