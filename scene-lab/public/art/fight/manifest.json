@@ -3558,5 +3558,35 @@
       "anchorY": 999,
       "scale": 0.286
     }
+  ],
+  "angelikaOverheadCrack": [
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    },
+    {
+      "width": 484,
+      "height": 880,
+      "anchorX": 198,
+      "anchorY": 879,
+      "scale": 0.358
+    },
+    {
+      "width": 568,
+      "height": 856,
+      "anchorX": 197,
+      "anchorY": 855,
+      "scale": 0.368
+    },
+    {
+      "width": 461,
+      "height": 967,
+      "anchorX": 203,
+      "anchorY": 964,
+      "scale": 0.326
+    }
   ]
 }

@@ -24,6 +24,7 @@ import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
+import { WHIP_CLIPS, whipDraw } from './angelika-whip.ts';
 import { banditNineCanHealCue } from './bandit-nine-can.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
@@ -143,6 +144,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaCrouchSweep: index => `angelika-crouch-sweep-${index}.webp`,
   angelikaShoulderBump: index => `angelika-shoulder-bump-${index}.webp`,
   angelikaStartAgain: index => `angelika-start-again-${index}.webp`,
+  angelikaOverheadCrack: index => `angelika-overhead-crack-${index}.webp`,
   slider: index => `slider-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
   sliderEncore: index => `slider-encore-${index}.webp`,
@@ -533,10 +535,55 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
+  /**
+   * Angelika's whip path of the live action (#1185): the handle from the closed
+   * acting hand, the fixed-length lash along the authored path and the tip cue
+   * on the crack beat, drawn in world space over the registered drawing. The
+   * simulation owns the active contact geometry and timing; this only displays
+   * the resolved path.
+   */
+  private angelikaWhip(f: Fighter): void {
+    const action = f.action;
+    if (!action) return;
+    const clip = WHIP_CLIPS[action.kind];
+    if (!clip) return;
+    const { index, cel } = celAt(action.kind, action.time, this.catalog());
+    const frame = this.assets.manifest[clip.set][cel.pose];
+    const draw = frame ? whipDraw(action.kind, index, cel.pose, frame) : null;
+    if (!draw) return;
+    const c = this.ctx, ground = combatData.arena.ground;
+    const at = (point: readonly [number, number]): readonly [number, number] =>
+      [f.x + f.facing * point[0], ground - f.y - point[1]];
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const grip = at(draw.grip), handleEnd = at(draw.handleEnd);
+    c.strokeStyle = '#4a3328'; c.lineWidth = 8;
+    c.beginPath(); c.moveTo(grip[0], grip[1]); c.lineTo(handleEnd[0], handleEnd[1]); c.stroke();
+    if (draw.lash.length > 1) {
+      c.strokeStyle = '#2a1b15'; c.lineWidth = 4.5;
+      c.beginPath();
+      const first = at(draw.lash[0]!);
+      c.moveTo(first[0], first[1]);
+      for (let i = 1; i < draw.lash.length; i++) {
+        const point = at(draw.lash[i]!);
+        c.lineTo(point[0], point[1]);
+      }
+      c.stroke();
+    }
+    if (draw.crack) {
+      const tip = at(draw.tip);
+      c.fillStyle = '#fff2d6';
+      c.beginPath(); c.arc(tip[0], tip[1], 10, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffd28a'; c.lineWidth = 3;
+      c.beginPath(); c.arc(tip[0], tip[1], 18, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+  }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): void {
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose, boomerangCatchPose);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
+    if (character === 'angelika') this.angelikaWhip(f);
     const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
     if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
       c.save(); c.translate(f.x, combatData.arena.ground); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;

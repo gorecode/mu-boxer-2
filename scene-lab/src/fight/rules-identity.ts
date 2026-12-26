@@ -956,8 +956,16 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * `angelika` policy's observed approach/rush reads, reuse cooldown and response
  * windows in per-seat memory. Any moment recorded under version 169 or earlier
  * stays rejected.
+ *
+ * Version 171 integrates Angelika's Overhead Crack («Хлопок сверху», #1185): the
+ * neutral standing Heavy route starts the four-drawing `angelikaOverheadCrack`
+ * clip (reused `idle-a`, `a-load` raise, `a-strike` crack and `b-load` gather)
+ * with one authored upper-line tip contact, no root travel and no combo recipe
+ * link, and the named `angelika` policy offers it on a visible upper-line
+ * opening at reachable spacing under the shared heavy reuse pause. Any moment
+ * recorded under version 170 or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 170;
+export const RULES_IDENTITY_VERSION = 171;
 
 export interface RulesIdentity { version: number; digest: string }
 

@@ -27,6 +27,8 @@ const dt = 1 / 120;
 const CLOSE = 150;
 const CROUCH_CLOSE = 141;
 const FAR = 520;
+/** Beyond the Overhead Crack's measured reach (#1185), so no granted normal can connect. */
+const BEYOND = 700;
 
 /** The complete policy kit derived from the shared registry, never a second hand-written attack list. */
 const CATALOG = fighterAttackGrants('angelika') as readonly AngelikaAttack[];
@@ -57,6 +59,8 @@ function stanceInput(stance: Stance): FightInput {
 function angelikaFight(seat: Seat, gap: number, options: {
   difficulty?: Difficulty;
   onLeft?: boolean;
+  /** Model root X of the Angelika seat; the pair must stay inside the arena for both facings. */
+  angelikaX?: number;
   training?: boolean;
   registry?: FighterRegistry;
   id?: string;
@@ -73,7 +77,8 @@ function angelikaFight(seat: Seat, gap: number, options: {
   const slot = seatSlot[seat], targetSlot = seatSlot[opponentSeat(seat)];
   const angelika = state[slot], target = state[targetSlot];
   const onLeft = options.onLeft ?? true;
-  angelika.x = 600; target.x = onLeft ? 600 + gap : 600 - gap;
+  const rootX = options.angelikaX ?? 600;
+  angelika.x = rootX; target.x = onLeft ? rootX + gap : rootX - gap;
   angelika.facing = onLeft ? 1 : -1; target.facing = onLeft ? -1 : 1;
   const session = new FightSession(difficulty, options.training === true, state, undefined, undefined, registry);
   return { state, session, seat, angelika, target, targetSlot };
@@ -114,6 +119,8 @@ interface Witness {
   readonly hand?: 'jab' | 'cross';
   readonly recovering?: boolean;
   readonly approach?: boolean;
+  /** Model root X that keeps both facings inside the arena at this gap. */
+  readonly rootX?: number;
 }
 
 /**
@@ -135,6 +142,9 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   angelikaCrouchSweep: { stance: 'crouch', gap: CROUCH_CLOSE, crouched: true, seed: 4 },
   // Observed repeated rush pattern in the [215, 340] start band (staged as legal decision memory, never an action).
   angelikaStartAgain: { stance: 'stand', gap: 280, crouched: false, seed: 0, approach: true },
+  // A visible upper-line opening at 500 px: a recovering standing target beyond every shorter
+  // standing hand and inside the authored tip band.
+  angelikaOverheadCrack: { stance: 'stand', gap: 500, crouched: false, seed: 0, recovering: true, rootX: 800 },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
@@ -232,7 +242,7 @@ test('the production policy starts each grounded normal from a legal setup on bo
     assert.ok(witness.gap <= angelikaReach(reachContext, kind), `${kind} witness sits inside its measured contact reach`);
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
-        const f = angelikaFight(seat, witness.gap, { onLeft });
+        const f = angelikaFight(seat, witness.gap, { onLeft, angelikaX: witness.rootX });
         const sample = stageWitness(f, witness);
         assert.equal(f.angelika.action, null, 'the witness enters idle before the policy starts');
         assert.equal(f.state.actionSeq, 0, 'no action is staged before the policy step');
@@ -298,7 +308,7 @@ test('an unavailable grant or contact opportunity refuses the inaccessible norma
   // instead of starting out-of-reach attacks or sliding into position.
   const rooted = withoutGrants('angelika-rooted', ['walk']);
   for (const seat of ['p1', 'p2'] as const) {
-    const f = angelikaFight(seat, FAR, { registry: rooted, id: 'angelika-rooted' });
+    const f = angelikaFight(seat, BEYOND, { registry: rooted, id: 'angelika-rooted' });
     const startX = f.angelika.x;
     for (let i = 0; i < 420; i++) {
       stepFight(f);
@@ -361,7 +371,7 @@ test('the production policy walks in from outside every reach and never starts b
 
     // Without the walk grant the seat cannot close an out-of-reach distance and starts nothing.
     const fixed = withoutGrants('angelika-rooted', ['walk']);
-    const rooted = angelikaFight(seat, FAR, { registry: fixed, id: 'angelika-rooted' });
+    const rooted = angelikaFight(seat, BEYOND, { registry: fixed, id: 'angelika-rooted' });
     const x = rooted.angelika.x;
     for (let i = 0; i < 420; i++) {
       stepFight(rooted);
