@@ -24,6 +24,21 @@ the sequential workflow used by [#1001](https://github.com/gorecode/mu-boxer-2/i
 
 `browser-test-results.json` содержит стабильные id `[project] file › title`, статус Playwright (`expected`/`unexpected`/`flaky`/`skipped`), все попытки с длительностями, `retry`, `workerIndex`/`parallelIndex`, SHA/run/shard metadata, список ожидаемых тестов шарда и пропущенные/лишние id. `summary` отдельно считает passed/flaky/failed/skipped/retries; ретраи и skipped не входят в passed. Job summary каждого шарда показывает wall/test-time (test-time — сумма всех попыток), топ дорогих сценариев, полноту и число fallback/stale весов.
 
+## Timing refresh on 26 December 2026
+
+The previous map lacked weights for 1,105 of the 3,524 current test IDs, and a
+browser-only shard still hit the 35-minute deadline after separating release
+validation. This update uses two successful runs with the same catalog and
+two workers per shard. The next full CI run checks the new assignment on a
+third sample without feeding its timings back into the map.
+[PR baseline](https://github.com/gorecode/mu-boxer-2/actions/runs/51924921240) ·
+[Main baseline](https://github.com/gorecode/mu-boxer-2/actions/runs/51929293078)
+
+In replays, using one run's timings to plan the other reduced the heaviest
+shard from 3,653 to 3,088 test-seconds and from 3,593 to 2,795 test-seconds,
+respectively. These sums measure assigned work. Runner speed and queue wait
+still affect the elapsed workflow time.
+
 ## Обновление browser-timings.json
 
 Вес теста в одном чистом прогоне — длительность последней не-skipped попытки; итоговый вес — медиана по нескольким сопоставимым прогонам. Skipped во всех прогонах даёт 0 (тест ни разу не измерен), отсутствующий в карте новый тест получает `fallbackMs` и всё равно запускается. Для baseline принимаются только успешные отчёты, покрывающие все шарды одного run ровно по одному разу, с совпадающим набором тестов; неполный, упавший, повреждённый или несопоставимый отчёт отклоняется.
