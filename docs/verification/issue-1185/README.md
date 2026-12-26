@@ -126,8 +126,12 @@ one-line follow-up.
 
 - `scene-lab`: `npm run check` (typecheck, lint, 3319 unit tests, build) — green.
 - `scene-lab`: `npx playwright test tests/angelika-overhead-crack.spec.ts` — 4 passed (desktop).
+- `scene-lab`: `npx playwright test tests/angelika-shoulder-bump.spec.ts` — 7 passed, 7 skipped
+  (desktop + mobile): the neutral Heavy route's remapped key, API-emulated pad, touch panel, Retry
+  relaunch, stand move list and English HUD now witness the Overhead Crack at its authored spacing,
+  while the shoulder bump keeps its mirrored-seat staging and Animation Viewer scenes.
 - Screenshots in this folder: DEV stand windup and crack at `1366x768`, the crack frame at
   `320x568`, `390x844`, `844x390`, `768x1024`, `1366x768` and `1920x1080`, public two-human Versus
-  for the P1 facing-right crack, the P2 standing-guard block and the P2 facing-left crack, and the
+  for the P1 facing-right crack, the P2 standing-guard block and the P2 facing-left crack, the
   named-CPU starts in public Versus CPU, active Free Practice CPU and Story `service` on Warmup and
-  Street.
+  Street, and the English HUD contact plus the `360x800` touch tap.
