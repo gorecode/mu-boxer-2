@@ -587,6 +587,7 @@ export const hud = {
     angelikaBackToMark: 'BACK TO YOUR MARK',
     angelikaStartAgain: 'TAKE IT FROM THE TOP',
     angelikaOverheadCrack: 'OVERHEAD CRACK',
+    angelikaLastDance: 'LAST DANCE',
   },
   hints: {
     gripSwap: 'GRIP SWITCH — TIME TO ATTACK',

@@ -1,4 +1,5 @@
 import { ANGELIKA_STAND_CURVE, ANGELIKA_X_SCALE, angelikaCurveInverse, scaleAngelikaHeight, type AngelikaSegmentFamily } from './fighter-scale.ts';
+import { LAST_DANCE_STEPS } from './angelika-last-dance-paths.ts';
 import type { SpriteCategory } from './sprite-sets.ts';
 
 /**
@@ -28,8 +29,8 @@ export const WHIP_WORLD_UNITS_PER_PREVIEW_PIXEL = 1 / WHIP_PREVIEW_PIXELS_PER_WO
 /** Fixed lash arc length in calibrated world units. */
 export const WHIP_LASH_LENGTH_WU = WHIP_LASH_LENGTH_PX * WHIP_WORLD_UNITS_PER_PREVIEW_PIXEL;
 
-/** The approved whip concepts of the pinned package. */
-export type WhipConcept = 'overhead' | 'backhand';
+/** The approved whip concepts of the pinned package and of Last Dance (#1188). */
+export type WhipConcept = 'overhead' | 'backhand' | 'lastDance';
 
 /** One authored whip step in preview pixels, relative to the acting hand, with the image y axis pointing down. */
 export interface WhipStepPath {
@@ -37,11 +38,13 @@ export interface WhipStepPath {
   readonly handleAxis: readonly [number, number];
   /** Lash polyline from the handle end to the tip; `null` while the lash is coiled out of sight. */
   readonly lash: readonly (readonly [number, number])[] | null;
+  /** Closed loop around the caught ankle, relative to the lash tip; only the caught steps carry one (#1188). */
+  readonly ring?: readonly (readonly [number, number])[];
 }
 
 /** The authored path of one whip concept: one entry per preview timeline step. */
 export interface WhipPath {
-  /** Index of the step whose crack is the authored contact beat. */
+  /** Index of the step whose crack is the authored contact beat; `-1` when the concept carries no tip cue. */
   readonly crackStep: number;
   readonly steps: readonly (WhipStepPath | null)[];
 }
@@ -110,6 +113,10 @@ export const WHIP_PATHS: Readonly<Record<WhipConcept, WhipPath>> = {
     null,
     ],
   },
+  lastDance: {
+    crackStep: -1,
+    steps: LAST_DANCE_STEPS,
+  },
 };
 
 /** One registered whip clip: which concept each catalog cel draws and where its handle anchor sits. */
@@ -140,6 +147,16 @@ export const WHIP_CLIPS: Readonly<Record<string, WhipClip>> = {
       [181.0, 469.0],
     ],
   },
+  angelikaLastDance: {
+    set: 'angelikaLastDance',
+    concept: 'lastDance',
+    celSteps: [1, 2, 3, 4, 5, 6, 7, null, null],
+    grips: [
+      null,
+      [535.0, 495.0],
+      [181.0, 469.0],
+    ],
+  },
 };
 
 /** One whip step resolved into calibrated world units relative to the handle anchor, `[forward, up]`. */
@@ -150,6 +167,8 @@ export interface WhipWorldStep {
   readonly lash: readonly (readonly [number, number])[];
   /** Lash tip; equals the last lash point, or the handle end while the lash is coiled. */
   readonly tip: readonly [number, number];
+  /** Closed ankle loop relative to the tip; empty on a step that catches nothing. */
+  readonly ring: readonly (readonly [number, number])[];
 }
 
 function toWorld(point: readonly [number, number]): readonly [number, number] {
@@ -160,7 +179,7 @@ function toWorld(point: readonly [number, number]): readonly [number, number] {
 export function whipWorldStep(step: WhipStepPath): WhipWorldStep {
   const handleEnd = toWorld([step.handleAxis[0] * WHIP_HANDLE_LENGTH_PX, step.handleAxis[1] * WHIP_HANDLE_LENGTH_PX]);
   const lash = step.lash ? step.lash.map(toWorld) : [];
-  return { handleEnd, lash, tip: lash.length > 0 ? lash[lash.length - 1]! : handleEnd };
+  return { handleEnd, lash, tip: lash.length > 0 ? lash[lash.length - 1]! : handleEnd, ring: step.ring ? step.ring.map(toWorld) : [] };
 }
 
 /**
@@ -185,6 +204,8 @@ export interface WhipDraw {
   readonly handleEnd: readonly [number, number];
   readonly lash: readonly (readonly [number, number])[];
   readonly tip: readonly [number, number];
+  /** Closed ankle loop, absolute from the model root; empty unless this step catches. */
+  readonly ring: readonly (readonly [number, number])[];
   /** Whether this step is the authored crack beat that carries the tip cue. */
   readonly crack: boolean;
 }
@@ -216,6 +237,7 @@ export function whipDraw(
     handleEnd: offset(world.handleEnd),
     lash: world.lash.map(offset),
     tip: offset(world.tip),
+    ring: world.ring.map(point => [world.tip[0] + point[0], world.tip[1] + point[1]] as const),
     crack: stepIndex === path.crackStep,
   };
 }

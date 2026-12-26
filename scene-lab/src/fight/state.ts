@@ -16,6 +16,7 @@ import { initialUmbrellaBoomerangState } from './umbrella-boomerang.ts';
 import { initialTrolleyState } from './trolley.ts';
 import { initialSideThrowState } from './bandit-side-throw.ts';
 import { initialBackToMarkState } from './angelika-back-to-mark.ts';
+import { initialLastDanceState } from './angelika-last-dance.ts';
 import { freshSequence } from './sequence.ts';
 import type { AngelikaPolicyMemory, AnimatorPolicyMemory, BanditPolicyMemory, GrandmaPolicyMemory, Fight, Fighter, Input, DirectionFrame, MatchConfig, Seat, SeatRuntime, SliderPolicyMemory } from './types.ts';
 export const endingTiming = combatData.round.ending;
@@ -134,6 +135,7 @@ export function createFightState(difficulty: Difficulty = 'street', training = f
     banditTile: { active: [], seq: 0, lastExec: { player: 0, worker: 0 }, cooldownUntil: { player: 0, worker: 0 } },
     sideThrow: initialSideThrowState(),
     backToMark: initialBackToMarkState(),
+    lastDance: initialLastDanceState(),
     banditNineCan: initialBanditNineCanState(),
     umbrella: initialUmbrellaState(),
     umbrellaFlight: initialUmbrellaFlightState(),

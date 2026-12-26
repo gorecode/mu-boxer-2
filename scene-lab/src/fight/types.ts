@@ -238,6 +238,27 @@ export interface AngelikaMarkLive {
 export interface BackToMarkState {
   live: AngelikaMarkLive | null;
 }
+/** One live Last Dance latch (#1188): caster, caught rival and its ankle socket. */
+export interface LastDanceLive {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  /** Execution id of the owning `angelikaLastDance` action. */
+  exec: number;
+  /** `latched` before the committed tug, `tugging` after it, `released` once damage and fall resolved. */
+  stage: 'latched' | 'tugging' | 'released';
+  /** Caster facing at the catch. */
+  facing: 1 | -1;
+  /** Rival root at the catch; the bounded pull is measured from here. */
+  catchX: number;
+  /** Distance from the rival root to its leading ankle socket, toward the caster. */
+  ankleDx: number;
+  /** Height of that ankle socket above the ground. */
+  ankleHeight: number;
+}
+/** Session-owned Last Dance state (#1188). */
+export interface LastDanceState {
+  live: LastDanceLive | null;
+}
 /** Per-seat can charge and pending-heal ledger of Bandit's Red '9' can («Красная девятка», #1130). */
 export interface BanditNineCanSeatState {
   /** Remaining round charges (1 at a fresh round, 0 once the can is revealed). */
@@ -824,7 +845,7 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | 'angelikaLastDance' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
@@ -961,6 +982,8 @@ export interface Fight {
   sideThrow: SideThrowState;
   /** Angelika's live Back to Your Mark catch/release (#1178). */
   backToMark: BackToMarkState;
+  /** Angelika's live Last Dance latch/tug/release (#1188). */
+  lastDance: LastDanceState;
   /** Bandit's Red '9' can round charge and pending completion heal per owner slot (#1130). */
   banditNineCan: BanditNineCanState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */

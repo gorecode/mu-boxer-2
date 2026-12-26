@@ -36,6 +36,8 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/angelika-brain.ts': 'core',
   'fight/angelika-start-again.ts': 'core',
   'fight/angelika-whip.ts': 'core',
+  'fight/angelika-last-dance.ts': 'core',
+  'fight/angelika-last-dance-paths.ts': 'core',
   'fight/grandma-brain.ts': 'core',
   'fight/commands.ts': 'core',
   'fight/difficulty.ts': 'core',

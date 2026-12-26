@@ -152,7 +152,7 @@ const forceHand = (b: Branch, hand: 'jab' | 'cross'): void => { (seatRuntime(b.s
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the crouching Lead Kick joins the catalog on the shared crouched route with the measured low tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 172, 'the crouching Lead Kick moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 173, 'the crouching Lead Kick moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaCrouchSlipNudge'), true, 'the crouching Lead Kick is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack'], 'the staged kit names all nine normals and the signature special');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack'], 'Angelika owns the nine staged attacks');

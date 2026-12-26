@@ -258,7 +258,7 @@ function runThrow(b: Branch, options: {
 /* ---------------------------------------------------------------- art/data */
 
 test('Close grab and side throw joins the released Bandit catalog with the measured six-cel clip and rules 168', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 172);
+  assert.equal(RULES_IDENTITY_VERSION, 173);
   assert.ok(ATTACK_IDS.includes('banditSideThrow'));
   assert.deepEqual(BANDIT_ATTACK_IDS, [...ALL_BANDIT_ACTIONS]);
   assert.deepEqual(fighterAttackGrants('bandit'), [...ALL_BANDIT_ACTIONS]);
@@ -441,8 +441,9 @@ test('real human Forward -> Back + Light starts in both seats and facings, consu
   assert.equal((straight.me.action as Fight['player']['action'])?.kind, 'banditNearStraight', 'neutral Light keeps the normal straight route');
   // Direction-history helpers: every sibling Bandit chord stays distinct and consumes its own window.
   const cs = () => ({
-    forward: false, back: false, facing: 1, forwardTap: -Infinity, forwardDouble: -Infinity,
-    backTap: -Infinity, backForward: -Infinity, forwardBack: 10, modifier: null, modifierUntil: -Infinity, heldModifier: null,
+    forward: false, back: false, down: false, facing: 1, forwardTap: -Infinity, forwardDouble: -Infinity,
+    backTap: -Infinity, backForward: -Infinity, forwardBack: 10, downTap: -Infinity, downBack: -Infinity,
+    modifier: null, modifierUntil: -Infinity, heldModifier: null,
   });
   assert.equal(banditSideThrowChord(cs(), idleInput(), 1, 10.1, true), true);
   assert.equal(banditSideThrowChord(cs(), idleInput(), 1, 10.1, false), false, 'airborne refuses');

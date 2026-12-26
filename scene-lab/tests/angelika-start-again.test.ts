@@ -157,7 +157,7 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 172, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 173, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
   assert.deepEqual(fighterAttackGrants('angelika'), ALL_ATTACKS, 'Angelika owns all nine normal attacks plus the signature specials');

@@ -151,6 +151,8 @@ export const angelikaBackToMarkCount = 7;
 export const angelikaStartAgainCount = 5;
 /** The approved Angelika Overhead Crack (#1185): the reused idle cel plus the a-load raise, the a-strike crack and the b-load gather, in its own four-cel set. */
 export const angelikaOverheadCrackCount = 4;
+/** The approved Angelika Last Dance (#1188): the reused idle-a stance, the new low `cast` key and the reused whip `b-load` gather the tug draws, in its own three-cel set. */
+export const angelikaLastDanceCount = 3;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -399,6 +401,8 @@ export const spriteSets = {
   angelikaStartAgain: { count: angelikaStartAgainCount },
   /** The approved Angelika Overhead Crack (#1185): the reused idle cel, the a-load raise, the a-strike crack and the b-load gather at the pinned handoff anchors. */
   angelikaOverheadCrack: { count: angelikaOverheadCrackCount },
+  /** The approved Angelika Last Dance (#1188): the reused idle-a stance, the new low cast key and the reused b-load gather at the pinned handoff anchors. */
+  angelikaLastDance: { count: angelikaLastDanceCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -613,6 +617,7 @@ export const angelikaClipSets = {
   angelikaBackToMark: 'angelikaBackToMark',
   angelikaStartAgain: 'angelikaStartAgain',
   angelikaOverheadCrack: 'angelikaOverheadCrack',
+  angelikaLastDance: 'angelikaLastDance',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
 export function angelikaClipPoseLimit(kind: string): number {
@@ -703,6 +708,8 @@ const reusedFrames = [
   ['angelikaBackToMark', 6, 'angelika', 0],
   ['angelikaStartAgain', 0, 'angelika', 0],
   ['angelikaOverheadCrack', 0, 'angelika', 0],
+  ['angelikaLastDance', 0, 'angelika', 0],
+  ['angelikaLastDance', 2, 'angelikaOverheadCrack', 3],
   ['angelikaStartAgain', 3, 'angelika', 3],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],

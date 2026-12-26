@@ -51,12 +51,12 @@ import { BACK_TO_MARK_BODY_GAP } from './angelika-back-to-mark.ts';
 export const ANGELIKA_ATTACKS = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
-  'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack',
+  'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLastDance',
 ] as const;
 export type AngelikaAttack = (typeof ANGELIKA_ATTACKS)[number];
 export const ANGELIKA_STANDING_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick',
-  'angelikaOverheadCrack',
+  'angelikaOverheadCrack', 'angelikaLastDance',
 ];
 export const ANGELIKA_CROUCH_ATTACKS: readonly AngelikaAttack[] = [
   'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep',
@@ -71,7 +71,7 @@ export const ANGELIKA_POLICY_PATHS: readonly PolicyPath[] = [
   ['walk'], ['block'], ['crouch'],
   ['angelikaNearPalm'], ['angelikaFarBackhand'], ['angelikaShoulderBump'], ['angelikaToeNudge'], ['angelikaRehearsalKick'],
   ['crouch', 'angelikaCrouchShoo'], ['crouch', 'angelikaCrouchElbow'], ['crouch', 'angelikaCrouchSlipNudge'], ['crouch', 'angelikaCrouchSweep'],
-  ['angelikaBackToMark'], ['angelikaStartAgain'], ['angelikaOverheadCrack'],
+  ['angelikaBackToMark'], ['angelikaStartAgain'], ['angelikaOverheadCrack'], ['angelikaLastDance'],
 ];
 export const ANGELIKA_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(ANGELIKA_POLICY_PATHS.flat())];
 
@@ -130,6 +130,12 @@ const PACING: Readonly<Record<Difficulty, AngelikaPacingProfile>> = {
 const COUNTER_TIME_SLACK = 0.04;
 /** Safety margin a recovery punish's windup must beat inside the opponent's remaining uncancellable recovery. */
 const PUNISH_TIME_SLACK = 0.05;
+/**
+ * Round seeds that offer the Last Dance opening (#1188): one round in four, so
+ * the ordinary kit keeps the other openers and the cast stays a readable
+ * surprise instead of a fixed round-start habit.
+ */
+const LAST_DANCE_OPENING_ODDS = 4;
 
 export function angelikaPacing(difficulty: Difficulty): AngelikaPacingProfile {
   return PACING[difficulty];
@@ -166,6 +172,7 @@ export interface AngelikaReaches {
   readonly crouchSlipNudge: number;
   readonly crouchSweep: number;
   readonly overheadCrack: number;
+  readonly lastDance: number;
 }
 
 export function angelikaReaches(context: CombatContext): AngelikaReaches {
@@ -180,6 +187,7 @@ export function angelikaReaches(context: CombatContext): AngelikaReaches {
     crouchSlipNudge: angelikaReach(context, 'angelikaCrouchSlipNudge'),
     crouchSweep: angelikaReach(context, 'angelikaCrouchSweep'),
     overheadCrack: angelikaReach(context, 'angelikaOverheadCrack'),
+    lastDance: angelikaReach(context, 'angelikaLastDance'),
   };
 }
 
@@ -215,7 +223,7 @@ function incomingThreat(context: CombatContext, seat: Seat): IncomingThreat | nu
 
 function isHeavyCommitment(kind: AngelikaAttack | null): boolean {
   return kind === 'angelikaShoulderBump' || kind === 'angelikaRehearsalKick' || kind === 'angelikaCrouchElbow'
-    || kind === 'angelikaOverheadCrack';
+    || kind === 'angelikaOverheadCrack' || kind === 'angelikaLastDance';
 }
 
 function isShoo(kind: AngelikaAttack | null): boolean {
@@ -793,6 +801,42 @@ export class AngelikaBrain implements CpuPolicy {
     return true;
   }
 
+  /**
+   * Last Dance (#1188) as a credible standing opening at the authored ankle
+   * distance: the seat offers the low cast only when the rival is a legal
+   * grounded catch in forward ankle range, standing, unguarded low and outside
+   * wake-up protection, and only after its own reuse pause. It never reads raw
+   * input, never starts during opponent protection and never loops over a
+   * wake-up; the declared heavy reuse pause keeps the cast rare and leaves a
+   * usable response interval after every attempt.
+   */
+  private considerLastDance(dt: number): boolean {
+    const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
+    const p = s[seatSlot[opponentSeat(this.seat)]], memory = this.memory;
+    if (!this.complete('angelikaLastDance')) return false;
+    if (memory.attackPause > 0 || memory.heavyPause > 0) return false;
+    if (memory.seed % LAST_DANCE_OPENING_ODDS !== 0) return false;
+    const opponent = seatRuntime(s, opponentSeat(this.seat));
+    const legal = s.phase === 'fighting' && !s.ending
+      && !s.lastDance.live && !s.backToMark.live && !s.sideThrow?.live && !s.transfer && !s.hairWhirl?.live
+      && me.hp > 0 && p.hp > 0 && me.y === 0 && p.y === 0 && !me.blocking
+      && p.stun <= 0 && p.reaction === null && p.invulnerable <= 0 && p.dodge <= 0
+      && p.walk === null && opponent.getup.state === null
+      && (p.x - me.x) * me.facing > 0;
+    if (!legal) return false;
+    // The opening is read on a standing, idle, unguarded rival: a held guard
+    // answers the cast, a live action is not a calm opening and a crouching
+    // rival keeps its own low answers.
+    if (p.blocking || p.crouch || p.action) return false;
+    if (!this.context.abilities.allows(s, this.seat, 'angelikaLastDance')) return false;
+    const gap = Math.abs(p.x - me.x);
+    const closest = angelikaMinReach(this.context, 'angelikaLastDance');
+    const farthest = angelikaReach(this.context, 'angelikaLastDance');
+    if (gap < closest || gap > farthest) return false;
+    if (me.crouch) me.crouch = false;
+    return this.start('angelikaLastDance');
+  }
+
   /** Observes public closing ground movement of the opponent (never raw player input) for Take It from the Top (#1179). */
   private observeStartAgainPattern(dt: number): void {
     if (dt <= 0) return;
@@ -911,6 +955,7 @@ export class AngelikaBrain implements CpuPolicy {
       return;
     }
     if (this.considerMark(dt)) return;
+    if (this.considerLastDance(dt)) return;
     const recovery = uncancellableLauncherRecovery(this.context, this.seat);
     if (recovery && this.punishLauncherRecovery(recovery, dt)) return;
     const targetCrouching = !!p.crouch, targetStanding = !p.crouch;
@@ -939,6 +984,7 @@ export class AngelikaBrain implements CpuPolicy {
       : kind === 'angelikaCrouchSlipNudge' ? reach.crouchSlipNudge
       : kind === 'angelikaCrouchSweep' ? reach.crouchSweep
       : kind === 'angelikaOverheadCrack' ? reach.overheadCrack
+      : kind === 'angelikaLastDance' ? reach.lastDance
       : angelikaReach(this.context, kind);
     const canWalk = this.context.abilities.declares(s.match[this.seat], 'walk');
     const crouchGranted = ANGELIKA_CROUCH_ATTACKS.filter(kind => granted.includes(kind));

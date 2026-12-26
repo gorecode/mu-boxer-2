@@ -150,6 +150,8 @@ const WITNESSES: Readonly<Record<AngelikaAttack, Witness>> = {
   // A visible upper-line opening at 500 px: a recovering standing target beyond every shorter
   // standing hand and inside the authored tip band.
   angelikaOverheadCrack: { stance: 'stand', gap: 500, crouched: false, seed: 0, recovering: true, rootX: 800 },
+  // A calm standing opening inside the authored ankle band and beyond the shorter standing hands.
+  angelikaLastDance: { stance: 'stand', gap: 400, crouched: false, seed: 0, rootX: 800 },
 };
 
 function stageWitness(f: Fixture, witness: Witness): FightInput {
