@@ -1,0 +1,6 @@
+PASS short: solid outline tapers from 83 to 12 source px
+PASS silver: solid outline tapers from 152 to 22 source px
+PASS warm: solid outline tapers from 346 to 51 source px
+PASS: 12 distinct fixed-size spikes, up to 12 separate raster silhouettes during the flight.
+PASS: attached reveal, correct hit beat, spent spike cleanup, crouch pass, anchored stance and exact mirror.
+PASS: four independent GIF decodes, 52 entries in total.

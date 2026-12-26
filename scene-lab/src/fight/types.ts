@@ -116,8 +116,8 @@ export type FightEvent = FightEventData & (
 );
 
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked' | 'suppressed';
-/** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
-export type ProjectileEvent = { id: number; owner: 'player' | 'worker' } & (
+/** Readonly event payload of one projectile; `target` is the owner on spawn/expire and the struck fighter on contact. */
+export type ProjectileEvent = { id: number; owner: 'player' | 'worker'; trackId?: string } & (
   | { phase: 'spawn'; outcome?: never; reason?: never; stunRemaining?: never }
   | { phase: 'contact'; outcome: DirtFlickOutcome; reason?: never; stunRemaining?: number }
   | { phase: 'expire'; reason: 'ground' | 'arena' | 'ttl'; outcome?: never; stunRemaining?: never }
@@ -134,6 +134,46 @@ export interface TicketState {
   active: TicketFlight[];
 }
 
+export type HotSetVariant = 'short' | 'silver' | 'warm';
+/** One released spike of Angelika's Hot Set fan: independent projectile with fixed heading, size and lifetime. */
+export interface HotSetSpike {
+  /** Unique per-session projectile id, never reused across volleys. */
+  id: number;
+  /** Registered handoff track identity (`a1`..`c4`) owning this trajectory and silhouette. */
+  trackId: string;
+  variant: HotSetVariant;
+  /** Spike center in world pixels and center height above the floor. */
+  x: number; y: number;
+  /** Fixed world velocity in pixels per second (positive y rises). */
+  vx: number; vy: number;
+  /** Visual tilt in degrees above the facing line. */
+  angle: number;
+  /** Registered world length; never rescaled in flight. */
+  length: number;
+  /** Spike's own lifetime clock, advanced on the unfrozen fight clock. */
+  age: number;
+}
+/** One owner's live Hot Set volley (#1180): twelve independent spikes behind one shared recast gate. */
+export interface HotSetGroup {
+  id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1;
+  age: number;
+  /** Contacts resolved by this volley so far; every spike resolves at most once. */
+  hits: number; blocks: number; suppressed: number;
+  spikes: HotSetSpike[];
+}
+/** Final learned result of one completed volley, retained after its last spike leaves. */
+export interface HotSetVolleyResult {
+  exec: number;
+  result: 'hit' | 'block' | 'whiff';
+  hits: number; blocks: number; suppressed: number;
+}
+/** Session-owned Hot Set volleys (#1180): at most one live group per owner. */
+export interface HotSetState {
+  groups: { player: HotSetGroup | null; worker: HotSetGroup | null };
+  seq: number;
+  lastExec: { player: number; worker: number };
+  lastResult: { player: HotSetVolleyResult | null; worker: HotSetVolleyResult | null };
+}
 /** One live queue barrier (#1037): a stationary zone effect at a fixed world point. */
 export interface QueueBarrier { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; age: number;
   /** The resolved contact; null until the barrier's repulsion resolves. */
@@ -824,12 +864,18 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | 'angelikaLashBackhand' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaHotSet' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaOverheadCrack' | 'angelikaLashBackhand' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
   /** Remaining seconds before the low sweep may start again. */
   sweepPause: number;
+  /** Remaining seconds before the Hot Set special may start again. */
+  hotSetPause: number;
+  /** Post-volley response window where the policy yields to ordinary movement, guard and normals. */
+  hotSetResponse: number;
+  /** Consecutive Hot Set volleys that failed to land a clean hit. */
+  hotSetDefeats: number;
   /** Completed consecutive shooing actions used to break extended poke pressure. */
   shooStreak: number;
   /** Per-round opening seed and its deterministic draw state. */
@@ -950,6 +996,8 @@ export interface Fight {
   umbrellaFlight: UmbrellaFlightState;
   /** Per-seat independent Umbrella Boomerang routes (#1141); null outside a live throw. */
   umbrellaBoomerang: UmbrellaBoomerangState;
+  /** Per-seat independent Hot Set spike fans (#1180); null outside a live volley. */
+  hotSet: HotSetState;
   /** Per-seat shared trolley availability (#1137): busy while a mounted or independent trolley route owns it. */
   trolley: TrolleyState;
   /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */

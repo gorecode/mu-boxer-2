@@ -1,0 +1,841 @@
+{
+  "baseRevision": "9aacf2122a4fcd667e7bdc9c0139f4562f6b6061",
+  "previewStandCalibration": {
+    "stand": {
+      "uKnots": [
+        0,
+        76.22,
+        182.31,
+        212
+      ],
+      "hKnots": [
+        0,
+        131.92672093023256,
+        339.34484328165377,
+        393.04321392172045
+      ],
+      "slopes": [
+        1.7308675010526444,
+        1.9551147360865415,
+        1.808634915461997,
+        1.7126509866350779
+      ]
+    },
+    "xScale": 1.7126509866350779,
+    "boxer": {
+      "anchorY": 495,
+      "scale": 1.19,
+      "crownY": 1,
+      "meanSoleY": 486.75
+    }
+  },
+  "approved": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e"
+    },
+    "load": {
+      "file": "poses/load.png",
+      "scale": 0.444,
+      "anchor": [
+        161,
+        717
+      ],
+      "segments": {
+        "face": [
+          [
+            183,
+            98
+          ],
+          [
+            211,
+            144
+          ]
+        ],
+        "hair": [
+          [
+            123,
+            15
+          ],
+          [
+            137,
+            150
+          ]
+        ],
+        "slipper": [
+          [
+            217,
+            693
+          ],
+          [
+            336,
+            697
+          ]
+        ]
+      },
+      "sha256": "77389726ed8aa21628e239bcaa10a5ba1d54d5ad177b30638f000828cb35016f"
+    },
+    "release": {
+      "file": "poses/release.png",
+      "scale": 0.437,
+      "anchor": [
+        201,
+        714
+      ],
+      "segments": {
+        "face": [
+          [
+            323,
+            115
+          ],
+          [
+            342,
+            161
+          ]
+        ],
+        "hair": [
+          [
+            230,
+            14
+          ],
+          [
+            244,
+            153
+          ]
+        ],
+        "slipper": [
+          [
+            255,
+            689
+          ],
+          [
+            374,
+            696
+          ]
+        ]
+      },
+      "sha256": "40db2cdf9e3b57cb20185c24f88c32489ccdab8c3020091b5270e3c6998ce372"
+    },
+    "recover": {
+      "file": "poses/recover.png",
+      "scale": 0.446,
+      "anchor": [
+        138,
+        718
+      ],
+      "segments": {
+        "face": [
+          [
+            229,
+            113
+          ],
+          [
+            257,
+            155
+          ]
+        ],
+        "hair": [
+          [
+            164,
+            14
+          ],
+          [
+            177,
+            146
+          ]
+        ],
+        "slipper": [
+          [
+            189,
+            697
+          ],
+          [
+            304,
+            700
+          ]
+        ]
+      },
+      "sha256": "5ec446355d49657eac74422d576703a78edd84762076ba09160db95aec74300a"
+    }
+  },
+  "frames": {
+    "idle-a": {
+      "file": "poses/idle-a.png",
+      "scale": 0.206,
+      "anchor": [
+        361,
+        1535
+      ],
+      "segments": {
+        "face": [
+          [
+            470,
+            226
+          ],
+          [
+            520,
+            321
+          ]
+        ],
+        "hair": [
+          [
+            351,
+            17
+          ],
+          [
+            378,
+            300
+          ]
+        ],
+        "slipper": [
+          [
+            475,
+            1499
+          ],
+          [
+            700,
+            1500
+          ]
+        ]
+      },
+      "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+      "reuse": "idle-a",
+      "nativeFacing": 1
+    },
+    "load": {
+      "file": "poses/load.png",
+      "scale": 0.444,
+      "anchor": [
+        161,
+        717
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            183,
+            98
+          ],
+          [
+            211,
+            144
+          ]
+        ],
+        "hair": [
+          [
+            123,
+            15
+          ],
+          [
+            137,
+            150
+          ]
+        ],
+        "slipper": [
+          [
+            217,
+            693
+          ],
+          [
+            336,
+            697
+          ]
+        ]
+      },
+      "sockets": {
+        "rear-sole": [
+          47,
+          709
+        ],
+        "lead-sole": [
+          276,
+          706
+        ],
+        "waist": [
+          250,
+          293
+        ],
+        "shoulder": [
+          133,
+          184
+        ],
+        "near-knee": [
+          270,
+          574
+        ],
+        "a1": [
+          140,
+          26
+        ],
+        "a2": [
+          152,
+          23
+        ],
+        "a3": [
+          163,
+          31
+        ],
+        "a4": [
+          170,
+          29
+        ],
+        "b1": [
+          157,
+          43
+        ],
+        "b2": [
+          168,
+          47
+        ],
+        "b3": [
+          180,
+          48
+        ],
+        "b4": [
+          185,
+          51
+        ],
+        "c1": [
+          166,
+          58
+        ],
+        "c2": [
+          178,
+          63
+        ],
+        "c3": [
+          187,
+          67
+        ],
+        "c4": [
+          194,
+          74
+        ]
+      },
+      "sourceSheetSha256": "dfaa76f70196a2da45ae09dd450dacb8af03e111e8defd237614df7c75690f35",
+      "reuse": "load"
+    },
+    "release": {
+      "file": "poses/release.png",
+      "scale": 0.437,
+      "anchor": [
+        201,
+        714
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            323,
+            115
+          ],
+          [
+            342,
+            161
+          ]
+        ],
+        "hair": [
+          [
+            230,
+            14
+          ],
+          [
+            244,
+            153
+          ]
+        ],
+        "slipper": [
+          [
+            255,
+            689
+          ],
+          [
+            374,
+            696
+          ]
+        ]
+      },
+      "sockets": {
+        "rear-sole": [
+          63,
+          705
+        ],
+        "lead-sole": [
+          313,
+          705
+        ],
+        "waist": [
+          277,
+          318
+        ],
+        "shoulder": [
+          156,
+          194
+        ],
+        "near-knee": [
+          304,
+          563
+        ],
+        "a1": [
+          251,
+          32
+        ],
+        "a2": [
+          265,
+          28
+        ],
+        "a3": [
+          280,
+          38
+        ],
+        "a4": [
+          289,
+          37
+        ],
+        "b1": [
+          270,
+          49
+        ],
+        "b2": [
+          282,
+          55
+        ],
+        "b3": [
+          298,
+          53
+        ],
+        "b4": [
+          307,
+          56
+        ],
+        "c1": [
+          282,
+          67
+        ],
+        "c2": [
+          299,
+          72
+        ],
+        "c3": [
+          313,
+          75
+        ],
+        "c4": [
+          321,
+          78
+        ]
+      },
+      "sourceSheetSha256": "dfaa76f70196a2da45ae09dd450dacb8af03e111e8defd237614df7c75690f35",
+      "reuse": "release"
+    },
+    "recover": {
+      "file": "poses/recover.png",
+      "scale": 0.446,
+      "anchor": [
+        138,
+        718
+      ],
+      "nativeFacing": 1,
+      "segments": {
+        "face": [
+          [
+            229,
+            113
+          ],
+          [
+            257,
+            155
+          ]
+        ],
+        "hair": [
+          [
+            164,
+            14
+          ],
+          [
+            177,
+            146
+          ]
+        ],
+        "slipper": [
+          [
+            189,
+            697
+          ],
+          [
+            304,
+            700
+          ]
+        ]
+      },
+      "sockets": {
+        "rear-sole": [
+          33,
+          708
+        ],
+        "lead-sole": [
+          232,
+          709
+        ],
+        "waist": [
+          227,
+          351
+        ],
+        "shoulder": [
+          100,
+          194
+        ],
+        "near-knee": [
+          230,
+          566
+        ]
+      },
+      "sourceSheetSha256": "dfaa76f70196a2da45ae09dd450dacb8af03e111e8defd237614df7c75690f35",
+      "reuse": "recover"
+    }
+  },
+  "checks": {
+    "face": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "hair": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.19
+    },
+    "slipper": {
+      "references": [
+        "idle-a"
+      ],
+      "tolerance": 0.18
+    }
+  },
+  "swatches": {
+    "load": {
+      "robe": {
+        "point": [
+          150,
+          432
+        ],
+        "rgb": [
+          93,
+          57,
+          50
+        ],
+        "hue": 9.8
+      },
+      "skin": {
+        "point": [
+          186,
+          121
+        ],
+        "rgb": [
+          229,
+          144,
+          123
+        ],
+        "hue": 11.9
+      }
+    },
+    "release": {
+      "robe": {
+        "point": [
+          157,
+          428
+        ],
+        "rgb": [
+          107,
+          66,
+          57
+        ],
+        "hue": 10.8
+      },
+      "skin": {
+        "point": [
+          325,
+          143
+        ],
+        "rgb": [
+          225,
+          146,
+          128
+        ],
+        "hue": 11.1
+      }
+    },
+    "recover": {
+      "robe": {
+        "point": [
+          78,
+          447
+        ],
+        "rgb": [
+          185,
+          111,
+          95
+        ],
+        "hue": 10.7
+      },
+      "skin": {
+        "point": [
+          240,
+          141
+        ],
+        "rgb": [
+          193,
+          119,
+          102
+        ],
+        "hue": 11.2
+      }
+    }
+  },
+  "projectile": {
+    "shape": "individual sharp spike, tip right",
+    "tracks": [
+      {
+        "id": "a1",
+        "load": [
+          140,
+          26
+        ],
+        "release": [
+          251,
+          32
+        ],
+        "length": 23,
+        "factor": 0.72,
+        "slope": -0.046,
+        "angle": 12,
+        "shape": "short"
+      },
+      {
+        "id": "a2",
+        "load": [
+          152,
+          23
+        ],
+        "release": [
+          265,
+          28
+        ],
+        "length": 28,
+        "factor": 0.96,
+        "slope": -0.036,
+        "angle": 8,
+        "shape": "silver"
+      },
+      {
+        "id": "a3",
+        "load": [
+          163,
+          31
+        ],
+        "release": [
+          280,
+          38
+        ],
+        "length": 22,
+        "factor": 0.79,
+        "slope": -0.009,
+        "angle": 3,
+        "shape": "warm"
+      },
+      {
+        "id": "a4",
+        "load": [
+          170,
+          29
+        ],
+        "release": [
+          289,
+          37
+        ],
+        "length": 26,
+        "factor": 1.1,
+        "slope": -0.019,
+        "angle": 6,
+        "shape": "silver"
+      },
+      {
+        "id": "b1",
+        "load": [
+          157,
+          43
+        ],
+        "release": [
+          270,
+          49
+        ],
+        "length": 27,
+        "factor": 0.63,
+        "slope": -0.009,
+        "angle": 3,
+        "shape": "short"
+      },
+      {
+        "id": "b2",
+        "load": [
+          168,
+          47
+        ],
+        "release": [
+          282,
+          55
+        ],
+        "length": 22,
+        "factor": 0.85,
+        "slope": 0.001,
+        "angle": -2,
+        "shape": "silver"
+      },
+      {
+        "id": "b3",
+        "load": [
+          180,
+          48
+        ],
+        "release": [
+          298,
+          53
+        ],
+        "length": 30,
+        "factor": 1.03,
+        "slope": 0.001,
+        "angle": -1,
+        "shape": "warm"
+      },
+      {
+        "id": "b4",
+        "load": [
+          185,
+          51
+        ],
+        "release": [
+          307,
+          56
+        ],
+        "length": 24,
+        "factor": 1.17,
+        "slope": 0.021,
+        "angle": -7,
+        "shape": "silver"
+      },
+      {
+        "id": "c1",
+        "load": [
+          166,
+          58
+        ],
+        "release": [
+          282,
+          67
+        ],
+        "length": 21,
+        "factor": 0.73,
+        "slope": 0.014,
+        "angle": -6,
+        "shape": "short"
+      },
+      {
+        "id": "c2",
+        "load": [
+          178,
+          63
+        ],
+        "release": [
+          299,
+          72
+        ],
+        "length": 27,
+        "factor": 0.93,
+        "slope": 0.034,
+        "angle": -12,
+        "shape": "silver"
+      },
+      {
+        "id": "c3",
+        "load": [
+          187,
+          67
+        ],
+        "release": [
+          313,
+          75
+        ],
+        "length": 22,
+        "factor": 1.09,
+        "slope": 0.028,
+        "angle": -10,
+        "shape": "warm"
+      },
+      {
+        "id": "c4",
+        "load": [
+          194,
+          74
+        ],
+        "release": [
+          321,
+          78
+        ],
+        "length": 28,
+        "factor": 1.16,
+        "slope": 0.04,
+        "angle": -15,
+        "shape": "silver"
+      }
+    ],
+    "shapes": {
+      "short": "props/short.png",
+      "silver": "props/silver.png",
+      "warm": "props/warm.png"
+    },
+    "sourceHashes": {
+      "spikes.png": "070b5b6923ad6cdb478de26e81f751452e85d626d4e9f785b9337eb919d41384",
+      "spike-warm.png": "7a8b9d3cb60f732ac325522ed4fce57e701f6219aad402d75d5e3736aa58efc2"
+    }
+  },
+  "artRevisionSource": "289377995c5f7dcaea80320b8819f000fd9bf17a"
+}

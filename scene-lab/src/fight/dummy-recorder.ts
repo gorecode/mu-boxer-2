@@ -324,6 +324,8 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaCrouchSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // Angelika's standing Heavy shoulder bump (#1095) rides its recognizer's plain neutral Heavy press.
   angelikaShoulderBump: [relPress('heavy')],
+  // Angelika's Hot Set special (#1180) rides its recognizer's relative Back → Forward + Lead Kick chord.
+  angelikaHotSet: [...BACK_FORWARD, relPress('leadKick')],
   // Angelika's Take It from the Top (#1179) rides its relative Back → Forward + Heavy chord.
   angelikaStartAgain: [...BACK_FORWARD, relPress('heavy')],
   // Angelika's Overhead Crack (#1185) rides its recognizer's plain neutral Heavy press.

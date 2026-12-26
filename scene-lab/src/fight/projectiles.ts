@@ -8,17 +8,18 @@ import { seatRuntime } from './state.ts';
 import { acceptContact, acceptGuardRefresh, handback, planContact } from './sequence.ts';
 import { releaseHeldVictim } from './dog.ts';
 import { isTrolleyAction, setTrolleyAvailability } from './trolley.ts';
+import { HOT_SET_TRACKS, hotSetReleaseSpike, hotSetSegmentIntersectsBox, hotSetSpikeSegment, resetHotSetState } from './hot-set.ts';
 import { setUmbrellaAvailability } from './umbrella.ts';
 import { umbrellaBoomerangCatchX, umbrellaBoomerangOutboundHeight, umbrellaBoomerangReturnHeight } from './umbrella-boomerang.ts';
 import type { MoveDefinition } from './moves.ts';
 import type { CombatContext, FighterId } from './context.ts';
 import type { Box } from './moves.ts';
-import type { BanditWaveFlight, DirtFlick, DirtFlickOutcome, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute, UmbrellaBoomerangRoute, BanditTileFlight } from './types.ts';
+import type { BanditWaveFlight, DirtFlick, DirtFlickOutcome, HotSetGroup, ProjectileEvent, QueueBarrier, Seat, StoolFlight, TicketFlight, TrolleyWrapRoute, UmbrellaBoomerangRoute, BanditTileFlight } from './types.ts';
 
 /** One gathered dirt-clod or ticket contact, waiting in the same pre-damage list as the melee contacts of the step. */
 export interface DirtFlickContact {
   /** Which projectile kind made the contact; the apply path reads its own tuning by it. */
-  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave' | 'banditTile' | 'umbrellaBoomerang';
+  kind: 'clod' | 'ticket' | 'queue' | 'stool' | 'trolleyWrap' | 'banditWave' | 'banditTile' | 'umbrellaBoomerang' | 'hotSet';
   projectile: DirtFlick; victim: FighterId; outcome: DirtFlickOutcome;
   /** Actual contact point along this step's swept path. */
   x: number; y: number; direction: 1 | -1;
@@ -103,6 +104,8 @@ export class Projectiles {
   private sweeps = new Map<number, Sweep>();
   /** Sweeps of the returning umbrella routes tagged with the leg that produced them (#1141). */
   private boomerangSweeps = new Map<number, Sweep & { leg: 'outbound' | 'inbound' }>();
+  /** Previous centers of each live Hot Set spike for its current-step swept collision (#1180). */
+  private hotSetSweeps = new Map<number, Sweep>();
   private tileContacts: DirtFlickContact[] = [];
   constructor(context: CombatContext) {
     this.context = context;
@@ -232,9 +235,11 @@ export class Projectiles {
     }
     this.sweeps.clear();
     this.boomerangSweeps.clear();
+    this.hotSetSweeps.clear();
     this.stepUmbrellaBoomerangs(dt);
     this.stepBanditWaves(dt);
     this.stepBanditTiles(dt);
+    this.stepHotSet(dt);
     this.stepTrolleyWraps(dt);
     for (const clod of d.active) {
       clod.age += dt;
@@ -449,6 +454,52 @@ export class Projectiles {
         victim, outcome: guarded ? 'blocked' : 'body', x: pointX, y: waveTuning.hitTop / 2, direction: wave.facing,
       });
     }
+    // Angelika's Hot Set fan (#1180): every spike is an independent projectile with
+    // its own swept collision and at most one clean hit or block resolution. Several
+    // spikes in one volley may connect in the same or later steps; a spike that
+    // resolves is consumed by applyHotSet while the others keep flying.
+    const hotTuning = combatData.projectile.hotSet;
+    for (const owner of OWNERS) {
+      const group = s.hotSet.groups[owner];
+      if (!group) continue;
+      const victim: FighterId = owner === 'player' ? 'worker' : 'player';
+      const f = s[victim], victimSeat = seatOf(victim);
+      if (f.hp <= 0 || f.reaction === 'down' || f.reaction === 'getup' || f.invulnerable > 0) continue;
+      if (seatRuntime(s, victimSeat).getup.state) continue;
+      const character = s.match[victimSeat], worker = character === 'worker';
+      const bodyJab = boxerBodyJabForSlot(s, victim, this.context.moves, this.context.fighters);
+      const hurt = fighterGeometry(f, worker, this.context.moves, character, this.context.fighters, bodyJab).hurt;
+      for (const spike of group.spikes) {
+        const sweep = this.hotSetSweeps.get(spike.id);
+        const positions: Array<[number, number]> = sweep
+          ? [[sweep.fromX, sweep.fromY], [(sweep.fromX + sweep.toX) / 2, (sweep.fromY + sweep.toY) / 2], [spike.x, spike.y]]
+          : [[spike.x, spike.y]];
+        let hitBox: Box | null = null;
+        for (const [x, y] of positions) {
+          const segment = hotSetSpikeSegment(spike, group.facing, x, y);
+          for (const box of hurt) {
+            const expanded: Box = {
+              left: box.left - hotTuning.radius, right: box.right + hotTuning.radius,
+              bottom: box.bottom - hotTuning.radius, top: box.top + hotTuning.radius,
+            };
+            if (hotSetSegmentIntersectsBox(segment.ax, segment.ay, segment.bx, segment.by, expanded)) {
+              hitBox = box; break;
+            }
+          }
+          if (hitBox) break;
+        }
+        if (!hitBox) continue;
+        const pointX = Math.max(hitBox.left, Math.min(hitBox.right, spike.x));
+        const pointY = Math.max(hitBox.bottom, Math.min(hitBox.top, spike.y));
+        const guarded = f.blocking && (s[owner].x - f.x) * f.facing > 0 &&
+          (hotTuning.level === 'low' ? f.crouch : hotTuning.level === 'overhead' ? !f.crouch : true);
+        contacts.push({
+          kind: 'hotSet',
+          projectile: { id: spike.id, owner, facing: group.facing, x: spike.x, y: spike.y, vx: spike.vx, vy: spike.vy, age: spike.age } as DirtFlick,
+          victim, outcome: guarded ? 'blocked' : 'body', x: pointX, y: pointY, direction: group.facing,
+        });
+      }
+    }
     if (this.tileContacts.length) {
       contacts.push(...this.tileContacts);
       this.tileContacts.length = 0;
@@ -498,6 +549,7 @@ export class Projectiles {
     if (contact.kind === 'stool') return this.applyStool(contact);
     if (contact.kind === 'trolleyWrap') return this.applyTrolleyWrap(contact);
     if (contact.kind === 'umbrellaBoomerang') return this.applyUmbrellaBoomerang(contact);
+    if (contact.kind === 'hotSet') return this.applyHotSet(contact);
     const s = this.context.state, d = s.dirtFlick, tuning = combatData.projectile.dirtFlick;
     const clod = contact.projectile, victimId = contact.victim, victim = s[victimId];
     const index = d.active.indexOf(clod);
@@ -878,6 +930,7 @@ export class Projectiles {
         s.banditWave.active.splice(i, 1);
       }
     }
+    this.expireHotSet();
   }
   /**
    * Independent Trolley Wrap route (#1138) on the unfrozen fight clock: the
@@ -1207,6 +1260,137 @@ export class Projectiles {
   }
 
 
+  /**
+   * Angelika's Hot Set fan release and flight (#1180) on the unfrozen fight clock:
+   * hitstop passes `dt = 0` and freezes the release key, flight, ages and lifetimes.
+   * Once at `release`, the live action of a standing grounded owner fires one volley
+   * of twelve independent registered spikes from its calibrated release sockets with
+   * fixed headings and sizes; an interrupted startup fires nothing, and one owner
+   * never has a second live volley.
+   */
+  private stepHotSet(dt: number): void {
+    const s = this.context.state, tuning = combatData.projectile.hotSet;
+    if (dt <= 0 || s.phase !== 'fighting') return;
+    for (const owner of OWNERS) {
+      const group = s.hotSet.groups[owner];
+      if (!group) continue;
+      group.age += dt;
+      for (const spike of group.spikes) {
+        const fromX = spike.x, fromY = spike.y;
+        spike.age += dt;
+        spike.x += spike.vx * dt;
+        spike.y += spike.vy * dt;
+        this.hotSetSweeps.set(spike.id, { fromX, fromY, toX: spike.x, toY: spike.y });
+      }
+    }
+    for (const owner of OWNERS) {
+      const f = s[owner], action = f.action;
+      if (!action || action.kind !== 'angelikaHotSet' || action.exec === undefined) continue;
+      if (f.hp <= 0 || f.stun > 0 || f.reaction !== null || f.stop > 0 || f.y > EPS) continue;
+      if (action.time < tuning.release - EPS || action.exec <= s.hotSet.lastExec[owner]) continue;
+      if (s.hotSet.groups[owner]) continue;
+      s.hotSet.lastExec[owner] = action.exec;
+      const groupId = ++s.hotSet.seq;
+      const spikes = HOT_SET_TRACKS.map(track => hotSetReleaseSpike(track, ++s.hotSet.seq, f.x, f.y, f.facing));
+      const group: HotSetGroup = {
+        id: groupId, owner, exec: action.exec, facing: f.facing,
+        age: 0, hits: 0, blocks: 0, suppressed: 0, spikes,
+      };
+      s.hotSet.groups[owner] = group;
+      for (const spike of spikes) {
+        this.emit(spike.x, spike.y, { phase: 'spawn', id: spike.id, owner, trackId: spike.trackId });
+      }
+    }
+  }
+  /**
+   * Applies one gathered Hot Set spike contact (#1180): the spike is consumed on
+   * collision and resolves at most one clean hit or block response; other spikes
+   * keep flying with active collision. Damage and stun go through the shared
+   * sequence and finite-combo hand-back; protection hand-back suppresses the spike.
+   */
+  private applyHotSet(contact: DirtFlickContact): void {
+    const s = this.context.state, tuning = combatData.projectile.hotSet;
+    const owner = contact.projectile.owner, group = s.hotSet.groups[owner];
+    if (!group) return;
+    const index = group.spikes.findIndex(spike => spike.id === contact.projectile.id);
+    if (index < 0) return;
+    const spike = group.spikes[index]!;
+    group.spikes.splice(index, 1);
+    const victimId = contact.victim, victim = s[victimId];
+    const emit = (outcome: DirtFlickOutcome, power: number): void => {
+      s.events.push({
+        type: 'projectile', target: victimId, x: contact.x, y: contact.y, power, direction: contact.direction,
+        projectile: { phase: 'contact', id: spike.id, owner: group.owner, outcome, trackId: spike.trackId },
+      });
+    };
+    const sequence = seatRuntime(s, seatOf(victimId)).sequence;
+    if (handback(sequence)) {
+      group.suppressed += 1;
+      emit('suppressed', 0);
+      return;
+    }
+    const ownerFighter = s[group.owner];
+    if (contact.outcome === 'blocked') {
+      group.blocks += 1;
+      if (victimId === 'worker' && aiWorkerControlled(s)) clearPreparedDefense(s);
+      seatRuntime(s, seatOf(victimId)).blocked++;
+      const held = this.context.fighter(victimId).defense.blockWithCost(tuning.guardCost);
+      victim.stop = Math.max(victim.stop, tuning.stop[1]);
+      victim.knockback = contact.direction * tuning.guardPush * 12;
+      if (held) ownerFighter.stop = Math.max(ownerFighter.stop, tuning.stop[0]);
+      emit('blocked', tuning.damage);
+      acceptGuardRefresh(sequence);
+      return;
+    }
+    group.hits += 1;
+    const scale = s.match.controllers[seatOf(group.owner)] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;
+    const damage = Math.ceil(tuning.damage * scale);
+    this.context.fighter(victimId).vitality.damage(damage, s.training.enabled);
+    victim.stop = Math.max(victim.stop, tuning.stop[1]);
+    ownerFighter.stop = Math.max(ownerFighter.stop, tuning.stop[0]);
+    if (victimId === 'worker' && aiWorkerControlled(s)) recordOpponentHit(s, 'angelikaHotSet', tuning.level, 0, group.exec);
+    const hitMove: MoveDefinition = {
+      cels: [], windup: 0, active: 0, recovery: 0, range: 0,
+      damage: tuning.damage, level: tuning.level, push: tuning.push, hitstun: tuning.hitstun,
+      stop: tuning.stop, reaction: 'light', lift: 0,
+    };
+    const plan = planContact(sequence, 0);
+    if (plan.terminal) {
+      this.context.fighter(victimId).reaction.terminal({ stun: tuning.hitstun, push: tuning.push }, contact.direction, .19);
+      releaseHeldVictim(s, victimId);
+    } else {
+      this.context.fighter(victimId).reaction.hit(hitMove, contact.direction, .19);
+    }
+    acceptContact(sequence, plan, 0);
+    const runtime = seatRuntime(s, seatOf(victimId));
+    runtime.comboQueue = []; runtime.series = []; runtime.comboActive = false; runtime.combo = 0; runtime.comboDamage = 0;
+    if (plan.terminal && runtime.getup.policy !== null && victim.hp > 0) {
+      runtime.getup.state = { phase: victim.y > 0 ? 'airborne' : 'down', armed: false, landing: victim.y > 0 ? null : s.time, deadline: null, progress: 0 };
+    }
+    emit('body', damage);
+  }
+  /** Removes each Hot Set spike independently at the arena wall or its own TTL and records the completed volley result. */
+  private expireHotSet(): void {
+    const s = this.context.state, tuning = combatData.projectile.hotSet, arena = combatData.arena;
+    for (const owner of OWNERS) {
+      const group = s.hotSet.groups[owner];
+      if (!group) continue;
+      for (let i = group.spikes.length - 1; i >= 0; i--) {
+        const spike = group.spikes[i]!;
+        const segment = hotSetSpikeSegment(spike, group.facing);
+        const tipX = group.facing === 1 ? segment.bx : segment.ax;
+        const atWall = group.facing === 1 ? tipX >= arena.maxX - EPS : tipX <= arena.minX + EPS;
+        const expired = spike.age >= tuning.ttl - EPS;
+        if (!atWall && !expired) continue;
+        group.spikes.splice(i, 1);
+        this.emit(spike.x, spike.y, { phase: 'expire', id: spike.id, owner, reason: atWall ? 'arena' : 'ttl', trackId: spike.trackId });
+      }
+      if (group.spikes.length > 0) continue;
+      const result = group.hits > 0 ? 'hit' : group.blocks > 0 ? 'block' : 'whiff';
+      s.hotSet.lastResult[owner] = { exec: group.exec, result, hits: group.hits, blocks: group.blocks, suppressed: group.suppressed };
+      s.hotSet.groups[owner] = null;
+    }
+  }
   private finishTrolleyWrap(route: TrolleyWrapRoute, expired: boolean): void {
     const s = this.context.state;
     if (s.trolley.wraps[route.owner] !== route) return;
@@ -1234,6 +1418,8 @@ export class Projectiles {
     this.context.state.trolley.wraps.worker = null;
     this.context.state.banditWave.active.length = 0;
     resetBanditTileState(this.context.state);
+    resetHotSetState(this.context.state);
+    this.hotSetSweeps.clear();
     this.tileContacts.length = 0;
     this.context.state.umbrellaBoomerang.routes.player = null;
     this.context.state.umbrellaBoomerang.routes.worker = null;

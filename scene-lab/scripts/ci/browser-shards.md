@@ -1,6 +1,6 @@
 # Браузерные шарды CI
 
-The browser suite uses seven shards with two workers each. `scripts/ci/browser-shards.ts` reads `playwright test --list` and assigns project and file groups by measured duration. Every listed test belongs to exactly one shard. A new test uses the 2,450 ms fallback until the next timing refresh.
+Браузерный набор выполняется на семи шардах с двумя воркерами на каждом. Прогон с тремя воркерами на раннере 26.12.2026 занял больше времени и вернул таймауты. `scripts/ci/browser-shards.ts` читает `playwright test --list` и распределяет файлы по проектам по измеренным длительностям. Каждый тест попадает ровно в один шард. Для нового теста используется вес 2450 мс до обновления карты.
 
 ## Release validation
 
@@ -32,13 +32,12 @@ verifies its checksum. [LFS checkout timeout before sparse checkout](https://git
 
 `browser-test-results.json` содержит стабильные id `[project] file › title`, статус Playwright (`expected`/`unexpected`/`flaky`/`skipped`), все попытки с длительностями, `retry`, `workerIndex`/`parallelIndex`, SHA/run/shard metadata, список ожидаемых тестов шарда и пропущенные/лишние id. `summary` отдельно считает passed/flaky/failed/skipped/retries; ретраи и skipped не входят в passed. Job summary каждого шарда показывает wall/test-time (test-time — сумма всех попыток), топ дорогих сценариев, полноту и число fallback/stale весов.
 
-## Timing refresh on 26 December 2026
+## Проверка раскладки 26.12.2026
 
-The previous map lacked weights for 1,105 of the 3,524 current test IDs, and a
-browser-only shard still hit the 35-minute deadline after separating release
-validation. This update uses two successful runs with the same catalog and
-two workers per shard. The next full CI run checks the new assignment on a
-third sample without feeding its timings back into the map.
+The pilot used two successful runs with the same 3,524-test catalog. Its
+starting map lacked weights for 1,105 IDs. Before adding the seventh shard,
+the pilot checked the new assignment in a third run and kept its timings
+out of the map used for that check.
 [PR baseline](https://github.com/gorecode/mu-boxer-2/actions/runs/51924921240) ·
 [Main baseline](https://github.com/gorecode/mu-boxer-2/actions/runs/51929293078)
 
@@ -53,6 +52,12 @@ reduces the largest assignment from 3,670 to 2,658 test-seconds. The same
 replay reduces the largest assignment in both source runs from roughly
 2,900 to roughly 2,600 test-seconds.
 [Six-shard validation](https://github.com/gorecode/mu-boxer-2/actions/runs/51941589984)
+
+Текущая карта на 3550 тестов пришла из `d0fa9105`. В ней учтены успешные
+шардовые отчёты прогонов 51915684358 (шарды 1–5), 51911046821 (2–6),
+51920367661 (2, 4, 5, 6), 51916868561 (все шесть), 51921379541 (1–4),
+51924921240 (все шесть) и 51935106326 (все шесть). 1314 тестов получили вес 0,
+поскольку во всех доступных отчётах они были пропущены.
 
 ## Обновление browser-timings.json
 

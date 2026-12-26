@@ -948,35 +948,27 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
  *
- * Version 170 integrates Angelika's Take It from the Top («Сначала», #1179): the
- * standing relative Back → Forward + Heavy chord and `angelikaStartAgain` grant
- * start one five-drawing standing clip (reused `idle-a` and `walk-2`, stop-palm
- * cue, load and palm contact) with its own finite backward/forward model-root
- * curve, one blockable mid palm strike, no combo recipe link, and the named
- * `angelika` policy's observed approach/rush reads, reuse cooldown and response
- * windows in per-seat memory. Any moment recorded under version 169 or earlier
- * stays rejected.
- *
- * Version 172 combines Angelika's Back to Your Mark (#1178) and her Overhead
- * Crack (#1185) with Take It from the Top (#1179): the new `angelikaBackToMark`
- * and `angelikaOverheadCrack` catalog entries and their standing geometry
- * tables, the relative Forward → Forward + Light chord, the front-only catch
- * contact, the linked pivot and its one release boundary, the
- * side-swap/same-side release plan and the named Angelika policy's guard-read
- * branch, plus the neutral standing Heavy route's four-drawing whip clip with
- * one authored upper-line tip contact, no root travel and no combo recipe link,
- * and the named policy's visible upper-line opening under the shared heavy
- * reuse pause all change the simulation mechanics. Any moment recorded under
- * version 171 or earlier stays rejected.
- *
- * Version 173 adds Angelika's Lash Backhand (#1186): the `angelikaLashBackhand`
- * catalog entry and standing geometry table, its four-drawing body-line whip
- * clip on relative Back + Heavy with one authored tip contact, no root travel
- * and no combo recipe link, and the named policy's torso-line opening route
- * under the shared heavy reuse pause all change the simulation mechanics.
- * Any moment recorded under version 172 or earlier stays rejected.
+ * Version 174 combines Angelika's Hot Set («Горячая укладка», #1180), Back to
+ * Your Mark (#1178), Take It from the Top («Сначала», #1179), Overhead Crack
+ * (#1185) and Lash Backhand (#1186) on the 169 rules line. `angelikaHotSet`
+ * crosses the standing Back → Forward + Lead Kick chord with its four-cel clip
+ * and twelve independent fixed-heading spike projectiles driven by
+ * `projectile.hotSet` with per-spike collision, hit or block resolution, flight
+ * and lifetime, arena/TTL cleanup and the policy's medium-range corridor,
+ * reuse/response pacing and snapshot/replay state; `angelikaBackToMark` adds
+ * its standing geometry table, relative Forward → Forward + Light chord,
+ * front-only catch contact, linked pivot, side-swap or same-side release plan
+ * and policy guard-read branch; `angelikaStartAgain` runs its five-drawing
+ * standing clip on relative Back → Forward + Heavy with a finite
+ * backward/forward model-root curve, one blockable mid palm strike and
+ * observed approach/rush policy reads; `angelikaOverheadCrack` and
+ * `angelikaLashBackhand` add their standing geometry tables and four-drawing
+ * whip clips with authored upper-line and torso-line tip contacts, no root
+ * travel and no combo recipe links, and the named policy's visible openings
+ * under the shared heavy reuse pause. Any moment recorded under version 173 or
+ * earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 173;
+export const RULES_IDENTITY_VERSION = 174;
 
 export interface RulesIdentity { version: number; digest: string }
 
