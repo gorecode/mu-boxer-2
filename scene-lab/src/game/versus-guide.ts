@@ -218,6 +218,13 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaStartAgain', group: 'punches', move: 'angelikaStartAgain', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Сначала', use: 'Фирменный спецприём Анжелики: после видимой ладони «стоп» она делает один короткий шаг назад в загрузку, затем возвращается одним обязательным шагом вперёд с одним блокируемым средним контактом открытой ладони. Короткий джеб проходит мимо на отступе, пока настоящий корень и обычная геометрия тела уводят её назад.', limit: 'Только с земли из стойки по назад → вперёд + Heavy; один контакт, без переноса стороны и нокдауна. Во время отступа и входа она уязвима для достающей длинной атаки, а промах или блок оставляют заметный интервал для ответа. Нейтральный Heavy сохраняет «Мы закрыты!», вниз + Heavy — восходящий локоть, а чередование лёгкой руки не меняется.' },
+      en: { label: 'Take It from the Top', use: 'Angelika\'s signature special: after a visible stop palm she takes one short backward step into a load, then returns with one committed forward step and one blockable mid open-palm contact. A short jab misses on the retreat because her real root and ordinary hurt geometry move back.', limit: 'Grounded standing stance only on Back → Forward + Heavy; one contact, no side swap and no knockdown. Longer reachable attacks interrupt throughout retreat and entry, and a whiff or block leaves a readable, usable response interval. Neutral Heavy keeps We Are Closed!, Down + Heavy keeps the rising elbow, and light-hand alternation is unchanged.' },
+    },
+  },
+  {
     id: 'grandmaDoublePalm', group: 'punches', move: 'grandmaDoublePalm', steps: [{ button: 'heavy' }],
     copy: {
       ru: { label: 'Я занимала', use: 'Стоячий тяжёлый удар двумя раскрытыми ладонями: обе руки открываются вместе, корпус подаётся вперёд с заметным наклоном и маленьким шагом веса, дальняя ладонь достаёт дальше ближней.', limit: 'Только из стойки на земле по нейтральному Heavy; обе ладони — один контакт, блок или промах. Долгая подготовка и возврат держат обязательство дольше лёгкой ладони; Heavy не двигает выбор стороны лёгкой руки.' },
