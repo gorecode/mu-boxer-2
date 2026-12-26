@@ -1,0 +1,12 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS ready: face = 21.00 world px, expected 19.46..24.77
+PASS ready: hair = 60.65 world px, expected 52.71..64.42
+PASS ready: slipper = 46.75 world px, expected 41.72..50.99
+PASS ready: frontShin = 55.24 world px, expected 51.10..67.74
+PASS open: face = 22.00 world px, expected 19.46..24.77
+PASS open: hair = 56.08 world px, expected 52.71..64.42
+PASS open: slipper = 46.16 world px, expected 41.72..50.99
+PASS open: frontShin = 52.15 world px, expected 51.10..67.74
+PASS boxer-blind: head = 65.31 world px, expected 60.93..79.14
+PASS boxer-blind: frontBoot = 110.39 world px, expected 99.50..129.23
+PASS boxer-blind: shin = 156.05 world px, expected 136.66..177.51

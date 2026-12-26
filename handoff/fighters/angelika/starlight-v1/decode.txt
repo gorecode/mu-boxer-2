@@ -1,0 +1,7 @@
+17 timeline beats and 87 decoded GIF frames with matching RGB and durations in 6 files. Identical blocked hold frames are combined. Both outcomes also mirror exactly in the art-only render.
+starlight-hit: 17
+starlight-hit/4x: 17
+starlight-hit-left: 17
+starlight-block: 12
+starlight-block/4x: 12
+starlight-block-left: 12

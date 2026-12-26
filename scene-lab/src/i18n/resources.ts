@@ -590,6 +590,7 @@ export const hud = {
     angelikaHotSet: 'ГОРЯЧАЯ УКЛАДКА',
     angelikaBackToMark: 'НА СВОЁ МЕСТО',
     angelikaStartAgain: 'СНАЧАЛА',
+    angelikaStarlight: 'ЗВЁЗДНЫЙ ВЫХОД',
     angelikaOverheadCrack: 'ХЛОПОК СВЕРХУ',
     angelikaLashBackhand: 'НАОТМАШЬ',
     angelikaLastDance: 'ПОСЛЕДНИЙ ТАНЕЦ',

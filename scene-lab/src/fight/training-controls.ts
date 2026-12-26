@@ -24,6 +24,7 @@ import { resetBanditTileState } from './bandit-floor-tile.ts';
 import { resetHotSetState } from './hot-set.ts';
 import { resetSideThrowState } from './bandit-side-throw.ts';
 import { resetBackToMarkState } from './angelika-back-to-mark.ts';
+import { clearBlindness } from './angelika-starlight.ts';
 import { resetLastDanceState } from './angelika-last-dance.ts';
 import { resetBanditNineCanState } from './bandit-nine-can.ts';
 
@@ -53,6 +54,7 @@ export class TrainingControls {
     s.p2.sequence = freshSequence();
     resetSideThrowState(s);
     resetBackToMarkState(s);
+    clearBlindness(s);
     resetLastDanceState(s);
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     const droppedStoolAction = s.worker.action?.kind === 'grandmaStoolBackflip';
@@ -91,6 +93,7 @@ export class TrainingControls {
     resetHotSetState(s);
     resetSideThrowState(s);
     resetBackToMarkState(s);
+    clearBlindness(s);
     resetLastDanceState(s);
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
@@ -117,6 +120,7 @@ export class TrainingControls {
     resetHotSetState(s);
     resetSideThrowState(s);
     resetBackToMarkState(s);
+    clearBlindness(s);
     resetLastDanceState(s);
   }
   /**
@@ -163,6 +167,7 @@ export class TrainingControls {
     s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     resetSideThrowState(s);
     resetBackToMarkState(s);
+    clearBlindness(s);
     resetLastDanceState(s);
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
@@ -207,6 +212,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.sequence = freshSequence(); s.p2.sequence = freshSequence();
   resetSideThrowState(s);
   resetBackToMarkState(s);
+  clearBlindness(s);
   resetLastDanceState(s);
   s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
   // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
@@ -227,6 +233,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetHairWhirlState(s);
   resetSideThrowState(s);
   resetBackToMarkState(s);
+  clearBlindness(s);
   resetLastDanceState(s);
   resetCooldownState(s);
   resetUmbrellaState(s);

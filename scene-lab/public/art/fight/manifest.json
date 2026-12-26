@@ -332,6 +332,29 @@
       "scale": 0.183
     }
   ],
+  "angelikaStarlight": [
+    {
+      "width": 924,
+      "height": 1702,
+      "anchorX": 402,
+      "anchorY": 1672,
+      "scale": 0.1875
+    },
+    {
+      "width": 924,
+      "height": 1702,
+      "anchorX": 409,
+      "anchorY": 1697,
+      "scale": 0.1859
+    },
+    {
+      "width": 840,
+      "height": 1548,
+      "anchorX": 361,
+      "anchorY": 1535,
+      "scale": 0.206
+    }
+  ],
   "angelikaToeNudge": [
     {
       "width": 840,

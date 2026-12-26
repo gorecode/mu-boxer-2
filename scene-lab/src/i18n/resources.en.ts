@@ -587,6 +587,7 @@ export const hud = {
     angelikaHotSet: 'HOT SET',
     angelikaBackToMark: 'BACK TO YOUR MARK',
     angelikaStartAgain: 'TAKE IT FROM THE TOP',
+    angelikaStarlight: 'STARLIGHT ENTRANCE',
     angelikaOverheadCrack: 'OVERHEAD CRACK',
     angelikaLashBackhand: 'LASH BACKHAND',
     angelikaLastDance: 'LAST DANCE',

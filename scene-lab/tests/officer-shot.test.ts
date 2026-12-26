@@ -897,11 +897,11 @@ test('a pre-shot moment file loads full and unarmed through the optional-field p
   const parsed = parseTrainingSnapshot(JSON.stringify(legacy), { fighters: registry });
   assert.deepEqual(parsed.state.shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, active: [] },
     'a file written before the shot loads full, unarmed and without flights');
-  assert.deepEqual(parsed.state.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } },
+  assert.deepEqual(parsed.state.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } },
     'a file written before the cooldowns loads every seat ready');
   const restored = restoreTrainingSnapshot(parsed);
   assert.deepEqual((restored as unknown as Fight).shot, { ammo: { player: 6, worker: 6 }, pending: { player: null, worker: null }, active: [] });
-  assert.deepEqual((restored as unknown as Fight).cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } });
+  assert.deepEqual((restored as unknown as Fight).cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } });
   session.dispose();
 });
 
@@ -1113,14 +1113,14 @@ test('a moment saved after the shared shot cooldown ran out keeps the seat ready
 
 test('a fresh round and the practice reset start every seat ready (#641)', () => {
   const s = officerTraining();
-  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } }, 'a fresh round arms no wait');
+  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } }, 'a fresh round arms no wait');
   afterFirstRelease(s);
   assert.ok(s.cooldowns.shot.worker > s.time, 'the release armed the shared wait');
   // The explicit practice reset readies both timers with the rest of the exchange.
   const resetAt = s.time;
   resetShotState(s);
   resetCooldownState(s);
-  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } }, 'the reset readies every timer');
+  assert.deepEqual(s.cooldowns, { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } }, 'the reset readies every timer');
   assert.equal(s.shot.ammo.worker, combatData.shot.magazine, 'the reset refills the magazine');
   let releaseAt = 0;
   for (let i = 0; i < 400 && releaseAt === 0; i++) {
@@ -1140,7 +1140,7 @@ test('a moment file without the cooldown section loads ready and a wrong one rej
   const stripped = JSON.parse(text) as { state: Record<string, unknown> };
   delete stripped.state.cooldowns;
   assert.deepEqual(parseTrainingSnapshot(JSON.stringify(stripped)).state.cooldowns,
-    { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } });
+    { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } });
   const source = (): { state: { cooldowns: Record<string, unknown> } } => JSON.parse(text) as { state: { cooldowns: Record<string, unknown> } };
   const cases: Array<[string, (cooldowns: Record<string, unknown>) => void]> = [
     ['a negative deadline', cooldowns => { (cooldowns.shot as Record<string, unknown>).worker = -1; }],

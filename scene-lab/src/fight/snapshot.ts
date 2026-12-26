@@ -17,6 +17,7 @@ import { createFightState, initialAngelikaMemory, initialAnimatorMemory, initial
 import { initialHairWhirlState } from './hair-whirl.ts';
 import { initialSideThrowState } from './bandit-side-throw.ts';
 import { initialBackToMarkState } from './angelika-back-to-mark.ts';
+import { STARLIGHT_BLIND_SECONDS } from './angelika-starlight.ts';
 import { initialLastDanceState, lastDanceBoundaries } from './angelika-last-dance.ts';
 import { initialUmbrellaState } from './umbrella.ts';
 import { initialUmbrellaFlightState } from './umbrella-flight.ts';
@@ -225,7 +226,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'hairWhirlSpin', 'action', 'dash', 'dashCooldown'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'hairWhirlSpin', 'blind', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge', 'sky'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
@@ -435,6 +436,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     sliderJabReact: v.sliderJabReact === undefined ? false : s.bool(v.sliderJabReact, 'sliderJabReact'),
     // The Hair Whirl spin clock (#975): a file written before it carries no field and loads idle.
     hairWhirlSpin: v.hairWhirlSpin === undefined ? 0 : s.num(v.hairWhirlSpin, 0, 5, 'hairWhirlSpin'),
+    // Starlight blindness (#1184): a file written before it carries no field and loads sighted.
+    blind: v.blind === undefined ? 0 : s.num(v.blind, 0, STARLIGHT_BLIND_SECONDS, 'blind'),
     action,
   };
   checkVoluntaryState(where, f, seat);
@@ -925,7 +928,7 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AngelikaPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'hotSetPause', 'hotSetResponse', 'hotSetDefeats', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'markPause', 'markGuardTime', 'lastDancePause', 'lastDanceRead', 'markUses', 'markLastAt', 'markExec', 'markCaught', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'hotSetPause', 'hotSetResponse', 'hotSetDefeats', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'markPause', 'markGuardTime', 'lastDancePause', 'lastDanceRead', 'markUses', 'markLastAt', 'markExec', 'markCaught', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft', 'starlightPause', 'starlightUses']);
     const threatExec = s.int(m.threatExec, 0, 1e9, 'threatExec');
     const threatLevel = s.nullable(m.threatLevel, value => s.oneOf(value, ['high', 'mid', 'low', 'overhead'] as const, 'threatLevel'));
     const threatSince = s.num(m.threatSince, 0, time, 'threatSince');
@@ -939,7 +942,7 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
@@ -967,6 +970,9 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       rushReleaseLeft: s.num(m.rushReleaseLeft, 0, 10, 'rushReleaseLeft'),
       approachTime: s.num(m.approachTime, 0, 10, 'approachTime'),
       approachLullLeft: s.num(m.approachLullLeft, 0, 10, 'approachLullLeft'),
+      // Moments recorded before Starlight Entrance (#1184) carry no special memory.
+      starlightPause: m.starlightPause === undefined ? 0 : s.num(m.starlightPause, 0, 60, 'starlightPause'),
+      starlightUses: m.starlightUses === undefined ? 0 : s.int(m.starlightUses, 0, 64, 'starlightUses'),
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
@@ -1315,9 +1321,9 @@ function parseShot(raw: unknown, seats: { player: SeatContract; worker: SeatCont
  * non-numeric, non-finite or unknown-seat deadline rejects the whole file.
  */
 function parseCooldowns(raw: unknown): CooldownState {
-  if (raw === undefined) return { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } };
+  if (raw === undefined) return { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } };
   const s = scope('Снимок: перезарядка'), d = s.object(raw, 'cooldowns');
-  s.keys(d, ['shot', 'dogSummon', 'brickToss']);
+  s.keys(d, ['shot', 'dogSummon', 'brickToss', 'starlight']);
   const timer = (value: unknown, name: string): { player: number; worker: number } => {
     const t = s.object(value, name), inner = scope(`Снимок: перезарядка: ${name}`);
     inner.keys(t, ['player', 'worker']);
@@ -1328,6 +1334,8 @@ function parseCooldowns(raw: unknown): CooldownState {
     dogSummon: timer(d.dogSummon, 'dogSummon'),
     // Files written before the brick toss (#891) carry no timer: every seat loads ready.
     brickToss: d.brickToss === undefined ? { player: 0, worker: 0 } : timer(d.brickToss, 'brickToss'),
+    // Files written before Starlight Entrance (#1184) carry no timer: every seat loads ready.
+    starlight: d.starlight === undefined ? { player: 0, worker: 0 } : timer(d.starlight, 'starlight'),
   };
 }
 /**
@@ -2196,6 +2204,7 @@ const copyCooldowns = (cooldowns: CooldownState): CooldownState => ({
   shot: { ...cooldowns.shot },
   dogSummon: { ...cooldowns.dogSummon },
   brickToss: { ...cooldowns.brickToss },
+  starlight: { ...cooldowns.starlight },
 });
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
