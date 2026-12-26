@@ -1,7 +1,8 @@
-// Playwright --shard splits the suite by test count. The four CI shards stay at
-// two workers and instead pack each project/file by measured duration. A spec
-// that is missing from the timing map still runs, with fallbackMs; the map
-// cannot drop a listed test.
+// The six CI shards plan their project/file groups against two timing-map
+// slots, while each public 4-vCPU runner executes Playwright with three
+// browser workers so the suite stays inside the 35-minute job limit even on
+// slower runners. A spec missing from the timing map still runs with
+// fallbackMs; the map cannot drop a listed test.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +24,10 @@ export const sceneLabRoot = path.resolve(scriptDir, '../..');
 export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
 export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
 export const CI_SHARDS = 6;
+/** Planner slots required by the workflow contract; also used for conservative wall estimates. */
 export const CI_WORKERS = 2;
+/** Actual Playwright workers used by each shard on the public 4-vCPU runner. */
+export const CI_EXECUTION_WORKERS = 3;
 
 export type ListedTest = {
   id: string;
@@ -507,7 +511,7 @@ export function mergeChunkResults(input: {
     version: 2,
     kind: 'browser-test-results',
     generatedAt,
-    run: { ...files[0]?.run, shard: assignment.shard, shards: partition.shards, workers: partition.workers },
+    run: { ...files[0]?.run, shard: assignment.shard, shards: partition.shards, workers: files[0]?.run.workers ?? partition.workers },
     plan: {
       expectedTests: assignment.testIds.length,
       expectedTestIds: [...assignment.testIds].sort(),
@@ -532,7 +536,7 @@ function runReport(args: { shard: number | 'all'; shards: number; workers: numbe
     const file = path.join(chunkEvidenceDir(sceneLabRoot), chunkResultsFile(chunk));
     if (!existsSync(file)) throw new Error(`chunk ${chunk.chunk} evidence is missing: ${path.relative(sceneLabRoot, file)} was not written`);
     const results = readBrowserTestResultsText(readFileSync(file, 'utf8'));
-    if (results.run.shard !== args.shard || results.run.shards !== args.shards || results.run.workers !== args.workers) {
+    if (results.run.shard !== args.shard || results.run.shards !== args.shards || results.run.workers !== CI_EXECUTION_WORKERS) {
       throw new Error(`chunk ${chunk.chunk} evidence ran with shard ${results.run.shard}/${results.run.shards} on ${results.run.workers} workers`);
     }
     const mismatch = sameTests(chunk.testIds, results.tests.map(test => ({ id: test.id, project: test.project, file: test.file, title: test.title })));
@@ -550,7 +554,7 @@ function runReport(args: { shard: number | 'all'; shards: number; workers: numbe
     job: merged.run.job,
     shard: assignment.shard,
     shards: partition.shards,
-    workers: partition.workers,
+    workers: merged.run.workers,
     tests: assignment.testIds.length,
     planTests: listed.length,
     estimatedTestMs: assignment.estimatedTestMs,
@@ -623,7 +627,7 @@ function main(): void {
       }
       if (args.command === 'plan') continue;
       const resultsPath = path.join(sceneLabRoot, 'test-results', chunk ? `browser-shard-results-chunk-${chunk.chunk}.json` : 'browser-shard-results.json');
-      const run = runPlaywright(sceneLabRoot, ['test', '--config=browser-shard.config.ts', '--workers=2', '--reporter=list', '--reporter=json'], {
+      const run = runPlaywright(sceneLabRoot, ['test', '--config=browser-shard.config.ts', `--workers=${CI_EXECUTION_WORKERS}`, '--reporter=list', '--reporter=json'], {
         ...env,
         PLAYWRIGHT_JSON_OUTPUT_FILE: resultsPath,
       }, false);
@@ -632,7 +636,7 @@ function main(): void {
         results = collectBrowserTestResults(JSON.parse(readFileSync(resultsPath, 'utf8')), {
           shard,
           shards: partition.shards,
-          workers: partition.workers,
+          workers: CI_EXECUTION_WORKERS,
           expectedTestIds: target.testIds,
           fallbackTests,
           staleTimingIds: partition.staleTimingIds,
@@ -663,7 +667,7 @@ function main(): void {
               job: process.env.GITHUB_JOB ?? null,
               shard,
               shards: partition.shards,
-              workers: partition.workers,
+              workers: CI_EXECUTION_WORKERS,
             },
             plan: {
               expectedTests: target.testIds.length,
@@ -687,7 +691,7 @@ function main(): void {
             job: process.env.GITHUB_JOB ?? null,
             shard,
             shards: partition.shards,
-            workers: partition.workers,
+            workers: CI_EXECUTION_WORKERS,
             tests: assignment.testIds.length,
             planTests: listed.length,
             estimatedTestMs: assignment.estimatedTestMs,
