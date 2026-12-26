@@ -951,6 +951,13 @@ export class AngelikaBrain implements CpuPolicy {
     const targetRecovering = !!targetAction
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
+    // During the readable post-volley yield, hold spacing instead of walking into
+    // an opponent's non-threatening action; once that action recovers, the ordinary
+    // answer (including the neutral Heavy recovery read) can start normally.
+    if (memory.hotSetResponse > 0 && targetAction && !targetRecovering && !p.crouch && !highGuard) {
+      this.plant(dt);
+      return;
+    }
     // Hot Set (#1180): medium-range fan for a standing opponent closing or recovering.
     // Within the neutral Heavy's authored recovery reach the Overhead Crack (#1185)
     // keeps that opening; a crouching or guarding target, wrong range, a live own
