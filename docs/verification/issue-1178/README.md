@@ -60,6 +60,7 @@ Human in DEV, both Versus seats and Free Practice through `angelikaBackToMarkCho
 - `scene-lab/tests/angelika-back-to-mark.test.ts`: art certification and registration, phase/geometry contract, the chord and its refusals, both facings through both held guards, the neutral miss, withdrawal/airborne/down/protected/interception refusals, one damage event with post-release orientation and separation, control on the first permitted frame, KO during control, both walls, differently shaped rivals and the Free Practice moment round trip through a pending link and a committed release.
 - `scene-lab/tests/angelika-policy.test.ts`: the named-policy fixed-step witness starts the special from a legal guard read on both seats and both facings, and the guarded, launcher-pressure and Story scenarios keep their pacing guarantees.
 - `scene-lab/tests/angelika-cutscene-proportions.test.ts`: the mapped contact landmark of the catch cel lies inside the calibrated catch zone.
+- `scene-lab/tests/angelika-policy.spec.ts`: the production Story `service`/`dressing-room` route observes the legal CPU catch start from a sustained held guard at close reach. The #1170 guard window reads the link and its release from the arena datasets instead of a fixed health floor: the guard still stops every ordinary strike, one window forces at most one catch, and the only damage through the guard is that release at the move's own damage.
 
 ## Not covered here
 
