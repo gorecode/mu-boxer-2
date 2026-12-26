@@ -20,6 +20,7 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  */
 const origin = harness.previewBase;
 const shots = path.resolve(process.cwd(), '../docs/verification/issue-1188');
+const clockPaused = new WeakSet<Page>();
 mkdirSync(shots, { recursive: true });
 test.use({ video: 'off' });
 
@@ -91,6 +92,10 @@ async function loadStand(page: Page, lineup: { p1?: string; p2?: string } = {}, 
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
   await page.goto(`${origin}/game.html?lang=ru`);
+  if (!clockPaused.has(page)) {
+    await page.clock.pauseAt(new Date('2026-12-26T10:00:00Z'));
+    clockPaused.add(page);
+  }
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
