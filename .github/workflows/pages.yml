@@ -76,6 +76,20 @@ jobs:
         timeout-minutes: 6
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          # Keep evidence metadata and runtime fixtures. Skip archived design and capture media.
+          sparse-checkout: |
+            /*
+            !/docs/design/**/*.[pP][nN][gG]
+            !/docs/design/**/*.[jJ][pP][gG]
+            !/docs/design/**/*.[gG][iI][fF]
+            !/docs/design/**/*.[mM][pP]4
+            !/docs/design/**/*.[wW][eE][bB][mM]
+            !/docs/verification/**/*.[pP][nN][gG]
+            !/docs/verification/**/*.[jJ][pP][gG]
+            !/docs/verification/**/*.[gG][iI][fF]
+            !/docs/verification/**/*.[mM][pP]4
+            !/docs/verification/**/*.[wW][eE][bB][mM]
       - name: Download runtime assets and animation reference frames from LFS
         working-directory: .
         env:

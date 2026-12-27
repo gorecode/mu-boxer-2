@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, rmdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -618,6 +618,43 @@ test('checkout can retry a stalled Git HTTP transfer without consuming a browser
     const lfsWorkflow = readFileSync(new URL(`../../.github/workflows/${filename}`, import.meta.url), 'utf8');
     assert.match(lfsWorkflow, /^( +)GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n\1GIT_HTTP_LOW_SPEED_TIME: '30'$/m);
   }
+});
+
+test('browser and release checkouts keep test inputs and omit archived evidence media', t => {
+  const checkout = jobSteps(jobBlock('check')).find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(checkout);
+  assert.match(checkout.raw, /sparse-checkout-cone-mode: false/);
+  const patterns = checkout.raw.match(/^ {10}sparse-checkout: \|\n((?: {12}[^\n]+\n?)+)/m)?.[1];
+  assert.ok(patterns);
+
+  const directory = mkdtempSync(join(tmpdir(), 'boxer-checkout-rules-'));
+  const rules = join(directory, 'sparse-checkout');
+  t.after(() => {
+    rmSync(rules, { force: true });
+    rmdirSync(directory);
+  });
+  writeFileSync(rules, patterns.replace(/^ {12}/gm, ''));
+  const kept = [
+    '.lfsconfig',
+    'assets/prototypes/gameplay/walk-keypose-preview/frames/0.png',
+    'docs/design/issue-830/palette-samples.json',
+    'docs/verification/issue-1171/preflight/preflight.txt',
+    'handoff/fighters/angelika/base-v1/poses/idle-a.png',
+    'scene-lab/public/art/fight/bandit-proportions/run-hit.webp',
+    'scene-lab/public/previews/boxer-walk/comparison.gif',
+  ];
+  const archived = [
+    'docs/design/issue-830/board.PNG',
+    'docs/design/issue-830/nested/clip.mp4',
+    'docs/verification/issue-1172/release-versus-standing.jpg',
+    'docs/verification/issue-1172/replay.gif',
+    'docs/verification/issue-1172/replay.webm',
+  ];
+  const matches = spawnSync('git', ['sparse-checkout', 'check-rules', '--no-cone', '--rules-file', rules], {
+    input: `${[...kept, ...archived].join('\n')}\n`, encoding: 'utf8',
+  });
+  assert.equal(matches.status, 0, matches.error?.message ?? matches.stderr);
+  assert.deepEqual(matches.stdout.trim().split('\n'), kept);
 });
 
 test('LFS and verdict jobs fetch only their working files while retaining the candidate history', () => {
