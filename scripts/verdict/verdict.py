@@ -115,6 +115,8 @@ class Manifest:
 def manifest_for(mode, require_lfs, classification, shard_count=SHARD_COUNT):
     """Build the mandatory set. An absent classification never shrinks it."""
     full_checks = shard_job_names(shard_count) + [RELEASE_JOB_NAME]
+    if mode == "push" and classification == "release-reuse":
+        return Manifest([RELEASE_JOB_NAME], False, False, False)
     if mode in ("pull_request", "merge_group"):
         lfs = [LFS_JOB_NAME] if require_lfs else []
         if classification == "docs-only":
@@ -411,6 +413,7 @@ def evaluate(
     lfs_head=None,
     check_sha=None,
     git_classification=None,
+    release_source=None,
 ):
     """Produce the fail-closed verdict record for one candidate.
 
@@ -432,6 +435,13 @@ def evaluate(
             evidence_dir, mode, sha, tree, base, git_classification=git_classification,
         )
         reasons.extend(classification_reasons)
+    if mode == "push" and release_source is not None:
+        if all(release_source.get(field) == expected for field, expected in (
+            ("mainSha", sha), ("tree", tree), ("base", base),
+        )):
+            classification_mode = "release-reuse"
+        else:
+            reasons.append("mismatched: browser reuse decision belongs to another release")
     manifest = manifest_for(mode, require_lfs, classification_mode, shard_count)
     check_reasons, check_records = evaluate_check_runs(
         check_runs_payload, manifest.required_names(), check_sha if check_sha is not None else sha, source_app
@@ -465,7 +475,7 @@ def evaluate(
     return {
         "verdict": "pass" if not reasons else "fail",
         "mode": mode,
-        "fastPath": classification_mode in ("docs-only", "targeted"),
+        "fastPath": classification_mode in ("docs-only", "targeted", "release-reuse"),
         "classification": classification_mode,
         "sha": sha,
         "tree": tree,
@@ -475,6 +485,7 @@ def evaluate(
         "shards": shard_reports,
         "versusRoute": versus_route[0] if versus_route else None,
         "lfs": lfs,
+        "releaseBrowserSource": release_source if classification_mode == "release-reuse" else None,
         "reasons": reasons,
     }
 
@@ -538,6 +549,8 @@ def command_classify(args):
 
 def resolved_manifest(args):
     classification_mode = None
+    if args.mode == "push" and args.release_source:
+        classification_mode = "release-reuse"
     if args.mode in ("pull_request", "merge_group"):
         candidate, reasons = evaluate_classification(args.evidence_dir, args.mode, "", "", "", bind=False)
         if not reasons:
@@ -598,7 +611,15 @@ def command_evaluate(args):
         check_sha=args.check_sha,
         git_classification=git_classification,
         shard_count=args.shard_count,
+        release_source=json.loads(args.release_source) if args.release_source else None,
     )
+    if verdict["verdict"] == "pass" and args.mode == "pull_request" and verdict["classification"] == "full":
+        from pages_ci_reuse import full_browser_evidence
+
+        if args.run_id and args.run_attempt:
+            verdict["fullBrowserEvidence"] = full_browser_evidence(
+                Path(args.evidence_dir) / "shards", args.sha, args.run_id, args.run_attempt, args.shard_count,
+            )
     if payload is None:
         verdict["reasons"].insert(0, pre_reason)
         verdict["verdict"] = "fail"
@@ -634,12 +655,14 @@ def main(argv=None):
         sub.add_argument("--mode", required=True)
         sub.add_argument("--evidence-dir", default="evidence")
         sub.add_argument("--require-lfs", type=parse_bool, default=False)
+        sub.add_argument("--release-source", default="")
 
     pending = commands.add_parser("pending-names", help="print mandatory names without a completed run")
     pending.add_argument("--mode", required=True)
     pending.add_argument("--evidence-dir", default="evidence")
     pending.add_argument("--check-runs", required=True)
     pending.add_argument("--require-lfs", type=parse_bool, default=False)
+    pending.add_argument("--release-source", default="")
 
     evaluate_cmd = commands.add_parser("evaluate", help="emit the fail-closed contract verdict")
     evaluate_cmd.add_argument("--mode", required=True)
@@ -656,6 +679,9 @@ def main(argv=None):
     evaluate_cmd.add_argument("--verify-git-classification", action="store_true")
     evaluate_cmd.add_argument("--allow-targeted", type=parse_bool, default=False)
     evaluate_cmd.add_argument("--shard-count", type=int, default=SHARD_COUNT)
+    evaluate_cmd.add_argument("--run-id", type=int)
+    evaluate_cmd.add_argument("--run-attempt", type=int)
+    evaluate_cmd.add_argument("--release-source", default="")
     evaluate_cmd.add_argument("--summary", default="-", help="append the markdown summary to this file ('-' prints to stdout)")
 
     args = parser.parse_args(argv)

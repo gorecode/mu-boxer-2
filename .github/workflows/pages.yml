@@ -24,14 +24,17 @@ env:
 jobs:
   classify:
     name: Candidate classification
-    if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'merge_group' }}
+    if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'merge_group' || (github.event_name == 'push' && vars.CI_RELEASE_REUSE != 'off' && github.run_attempt == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
+      pull-requests: read
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
       suggested: ${{ steps.classify.outputs.suggested }}
+      reuse: ${{ steps.reuse.outputs.source }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +42,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: scripts/verdict
       - name: Classify the candidate diff
+        if: github.event_name != 'push'
         id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -57,13 +61,23 @@ jobs:
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "suggested=$suggested" >> "$GITHUB_OUTPUT"
           echo "Merge profile: **$mode**. Suggested profile: **$suggested**." >> "$GITHUB_STEP_SUMMARY"
-      - if: always()
+      - if: always() && github.event_name != 'push'
         uses: actions/upload-artifact@v4
         with:
           name: verdict-classification
           path: classification.json
           if-no-files-found: error
           overwrite: true
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'push'
+        with:
+          node-version: 24
+      - name: Find a verified browser result for the release tree
+        if: github.event_name == 'push'
+        id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/verdict/pages_ci_reuse.py select
 
   check:
     name: ${{ matrix.shard == 0 && 'Release validation' || matrix.shard == -1 && 'Targeted browser' || format('check ({0})', matrix.shard) }}
@@ -71,10 +85,12 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      CI_RELEASE_SOURCE: ${{ needs.classify.result == 'success' && needs.classify.outputs.reuse || '' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.classify.outputs.mode == 'targeted' && '[-1,0]' || '[0,1,2,3,4,5,6,7,8,9,10]') }}
+        shard: ${{ fromJSON(needs.classify.result == 'success' && needs.classify.outputs.reuse != '' && '[0]' || needs.classify.outputs.mode == 'targeted' && '[-1,0]' || '[0,1,2,3,4,5,6,7,8,9,10]') }}
     defaults:
       run:
         working-directory: scene-lab
@@ -138,10 +154,10 @@ jobs:
           cache-dependency-path: scene-lab/package-lock.json
       - run: npm ci
       - name: Typecheck, lint, unit tests and build
-        if: matrix.shard == 0
+        if: matrix.shard == 0 && env.CI_RELEASE_SOURCE == ''
         run: npm run check
       - name: Build preview bundle
-        if: matrix.shard != 0
+        if: matrix.shard != 0 || env.CI_RELEASE_SOURCE != ''
         run: npm run build
       - name: Prepare browser
         run: |
@@ -153,6 +169,14 @@ jobs:
       - name: Browser shard
         if: matrix.shard > 0
         run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 10 --workers 2
+      - name: Record browser environment
+        if: matrix.shard > 0 && github.event_name == 'pull_request'
+        working-directory: .
+        run: python3 scripts/verdict/pages_ci_reuse.py environment scene-lab/test-results/browser-environment.json
+      - name: Verify the actual release in the browser
+        if: matrix.shard == 0 && env.CI_RELEASE_SOURCE != ''
+        working-directory: .
+        run: python3 scripts/verdict/pages_ci_reuse.py release scene-lab/test-results/release-browser.json
       - name: Download the targeted browser selection
         id: targeted_selection
         if: matrix.shard == -1 || (matrix.shard == 0 && github.event_name == 'pull_request' && needs.classify.outputs.suggested == 'targeted' && needs.classify.outputs.mode == 'full')
@@ -207,6 +231,7 @@ jobs:
           path: |
             scene-lab/test-results/browser-shard-report.json
             scene-lab/test-results/browser-test-results.json
+            scene-lab/test-results/browser-environment.json
           if-no-files-found: warn
           overwrite: true
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 0
@@ -226,6 +251,7 @@ jobs:
       actions: read
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
+      CI_RELEASE_SOURCE: ${{ needs.classify.result == 'success' && needs.classify.outputs.reuse || '' }}
     steps:
       - uses: actions/checkout@v4
         timeout-minutes: 6
@@ -250,7 +276,7 @@ jobs:
           name: verdict-classification
           path: evidence/classification
       - name: Download the shard evidence
-        if: ${{ needs.classify.outputs.mode != 'docs-only' && needs.classify.outputs.mode != 'targeted' }}
+        if: ${{ needs.classify.outputs.mode != 'docs-only' && needs.classify.outputs.mode != 'targeted' && env.CI_RELEASE_SOURCE == '' }}
         uses: actions/download-artifact@v4
         with:
           pattern: 'browser-shard-report-*'
@@ -300,6 +326,7 @@ jobs:
             pending="$(python3 scripts/verdict/verdict.py pending-names \
               --mode "$EVENT_NAME" --evidence-dir evidence \
               --check-runs check-runs.json \
+              --release-source "$CI_RELEASE_SOURCE" \
               --require-lfs "$REQUIRE_LFS" \
               || true)"
             [ -z "$pending" ] && break
@@ -330,6 +357,8 @@ jobs:
             --base "$VERIFIED_BASE" \
             --lfs-head "$(git rev-parse HEAD)" \
             --require-lfs "$REQUIRE_LFS" \
+            --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --release-source "$CI_RELEASE_SOURCE" \
             --verify-git-classification --allow-targeted "$ALLOW_TARGETED" \
             --evidence-dir evidence \
             --check-runs check-runs.json \
