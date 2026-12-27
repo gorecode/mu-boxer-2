@@ -281,6 +281,50 @@ test('pads join by deliberate press, one pad never owns two seats and identical 
   poll();
 });
 
+test('a CPU mark on seat p1 leaves the p2 keyboard group, pad and touch panel as the human device', () => {
+  const pad = gamepad({ id: 'Xbox Wireless Controller', index: 0 });
+  const { adapter, poll, input } = fixture(pad);
+  adapter.setMenu(true);
+  adapter.setCpuSeat('p1');
+  assert.deepEqual(poll(), [], 'the pad is seen holding nothing before its first press');
+
+  // The p1 keyboard group is declined for the page; p2's group joins and owns P2.
+  assert.equal(adapter.declinedByCpuSeat('KeyD'), true);
+  assert.equal(adapter.declinedByCpuSeat('ArrowRight'), false);
+  adapter.keyDown('ArrowRight');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p2'], 'the p2 group takes the human seat');
+  adapter.keyUp('ArrowRight');
+  adapter.keyDown('ArrowRight');
+  assert.equal(input('p2').held.right, true);
+  adapter.keyUp('ArrowRight');
+  assert.equal(input('p1').held.left, false, 'the CPU seat reads no keyboard sample');
+  adapter.releaseSeat('p2');
+
+  // A pad skips the marked CPU seat and joins P2 as the human device.
+  setButton(pad, 0, true);
+  assert.deepEqual(joins(poll()), ['p2']);
+  assert.equal(adapter.seatStatus('p2').device?.kind, 'pad');
+  setButton(pad, 0, false);
+  poll();
+  adapter.releaseSeat('p2');
+
+  // The touch panel claims P2 and leaves the CPU seat device-free.
+  assert.equal(adapter.claimTouch('p1'), false, 'the CPU seat takes no touch panel');
+  assert.equal(adapter.claimTouch('p2'), true);
+  assert.deepEqual(joins(adapter.drainEvents()), ['p2']);
+  assert.equal(adapter.touchSeat(), 'p2');
+  adapter.touchDown(1, 'block');
+  assert.equal(input('p2').held.block, true);
+  assert.equal(input('p1').held.block, false);
+  adapter.touchUp(1);
+
+  // Clearing the mark restores the p1 seat for devices.
+  adapter.setCpuSeat(null);
+  adapter.keyDown('KeyD');
+  assert.deepEqual(joins(adapter.drainEvents()), ['p1']);
+  adapter.keyUp('KeyD');
+});
+
 test('a host-marked CPU seat takes no device until cleared', () => {
   const human = gamepad({ id: 'HJZ-045 Gamepad', index: 0 });
   const stray = gamepad({ id: 'DualSense Wireless Controller', index: 2 });

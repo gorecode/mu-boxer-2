@@ -1,5 +1,5 @@
 import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
-import { seatCanScore } from '../fight/cpu-policy.ts';
+import { cpuPolicyDrivesSeat, seatCanScore } from '../fight/cpu-policy.ts';
 import type { RoundOutcome } from '../fight/pvp.ts';
 import type { FighterRegistry } from '../fight/fighters.ts';
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
@@ -22,6 +22,7 @@ export interface VersusLineup {
  */
 export interface VersusMatchup {
   readonly lineup: VersusLineup;
+  readonly p1Controller: ControllerKind;
   readonly p2Controller: ControllerKind;
   readonly fighters: FighterRegistry;
   /** The resolved arena identity bound for the whole match; independent of the seated fighters. */
@@ -32,6 +33,8 @@ export interface VersusMatchup {
 
 export interface VersusMatchupSource {
   lineup: VersusLineup;
+  /** Controller of seat p1; a missing answer is human. */
+  p1Controller?: ControllerKind;
   /** Controller of seat p2; a missing answer is the two-human game. */
   p2Controller?: ControllerKind;
   /** The descriptor registry both seats resolve by. Required: no internal Versus call may fall back to a fresh default (#715). */
@@ -42,18 +45,40 @@ export interface VersusMatchupSource {
   arenas?: ArenaRegistry;
 }
 
+/** The arena availability controller of a match: AI when either seat is CPU. */
+export function versusArenaController(p1Controller: ControllerKind, p2Controller: ControllerKind): ControllerKind {
+  return p1Controller === 'ai' || p2Controller === 'ai' ? 'ai' : 'human';
+}
+
 /**
- * Resolves the matchup once: both seats are registered names, the controller is
- * the resolved kind, the arena is eligible for Versus under that controller, and
- * the whole context is frozen — a later mutation of the registration input
- * cannot change the active match.
+ * Resolves the matchup once: both seats are registered names, each seat's
+ * controller is resolved (one CPU seat at most, on its policy's supported
+ * seat), the arena is eligible for Versus under that controller, and the whole
+ * context is frozen — a later mutation of the registration input cannot change
+ * the active match.
  */
 export function resolveVersusMatchup(source: VersusMatchupSource): VersusMatchup {
-  const p2Controller = controllerOf(source.p2Controller);
+  const lineup = assertLineup(source.lineup, source.fighters);
+  const p1Controller = controllerOf(source.p1Controller, 'p1');
+  const p2Controller = controllerOf(source.p2Controller, 'p2');
+  if (p1Controller === 'ai' && p2Controller === 'ai') {
+    throw new RangeError('Invalid versus controllers: only one seat may be CPU');
+  }
+  for (const [seat, controller, character] of [
+    ['p1', p1Controller, lineup.p1],
+    ['p2', p2Controller, lineup.p2],
+  ] as const) {
+    if (controller !== 'ai') continue;
+    const policy = source.fighters.descriptor(character).policy;
+    if (!cpuPolicyDrivesSeat(policy, seat)) {
+      throw new RangeError(`CPU policy ${JSON.stringify(policy)} does not drive seat ${seat}`);
+    }
+  }
   const arenas = source.arenas ?? ARENAS;
-  const arena = arenas.resolveFor('versus', source.arena, p2Controller);
+  const arena = arenas.resolveFor('versus', source.arena, versusArenaController(p1Controller, p2Controller));
   return Object.freeze({
-    lineup: Object.freeze(assertLineup(source.lineup, source.fighters)),
+    lineup: Object.freeze(lineup),
+    p1Controller,
     p2Controller,
     fighters: source.fighters,
     arena: arena.id,
@@ -71,7 +96,9 @@ export type VersusMatchPhase = 'between' | 'round' | 'result' | 'select' | 'exit
 
 export interface VersusMatchState {
   lineup: VersusLineup;
-  /** Who drives seat p2 for the whole match; seat p1 is always human. */
+  /** Who drives seat p1 for the whole match. */
+  p1Controller: ControllerKind;
+  /** Who drives seat p2 for the whole match. */
   p2Controller: ControllerKind;
   /** Arena identity bound to the live match; rematch and later rounds keep it. */
   arena: ArenaId;
@@ -100,7 +127,7 @@ export type VersusMatchEvent =
   | { type: 'quit' }
   | { type: 'rematch' }
   | { type: 'reselect' }
-  | { type: 'confirm'; lineup: VersusLineup; p2Controller?: ControllerKind; arena?: ArenaId };
+  | { type: 'confirm'; lineup: VersusLineup; p1Controller?: ControllerKind; p2Controller?: ControllerKind; arena?: ArenaId };
 
 export type VersusMatchIntent =
   | { type: 'launch'; launchId: number; matchup: VersusMatchup; releaseHeld: true }
@@ -138,15 +165,16 @@ function devicesOf(devices: Partial<VersusDevices> | undefined): VersusDevices {
 }
 
 /**
- * Resolves the p2 controller of a matchup: a missing answer is the two-human game and
- * an unknown kind is a clear rejection. Every registered fighter may sit the device-free
- * CPU seat: the session starts the seat character's named policy, or the generic neutral
- * policy for a fighter without one (#510/#512).
+ * Resolves one seat's controller of a matchup: a missing answer is human and
+ * an unknown kind is a clear rejection. Every registered fighter may sit the
+ * device-free CPU seat its policy drives: the session starts the seat
+ * character's named policy, or the generic neutral policy for a fighter
+ * without one (#510/#512).
  */
-function controllerOf(kind: ControllerKind | undefined): ControllerKind {
+function controllerOf(kind: ControllerKind | undefined, seat: Seat): ControllerKind {
   const resolved = kind ?? 'human';
   if (resolved !== 'human' && resolved !== 'ai') {
-    throw new RangeError(`Unknown versus p2 controller: ${JSON.stringify(kind)}`);
+    throw new RangeError(`Unknown versus ${seat} controller: ${JSON.stringify(kind)}`);
   }
   return resolved;
 }
@@ -155,6 +183,7 @@ function controllerOf(kind: ControllerKind | undefined): ControllerKind {
 export function createVersusMatch(matchup: VersusMatchup, devices?: Partial<VersusDevices>): VersusMatchState {
   return {
     lineup: matchup.lineup,
+    p1Controller: matchup.p1Controller,
     p2Controller: matchup.p2Controller,
     arena: matchup.arena,
     score: emptyScore(),
@@ -179,6 +208,7 @@ function launch(state: VersusMatchState, matchup: VersusMatchup, score: Record<S
     state: {
       ...state,
       lineup: matchup.lineup,
+      p1Controller: matchup.p1Controller,
       p2Controller: matchup.p2Controller,
       arena: matchup.arena,
       score,
@@ -218,7 +248,7 @@ function applyPresented(state: VersusMatchState, event: Extract<VersusMatchEvent
     // ability its active policy can request for that seat (#626); the neutral
     // default requests nothing. Capable pairs keep the ordinary repeat: they
     // can still settle it.
-    const p1CanScore = seatCanScore(state.lineup.p1, 'p1', 'human', matchup.fighters);
+    const p1CanScore = seatCanScore(state.lineup.p1, 'p1', state.p1Controller, matchup.fighters);
     const p2CanScore = seatCanScore(state.lineup.p2, 'p2', state.p2Controller, matchup.fighters);
     if (!p1CanScore && !p2CanScore) {
       return { state: { ...state, phase: 'result', launchId: null }, intent: null };
@@ -294,6 +324,7 @@ export function reduceVersusMatch(state: VersusMatchState, event: VersusMatchEve
       // registry and catalog: no internal event reaches for a fresh default (#715).
       const next = resolveVersusMatchup({
         lineup: event.lineup,
+        p1Controller: event.p1Controller,
         p2Controller: event.p2Controller,
         fighters: matchup.fighters,
         arena: event.arena ?? matchup.arena,

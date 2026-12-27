@@ -531,6 +531,30 @@ test('a CPU worker seat plays real actions from the p1 sample alone, with either
   }
 });
 
+test('a CPU seat p1 round takes the human p2 sample alone', () => {
+  const r = createPvPRound({ p1: 'angelika', p2: 'boxer', controllers: { p1: 'ai', p2: 'human' } }, undefined, { p1: 4, p2: 4 });
+  r.start();
+  const s = r.state as unknown as Fight;
+  assert.equal(r.p1Controller, 'ai');
+  assert.equal(r.p2Controller, 'human');
+  assert.deepEqual(s.match.controllers, { p1: 'ai', p2: 'human' });
+  for (let i = 0; i < 300 && s.phase === 'countdown'; i++) r.stepCpuRound(seatFrame());
+  assert.equal(s.phase, 'fighting');
+  const startX = s.worker.x;
+  for (let i = 0; i < 60; i++) {
+    r.stepCpuRound(seatFrame({ left: true }, [dir({ left: true })]));
+  }
+  assert.ok(s.worker.x < startX, 'the human p2 Boxer walks left from the only sample');
+  r.stepCpuRound(seatFrame({ block: true }, [dir({ block: true })]));
+  assert.equal(s.worker.blocking, true, 'the human p2 sample raises guard');
+  assert.throws(
+    () => r.stepFrame({ p1: seatFrame(), p2: seatFrame({}, [press('light')]) }),
+    /no second sample/,
+    'a CPU p1 round refuses a two-seat sample',
+  );
+  r.dispose();
+});
+
 test('the CPU round accepts no second sample and the human round no CPU step', () => {
   const cpu = cpuRound({ p1: 'boxer', p2: 'worker', p2Controller: 'ai' });
   assert.throws(

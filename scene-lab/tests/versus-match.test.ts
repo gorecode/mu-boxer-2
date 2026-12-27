@@ -453,7 +453,17 @@ describe('versus match', () => {
       assert.equal(tied.intents.filter(intent => intent.type === 'launch').length, 2);
     });
 
-    it('keeps the CPU through round wins, draws and the rematch', () => {
+    it('keeps the CPU through round wins, draws and the rematch on either seat', () => {
+      const inverse = resolveVersusMatchup({ lineup: { p1: 'angelika', p2: 'boxer' }, p1Controller: 'ai', p2Controller: 'human', fighters: FIGHTERS });
+      const inverseStarted = run([{ type: 'start' }], undefined, inverse);
+      assert.ok(inverseStarted.intents[0]?.type === 'launch' && inverseStarted.intents[0].matchup.p1Controller === 'ai');
+      const inverseWon = run([...finish(1, 'p1'), ...finish(2, 'p1')], inverseStarted.state, inverseStarted.matchup);
+      assert.equal(inverseWon.state.phase, 'result');
+      const inverseRematch = run([{ type: 'rematch' }], inverseWon.state, inverseWon.matchup);
+      assert.equal(inverseRematch.state.p1Controller, 'ai');
+      assert.equal(inverseRematch.state.p2Controller, 'human');
+      assert.ok(inverseRematch.intents[0]?.type === 'launch' && inverseRematch.intents[0].matchup.p1Controller === 'ai');
+
       const started = run([{ type: 'start' }], undefined, resolveVersusMatchup({ lineup, p2Controller: 'ai', fighters: FIGHTERS }));
       const first = launchOf(started);
       assert.ok(first?.type === 'launch' && first.matchup.p2Controller === 'ai');
@@ -475,6 +485,63 @@ describe('versus match', () => {
       assert.deepEqual(rematch.state.score, { p1: 0, p2: 0 });
       const fourth = launchOf(rematch);
       assert.ok(fourth?.type === 'launch' && fourth.matchup.p2Controller === 'ai');
+    });
+
+    it('resolves CPU on P1 with a human P2, validates single-CPU and policy seat rules, and scores it by seat', () => {
+      const inverse = resolveVersusMatchup({
+        lineup: { p1: 'angelika', p2: 'boxer' },
+        p1Controller: 'ai',
+        p2Controller: 'human',
+        fighters: FIGHTERS,
+      });
+      assert.equal(inverse.p1Controller, 'ai');
+      assert.equal(inverse.p2Controller, 'human');
+      assert.ok(Object.isFrozen(inverse));
+      const opened = createVersusMatch(inverse);
+      assert.equal(opened.p1Controller, 'ai');
+      assert.equal(opened.p2Controller, 'human');
+      const started = run([{ type: 'start' }, ...finish(1, 'p1')], opened, inverse);
+      assert.deepEqual(started.state.score, { p1: 1, p2: 0 });
+      const rematch = run([{ type: 'rematch' }], { ...started.state, phase: 'result' }, inverse);
+      const rematchIntent = rematch.intents.at(-1);
+      assert.ok(rematchIntent?.type === 'launch');
+      assert.equal(rematchIntent.matchup.p1Controller, 'ai');
+      assert.equal(rematch.state.p1Controller, 'ai');
+      assert.equal(rematch.state.p2Controller, 'human');
+
+      assert.throws(
+        () => resolveVersusMatchup({ lineup: { p1: 'boxer', p2: 'boxer' }, p1Controller: 'ai', p2Controller: 'ai', fighters: FIGHTERS }),
+        /only one seat may be CPU/,
+      );
+      assert.throws(
+        () => resolveVersusMatchup({ lineup: { p1: 'worker', p2: 'boxer' }, p1Controller: 'ai', p2Controller: 'human', fighters: FIGHTERS }),
+        /CPU policy "worker" does not drive seat p1/,
+      );
+      assert.throws(
+        () => resolveVersusMatchup({ lineup, p1Controller: 'bot' as unknown as 'ai', fighters: FIGHTERS }),
+        /Unknown versus p1 controller/,
+      );
+
+      // The tied-round rule reads the controller of seat p1: a neutral CPU
+      // puncher cannot score, so the tied round ends on the result board; the
+      // named CPU policy that can request a granted move repeats the tie.
+      const neutralP1 = run([
+        { type: 'start' },
+        ...finish(1, null, 'time'),
+      ], undefined, resolveVersusMatchup({ lineup: { p1: 'puncher', p2: 'spectator' }, p1Controller: 'ai', p2Controller: 'human', fighters: FIXTURES }));
+      assert.equal(neutralP1.state.phase, 'result');
+      assert.deepEqual(neutralP1.state.score, { p1: 0, p2: 0 });
+      const namedP1 = run([
+        { type: 'start' },
+        ...finish(1, null, 'time'),
+      ], undefined, resolveVersusMatchup({ lineup: { p1: 'presser', p2: 'spectator' }, p1Controller: 'ai', p2Controller: 'human', fighters: FIXTURES }));
+      assert.equal(namedP1.state.phase, 'round');
+      assert.deepEqual(namedP1.state.score, { p1: 0, p2: 0 });
+      const humanP1 = run([
+        { type: 'start' },
+        ...finish(1, null, 'time'),
+      ], undefined, resolveVersusMatchup({ lineup: { p1: 'puncher', p2: 'spectator' }, p2Controller: 'human', fighters: FIXTURES }));
+      assert.equal(humanP1.state.phase, 'round', 'the same puncher on human p1 still answers its jab');
     });
 
     it('confirm sets the p2 controller, defaults to humans and validates the lineup', () => {

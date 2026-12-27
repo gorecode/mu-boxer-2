@@ -1,5 +1,6 @@
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import { ARENAS, DEFAULT_ARENA_ID, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
+import { cpuPolicyDrivesSeat } from '../fight/cpu-policy.ts';
 import { FIGHTERS, fighterPubliclyPickable, type FighterRegistry } from '../fight/fighters.ts';
 
 /**
@@ -20,6 +21,19 @@ export const VERSUS_ROSTER: readonly CharacterId[] = versusRoster();
 
 export const VERSUS_SEATS: readonly Seat[] = ['p1', 'p2'];
 
+export const otherSeat = (seat: Seat): Seat => (seat === 'p1' ? 'p2' : 'p1');
+
+/** Whether a registered fighter's policy (or the neutral default) can occupy one CPU seat. */
+export function versusCpuSeatAllows(character: CharacterId, seat: Seat, source: FighterRegistry = FIGHTERS): boolean {
+  if (!source.has(character)) return true;
+  return cpuPolicyDrivesSeat(source.descriptor(character).policy, seat);
+}
+
+/** Public roster entries a CPU seat can run; p1 excludes the p2-only Worker policy. */
+export function versusCpuSeatRoster(seat: Seat, source: FighterRegistry = FIGHTERS): readonly CharacterId[] {
+  return versusRoster(source).filter(id => versusCpuSeatAllows(id, seat, source));
+}
+
 export interface VersusLineup {
   p1: CharacterId;
   p2: CharacterId;
@@ -32,6 +46,8 @@ export type VersusMode = 'two' | 'cpu';
 export interface VersusLaunch {
   id: number;
   lineup: VersusLineup;
+  /** Controller of seat p1 in the launched match; the human seat stays human. */
+  p1Controller: ControllerKind;
   /** Controller of seat p2 in the launched match; the CPU seat launches the AI. */
   p2Controller: ControllerKind;
   /** Resolved arena identity sent through the shared launch path (#781). */
@@ -60,6 +76,8 @@ export type VersusSelectPhase = 'select' | 'arena';
 export interface VersusSelectState {
   /** Chosen visit kind; `null` until the mode row answers. Launch waits for it. */
   mode: VersusMode | null;
+  /** CPU visit seat assignment; the other seat belongs to the human. Defaults to P2. */
+  cpuSeat: Seat;
   seats: Record<Seat, VersusSeat>;
   /**
    * CPU visit opponent edit: the displayed default (or last chosen) CPU fighter
@@ -83,6 +101,7 @@ export interface VersusSelectState {
 
 export type VersusSelectEvent =
   | { type: 'mode'; mode: VersusMode }
+  | { type: 'cpu-seat'; seat: Seat }
   | { type: 'join'; seat: Seat; token: number; sourceId: string }
   | { type: 'move'; seat: Seat; token: number; delta: -1 | 1 }
   | { type: 'point'; seat: Seat; token: number; index: number }
@@ -107,6 +126,8 @@ export interface VersusSelectStep {
 export interface VersusSelectOptions {
   arenas?: ArenaRegistry;
   random?: () => number;
+  /** Allowed public roster per CPU seat; defaults to the shipped policy seat capabilities. */
+  cpuSeatRoster?: (seat: Seat) => readonly CharacterId[];
 }
 
 const emptySeat = (): VersusSeat => ({ joined: false, token: null, sourceId: null, index: 0, ready: false });
@@ -115,6 +136,7 @@ const noStep = (state: VersusSelectState): VersusSelectStep => ({ state, launche
 export function createVersusSelectState(): VersusSelectState {
   return {
     mode: null,
+    cpuSeat: 'p2',
     cpuPick: false,
     cpuRestoreIndex: null,
     seats: { p1: emptySeat(), p2: emptySeat() },
@@ -127,6 +149,11 @@ export function createVersusSelectState(): VersusSelectState {
   };
 }
 
+/** The human seat of a CPU visit; P1 for the two-human mode. */
+export function versusHumanSeat(state: VersusSelectState): Seat {
+  return state.mode === 'cpu' ? otherSeat(state.cpuSeat) : 'p1';
+}
+
 export function versusCharacter(state: VersusSelectState, seat: Seat, roster: readonly CharacterId[] = VERSUS_ROSTER): CharacterId {
   return roster[state.seats[seat].index] ?? roster[0];
 }
@@ -134,48 +161,84 @@ export function versusCharacter(state: VersusSelectState, seat: Seat, roster: re
 /** True once every joined required pick is confirmed; the displayed CPU fighter is valid unless an edit is open. */
 export function versusPicksReady(state: VersusSelectState): boolean {
   if (state.mode === null) return false;
-  // Against CPU the one human confirms their own fighter; the shown opponent
-  // stays valid until Change opens an edit. Two players need both seats.
-  const humanSeats: readonly Seat[] = state.mode === 'cpu' ? ['p1'] : VERSUS_SEATS;
-  const ready = humanSeats.every(seat => {
+  if (state.mode === 'cpu') {
+    const human = state.seats[versusHumanSeat(state)];
+    const humanReady = human.joined && human.ready && human.token !== null && human.sourceId !== null;
+    return humanReady && state.seats[state.cpuSeat].ready && !state.cpuPick;
+  }
+  const ready = VERSUS_SEATS.every(seat => {
     const cursor = state.seats[seat];
     return cursor.joined && cursor.ready && cursor.token !== null && cursor.sourceId !== null;
   });
-  const cpuAnswered = state.mode !== 'cpu' || (state.seats.p2.ready && !state.cpuPick);
-  return ready && cpuAnswered;
+  return ready;
+}
+
+function cpuAllows(character: CharacterId, seat: Seat, options: VersusSelectOptions): boolean {
+  if (options.cpuSeatRoster) return options.cpuSeatRoster(seat).includes(character);
+  return versusCpuSeatAllows(character, seat);
+}
+
+function cpuIndexAllowed(state: VersusSelectState, seat: Seat, roster: readonly CharacterId[], options: VersusSelectOptions): boolean {
+  const character = roster[state.seats[seat].index];
+  return character !== undefined && cpuAllows(character, seat, options);
+}
+
+function nextCpuIndex(
+  state: VersusSelectState,
+  seat: Seat,
+  delta: -1 | 1,
+  roster: readonly CharacterId[],
+  options: VersusSelectOptions,
+): number | null {
+  if (roster.length === 0) return null;
+  for (let step = 1; step <= roster.length; step++) {
+    const index = ((state.seats[seat].index + delta * step) % roster.length + roster.length) % roster.length;
+    const character = roster[index]!;
+    if (cpuAllows(character, seat, options)) return index;
+  }
+  return null;
+}
+
+function firstAllowedCpuIndex(seat: Seat, roster: readonly CharacterId[], options: VersusSelectOptions, current: number): number {
+  if (roster[current] !== undefined && cpuAllows(roster[current]!, seat, options)) return current;
+  const index = roster.findIndex(character => cpuAllows(character, seat, options));
+  return index >= 0 ? index : current;
 }
 
 function acceptCpuDefault(state: VersusSelectState): VersusSelectState {
+  const cpu = state.cpuSeat;
   return {
     ...state,
     cpuPick: false,
     cpuRestoreIndex: null,
     // Back from the ready arena reopens the default opponent first; a later
     // Back after closing that edit reopens the human fighter.
-    lastConfirmed: 'p2',
-    seats: { ...state.seats, p2: { ...state.seats.p2, ready: true } },
+    lastConfirmed: cpu,
+    seats: { ...state.seats, [cpu]: { ...state.seats[cpu], ready: true } },
   };
 }
 
 function openCpuEdit(state: VersusSelectState): VersusSelectState {
+  const cpu = state.cpuSeat;
   return {
     ...state,
     cpuPick: true,
-    cpuRestoreIndex: state.seats.p2.index,
+    cpuRestoreIndex: state.seats[cpu].index,
     phase: 'select',
-    lastConfirmed: 'p2',
-    seats: { ...state.seats, p2: { ...state.seats.p2, ready: false } },
+    lastConfirmed: cpu,
+    seats: { ...state.seats, [cpu]: { ...state.seats[cpu], ready: false } },
   };
 }
 
 function closeCpuEdit(state: VersusSelectState, restore: boolean): VersusSelectState {
-  const index = restore && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats.p2.index;
+  const cpu = state.cpuSeat;
+  const index = restore && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats[cpu].index;
   return {
     ...state,
     cpuPick: false,
     cpuRestoreIndex: null,
-    lastConfirmed: restore ? 'p1' : 'p2',
-    seats: { ...state.seats, p2: { ...state.seats.p2, index, ready: true } },
+    lastConfirmed: restore ? otherSeat(cpu) : cpu,
+    seats: { ...state.seats, [cpu]: { ...state.seats[cpu], index, ready: true } },
   };
 }
 
@@ -210,7 +273,8 @@ function armLaunch(state: VersusSelectState, arena: ArenaId, roster: readonly Ch
   const launched: VersusLaunch = {
     id: state.nextLaunchId,
     lineup: lineupOf(state, roster),
-    p2Controller: cpu ? 'ai' : 'human',
+    p1Controller: cpu && state.cpuSeat === 'p1' ? 'ai' : 'human',
+    p2Controller: cpu && state.cpuSeat === 'p2' ? 'ai' : 'human',
     arena,
   };
   return {
@@ -302,12 +366,13 @@ export function reduceVersusSelect(
   if (event.type === 'arena-back') {
     if (!versusPicksReady(state) || !state.arena) return noStep(state);
     if (state.mode === 'cpu') {
-      if (state.lastConfirmed === 'p2') {
+      if (state.lastConfirmed === state.cpuSeat) {
         return { state: openCpuEdit(state), launched: null };
       }
+      const human = versusHumanSeat(state);
       return {
         state: {
-          ...replaceSeat(state, 'p1', { ...state.seats.p1, ready: false }),
+          ...replaceSeat(state, human, { ...state.seats[human], ready: false }),
           phase: 'select',
         },
         launched: null,
@@ -326,27 +391,71 @@ export function reduceVersusSelect(
   if (event.type === 'mode') {
     // A confirmed seat has already answered; a mode switch would strand it.
     const humanReady = state.mode === 'cpu'
-      ? state.seats.p1.ready
+      ? state.seats[versusHumanSeat(state)].ready
       : VERSUS_SEATS.some(seat => state.seats[seat].ready);
     if ((event.mode !== 'two' && event.mode !== 'cpu') || humanReady) {
       return noStep(state);
     }
     if (state.mode === event.mode) return noStep(state);
-    // The human seat keeps its presence and cursor; the CPU pick never outlives
-    // the mode switch, and a half-joined p2 leaves when the CPU takes the seat.
-    const p2 = event.mode === 'cpu'
-      ? { ...state.seats.p2, joined: false, token: null, sourceId: null, ready: false }
-      : { ...state.seats.p2, index: 0, ready: false };
+    // The human seat keeps its presence and cursor when the CPU visit opens on
+    // its P2 default; the CPU seat takes no device and the CPU pick never
+    // outlives the mode switch.
+    const cpuSeat: Seat = 'p2';
+    let seats: Record<Seat, VersusSeat>;
+    if (event.mode === 'cpu') {
+      seats = {
+        p1: state.seats.p1,
+        p2: { ...state.seats.p2, joined: false, token: null, sourceId: null, ready: false },
+      };
+    } else if (state.mode === 'cpu' && state.cpuSeat === 'p1') {
+      seats = {
+        p1: { ...state.seats.p1, joined: false, token: null, sourceId: null, index: 0, ready: false },
+        p2: { ...state.seats.p2, ready: false },
+      };
+    } else {
+      seats = { p1: state.seats.p1, p2: { ...state.seats.p2, index: 0, ready: false } };
+    }
     return {
       state: {
         ...state,
         mode: event.mode,
+        cpuSeat,
         cpuPick: false,
         cpuRestoreIndex: null,
         phase: 'select',
         arena: initialArena(event.mode, options),
         lastConfirmed: null,
-        seats: { p1: state.seats.p1, p2 },
+        seats,
+      },
+      launched: null,
+    };
+  }
+
+  if (event.type === 'cpu-seat') {
+    if (state.mode !== 'cpu') return noStep(state);
+    if ((event.seat !== 'p1' && event.seat !== 'p2') || event.seat === state.cpuSeat) return noStep(state);
+    const oldCpu = state.cpuSeat;
+    const oldHuman = otherSeat(oldCpu);
+    const nextCpu = event.seat;
+    const nextHuman = otherSeat(nextCpu);
+    // The CPU opponent follows the role; a fighter its policy cannot drive on
+    // the new seat falls back to the first enabled roster entry. Both seats
+    // release their devices and ready locks so the human joins the new seat.
+    const cpuIndex = firstAllowedCpuIndex(nextCpu, roster, options, state.seats[oldCpu].index);
+    const seats: Record<Seat, VersusSeat> = {
+      [nextHuman]: { joined: false, token: null, sourceId: null, index: state.seats[oldHuman].index, ready: false },
+      [nextCpu]: { joined: false, token: null, sourceId: null, index: cpuIndex, ready: false },
+    } as Record<Seat, VersusSeat>;
+    return {
+      state: {
+        ...state,
+        cpuSeat: nextCpu,
+        seats,
+        cpuPick: false,
+        cpuRestoreIndex: null,
+        phase: 'select',
+        arena: state.arena ? { ...state.arena, cursor: defaultCursor(state.arena.options) } : null,
+        lastConfirmed: null,
       },
       launched: null,
     };
@@ -354,7 +463,7 @@ export function reduceVersusSelect(
 
   if (event.type === 'join') {
     // No device claims the CPU seat — a second pad or keyboard group stays out.
-    if (event.seat === 'p2' && state.mode === 'cpu') return noStep(state);
+    if (state.mode === 'cpu' && event.seat === state.cpuSeat) return noStep(state);
     const sourceId = event.sourceId.trim();
     if (!Number.isSafeInteger(event.token) || sourceId === '') return noStep(state);
     const seat = state.seats[event.seat];
@@ -384,12 +493,13 @@ export function reduceVersusSelect(
     // highlight. Losing the CPU visit's only human device also drops the
     // device-free seat's ready lock while its fighter cursor stays, so both
     // fighters confirm again before the arena step returns (#803).
-    const unwound = state.mode === 'cpu' && event.seat === 'p1';
+    const humanSeat = versusHumanSeat(state);
+    const unwound = state.mode === 'cpu' && event.seat === humanSeat;
     const left = { ...seat, joined: false, token: null, sourceId: null, ready: false };
-    const restoredIndex = unwound && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats.p2.index;
-    const seats: Record<Seat, VersusSeat> = unwound
-      ? { p1: left, p2: { ...state.seats.p2, index: restoredIndex, ready: false } }
-      : { ...state.seats, [event.seat]: left };
+    const cpuSeat = state.cpuSeat;
+    const restoredIndex = unwound && state.cpuRestoreIndex !== null ? state.cpuRestoreIndex : state.seats[cpuSeat].index;
+    const seats: Record<Seat, VersusSeat> = { ...state.seats, [event.seat]: left };
+    if (unwound) seats[cpuSeat] = { ...state.seats[cpuSeat], index: restoredIndex, ready: false };
     const arena = state.arena
       ? { ...state.arena, cursor: defaultCursor(state.arena.options) }
       : null;
@@ -401,7 +511,7 @@ export function reduceVersusSelect(
         cpuRestoreIndex: unwound ? null : state.cpuRestoreIndex,
         phase: 'select',
         arena,
-        lastConfirmed: state.lastConfirmed === event.seat || (unwound && state.lastConfirmed === 'p2')
+        lastConfirmed: state.lastConfirmed === event.seat || (unwound && state.lastConfirmed === cpuSeat)
           ? null
           : state.lastConfirmed,
       },
@@ -412,12 +522,13 @@ export function reduceVersusSelect(
   // The device-free CPU seat has no live token of its own: the confirmed human
   // drives an open opponent edit — move, point, one-click commit, confirm and
   // cancel — with the token of the seat they do own (#512, #933).
-  if (event.seat === 'p2' && state.mode === 'cpu') {
-    const human = state.seats.p1;
+  if (state.mode === 'cpu' && event.seat === state.cpuSeat) {
+    const humanSeat = versusHumanSeat(state);
+    const human = state.seats[humanSeat];
     if (!liveToken(human, event.token) || !human.ready) return noStep(state);
-    const cpuSeat = state.seats.p2;
+    const cpuSeat = state.seats[state.cpuSeat];
     if (event.type === 'confirm') {
-      if (!state.cpuPick) return noStep(state);
+      if (!state.cpuPick || !cpuIndexAllowed(state, state.cpuSeat, roster, options)) return noStep(state);
       return afterPicks(closeCpuEdit(state, false), roster, options, true);
     }
     if (event.type === 'cancel') {
@@ -430,24 +541,27 @@ export function reduceVersusSelect(
     // A locked CPU pick ignores roster motion until Change reopens the edit.
     if (!state.cpuPick || cpuSeat.ready) return noStep(state);
     if (event.type === 'move') {
-      if (event.delta !== -1 && event.delta !== 1 || roster.length === 0) return noStep(state);
-      const index = (cpuSeat.index + event.delta + roster.length) % roster.length;
-      return { state: replaceSeat(state, 'p2', { ...cpuSeat, index }), launched: null };
+      if (event.delta !== -1 && event.delta !== 1) return noStep(state);
+      const index = nextCpuIndex(state, state.cpuSeat, event.delta, roster, options);
+      if (index === null || index === cpuSeat.index) return noStep(state);
+      return { state: replaceSeat(state, state.cpuSeat, { ...cpuSeat, index }), launched: null };
     }
     if (event.type === 'point') {
       if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
         return noStep(state);
       }
+      if (!cpuAllows(roster[event.index]!, state.cpuSeat, options)) return noStep(state);
       if (event.index === cpuSeat.index) return noStep(state);
-      return { state: replaceSeat(state, 'p2', { ...cpuSeat, index: event.index }), launched: null };
+      return { state: replaceSeat(state, state.cpuSeat, { ...cpuSeat, index: event.index }), launched: null };
     }
     if (event.type === 'commit') {
       if (!Number.isInteger(event.index) || event.index < 0 || event.index >= roster.length) {
         return noStep(state);
       }
+      if (!cpuAllows(roster[event.index]!, state.cpuSeat, options)) return noStep(state);
       const pointed = event.index === cpuSeat.index
         ? state
-        : replaceSeat(state, 'p2', { ...cpuSeat, index: event.index });
+        : replaceSeat(state, state.cpuSeat, { ...cpuSeat, index: event.index });
       return afterPicks(closeCpuEdit(pointed, false), roster, options, true);
     }
     return noStep(state);
@@ -455,7 +569,8 @@ export function reduceVersusSelect(
 
   if (event.type === 'arena-move' || event.type === 'arena-point' || event.type === 'arena-confirm') {
     const arena = state.arena;
-    if (event.seat !== 'p1' || state.mode === null || !arena || !liveToken(state.seats.p1, event.token)) {
+    const arenaSeat = state.mode === 'cpu' ? versusHumanSeat(state) : 'p1';
+    if (state.mode === null || !arena || event.seat !== arenaSeat || !liveToken(state.seats[arenaSeat], event.token)) {
       return noStep(state);
     }
     if (event.type === 'arena-point') {
@@ -491,19 +606,21 @@ export function reduceVersusSelect(
   const seat = state.seats[event.seat];
   if (!liveToken(seat, event.token)) return noStep(state);
 
+  const humanSeat = versusHumanSeat(state);
   if (event.type === 'cancel') {
     if (seat.ready) {
       // Dropping a ready lock reopens that fighter while keeping the other
       // valid pick and the highlighted arena. In the CPU visit reopening the
       // human closes any opponent edit and restores the previous opponent.
-      const restored = state.mode === 'cpu' && event.seat === 'p1' && state.cpuPick
+      const humanClose = state.mode === 'cpu' && event.seat === humanSeat;
+      const restored = humanClose && state.cpuPick
         ? closeCpuEdit(state, true)
         : state;
       return {
         state: {
           ...replaceSeat(restored, event.seat, { ...restored.seats[event.seat], ready: false }),
-          cpuPick: state.mode === 'cpu' && event.seat === 'p1' ? false : restored.cpuPick,
-          cpuRestoreIndex: state.mode === 'cpu' && event.seat === 'p1' ? null : restored.cpuRestoreIndex,
+          cpuPick: humanClose ? false : restored.cpuPick,
+          cpuRestoreIndex: humanClose ? null : restored.cpuRestoreIndex,
           phase: 'select',
           lastConfirmed: restored.lastConfirmed === event.seat ? null : restored.lastConfirmed,
         },
@@ -547,7 +664,8 @@ export function reduceVersusSelect(
     };
     // A mouse commit locks the pick and never arms a launch, including the
     // one-eligible-arena branch that a keyboard/pad confirm still resolves.
-    if (state.mode === 'cpu' && event.seat === 'p1') {
+    if (state.mode === 'cpu' && event.seat === humanSeat) {
+      if (!cpuIndexAllowed(state, state.cpuSeat, roster, options)) return noStep(state);
       return afterPicks(acceptCpuDefault(confirmed), roster, options, true);
     }
     return afterPicks(confirmed, roster, options, true);
@@ -560,7 +678,8 @@ export function reduceVersusSelect(
   };
   // The CPU visit's own-fighter confirm accepts the displayed opponent and
   // waits for an explicit Start; a held confirm cannot launch.
-  if (state.mode === 'cpu' && event.seat === 'p1') {
+  if (state.mode === 'cpu' && event.seat === humanSeat) {
+    if (!cpuIndexAllowed(state, state.cpuSeat, roster, options)) return noStep(state);
     return afterPicks(acceptCpuDefault(confirmed), roster, options, true);
   }
   return afterPicks(confirmed, roster, options);

@@ -10,8 +10,12 @@ import { deviceKey } from '../input/pair-seats.ts';
 import {
   VERSUS_SEATS,
   createVersusSelectState,
+  otherSeat,
   reduceVersusSelect,
   versusCharacter,
+  versusCpuSeatAllows,
+  versusCpuSeatRoster,
+  versusHumanSeat,
   versusPicksReady,
   versusRoster,
   type VersusLaunch,
@@ -138,12 +142,19 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const catalog = arenas ?? ARENAS;
   const registry = fighters ?? FIGHTERS;
   const randomSource = random ?? defaultRandom;
-  const optionsRef = useRef<VersusSelectOptions>({ arenas: catalog, random: randomSource });
-  useEffect(() => {
-    optionsRef.current = { arenas: catalog, random: randomSource };
-  }, [catalog, randomSource]);
   /** The registry's own public roster; the shipped registry keeps the shipped list. */
   const roster = useMemo(() => versusRoster(registry), [registry]);
+  const cpuRosters = useMemo<Record<Seat, readonly CharacterId[]>>(
+    () => ({
+      p1: versusCpuSeatRoster('p1', registry),
+      p2: versusCpuSeatRoster('p2', registry),
+    }),
+    [registry],
+  );
+  const optionsRef = useRef<VersusSelectOptions>({ arenas: catalog, random: randomSource, cpuSeatRoster: seat => cpuRosters[seat] });
+  useEffect(() => {
+    optionsRef.current = { arenas: catalog, random: randomSource, cpuSeatRoster: seat => cpuRosters[seat] };
+  }, [catalog, randomSource, cpuRosters]);
   /** Portraits are descriptor data: every registered fighter names its own public art path (#510). */
   const portraits = useMemo<Record<CharacterId, string>>(
     () => Object.fromEntries(roster.map(id => [id, fighterPortraitUrl(id, registry)])),
@@ -152,6 +163,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const [state, setState] = useState<VersusSelectState>(createVersusSelectState);
   const stateRef = useRef(state);
   const picksReady = versusPicksReady(state);
+  const humanSeatNow = versusHumanSeat(state);
+  const humanJoinedNow = state.seats[humanSeatNow].joined;
+  const humanReadyNow = state.seats[humanSeatNow].ready;
   const send = useCallback((event: VersusSelectEvent): void => {
     const next = reduceVersusSelect(stateRef.current, event, roster, optionsRef.current);
     if (next.state === stateRef.current) return;
@@ -250,7 +264,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       for (const event of adapter.drainEvents()) {
         if (event.type === 'join') {
           // The CPU seat is no device slot; a stray join stays a no-op.
-          if (event.seat === 'p2' && stateRef.current.mode === 'cpu') continue;
+          if (stateRef.current.mode === 'cpu' && event.seat === stateRef.current.cpuSeat) continue;
           const sourceId = deviceKey(event.device);
           const seatState = stateRef.current.seats[event.seat];
           if (seatState.joined && seatState.sourceId === sourceId) continue;
@@ -263,7 +277,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           if (token !== null) send({ type: 'disconnect', seat: event.seat, token });
           tokens.current[event.seat] = null;
           setLost(current => ({ ...current, [event.seat]: true }));
-          if (stateRef.current.mode !== null && (stateRef.current.mode !== 'cpu' || event.seat === 'p1')) {
+          if (stateRef.current.mode !== null
+            && (stateRef.current.mode !== 'cpu' || event.seat === otherSeat(stateRef.current.cpuSeat))) {
             returnLost.current = event.seat;
           }
         }
@@ -274,7 +289,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
         return;
       }
       const currentMode = stateRef.current.mode;
-      const activePulses = pulses.filter(pulse => !(pulse.seat === 'p2' && currentMode === 'cpu'));
+      const cpuSeat = currentMode === 'cpu' ? stateRef.current.cpuSeat : null;
+      const activePulses = pulses.filter(pulse => pulse.seat !== cpuSeat);
       // Back wins any shared input batch: no confirm, move or Start in the same
       // poll can ride the pulse that asked to leave the level.
       if (activePulses.some(pulse => pulse.cancel)) {
@@ -292,9 +308,33 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
         const forward = (pulse.right || pulse.down) && !(pulse.left || pulse.up);
         const back = (pulse.left || pulse.up) && !(pulse.right || pulse.down);
         const delta: -1 | 0 | 1 = forward ? 1 : back ? -1 : 0;
+        if (before.mode === 'cpu') {
+          const humanSeat = otherSeat(before.cpuSeat);
+          if (pulse.seat !== humanSeat) continue;
+          // Against CPU: directions serve the outstanding fighter pick — own
+          // fighter first, then an open opponent edit — before the arena.
+          if (!seatState.ready) {
+            if (delta !== 0) send({ type: 'move', seat: humanSeat, token, delta });
+            if (pulse.confirm) {
+              send({ type: 'confirm', seat: humanSeat, token });
+              fighterConfirmed = true;
+            }
+          } else if (before.cpuPick) {
+            if (delta !== 0) send({ type: 'move', seat: before.cpuSeat, token, delta });
+            if (pulse.confirm) {
+              send({ type: 'confirm', seat: before.cpuSeat, token });
+              fighterConfirmed = true;
+            }
+          } else if (versusPicksReady(before)) {
+            if (delta !== 0) send({ type: 'arena-move', seat: humanSeat, token, delta });
+            if (pulse.confirm && !fighterConfirmed && versusPicksReady(stateRef.current)) {
+              send({ type: 'arena-confirm', seat: humanSeat, token });
+            }
+          }
+          continue;
+        }
         if (pulse.seat === 'p2') {
-          // Two-player only (the CPU visit ignores P2 pulses above). P2 keeps
-          // navigating and confirming their own roster pick, never the arena.
+          // P2 keeps navigating and confirming their own roster pick, never the arena.
           if (!seatState.ready) {
             if (delta !== 0) send({ type: 'move', seat: 'p2', token, delta });
             if (pulse.confirm) {
@@ -304,44 +344,19 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           }
           continue;
         }
-        if (before.mode === 'two') {
-          if (!seatState.ready) {
-            if (delta !== 0) send({ type: 'move', seat: 'p1', token, delta });
-            if (pulse.confirm) {
-              send({ type: 'confirm', seat: 'p1', token });
-              fighterConfirmed = true;
-            }
-            continue;
-          }
-          // P1's own confirmation shifted their directions to the arena while
-          // P2 can still finish the roster pick.
-          if (delta !== 0) send({ type: 'arena-move', seat: 'p1', token, delta });
-          if (pulse.confirm && !fighterConfirmed && versusPicksReady(stateRef.current)) {
-            send({ type: 'arena-confirm', seat: 'p1', token });
-          }
-          continue;
-        }
-        // Against CPU: directions serve the outstanding fighter pick — own
-        // fighter first, then an open opponent edit — before the arena.
-        const now = stateRef.current;
-        const p1 = now.seats.p1;
-        if (!p1.ready) {
+        if (!seatState.ready) {
           if (delta !== 0) send({ type: 'move', seat: 'p1', token, delta });
           if (pulse.confirm) {
             send({ type: 'confirm', seat: 'p1', token });
             fighterConfirmed = true;
           }
-        } else if (now.cpuPick) {
-          if (delta !== 0) send({ type: 'move', seat: 'p2', token, delta });
-          if (pulse.confirm) {
-            send({ type: 'confirm', seat: 'p2', token });
-            fighterConfirmed = true;
-          }
-        } else if (versusPicksReady(now)) {
-          if (delta !== 0) send({ type: 'arena-move', seat: 'p1', token, delta });
-          if (pulse.confirm && !fighterConfirmed && versusPicksReady(stateRef.current)) {
-            send({ type: 'arena-confirm', seat: 'p1', token });
-          }
+          continue;
+        }
+        // P1's own confirmation shifted their directions to the arena while
+        // P2 can still finish the roster pick.
+        if (delta !== 0) send({ type: 'arena-move', seat: 'p1', token, delta });
+        if (pulse.confirm && !fighterConfirmed && versusPicksReady(stateRef.current)) {
+          send({ type: 'arena-confirm', seat: 'p1', token });
         }
       }
     };
@@ -392,10 +407,26 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
 
   useEffect(() => {
     if (!adapter) return;
-    // The CPU visit keeps every device off seat p2; leaving the screen hands the
-    // seat back (the fight host sets its own mark from the launch).
-    adapter.setCpuSeat(state.mode === 'cpu' ? 'p2' : null);
-  }, [adapter, state.mode]);
+    // The CPU visit keeps every device off the assigned CPU seat; leaving the
+    // screen hands the seat back (the fight host sets its own mark from the launch).
+    adapter.setCpuSeat(state.mode === 'cpu' ? state.cpuSeat : null);
+  }, [adapter, state.mode, state.cpuSeat]);
+
+  const chooseCpuSeat = (seat: Seat): void => {
+    const current = stateRef.current;
+    if (current.mode !== 'cpu' || current.cpuSeat === seat || current.launch || current.exited) return;
+    for (const joined of VERSUS_SEATS) {
+      adapter?.releaseSeat(joined);
+      tokens.current[joined] = null;
+    }
+    setLost({ p1: false, p2: false });
+    setOwnerPrompt(null);
+    setPointerSeat(otherSeat(seat));
+    // Release synchronously so a click that immediately follows cannot claim
+    // the old human seat as the new CPU seat.
+    adapter?.setCpuSeat(seat);
+    send({ type: 'cpu-seat', seat });
+  };
 
   const join = (seat: Seat, sourceId: string): void => {
     const token = (tokens.current[seat] ?? 0) + 1;
@@ -410,7 +441,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     setOwnerPrompt(null);
     if (stateRef.current.seats[seat].joined) return true;
     if (stateRef.current.mode === null) return false;
-    if (seat === 'p2' && stateRef.current.mode === 'cpu') return false;
+    if (stateRef.current.mode === 'cpu' && seat === stateRef.current.cpuSeat) return false;
     // A finger answers the CPU seat with the screen's own controls; every other
     // answer keeps that seat's keyboard group (#455).
     const touch = stateRef.current.mode === 'cpu' && touchPointer(kind);
@@ -433,11 +464,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const editSeat = (seat: Seat): void => {
     const current = stateRef.current;
     if (current.mode === null || current.launch || current.exited) return;
-    if (seat === 'p2' && current.mode === 'cpu') {
-      const token = tokens.current.p1;
-      if (token === null || !current.seats.p1.ready) return;
+    if (current.mode === 'cpu' && seat === current.cpuSeat) {
+      const humanSeat = otherSeat(current.cpuSeat);
+      const token = tokens.current[humanSeat];
+      if (token === null || !current.seats[humanSeat].ready) return;
       setOwnerPrompt(null);
-      if (!current.cpuPick) send({ type: 'cancel', seat: 'p2', token });
+      if (!current.cpuPick) send({ type: 'cancel', seat, token });
       return;
     }
     const cursor = current.seats[seat];
@@ -453,21 +485,22 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
 
   const chooseMode = (mode: VersusMode): void => {
     if (stateRef.current.mode === mode) return;
+    if (mode === 'cpu') setPointerSeat('p1');
     send({ type: 'mode', mode });
   };
 
   // A fresh mode hands the keyboard to the seat the human answers.
   useEffect(() => {
     if (state.mode === null || state.launch) return;
-    if (state.seats.p1.joined) return;
-    document.getElementById('versus-seat-p1')?.focus({ preventScroll: true });
-  }, [state.mode, state.launch, state.seats.p1.joined]);
+    if (humanJoinedNow) return;
+    document.getElementById(`versus-seat-${humanSeatNow}`)?.focus({ preventScroll: true });
+  }, [state.mode, state.cpuSeat, state.launch, humanSeatNow, humanJoinedNow]);
 
   // Opening the CPU opponent edit hands the keyboard to its confirm button.
   useEffect(() => {
-    if (state.mode !== 'cpu' || !state.cpuPick || !state.seats.p1.ready || state.launch) return;
-    document.getElementById('versus-ready-p2')?.focus({ preventScroll: true });
-  }, [state.mode, state.cpuPick, state.seats.p1.ready, state.launch]);
+    if (state.mode !== 'cpu' || !state.cpuPick || !humanReadyNow || state.launch) return;
+    document.getElementById(`versus-ready-${state.cpuSeat}`)?.focus({ preventScroll: true });
+  }, [state.mode, state.cpuSeat, state.cpuPick, humanReadyNow, state.launch]);
 
   // Returning to the mode row puts the selection back on the answered button.
   useEffect(() => {
@@ -485,8 +518,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     if (state.launch || !returnPick.current) return;
     if (state.mode !== 'cpu' || state.cpuPick) return;
     returnPick.current = false;
-    document.getElementById('versus-ready-p1')?.focus({ preventScroll: true });
-  }, [state.cpuPick, state.mode, state.launch]);
+    document.getElementById(`versus-ready-${humanSeatNow}`)?.focus({ preventScroll: true });
+  }, [state.cpuPick, state.mode, humanSeatNow, state.launch]);
 
   // A lost seat hands focus back to its recovery button once the reducer has
   // dropped the stale connection.
@@ -506,10 +539,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     if (!returnFromArena.current) return;
     returnFromArena.current = false;
     const target = state.mode === 'cpu' && state.cpuPick
-      ? 'versus-ready-p2'
-      : `versus-ready-${state.lastConfirmed ?? (state.mode === 'cpu' ? 'p1' : 'p2')}`;
+      ? `versus-ready-${state.cpuSeat}`
+      : `versus-ready-${state.lastConfirmed ?? (state.mode === 'cpu' ? humanSeatNow : 'p2')}`;
     document.getElementById(target)?.focus({ preventScroll: true });
-  }, [state.mode, state.phase, state.lastConfirmed, state.cpuPick, state.launch]);
+  }, [state.mode, state.phase, state.lastConfirmed, state.cpuPick, state.cpuSeat, state.launch, humanSeatNow]);
 
   const revealArenaSelection = useCallback((focus: boolean): void => {
     const arena = stateRef.current.arena;
@@ -608,6 +641,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const stepBack = useCallback((): void => {
     const current = stateRef.current;
     if (current.launch) return;
+    // A Back pressed while another queued menu edge is still waiting in the
+    // adapter owns the transition; the stale edge cannot replay on the level
+    // this Back just opened.
+    adapter?.drainMenu();
     if (current.mode === null) {
       exit();
       return;
@@ -619,10 +656,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     }
     // An open CPU opponent edit is a level of its own: Cancel, Escape and
     // East/B close it, restore the previous opponent and keep the human lock.
-    if (current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready) {
-      const token = tokens.current.p1;
+    if (current.mode === 'cpu' && current.cpuPick && current.seats[versusHumanSeat(current)].ready) {
+      const token = tokens.current[versusHumanSeat(current)];
       if (token !== null) {
-        send({ type: 'cancel', seat: 'p2', token });
+        send({ type: 'cancel', seat: current.cpuSeat, token });
         return;
       }
     }
@@ -677,27 +714,27 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     const delta: -1 | 1 = event.key === 'ArrowLeft' ? -1 : 1;
     const current = stateRef.current;
     const cursor = current.seats[seat];
-    if (seat === 'p1') {
-      if (current.mode === 'two') {
-        if (cursor.ready) send({ type: 'arena-move', seat: 'p1', token, delta });
-        else send({ type: 'move', seat: 'p1', token, delta });
+    if (current.mode === 'two') {
+      if (seat === 'p2') {
+        // P2 keyboard groups navigate their own unlocked roster pick; a locked
+        // P2 seat never moves the arena.
+        if (cursor.joined && !cursor.ready) send({ type: 'move', seat: 'p2', token, delta });
         return;
       }
-      if (current.mode === 'cpu') {
-        if (!cursor.ready) {
-          send({ type: 'move', seat: 'p1', token, delta });
-        } else if (current.cpuPick) {
-          send({ type: 'move', seat: 'p2', token, delta });
-        } else if (versusPicksReady(current)) {
-          send({ type: 'arena-move', seat: 'p1', token, delta });
-        }
-      }
+      if (cursor.ready) send({ type: 'arena-move', seat: 'p1', token, delta });
+      else send({ type: 'move', seat: 'p1', token, delta });
       return;
     }
-    // P2 keyboard groups can navigate their own unlocked roster pick; a locked
-    // or CPU-owned P2 seat never moves the arena.
-    if (current.mode === 'two' && cursor.joined && !cursor.ready) {
-      send({ type: 'move', seat: 'p2', token, delta });
+    if (current.mode === 'cpu') {
+      const humanSeat = versusHumanSeat(current);
+      if (seat !== humanSeat) return;
+      if (!cursor.ready) {
+        send({ type: 'move', seat: humanSeat, token, delta });
+      } else if (current.cpuPick) {
+        send({ type: 'move', seat: current.cpuSeat, token, delta });
+      } else if (versusPicksReady(current)) {
+        send({ type: 'arena-move', seat: humanSeat, token, delta });
+      }
     }
   };
 
@@ -711,12 +748,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    const token = tokens.current.p1;
-    if (token === null) return;
     const current = stateRef.current;
+    const humanSeat = versusHumanSeat(current);
+    const token = tokens.current[humanSeat];
+    if (token === null) return;
     const delta: -1 | 1 = event.key === 'ArrowLeft' ? -1 : 1;
-    if (current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready) {
-      send({ type: 'move', seat: 'p2', token, delta });
+    if (current.mode === 'cpu' && current.cpuPick && current.seats[humanSeat].ready) {
+      send({ type: 'move', seat: current.cpuSeat, token, delta });
     }
   };
 
@@ -724,9 +762,10 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     // The CPU pick's pointer answers the device-free seat through the human's
     // token; with the edit closed the visit's human seat is the only target.
     const current = stateRef.current;
-    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready;
-    const seat: Seat = pick ? 'p2' : current.mode === 'cpu' ? 'p1' : pointerSeat;
-    const token = pick ? tokens.current.p1 : tokens.current[seat];
+    const humanSeat = versusHumanSeat(current);
+    const pick = current.mode === 'cpu' && current.cpuPick && current.seats[humanSeat].ready;
+    const seat: Seat = pick ? current.cpuSeat : current.mode === 'cpu' ? humanSeat : pointerSeat;
+    const token = pick ? tokens.current[humanSeat] : tokens.current[seat];
     if (token === null) return;
     send({ type: 'point', seat, token, index });
   };
@@ -735,14 +774,15 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const commitMousePick = (index: number): void => {
     const current = stateRef.current;
     if (current.mode === null || current.launch || current.exited) return;
-    const pick = current.mode === 'cpu' && current.cpuPick && current.seats.p1.ready;
+    const humanSeat = versusHumanSeat(current);
+    const pick = current.mode === 'cpu' && current.cpuPick && current.seats[humanSeat].ready;
     if (pick) {
-      const token = tokens.current.p1;
+      const token = tokens.current[humanSeat];
       if (token === null) return;
-      send({ type: 'commit', seat: 'p2', token, index });
+      send({ type: 'commit', seat: current.cpuSeat, token, index });
       return;
     }
-    const seat: Seat = current.mode === 'cpu' ? 'p1' : pointerSeat;
+    const seat: Seat = current.mode === 'cpu' ? humanSeat : pointerSeat;
     if (current.seats[seat].ready) return;
     if (!current.seats[seat].joined && !joinSeat(seat, 'mouse')) return;
     const token = tokens.current[seat];
@@ -757,28 +797,32 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     }
   };
 
-  /** Pointer/touch on the arena is P1's; P2's touch-seat cannot take it over. */
+  /** The arena belongs to the human seat; the other seat's touch panel cannot take it over. */
+  const arenaSeatOf = (state: VersusSelectState): Seat => (state.mode === 'cpu' ? versusHumanSeat(state) : 'p1');
   const arenaPointerAllowed = (kind: string): boolean => {
     if (!touchPointer(kind)) return true;
-    return adapter?.touchSeat() !== 'p2';
+    const touchSeat = adapter?.touchSeat();
+    return touchSeat === null || touchSeat === undefined || touchSeat === arenaSeatOf(stateRef.current);
   };
 
   const pointArena = (index: number, kind: string): void => {
     if (!arenaPointerAllowed(kind)) return;
     const current = stateRef.current;
     if (!current.arena) return;
-    const token = tokens.current.p1;
+    const seat = arenaSeatOf(current);
+    const token = tokens.current[seat];
     if (token === null) return;
-    send({ type: 'arena-point', seat: 'p1', token, index });
+    send({ type: 'arena-point', seat, token, index });
   };
 
   const confirmArena = (kind: string): void => {
     if (!arenaPointerAllowed(kind)) return;
     const current = stateRef.current;
     if (!current.arena) return;
-    const token = tokens.current.p1;
+    const seat = arenaSeatOf(current);
+    const token = tokens.current[seat];
     if (token === null) return;
-    send({ type: 'arena-confirm', seat: 'p1', token });
+    send({ type: 'arena-confirm', seat, token });
   };
 
   const modeKnown = state.mode !== null;
@@ -786,16 +830,17 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const arenaActive = state.phase === 'arena';
   const modeOpen = state.mode === null;
   const cpuVisit = state.mode === 'cpu';
-  const cpuPickOpen = !modeOpen && cpuVisit && state.cpuPick && state.seats.p1.ready;
-  const cpuSeat = (seat: Seat): boolean => seat === 'p2' && cpuVisit;
+  const arenaControlSeat: Seat = cpuVisit ? humanSeatNow : 'p1';
+  const cpuPickOpen = !modeOpen && cpuVisit && state.cpuPick && state.seats[humanSeatNow].ready;
+  const isCpuSeat = (seat: Seat): boolean => seat === state.cpuSeat && cpuVisit;
   const pointerOnCpuPick = cpuPickOpen;
   // The shared mouse answers the open opponent pick; once the edit closes, the
   // visit's human seat is the only roster target the hint can name (#1213).
-  const mouseTarget: Seat = pointerOnCpuPick ? 'p2' : cpuVisit ? 'p1' : pointerSeat;
+  const mouseTarget: Seat = pointerOnCpuPick ? state.cpuSeat : cpuVisit ? humanSeatNow : pointerSeat;
   const seatStatus = (seat: Seat): string => {
     const cursor = state.seats[seat];
     // The CPU slot names itself in the source line: «CPU · Участковый» must survive any width.
-    if (cpuSeat(seat)) {
+    if (isCpuSeat(seat)) {
       if (cursor.ready) return t('game:versus.ready');
       return cpuPickOpen ? t('game:versus.choosing') : t('game:versus.source.cpu');
     }
@@ -806,7 +851,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   };
   const seatStateFor = (seat: Seat): string => {
     const cursor = state.seats[seat];
-    if (cpuSeat(seat)) return cursor.ready ? 'ready' : cpuPickOpen ? 'choosing' : 'cpu';
+    if (isCpuSeat(seat)) return cursor.ready ? 'ready' : cpuPickOpen ? 'choosing' : 'cpu';
     if (lost[seat] && !cursor.joined) return 'lost';
     if (cursor.ready) return 'ready';
     return cursor.joined ? 'choosing' : 'waiting';
@@ -859,14 +904,14 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const waitReason = !hasArenas || startEnabled ? '' : (state.launch ? launchCopy : instruction);
   const cancelDisabled = (seat: Seat, cpu: boolean, pick: boolean, ready: boolean, joined: boolean): boolean => {
     if (modeOpen || state.exited || state.launch !== null) return true;
-    if (cpu) return !(pick || (ready && state.seats.p1.ready));
+    if (cpu) return !(pick || (ready && state.seats[humanSeatNow].ready));
     return !joined;
   };
 
   const seatPanel = (seat: Seat) => {
     const character = versusCharacter(state, seat, roster);
     const cursor = state.seats[seat];
-    const cpu = cpuSeat(seat);
+    const cpu = isCpuSeat(seat);
     const name = t(`game:versus.characters.${character}`);
     const portraitUrl = portraits[character];
     const portraitBroken = brokenThumbs.has(portraitUrl);
@@ -877,6 +922,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
         className={`versus-select-portrait versus-select-portrait-${seat}`}
         data-character={character}
         data-status={status}
+        data-role={cpuVisit ? (cpu ? 'cpu' : 'human') : ''}
       >
         <div className="versus-select-art" data-art={portraitBroken ? 'missing' : 'ready'}>
           {portraitBroken ? (
@@ -936,7 +982,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             <span className="versus-select-source">{cpu ? t('game:versus.cpuSeat', { name }) : t(sourceKey(cursor.sourceId))}</span>
           </span>
         </button>
-        {((!cpu && cursor.ready) || (cpu && cursor.ready && state.seats.p1.ready && !cpuPickOpen)) && (
+        {((!cpu && cursor.ready) || (cpu && cursor.ready && state.seats[humanSeatNow].ready && !cpuPickOpen)) && (
           <button
             type="button"
             id={`versus-edit-${seat}`}
@@ -944,6 +990,19 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             onClick={() => editSeat(seat)}
           >
             {t('game:versus.change')}
+          </button>
+        )}
+        {cpu && (
+          <button
+            type="button"
+            id="versus-cpu-seat-toggle"
+            className="versus-select-cpu-swap"
+            disabled={state.launch !== null || state.exited}
+            aria-label={t('game:versus.cpuSwapAria', { seat: otherSeat(seat).toUpperCase() })}
+            title={t('game:versus.cpuSwapAria', { seat: otherSeat(seat).toUpperCase() })}
+            onClick={() => chooseCpuSeat(otherSeat(seat))}
+          >
+            {t('game:versus.cpuSwap', { seat: otherSeat(seat).toUpperCase() })}
           </button>
         )}
       </figure>
@@ -960,12 +1019,16 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       data-phase={state.phase}
       data-cpu-pick={pointerOnCpuPick ? 'true' : 'false'}
       data-controller={state.launch?.p2Controller ?? ''}
+      data-p1-controller={state.launch?.p1Controller ?? ''}
+      data-p2-controller={state.launch?.p2Controller ?? ''}
+      data-cpu-seat={cpuVisit ? state.cpuSeat : ''}
+      data-human-seat={cpuVisit ? humanSeatNow : ''}
       data-pointer={mouseTarget}
       data-owner-prompt={ownerPrompt ?? ''}
       data-lineup={modeKnown ? `${lineup.p1}-${lineup.p2}` : undefined}
       data-arena-cursor={arenaStep && arenaStep.options.length > 0 ? String(arenaStep.cursor) : ''}
       data-arena-preview={arenaPreview}
-      data-arena-focus={modeKnown && state.seats.p1.ready ? 'true' : 'false'}
+      data-arena-focus={modeKnown && state.seats[arenaControlSeat].ready ? 'true' : 'false'}
     >
       <header className="versus-select-head">
         <button type="button" id="versus-exit" className="versus-select-exit" data-pad-back onClick={exit}>
@@ -1055,8 +1118,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             {roster.map((character, index) => {
               const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
               // In the CPU visit the device-free seat's cursor is the CPU pick.
-              const cpuMark = cpuVisit && state.seats.p2.index === index;
-              const p2Cursor = cpuMark || (state.seats.p2.joined && state.seats.p2.index === index);
+              const cpuMark = cpuVisit && state.seats[state.cpuSeat].index === index;
+              const seatCursor = (seat: Seat): boolean => cpuVisit && state.cpuSeat === seat
+                ? state.seats[seat].index === index
+                : state.seats[seat].joined && state.seats[seat].index === index;
+              const cpuExcluded = cpuPickOpen && !versusCpuSeatAllows(character, state.cpuSeat, registry);
               const portraitUrl = portraits[character];
               const cardBroken = brokenThumbs.has(portraitUrl);
               return (
@@ -1066,10 +1132,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                   role="listitem"
                   id={`versus-card-${character}`}
                   className="versus-select-card"
-                  data-p1={state.seats.p1.joined && state.seats.p1.index === index ? 'cursor' : ''}
-                  data-p2={p2Cursor ? 'cursor' : ''}
+                  data-p1={seatCursor('p1') ? 'cursor' : ''}
+                  data-p2={seatCursor('p2') ? 'cursor' : ''}
+                  data-cpu-unavailable={cpuExcluded ? 'true' : ''}
                   aria-label={t('game:versus.characters.' + character)}
-                  disabled={modeOpen}
+                  disabled={modeOpen || cpuExcluded}
                   onPointerDown={event => { cardPointerKind.current = event.pointerType; }}
                   onClick={() => {
                     const kind = cardPointerKind.current;
@@ -1094,8 +1161,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                   <span className="versus-select-name">{t(`game:versus.characters.${character}`)}</span>
                   <span className="versus-select-marks">
                     {cpuMark && (
-                      <span className="versus-select-mark versus-select-mark-p2">
-                        {t('game:versus.source.cpu')}{state.seats.p2.ready ? ' ✓' : ''}
+                      <span className={`versus-select-mark versus-select-mark-${state.cpuSeat}`}>
+                        {t('game:versus.source.cpu')}{state.seats[state.cpuSeat].ready ? ' ✓' : ''}
                       </span>
                     )}
                     {marked.map(seat => (
@@ -1121,9 +1188,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
         <div className="versus-select-players">
           {VERSUS_SEATS.map(seat => {
             const cursor = state.seats[seat];
-            const cpu = cpuSeat(seat);
+            const cpu = isCpuSeat(seat);
             const pick = cpu && cpuPickOpen;
-            const cpuToken = tokens.current.p1;
+            const cpuToken = tokens.current[humanSeatNow];
             const seatLabel = cpu ? t('game:versus.source.cpu') : seat.toUpperCase();
             const cancelLabel = cursor.ready ? t('game:versus.change') : t('game:versus.cancel');
             return (
@@ -1132,6 +1199,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                 className={`versus-select-seat versus-select-seat-${seat}`}
                 data-status={seatStateFor(seat)}
                 data-cpu={cpu ? 'true' : 'false'}
+                data-role={cpuVisit ? (cpu ? 'cpu' : 'human') : ''}
                 aria-label={seat.toUpperCase()}
               >
                 <div className="versus-select-seat-actions">
@@ -1147,7 +1215,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                       if (cpu) {
                         // The pick confirm rides the human's own token.
                         if (!pick || cpuToken === null) return;
-                        send({ type: 'confirm', seat: 'p2', token: cpuToken });
+                        send({ type: 'confirm', seat: state.cpuSeat, token: cpuToken });
                         return;
                       }
                       const token = tokens.current[seat];
@@ -1173,13 +1241,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                         // level. Once the CPU opponent is confirmed it reopens just
                         // that pick while the human fighter and arena stay valid.
                         if (pick) {
-                          const token = tokens.current.p1;
-                          if (token !== null) send({ type: 'cancel', seat: 'p2', token });
+                          const token = tokens.current[humanSeatNow];
+                          if (token !== null) send({ type: 'cancel', seat: state.cpuSeat, token });
                           return;
                         }
                         if (cursor.ready) {
-                          const token = tokens.current.p1;
-                          if (token !== null) send({ type: 'cancel', seat: 'p2', token });
+                          const token = tokens.current[humanSeatNow];
+                          if (token !== null) send({ type: 'cancel', seat: state.cpuSeat, token });
                         }
                         return;
                       }
@@ -1187,9 +1255,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                       if (token === null) return;
                       // The human's own Cancel at the CPU pick level is that same
                       // Back, not the per-seat cancel of a two-human answer.
-                      if (cpuVisit && cpuPickOpen && seat === 'p1') {
-                        const cpuToken = tokens.current.p1;
-                        if (cpuToken !== null) send({ type: 'cancel', seat: 'p2', token: cpuToken });
+                      if (cpuVisit && cpuPickOpen && seat === humanSeatNow) {
+                        const cpuToken = tokens.current[humanSeatNow];
+                        if (cpuToken !== null) send({ type: 'cancel', seat: state.cpuSeat, token: cpuToken });
                         return;
                       }
                       if (!cursor.ready) {
@@ -1232,9 +1300,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       </div>
 
       {modeKnown && arenaStep && (
-        <section className="versus-select-arena" id="versus-arena-section" data-arena-focus={state.seats.p1.ready ? 'true' : 'false'}>
+        <section className="versus-select-arena" id="versus-arena-section" data-arena-focus={state.seats[arenaControlSeat].ready ? 'true' : 'false'}>
           <h2 className="versus-select-section-title versus-select-arena-title">
-            {t('game:versus.arenaLabel')} <span className="versus-select-section-seat">· P1</span>
+            {t('game:versus.arenaLabel')} <span className="versus-select-section-seat">· {arenaControlSeat.toUpperCase()}</span>
           </h2>
           {arenaStep.options.length === 0 ? (
             <section className="versus-arena-unavailable" id="arena-unavailable" role="status">
@@ -1261,7 +1329,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               >
                 {arenaStep.options.map((id, index) => {
                   const highlighted = arenaStep.cursor === index;
-                  const pickDisabled = !state.seats.p1.joined || state.launch !== null || state.exited;
+                  const pickDisabled = !state.seats[arenaControlSeat].joined || state.launch !== null || state.exited;
                   const thumbUrl = arenaThumbnailUrl(id, catalog);
                   const thumbBroken = brokenThumbs.has(thumbUrl);
                   const label = arenaName(id, catalog);
@@ -1304,7 +1372,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                   data-index={arenaStep.options.length}
                   data-highlighted={arenaStep.cursor === arenaStep.options.length ? 'true' : 'false'}
                   data-random="true"
-                  disabled={!state.seats.p1.joined || state.launch !== null || state.exited}
+                  disabled={!state.seats[arenaControlSeat].joined || state.launch !== null || state.exited}
                   title={t('game:versus.arenaRandom')}
                   onPointerDown={event => { arenaPointerKind.current = event.pointerType; }}
                   onClick={() => {

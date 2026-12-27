@@ -136,6 +136,7 @@ describe('versus arena step (#781)', () => {
     assert.deepEqual(launched.launched, [{
       id: 1,
       lineup: { p1: versusCharacter(pointed.state, 'p1'), p2: versusCharacter(pointed.state, 'p2') },
+      p1Controller: 'human',
       p2Controller: 'human',
       arena: FIXTURE_YARD_ID,
     }]);
@@ -185,6 +186,7 @@ describe('versus arena step (#781)', () => {
     assert.deepEqual(launchedTwo.launched, [{
       id: 1,
       lineup: { p1: 'boxer', p2: 'boxer' },
+      p1Controller: 'human',
       p2Controller: 'human',
       arena: FIXTURE_YARD_ID,
     }]);
@@ -372,6 +374,7 @@ describe('versus arena step (#781)', () => {
     assert.deepEqual(started.launched, [{
       id: 1,
       lineup: { p1: 'boxer', p2: 'officer' },
+      p1Controller: 'human',
       p2Controller: 'ai',
       arena: FIXTURE_YARD_ID,
     }]);
@@ -562,6 +565,7 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.deepEqual(started.launched, [{
       id: 1,
       lineup: { p1: VERSUS_ROSTER[0], p2: VERSUS_ROSTER[1] },
+      p1Controller: 'human',
       p2Controller: 'human',
       arena: FIXTURE_ALLEY_ID,
     }]);
@@ -680,6 +684,7 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.deepEqual(launched.launched, [{
       id: 1,
       lineup: { p1: VERSUS_ROSTER[0], p2: VERSUS_ROSTER[1] },
+      p1Controller: 'human',
       p2Controller: 'ai',
       arena: FIXTURE_ALLEY_ID,
     }]);

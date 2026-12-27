@@ -211,3 +211,39 @@ test('the versus launch rejects CPU kinds and unknown fighters the match contrac
   const unknown = reduceFlow(select, { type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p2Controller: 'robot' as never });
   assert.equal(unknown.screen.kind, 'versus-select');
 });
+
+test('the versus launch carries P1 CPU with human P2 and keeps it through retry', () => {
+  const select = reduceFlow(createFlowState(), { type: 'open-versus' });
+  const inverse = reduceFlow(select, {
+    type: 'versus-launch',
+    lineup: { p1: 'angelika', p2: 'boxer' },
+    p1Controller: 'ai',
+    p2Controller: 'human',
+  });
+  assert.equal(inverse.screen.kind, 'versus');
+  if (inverse.screen.kind !== 'versus') return;
+  assert.equal(inverse.screen.p1Controller, 'ai');
+  assert.equal(inverse.screen.p2Controller, 'human');
+  assert.equal(inverse.screen.arena, 'courtyard');
+  const errored = reduceFlow(inverse, { type: 'versus-error', token: inverse.screen.token });
+  const retried = reduceFlow(errored, { type: 'versus-retry' });
+  assert.equal(retried.screen.kind, 'versus');
+  if (retried.screen.kind !== 'versus') return;
+  assert.equal(retried.screen.p1Controller, 'ai');
+  assert.equal(retried.screen.p2Controller, 'human');
+  assert.deepEqual(retried.screen.lineup, { p1: 'angelika', p2: 'boxer' });
+
+  // The p2-only Worker policy, both-CPU seats and an unknown p1 kind are refused.
+  const workerP1 = reduceFlow(select, {
+    type: 'versus-launch', lineup: { p1: 'worker', p2: 'boxer' }, p1Controller: 'ai', p2Controller: 'human',
+  });
+  assert.equal(workerP1.screen.kind, 'versus-select');
+  const bothCpu = reduceFlow(select, {
+    type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p1Controller: 'ai', p2Controller: 'ai',
+  });
+  assert.equal(bothCpu.screen.kind, 'versus-select');
+  const badP1 = reduceFlow(select, {
+    type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p1Controller: 'robot' as never, p2Controller: 'human',
+  });
+  assert.equal(badP1.screen.kind, 'versus-select');
+});

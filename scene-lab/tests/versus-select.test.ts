@@ -7,6 +7,9 @@ import {
   createVersusSelectState,
   reduceVersusSelect,
   versusCharacter,
+  versusCpuSeatAllows,
+  versusCpuSeatRoster,
+  versusHumanSeat,
   versusRoster,
   type VersusLaunch,
   type VersusSelectEvent,
@@ -69,6 +72,7 @@ describe('versus character select', () => {
     assert.deepEqual(launched, [{
       id: 1,
       lineup: { p1: 'worker', p2: 'boxer' },
+      p1Controller: 'human',
       p2Controller: 'human',
       arena: 'courtyard',
     }]);
@@ -266,6 +270,7 @@ describe('versus mode: two players or CPU', () => {
     assert.deepEqual(launched.launched, [{
       id: 1,
       lineup: { p1: 'boxer', p2: 'boxer' },
+      p1Controller: 'human',
       p2Controller: 'ai',
       arena: 'courtyard',
     }]);
@@ -431,6 +436,7 @@ describe('versus mode: two players or CPU', () => {
       assert.deepEqual(launched.launched, [{
         id: 1,
         lineup: { p1, p2 },
+        p1Controller: 'human',
         p2Controller: 'human',
         arena: 'precinct-office',
       }]);
@@ -564,4 +570,125 @@ describe('versus mode: two players or CPU', () => {
     assert.equal(played.state.seats.p1.ready, true);
     assert.equal(played.state.launch, null);
   });
+
+  it('keeps CPU on P2 by default and allows the inverse P1 CPU seat with human P2', () => {
+    assert.deepEqual(versusCpuSeatRoster('p2'), [...VERSUS_ROSTER]);
+    assert.deepEqual(versusCpuSeatRoster('p1'), VERSUS_ROSTER.filter(id => id !== 'worker'));
+    assert.equal(versusCpuSeatAllows('worker', 'p2'), true);
+    assert.equal(versusCpuSeatAllows('worker', 'p1'), false);
+    assert.equal(versusCpuSeatAllows('angelika', 'p1'), true);
+
+    const started = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, undefined, { arenas: ARENAS }).state;
+    assert.equal(started.cpuSeat, 'p2');
+    assert.equal(versusHumanSeat(started), 'p1');
+    const swapped = run([{ type: 'cpu-seat', seat: 'p1' }], started, ARENAS);
+    assert.equal(swapped.state.cpuSeat, 'p1');
+    assert.equal(versusHumanSeat(swapped.state), 'p2');
+    assert.equal(swapped.launched.length, 0);
+    assert.equal(swapped.state.phase, 'select');
+    assert.equal(swapped.state.seats.p1.joined, false);
+    assert.equal(swapped.state.seats.p2.joined, false);
+    // The CPU seat rejects devices; the human P2 seat claims its own token.
+    const cpuJoin = reduceVersusSelect(swapped.state, join('p1', 9), undefined, { arenas: ARENAS });
+    assert.equal(cpuJoin.state.seats.p1.joined, false);
+    const joined = run([join('p2', 7), { type: 'point', seat: 'p2', token: 7, index: 2 }, confirm('p2', 7)], swapped.state, ARENAS);
+    assert.equal(joined.state.phase, 'arena');
+    assert.equal(joined.state.seats.p2.ready, true);
+    assert.equal(joined.state.seats.p1.ready, true);
+    assert.equal(versusCharacter(joined.state, 'p1'), 'boxer');
+    assert.equal(versusCharacter(joined.state, 'p2'), 'officer');
+    assert.equal(joined.launched.length, 0, 'the human confirm never launches');
+
+    // Back reopens the CPU opponent, then cancel restores it; canceling the
+    // human reopens only the P2 fighter and keeps the CPU seat assignment.
+    const reopenedCpu = run([{ type: 'arena-back' }], joined.state, ARENAS);
+    assert.equal(reopenedCpu.state.cpuPick, true);
+    assert.equal(reopenedCpu.state.cpuSeat, 'p1');
+    assert.equal(reopenedCpu.state.seats.p1.ready, false);
+    assert.equal(reopenedCpu.state.seats.p2.ready, true);
+    const edited = run([
+      { type: 'point', seat: 'p1', token: 7, index: 1 },
+      { type: 'point', seat: 'p1', token: 7, index: 7 },
+      { type: 'move', seat: 'p1', token: 7, delta: -1 },
+      { type: 'move', seat: 'p1', token: 7, delta: 1 },
+      confirm('p1', 7),
+    ], reopenedCpu.state, ARENAS);
+    assert.equal(edited.state.seats.p1.index, 7, 'the Worker is skipped for a P1 CPU pick and Angelika stays selected');
+    assert.equal(edited.state.phase, 'arena');
+    assert.equal(edited.state.seats.p1.ready, true);
+    const cancelled = run([{ type: 'arena-back' }, { type: 'cancel', seat: 'p1', token: 7 }], edited.state, ARENAS);
+    assert.equal(cancelled.state.cpuPick, false);
+    assert.equal(cancelled.state.cpuSeat, 'p1');
+    assert.equal(cancelled.state.phase, 'arena');
+    assert.equal(versusCharacter(cancelled.state, 'p1'), 'angelika');
+    const humanBack = run([{ type: 'arena-back' }], cancelled.state, ARENAS);
+    assert.equal(humanBack.state.seats.p2.ready, false);
+    assert.equal(humanBack.state.seats.p1.ready, true);
+    assert.equal(humanBack.state.cpuSeat, 'p1');
+    assert.equal(humanBack.state.cpuPick, false);
+
+    // The human P2 token moves the arena and launches the inverse assignment.
+    const launched = run([
+      { type: 'arena-move', seat: 'p2', token: 7, delta: 1 },
+      { type: 'arena-move', seat: 'p2', token: 7, delta: 1 },
+      { type: 'arena-confirm', seat: 'p1', token: 7 },
+      { type: 'arena-confirm', seat: 'p2', token: 7 },
+    ], edited.state, ARENAS);
+    assert.deepEqual(launched.launched, [{
+      id: 1,
+      lineup: { p1: 'angelika', p2: 'officer' },
+      p1Controller: 'ai',
+      p2Controller: 'human',
+      arena: 'shopfront',
+    }]);
+    assert.equal(launched.state.launch?.id, 1);
+  });
+
+  it('switching the CPU seat releases both seats, moves the picks and clamps the p2-only Worker', () => {
+    const ready = run([
+      { type: 'mode', mode: 'cpu' },
+      join('p1', 1),
+      { type: 'point', seat: 'p1', token: 1, index: 2 },
+      confirm('p1', 1),
+      { type: 'cancel', seat: 'p2', token: 1 },
+      { type: 'point', seat: 'p2', token: 1, index: 7 },
+      confirm('p2', 1),
+    ], createVersusSelectState(), ARENAS);
+    assert.equal(versusCharacter(ready.state, 'p1'), 'officer');
+    assert.equal(versusCharacter(ready.state, 'p2'), 'angelika');
+    assert.equal(ready.state.phase, 'arena');
+
+    const switched = reduceVersusSelect(ready.state, { type: 'cpu-seat', seat: 'p1' }, undefined, { arenas: ARENAS });
+    assert.equal(switched.state.cpuSeat, 'p1');
+    assert.equal(switched.state.phase, 'select');
+    assert.equal(switched.state.seats.p1.joined, false, 'the old human P1 seat releases its device');
+    assert.equal(switched.state.seats.p1.ready, false);
+    assert.equal(switched.state.seats.p2.joined, false);
+    assert.equal(switched.state.seats.p2.ready, false);
+    assert.equal(versusCharacter(switched.state, 'p1'), 'angelika', 'the CPU opponent follows the CPU seat');
+    assert.equal(versusCharacter(switched.state, 'p2'), 'officer', 'the human fighter follows the human seat');
+    assert.equal(switched.state.lastConfirmed, null);
+    assert.equal(switched.state.arena?.cursor, 0);
+    assert.equal(switched.launched, null);
+
+    const workerCpu = run([
+      { type: 'mode', mode: 'cpu' },
+      join('p1', 2),
+      confirm('p1', 2),
+      { type: 'cancel', seat: 'p2', token: 2 },
+      { type: 'point', seat: 'p2', token: 2, index: 1 },
+      confirm('p2', 2),
+    ], createVersusSelectState(), ARENAS);
+    assert.equal(versusCharacter(workerCpu.state, 'p2'), 'worker');
+    const clamped = reduceVersusSelect(workerCpu.state, { type: 'cpu-seat', seat: 'p1' }, undefined, { arenas: ARENAS });
+    assert.equal(clamped.state.seats.p1.index, 0, 'the p2-only Worker policy falls back to the first allowed P1 CPU pick');
+    assert.equal(versusCharacter(clamped.state, 'p1'), 'boxer');
+    // A cpu-seat event outside CPU mode or naming the current seat is ignored.
+    assert.equal(reduceVersusSelect(twoPlayers(), { type: 'cpu-seat', seat: 'p1' }, undefined, { arenas: ARENAS }).state.cpuSeat, 'p2');
+    assert.equal(reduceVersusSelect(startedCpu(), { type: 'cpu-seat', seat: 'p2' }, undefined, { arenas: ARENAS }).state.cpuSeat, 'p2');
+  });
 });
+
+function startedCpu(): VersusSelectState {
+  return reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, undefined, { arenas: ARENAS }).state;
+}

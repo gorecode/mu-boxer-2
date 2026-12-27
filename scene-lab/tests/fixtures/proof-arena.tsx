@@ -113,7 +113,7 @@ function versusReducer(screen: VersusState, action: FlowAction): VersusState {
 
 function VersusProbe({ arena, controller }: { arena: ArenaId; controller: ControllerKind }) {
   const initial = useMemo<VersusState>(() => ({
-    kind: 'versus', token: 1, load: 'loading', lineup: STORY_LINEUP, p2Controller: controller, arena,
+    kind: 'versus', token: 1, load: 'loading', lineup: STORY_LINEUP, p1Controller: 'human', p2Controller: controller, arena,
   }), [arena, controller]);
   const [screen, dispatch] = useReducer(versusReducer, initial, value => value);
   useEffect(() => { note(`versus ${arena} ${controller}`); }, [arena, controller]);
