@@ -86,6 +86,7 @@ type ConditionContext = {
   ref: string;
   sha: string;
   matrixShard?: number;
+  draft?: boolean;
   results: Record<string, JobResult>;
   outputs: Record<string, string | undefined>;
   cancelled: boolean;
@@ -184,6 +185,7 @@ function evaluateExpression(expression: string, context: ConditionContext): unkn
     if (parts[0] === 'github' && parts[1] === 'event_name') return context.eventName;
     if (parts[0] === 'github' && parts[1] === 'ref') return context.ref;
     if (parts[0] === 'github' && parts[1] === 'sha') return context.sha;
+    if (name === 'github.event.pull_request.draft') return context.draft ?? false;
     if (parts[0] === 'matrix' && parts[1] === 'shard') return context.matrixShard;
     if (parts[0] === 'needs' && parts[2] === 'result' && parts[1]) {
       return context.results[parts[1]] ?? 'skipped';
@@ -321,6 +323,7 @@ type WorkflowEvent = {
   ref: string;
   sha: string;
   classificationMode?: string;
+  draft?: boolean;
   outcomes?: Partial<Record<string, JobResult>>;
 };
 
@@ -343,6 +346,7 @@ function simulateWorkflow(event: WorkflowEvent): Map<string, SimulatedJob> {
       eventName: event.eventName,
       ref: event.ref,
       sha: event.sha,
+      draft: event.draft,
       results,
       outputs,
       cancelled: false,
@@ -375,13 +379,12 @@ test('release validation runs once in parallel with all browser shards', () => {
 
   const check = jobBlock('check');
   assert.match(check, /^ {6}fail-fast: false$/m);
-  const shardList = Array.from({ length: CI_SHARDS }, (_, index) => index + 1).join(', ');
-  assert.ok(check.includes(`        shard: [${shardList}]`), `matrix lists shards 1..${CI_SHARDS}`);
-  assert.match(check, /^ {8}include:\n {10}- shard: 0$/m);
-  assert.equal(jobProps(check).get('name'),
-    "${{ matrix.shard == 0 && 'Release validation' || format('check ({0})', matrix.shard) }}");
-  assert.match(check, /^ {6}group: scene-check-\$\{\{ github\.ref \}\}-\$\{\{ matrix\.shard \}\}$/m);
-  assert.match(check, /^ {6}cancel-in-progress: true$/m);
+  const shardList = Array.from({ length: CI_SHARDS + 1 }, (_, index) => index).join(',');
+  assert.ok(check.includes(`'[${shardList}]'`), `matrix lists validation and shards 1..${CI_SHARDS}`);
+  assert.match(check, /needs\.classify\.outputs\.mode == 'targeted' && '\[-1,0\]'/);
+  assert.ok(check.includes(`'[-1,${shardList}]'`));
+  assert.match(jobProps(check).get('name') ?? '', /'Release validation'.*'Targeted browser'.*'check \(/);
+  assert.match(workflow, /^concurrency:\n {2}group: scene-lab-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/main' \}\}$/m);
   assert.match(check, /^ {10}node-version: 24$/m);
 
   const steps = jobSteps(check);
@@ -391,7 +394,7 @@ test('release validation runs once in parallel with all browser shards', () => {
   const browser = singleStepByName(steps, 'Browser shard');
   assert.equal(verify.props.get('if'), 'matrix.shard == 0');
   assert.equal(build.props.get('if'), 'matrix.shard != 0');
-  assert.equal(browser.props.get('if'), 'matrix.shard != 0');
+  assert.equal(browser.props.get('if'), 'matrix.shard > 0');
   assert.ok(install.index < verify.index && verify.index < browser.index);
   assert.ok(build.index < browser.index);
 
@@ -416,8 +419,8 @@ test('every shard runs the same browser gate on the configured worker count', ()
 test('the workflow matrix, planner and verdict require the same shard count', () => {
   const verdictSource = readFileSync(new URL('../../scripts/verdict/verdict.py', import.meta.url), 'utf8');
   assert.match(verdictSource, new RegExp(`^SHARD_COUNT = ${CI_SHARDS}$`, 'm'));
-  const shardList = Array.from({ length: CI_SHARDS }, (_, index) => index + 1).join(', ');
-  assert.ok(jobBlock('check').includes(`        shard: [${shardList}]`));
+  const shardList = Array.from({ length: CI_SHARDS + 1 }, (_, index) => index).join(',');
+  assert.ok(jobBlock('check').includes(`'[${shardList}]'`));
   assert.match(jobBlock('check'), new RegExp(`--shards ${CI_SHARDS} --workers ${CI_WORKERS}`));
 });
 
@@ -435,7 +438,7 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   assert.match(traces.raw, /name: browser-test-results-\$\{\{ matrix\.shard \}\}/);
   assert.match(traces.raw, /path: scene-lab\/test-results/);
 
-  const report = steps.find(step => step.props.get('if') === 'always() && matrix.shard != 0');
+  const report = steps.find(step => step.props.get('if') === 'always() && matrix.shard > 0');
   assert.ok(report, 'every shard still uploads its report');
   assert.match(report.raw, /name: browser-shard-report-\$\{\{ matrix\.shard \}\}/);
   assert.match(report.raw, /browser-shard-report\.json/);
@@ -546,7 +549,12 @@ test('candidate events fail closed on classification and never publish Pages', (
     jobSteps(jobBlock('verdict')),
     'Download the classification evidence',
   );
-  assert.doesNotMatch(workflow, /continue-on-error/);
+  assert.equal(jobProps(jobBlock('check')).get('continue-on-error'),
+    "${{ matrix.shard == -1 && needs.classify.outputs.mode != 'targeted' }}");
+  const draft = simulateWorkflow({ ...events[0]!, sha, draft: true });
+  assert.deepEqual(draft.get('check'), { scheduled: false, result: 'skipped' });
+  assert.deepEqual(draft.get('verdict'), { scheduled: false, result: 'skipped' });
+  assert.match(workflow, /^ {2}pull_request:\n {4}types: \[opened, reopened, synchronize, ready_for_review\]$/m);
 
   for (const { eventName, ref } of events) {
     const full = simulateWorkflow({ eventName, ref, sha, classificationMode: 'full' });
@@ -609,7 +617,7 @@ test('classification checks out the verdict script with the history needed for t
 });
 
 test('checkout can retry a stalled Git HTTP transfer without consuming a browser job', () => {
-  assert.match(workflow, /^env:\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n {2}GIT_HTTP_LOW_SPEED_TIME: '45'$/m);
+  assert.match(workflow, /^env:\n {2}GIT_LFS_SKIP_SMUDGE: '1'\n {2}GIT_HTTP_LOW_SPEED_LIMIT: '1024'\n {2}GIT_HTTP_LOW_SPEED_TIME: '45'$/m);
   const checkout = jobSteps(jobBlock('check')).find(step => step.props.get('uses') === 'actions/checkout@v4');
   assert.ok(checkout);
   assert.equal(checkout.props.get('timeout-minutes'), '6');
@@ -652,7 +660,7 @@ test('deploy continues past the skipped classification only through explicit out
     jobProps(check).get('if'),
     "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}",
   );
-  assert.equal(jobProps(jobBlock('classify')).get('if'), "${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}");
+  assert.equal(jobProps(jobBlock('classify')).get('if'), "${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'merge_group' }}");
 
   // GitHub propagates a skipped dependency (the classification on push)
   // through the whole needs graph unless the dependent condition carries an
@@ -674,8 +682,9 @@ test('deploy continues past the skipped classification only through explicit out
   // The aggregate verdict joins the same run, consumes the shard evidence and
   // still runs on failure paths.
   assert.equal(jobProps(jobBlock('verdict')).get('needs'), '[classify, check]');
-  assert.equal(jobProps(jobBlock('verdict')).get('if'), '${{ !cancelled() }}');
-  assert.doesNotMatch(workflow, /continue-on-error/);
+  assert.equal(jobProps(jobBlock('verdict')).get('if'), "${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}");
+  const steps = jobSteps(deploy);
+  assert.ok(singleStepByName(steps, 'Guard against publishing an older revision').index < singleStepByName(steps, 'Verify the public revision').index);
 });
 
 test('permissions stay minimal', () => {
@@ -689,7 +698,7 @@ test('permissions stay minimal', () => {
 });
 
 function resolveChecksEndpoint(eventName: string, runId: string, suiteId: string) {
-  const step = singleStepByName(jobSteps(jobBlock('verdict')), 'Resolve the mandatory check run endpoint');
+  const step = singleStepByName(jobSteps(jobBlock('verdict')), "Resolve this workflow's check suite");
   const script = step.raw.split('\n        run: |\n')[1];
   assert.ok(script);
   const directory = mkdtempSync(join(tmpdir(), 'boxer-check-endpoint-'));
@@ -728,18 +737,19 @@ test('release runs for the same SHA select their own GitHub check suites', () =>
   }
   const wait = singleStepByName(jobSteps(jobBlock('verdict')), 'Wait for the mandatory check runs to complete');
   assert.match(wait.raw, /CHECKS_ENDPOINT: \$\{\{ steps\.checks\.outputs\.endpoint \}\}/);
-  assert.match(wait.raw, /gh api --slurp --paginate "\$CHECKS_ENDPOINT"/);
+  assert.match(wait.raw, /gh api "\$CHECKS_ENDPOINT\?per_page=50"/);
+  assert.match(wait.raw, /commits\/\$CHECK_SHA\/check-runs\?check_name=LFS%20objects%20available/);
 });
 
-test('release verification fails closed without a suite and candidate checks still use the commit', () => {
+test('release and candidate verification both require their own check suite', () => {
   const release = resolveChecksEndpoint('workflow_dispatch', '401', 'null');
   assert.equal(release.status, 1, release.stderr);
-  assert.match(release.stdout, /has no valid check suite ID/);
   assert.equal(release.endpoint, '');
 
   for (const event of ['pull_request', 'merge_group']) {
-    const candidate = resolveChecksEndpoint(event, '402', '');
+    const candidate = resolveChecksEndpoint(event, '402', '503');
     assert.equal(candidate.status, 0, candidate.stderr);
-    assert.equal(candidate.endpoint, 'endpoint=repos/test/boxer/commits/same-sha/check-runs');
+    assert.equal(candidate.endpoint, 'endpoint=repos/test/boxer/check-suites/503/check-runs');
+    assert.equal(resolveChecksEndpoint(event, '402', '').status, 1);
   }
 });

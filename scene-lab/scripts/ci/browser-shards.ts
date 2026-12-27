@@ -1,4 +1,4 @@
-// Playwright --shard splits the suite by test count. The four CI shards stay at
+// Playwright --shard splits the suite by test count. The CI shards stay at
 // two workers and instead pack each project/file by measured duration. A spec
 // that is missing from the timing map still runs, with fallbackMs; the map
 // cannot drop a listed test.
@@ -22,7 +22,7 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const sceneLabRoot = path.resolve(scriptDir, '../..');
 export const defaultTimingsPath = path.join(scriptDir, 'browser-timings.json');
 export const REQUIRED_PROJECTS = ['desktop', 'mobile'];
-export const CI_SHARDS = 7;
+export const CI_SHARDS = 10;
 export const CI_WORKERS = 2;
 
 export type ListedTest = {

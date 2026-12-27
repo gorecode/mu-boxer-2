@@ -12,6 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/verdict"))
 import verdict as engine
+import ci_profiles
+import pages_release
+from unittest.mock import patch
 
 SHA = "a" * 40
 TREE = "b" * 40
@@ -126,7 +129,87 @@ def evaluate_full(evidence, **overrides):
     return engine.evaluate(**arguments)
 
 
+class PagesReleaseTest(unittest.TestCase):
+    def test_guard_allows_advancing_candidate_and_blocks_stale_or_diverged_release(self):
+        with patch.object(pages_release, "published_revision", return_value=BASE), \
+             patch.object(pages_release, "github_field", side_effect=["ahead", "behind", "diverged"]):
+            pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+            for _ in range(2):
+                with self.assertRaisesRegex(RuntimeError, "does not advance"):
+                    pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+
+    def test_unavailable_manifest_only_allows_current_main(self):
+        with patch.object(pages_release, "published_revision", side_effect=OSError("unavailable")), \
+             patch.object(pages_release, "github_field", side_effect=[SHA, OTHER]):
+            pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+            with self.assertRaisesRegex(RuntimeError, "no longer the tip"):
+                pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+
+    def test_public_verification_waits_for_matching_revision_and_index(self):
+        with patch.object(pages_release, "published_revision", side_effect=[OTHER, SHA, SHA]), \
+             patch.object(pages_release, "get", side_effect=[b"broken", b"<!doctype html><html>"]):
+            pages_release.verify(SHA, "run", attempts=3, pause=lambda _: None)
+        with patch.object(pages_release, "published_revision", return_value=OTHER):
+            with self.assertRaisesRegex(RuntimeError, "did not serve revision"):
+                pages_release.verify(SHA, "run", attempts=1)
+
+
 class ClassificationRulesTest(unittest.TestCase):
+    def test_selects_bounded_localization_and_does_not_absorb_fixture_or_code_changes(self):
+        resource = "scene-lab/src/i18n/resources.en.ts"
+        image = "docs/verification/issue-123/screenshot.jpg"
+        self.assertEqual(ci_profiles.select_profile([image]), ("docs-only", []))
+        self.assertEqual(ci_profiles.select_profile([resource, image]), ("targeted", sorted(ci_profiles.WITNESSES)))
+        for path in ("docs/design/issue-123/fixture.json", "AGENTS.md", "scene-lab/src/fight/model.ts",
+                     "docs/AGENT_FACTORY.md", "scene-lab/package-lock.json"):
+            with self.subTest(path=path):
+                self.assertEqual(ci_profiles.select_profile([resource, path]), ("full", []))
+        self.assertEqual(ci_profiles.select_profile([]), ("full", []))
+
+    def test_candidate_profile_keeps_full_on_move_type_change_and_shadow(self):
+        source = "scene-lab/src/i18n/resources.en.ts"
+        diff = f":100644 100644 a b M\0{source}\0"
+        with patch.object(engine, "git", side_effect=[diff, TREE] * 3):
+            shadow = engine.candidate_classification(BASE, SHA, "pull_request", False)
+            enforced = engine.candidate_classification(BASE, SHA, "pull_request", True)
+            group = engine.candidate_classification(BASE, SHA, "merge_group", True)
+        self.assertEqual((shadow["mode"], shadow["suggested"]), ("full", "targeted"))
+        self.assertEqual(enforced["mode"], "targeted")
+        self.assertEqual(group["mode"], "full")
+        image = "docs/verification/issue-123/screenshot.jpg"
+        for diff in (f":100644 000000 a b D\0scene-lab/src/game/settings.ts\0:000000 100644 a b A\0{image}\0",
+                     f":100644 120000 a b T\0{image}\0"):
+            with patch.object(engine, "git", side_effect=[diff, TREE]):
+                self.assertEqual(engine.candidate_classification(BASE, SHA, "pull_request", True)["mode"], "full")
+
+    def test_targeted_admission_requires_fresh_classification_lfs_validation_and_browser_witnesses(self):
+        source = "scene-lab/src/i18n/resources.en.ts"
+        with patch.object(engine, "git", side_effect=[f":100644 100644 a b M\0{source}\0", TREE]):
+            selected = engine.candidate_classification(BASE, SHA, "pull_request", True)
+        witnesses = [{"file": file, "title": title, "tests": [{"projectName": project,
+                      "expectedStatus": "passed", "status": "expected"}]}
+                     for file, (project, title) in ci_profiles.WITNESSES.items()]
+        report = {"sha": SHA, "specs": selected["specs"], "exitCode": 0,
+                  "playwright": {"errors": [], "stats": {"unexpected": 0}, "suites": [{"specs": witnesses}]}}
+        checks = [check_run(name) for name in (engine.RELEASE_JOB_NAME, engine.TARGETED_JOB_NAME, engine.LFS_JOB_NAME)]
+        with tempfile.TemporaryDirectory() as location:
+            directory = Path(location)
+            write_classification(directory, selected)
+            (directory / "targeted").mkdir()
+            evidence = directory / "targeted/browser.json"
+            evidence.write_text(json.dumps(report))
+            arguments = {"git_classification": selected, "check_runs_payload": payload(*checks)}
+            self.assertEqual(evaluate_full(directory, **arguments)["verdict"], "pass")
+            self.assertEqual(evaluate_full(directory, git_classification=selected,
+                                           check_runs_payload=payload(*checks[:2]))["verdict"], "fail")
+            evidence.write_text(json.dumps({**report, "sha": OTHER}))
+            self.assertEqual(evaluate_full(directory, **arguments)["verdict"], "fail")
+            witnesses[-1]["tests"][0]["status"] = "skipped"
+            evidence.write_text(json.dumps(report))
+            self.assertEqual(evaluate_full(directory, **arguments)["verdict"], "fail")
+            write_classification(directory, {**selected, "base": OTHER})
+            self.assertIn("mismatched: classification base", "\n".join(evaluate_full(directory, **arguments)["reasons"]))
+
     def test_a_pure_markdown_diff_is_docs_only(self):
         mode, excluded = engine.classify_paths(["README.md", "docs/AGENT_FACTORY.md", "scene-lab/README.md"])
         self.assertEqual(mode, "docs-only")
@@ -728,8 +811,9 @@ class ShardCountContractTest(unittest.TestCase):
     def test_workflow_planner_and_verdict_share_the_same_shard_count(self):
         workflow = (ROOT / ".github/workflows/pages.yml").read_text()
         planner = (ROOT / "scene-lab/scripts/ci/browser-shards.ts").read_text()
-        shard_list = ", ".join(str(index) for index in ALL_SHARDS)
-        self.assertIn(f"        shard: [{shard_list}]", workflow)
+        shard_list = ",".join(str(index) for index in (0, *ALL_SHARDS))
+        self.assertIn(f"'[{shard_list}]'", workflow)
+        self.assertIn(f"'[-1,{shard_list}]'", workflow)
         self.assertIn(f"--shards {SHARDS} --workers 2", workflow)
         self.assertIn(f"export const CI_SHARDS = {SHARDS};", planner)
         self.assertEqual(engine.shard_job_names(), [f"check ({index})" for index in ALL_SHARDS])
@@ -810,6 +894,7 @@ class CommandLineTest(unittest.TestCase):
             "evaluate", "--mode", "merge_group", "--sha", classification["sha"],
             "--tree", classification["tree"], "--base", classification["base"],
             "--require-lfs", "true", "--no-lfs-verify",
+            "--shard-count", "7",
             "--evidence-dir", str(FIXTURES / "merge-group-two-pr/evidence"),
             "--check-runs", str(FIXTURES / "merge-group-two-pr/check-runs.json"),
             "--summary", "-",
@@ -818,7 +903,7 @@ class CommandLineTest(unittest.TestCase):
         verdict = json.loads(result.stdout[result.stdout.index("{"):])
         self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
         self.assertEqual(verdict["mode"], "merge_group")
-        self.assertEqual(verdict["requiredChecks"], FULL_CHECKS + [engine.LFS_JOB_NAME])
+        self.assertEqual(verdict["requiredChecks"], engine.shard_job_names(7) + [engine.RELEASE_JOB_NAME, engine.LFS_JOB_NAME])
 
     def test_a_missing_shard_fails_the_rehearsal_command(self):
         with tempfile.TemporaryDirectory() as location:
