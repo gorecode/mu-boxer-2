@@ -466,24 +466,24 @@
     "index": 2,
     "pose": "far-straight",
     "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/far-straight.png",
-    "source_sha256": "102235d1ae685a1b60565949595305bc1d5122241818ee0a1af5d7c3a0054924",
+    "source_sha256": "45e76769cdfd084125f0c9e96e3822a94aea33890e5f73fcbae23d26b2ed5749",
     "runtime": "scene-lab/public/art/fight/bandit-proportions/far-straight.webp",
-    "runtime_sha256": "c9eb0e827c593ca64bf40197a28cb462b325875ace1fe1248b2273ee8c07a571",
+    "runtime_sha256": "df80b24a4b8054092712795fcd4da1a937cfed420aa733fa30a7c26cee4e5019",
     "registration": {
       "width": 720,
-      "height": 717,
-      "anchorX": 330.2243066516347,
-      "anchorY": 696.6961894024803,
-      "scale": 0.6828753589458334
+      "height": 710,
+      "anchorX": 429.27631578947364,
+      "anchorY": 705.1973684210526,
+      "scale": 0.6397306397306398
     },
     "export": {
       "crop": [
         0,
-        4,
-        887,
-        887
+        26,
+        1216,
+        1225
       ],
-      "sampling": 0.8117249154453213
+      "sampling": 0.5921052631578947
     }
   },
   {
@@ -866,24 +866,24 @@
     "index": 4,
     "pose": "run-hit",
     "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/run-hit.png",
-    "source_sha256": "6dd17e69e71fbb593c489c0bc5f4e64e2bda6a6d97a4196907842a9ddb80a281",
+    "source_sha256": "d9fffb190a7c7a57d8f91df657207e74142c40a683135b9681ac46289595d29c",
     "runtime": "scene-lab/public/art/fight/bandit-proportions/run-hit.webp",
-    "runtime_sha256": "6aa861459208efb463563ec30ee6bc966585caf11f0e60065805d0c216a128c1",
+    "runtime_sha256": "4ba9ffa9e3da8cb98703062b6f40d52f2a53e6f31407e22599db11834f1ae9c8",
     "registration": {
-      "width": 659,
-      "height": 591,
-      "anchorX": 431.409,
-      "anchorY": 577.0,
-      "scale": 0.808512498
+      "width": 720,
+      "height": 645,
+      "anchorX": 501.73228346456693,
+      "anchorY": 639.496062992126,
+      "scale": 0.6480955387205386
     },
     "export": {
       "crop": [
         0,
-        0,
-        659,
-        591
+        37,
+        1270,
+        1174
       ],
-      "sampling": 1.0
+      "sampling": 0.5669291338582677
     }
   },
   {

@@ -76,20 +76,22 @@ test('each versioned WebP is lossless and has a content-addressed source drawing
   }
 });
 
-test('the ring-hand near straight and rear boot press contact inside their existing mid hit regions', () => {
+test('the revised strike contact points stay inside their approved hit regions', () => {
   const manifest = fightArtManifest(legacyArt);
   for (const [move, pointX, pointY, approvedBox] of [
     ['banditNearStraight', 850, 582, [39.6, 323.4, 142.56, 389.4]],
+    ['banditFarStraight', 1110, 467, [79.2, 345.84, 223.08, 411.84]],
     ['banditShoePress', 1009, 750, [158.27, 208.69, 187.84, 238.13]],
+    ['banditHeadlong', 1170, 492, [124.08, 308.88, 168.96, 349.8]],
   ] as const) {
-    const frame = calibrateFighterFrame('bandit', manifest[move][2]!);
-    const contactDraw = ledger.find(entry => entry.key === move && entry.index === 2);
+    const active = moves[move].cels.find(cel => cel.phase === 'active');
+    assert.ok(active);
+    const frame = calibrateFighterFrame('bandit', manifest[move][active.pose]!);
+    const contactDraw = ledger.find(entry => entry.key === move && entry.index === active.pose);
     assert.ok(contactDraw);
     const { crop, sampling } = contactDraw.export;
     const contactX = ((pointX - crop[0]) * sampling - frame.anchorX) * frame.scale;
     const contactY = (frame.anchorY - (pointY - crop[1]) * sampling) * frame.scale;
-    const active = moves[move].cels.find(cel => cel.phase === 'active');
-    assert.ok(active);
     assert.deepEqual(active.hit.map(hit => [hit.left, hit.bottom, hit.right, hit.top].map(value => +value.toFixed(2))), [approvedBox]);
     assert.ok(active.hit.some(hit => hit.left <= contactX && contactX <= hit.right && hit.bottom <= contactY && contactY <= hit.top), move);
   }

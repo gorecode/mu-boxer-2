@@ -200,10 +200,10 @@
       "file": "bandit-proportions/far-straight.webp",
       "frame": {
         "width": 720,
-        "height": 717,
-        "anchorX": 330.2243066516347,
-        "anchorY": 696.6961894024803,
-        "scale": 0.6828753589458334
+        "height": 710,
+        "anchorX": 429.27631578947364,
+        "anchorY": 705.1973684210526,
+        "scale": 0.6397306397306398
       }
     }
   ],
@@ -365,11 +365,11 @@
     {
       "file": "bandit-proportions/run-hit.webp",
       "frame": {
-        "width": 659,
-        "height": 591,
-        "anchorX": 431.409,
-        "anchorY": 577.0,
-        "scale": 0.808512498
+        "width": 720,
+        "height": 645,
+        "anchorX": 501.73228346456693,
+        "anchorY": 639.496062992126,
+        "scale": 0.6480955387205386
       }
     }
   ],

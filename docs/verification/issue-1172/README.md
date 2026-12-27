@@ -2,7 +2,7 @@
 
 ## Runtime integration
 
-The owner assigned the release after reviewing the first-preview recommendations. The revised stance adds volume to the jacket at the shoulder and brings the far elbow slightly outward. Crouch and low guard retain the measured space beneath Boxer's standing jab. The near-straight contact now uses the extended ring hand, inside the original mid box. The revised rear-kick contact was lowered to meet the existing shoe box.
+The owner assigned the release after reviewing the first-preview recommendations. The revised stance adds volume to the jacket at the shoulder and brings the far elbow slightly outward. Crouch and low guard retain the measured space beneath Boxer's standing jab. The near-straight contact uses the ring hand. The far fist, raised rear boot and tucked forehead line up with their active regions at the drawn contact points.
 
 The same proportions carry through two idle drawings, four walking keys, the defensive and reaction keys and the full set of attacks, including the bespoke left-facing Red 9 can. The runtime keeps `BANDIT_SCALE = 1.32` and uses versioned, individually registered art. Move timing, movement and hit definitions follow the existing combat data. The [runtime package and ledger](../../../handoff/fighters/bandit/proportions-v2/README.md) record the exact crop, sampling, registration and hashes.
 
