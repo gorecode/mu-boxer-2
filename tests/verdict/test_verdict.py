@@ -130,13 +130,21 @@ def evaluate_full(evidence, **overrides):
 
 
 class PagesReleaseTest(unittest.TestCase):
-    def test_guard_allows_advancing_candidate_and_blocks_stale_or_diverged_release(self):
+    def test_guard_allows_advancing_candidate_and_blocks_stale_diverged_or_unknown_release(self):
         with patch.object(pages_release, "published_revision", return_value=BASE), \
-             patch.object(pages_release, "github_field", side_effect=["ahead", "behind", "diverged"]):
+             patch.object(pages_release.subprocess, "run", side_effect=[
+                 subprocess.CompletedProcess("git", 0), subprocess.CompletedProcess("git", 1),
+                 subprocess.CompletedProcess("git", 128),
+             ]) as git_ancestry, patch.object(pages_release, "github_field") as github:
+            pages_release.guard("gorecode/mu-boxer-2", BASE, "run")
+            git_ancestry.assert_not_called()
             pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
-            for _ in range(2):
-                with self.assertRaisesRegex(RuntimeError, "does not advance"):
-                    pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+            git_ancestry.assert_called_once_with(["git", "merge-base", "--is-ancestor", BASE, SHA], timeout=20)
+            with self.assertRaisesRegex(RuntimeError, "does not advance"):
+                pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+            with self.assertRaisesRegex(RuntimeError, "Unable to verify ancestry"):
+                pages_release.guard("gorecode/mu-boxer-2", SHA, "run")
+            github.assert_not_called()
 
     def test_unavailable_manifest_only_allows_current_main(self):
         with patch.object(pages_release, "published_revision", side_effect=OSError("unavailable")), \

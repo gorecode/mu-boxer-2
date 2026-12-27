@@ -697,6 +697,9 @@ test('deploy continues past the skipped classification only through explicit out
   assert.equal(jobProps(jobBlock('verdict')).get('needs'), '[classify, check]');
   assert.equal(jobProps(jobBlock('verdict')).get('if'), "${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}");
   const steps = jobSteps(deploy);
+  const checkout = steps.find(step => step.props.get('uses') === 'actions/checkout@v4');
+  assert.ok(checkout);
+  assert.match(checkout.raw, /fetch-depth: 0\n\s+sparse-checkout: scripts\/verdict/);
   assert.ok(singleStepByName(steps, 'Guard against publishing an older revision').index < singleStepByName(steps, 'Verify the public revision').index);
 });
 

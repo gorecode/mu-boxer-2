@@ -34,8 +34,13 @@ def guard(repo, candidate, nonce):
         if github_field(f"repos/{repo}/branches/main", ".commit.sha") != candidate:
             raise RuntimeError("Public revision unavailable and candidate is no longer the tip of main")
         return
-    if published != candidate and github_field(f"repos/{repo}/compare/{published}...{candidate}?per_page=1", ".status") != "ahead":
+    if published == candidate:
+        return
+    ancestry = subprocess.run(["git", "merge-base", "--is-ancestor", published, candidate], timeout=20)
+    if ancestry.returncode == 1:
         raise RuntimeError(f"Candidate {candidate} does not advance published revision {published}")
+    if ancestry.returncode != 0:
+        raise RuntimeError(f"Unable to verify ancestry from published revision {published} to {candidate}")
 
 
 def verify(candidate, nonce, attempts=8, pause=time.sleep):
