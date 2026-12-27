@@ -16,8 +16,8 @@ import { verificationDirectory } from './verification-frames.ts';
  * advancing to `bandit`, and Ticket No. 111 defense or avoidance answered in
  * the special opening on Warmup and Street), public Versus in PvP P1/P2 and
  * Versus against CPU on either selection, both Free Practice roles, and
- * replay / saved-practice identity survival. Screenshots are saved under
- * docs/verification/issue-1020/.
+ * replay / saved-practice identity survival. The test saves screenshots as
+ * #1020 verification evidence.
  */
 const origin = harness.previewBase;
 const shots = () => verificationDirectory(test.info(), 'issue-1020');

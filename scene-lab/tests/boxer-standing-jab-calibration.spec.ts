@@ -9,7 +9,7 @@ import { verificationDirectory } from './verification-frames.ts';
  * against the released short standing opponents in Two Players and Free
  * Practice. Real keyboard input stages the fighters, walks to the close gap,
  * presses the ordinary Light and down+Lead Kick inputs, and records the full
- * viewport with the normal camera and HUD under docs/verification/issue-1134.
+ * viewport with the normal camera and HUD as #1134 verification evidence.
  */
 const origin = harness.previewBase;
 const shots = () => verificationDirectory(test.info(), 'issue-1134');

@@ -7,7 +7,7 @@ import { verificationDirectory } from './verification-frames.ts';
 /**
  * Public visual and input acceptance for #1160: Angelika and Bandit render at
  * their calibrated runtime scale beside Boxer in Two Players and Free Practice,
- * with the paired stance frames under docs/verification/issue-1160/after, close
+ * with paired stance frames in the #1160 verification evidence, close
  * Boxer standing mid and lower contacts, far misses, both facings, and a
  * representative calibrated attack from each resized fighter with its guard
  * answer. Full viewport, 1366×768, RU, normal camera and HUD.

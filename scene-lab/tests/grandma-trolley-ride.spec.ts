@@ -12,8 +12,8 @@ import { verificationDirectory } from './verification-frames.ts';
  * clean low trip into ordinary knockdown, low guard block and answer, wall /
  * interruption reset, denied inputs and existing priority routes, the
  * Animation Viewer and pause guide, responsive viewports, and the named CPU in
- * the live Queue Story chapter and active Free Practice. Screenshots land under
- * docs/verification/issue-1137/.
+ * the live Queue Story chapter and active Free Practice. The test saves
+ * screenshots as #1137 verification evidence.
  */
 const origin = harness.previewBase;
 const shots = () => verificationDirectory(test.info(), 'issue-1137');

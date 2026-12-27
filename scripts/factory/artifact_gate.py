@@ -16,7 +16,7 @@ ARCHIVE_INDEX = f'{VERIFICATION_ARCHIVE}/README.md'
 def forbidden(path, mode):
     if path == ARCHIVE_INDEX:
         return mode != '100644'
-    if path.startswith(VERIFICATION_ARCHIVE + '/'):
+    if path == VERIFICATION_ARCHIVE or path.startswith(VERIFICATION_ARCHIVE + '/'):
         return True
     if any(part in GENERATED_DIRS for part in PurePosixPath(path).parts):
         return True

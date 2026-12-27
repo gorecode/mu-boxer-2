@@ -8,8 +8,8 @@ import { verificationDirectory } from './verification-frames.ts';
  * Release acceptance for Angelika (#1090) on the production hosts: the real
  * `service` Story chapter (named CPU, dressing-room arena, loss retry, win
  * then queue), the public Versus picker with the released card in both human
- * seats and either CPU assignment, and the Free Practice public setup. Shots
- * are saved under docs/verification/issue-1090.
+ * seats and either CPU assignment, and the Free Practice public setup. The
+ * test saves its shots as #1090 verification evidence.
  */
 const origin = harness.previewBase;
 const shots = () => verificationDirectory(test.info(), 'issue-1090');

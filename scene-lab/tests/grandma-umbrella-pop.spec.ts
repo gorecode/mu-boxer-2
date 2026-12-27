@@ -11,7 +11,7 @@ import { verificationDirectory } from './verification-frames.ts';
  * facings, prop phases, clean/guard push and interruption resets, the existing
  * Ticket/Queue/plain priority, the Animation Viewer scenes, responsive
  * viewports and the named CPU in the live Queue Story chapter and Free
- * Practice. Screenshots land under docs/verification/issue-1139/.
+ * Practice. The test saves screenshots as #1139 verification evidence.
  */
 const origin = harness.previewBase;
 const shots = () => verificationDirectory(test.info(), 'issue-1139');

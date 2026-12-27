@@ -10,8 +10,8 @@ import { verificationDirectory } from './verification-frames.ts';
  * `bandit` Story chapter (named CPU, manager's office arena, loss retry, win
  * then epilogue and completion with no resumable save), readable counterplay on
  * both difficulty settings, and the public Versus picker with the released
- * card in both human seats and the CPU assignment. Shots are saved under
- * docs/verification/issue-1042.
+ * card in both human seats and the CPU assignment. The test saves its shots
+ * as #1042 verification evidence.
  */
 const origin = harness.previewBase;
 const shots = () => verificationDirectory(test.info(), 'issue-1042');

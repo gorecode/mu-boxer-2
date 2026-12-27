@@ -68,6 +68,13 @@ class ArtifactGateTest(unittest.TestCase):
         (self.repo / 'docs/verification/README.md').symlink_to('old.png')
         self.check_candidate(['docs/verification/README.md'])
 
+    def test_archive_directory_cannot_be_replaced_with_a_symlink(self):
+        archive = self.repo / 'docs/verification'
+        (archive / 'old.png').unlink()
+        archive.rmdir()
+        archive.symlink_to('../scene-lab/test-results', target_is_directory=True)
+        self.check_candidate(['docs/verification'])
+
     def test_invalid_base_fails_closed(self):
         result = subprocess.run([sys.executable, str(GATE), '--base', 'missing-revision'],
                                 cwd=self.repo, env=self.env, capture_output=True, text=True)
