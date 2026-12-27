@@ -444,8 +444,9 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   assert.equal(visual.props.get('if'), '${{ !cancelled() && matrix.shard != 0 }}');
   assert.match(visual.raw, /github\.sha.*github\.run_attempt.*matrix\.shard/);
   assert.match(visual.raw, /path: scene-lab\/test-results\/\*\*\/verification-evidence\/\*\*/);
-  assert.match(visual.raw, /retention-days: 30/);
-  assert.match(traces.raw, /path: scene-lab\/test-results/);
+  assert.match(visual.raw, /^\s+retention-days: 5$/m);
+  assert.match(traces.raw, /^\s+scene-lab\/test-results$/m);
+  assert.match(traces.raw, /^\s+!scene-lab\/test-results\/\*\*\/verification-evidence\/\*\*$/m);
 
   const report = steps.find(step => step.props.get('if') === 'always() && matrix.shard > 0');
   assert.ok(report, 'every shard still uploads its report');
