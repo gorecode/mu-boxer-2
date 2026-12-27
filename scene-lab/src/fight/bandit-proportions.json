@@ -1,0 +1,902 @@
+{
+  "bandit": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/idle-b.webp",
+      "frame": {
+        "width": 598,
+        "height": 720,
+        "anchorX": 310.6832183908046,
+        "anchorY": 707.6441379310345,
+        "scale": 0.6553825914563388
+      }
+    },
+    {
+      "file": "bandit-proportions/walk-1.webp",
+      "frame": {
+        "width": 563,
+        "height": 675,
+        "anchorX": 273.75,
+        "anchorY": 664.528,
+        "scale": 0.689676518
+      }
+    },
+    {
+      "file": "bandit-proportions/walk-2.webp",
+      "frame": {
+        "width": 536,
+        "height": 672,
+        "anchorX": 280.169,
+        "anchorY": 655.603,
+        "scale": 0.701409361
+      }
+    },
+    {
+      "file": "bandit-proportions/walk-3.webp",
+      "frame": {
+        "width": 544,
+        "height": 663,
+        "anchorX": 280.883,
+        "anchorY": 654.498,
+        "scale": 0.685030219
+      }
+    },
+    {
+      "file": "bandit-proportions/walk-4.webp",
+      "frame": {
+        "width": 550,
+        "height": 697,
+        "anchorX": 285.463,
+        "anchorY": 672.63,
+        "scale": 0.705692777
+      }
+    },
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/guard-high.webp",
+      "frame": {
+        "width": 600,
+        "height": 720,
+        "anchorX": 300.2446332046332,
+        "anchorY": 705.8752123552123,
+        "scale": 0.6486279331291667
+      }
+    },
+    {
+      "file": "bandit-proportions/guard-low.webp",
+      "frame": {
+        "width": 539,
+        "height": 720,
+        "anchorX": 269.6917808219178,
+        "anchorY": 711.6780821917808,
+        "scale": 0.6685521885521886
+      }
+    },
+    {
+      "file": "bandit-proportions/hurt.webp",
+      "frame": {
+        "width": 650,
+        "height": 707,
+        "anchorX": 324.963,
+        "anchorY": 691.602,
+        "scale": 0.647993365
+      }
+    },
+    {
+      "file": "bandit-proportions/fall.webp",
+      "frame": {
+        "width": 720,
+        "height": 717,
+        "anchorX": 352.83,
+        "anchorY": 672.308,
+        "scale": 0.652148503,
+        "visibleBounds": [
+          0,
+          0,
+          720,
+          717
+        ]
+      }
+    },
+    {
+      "file": "bandit-proportions/down.webp",
+      "frame": {
+        "width": 720,
+        "height": 616,
+        "anchorX": 342.5712941176471,
+        "anchorY": 596.3303529411764,
+        "scale": 0.6650767200000001,
+        "visibleBounds": [
+          0,
+          0,
+          720,
+          616
+        ]
+      }
+    }
+  ],
+  "banditBellyShove": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/belly-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 719,
+        "anchorX": 340.9679151943463,
+        "anchorY": 713.0679858657244,
+        "scale": 0.6380703117375
+      }
+    },
+    {
+      "file": "bandit-proportions/belly-hit.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.8072805139186,
+        "anchorY": 711.6745182012847,
+        "scale": 0.6682659932659932
+      }
+    },
+    {
+      "file": "bandit-proportions/belly-out.webp",
+      "frame": {
+        "width": 706,
+        "height": 720,
+        "anchorX": 367.97173144876325,
+        "anchorY": 712.3674911660778,
+        "scale": 0.6491635379416666
+      }
+    }
+  ],
+  "banditFarStraight": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/hand-load.webp",
+      "frame": {
+        "width": 564,
+        "height": 720,
+        "anchorX": 290.7937834394904,
+        "anchorY": 705.9925605095541,
+        "scale": 0.6647178071983544
+      }
+    },
+    {
+      "file": "bandit-proportions/far-straight.webp",
+      "frame": {
+        "width": 720,
+        "height": 717,
+        "anchorX": 330.2243066516347,
+        "anchorY": 696.6961894024803,
+        "scale": 0.6828753589458334
+      }
+    }
+  ],
+  "banditFloorTile": [
+    {
+      "file": "bandit-proportions/tile-grab.webp",
+      "frame": {
+        "width": 693,
+        "height": 703,
+        "anchorX": 245.31400000000002,
+        "anchorY": 677.111,
+        "scale": 0.560506301
+      }
+    },
+    {
+      "file": "bandit-proportions/tile-lift.webp",
+      "frame": {
+        "width": 696,
+        "height": 720,
+        "anchorX": 344.00883977900554,
+        "anchorY": 695.446408839779,
+        "scale": 0.5978584232111112
+      }
+    },
+    {
+      "file": "bandit-proportions/tile-release.webp",
+      "frame": {
+        "width": 720,
+        "height": 664,
+        "anchorX": 350.94829530201343,
+        "anchorY": 643.0411812080538,
+        "scale": 0.8056404080208333
+      }
+    },
+    {
+      "file": "bandit-proportions/tile-release.webp",
+      "frame": {
+        "width": 720,
+        "height": 664,
+        "anchorX": 350.94829530201343,
+        "anchorY": 643.0411812080538,
+        "scale": 0.8056404080208333
+      }
+    },
+    {
+      "file": "bandit-proportions/belly-out.webp",
+      "frame": {
+        "width": 706,
+        "height": 720,
+        "anchorX": 367.97173144876325,
+        "anchorY": 712.3674911660778,
+        "scale": 0.6491635379416666
+      }
+    },
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    }
+  ],
+  "banditGroundWave": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/slam-load.webp",
+      "frame": {
+        "width": 584,
+        "height": 637,
+        "anchorX": 279.128,
+        "anchorY": 614.676,
+        "scale": 0.701515781
+      }
+    },
+    {
+      "file": "bandit-proportions/slam-hit.webp",
+      "frame": {
+        "width": 595,
+        "height": 651,
+        "anchorX": 270.588,
+        "anchorY": 633.0,
+        "scale": 0.629164424
+      }
+    },
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    }
+  ],
+  "banditHeadlong": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/run-load.webp",
+      "frame": {
+        "width": 610,
+        "height": 599,
+        "anchorX": 289.643,
+        "anchorY": 578.0,
+        "scale": 0.782281946
+      }
+    },
+    {
+      "file": "bandit-proportions/run-stride.webp",
+      "frame": {
+        "width": 682,
+        "height": 606,
+        "anchorX": 369.077,
+        "anchorY": 582.578,
+        "scale": 0.861018808
+      }
+    },
+    {
+      "file": "bandit-proportions/run-pass.webp",
+      "frame": {
+        "width": 610,
+        "height": 609,
+        "anchorX": 339.324,
+        "anchorY": 585.368,
+        "scale": 0.797179055
+      }
+    },
+    {
+      "file": "bandit-proportions/run-hit.webp",
+      "frame": {
+        "width": 659,
+        "height": 591,
+        "anchorX": 431.409,
+        "anchorY": 577.0,
+        "scale": 0.808512498
+      }
+    }
+  ],
+  "banditHeavyDrop": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/hand-load.webp",
+      "frame": {
+        "width": 564,
+        "height": 720,
+        "anchorX": 290.7937834394904,
+        "anchorY": 705.9925605095541,
+        "scale": 0.6647178071983544
+      }
+    },
+    {
+      "file": "bandit-proportions/heavy-drop.webp",
+      "frame": {
+        "width": 720,
+        "height": 696,
+        "anchorX": 326.92225733634314,
+        "anchorY": 686.0958013544018,
+        "scale": 0.6802581597333334
+      }
+    }
+  ],
+  "banditLowRising": [
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/low-hand-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 690,
+        "anchorX": 364.7903867403315,
+        "anchorY": 679.4632044198896,
+        "scale": 0.42233333333333334
+      }
+    },
+    {
+      "file": "bandit-proportions/low-rising.webp",
+      "frame": {
+        "width": 715,
+        "height": 679,
+        "anchorX": 361.285,
+        "anchorY": 666.582,
+        "scale": 0.434181078
+      }
+    }
+  ],
+  "banditLowShoe": [
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/low-kick-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 711,
+        "anchorX": 367.772817679558,
+        "anchorY": 670.9982320441989,
+        "scale": 0.437658
+      }
+    },
+    {
+      "file": "bandit-proportions/low-shoe.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 332.3973480662984,
+        "anchorY": 679.1280662983426,
+        "scale": 0.4575528935388889
+      }
+    }
+  ],
+  "banditLowStraight": [
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/low-hand-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 690,
+        "anchorX": 364.7903867403315,
+        "anchorY": 679.4632044198896,
+        "scale": 0.42233333333333334
+      }
+    },
+    {
+      "file": "bandit-proportions/low-straight.webp",
+      "frame": {
+        "width": 720,
+        "height": 708,
+        "anchorX": 290.97460580912866,
+        "anchorY": 683.0927800829875,
+        "scale": 0.5282045601666667
+      }
+    }
+  ],
+  "banditLowSweep": [
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/low-kick-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 711,
+        "anchorX": 367.772817679558,
+        "anchorY": 670.9982320441989,
+        "scale": 0.437658
+      }
+    },
+    {
+      "file": "bandit-proportions/low-sweep.webp",
+      "frame": {
+        "width": 720,
+        "height": 718,
+        "anchorX": 342.64929460580913,
+        "anchorY": 678.9759336099585,
+        "scale": 0.5092229402583334
+      }
+    }
+  ],
+  "banditNearStraight": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/hand-load.webp",
+      "frame": {
+        "width": 564,
+        "height": 720,
+        "anchorX": 290.7937834394904,
+        "anchorY": 705.9925605095541,
+        "scale": 0.6647178071983544
+      }
+    },
+    {
+      "file": "bandit-proportions/near-straight.webp",
+      "frame": {
+        "width": 548,
+        "height": 720,
+        "anchorX": 298.6363636363636,
+        "anchorY": 718.4659090909091,
+        "scale": 0.64667674116493
+      }
+    }
+  ],
+  "banditNineCan": [
+    {
+      "file": "bandit-proportions/can-draw.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 338.6963535911602,
+        "anchorY": 689.2647513812155,
+        "scale": 0.6896172943
+      }
+    },
+    {
+      "file": "bandit-proportions/can-tear.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 349.9150276243094,
+        "anchorY": 690.2711602209945,
+        "scale": 0.6905479520555555
+      }
+    },
+    {
+      "file": "bandit-proportions/can-heal.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 322.9030939226519,
+        "anchorY": 690.2840883977901,
+        "scale": 0.6915575248055555
+      }
+    },
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    }
+  ],
+  "banditNineCanLeft": [
+    {
+      "file": "bandit-proportions/can-draw-left.webp",
+      "frame": {
+        "width": 720,
+        "height": 713,
+        "anchorX": 386.9890607734807,
+        "anchorY": 688.7386740331492,
+        "scale": 0.6866817266944444
+      }
+    },
+    {
+      "file": "bandit-proportions/can-tear-left.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 383.82662983425416,
+        "anchorY": 694.7055248618785,
+        "scale": 0.6866817266944444
+      }
+    },
+    {
+      "file": "bandit-proportions/can-heal-left.webp",
+      "frame": {
+        "width": 719,
+        "height": 720,
+        "anchorX": 343.12176795580115,
+        "anchorY": 701.9900552486188,
+        "scale": 0.6557000592611112
+      }
+    }
+  ],
+  "banditShoeNudge": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/kick-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 394.35314917127073,
+        "anchorY": 697.5188950276244,
+        "scale": 0.6512774911833333
+      }
+    },
+    {
+      "file": "bandit-proportions/shoe-nudge.webp",
+      "frame": {
+        "width": 720,
+        "height": 711,
+        "anchorX": 321.00364640883976,
+        "anchorY": 687.5950276243094,
+        "scale": 0.659872062
+      }
+    }
+  ],
+  "banditShoePress": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/kick-load.webp",
+      "frame": {
+        "width": 720,
+        "height": 720,
+        "anchorX": 394.35314917127073,
+        "anchorY": 697.5188950276244,
+        "scale": 0.6512774911833333
+      }
+    },
+    {
+      "file": "bandit-proportions/shoe-press.webp",
+      "frame": {
+        "width": 665,
+        "height": 720,
+        "anchorX": 381.1065235342692,
+        "anchorY": 713.4599504541701,
+        "scale": 0.6386969106267352
+      }
+    }
+  ],
+  "banditSideThrow": [
+    {
+      "file": "bandit-proportions/grab-open.webp",
+      "frame": {
+        "width": 585,
+        "height": 608,
+        "anchorX": 248.045,
+        "anchorY": 586.645,
+        "scale": 0.773910419
+      }
+    },
+    {
+      "file": "bandit-proportions/grab-hold.webp",
+      "frame": {
+        "width": 597,
+        "height": 612,
+        "anchorX": 286.178,
+        "anchorY": 594.0,
+        "scale": 0.757342562
+      }
+    },
+    {
+      "file": "bandit-proportions/grab-turn.webp",
+      "frame": {
+        "width": 585,
+        "height": 670,
+        "anchorX": 288.847,
+        "anchorY": 632.42,
+        "scale": 0.727788032
+      }
+    },
+    {
+      "file": "bandit-proportions/grab-release.webp",
+      "frame": {
+        "width": 595,
+        "height": 648,
+        "anchorX": 305.32,
+        "anchorY": 633.681,
+        "scale": 0.700354768
+      }
+    },
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    }
+  ],
+  "banditSkyBelly": [
+    {
+      "file": "bandit-proportions/idle-a.webp",
+      "frame": {
+        "width": 545,
+        "height": 720,
+        "anchorX": 272.1533944954129,
+        "anchorY": 709.6283415666902,
+        "scale": 0.6552247703349471
+      }
+    },
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/drop-ascent.webp",
+      "frame": {
+        "width": 599,
+        "height": 681,
+        "anchorX": 283.518,
+        "anchorY": 652.729,
+        "scale": 0.706194372
+      }
+    },
+    {
+      "file": "bandit-proportions/drop-descent.webp",
+      "frame": {
+        "width": 720,
+        "height": 604,
+        "anchorX": 405.80244274809155,
+        "anchorY": 565.732213740458,
+        "scale": 0.8279040005333334
+      }
+    },
+    {
+      "file": "bandit-proportions/drop-land.webp",
+      "frame": {
+        "width": 720,
+        "height": 478,
+        "anchorX": 402.9590438247012,
+        "anchorY": 471.39442231075697,
+        "scale": 0.7158907345291666
+      }
+    }
+  ],
+  "banditTumble": [
+    {
+      "file": "bandit-proportions/roll-load.webp",
+      "frame": {
+        "width": 584,
+        "height": 658,
+        "anchorX": 299.267,
+        "anchorY": 612.888,
+        "scale": 0.589773333
+      }
+    },
+    {
+      "file": "bandit-proportions/roll-tuck.webp",
+      "frame": {
+        "width": 589,
+        "height": 657,
+        "anchorX": 276.409,
+        "anchorY": 598.941,
+        "scale": 0.692384978
+      }
+    },
+    {
+      "file": "bandit-proportions/roll-tuck.webp",
+      "frame": {
+        "width": 589,
+        "height": 657,
+        "anchorX": 276.409,
+        "anchorY": 598.941,
+        "scale": 0.692384978
+      }
+    },
+    {
+      "file": "bandit-proportions/roll-tuck.webp",
+      "frame": {
+        "width": 589,
+        "height": 657,
+        "anchorX": 276.409,
+        "anchorY": 598.941,
+        "scale": 0.692384978
+      }
+    },
+    {
+      "file": "bandit-proportions/roll-tuck.webp",
+      "frame": {
+        "width": 589,
+        "height": 657,
+        "anchorX": 276.409,
+        "anchorY": 598.941,
+        "scale": 0.692384978
+      }
+    },
+    {
+      "file": "bandit-proportions/roll-tuck.webp",
+      "frame": {
+        "width": 589,
+        "height": 657,
+        "anchorX": 276.409,
+        "anchorY": 598.941,
+        "scale": 0.692384978
+      }
+    },
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    },
+    {
+      "file": "bandit-proportions/crouch.webp",
+      "frame": {
+        "width": 540,
+        "height": 720,
+        "anchorX": 269.92287917737787,
+        "anchorY": 711.6709511568123,
+        "scale": 0.667979797979798
+      }
+    }
+  ]
+}
