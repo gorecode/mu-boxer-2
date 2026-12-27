@@ -481,8 +481,8 @@ test('public two-human Versus game camera: P2 keyboard Mark catches held standin
   expect(errors).toEqual([]);
 });
 
-test('public two-human Versus game camera: neutral whiff, retreat, airborne refusal, startup interruption and both wall fallbacks (#1178)', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'Versus defensive answers and walls on desktop');
+test('public two-human Versus game camera: neutral whiff, retreat, airborne refusal and startup interruption (#1178)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Versus defensive answers on desktop');
   test.setTimeout(420_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -566,52 +566,6 @@ test('public two-human Versus game camera: neutral whiff, retreat, airborne refu
   expect(await hpNow(page, 'player'), 'interrupted Mark deals no release damage to Boxer').toBe(hpP1Interrupt);
   await waitFightersIdle(page);
 
-  // 5) Left wall: P1 Angelika facing right near minX (215); swapX would fall below minX -> same-side release in open space.
-  await leaveVersusToMenu(page);
-  await openVersusTwoHuman(page, 'angelika', 'boxer', { navigate: false });
-  await page.keyboard.down('KeyA');
-  await page.clock.runFor(950);
-  await page.keyboard.up('KeyA');
-  await page.clock.runFor(180);
-  await positionAtGap(page, 198, 'p2', 8);
-  expect(await num(page, 'player-x'), 'P1 near left wall').toBeLessThan(360);
-  expect(Number(await attr(page, 'player-facing'))).toBe(1);
-  const hpLeftWall = await hpNow(page, 'worker');
-  await keyboardMark(page, 'p1');
-  await actionBecomes(page, 'player', 'angelikaBackToMark');
-  await shotWhen(page, async () => (await attr(page, 'back-to-mark')) === 'player>worker' && (await attr(page, 'back-to-mark-released')) === 'false', 'left-wall-linked-before-same-side-release-1366x768-ru.png');
-  expect(await attr(page, 'back-to-mark-swap'), 'left wall refuses a fair side swap').toBe('false');
-  const leftReleaseX = Number(await attr(page, 'back-to-mark-release-x'));
-  expect(leftReleaseX).toBeGreaterThanOrEqual(215);
-  expect(leftReleaseX).toBeLessThanOrEqual(1385);
-  await actionClears(page, 'player');
-  expect(hpLeftWall - (await hpNow(page, 'worker')), 'left-wall same-side release deals one -12').toBe(12);
-  await waitFightersIdle(page);
-  expect(Number(await attr(page, 'player-facing')), 'left-wall same-side release keeps readable facing').toBe(1);
-  expect(await num(page, 'worker-x'), 'target stays on the same (right) side').toBeGreaterThan(await num(page, 'player-x'));
-  await shot(page, 'left-wall-same-side-release-handback-1366x768-ru.png');
-
-  // 6) Right wall: P2 Angelika facing left near maxX (1385); swapX exceeds maxX -> same-side release, facing -1 kept.
-  await leaveVersusToMenu(page);
-  await openVersusTwoHuman(page, 'boxer', 'angelika', { navigate: false });
-  await page.keyboard.down('ArrowRight');
-  await page.clock.runFor(1100);
-  await page.keyboard.up('ArrowRight');
-  await page.clock.runFor(180);
-  await positionAtGap(page, 198, 'p1', 8);
-  expect(await num(page, 'worker-x'), 'P2 near right wall').toBeGreaterThan(1240);
-  expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
-  const hpRightWall = await hpNow(page, 'player');
-  await keyboardMark(page, 'p2');
-  await actionBecomes(page, 'worker', 'angelikaBackToMark');
-  await shotWhen(page, async () => (await attr(page, 'back-to-mark')) === 'worker>player' && (await attr(page, 'back-to-mark-released')) === 'false', 'right-wall-linked-before-same-side-release-1366x768-ru.png');
-  expect(await attr(page, 'back-to-mark-swap'), 'right wall refuses a fair side swap').toBe('false');
-  await actionClears(page, 'worker');
-  expect(hpRightWall - (await hpNow(page, 'player')), 'right-wall same-side release deals one -12').toBe(12);
-  await waitFightersIdle(page);
-  expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
-  expect(await num(page, 'player-x')).toBeLessThan(await num(page, 'worker-x'));
-  await shot(page, 'right-wall-same-side-release-handback-1366x768-ru.png');
   expect(errors).toEqual([]);
 });
 
@@ -1171,11 +1125,23 @@ interface MarkDrawSample {
   hpB: number; aX: number; bX: number; aY: number; bY: number;
 }
 
-async function sweepMarkDraws(page: Page, slot: 'player' | 'worker', other: 'player' | 'worker'): Promise<MarkDrawSample[]> {
+async function sweepMarkDraws(
+  page: Page, slot: 'player' | 'worker', other: 'player' | 'worker', wall?: 'left' | 'right',
+): Promise<MarkDrawSample[]> {
   const seen: MarkDrawSample[] = [];
+  let capturedWallLink = false;
   for (let i = 0; i < 3000; i++) {
     const action = await attr(page, `${slot}-action`);
     if (action !== 'angelikaBackToMark') break;
+    if (wall && !capturedWallLink && (await attr(page, 'back-to-mark')) === `${slot}>${other}`
+      && (await attr(page, 'back-to-mark-released')) === 'false') {
+      expect(await attr(page, 'back-to-mark-swap'), `${wall} wall refuses a side swap`).toBe('false');
+      const releaseX = await num(page, 'back-to-mark-release-x');
+      expect(releaseX).toBeGreaterThanOrEqual(215);
+      expect(releaseX).toBeLessThanOrEqual(1385);
+      await shot(page, `${wall}-wall-linked-before-same-side-release-1366x768-ru.png`);
+      capturedWallLink = true;
+    }
     seen.push({
       t: Number(await attr(page, `${slot}-action-time`)),
       pose: await attr(page, `${slot}-pose`),
@@ -1189,6 +1155,7 @@ async function sweepMarkDraws(page: Page, slot: 'player' | 'worker', other: 'pla
     await page.clock.runFor(4);
   }
   expect(await attr(page, `${slot}-action`)).toBe('');
+  if (wall) expect(capturedWallLink, `${wall} wall links before same-side release`).toBe(true);
   return seen;
 }
 
@@ -1312,7 +1279,7 @@ test('public Versus native Mark facing (#1195): both wall same-side fallbacks an
   expect(Number(await attr(page, 'player-facing'))).toBe(1);
   await keyboardMark(page, 'p1');
   await actionBecomes(page, 'player', 'angelikaBackToMark');
-  const leftSeen = await sweepMarkDraws(page, 'player', 'worker');
+  const leftSeen = await sweepMarkDraws(page, 'player', 'worker', 'left');
   expect(leftSeen.length).toBeGreaterThan(80);
   for (const row of leftSeen) {
     expect(row.artFacing, `left-wall Mark art faces right toward same-side Boxer at t=${row.t}`).toBe(1);
@@ -1320,10 +1287,12 @@ test('public Versus native Mark facing (#1195): both wall same-side fallbacks an
     expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
     expect(row.aY).toBe(0);
   }
-  expect(await attr(page, 'back-to-mark-swap')).not.toBe('true');
   expect(await hpNow(page, 'worker')).toBe(188);
+  await waitFightersIdle(page);
+  expect(Number(await attr(page, 'player-facing'))).toBe(1);
   expect(await num(page, 'worker-x')).toBeGreaterThan(await num(page, 'player-x'));
   assertContinuousArtFacing(leftSeen);
+  await shot(page, 'left-wall-same-side-release-handback-1366x768-ru.png');
 
   // Right wall: P2 Angelika near maxX facing left, same-side release keeps rival on left and drawn art on left throughout.
   await leaveVersusToMenu(page);
@@ -1338,7 +1307,7 @@ test('public Versus native Mark facing (#1195): both wall same-side fallbacks an
   expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
   await keyboardMark(page, 'p2');
   await actionBecomes(page, 'worker', 'angelikaBackToMark');
-  const rightSeen = await sweepMarkDraws(page, 'worker', 'player');
+  const rightSeen = await sweepMarkDraws(page, 'worker', 'player', 'right');
   expect(rightSeen.length).toBeGreaterThan(80);
   for (const row of rightSeen) {
     expect(row.artFacing, `right-wall Mark art faces left toward same-side Boxer at t=${row.t}`).toBe(-1);
@@ -1346,8 +1315,11 @@ test('public Versus native Mark facing (#1195): both wall same-side fallbacks an
     expect(row.sprite).toBe(`angelikaBackToMark:${row.pose}`);
   }
   expect(await hpNow(page, 'player')).toBe(188);
+  await waitFightersIdle(page);
+  expect(Number(await attr(page, 'worker-facing'))).toBe(-1);
   expect(await num(page, 'player-x')).toBeLessThan(await num(page, 'worker-x'));
   assertContinuousArtFacing(rightSeen);
+  await shot(page, 'right-wall-same-side-release-handback-1366x768-ru.png');
 
   // Far whiff: no transfer, no turn/release/point poses, open-hand cels and recovery keep initial facing, no damage.
   await leaveVersusToMenu(page);
