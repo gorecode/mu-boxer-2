@@ -87,6 +87,13 @@ const FACTORIES: Readonly<Record<CpuPolicyKey, PolicyEntry>> = {
 /** Own keys only: an inherited name (`constructor`, `toString`, `__proto__`) resolves to no policy. */
 const POLICIES = new Map<string, PolicyEntry>(Object.entries(FACTORIES));
 
+/** Whether a descriptor's named policy drives one seat; the absent neutral default drives both. */
+export function cpuPolicyDrivesSeat(key: string | undefined, seat: Seat): boolean {
+  if (key === undefined) return true;
+  const entry = POLICIES.get(key);
+  return entry !== undefined && entry.seats.includes(seat);
+}
+
 /**
  * The request paths a named policy can take for one seat; the generic neutral
  * default and a policy that does not drive the seat request nothing. This is

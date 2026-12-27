@@ -102,13 +102,21 @@ const dirs = (held: Partial<ReturnType<typeof neutral>> = {}): InputEvent => ({ 
  * once, owns the match reducer, creates each round from the launched context and
  * reports the finished outcome back.
  */
-function hostMatch(config: { lineup: VersusLineup; p2Controller?: ControllerKind }, fighters = FIGHTERS): {
+function hostMatch(
+  config: { lineup: VersusLineup; p1Controller?: ControllerKind; p2Controller?: ControllerKind },
+  fighters = FIGHTERS,
+): {
   state: VersusMatchState;
   round: PvPRound | null;
   launchId: number | null;
   apply(event: VersusMatchEvent): void;
 } {
-  let matchup = resolveVersusMatchup({ lineup: config.lineup, p2Controller: config.p2Controller, fighters });
+  let matchup = resolveVersusMatchup({
+    lineup: config.lineup,
+    p1Controller: config.p1Controller,
+    p2Controller: config.p2Controller,
+    fighters,
+  });
   let match = createVersusMatch(matchup);
   let round: PvPRound | null = null;
   let launchId: number | null = null;
@@ -121,7 +129,7 @@ function hostMatch(config: { lineup: VersusLineup; p2Controller?: ControllerKind
       round = createPvPRound({
         p1: matchup.lineup.p1,
         p2: matchup.lineup.p2,
-        p2Controller: matchup.p2Controller,
+        controllers: { p1: matchup.p1Controller, p2: matchup.p2Controller },
       }, matchup.fighters);
       round.start();
       launchId = step.intent.launchId;
@@ -245,6 +253,59 @@ test('Boxer against the CPU Worker plays a two-win match through clean relaunche
   round = game.round!;
   assert.equal(round.p2Controller, 'ai');
   assert.equal(game.state.p2Controller, 'ai');
+  round.dispose();
+});
+
+test('CPU on P1 with a human P2 takes the P2 sample alone and keeps the inverse assignment through rematch', () => {
+  const game = hostMatch({ lineup: { p1: 'angelika', p2: 'boxer' }, p1Controller: 'ai', p2Controller: 'human' });
+  game.apply({ type: 'start' });
+  let round = game.round!;
+  assert.equal(round.p1Controller, 'ai');
+  assert.equal(round.p2Controller, 'human');
+  assert.equal(game.state.p1Controller, 'ai');
+  assert.equal(game.state.p2Controller, 'human');
+  assert.equal(round.state.match.controllers.p1, 'ai');
+  assert.equal(round.state.match.controllers.p2, 'human');
+  let s = round.state as unknown as Fight;
+  skipCountdown(round);
+
+  // The human P2 owns the only sample: movement and guard come from it.
+  const startX = s.worker.x;
+  for (let i = 0; i < 60; i++) round.stepCpuRound(frameOf({ left: true }));
+  assert.ok(s.worker.x < startX, 'the human P2 Boxer walks on its own sample while CPU Angelika drives p1');
+  assert.throws(
+    () => round.stepFrame({ p1: frameOf(), p2: frameOf({}, [press('light')]) }),
+    /no second sample/,
+    'a CPU p1 round takes no two-seat sample',
+  );
+  round.stepCpuRound(frameOf({ block: true }));
+  assert.equal(s.worker.blocking, true, 'the human P2 sample raises the guard');
+
+  // The CPU p1 policy decides the round on its own; the host rematch keeps the
+  // inverse assignment after the match reaches its result board.
+  let rounds = 0;
+  while (game.state.phase === 'round' && rounds < 5) {
+    round = game.round!;
+    assert.equal(round.p1Controller, 'ai');
+    assert.equal(round.p2Controller, 'human');
+    s = round.state as unknown as Fight;
+    if (rounds > 0) skipCountdown(round);
+    for (let i = 0; i < 13000 && s.ending === null; i++) round.stepCpuRound(frameOf());
+    assert.ok(s.ending, 'each round reaches a KO or the clock');
+    runCpu(round, 2.8);
+    reportFade(game, round);
+    rounds++;
+  }
+  assert.equal(game.state.phase, 'result');
+  assert.equal(game.state.p1Controller, 'ai');
+  assert.equal(game.state.p2Controller, 'human');
+  game.apply({ type: 'rematch' });
+  round = game.round!;
+  assert.equal(game.state.p1Controller, 'ai');
+  assert.equal(game.state.p2Controller, 'human');
+  assert.equal(round.p1Controller, 'ai');
+  assert.equal(round.p2Controller, 'human');
+  assert.deepEqual(round.state.match.controllers, { p1: 'ai', p2: 'human' });
   round.dispose();
 });
 

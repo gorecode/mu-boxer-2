@@ -2,15 +2,17 @@ import { FightSession, type RoundSeeds } from './session.ts';
 import { legacyMatch } from './state.ts';
 import { humanProfile } from './character.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
-import type { FightInput } from './control-input.ts';
+import { idleFightInput, type FightInput } from './control-input.ts';
 import type { CharacterId, ControllerKind, Seat } from './types.ts';
 
-/** Composition of a round: which character each seat runs and who drives seat p2. */
+/** Composition of a round: which character each seat runs and who drives each seat. */
 export interface RoundMatchup {
   p1: CharacterId;
   p2: CharacterId;
-  /** Controller of seat p2; defaults to 'human'. Seat p1 is always human. */
+  /** Controller of seat p2; defaults to 'human'. */
   p2Controller?: ControllerKind;
+  /** Full per-seat controllers; overrides `p2Controller`. */
+  controllers?: { p1: ControllerKind; p2: ControllerKind };
 }
 /** One step of a round: an independent sample per seat. */
 export interface RoundStepInput { p1: FightInput; p2: FightInput }
@@ -20,34 +22,45 @@ export interface RoundOutcome { winner: Seat | null; reason: 'ko' | 'time' }
 /**
  * Headless single round: one simulation, two seats, an independent `FightInput` for each
  * human seat. The composition is fixed at creation and never changes mid-step. Every
- * registered fighter may sit either seat; a CPU seat p2 runs the seat character's own
+ * registered fighter may sit either seat; a CPU seat runs the seat character's own
  * named policy, and the descriptor registry's generic neutral policy keeps a brain-less
  * fighter safely idle (#510/#512): it takes no second sample, reads no human buttons and
- * needs no virtual device. The final menu/device/match integration is out of scope; this
- * is the core those tasks bind to.
+ * needs no virtual device. Either seat can be the CPU seat; the other seat's sample is
+ * the only input the round takes.
  */
 export class PvPRound {
   private readonly session: FightSession;
-  /** The resolved controller of seat p2; seat p1 is always human. */
+  /** The resolved controller of each seat; fixed at creation. */
+  readonly controllers: Readonly<{ p1: ControllerKind; p2: ControllerKind }>;
+  readonly p1Controller: ControllerKind;
+  /** The resolved controller of seat p2; kept for existing callers. */
   readonly p2Controller: ControllerKind;
   constructor(matchup: RoundMatchup, fighters: FighterRegistry = FIGHTERS, seed?: RoundSeeds | (() => number)) {
     if (!fighters.has(matchup.p1) || !fighters.has(matchup.p2)) {
       throw new RangeError(`Unknown round composition: ${JSON.stringify(matchup)}`);
     }
-    const controller = matchup.p2Controller ?? 'human';
-    if (controller !== 'human' && controller !== 'ai') {
-      throw new RangeError(`Unknown p2 controller: ${JSON.stringify(matchup.p2Controller)}`);
-    }
+    const raw = matchup.controllers ?? { p1: 'human', p2: matchup.p2Controller ?? 'human' };
+    const controllerOf = (kind: ControllerKind | undefined, seat: Seat): ControllerKind => {
+      if (kind !== 'human' && kind !== 'ai') {
+        throw new RangeError(`Unknown ${seat} controller: ${JSON.stringify(kind)}`);
+      }
+      return kind;
+    };
+    const p1Controller = controllerOf(raw.p1, 'p1');
+    const p2Controller = controllerOf(raw.p2, 'p2');
     // A CPU seat runs its own character's brain — or the neutral policy the
     // session starts for a fighter without one. An unregistered character is a
     // named error above, never a silent fallback.
-    humanProfile(matchup.p1, fighters);
-    if (controller === 'human') humanProfile(matchup.p2, fighters);
-    this.p2Controller = controller;
+    if (p1Controller === 'human') humanProfile(matchup.p1, fighters);
+    if (p2Controller === 'human') humanProfile(matchup.p2, fighters);
+    this.controllers = Object.freeze({ p1: p1Controller, p2: p2Controller });
+    this.p1Controller = p1Controller;
+    this.p2Controller = p2Controller;
     const match = legacyMatch();
     match.p1 = matchup.p1;
     match.p2 = matchup.p2;
-    match.controllers.p2 = controller;
+    match.controllers.p1 = p1Controller;
+    match.controllers.p2 = p2Controller;
     this.session = new FightSession('street', false, undefined, undefined, match, fighters, seed);
   }
   get state() { return this.session.state; }
@@ -63,18 +76,27 @@ export class PvPRound {
    * p1's press executed.
    */
   stepFrame(frames: RoundStepInput): void {
-    if (this.p2Controller !== 'human') {
+    if (this.p1Controller !== 'human' || this.p2Controller !== 'human') {
       throw new Error('The CPU seat takes no second sample: step a CPU round with stepCpuRound');
     }
     this.session.stepRound(frames);
   }
   /**
-   * Advances one tick of a CPU round by the p1 sample alone. No p2 parameter exists:
-   * human keys cannot reach the CPU seat, and the brain plays by its usual tolerances.
+   * Advances one tick of a CPU round by the human seat's sample alone. No second
+   * parameter exists: human keys cannot reach the CPU seat, and the brain plays
+   * by its usual tolerances. The sample always belongs to the one human seat,
+   * whether the CPU occupies p1 or p2.
    */
   stepCpuRound(frame: FightInput): void {
-    if (this.p2Controller !== 'ai') throw new Error('stepCpuRound requires a CPU seat p2');
-    this.session.stepFrame(frame);
+    if (this.p1Controller === 'human' && this.p2Controller === 'ai') {
+      this.session.stepFrame(frame);
+      return;
+    }
+    if (this.p1Controller === 'ai' && this.p2Controller === 'human') {
+      this.session.stepRound({ p1: idleFightInput(), p2: frame });
+      return;
+    }
+    throw new Error('stepCpuRound requires a CPU seat and one human seat');
   }
   /** The finished round's outcome by seat; null while the round still runs. */
   outcome(): RoundOutcome | null {

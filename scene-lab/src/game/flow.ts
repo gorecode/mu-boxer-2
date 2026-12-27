@@ -1,7 +1,8 @@
 import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
+import { cpuPolicyDrivesSeat } from '../fight/cpu-policy.ts';
 import type { ControllerKind } from '../fight/types.ts';
 import { FIGHTERS } from '../fight/fighters.ts';
-import type { VersusLineup } from './versus-match.ts';
+import { versusArenaController, type VersusLineup } from './versus-match.ts';
 import { firstStageId, isStageId, stageById, type StageId } from './route.ts';
 
 export type Outcome = 'win' | 'loss' | 'draw';
@@ -68,7 +69,9 @@ export interface VersusScreen {
   token: number;
   load: LoadState;
   lineup: VersusLineup;
-  /** Controller of seat p2 for the whole match; the CPU seat stays device-free. */
+  /** Controller of seat p1 for the whole match; a CPU seat stays device-free. */
+  p1Controller: ControllerKind;
+  /** Controller of seat p2 for the whole match; a CPU seat stays device-free. */
   p2Controller: ControllerKind;
   /** Arena identity bound for this match; a new accepted launch may select another. */
   arena: ArenaId;
@@ -125,7 +128,7 @@ export type FlowAction =
   | { type: 'settings-back' }
   | { type: 'open-versus' }
   | { type: 'versus-exit' }
-  | { type: 'versus-launch'; lineup: VersusLineup; p2Controller: ControllerKind; arena?: ArenaId }
+  | { type: 'versus-launch'; lineup: VersusLineup; p1Controller?: ControllerKind; p2Controller: ControllerKind; arena?: ArenaId }
   | { type: 'versus-ready'; token: number }
   | { type: 'versus-error'; token: number }
   | { type: 'versus-retry' }
@@ -190,8 +193,22 @@ function toMenu(state: FlowState, focus?: MenuFocus): FlowState {
   return { ...state, screen: focus ? { kind: 'menu', focus } : { kind: 'menu' } };
 }
 
-function versusFight(lineup: VersusLineup, p2Controller: ControllerKind, arena: ArenaId, token: number): VersusScreen {
-  return { kind: 'versus', token, load: 'loading', lineup: { p1: lineup.p1, p2: lineup.p2 }, p2Controller, arena };
+function versusFight(
+  lineup: VersusLineup,
+  p1Controller: ControllerKind,
+  p2Controller: ControllerKind,
+  arena: ArenaId,
+  token: number,
+): VersusScreen {
+  return {
+    kind: 'versus',
+    token,
+    load: 'loading',
+    lineup: { p1: lineup.p1, p2: lineup.p2 },
+    p1Controller,
+    p2Controller,
+    arena,
+  };
 }
 
 function remember(state: FlowState, stage: StageId): FlowState {
@@ -384,17 +401,29 @@ export function reduceFlow(state: FlowState, action: FlowAction, arenas: ArenaRe
     case 'versus-launch': {
       if (screen.kind !== 'versus-select') return state;
       // The registry answers both seats: every registered fighter may sit a
-      // human seat or the device-free CPU seat, whose policy the session
-      // resolves — named brain or the generic neutral default (#512).
+      // human seat or a device-free CPU seat its policy drives — named brain
+      // or the generic neutral default (#512). One CPU seat at most.
       if (!FIGHTERS.has(action.lineup.p1) || !FIGHTERS.has(action.lineup.p2)) return state;
-      if (action.p2Controller !== 'human' && action.p2Controller !== 'ai') return state;
+      const p1Controller = action.p1Controller ?? 'human';
+      const p2Controller = action.p2Controller;
+      if ((p1Controller !== 'human' && p1Controller !== 'ai') || (p2Controller !== 'human' && p2Controller !== 'ai')) {
+        return state;
+      }
+      if (p1Controller === 'ai' && p2Controller === 'ai') return state;
+      for (const [seat, controller, character] of [
+        ['p1', p1Controller, action.lineup.p1],
+        ['p2', p2Controller, action.lineup.p2],
+      ] as const) {
+        if (controller !== 'ai') continue;
+        if (!cpuPolicyDrivesSeat(FIGHTERS.descriptor(character).policy, seat)) return state;
+      }
       let arena: ArenaId;
       try {
-        arena = arenas.resolveFor('versus', action.arena, action.p2Controller).id;
+        arena = arenas.resolveFor('versus', action.arena, versusArenaController(p1Controller, p2Controller)).id;
       } catch {
         return state;
       }
-      return launched(state, (token) => versusFight(action.lineup, action.p2Controller, arena, token));
+      return launched(state, (token) => versusFight(action.lineup, p1Controller, p2Controller, arena, token));
     }
 
     case 'versus-ready': {
@@ -409,7 +438,7 @@ export function reduceFlow(state: FlowState, action: FlowAction, arenas: ArenaRe
 
     case 'versus-retry': {
       if (screen.kind !== 'versus' || screen.load !== 'error') return state;
-      return launched(state, (token) => versusFight(screen.lineup, screen.p2Controller, screen.arena, token));
+      return launched(state, (token) => versusFight(screen.lineup, screen.p1Controller, screen.p2Controller, screen.arena, token));
     }
 
     case 'versus-quit': {

@@ -66,6 +66,8 @@ export interface VersusFightOptions {
   lineup: VersusLineup;
   /** The descriptor registry both seats resolve by; defaults to the built-in one (#517). */
   fighters?: FighterRegistry;
+  /** Controller of seat p1 for the whole match; defaults to human. */
+  p1Controller?: ControllerKind;
   /** Controller of seat p2 for the whole match; defaults to the two-human game. */
   p2Controller?: ControllerKind;
   /** Arena identity bound for the match; absent keeps the explicit default courtyard. */
@@ -126,6 +128,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   // unsupported controller is a named error before any live round changes.
   const opened = resolveVersusMatchup({
     lineup: options.lineup,
+    p1Controller: options.p1Controller,
     p2Controller: options.p2Controller,
     fighters: options.fighters ?? FIGHTERS,
     arena: options.arena,
@@ -171,7 +174,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   let lastFrame = 0;
   let loadGeneration = 0;
   let loadAbort: AbortController | undefined;
-  let guideSeat: Seat = 'p1';
+  let guideSeat: Seat = opened.p1Controller === 'ai' ? 'p2' : 'p1';
   let guideOpen = false;
   /** Rendered row text of the guide list; equal text skips the DOM rebuild. */
   let guideToken = '';
@@ -313,9 +316,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     keys: () => keyGroupsOfProfiles(settings().controls.keyboard),
     pads: () => padProfilesOf(settings().controls.gamepad),
   });
+  const cpuSeatOf = (controllers: { p1Controller: ControllerKind; p2Controller: ControllerKind }): Seat | null =>
+    controllers.p1Controller === 'ai' ? 'p1' : controllers.p2Controller === 'ai' ? 'p2' : null;
+
   // The CPU seat takes no device for the whole match: pads skip it, and only the
   // human seat owes presence and released input.
-  pair.setCpuSeat(matchup.p2Controller === 'ai' ? 'p2' : null);
+  pair.setCpuSeat(cpuSeatOf(matchup));
   if (!shared) attachPairKeyboard(document, pair, signal);
   attachPairTouch(page, pair, signal);
 
@@ -324,7 +330,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   }
 
   function deviceLabel(seat: Seat): string {
-    if (seat === 'p2' && match.p2Controller === 'ai') return i18n.t('game:versus.source.cpu');
+    const controller = seat === 'p1' ? match.p1Controller : match.p2Controller;
+    if (controller === 'ai') return i18n.t('game:versus.source.cpu');
     const device = deviceOf(seat);
     if (!device) return i18n.t('game:versus.source.waiting');
     if (device.kind === 'pad') return i18n.t('game:versus.source.pad');
@@ -534,9 +541,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     }
     page.dataset.p1Device = deviceOf('p1') ? deviceKey(deviceOf('p1')!) : '';
     page.dataset.p2Device = deviceOf('p2') ? deviceKey(deviceOf('p2')!) : '';
-    // The controller the match actually runs seat p2 with; a CPU seat holds no device.
+    // The controllers the match actually runs each seat with; a CPU seat holds no device.
     // Published on the first paint and only when the authoritative value changes (#646).
+    if (page.dataset.p1Controller !== match.p1Controller) page.dataset.p1Controller = match.p1Controller;
     if (page.dataset.p2Controller !== match.p2Controller) page.dataset.p2Controller = match.p2Controller;
+    page.dataset.cpuSeat = cpuSeatOf(match) ?? '';
     page.dataset.arena = matchup.arena;
     canvas.dataset.arena = matchup.arena;
     page.dataset.p1Lost = String(pair.seatStatus('p1').lost);
@@ -859,10 +868,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     round?.dispose();
     reported.clear();
     launchId = nextLaunch;
-    round = createPvPRound({ p1: next.lineup.p1, p2: next.lineup.p2, p2Controller: next.p2Controller }, next.fighters,
-      next.p2Controller === 'ai' ? () => roundSeed(Math.random) : undefined);
+    const seeded = next.p1Controller === 'ai' || next.p2Controller === 'ai';
+    round = createPvPRound({
+      p1: next.lineup.p1,
+      p2: next.lineup.p2,
+      controllers: { p1: next.p1Controller, p2: next.p2Controller },
+    }, next.fighters, seeded ? () => roundSeed(Math.random) : undefined);
     round.start();
-    pair.setCpuSeat(next.p2Controller === 'ai' ? 'p2' : null);
+    pair.setCpuSeat(cpuSeatOf(next));
     pair.clear();
     pauseTouchGates.clear();
     pauseTaps.retire();
@@ -942,7 +955,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   function tick(): boolean {
     if (!round || paused || match.phase !== 'round') return false;
     const viewBefore = round.state.phase;
-    if (round.p2Controller === 'ai') round.stepCpuRound(pair.input('p1'));
+    if (round.p1Controller === 'ai') round.stepCpuRound(pair.input('p2'));
+    else if (round.p2Controller === 'ai') round.stepCpuRound(pair.input('p1'));
     else round.stepFrame({ p1: pair.input('p1'), p2: pair.input('p2') });
     const view = round.state;
     if (viewBefore !== 'ending' && view.phase === 'ending') {

@@ -136,6 +136,8 @@ export const game = {
     modeTwo: 'Two Players',
     modeCpu: 'Against Computer',
     cpuSeat: 'CPU · {{name}}',
+    cpuSwap: 'CPU → {{seat}}',
+    cpuSwapAria: 'Move CPU to {{seat}}',
     cpuHelp: 'Pick your fighter and confirm. The opponent is already chosen; Change opens another pick.',
     cpuPickHelp: 'Pick the opponent with one tap. Cancel keeps the previous choice.',
     opponent: 'Opponent',

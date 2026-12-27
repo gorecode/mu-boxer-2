@@ -479,6 +479,7 @@ export function GameApp({
             onLaunch={launch => dispatch({
               type: 'versus-launch',
               lineup: launch.lineup,
+              p1Controller: launch.p1Controller,
               p2Controller: launch.p2Controller,
               arena: launch.arena,
             })}
