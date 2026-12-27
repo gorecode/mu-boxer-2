@@ -143,7 +143,7 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 177, 'the standing Heavy shoulder bump moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 178, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
   assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the staged kit names all sixteen staged attacks');
   assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'Angelika owns the sixteen staged attacks');

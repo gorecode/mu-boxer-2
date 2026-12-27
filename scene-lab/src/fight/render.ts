@@ -25,7 +25,7 @@ import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
 import { WHIP_CLIPS, whipDraw } from './angelika-whip.ts';
-import { lastDanceHeldVictim } from './angelika-last-dance.ts';
+import { lastDanceHeldVictim, lastDanceLoopGeometry } from './angelika-last-dance.ts';
 import { banditNineCanHealCue } from './bandit-nine-can.ts';
 import { HOT_SET_TRACKS, hotSetRevealTracks } from './hot-set.ts';
 import { STARLIGHT_FLASH_ORIGIN, STARLIGHT_LINING, starlightReveal, starlightWorldPoint } from './angelika-starlight.ts';
@@ -616,13 +616,20 @@ export class FightRenderer {
     const grip = at(draw.grip), handleEnd = at(draw.handleEnd);
     c.strokeStyle = '#4a3328'; c.lineWidth = 8;
     c.beginPath(); c.moveTo(grip[0], grip[1]); c.lineTo(handleEnd[0], handleEnd[1]); c.stroke();
-    if (draw.lash.length > 1) {
+    const latch = this.fightState?.lastDance?.live ?? null;
+    const loop = latch && latch.stage !== 'released' && this.fightState?.[latch.owner] === f
+      ? lastDanceLoopGeometry(this.fightState, latch.owner, this.assets.manifest, {
+        reducedMotion: this.reducedMotion, catalog: this.catalog(), fighters: this.fighters,
+      })
+      : null;
+    const lashPoints = loop ? loop.lash : draw.lash.map(at);
+    if (lashPoints.length > 1) {
       c.strokeStyle = '#2a1b15'; c.lineWidth = 4.5;
       c.beginPath();
-      const first = at(draw.lash[0]!);
+      const first = lashPoints[0]!;
       c.moveTo(first[0], first[1]);
-      for (let i = 1; i < draw.lash.length; i++) {
-        const point = at(draw.lash[i]!);
+      for (let i = 1; i < lashPoints.length; i++) {
+        const point = lashPoints[i]!;
         c.lineTo(point[0], point[1]);
       }
       c.stroke();
@@ -637,35 +644,33 @@ export class FightRenderer {
     c.restore();
   }
   /**
-   * One half of the closed ankle loop of Last Dance (#1188). The authored ring
-   * starts at the lash tip, so the loop always meets the fixed-length lash; the
-   * caught seat draws the far half immediately before its own sprite and the
-   * near half immediately after it (#1198), independent of control family and
-   * of the caster's draw order. The visual attachment ends at the release boundary.
+   * One half of the closed ankle loop of Last Dance (#1188, #1197, #1198). The
+   * ring is anchored on the caught fighter's posed leading ankle and the free
+   * lash is fitted to meet it; the caught seat draws the far half immediately
+   * before its own sprite and the near half immediately after it, independent of
+   * control family and of the caster's draw order, while the caster keeps only
+   * the free lash. The visual attachment ends at the release boundary.
    */
   private lastDanceRing(owner: Fighter, half: 'back' | 'front'): void {
-    const action = owner.action;
-    if (!action) return;
-    const clip = WHIP_CLIPS[action.kind];
-    if (!clip) return;
-    const { index, cel } = celAt(action.kind, action.time, this.catalog());
-    const frame = this.assets.manifest[clip.set][cel.pose];
-    const draw = frame ? whipDraw(action.kind, index, cel.pose, frame) : null;
-    if (!draw || draw.ring.length < 2) return;
-    const c = this.ctx, ground = combatData.arena.ground;
-    const at = (point: readonly [number, number]): readonly [number, number] =>
-      [owner.x + owner.facing * point[0], ground - owner.y - point[1]];
-    const cut = Math.ceil(draw.ring.length / 2);
-    const points = half === 'back' ? draw.ring.slice(0, cut + 1) : draw.ring.slice(cut);
+    const state = this.fightState;
+    if (!state) return;
+    const latch = state.lastDance?.live;
+    if (!latch || latch.stage === 'released' || state[latch.owner] !== owner) return;
+    const geom = lastDanceLoopGeometry(state, latch.owner, this.assets.manifest, {
+      reducedMotion: this.reducedMotion, catalog: this.catalog(), fighters: this.fighters,
+    });
+    if (!geom || geom.ring.length < 2) return;
+    const c = this.ctx;
+    const cut = Math.ceil(geom.ring.length / 2);
+    const points = half === 'back' ? geom.ring.slice(0, cut + 1) : geom.ring.slice(cut);
     if (points.length < 2) return;
     c.save();
     c.lineCap = 'round'; c.lineJoin = 'round';
     c.strokeStyle = '#2a1b15'; c.lineWidth = 4.5;
     c.beginPath();
-    const first = at(points[0]!);
-    c.moveTo(first[0], first[1]);
+    c.moveTo(points[0]![0], points[0]![1]);
     for (let i = 1; i < points.length; i++) {
-      const point = at(points[i]!);
+      const point = points[i]!;
       c.lineTo(point[0], point[1]);
     }
     c.stroke();

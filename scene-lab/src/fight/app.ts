@@ -21,6 +21,7 @@ import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './aren
 import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
 import { fighterSprites } from './sprite.ts';
 import { backToMarkNativeFacing } from './angelika-back-to-mark.ts';
+import { lastDanceLoopGeometry } from './angelika-last-dance.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
 import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import { useGameFullscreen } from '../game/fullscreen.ts';
@@ -906,6 +907,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const liveDance = fight.lastDance?.live ?? null;
     hud.dataset('lastDance', liveDance ? `${liveDance.owner}>${liveDance.target}` : '');
     hud.dataset('lastDanceStage', liveDance ? liveDance.stage : '');
+    const loopGeom = liveDance && assets
+      ? lastDanceLoopGeometry(fight, liveDance.owner, assets.manifest, { reducedMotion, catalog: session.moves, fighters })
+      : null;
+    hud.dataset('lastDanceLoopX', loopGeom ? (loopGeom.ring.reduce((sum, p) => sum + p[0], 0) / loopGeom.ring.length).toFixed(2) : '');
+    hud.dataset('lastDanceLoopY', loopGeom ? (loopGeom.ring.reduce((sum, p) => sum + p[1], 0) / loopGeom.ring.length).toFixed(2) : '');
+    hud.dataset('lastDanceAnkleX', loopGeom ? loopGeom.ankle.x.toFixed(2) : '');
+    hud.dataset('lastDanceAnkleY', loopGeom ? loopGeom.ankle.y.toFixed(2) : '');
+    hud.dataset('lastDanceAnkleHeight', liveDance ? liveDance.ankleHeight.toFixed(2) : '');
     for (const name of ['player', 'worker'] as const) {
       hud.dataset(`${name}Blind`, fight[name].blind > 0 ? fight[name].blind.toFixed(3) : '');
       const sky = fight[name].action?.kind === 'banditSkyBelly' ? fight[name].action.sky : undefined;

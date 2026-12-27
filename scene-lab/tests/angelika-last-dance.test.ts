@@ -825,13 +825,15 @@ test('active Free Practice CPU Angelika deterministically chooses and lands Last
   session.dispose();
 });
 
-test('different roster proportions catch and travel on their own leading ankle geometry', () => {
-  const endGaps = new Map<CharacterId, number>();
+test('different roster proportions catch on their own posed leading ankle geometry', () => {
+  const ankleSockets = new Map<CharacterId, string>();
   for (const rival of ['boxer', 'bandit', 'worker'] as const) {
     const f = danceFight(400, { rival });
     const hp0 = f.b.hp;
     startChord(f);
     stepToLatch(f);
+    const live = f.state.lastDance.live!;
+    ankleSockets.set(rival, `${live.ankleDx.toFixed(2)}:${live.ankleHeight.toFixed(2)}`);
     let released = false;
     for (let i = 0; i < 200 && !released; i++) {
       step(f);
@@ -839,7 +841,6 @@ test('different roster proportions catch and travel on their own leading ankle g
       assert.ok((f.b.x - f.a.x) * f.a.facing > 0, `${rival}: never crosses the caster`);
     }
     assert.ok(released, `${rival}: tug reaches release`);
-    endGaps.set(rival, Math.round((f.b.x - f.a.x) * 100) / 100);
     assert.equal(f.b.hp, hp0 - moves[DANCE].damage, `${rival}: one tug damage application`);
     runSeconds(f, 1.0);
     assert.equal(f.b.reaction, 'down', `${rival}: standard knockdown landing`);
@@ -847,5 +848,5 @@ test('different roster proportions catch and travel on their own leading ankle g
     assert.ok(f.b.x >= combatData.arena.minX && f.b.x <= combatData.arena.maxX, `${rival}: inside arena bounds`);
     f.session.dispose();
   }
-  assert.ok(new Set(endGaps.values()).size >= 2, `ankle travel reflects each target's own proportions (${[...endGaps.entries()].map(([k, v]) => `${k}:${v}`).join(', ')})`);
+  assert.equal(new Set(ankleSockets.values()).size, 3, `posed ankle sockets reflect each target's own proportions (${[...ankleSockets.entries()].map(([k, v]) => `${k}:${v}`).join(', ')})`);
 });

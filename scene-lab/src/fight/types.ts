@@ -297,9 +297,9 @@ export interface LastDanceLive {
   facing: 1 | -1;
   /** Rival root at the catch; the bounded pull is measured from here. */
   catchX: number;
-  /** Distance from the rival root to its leading ankle socket, toward the caster. */
+  /** Distance from the rival root to its posed leading ankle socket on the live drawing, toward the caster. */
   ankleDx: number;
-  /** Height of that ankle socket above the ground. */
+  /** Height of that posed leading ankle socket above the ground. */
   ankleHeight: number;
 }
 /** Session-owned Last Dance state (#1188). */
