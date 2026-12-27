@@ -674,7 +674,7 @@ function bounds(value: unknown, width: number, height: number, where: string): V
   return [left!, top!, right!, bottom!];
 }
 
-function frame(value: unknown, where: string): SpriteFrame {
+export function validateSpriteFrame(value: unknown, where: string): SpriteFrame {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid(where);
   const raw = value as Record<string, unknown>;
   const keys = Object.keys(raw);
@@ -775,7 +775,7 @@ export function validateSpriteManifest(value: unknown, categories: readonly Spri
   const manifest = Object.fromEntries(spriteCategories.map(category => {
     const frames = raw[category];
     if (!Array.isArray(frames) || frames.length !== spriteSets[category].count) return invalid(`${category}: frames`);
-    return [category, frames.map((entry, index) => frame(entry, `${category}[${index}]`))];
+    return [category, frames.map((entry, index) => validateSpriteFrame(entry, `${category}[${index}]`))];
   })) as SpriteManifest;
   bindReusedSpriteFrames(manifest, categories);
   return manifest;

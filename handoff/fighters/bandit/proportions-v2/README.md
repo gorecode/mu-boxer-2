@@ -6,4 +6,6 @@ The 52 [source PNGs](../../../../assets/prototypes/gameplay/bandit-proportions-v
 
 Gameplay keeps the approved attack boxes and timing. The near and far fists, rear-kick toe and running headbutt contact are registered inside their active boxes. The versioned runtime registration is loaded through the shared fight renderer, including Versus, Story, practice and the animation viewer.
 
+Angelika’s Last Dance attaches its loop to the leading boot at `(465, 632)` in the released `hurt.webp`. The simulation and the renderer use the same frame registration for the latch and tug.
+
 The browser checks capture the standing silhouette, crouch, near straight contact and Story office at 1366×768 in Russian. Their `verification-evidence` artifacts are linked on [PR #1176](https://github.com/gorecode/mu-boxer-2/pull/1176). The [archived comparison](https://github.com/gorecode/mu-boxer-2/tree/334c4de3f6c551a4e725d4e2d8e7adfdba310937/docs/verification/issue-1172) contains the original face-off landmarks and the earlier scale experiments.

@@ -1,6 +1,7 @@
 import { combatData } from './combat-data.ts';
 import { difficultyProfiles } from './difficulty.ts';
 import { clamp } from './math.ts';
+import { banditHurtFrame } from './bandit-proportions.ts';
 import { celAt, moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { acceptContact, planContact } from './sequence.ts';
 import { seatRuntime } from './state.ts';
@@ -61,7 +62,7 @@ export const LAST_DANCE_ANKLE_LANDMARKS: Readonly<Record<string, readonly [numbe
   'animator:0': [243.63, 1400.06],
   'slider:8': [263.39, 436.16],
   'grandma:9': [362.72, 647.36],
-  'bandit:9': [350, 610],
+  'bandit:9': [465, 632],
   'angelika:9': [308.85, 654.79],
 };
 
@@ -74,7 +75,7 @@ export const LAST_DANCE_POSE_FRAMES: Readonly<Partial<Record<SpriteCategory, Rea
   animator: { 0: { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 } },
   slider: { 8: { width: 342, height: 500, anchorX: 174.68, anchorY: 491, scale: 1.24 } },
   grandma: { 9: { width: 495, height: 714, anchorX: 256, anchorY: 707, scale: 0.472 } },
-  bandit: { 9: { width: 489, height: 696, anchorX: 243, anchorY: 689, scale: 0.518 } },
+  bandit: { 9: banditHurtFrame },
   angelika: { 9: { width: 453, height: 733, anchorX: 210, anchorY: 720, scale: 0.443 } },
 };
 

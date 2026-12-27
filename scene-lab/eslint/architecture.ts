@@ -43,6 +43,7 @@ const FILES: Readonly<Record<string, Layer>> = {
   'fight/difficulty.ts': 'core',
   'fight/geometry.ts': 'core',
   'fight/fighter-scale.ts': 'core',
+  'fight/bandit-proportions.ts': 'core',
   'fight/grandma-scale.ts': 'core',
   'fight/grandma-stool.ts': 'core',
   'fight/grandma-tumble.ts': 'core',
@@ -132,7 +133,6 @@ const FILES: Readonly<Record<string, Layer>> = {
 
   // Browser presentation: rendering, UI, input, audio adapters and story.
   'fight/app.ts': 'presentation',
-  'fight/bandit-proportions.ts': 'presentation',
   'fight/camera.ts': 'presentation',
   'fight/device-input.ts': 'presentation',
   'fight/fight-audio.ts': 'presentation',
