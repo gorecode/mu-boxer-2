@@ -209,6 +209,147 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
   throw new Error(`condition for screenshot ${file} never held`);
 }
 
+interface CanvasStrokeOp { kind: 'stroke'; lineWidth: number; strokeStyle: string; points: Array<[number, number]> }
+interface CanvasImageOp { kind: 'image'; source: string; x: number; y: number }
+type CanvasTraceOp = CanvasStrokeOp | CanvasImageOp;
+interface LoopTraceState {
+  ops: CanvasTraceOp[];
+  ringEvents: Array<{ frame: number; points: number; first: [number, number]; last: [number, number] }>;
+  frames: number;
+}
+
+/** Records the arena's own ordered Canvas 2D stroke and drawImage operations for the latest frame. */
+async function traceArenaCanvas(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const state = {
+      ops: [] as Array<
+        | { kind: 'stroke'; lineWidth: number; strokeStyle: string; points: Array<[number, number]> }
+        | { kind: 'image'; source: string; x: number; y: number }
+      >,
+      ringEvents: [] as Array<{ frame: number; points: number; first: [number, number]; last: [number, number] }>,
+      frames: 0,
+    };
+    (window as unknown as { __loopTrace: typeof state }).__loopTrace = state;
+    const proto = CanvasRenderingContext2D.prototype as unknown as Record<string, (this: CanvasRenderingContext2D, ...args: unknown[]) => unknown>;
+    const paths = new WeakMap<CanvasRenderingContext2D, Array<[number, number]>>();
+    const isArena = (ctx: CanvasRenderingContext2D): boolean => ctx.canvas instanceof HTMLCanvasElement && ctx.canvas.id === 'arena';
+    const point = (ctx: CanvasRenderingContext2D, x: number, y: number): [number, number] => {
+      const m = ctx.getTransform();
+      return [Math.round((m.a * x + m.c * y + m.e) * 100) / 100, Math.round((m.b * x + m.d * y + m.f) * 100) / 100];
+    };
+    const clearRect = proto.clearRect!;
+    proto.clearRect = function(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (isArena(this) && args[0] === 0 && args[1] === 0) { state.ops = []; state.frames++; }
+      return clearRect.apply(this, args);
+    };
+    const beginPath = proto.beginPath!;
+    proto.beginPath = function(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      paths.set(this, []);
+      return beginPath.apply(this, args);
+    };
+    const moveTo = proto.moveTo!;
+    proto.moveTo = function(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (isArena(this)) {
+        const list = paths.get(this) ?? [];
+        list.push(point(this, Number(args[0]), Number(args[1])));
+        paths.set(this, list);
+      }
+      return moveTo.apply(this, args);
+    };
+    const lineTo = proto.lineTo!;
+    proto.lineTo = function(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (isArena(this)) {
+        const list = paths.get(this) ?? [];
+        list.push(point(this, Number(args[0]), Number(args[1])));
+        paths.set(this, list);
+      }
+      return lineTo.apply(this, args);
+    };
+    const stroke = proto.stroke!;
+    proto.stroke = function(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (isArena(this)) {
+        const points = (paths.get(this) ?? []).map(p => [p[0], p[1]] as [number, number]);
+        state.ops.push({ kind: 'stroke', lineWidth: this.lineWidth, strokeStyle: String(this.strokeStyle), points });
+        if (this.lineWidth === 4.5 && String(this.strokeStyle) === '#2a1b15' && points.length >= 20 && points.length <= 30) {
+          state.ringEvents.push({ frame: state.frames, points: points.length, first: points[0]!, last: points[points.length - 1]! });
+        }
+      }
+      return stroke.apply(this, args);
+    };
+    const drawImage = proto.drawImage!;
+    proto.drawImage = function(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      if (isArena(this)) {
+        const image = args[0];
+        const source = image instanceof HTMLImageElement
+          ? (image.src.split('/').pop() ?? image.src)
+          : image instanceof HTMLCanvasElement ? 'canvas-warp' : 'other';
+        const m = this.getTransform();
+        state.ops.push({ kind: 'image', source, x: Math.round(m.e * 100) / 100, y: Math.round(m.f * 100) / 100 });
+      }
+      return drawImage.apply(this, args);
+    };
+  });
+}
+
+async function loopTrace(page: Page): Promise<LoopTraceState> {
+  return page.evaluate(() => JSON.parse(JSON.stringify(
+    (window as unknown as { __loopTrace: LoopTraceState }).__loopTrace,
+  )) as LoopTraceState);
+}
+
+async function resetLoopTrace(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const trace = (window as unknown as { __loopTrace: { ops: unknown[]; ringEvents: unknown[] } }).__loopTrace;
+    trace.ops = [];
+    trace.ringEvents = [];
+  });
+}
+
+const ringStrokes = (trace: LoopTraceState): CanvasStrokeOp[] =>
+  trace.ops.filter((op): op is CanvasStrokeOp =>
+    op.kind === 'stroke' && op.lineWidth === 4.5 && op.strokeStyle === '#2a1b15' && op.points.length >= 20 && op.points.length <= 30);
+
+const lashStrokes = (trace: LoopTraceState): CanvasStrokeOp[] =>
+  trace.ops.filter((op): op is CanvasStrokeOp =>
+    op.kind === 'stroke' && op.lineWidth === 4.5 && op.strokeStyle === '#2a1b15' && op.points.length > 90);
+
+/** The victim sprite sits between exactly one far-half stroke and one near-half stroke; the free lash stays with the caster. */
+function expectCaughtSeatLoop(trace: LoopTraceState, victimSprite: RegExp, context: string): void {
+  const rings = ringStrokes(trace);
+  expect(rings, `${context}: exactly one far and one near loop stroke`).toHaveLength(2);
+  const far = rings.filter(stroke => stroke.points.length === 26);
+  const near = rings.filter(stroke => stroke.points.length === 25);
+  expect(far, `${context}: one 26-point far half`).toHaveLength(1);
+  expect(near, `${context}: one 25-point near half`).toHaveLength(1);
+  const farIndex = trace.ops.indexOf(far[0]!);
+  const nearIndex = trace.ops.indexOf(near[0]!);
+  expect(farIndex, `${context}: far half is present`).toBeGreaterThanOrEqual(0);
+  expect(nearIndex, `${context}: near half follows the far half`).toBeGreaterThan(farIndex);
+  expect(far[0]!.points.at(-1), `${context}: the two halves meet at the ring cut`).toEqual(near[0]!.points[0]);
+  const between = trace.ops.slice(farIndex + 1, nearIndex);
+  expect(between.length, `${context}: the victim sprite is drawn between the two halves`).toBeGreaterThan(0);
+  for (const op of between) {
+    expect(op.kind, `${context}: only the victim sprite sits between the loop halves`).toBe('image');
+    if (op.kind === 'image') expect(op.source, `${context}: the sprite between the halves is the caught victim`).toMatch(victimSprite);
+  }
+  expect(trace.ops[farIndex + 1]?.kind, `${context}: the far half immediately precedes the victim sprite`).toBe('image');
+  expect(trace.ops[nearIndex - 1]?.kind, `${context}: the near half immediately follows the victim sprite`).toBe('image');
+  const lash = lashStrokes(trace);
+  expect(lash, `${context}: one free lash stroke stays attached to the caster`).toHaveLength(1);
+  const lashIndex = trace.ops.indexOf(lash[0]!);
+  expect(trace.ops.slice(0, lashIndex).some(op => op.kind === 'image' && op.source === 'canvas-warp'),
+    `${context}: the free lash is drawn with the caster's sprite`).toBe(true);
+}
+
+/** Waits on the fake clock until a HUD predicate holds, leaving the frame that matched in the trace. */
+async function waitForArena(page: Page, predicate: () => Promise<boolean>, context: string, maxSteps = 700): Promise<void> {
+  for (let i = 0; i < maxSteps; i++) {
+    if (await predicate()) return;
+    await page.clock.runFor(4);
+  }
+  expect(await predicate(), context).toBe(true);
+}
+
 test('DEV stand at game camera: real keyboard Down → Back + Heavy shows cast, loop, tug, release, fall and grounded hold (#1188)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard game-camera flow on desktop');
   test.setTimeout(240_000);
@@ -502,6 +643,104 @@ test('public two-human Versus: both facings catch and pull once on Boxer and a d
   'versus-p2-facing-left-last-dance-down-1366x768-ru.png');
   await actionClears(page, 'worker');
   expect(await hpNow(page, 'player'), 'left-facing P2 Last Dance pulls and lands one 12-damage tug').toBe(hpBox1 - 12);
+  expect(errors).toEqual([]);
+});
+
+test('Last Dance schedules one far and one near loop stroke around the caught seat in Canvas draw order (#1198)', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'public two-human Versus Canvas draw order on desktop');
+  test.setTimeout(600_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const loopShots = path.resolve(process.cwd(), '../docs/verification/issue-1198');
+  mkdirSync(loopShots, { recursive: true });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await settings(page);
+  await traceArenaCanvas(page);
+  await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
+
+  const matchups: ReadonlyArray<{
+    p1: string; p2: string; caster: 'p1' | 'p2'; victimSprite: RegExp; label: string;
+  }> = [
+    { p1: 'angelika', p2: 'boxer', caster: 'p1', victimSprite: /^boxer-/, label: 'boxer-p2' },
+    { p1: 'boxer', p2: 'angelika', caster: 'p2', victimSprite: /^boxer-/, label: 'boxer-p1' },
+    { p1: 'angelika', p2: 'bandit', caster: 'p1', victimSprite: /^bandit-/, label: 'bandit-p2' },
+    { p1: 'bandit', p2: 'angelika', caster: 'p2', victimSprite: /^bandit-/, label: 'bandit-p1' },
+  ];
+  for (const matchup of matchups) {
+    await openVersusTwoHuman(page, matchup.p1, matchup.p2);
+    const casterSlot = matchup.caster === 'p1' ? 'player' : 'worker';
+    const victimSlot = matchup.caster === 'p1' ? 'worker' : 'player';
+    const keys = matchup.caster === 'p1'
+      ? { down: 'KeyS', back: 'KeyA', heavy: 'KeyK' }
+      : { down: 'ArrowDown', back: 'ArrowRight', heavy: 'Digit2' };
+    await positionAtGap(page, 395, matchup.caster);
+    await waitFightersIdle(page);
+    const hpBefore = await hpNow(page, victimSlot);
+    await resetLoopTrace(page);
+    await lastDanceChord(page, keys);
+    await actionBecomes(page, casterSlot, KEY);
+    await waitForArena(page, async () => (await attr(page, 'last-dance')) === `${casterSlot}>${victimSlot}`
+      && (await attr(page, 'last-dance-stage')) === 'latched',
+    `${matchup.label}: latch reached`);
+    expectCaughtSeatLoop(await loopTrace(page), matchup.victimSprite, `${matchup.label} latch`);
+    await page.screenshot({ path: path.join(loopShots, `${matchup.label}-latch-1366x768-ru.png`) });
+
+    await waitForArena(page, async () => (await attr(page, 'last-dance-stage')) === 'tugging',
+      `${matchup.label}: tug reached`, 300);
+    expectCaughtSeatLoop(await loopTrace(page), matchup.victimSprite, `${matchup.label} tug`);
+    await page.screenshot({ path: path.join(loopShots, `${matchup.label}-tug-1366x768-ru.png`) });
+
+    await waitForArena(page, async () => (await attr(page, 'last-dance-stage')) === 'released',
+      `${matchup.label}: release reached`, 120);
+    const releaseTrace = await loopTrace(page);
+    expect(ringStrokes(releaseTrace), `${matchup.label} release: both loop halves disappear`).toHaveLength(0);
+    expect(lashStrokes(releaseTrace), `${matchup.label} release: the free lash stays on the caster`).toHaveLength(1);
+    if (matchup.label === 'boxer-p2') {
+      await page.screenshot({ path: path.join(loopShots, `${matchup.label}-release-1366x768-ru.png`) });
+    }
+    await resetLoopTrace(page);
+    await actionClears(page, casterSlot);
+    expect((await loopTrace(page)).ringEvents, `${matchup.label}: no loop stroke returns after release`).toHaveLength(0);
+    expect(hpBefore - await hpNow(page, victimSlot), `${matchup.label}: the confirmed tug lands its one 12-damage hit`).toBe(12);
+    await waitFightersIdle(page);
+  }
+
+  // Guard and whiff never draw either loop half on any frame through the cast.
+  await openVersusTwoHuman(page, 'angelika', 'boxer');
+  await positionAtGap(page, 380, 'p1');
+  await waitFightersIdle(page);
+  await page.keyboard.down('ArrowDown');
+  await page.keyboard.down('Digit5');
+  await page.clock.runFor(80);
+  const guardHp = await hpNow(page, 'worker');
+  await resetLoopTrace(page);
+  await lastDanceChord(page);
+  await actionBecomes(page, 'player', KEY);
+  await waitForArena(page, async () => (await attr(page, 'player-cel')) === 'active' && (await attr(page, 'worker-blocking')) === 'true',
+    'low guard: active cast meets the guard', 240);
+  expect((await loopTrace(page)).ringEvents, 'low guard active: never draws a loop stroke').toHaveLength(0);
+  await page.screenshot({ path: path.join(loopShots, 'guard-no-loop-1366x768-ru.png') });
+  await actionClears(page, 'player');
+  expect((await loopTrace(page)).ringEvents, 'low guard recovery: never draws a loop stroke').toHaveLength(0);
+  expect(await hpNow(page, 'worker'), 'low guard takes no Last Dance damage').toBe(guardHp);
+  await page.keyboard.up('Digit5');
+  await page.keyboard.up('ArrowDown');
+  await page.clock.runFor(600);
+
+  await waitFightersIdle(page);
+  await positionAtGap(page, 610, 'p1', 18);
+  await waitFightersIdle(page);
+  const whiffHp = await hpNow(page, 'worker');
+  await resetLoopTrace(page);
+  await lastDanceChord(page);
+  await actionBecomes(page, 'player', KEY);
+  await waitForArena(page, async () => (await attr(page, 'player-cel')) === 'active',
+    'out-of-range whiff: active cast window reached', 240);
+  expect((await loopTrace(page)).ringEvents, 'out-of-range whiff active: never draws a loop stroke').toHaveLength(0);
+  await page.screenshot({ path: path.join(loopShots, 'whiff-no-loop-1366x768-ru.png') });
+  await actionClears(page, 'player');
+  expect((await loopTrace(page)).ringEvents, 'out-of-range whiff recovery: never draws a loop stroke').toHaveLength(0);
+  expect(await hpNow(page, 'worker'), 'out-of-range whiff deals no Last Dance damage').toBe(whiffHp);
   expect(errors).toEqual([]);
 });
 

@@ -317,6 +317,79 @@ test('command precedence on real input in both facings preserves Lash Backhand, 
   }
 });
 
+test('the caught-seat loop schedule follows the victim seat regardless of control family or caster seat (#1198)', () => {
+  assert.equal(FIGHTERS.descriptor('boxer').control, 'boxer');
+  assert.equal(FIGHTERS.descriptor('bandit').control, 'worker');
+  assert.equal(FIGHTERS.descriptor('angelika').control, 'worker');
+  // P1 caster: Boxer (boxer family) and Bandit (same worker family as Angelika) both catch on seat P2.
+  for (const rival of ['boxer', 'bandit'] as const) {
+    const f = danceFight(400, { rival });
+    startChord(f);
+    stepToLatch(f);
+    assert.equal(lastDanceHeldVictim(f.state), 'worker', `${rival}: the caught seat is P2, not the rival's control family`);
+    let released = false;
+    for (let i = 0; i < 120; i++) {
+      step(f);
+      if (f.state.lastDance.live?.stage === 'released') { released = true; break; }
+      assert.equal(lastDanceHeldVictim(f.state), 'worker');
+    }
+    assert.ok(released, `${rival}: the committed tug reaches release`);
+    assert.equal(lastDanceHeldVictim(f.state), null, `${rival}: the caught-seat loop clears at release`);
+    f.session.dispose();
+  }
+  // P2 caster against P1 Boxer: the caught seat is P1, independent of the caster's draw order.
+  {
+    const match: MatchConfig = { p1: 'boxer', p2: 'angelika', controllers: { p1: 'human', p2: 'human' } };
+    const state = createFightState('street', false, match, FIGHTERS);
+    state.phase = 'fighting'; state.countdown = 0;
+    const caster = state.worker, victim = state.player;
+    caster.x = 1000; caster.facing = -1; caster.y = 0;
+    victim.x = 605; victim.facing = 1; victim.y = 0;
+    const session = new FightSession('street', false, state, undefined, undefined, FIGHTERS);
+    const p2Frame = (h: Partial<FightInput['held']> = {}, heavy = false): Frame => ({
+      held: dirFrame(h), events: heavy
+        ? [{ type: 'directions', frame: dirFrame(h) }, { type: 'press', button: 'heavy' }]
+        : [{ type: 'directions', frame: dirFrame(h) }],
+      jump: false, dodge: false,
+    });
+    for (const frame of [p2Frame({ down: true }), p2Frame(), p2Frame({ right: true }), p2Frame({ right: true }, true)]) {
+      session.stepRound({ p1: idleFightInput(), p2: frame });
+    }
+    assert.equal(caster.action?.kind, DANCE, 'P2 relative Down → Back + Heavy starts the cast');
+    for (let i = 0; i < 180 && lastDanceHeldVictim(state) !== 'player'; i++) {
+      session.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
+    }
+    assert.equal(lastDanceHeldVictim(state), 'player', 'P2 caster latches the P1 caught seat');
+    let released = false;
+    for (let i = 0; i < 180; i++) {
+      session.stepRound({ p1: idleFightInput(), p2: idleFightInput() });
+      if (state.lastDance.live?.stage === 'released') { released = true; break; }
+      assert.equal(lastDanceHeldVictim(state), 'player');
+    }
+    assert.ok(released, 'P2 caster tug reaches release');
+    assert.equal(lastDanceHeldVictim(state), null, 'the P1 caught-seat loop clears at release');
+    session.dispose();
+  }
+  // Guard and whiff never create a caught-seat loop.
+  {
+    const guarded = danceFight(400);
+    guarded.b.crouch = true;
+    startChord(guarded);
+    for (let i = 0; i < 120; i++) {
+      step(guarded, idleFightInput(), held({ block: true, down: true }));
+      assert.equal(lastDanceHeldVictim(guarded.state), null, 'low guard never schedules a caught-seat loop');
+    }
+    guarded.session.dispose();
+    const whiff = danceFight(900);
+    startChord(whiff);
+    for (let i = 0; i < 260; i++) {
+      step(whiff);
+      assert.equal(lastDanceHeldVictim(whiff.state), null, 'out-of-range whiff never schedules a caught-seat loop');
+    }
+    whiff.session.dispose();
+  }
+});
+
 test('the tug and same-side fall hold in both facings and stay bounded at arena walls', () => {
   for (const onLeft of [true, false]) {
     const f = danceFight(400, { onLeft });
