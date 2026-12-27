@@ -1,6 +1,9 @@
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { BACK_TO_MARK_BODY_GAP } from '../src/fight/angelika-back-to-mark.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { moves } from '../src/fight/moves.ts';
 import { difficultyProfiles } from '../src/fight/difficulty.ts';
 import { skipIntro } from './cutscene-input.ts';
@@ -981,14 +984,196 @@ test('public Versus CPU, Free Practice human and active Free Practice CPU run th
   expect(errors).toEqual([]);
 });
 
+/** Fixed Story host round seed for reproducible Mark runs (#1214). */
+const STORY_MARK_SEED = 64;
+const STORY_MARK = 'angelikaBackToMark';
+
+interface StoryMarkSample {
+  time: number;
+  phase: string;
+  playerX: number; workerX: number; playerY: number; workerY: number;
+  playerFacing: string; workerFacing: string;
+  playerAction: string; workerAction: string;
+  playerActionTime: number; workerActionTime: number;
+  playerTrackPhase: string; workerTrackPhase: string;
+  workerPose: string; workerMarkSprite: string;
+  playerReaction: string; workerReaction: string;
+  playerStop: number; workerStop: number;
+  playerBlock: string; playerGuard: string;
+  playerHp: number; workerHp: number;
+  backToMark: string; released: string; backToMarkSwap: string; releaseX: string;
+}
+
+interface StoryMarkTraceEntry extends StoryMarkSample {
+  stage: string;
+  catchStarts: number;
+  releases: number;
+  cooldownMarkStarts: number;
+}
+
+/** Pins the Story host's per-round seed draw (`roundSeed`) and records every uint32 it hands to the session. */
+async function pinStoryMarkSeed(page: Page, seed: number): Promise<void> {
+  await page.addInitScript(seedValue => {
+    const real = Math.random.bind(Math);
+    const draws: number[] = [];
+    (window as unknown as { __storyMarkRoundSeeds: number[] }).__storyMarkRoundSeeds = draws;
+    Math.random = () => {
+      if ((new Error().stack ?? '').includes('roundSeed')) {
+        draws.push(seedValue >>> 0);
+        return seedValue / 4294967296;
+      }
+      return real();
+    };
+  }, seed);
+}
+
+/** One coherent DOM read of the Story Mark witness fields (positions, reactions, track phase, link/release flags, HP). */
+async function readStoryMarkSample(page: Page): Promise<StoryMarkSample> {
+  return page.evaluate(() => {
+    const d = (document.querySelector('#arena') as HTMLCanvasElement).dataset;
+    const hp = (seat: string): number => Number(document.getElementById(`${seat}-health`)?.getAttribute('aria-valuenow') ?? '0');
+    const n = (v: string | undefined): number => Number(v ?? 0);
+    return {
+      time: n(d.time),
+      phase: d.phase ?? '',
+      playerX: n(d.playerX), workerX: n(d.workerX), playerY: n(d.playerY), workerY: n(d.workerY),
+      playerFacing: d.playerFacing ?? '', workerFacing: d.workerFacing ?? '',
+      playerAction: d.playerAction ?? '', workerAction: d.workerAction ?? '',
+      playerActionTime: n(d.playerActionTime), workerActionTime: n(d.workerActionTime),
+      playerTrackPhase: d.playerCel ?? '', workerTrackPhase: d.workerCel ?? '',
+      workerPose: d.workerPose ?? '', workerMarkSprite: d.workerMarkSprite ?? '',
+      playerReaction: d.playerReaction ?? '', workerReaction: d.workerReaction ?? '',
+      playerStop: n(d.playerStop), workerStop: n(d.workerStop),
+      playerBlock: d.playerBlock ?? '', playerGuard: d.playerGuard ?? '',
+      playerHp: hp('player'), workerHp: hp('worker'),
+      backToMark: d.backToMark ?? '', released: d.backToMarkReleased ?? '',
+      backToMarkSwap: d.backToMarkSwap ?? '', releaseX: d.backToMarkReleaseX ?? '',
+    };
+  });
+}
+
 test('real Story service chapter at dressing-room runs Mark on Warmup and Street with breakable tell, one release and cooldown fallback (#1178)', async ({ browser }, info) => {
   test.skip(info.project.name !== 'desktop', 'production Story route on the desktop project');
   test.setTimeout(420_000);
 
   for (const difficulty of ['warmup', 'street'] as const) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+    const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+    const heldKeys = new Set<string>();
+    const keyDown = async (key: string): Promise<void> => {
+      if (heldKeys.has(key)) return;
+      heldKeys.add(key);
+      await page.keyboard.down(key);
+    };
+    const keyUp = async (key: string): Promise<void> => {
+      if (!heldKeys.delete(key)) return;
+      await page.keyboard.up(key);
+    };
+    const releaseKeys = async (): Promise<void> => {
+      for (const key of [...heldKeys]) await keyUp(key).catch(() => undefined);
+    };
+
+    // Bounded transition log plus a ring buffer keep both phase history and fine samples at failure.
+    const ring: StoryMarkTraceEntry[] = [];
+    const events: StoryMarkTraceEntry[] = [];
+    const counters = { catchStarts: 0, releases: 0, cooldownMarkStarts: 0 };
+    let stage = 'boot';
+    let lastEventSig = '';
+    const record = (s: StoryMarkSample): void => {
+      const entry: StoryMarkTraceEntry = { ...s, stage, ...counters };
+      ring.push(entry);
+      if (ring.length > 120) ring.shift();
+      const sig = [s.phase, s.playerHp, s.workerHp, s.playerAction, s.workerAction, s.playerReaction, s.workerReaction, s.backToMark, s.released, s.workerTrackPhase, s.playerBlock].join('|');
+      if (sig !== lastEventSig) {
+        lastEventSig = sig;
+        events.push(entry);
+        if (events.length > 1200) events.shift();
+      }
+    };
+
+    let hpBefore = -1;
+    const gapOf = (s: StoryMarkSample): number => Math.abs(s.workerX - s.playerX);
+    const isFree = (s: StoryMarkSample): boolean =>
+      s.playerAction === '' && s.playerReaction === '' && s.playerStop <= 0 && s.playerY === 0;
+    const isCleanGuard = (s: StoryMarkSample): boolean => isFree(s) && s.playerBlock === 'high';
+
+    /** Continuous held-direction walk to a gap band: never pulses into a wall or chases an unreachable gap. */
+    const approachGap = async (target: number, tol: number): Promise<boolean> => {
+      let heldDir = '';
+      try {
+        for (let i = 0; i < 120; i++) {
+          const s = await readStoryMarkSample(page);
+          record(s);
+          const g = gapOf(s);
+          if (g >= target - tol && g <= target + tol && (isFree(s) || s.playerBlock === 'high')) return true;
+          let wantKey: string;
+          if (g > target + tol) {
+            wantKey = s.workerX > s.playerX ? 'KeyD' : 'KeyA';
+          } else {
+            const awayKey = s.workerX > s.playerX ? 'KeyA' : 'KeyD';
+            const wallBlocked = (awayKey === 'KeyA' && s.playerX - combatData.arena.minX < 50)
+              || (awayKey === 'KeyD' && combatData.arena.maxX - s.playerX < 50);
+            wantKey = wallBlocked ? (awayKey === 'KeyA' ? 'KeyD' : 'KeyA') : awayKey;
+          }
+          if (wantKey !== heldDir) {
+            if (heldDir) await keyUp(heldDir);
+            await keyDown(wantKey);
+            heldDir = wantKey;
+          }
+          await page.clock.runFor(20);
+        }
+        const s = await readStoryMarkSample(page);
+        const g = gapOf(s);
+        return g >= target - tol - 15 && g <= target + tol + 15;
+      } finally {
+        if (heldDir) await keyUp(heldDir);
+      }
+    };
+
+    /** Holds KeyL and returns only once clean standing guard in catch reach is established and confirmed. */
+    const ensureCloseGuard = async (): Promise<boolean> => {
+      await keyDown('KeyL');
+      for (let i = 0; i < 300; i++) {
+        const s = await readStoryMarkSample(page);
+        record(s);
+        const g = gapOf(s);
+        if (isCleanGuard(s) && g >= 150 && g <= 275) {
+          await page.clock.runFor(60);
+          const s2 = await readStoryMarkSample(page);
+          record(s2);
+          if (isCleanGuard(s2) && gapOf(s2) >= 145 && gapOf(s2) <= 285) {
+            await keyDown('KeyL');
+            return true;
+          }
+        }
+        if (g > 268 || g < 155) {
+          await keyUp('KeyL');
+          if (!(await approachGap(205, 14))) {
+            await keyUp('KeyL');
+            return false;
+          }
+        }
+        await keyDown('KeyL');
+        await page.clock.runFor(30);
+      }
+      return false;
+    };
+
+    /** Legal travel room in one direction against both walls and the opponent's body separation. */
+    const travelRoom = (s: StoryMarkSample, dir: -1 | 1): number => {
+      const bodyGap = BACK_TO_MARK_BODY_GAP;
+      if (dir === -1) {
+        const wall = s.playerX - combatData.arena.minX;
+        const body = s.workerX < s.playerX ? s.playerX - s.workerX - bodyGap : Infinity;
+        return Math.min(wall, body);
+      }
+      const wall = combatData.arena.maxX - s.playerX;
+      const body = s.workerX > s.playerX ? s.workerX - s.playerX - bodyGap : Infinity;
+      return Math.min(wall, body);
+    };
+
     try {
-      const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+      await pinStoryMarkSeed(page, STORY_MARK_SEED);
       await page.addInitScript(({ diff, p1, p2 }) => {
         localStorage.setItem('mu-boxer.settings', JSON.stringify({
           version: 1, locale: 'ru', difficulty: diff, soundEnabled: false,
@@ -1009,112 +1194,210 @@ test('real Story service chapter at dressing-room runs Mark on Warmup and Street
       await expect(page.locator('#game-fight')).toHaveAttribute('data-opponent-character', 'angelika');
       await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
       await expect(arena(page)).toHaveAttribute('data-arena', 'dressing-room');
+      await expect(arena(page)).toHaveAttribute('data-difficulty', difficulty);
       await page.clock.runFor(1800);
       await waitPhase(page, 'fighting');
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
       await arena(page).focus();
+      const drawnSeeds = await page.evaluate(() => (window as unknown as { __storyMarkRoundSeeds?: number[] }).__storyMarkRoundSeeds ?? []);
+      expect(drawnSeeds.length, 'Story host drew the round seed through roundSeed').toBeGreaterThan(0);
+      expect(drawnSeeds.every(value => value === STORY_MARK_SEED), `pinned round seed drawn (${JSON.stringify(drawnSeeds)})`).toBe(true);
 
-      const moveGap = async (target: number) => {
-        for (let i = 0; i < 160; i++) {
-          const g = await gap(page);
-          if (Math.abs(g - target) <= 14) break;
-          const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
-          const away = g < target;
-          const key = away ? (px < wx ? 'KeyA' : 'KeyD') : (wx > px ? 'KeyD' : 'KeyA');
-          await page.keyboard.down(key);
-          await page.clock.runFor(30);
-          await page.keyboard.up(key);
-          await page.clock.runFor(20);
-        }
-        await page.clock.runFor(100);
-      };
-
-      // Phase A: partial guard read (0.4 s < both 1.2 s Warmup and 0.8 s Street thresholds) broken by stepping out.
-      await moveGap(205);
-      let earlyMarkStarts = 0, prevWorkerAct = '';
-      await page.keyboard.down('KeyL');
+      // Phase A: partial guard read (0.44 s < both 1.2 s Warmup and 0.8 s Street thresholds) broken by a real step out.
+      stage = 'phaseA-approach';
+      const phaseAApproach = await approachGap(205, 14);
+      let cleanA = false;
+      for (let i = 0; i < 120; i++) {
+        const s = await readStoryMarkSample(page);
+        record(s);
+        const g = gapOf(s);
+        if (isCleanGuard(s) && g >= 150 && g <= 275) { cleanA = true; break; }
+        await keyUp('KeyL');
+        if (g > 265 || g < 155) await approachGap(205, 14);
+        await keyDown('KeyL');
+        await page.clock.runFor(20);
+      }
+      stage = 'phaseA-partial-guard';
+      await keyDown('KeyL');
+      let phaseAMarkStarts = 0, prevW = (await readStoryMarkSample(page)).workerAction;
+      for (let i = 0; i < 22; i++) {
+        await page.clock.runFor(20);
+        const s = await readStoryMarkSample(page);
+        record(s);
+        if (s.workerAction === STORY_MARK && prevW !== STORY_MARK) phaseAMarkStarts++;
+        prevW = s.workerAction;
+      }
+      // Step out away from Angelika with real direction input until outside the catch reach; never retreat into a wall loop.
+      stage = 'phaseA-step-out';
+      await keyUp('KeyL');
+      const sOut0 = await readStoryMarkSample(page);
+      const outKey = sOut0.workerX >= sOut0.playerX ? 'KeyA' : 'KeyD';
+      const xStartOut = sOut0.playerX;
+      await keyDown(outKey);
+      for (let i = 0; i < 40; i++) {
+        await page.clock.runFor(25);
+        const s = await readStoryMarkSample(page);
+        record(s);
+        if (gapOf(s) >= 318) break;
+      }
+      await keyUp(outKey);
+      const sOut1 = await readStoryMarkSample(page);
+      const steppedOut = Math.abs(sOut1.playerX - xStartOut) > 20;
+      stage = 'phaseA-post-step';
       for (let i = 0; i < 20; i++) {
         await page.clock.runFor(20);
-        const wa = await attr(page, 'worker-action');
-        if (wa === 'angelikaBackToMark' && prevWorkerAct !== wa) earlyMarkStarts++;
-        prevWorkerAct = wa;
+        const s = await readStoryMarkSample(page);
+        record(s);
+        if (s.workerAction === STORY_MARK && prevW !== STORY_MARK) phaseAMarkStarts++;
+        prevW = s.workerAction;
       }
-      await page.keyboard.up('KeyL');
-      // Step out to open space and confirm the broken tell forced no catch; player gets a usable step and turn.
-      await moveGap(460);
-      for (let i = 0; i < 30; i++) {
-        await page.clock.runFor(20);
-        const wa = await attr(page, 'worker-action');
-        if (wa === 'angelikaBackToMark' && prevWorkerAct !== wa) earlyMarkStarts++;
-        prevWorkerAct = wa;
-      }
-      expect(earlyMarkStarts, `Story ${difficulty}: broken partial guard tell never starts Mark`).toBe(0);
-      expect(await attr(page, 'back-to-mark')).toBe('');
+      const phaseAEnd = await readStoryMarkSample(page);
+      record(phaseAEnd);
+      expect(phaseAApproach && cleanA, `Story ${difficulty}: reached clean close guard for the partial read (seed ${STORY_MARK_SEED})`).toBe(true);
+      expect(phaseAMarkStarts, `Story ${difficulty}: broken partial guard tell never starts Mark`).toBe(0);
+      expect(phaseAEnd.backToMark, `Story ${difficulty}: broken partial guard never links`).toBe('');
+      expect(steppedOut, `Story ${difficulty}: real step-out input moved the root away (${xStartOut.toFixed(1)} -> ${sOut1.playerX.toFixed(1)})`).toBe(true);
 
       // Phase B: sustained held guard inside catchable close reach draws the legal Mark catch with the same mark-invite cue.
-      await moveGap(202);
-      const hpBefore = await hpNow(page, 'player');
-      await page.keyboard.down('KeyL');
+      stage = 'phaseB-close-guard';
+      const guardOk = await ensureCloseGuard();
+      const startB = await readStoryMarkSample(page);
+      hpBefore = startB.playerHp;
+      record(startB);
+      await keyDown('KeyL');
       let catchStarts = 0, releases = 0, sawCuePose = false, sawLink = false;
       let prevAct = '', prevReleased = '', sawActionEndAfterRelease = false;
+      stage = 'phaseB-release';
       for (let i = 0; i < 1600; i++) {
         await page.clock.runFor(16);
-        const wa = await attr(page, 'worker-action'), rel = await attr(page, 'back-to-mark-released');
-        if (wa === 'angelikaBackToMark' && prevAct !== wa) catchStarts++;
-        if (wa === 'angelikaBackToMark' && (await attr(page, 'worker-cel')) === 'windup' && (await attr(page, 'worker-pose')) === '0') {
+        const s = await readStoryMarkSample(page);
+        const wa = s.workerAction, rel = s.released;
+        const startedNow = wa === STORY_MARK && prevAct !== wa;
+        const relChanged = rel !== prevReleased;
+        if (startedNow) catchStarts++;
+        if (wa === STORY_MARK && s.workerTrackPhase === 'windup' && s.workerPose === '0') {
           if (!sawCuePose) await shot(page, `story-service-${difficulty}-mark-invite-cue-1366x768-ru.png`);
           sawCuePose = true;
         }
-        if ((await attr(page, 'back-to-mark')) === 'worker>player') {
+        if (s.backToMark === 'worker>player') {
           if (!sawLink) await shot(page, `story-service-${difficulty}-mark-catch-link-1366x768-ru.png`);
           sawLink = true;
         }
-        if (rel === 'true' && prevReleased !== 'true') releases++;
-        if (releases >= 1 && prevAct === 'angelikaBackToMark' && wa !== 'angelikaBackToMark') sawActionEndAfterRelease = true;
+        if (rel === 'true' && relChanged) releases++;
+        if (releases >= 1 && prevAct === STORY_MARK && wa !== STORY_MARK) sawActionEndAfterRelease = true;
         prevAct = wa; prevReleased = rel;
+        counters.catchStarts = catchStarts; counters.releases = releases;
+        if (startedNow || i % 16 === 0 || relChanged || s.phase !== 'fighting') record(s);
         if (sawActionEndAfterRelease) break;
       }
       await page.clock.runFor(150);
-      await page.keyboard.up('KeyL');
+      await keyUp('KeyL');
+      const sBEnd = await readStoryMarkSample(page);
+      record(sBEnd);
+      const expectedReleaseDamage = Math.ceil(moves.angelikaBackToMark.damage * difficultyProfiles[difficulty].damageScale);
+      expect(guardOk, `Story ${difficulty}: clean close guard established before measuring HP`).toBe(true);
       expect(catchStarts, `Story ${difficulty}: sustained close guard produces a legal Mark catch start`).toBe(1);
       expect(sawCuePose, `Story ${difficulty}: same mark-invite cue drawn on ${difficulty}`).toBe(true);
       expect(sawLink, `Story ${difficulty}: link observed in game camera`).toBe(true);
       expect(releases, `Story ${difficulty}: exactly one release in the sustained guard window`).toBe(1);
-      const expectedReleaseDamage = Math.ceil(moves.angelikaBackToMark.damage * difficultyProfiles[difficulty].damageScale);
-      expect(hpBefore - (await hpNow(page, 'player')), `Story ${difficulty}: guard stops ordinary strikes and only release damage passes`).toBe(expectedReleaseDamage);
+      expect(hpBefore - sBEnd.playerHp, `Story ${difficulty}: guard stops ordinary strikes and only release damage passes`).toBe(expectedReleaseDamage);
+      expect(sBEnd.phase, `Story ${difficulty}: release and hand-back keep the round live`).toBe('fighting');
 
       // Phase C: after the first Mark attempt finishes, reuse cooldown forbids another forced catch during renewed guard.
+      stage = 'phaseC-cooldown';
       await actionClears(page, 'worker');
       await page.clock.runFor(200);
-      await page.keyboard.down('KeyL');
+      await keyDown('KeyL');
       let cooldownMarkStarts = 0;
-      prevAct = await attr(page, 'worker-action');
+      prevAct = (await readStoryMarkSample(page)).workerAction;
       for (let i = 0; i < 120; i++) { // 2.4 s < both 3.5 s Street and 6 s Warmup markPause intervals
         await page.clock.runFor(20);
-        const wa = await attr(page, 'worker-action');
-        if (wa === 'angelikaBackToMark' && prevAct !== wa) cooldownMarkStarts++;
-        prevAct = wa;
+        const s = await readStoryMarkSample(page);
+        if (i % 10 === 0) record(s);
+        if (s.workerAction === STORY_MARK && prevAct !== STORY_MARK) cooldownMarkStarts++;
+        prevAct = s.workerAction;
       }
-      await page.keyboard.up('KeyL');
+      await keyUp('KeyL');
+      counters.cooldownMarkStarts = cooldownMarkStarts;
       expect(cooldownMarkStarts, `Story ${difficulty}: reuse cooldown forbids an immediate second forced catch`).toBe(0);
-      // Player still has real control after release/cooldown window: once free, real walk input moves the root.
+
+      // Player still has real control after release/cooldown window: walk along a direction with legal travel and observe root displacement.
+      stage = 'phaseC-control';
       let movedOnInput = false;
-      for (let i = 0; i < 120; i++) {
-        if ((await attr(page, 'player-action')) === '' && (await attr(page, 'player-reaction')) === '' && Number(await attr(page, 'player-stop')) <= 0 && Number(await attr(page, 'player-y')) === 0) {
-          const x0 = await num(page, 'player-x');
-          const stepKey = (await num(page, 'worker-x')) > x0 ? 'KeyD' : 'KeyA';
-          await page.keyboard.down(stepKey);
-          await page.clock.runFor(180);
-          await page.keyboard.up(stepKey);
-          if (Math.abs((await num(page, 'player-x')) - x0) > 4) movedOnInput = true;
-          if (movedOnInput) break;
+      for (let attempt = 0; attempt < 40 && !movedOnInput; attempt++) {
+        const before = await readStoryMarkSample(page);
+        record(before);
+        if (before.phase !== 'fighting' || !isFree(before)) { await page.clock.runFor(30); continue; }
+        const roomLeft = travelRoom(before, -1), roomRight = travelRoom(before, 1);
+        const dir: -1 | 1 = roomRight >= roomLeft ? 1 : -1;
+        const room = dir === 1 ? roomRight : roomLeft;
+        const stepKey = dir === 1 ? 'KeyD' : 'KeyA';
+        if (room < 35) { await page.clock.runFor(30); continue; }
+        const x0 = before.playerX;
+        await keyDown(stepKey);
+        for (let chunk = 0; chunk < 5; chunk++) {
+          await page.clock.runFor(40);
+          const cur = await readStoryMarkSample(page);
+          record(cur);
+          if ((cur.playerX - x0) * dir > 10) { movedOnInput = true; break; }
         }
-        await page.clock.runFor(30);
+        await keyUp(stepKey);
       }
-      expect(movedOnInput, `Story ${difficulty}: player regains usable movement after Mark release`).toBe(true);
+      const sEnd = await readStoryMarkSample(page);
+      record(sEnd);
+      expect(movedOnInput, `Story ${difficulty}: player regains usable movement along a legal travel direction after Mark release`).toBe(true);
       expect(['fighting', 'ending', 'win', 'loss']).toContain(await attr(page, 'phase'));
+      expect(sEnd.playerHp, `Story ${difficulty}: Boxer survives the release and cooldown witness`).toBeGreaterThan(0);
       expect(errors).toEqual([]);
+      try {
+        const summaryPath = path.join(shots(), `story-service-${difficulty}-mark-summary-1214.json`);
+        writeFileSync(summaryPath, JSON.stringify({
+          issue: 1214, difficulty, pinnedRoundSeed: STORY_MARK_SEED, drawnRoundSeeds: drawnSeeds,
+          hpBefore, hpAfterReleaseWindow: sBEnd.playerHp, catchStarts, releases, cooldownMarkStarts,
+          guardStartSample: startB, releaseWindowEndSample: sBEnd, finalSample: sEnd,
+        }, null, 2));
+        await info.attach(`story-mark-1214-${difficulty}-summary`, { path: summaryPath, contentType: 'application/json' });
+      } catch { /* evidence attachment never gates a green witness */ }
+    } catch (error) {
+      let drawnSeeds: number[] = [];
+      let atFailure: StoryMarkSample | null = null;
+      try { drawnSeeds = await page.evaluate(() => (window as unknown as { __storyMarkRoundSeeds?: number[] }).__storyMarkRoundSeeds ?? []); } catch { /* page closed */ }
+      try { atFailure = await readStoryMarkSample(page); } catch { /* page closed */ }
+      const failureSample = atFailure ?? ring[ring.length - 1] ?? null;
+      const originalMessage = error instanceof Error ? error.message : String(error);
+      const report = {
+        issue: 1214,
+        difficulty,
+        pinnedRoundSeed: STORY_MARK_SEED,
+        drawnRoundSeeds: drawnSeeds,
+        url: page.url(),
+        viewport: page.viewportSize(),
+        stage,
+        hpBefore,
+        releaseCount: counters.releases,
+        catchStarts: counters.catchStarts,
+        cooldownMarkStarts: counters.cooldownMarkStarts,
+        failure: originalMessage,
+        firstFailureSample: failureSample,
+        recentSamples: ring.slice(-40),
+        transitionEvents: events.slice(-120),
+      };
+      let artifactPath = '';
+      try {
+        const dir = shots();
+        artifactPath = path.join(dir, `story-service-${difficulty}-mark-failure-1214.json`);
+        writeFileSync(artifactPath, JSON.stringify(report, null, 2));
+        await info.attach(`story-mark-1214-${difficulty}-failure`, { path: artifactPath, contentType: 'application/json' });
+      } catch { /* keep original failure primary */ }
+      try {
+        await page.screenshot({ path: path.join(shots(), `story-service-${difficulty}-mark-failure-1366x768-ru.png`) });
+      } catch { /* page may be closed */ }
+      const summary = failureSample
+        ? `seed=${STORY_MARK_SEED} (drawn ${JSON.stringify(drawnSeeds)}) stage=${stage} phase=${failureSample.phase} p=(${failureSample.playerX.toFixed(1)},${failureSample.playerY.toFixed(1)}) pReaction=${failureSample.playerReaction || '-'} pAction=${failureSample.playerAction || '-'} pTrackPhase=${failureSample.playerTrackPhase || '-'} pHp=${failureSample.playerHp} w=(${failureSample.workerX.toFixed(1)},${failureSample.workerY.toFixed(1)}) wReaction=${failureSample.workerReaction || '-'} wAction=${failureSample.workerAction || '-'} trackPhase=${failureSample.workerTrackPhase || '-'} pose=${failureSample.workerPose} wActionTime=${failureSample.workerActionTime.toFixed(3)} wHp=${failureSample.workerHp} releases=${counters.releases} link=${failureSample.backToMark || '-'}/${failureSample.released || '-'} hpBefore=${hpBefore}`
+        : `seed=${STORY_MARK_SEED} stage=${stage} (no DOM sample)`;
+      throw new Error(`Story ${difficulty} Mark witness failed [${summary}]${artifactPath ? ` (diagnostics: ${artifactPath})` : ''}\n${originalMessage}`, { cause: error });
     } finally {
+      await releaseKeys();
       await page.close();
     }
   }
