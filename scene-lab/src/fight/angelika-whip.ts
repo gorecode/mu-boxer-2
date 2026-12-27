@@ -285,3 +285,95 @@ export function whipTipZoneRaw(
     top: angelikaCurveInverse(ANGELIKA_STAND_CURVE, top),
   };
 }
+
+/** Fitted Last Dance loop and free lash in the caster's root-relative `[forward, up]` coordinates. */
+export interface LastDanceLoopLashFit {
+  /** Free lash from the handle end (`lash[0]`) to the loop entry (`ring[0]`). */
+  readonly lash: readonly (readonly [number, number])[];
+  /** Closed ankle loop translated so its centroid sits on the attachment point. */
+  readonly ring: readonly (readonly [number, number])[];
+  /** Loop centre in root-relative `[forward, up]` coordinates. */
+  readonly centre: readonly [number, number];
+}
+
+const polylineLength = (points: readonly (readonly [number, number])[]): number =>
+  points.reduce((sum, point, index) => index === 0
+    ? 0 : sum + Math.hypot(point[0] - points[index - 1]![0], point[1] - points[index - 1]![1]), 0);
+
+/**
+ * Anchors the closed loop on the attachment point and fits the free lash from
+ * the handle end to the loop's entry point (`ring[0]`). Whenever the attachment
+ * lies within the authored free-lash reach and above `minUp`, the fitted free
+ * lash keeps the cel's exact authored arc length, so free lash plus loop keep the
+ * fixed total lash length (`WHIP_LASH_LENGTH_WU`). A target beyond free-lash
+ * reach draws a taut straight segment (the shortest curve that stays attached).
+ */
+export function fitLastDanceLoopLash(
+  draw: WhipDraw,
+  attach: readonly [number, number],
+  minUp = Number.NEGATIVE_INFINITY,
+): LastDanceLoopLashFit {
+  if (draw.ring.length < 2) {
+    const point: [number, number] = [attach[0], attach[1]];
+    return { lash: [point, point], ring: [], centre: point };
+  }
+  const centreX = draw.ring.reduce((sum, p) => sum + p[0], 0) / draw.ring.length;
+  const centreY = draw.ring.reduce((sum, p) => sum + p[1], 0) / draw.ring.length;
+  const shiftX = attach[0] - centreX, shiftY = attach[1] - centreY;
+  const ring: Array<readonly [number, number]> = draw.ring.map(p => [p[0] + shiftX, p[1] + shiftY]);
+
+  const p0 = draw.lash[0] ?? draw.handleEnd;
+  const p2 = ring[0]!;
+  const count = Math.max(48, draw.lash.length);
+  const budget = polylineLength(draw.lash);
+  const chord = Math.hypot(p2[0] - p0[0], p2[1] - p0[1]);
+
+  let normal: readonly [number, number] = [0, -1];
+  if (chord > 1e-9) {
+    const dx = (p2[0] - p0[0]) / chord, dy = (p2[1] - p0[1]) / chord;
+    normal = dx >= 0 ? [dy, -dx] : [-dy, dx];
+    if (normal[1] > 0 || (Math.abs(normal[1]) <= 1e-12 && normal[0] > 0)) normal = [-normal[0], -normal[1]];
+  }
+
+  const build = (h: number): Array<readonly [number, number]> => {
+    const points: Array<readonly [number, number]> = [];
+    for (let i = 1; i < count - 1; i++) {
+      const t = i / (count - 1);
+      const s = h * Math.sin(Math.PI * t);
+      points.push([p0[0] + (p2[0] - p0[0]) * t + normal[0] * s, p0[1] + (p2[1] - p0[1]) * t + normal[1] * s]);
+    }
+    return [[p0[0], p0[1]], ...points, [p2[0], p2[1]]];
+  };
+
+  if (chord <= 1e-9 || chord >= budget - 1e-6) {
+    return { lash: build(0), ring, centre: [attach[0], attach[1]] };
+  }
+
+  let floorLimit = Number.POSITIVE_INFINITY;
+  if (Number.isFinite(minUp)) {
+    const unit = build(1);
+    for (let i = 1; i < count - 1; i++) {
+      const baseUp = p0[1] + (p2[1] - p0[1]) * (i / (count - 1));
+      const sUnit = unit[i]![1] - baseUp;
+      if (sUnit < -1e-9) floorLimit = Math.min(floorLimit, (baseUp - minUp) / -sUnit);
+    }
+  }
+  let hi = Math.max(0, floorLimit);
+  if (!Number.isFinite(hi)) {
+    hi = Math.max(budget, chord);
+    for (let i = 0; i < 20 && polylineLength(build(hi)) < budget; i++) hi *= 2;
+  }
+
+  let lash: Array<readonly [number, number]>;
+  if (polylineLength(build(hi)) < budget) {
+    lash = build(hi);
+  } else {
+    let lo = 0;
+    for (let i = 0; i < 36; i++) {
+      const mid = (lo + hi) * 0.5;
+      if (polylineLength(build(mid)) < budget) lo = mid; else hi = mid;
+    }
+    lash = build((lo + hi) * 0.5);
+  }
+  return { lash, ring, centre: [attach[0], attach[1]] };
+}
