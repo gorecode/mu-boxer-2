@@ -4,11 +4,14 @@
 // steps tolerate the broken layout: when the canvas steals the tap the script
 // reports the fact instead of failing, so the "before" stage still renders.
 // Usage: node tests/capture-issue-388.mjs <baseUrl> <outDir> <stage>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4797';
-const out = process.argv[3] ?? '../docs/design/issue-388';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-388-'));
 const stage = process.argv[4] ?? 'after';
 mkdirSync(`${out}/${stage}`, { recursive: true });
 

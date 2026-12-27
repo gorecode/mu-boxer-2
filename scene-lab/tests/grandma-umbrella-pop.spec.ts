@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Umbrella Pop (#1139): the pinned specials-v2 art with separate
@@ -11,10 +11,10 @@ import { skipIntro } from './cutscene-input.ts';
  * facings, prop phases, clean/guard push and interruption resets, the existing
  * Ticket/Queue/plain priority, the Animation Viewer scenes, responsive
  * viewports and the named CPU in the live Queue Story chapter and Free
- * Practice. Screenshots land under docs/verification/issue-1139/.
+ * Practice. The test saves screenshots as #1139 verification evidence.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1139');
+const shots = () => verificationDirectory(test.info(), 'issue-1139');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -116,7 +116,7 @@ async function waitUmbrella(page: Page, seat: 'player' | 'worker', expected: str
 
 async function shot(page: Page, name: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, name) });
+  await page.screenshot({ path: path.join(shots(), name) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
@@ -143,7 +143,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand at game camera: keyboard Forward → Back + Light blooms the umbrella through every prop phase and lands one clean -15 pulse (#1139)', async ({ page }, info) => {
@@ -398,7 +397,7 @@ test('Animation Viewer and pause guide list Umbrella Pop and stage hit, block an
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('J');
   await expect(row).toContainText('→ › ← + J');
-  await page.screenshot({ path: path.join(shots, 'umbrella-pop-guide-entry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'umbrella-pop-guide-entry-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -426,7 +425,7 @@ test('Animation Viewer and pause guide list Umbrella Pop and stage hit, block an
       if (outcome === 'whiff') expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
       if (outcome !== 'block') {
         await scrub(contactStep);
-        await page.screenshot({ path: path.join(shots, `umbrella-pop-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `umbrella-pop-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       }
     }
   }
@@ -470,7 +469,7 @@ test('Umbrella Pop stays framed across required viewports, rotations and English
   await expect(en.locator('#player-technique')).toContainText('UMBRELLA POP');
   expect(await waitUmbrella(en, 'player', 'open@-90:1', 100)).toBe(true);
   await expect(en.locator('#arena')).toHaveAttribute('data-camera', 'on');
-  await en.screenshot({ path: path.join(shots, 'umbrella-pop-contact-game-camera-1366x768-en.png') });
+  await en.screenshot({ path: path.join(shots(), 'umbrella-pop-contact-game-camera-1366x768-en.png') });
   await en.close();
   // 200% browser zoom on the desktop capture: 683×384 CSS viewport keeps the canopy framed.
   await page.setViewportSize({ width: 683, height: 384 });
@@ -668,7 +667,7 @@ test('public Story queue at mfc-queue: live player blocks the named CPU Grandma 
     const result = await driveCpuPop(page, async stage => {
       const label = stage === 'pop' ? 'block' : stage;
       const filename = `umbrella-pop-story-queue-cpu-${difficulty}-${label}-1366x768-ru.png`;
-      await page.screenshot({ path: path.join(shots, filename) });
+      await page.screenshot({ path: path.join(shots(), filename) });
     });
     expect(result.sawPop, `${difficulty}: named CPU starts Umbrella Pop at mfc-queue`).toBe(true);
     expect(result.blocked, `${difficulty}: the live player guard answers the canopy pulse`).toBe(true);
@@ -716,7 +715,7 @@ test('Free Practice offers Umbrella Pop for the human trainee and the named CPU 
   const cpuResult = await driveCpuPop(page, async stage => {
     const label = stage === 'pop' ? 'block' : stage;
     const filename = `umbrella-pop-free-practice-cpu-${label}-1366x768-ru.png`;
-    await page.screenshot({ path: path.join(shots, filename) });
+    await page.screenshot({ path: path.join(shots(), filename) });
   });
   expect(cpuResult.sawPop, 'the active Free Practice CPU dummy runs the named grandma Umbrella Pop policy').toBe(true);
   expect(cpuResult.blocked, 'the Free Practice guard holds the CPU canopy').toBe(true);
@@ -742,7 +741,7 @@ test('Free Practice offers Umbrella Pop for the human trainee and the named CPU 
   await keyboardPop(page, 'p1');
   await actionBecomes(page, 'player', 'grandmaUmbrellaPop');
   expect(await waitUmbrella(page, 'player', 'open@-90:1', 100)).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'umbrella-pop-free-practice-human-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'umbrella-pop-free-practice-human-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(errors).toEqual([]);
 });

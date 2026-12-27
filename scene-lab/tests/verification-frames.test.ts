@@ -1,53 +1,35 @@
 import assert from 'node:assert/strict';
-import type { TestInfo } from '@playwright/test';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import {
-  STORY_VERIFICATION_DIR_VAR,
-  storyEvidencePath,
-  verificationFramePath,
-  VERIFICATION_DIR_VAR,
-} from './verification-frames.ts';
+import type { TestInfo } from '@playwright/test';
+import { storyEvidencePath, verificationDirectory, verificationFramePath } from './verification-frames.ts';
 
-const runInfo = {
-  outputPath: (...segments: string[]) => `test-results/desktop-worker-hit-memory/${segments.join('/')}`,
-} as unknown as TestInfo;
+function runInfo(root: string, run: string): TestInfo {
+  return { outputPath: (...segments: string[]) => join(root, run, ...segments) } as TestInfo;
+}
 
-test('a normal run writes its frames into the own outputDir of that run', () => {
-  assert.equal(
-    verificationFramePath(runInfo, '02-light-pressure-blocked.png', {}),
-    'test-results/desktop-worker-hit-memory/02-light-pressure-blocked.png',
-  );
+test('capture directories and Story evidence are isolated by test and retry', t => {
+  const root = mkdtempSync(join(tmpdir(), 'verification-frames-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const before = runInfo(root, 'desktop');
+  const retry = runInfo(root, 'desktop-retry1');
+  const firstTrace = storyEvidencePath(before, 'story-street.json');
+  const retryTrace = storyEvidencePath(retry, 'story-street.json');
+  writeFileSync(firstTrace, 'first');
+  writeFileSync(retryTrace, 'retry');
+  assert.equal(firstTrace, join(root, 'desktop/verification-evidence/mvp-story/story-street.json'));
+  assert.equal(retryTrace, join(root, 'desktop-retry1/verification-evidence/mvp-story/story-street.json'));
+  assert.equal(readFileSync(firstTrace, 'utf8'), 'first');
+  assert.equal(readFileSync(retryTrace, 'utf8'), 'retry');
+  assert.equal(verificationDirectory(before, 'issue-1178', 'after'), join(root, 'desktop/verification-evidence/issue-1178/after'));
 });
 
-test('explicit frame manufacturing redirects to the given folder with a normalized slash', () => {
-  assert.equal(
-    verificationFramePath(runInfo, '02-light-pressure-blocked.png', { [VERIFICATION_DIR_VAR]: 'assets/prototypes/gameplay/worker-hit-memory/verification' }),
-    'assets/prototypes/gameplay/worker-hit-memory/verification/02-light-pressure-blocked.png',
-  );
-  assert.equal(
-    verificationFramePath(runInfo, '05-sweep-blocked-stance.png', { [VERIFICATION_DIR_VAR]: 'assets/prototypes/gameplay/worker-hit-memory/verification/' }),
-    'assets/prototypes/gameplay/worker-hit-memory/verification/05-sweep-blocked-stance.png',
-  );
-});
-
-test('a normal Story run writes captures and traces into its own outputDir', () => {
-  assert.equal(
-    storyEvidencePath(runInfo, 'story-warmup.json', {}),
-    'test-results/desktop-worker-hit-memory/story-warmup.json',
-  );
-  assert.equal(
-    storyEvidencePath(runInfo, 'warmup-worker-defense-1366x768-ru.jpg', {}),
-    'test-results/desktop-worker-hit-memory/warmup-worker-defense-1366x768-ru.jpg',
-  );
-});
-
-test('explicit Story evidence refresh redirects to the checked-in folder with a normalized slash', () => {
-  assert.equal(
-    storyEvidencePath(runInfo, 'story-street.json', { [STORY_VERIFICATION_DIR_VAR]: '../docs/verification/issue-1117' }),
-    '../docs/verification/issue-1117/story-street.json',
-  );
-  assert.equal(
-    storyEvidencePath(runInfo, 'street-bandit-defense-1366x768-ru.jpg', { [STORY_VERIFICATION_DIR_VAR]: '../docs/verification/issue-1117/' }),
-    '../docs/verification/issue-1117/street-bandit-defense-1366x768-ru.jpg',
-  );
+test('worker screenshots are written under the uploaded evidence directory', t => {
+  const root = mkdtempSync(join(tmpdir(), 'verification-worker-'));
+  t.after(() => rmSync(root, { force: true, recursive: true }));
+  const output = verificationFramePath(runInfo(root, 'worker'), 'frame.png');
+  writeFileSync(output, 'frame');
+  assert.equal(output, join(root, 'worker/verification-evidence/worker-hit-memory/frame.png'));
 });

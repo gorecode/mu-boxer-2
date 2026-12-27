@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Bandit's Red '9' can and small recovery («Красная девятка», #1130) on real
@@ -20,7 +20,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1130');
+const shots = () => verificationDirectory(test.info(), 'issue-1130');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -373,7 +373,7 @@ async function canSpriteShot(page: Page, slot: 'player' | 'worker', sprite: stri
   for (let i = 0; i < 200; i++) {
     if (accepted.includes(await attr(page, `${slot}-can-sprite`))) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, fileName) });
+      await page.screenshot({ path: path.join(shots(), fileName) });
       return;
     }
     await page.clock.runFor(4);
@@ -400,7 +400,7 @@ async function completeHealWitness(page: Page, slot: 'player' | 'worker', hpBefo
       expect(hpAtHeal, 'HP increased by exact heal amount').toBe(hpBefore + expected);
       if (shotName) {
         await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-        await page.screenshot({ path: path.join(shots, shotName) });
+        await page.screenshot({ path: path.join(shots(), shotName) });
       }
       return;
     }
@@ -410,7 +410,6 @@ async function completeHealWitness(page: Page, slot: 'player' | 'worker', hpBefo
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('stand at full HP, held guard and held crouch refuse real keyboard chord without spending visible charge cue (#1130)', async ({ page }, info) => {
@@ -435,7 +434,7 @@ test('stand at full HP, held guard and held crouch refuse real keyboard chord wi
   expect(await attr(page, 'player-can-charge'), 'full HP refusal keeps charge').toBe('1');
   await expect(page.locator('#player-can-charge-value')).toHaveText('1');
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, 'can-denied-full-hp-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-denied-full-hp-game-camera-1366x768-ru.png') });
 
   // Held guard chord refuses (no nine-can, no ordinary heavy, no charge spent).
   await page.keyboard.down('KeyL');
@@ -494,7 +493,7 @@ test('Versus two-human p1 facing right: real keyboard heals 8% once at completio
   }
   await settleFree(page, 'player');
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, 'can-second-chord-denied-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-second-chord-denied-game-camera-1366x768-ru.png') });
   await page.keyboard.down('KeyK'); await page.clock.runFor(30); await page.keyboard.up('KeyK');
   await actionBecomes(page, 'player', 'banditHeavyDrop');
   expect(hpAfterHeal).toBeGreaterThan(hpBefore);
@@ -523,7 +522,7 @@ test('Versus two-human p2 facing left: supplied left can cels drawn unflipped (w
   await completeHealWitness(page, 'worker', hpBefore);
   expect(await attr(page, 'worker-can-sprite')).toBe('banditNineCanLeft:2');
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, 'can-heal-left-unmirrored-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-heal-left-unmirrored-game-camera-1366x768-ru.png') });
   await actionClears(page, 'worker');
   expect(await attr(page, 'worker-can-charge')).toBe('0');
   expect(errors).toEqual([]);
@@ -562,7 +561,7 @@ test('Versus intended defensive answer: real opponent jab interrupts before heal
   const hpAfterHit = await hpNow(page, 'player');
   expect(hpAfterHit, 'Bandit took strike damage rather than healing').toBeLessThan(hpBeforeCast);
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, 'can-interrupted-defensive-answer-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-interrupted-defensive-answer-game-camera-1366x768-ru.png') });
   await page.clock.runFor(1500);
   expect(await hpNow(page, 'player')).toBeLessThanOrEqual(hpAfterHit);
   expect(errors).toEqual([]);
@@ -590,7 +589,7 @@ test('Versus opponent whiffed answer misses from afar and pause/resume freezes t
   await page.clock.runFor(1200);
   expect(await attr(page, 'player-action-time')).toBe(pausedTime);
   expect(await hpNow(page, 'player')).toBe(pausedHp);
-  await page.screenshot({ path: path.join(shots, 'can-pause-mid-sequence-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-pause-mid-sequence-1366x768-ru.png') });
   await page.locator('#resume').click();
   await waitPhase(page, 'fighting');
 
@@ -758,7 +757,7 @@ test('Free Practice: human full HP refused on real chord and active CPU runs nam
   expect(await attr(page, 'player-action')).not.toBe('banditNineCan');
   expect(await attr(page, 'player-can-charge')).toBe('1');
   await expect(page.locator('#player-can-charge')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'can-free-practice-full-hp-denied.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-free-practice-full-hp-denied.png') });
 
   // Active Free Practice CPU (`dummy: 'cpu'`) runs the named `bandit` policy with its visible one-can charge cue.
   // Free Practice restores vitals to full HP at every neutral exchange boundary (`FreePracticeTrainer`), so at
@@ -774,7 +773,7 @@ test('Free Practice: human full HP refused on real chord and active CPU runs nam
   expect(seenActions.size, `active Free Practice CPU runs named policy actions (${[...seenActions].join(',')})`).toBeGreaterThanOrEqual(1);
   await expect(page.locator('#worker-can-charge')).toBeVisible();
   expect(await attr(page, 'worker-can-charge')).toBe('1');
-  await page.screenshot({ path: path.join(shots, 'can-free-practice-cpu-active.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-free-practice-cpu-active.png') });
   expect(errors).toEqual([]);
 });
 
@@ -821,7 +820,7 @@ test('training moment export/import round-trips spent charge and pending heal to
   expect(Number(pendingSaved)).toBeGreaterThan(0);
   expect(await attr(page, 'player-can-charge')).toBe('0');
   expect(await attr(page, 'player-can-last-heal')).toBe('0');
-  await page.screenshot({ path: path.join(shots, 'can-training-frozen-before-completion.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-training-frozen-before-completion.png') });
 
   const downloadPromise = page.waitForEvent('download');
   await page.locator('#training-export').click();
@@ -846,7 +845,7 @@ test('training moment export/import round-trips spent charge and pending heal to
   expect(await attr(page, 'player-can-pending')).toBe(pendingSaved);
   expect(await attr(page, 'player-can-charge')).toBe('0');
   expect(await attr(page, 'player-can-healed')).toBe('0');
-  await page.screenshot({ path: path.join(shots, 'can-training-imported-pending-heal.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-training-imported-pending-heal.png') });
 
   // Run restored sequence unfrozen: identical HP result to the uninterrupted control run, paid once.
   await page.locator('#training-freeze').click();
@@ -872,7 +871,7 @@ test('Animation Viewer and pause guide list Red 9 can with honest staging and Fo
   const row = page.locator('#guide-list .guide-item').filter({ hasText: 'Красная девятка' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('K');
-  await page.screenshot({ path: path.join(shots, 'can-pause-guide-punches-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-pause-guide-punches-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -896,7 +895,7 @@ test('Animation Viewer and pause guide list Red 9 can with honest staging and Fo
   await expect(frame).toHaveAttribute('data-sprite', 'banditNineCan-1');
   await scrub(Math.round(0.70 * 120));
   await expect(frame).toHaveAttribute('data-sprite', 'banditNineCan-2');
-  await page.screenshot({ path: path.join(shots, 'can-viewer-heal-side-1-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-viewer-heal-side-1-1366x768-ru.png') });
   await scrub(Math.round(0.95 * 120));
   await expect(frame).toHaveAttribute('data-sprite', 'banditNineCan-3');
 
@@ -904,7 +903,7 @@ test('Animation Viewer and pause guide list Red 9 can with honest staging and Fo
   await page.locator('#viewer-side').click();
   await expect(frame).toHaveAttribute('data-side', '-1');
   await scrub(Math.round(0.36 * 120));
-  await page.screenshot({ path: path.join(shots, 'can-viewer-tear-side--1-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-viewer-tear-side--1-1366x768-ru.png') });
   const total = Number(await frame.getAttribute('data-total'));
   await scrub(total - 2);
   expect(Number(await frame.getAttribute('data-target-hp'))).toBe(Number(await frame.getAttribute('data-target-max-hp')));
@@ -940,7 +939,7 @@ test('EN charge cue label and six required viewports frame Red 9 can at game cam
     expect(box!.width).toBeLessThanOrEqual(w + 1);
     expect(box!.height).toBeLessThanOrEqual(h + 1);
     if ((w === 320 && h === 568) || (w === 844 && h === 390) || (w === 1920 && h === 1080)) {
-      await page.screenshot({ path: path.join(shots, `can-viewport-${w}x${h}-en.png`) });
+      await page.screenshot({ path: path.join(shots(), `can-viewport-${w}x${h}-en.png`) });
     }
   }
   expect(errors).toEqual([]);
@@ -986,12 +985,12 @@ test('real Story finale host runs named CPU Red 9 can at mfc-manager-office and 
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win', { timeout: 60_000 });
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'can-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'can-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
@@ -1071,7 +1070,7 @@ test('touch panel on mobile project runs real finger Forward → Back + Heavy to
   expect(await attr(page, 'player-can-charge')).toBe('0');
   expect(await attr(page, 'player-can-healed'), 'refused second touch chord pays no new heal').toBe(healedLedgerBefore);
   expect(await attr(page, 'player-can-last-heal')).toBe(lastHealBefore);
-  await page.screenshot({ path: path.join(shots, 'can-touch-spent-denied-390x844-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-touch-spent-denied-390x844-ru.png') });
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.clock.runFor(200);
@@ -1079,6 +1078,6 @@ test('touch panel on mobile project runs real finger Forward → Back + Heavy to
   const box = await arena(page).boundingBox();
   expect(box!.width).toBeLessThanOrEqual(845);
   expect(box!.height).toBeLessThanOrEqual(391);
-  await page.screenshot({ path: path.join(shots, 'can-touch-844x390-landscape-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'can-touch-844x390-landscape-ru.png') });
   expect(errors).toEqual([]);
 });

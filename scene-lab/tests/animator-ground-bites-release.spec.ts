@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #908 release evidence: the public Practice route answers the plain Light
@@ -11,7 +12,7 @@ import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
  * guide names both commands; and the contact zone of the snapped jaw matches
  * the actual fangs read back from the real fight Canvas.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-908');
+const shots = () => verificationDirectory(test.info(), 'issue-908');
 const practice = `${harness.previewBase}/practice.html?renderScale=1`;
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string, target = arena(page)): Promise<string> => (await target.getAttribute(`data-${key}`)) ?? '';
@@ -33,7 +34,7 @@ const TOLERANCE = 10;
 const GROUND = 820;
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function canvasPng(page: Page): Promise<Buffer> {
   const data = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
@@ -41,7 +42,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru', extra: Record<string, unknown> = {}): Promise<void> {
@@ -226,11 +227,11 @@ test('public Practice keyboard plays both Light bites, shows the open jaw before
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorStandingBite');
   await poseBecomes(page, 1);
   await saveCanvas(page, 'practice-keyboard-standing-prep-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-standing-prep-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-standing-prep-1366x768-ru.png') });
   await poseBecomes(page, 2);
   await contactLands(page);
   await saveCanvas(page, 'practice-keyboard-standing-contact-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-standing-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-standing-contact-1366x768-ru.png') });
   expect(beforeStanding - await hp(page, 'worker'), 'the standing bite deals its light-class 9').toBe(9);
   await finishAction(page);
   expect(await num(page, 'player-x')).toBe(planted);
@@ -246,7 +247,7 @@ test('public Practice keyboard plays both Light bites, shows the open jaw before
   await poseBecomes(page, 2);
   await contactLands(page);
   await saveCanvas(page, 'practice-keyboard-crouching-contact-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-crouching-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-crouching-contact-1366x768-ru.png') });
   expect(beforeCrouching - await hp(page, 'worker'), 'the crouching bite deals its light-class 10').toBe(10);
   await page.keyboard.up('KeyS');
   await finishAction(page);
@@ -294,7 +295,7 @@ test('the snapped jaw contact zone matches the fangs drawn in the real fight', a
     await poseBecomes(page, 2);
     const measured = await measureJaw(page, record, baseline.mask);
     await saveCanvas(page, `practice-${poseKey}-bite-art-1366x768-ru-canvas.png`);
-    await page.screenshot({ path: path.join(shots, `practice-${poseKey}-bite-art-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `practice-${poseKey}-bite-art-1366x768-ru.png`) });
     await page.keyboard.up('KeyS');
     await finishAction(page);
     await page.clock.runFor(140);
@@ -368,7 +369,7 @@ test('public Practice touch holds Down and taps Light as two real fingers', asyn
   await press('light');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorCrouchingBite');
   await poseBecomes(page, 2);
-  await page.screenshot({ path: path.join(shots, 'practice-touch-crouching-snap-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-touch-crouching-snap-360x800-ru.png') });
   await lift(held.at(-1)!.id);
   await lift(held[0]!.id);
   await cdp.detach();

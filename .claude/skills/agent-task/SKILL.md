@@ -237,6 +237,7 @@ checkout `python3 scripts/factory/lfs_gate.py preflight`. Он запрашив�
 зелёного CI верни оркестратору `needs-visual-review`: PR, точный head SHA,
 референсы, снимки/сравнение и известные расхождения. Это промежуточный результат,
 не завершение задачи: не мержи и не освобождай владение до независимой проверки.
+Link captures to the exact run using the [verification artifacts guide](../../../docs/AGENT_FACTORY.md#visual-verification-artifacts).
 Подагента сам не запускай; приёмку организует `agent-task-loop`. После замечаний
 исправь свою ветку и передай обновлённые снимки и SHA на повторную проверку.
 Перед мержем нужен сохранённый результат проверяющего для текущего head;

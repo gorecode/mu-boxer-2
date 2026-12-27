@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Umbrella Poke (#1140): the pinned specials-v2 closed umbrella
@@ -15,7 +15,7 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  * named production CPU in the live Queue Story chapter and Free Practice.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1140');
+const shots = () => verificationDirectory(test.info(), 'issue-1140');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -121,7 +121,7 @@ async function waitUmbrella(page: Page, seat: 'player' | 'worker', expected: str
 
 async function shot(page: Page, name: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, name) });
+  await page.screenshot({ path: path.join(shots(), name) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
@@ -409,7 +409,6 @@ async function prepareFreePracticeCpu(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand: keyboard Back → Forward + Lead Kick thrusts the closed umbrella through every phase and lands one clean tip hit (#1140)', async ({ page }, info) => {
@@ -653,7 +652,7 @@ test('Animation Viewer and pause guide list Umbrella Poke and stage hit, block a
   await row.click();
   await expect(page.locator('#guide-name')).toHaveText('Укол зонтом');
   await expect(page.locator('#guide-use')).toContainText('остриё');
-  await page.screenshot({ path: path.join(shots, 'poke-guide-entry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'poke-guide-entry-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -680,7 +679,7 @@ test('Animation Viewer and pause guide list Umbrella Poke and stage hit, block a
       if (outcome === 'block') expect(hp, `viewer block side=${side} keeps HP`).toBe(maxHp);
       if (outcome === 'whiff') expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
       await scrub(contactStep);
-      await page.screenshot({ path: path.join(shots, `poke-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `poke-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
     }
   }
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
@@ -733,7 +732,7 @@ test('Umbrella Poke stays framed across required viewports, rotation, English HU
   await expect(en.locator('#player-technique')).toContainText('UMBRELLA POKE');
   expect(await waitUmbrella(en, 'player', 'closed@0:1', 120)).toBe(true);
   await expect(arena(en)).toHaveAttribute('data-camera', 'on');
-  await en.screenshot({ path: path.join(shots, 'poke-active-game-camera-1366x768-en.png') });
+  await en.screenshot({ path: path.join(shots(), 'poke-active-game-camera-1366x768-en.png') });
   await en.close();
   // 200% browser zoom equivalent: 683×384 CSS viewport keeps the tip strike framed.
   await page.setViewportSize({ width: 683, height: 384 });
@@ -839,7 +838,7 @@ test('public Versus CPU named grandma policy starts Umbrella Poke under live key
   await page.clock.install({ time: new Date('2026-12-24T09:00:00Z') });
   await openVersusCpu(page);
   const result = await driveCpuPoke(page, {
-    onShot: async stage => { await page.screenshot({ path: path.join(shots, `poke-versus-cpu-${stage}-1366x768-ru.png`) }); },
+    onShot: async stage => { await page.screenshot({ path: path.join(shots(), `poke-versus-cpu-${stage}-1366x768-ru.png`) }); },
   });
   expect(result.sawPoke, 'named production CPU starts Umbrella Poke in Versus CPU').toBe(true);
   expect(result.sawTell, 'readable closed-umbrella tell').toBe(true);
@@ -883,7 +882,7 @@ test('live Story queue chapter at mfc-queue: named Grandma CPU starts Umbrella P
     await expect(arena(p)).toHaveAttribute('data-camera', 'on');
     await arena(p).focus();
     const result = await driveCpuPoke(p, {
-      onShot: async stage => { await p.screenshot({ path: path.join(shots, `poke-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) }); },
+      onShot: async stage => { await p.screenshot({ path: path.join(shots(), `poke-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) }); },
     });
     expect(result.sawPoke, `${difficulty}: named CPU starts Umbrella Poke at mfc-queue`).toBe(true);
     expect(result.sawTell, `${difficulty}: readable empty-hand/closed-umbrella tell`).toBe(true);
@@ -905,7 +904,7 @@ test('Free Practice offers Umbrella Poke for the human trainee and the active CP
   await prepareFreePracticeCpu(page);
   const result = await driveCpuPoke(page, {
     freePractice: true,
-    onShot: async stage => { await page.screenshot({ path: path.join(shots, `poke-free-practice-cpu-${stage}-1366x768-ru.png`) }); },
+    onShot: async stage => { await page.screenshot({ path: path.join(shots(), `poke-free-practice-cpu-${stage}-1366x768-ru.png`) }); },
   });
   expect(result.sawPoke, 'the active Free Practice CPU dummy runs the named grandma Poke policy').toBe(true);
   expect(result.blocked, 'the Free Practice guard holds the CPU tip').toBe(true);
@@ -933,7 +932,7 @@ test('Free Practice offers Umbrella Poke for the human trainee and the active CP
   await keyboardPoke(page, 'p1');
   await actionBecomes(page, 'player', 'grandmaUmbrellaPoke');
   expect(await waitUmbrella(page, 'player', 'closed@0:1', 120)).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'poke-free-practice-human-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'poke-free-practice-human-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(errors).toEqual([]);
 });

@@ -1,10 +1,10 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
-const shots = path.resolve(process.cwd(), '../docs/design/issue-931');
+const shots = () => verificationDirectory(test.info(), 'issue-931');
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 
 const attr = async (page: Page, name: string): Promise<string> => (await page.locator(`[data-${name}]`).first().getAttribute(`data-${name}`)) ?? '';
@@ -37,7 +37,6 @@ async function pinRoundSeed(page: Page, seed: number): Promise<void> {
 
 test('the public Story fight opens differently under two documented seeds with ordinary inputs', async ({ browser }: { browser: Browser }) => {
   test.setTimeout(300_000);
-  mkdirSync(shots, { recursive: true });
   const cases = [
     { seed: 7, label: 'brick', expected: 'animatorBrickPocket' },
     { seed: 41, label: 'walk-in', expected: 'animatorHighKick' },
@@ -71,7 +70,7 @@ test('the public Story fight opens differently under two documented seeds with o
       fighting = await attr(page, 'phase') === 'fighting';
     }
     expect(fighting, 'the Story fight reaches the fighting phase').toBe(true);
-    await page.screenshot({ path: path.join(shots, `story-opening-${label}-spawn-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `story-opening-${label}-spawn-1366x768-ru.png`) });
     let seen = '';
     const startX = await num(page, 'worker-x');
     for (let i = 0; i < 600 && seen === ''; i++) {
@@ -85,7 +84,7 @@ test('the public Story fight opens differently under two documented seeds with o
       let moved = false;
       for (let i = 0; i < 60 && !moved; i++) {
         await page.clock.runFor(20);
-        await page.screenshot({ path: path.join(shots, `story-opening-${label}-approach-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `story-opening-${label}-approach-1366x768-ru.png`) });
         moved = Math.abs(await num(page, 'worker-x') - startX) > 50;
       }
       expect(moved, 'the walk-in approach visibly closes on foot').toBe(true);
@@ -97,7 +96,7 @@ test('the public Story fight opens differently under two documented seeds with o
       expect(attack, 'the walk-in ends in the high-kick band').toBe(expected);
     }
     await page.clock.runFor(140);
-    await page.screenshot({ path: path.join(shots, `story-opening-${label}-first-attack-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `story-opening-${label}-first-attack-1366x768-ru.png`) });
     await context.close();
   }
 });

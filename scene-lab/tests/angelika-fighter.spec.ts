@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The released Angelika base kit on the real DEV surfaces (#1092, #1090):
@@ -22,7 +23,7 @@ import { skipIntro } from './cutscene-input.ts';
  * the saved shots in docs/verification/issue-1092/ and issue-1090/.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1092');
+const shots = () => verificationDirectory(test.info(), 'issue-1092');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -104,7 +105,6 @@ async function openLabPanel(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the stand lineup picker stages Angelika and her named CPU policy walks in and scores', async ({ page }, info) => {
@@ -121,7 +121,7 @@ test('the stand lineup picker stages Angelika and her named CPU policy walks in 
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face the opponent').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-idle-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-idle-p2-1366x768-ru.png') });
 
   const spawnX = Number(await attr(page, 'worker-x'));
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
@@ -145,7 +145,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await expect(arena(page)).toHaveAttribute('data-player-character', 'angelika');
   await expect(arena(page), 'the first seat faces right; the right-facing art stays unmirrored').toHaveAttribute('data-player-facing', '1');
   await expect(page.locator('.player-hud strong')).toHaveText('АНЖЕЛИКА');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-idle-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-idle-p1-1366x768-ru.png') });
   const firstIdle = await attr(page, 'player-pose');
   let secondIdle = false;
   for (let i = 0; i < 24 && !secondIdle; i++) {
@@ -153,7 +153,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
     const pose = await attr(page, 'player-pose');
     if (pose !== firstIdle && ['0', '1'].includes(pose)) {
       secondIdle = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-idle-cel2-p1-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-idle-cel2-p1-1366x768-ru.png') });
     }
   }
   expect(secondIdle, 'the idle breathes through the second approved cel').toBe(true);
@@ -163,7 +163,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
   for (let cel = 0; cel < 4; cel++) {
     expect(await walkCelBecomes(page, 'player', String(cel)), `the advance reaches walk cel ${cel + 1}`).toBe(true);
     walked.push(await attr(page, 'player-walk-cel'));
-    await page.locator('.arena-shell').screenshot({ path: path.join(shots, `angelika-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
+    await page.locator('.arena-shell').screenshot({ path: path.join(shots(), `angelika-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
     await page.clock.runFor(60);
   }
   await page.keyboard.up('KeyD');
@@ -180,7 +180,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
       rewound.push(Number(raw)); last = Number(raw);
       if (!retreatCaptured) {
         retreatCaptured = true;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-retreat-p1-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-retreat-p1-1366x768-ru.png') });
       }
     }
   }
@@ -191,7 +191,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
 
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '6'), 'the held crouch takes the crouch pose').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
   expect(['0', '1'], 'the release returns to an idle cel').toContain(await attr(page, 'player-pose'));
@@ -199,11 +199,11 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.keyboard.down('KeyL');
   expect(await poseBecomes(page, 'player', '7'), 'the standing guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-guard-high-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-guard-high-p1-1366x768-ru.png') });
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '8'), 'the low guard pose draws under held down').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-guard-low-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-guard-low-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyL');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
@@ -245,7 +245,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   await page.keyboard.up('KeyS');
   expect(await poseBecomes(page, 'worker', '9'), 'the dedicated hurt pose answers the standing hit').toBe(true);
   expect(await hpNow(page), 'the ordinary contact lands').toBeLessThan(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-hurt-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-hurt-p2-1366x768-ru.png') });
   await page.clock.runFor(900);
   expect(['0', '1'], 'the hurt clears back to an idle cel').toContain(await attr(page, 'worker-pose'));
 
@@ -259,7 +259,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   for (let i = 0; i < 200; i++) {
     if (Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '11') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-down-p2-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-down-p2-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(30);
@@ -269,7 +269,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   for (let i = 0; i < 200; i++) {
     if (['0', '1'].includes(await attr(page, 'worker-pose')) && Number(await attr(page, 'worker-y')) === 0) {
       risen = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-getup-idle-p2-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-getup-idle-p2-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(30);
@@ -304,7 +304,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
       airborne = true;
       if (y > apex) {
         apex = y;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-fall-airborne-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-fall-airborne-1366x768-ru.png') });
       }
     }
     if (y === 0 && airborne) break;
@@ -317,7 +317,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
     if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '11') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-ko-grounded-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-ko-grounded-1366x768-ru.png') });
     }
     await page.clock.runFor(30);
   }
@@ -330,7 +330,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   expect(await hpNow(page), 'Retry restores the staged health').toBe(90);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-retry-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-retry-p2-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -394,7 +394,7 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await expect(frame).toHaveAttribute('data-sprite', /angelika-\d/);
   await page.waitForTimeout(400);
   await expect(frame).toHaveAttribute('data-sprite', /angelika-\d/);
-  await frame.screenshot({ path: path.join(shots, 'angelika-viewer-idle-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'angelika-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the viewer offers all staged attacks and the base states').toEqual(
@@ -402,7 +402,7 @@ test('the Animation Viewer stages Angelika through the selector and a direct lin
   await page.goto(`${origin}/animations.html?char=angelika&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'angelika:guard');
   await page.waitForTimeout(300);
-  await frame.screenshot({ path: path.join(shots, 'angelika-viewer-guard-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'angelika-viewer-guard-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -429,7 +429,7 @@ test('the Lighting lab stages the registry lineup with the staged identity', asy
   for (const pane of ['#baseline', '#lit']) {
     await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'angelika');
   }
-  await page.locator('#lit').screenshot({ path: path.join(shots, 'angelika-lighting-lab-walk-1366x768-ru.png') });
+  await page.locator('#lit').screenshot({ path: path.join(shots(), 'angelika-lighting-lab-walk-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -466,7 +466,7 @@ test('the Get-up lab stages the registry lineup with the staged identity', async
   for (const pane of ['#baseline', '#experiment']) {
     await expect(page.locator(pane)).toHaveAttribute('data-lineup-p2', 'angelika');
   }
-  await page.locator('#experiment').screenshot({ path: path.join(shots, 'angelika-getup-lab-1366x768-ru.png') });
+  await page.locator('#experiment').screenshot({ path: path.join(shots(), 'angelika-getup-lab-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -517,6 +517,6 @@ test('the released Angelika joins public Versus and Free Practice and the Story 
   await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'dressing-room');
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('АНЖЕЛИКА');
-  await page.locator('.arena-shell').screenshot({ path: path.resolve(process.cwd(), '../docs/verification/issue-1090/angelika-story-service-dressing-room-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(verificationDirectory(test.info(), 'issue-1090'), 'angelika-story-service-dressing-room-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

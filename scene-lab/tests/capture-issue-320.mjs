@@ -2,11 +2,14 @@
 // pages and the scene viewer, showing the explicit way home and the Escape
 // return actions. Real keyboard and pointer, no fake clocks; russian locale.
 // Usage: node tests/capture-issue-320.mjs <baseUrl> <outDir>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4197/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-320/after';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-320-'));
 // The revision without the panel records only the masthead states.
 const withPanel = !process.argv[4]?.includes('no-panel');
 mkdirSync(out, { recursive: true });

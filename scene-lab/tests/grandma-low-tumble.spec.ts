@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -6,6 +5,7 @@ import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { grandmaPacing } from '../src/fight/grandma-brain.ts';
 import { LOW_TUMBLE_STARTUP } from '../src/fight/grandma-tumble.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Low Tumble («Кувырок под ноги», #1144) on real browser hosts with real
@@ -17,7 +17,7 @@ import { LOW_TUMBLE_STARTUP } from '../src/fight/grandma-tumble.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1144');
+const shots = () => verificationDirectory(test.info(), 'issue-1144');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -107,13 +107,13 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 
 async function shotAt(page: Page, file: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, file) });
+  await page.screenshot({ path: path.join(shots(), file) });
 }
 
 /** Free Practice intentionally uses its training camera (`data-camera="off"`). */
 async function shotPracticeAt(page: Page, file: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'off');
-  await page.screenshot({ path: path.join(shots, file) });
+  await page.screenshot({ path: path.join(shots(), file) });
 }
 
 async function shotWhenPracticeCondition(page: Page, predicate: () => Promise<boolean>, file: string): Promise<void> {
@@ -176,7 +176,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('DEV non-training stand at game camera: real keyboard chord plays crouch/toe-off, progressive curled turn, low -16 contact and uncoil recovery with control return (#1144)', async ({ page }, info) => {
@@ -186,7 +185,7 @@ test('DEV non-training stand at game camera: real keyboard chord plays crouch/to
   await page.setViewportSize({ width: 1366, height: 768 });
   await loadStand(page, { p1: 'grandma', p2: 'boxer' });
   await positionAtGap(page, 450, 'p1');
-  await page.screenshot({ path: path.join(shots, 'lt-standing-baseline-p1-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'lt-standing-baseline-p1-game-camera-1366x768-ru.png') });
 
   const hpBefore = await hpNow(page, 'worker');
   const meX0 = Number(await attr(page, 'player-x')), opX0 = Number(await attr(page, 'worker-x'));
@@ -652,7 +651,7 @@ test('live Story queue chapter at mfc-queue: production grandma CPU Low Tumble o
         mode, difficulty, maxTicks: 4800,
         onPhaseShot: mode === 'lowGuard' ? async (phase) => {
           if (phase === 'tell' || phase === 'roll' || phase === 'block') {
-            await page.screenshot({ path: path.join(shots, `lt-story-${difficulty}-${mode}-${phase}-mfc-queue-1366x768-ru.png`) });
+            await page.screenshot({ path: path.join(shots(), `lt-story-${difficulty}-${mode}-${phase}-mfc-queue-1366x768-ru.png`) });
           }
         } : undefined,
       });
@@ -670,7 +669,7 @@ test('live Story queue chapter at mfc-queue: production grandma CPU Low Tumble o
         expect(result.hpLostDuringCast, `Story ${difficulty}: clean branch knocks down live player for real HP`).toBeGreaterThan(0);
         expect(result.sawKnockdownOnPlayer, `Story ${difficulty}: player knockdown observed`).toBe(true);
       }
-      await page.screenshot({ path: path.join(shots, `lt-story-${difficulty}-${mode}-aftermath-mfc-queue-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `lt-story-${difficulty}-${mode}-aftermath-mfc-queue-1366x768-ru.png`) });
       expect(errors).toEqual([]);
       page.off('pageerror', onErr);
     }
@@ -710,14 +709,14 @@ test('public Versus CPU named grandma starts Low Tumble, answers with low guard 
   const result = await observeCpuTumbleByGuard(page, {
     mode: 'lowGuard', difficulty: 'street', maxTicks: 4800,
     onPhaseShot: async (phase) => {
-      if (phase === 'roll') await page.screenshot({ path: path.join(shots, 'lt-versus-cpu-roll-game-camera-1366x768-ru.png') });
+      if (phase === 'roll') await page.screenshot({ path: path.join(shots(), 'lt-versus-cpu-roll-game-camera-1366x768-ru.png') });
     },
   });
   expect(result.cleanRun, 'Versus CPU started Low Tumble').toBe(true);
   expect(result.tellMs).toBeGreaterThanOrEqual(170);
   expect(result.hpLostDuringCast, 'Versus CPU low guard holds for 0 HP').toBe(0);
   expect(result.postCastIdleMs, 'Versus CPU post-cast idle window usable').toBeGreaterThanOrEqual((grandmaPacing('street').specialYield - 0.16) * 1000);
-  await page.screenshot({ path: path.join(shots, 'lt-versus-cpu-aftermath-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'lt-versus-cpu-aftermath-game-camera-1366x768-ru.png') });
 
   // Legal alternatives when special is unavailable: hold low guard close and verify CPU never casts Low Tumble while making other legal moves.
   await page.clock.runFor(2200);
@@ -802,7 +801,7 @@ test('Free Practice routes human chord and active CPU dummy Low Tumble on practi
   const result = await observeCpuTumbleByGuard(page, {
     mode: 'lowGuard', difficulty: 'street', maxTicks: 4800,
     onPhaseShot: async (phase) => {
-      if (phase === 'roll') await page.screenshot({ path: path.join(shots, 'lt-practice-cpu-curled-roll-training-camera-1366x768-ru.png') });
+      if (phase === 'roll') await page.screenshot({ path: path.join(shots(), 'lt-practice-cpu-curled-roll-training-camera-1366x768-ru.png') });
     },
   });
   expect(result.cleanRun, 'active Free Practice CPU dummy Grandma starts Low Tumble').toBe(true);
@@ -828,7 +827,7 @@ test('Animation Viewer and pause guide stage Low Tumble hit, block and whiff in 
   await expect(page.locator('#guide-use')).toContainText(/кувырок/i);
   await expect(page.locator('#guide-risk')).toContainText('Light');
   await page.clock.runFor(260);
-  await page.screenshot({ path: path.join(shots, 'lt-guide-row-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'lt-guide-row-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -846,10 +845,10 @@ test('Animation Viewer and pause guide stage Low Tumble hit, block and whiff in 
       await expect(frame).toHaveAttribute('data-scene', `grandma:grandmaLowTumble:${outcome}`);
       await expect(frame).toHaveAttribute('data-side', side);
       await scrub(18); // crouch + toe-off startup
-      await page.screenshot({ path: path.join(shots, `lt-viewer-startup-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `lt-viewer-startup-${outcome}-side-${side}-1366x768-ru.png`) });
       await scrub(Math.round(0.28 * 120)); // curled active roll
       await expect(frame).toHaveAttribute('data-sprite', 'grandmaLowTumble-3');
-      await page.screenshot({ path: path.join(shots, `lt-viewer-curled-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `lt-viewer-curled-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -881,7 +880,7 @@ test('game-camera and guide stay composed across required viewports, orientation
     const box = await arena(page).boundingBox();
     expect(box!.width).toBeGreaterThan(200);
     expect(box!.height).toBeGreaterThan(120);
-    await page.screenshot({ path: path.join(shots, `lt-viewport-${width}x${height}-game-camera-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `lt-viewport-${width}x${height}-game-camera-ru.png`) });
   }
 
   // Guide usability at small portrait/landscape with >= 16 px instruction text and real Escape close, plus 200% text scale.
@@ -900,7 +899,7 @@ test('game-camera and guide stay composed across required viewports, orientation
     await expect(page.locator('#guide-use')).toBeVisible();
     const fontSize = await page.locator('#guide-use').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
     expect(fontSize, `guide instruction font >= 16px at ${width}x${height}`).toBeGreaterThanOrEqual(16);
-    if (width === 390 || width === 844) await page.screenshot({ path: path.join(shots, `lt-guide-viewport-${width}x${height}-ru.png`) });
+    if (width === 390 || width === 844) await page.screenshot({ path: path.join(shots(), `lt-guide-viewport-${width}x${height}-ru.png`) });
     if (width === 390) {
       // Real 200% zoom scale: instruction block reflows taller, card fits viewport horizontally, back/escape close reachable.
       const useHBefore = await page.locator('#guide-use').evaluate(el => el.getBoundingClientRect().height);
@@ -917,7 +916,7 @@ test('game-camera and guide stay composed across required viewports, orientation
       expect(zoomGeom.cardX).toBeGreaterThanOrEqual(0);
       expect(zoomGeom.cardRight, 'guide card fits inside 390px viewport at 200% zoom').toBeLessThanOrEqual(zoomGeom.innerW + 1);
       expect(zoomGeom.backBottom, 'back-to-pause button stays reachable inside viewport at 200% zoom').toBeLessThanOrEqual(zoomGeom.innerH);
-      await page.screenshot({ path: path.join(shots, 'lt-guide-200pct-text-390x844-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'lt-guide-200pct-text-390x844-ru.png') });
       await page.evaluate(() => { (document.body.style as CSSStyleDeclaration).zoom = ''; });
     }
     // First Escape closes the guide back to pause; second Escape resumes the fight.

@@ -53,7 +53,9 @@ failure. Preserve any created path and report the reason. Never fall back to
 a plain `git worktree add`, a new clone or unscoped LFS hydration.
 
 The default cone includes `docs/design/issue-481/evidence` for
-`dash-evidence.test.ts`. Bring in an art or test fixture outside the default
+`dash-evidence.test.ts`. Live verification captures go to Playwright artifacts.
+See the [verification artifacts guide](../../../../docs/AGENT_FACTORY.md#visual-verification-artifacts)
+for the pinned archive. Bring in an art or test fixture outside the default
 cone only when the scenario needs it. Read individual Git blobs with
 `git show "$sha:$path"` when a checkout copy is unnecessary. To add an
 out-of-cone directory, run `GIT_LFS_SKIP_SMUDGE=1 git sparse-checkout add <directory>`

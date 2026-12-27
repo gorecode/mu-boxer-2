@@ -1,9 +1,10 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's Last Dance «Последний танец» (#1188) on the real browser fight
@@ -19,9 +20,8 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  * Practice CPU; viewports, rotation, zoom and viewer scene evidence.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1188');
+const shots = () => verificationDirectory(test.info(), 'issue-1188');
 const clockPaused = new WeakSet<Page>();
-mkdirSync(shots, { recursive: true });
 test.use({ video: 'off' });
 
 const KEY = 'angelikaLastDance';
@@ -201,7 +201,7 @@ async function actionClears(page: Page, slot: 'player' | 'worker'): Promise<void
 async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: string, maxSteps = 700): Promise<void> {
   for (let i = 0; i < maxSteps; i++) {
     if (await predicate()) {
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);
@@ -271,7 +271,7 @@ test('DEV stand at game camera: real keyboard Down → Back + Heavy shows cast, 
   await page.clock.runFor(380);
   expect(await attr(page, 'worker-reaction'), 'rival remains in the grounded downed hold after landing').toBe('down');
   expect(await attr(page, 'last-dance'), 'no live loop remains during the grounded hold').toBe('');
-  await page.screenshot({ path: path.join(shots, 'last-dance-grounded-hold-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'last-dance-grounded-hold-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(hpBefore - await hpNow(page, 'worker'), 'the confirmed tug resolves exactly 12 HP damage once on human Street input').toBe(12);
   await waitFightersIdle(page);
@@ -442,7 +442,7 @@ test('public two-human Versus: low guard block on cue, aerial miss and out-of-ra
     await tap(page, 'Digit1', 24, 12);
     if (hadCastAtStart && (await hpNow(page, 'player')) < hpA) punishedInsideAction = true;
   }
-  await page.screenshot({ path: path.join(shots, 'versus-last-dance-whiff-punish-recovery-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'versus-last-dance-whiff-punish-recovery-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(punishedInsideAction, 'the whiffed lash leaves recovery short enough for a real rival punish').toBe(true);
   expect(errors).toEqual([]);
@@ -687,7 +687,7 @@ test('Animation Viewer renders Last Dance on canvas with the closed ankle loop o
           return set.size;
         });
         expect(colors, `${w}x${h} ${label}: viewer canvas paints real non-blank artwork`).toBeGreaterThan(40);
-        await vp.screenshot({ path: path.join(shots, `viewer-last-dance-${label}-${w}x${h}-ru.png`) });
+        await vp.screenshot({ path: path.join(shots(), `viewer-last-dance-${label}-${w}x${h}-ru.png`) });
       }
       expect(vpErrors).toEqual([]);
     } finally {
@@ -886,14 +886,14 @@ test('named production angelika CPU starts Last Dance and plays exchanges with b
         for (let i = 0; i < 200 && (await attr(storyAnswer, 'worker-action')) !== ''; i++) {
           await storyAnswer.clock.runFor(12);
           if (!shotTaken && (await attr(storyAnswer, 'worker-cel')) === 'active') {
-            await storyAnswer.screenshot({ path: path.join(shots, 'story-service-street-cpu-last-dance-low-block-1366x768-ru.png') });
+            await storyAnswer.screenshot({ path: path.join(shots(), 'story-service-street-cpu-last-dance-low-block-1366x768-ru.png') });
             shotTaken = true;
           }
           if ((await attr(storyAnswer, 'last-dance')) !== '') latchedInBlock = true;
         }
         await storyAnswer.keyboard.up('KeyL');
         await storyAnswer.keyboard.up('KeyS');
-        if (!shotTaken) await storyAnswer.screenshot({ path: path.join(shots, 'story-service-street-cpu-last-dance-low-block-1366x768-ru.png') });
+        if (!shotTaken) await storyAnswer.screenshot({ path: path.join(shots(), 'story-service-street-cpu-last-dance-low-block-1366x768-ru.png') });
         expect(shotTaken, 'Story Street: CPU cast reached its active window while the player held low guard').toBe(true);
         expect(latchedInBlock, 'Story Street: low guard on cue never latches against the CPU cast').toBe(false);
         expect(await hpNow(storyAnswer, 'player'), 'Story Street: low guard on cue takes no HP damage from the CPU cast').toBe(hpAtCast);

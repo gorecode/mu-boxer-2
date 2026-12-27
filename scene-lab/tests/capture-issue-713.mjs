@@ -5,11 +5,13 @@
 // held guard. The ledger records the observed HP and the chosen model timings.
 // Usage: node tests/capture-issue-713.mjs <baseUrl> <outDir>
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4713/mu-boxer';
-const out = process.argv[3] ?? path.resolve(import.meta.dirname, '../../docs/design/issue-713/shots');
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-713-'));
 mkdirSync(out, { recursive: true });
 
 const settings = (difficulty, soundEnabled) => JSON.stringify({

@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Queue Starts Here special on the real DEV surfaces (#1037): the stand
@@ -14,7 +14,7 @@ import { harness } from '../browser-harness.ts';
  * and the Animation Viewer lists the exact scene.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1037');
+const shots = () => verificationDirectory(test.info(), 'issue-1037');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -102,7 +102,6 @@ async function actionBecomes(page: Page, seat: 'player' | 'worker', value: strin
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the chord casts the queue barrier and the standing dummy takes the repulsion at the gameplay camera', async ({ page }, info) => {
@@ -119,13 +118,13 @@ test('the chord casts the queue barrier and the standing dummy takes the repulsi
   const x0 = Number(await attr(page, 'worker-x'));
   await queueChord(page);
   await actionBecomes(page, 'player', 'grandmaQueue');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'queue-cast-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'queue-cast-p1-1366x768-ru.png') });
   for (let i = 0; i < 240 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the cast completes into the idle').toBe('');
   expect(await hpNow(page, 'worker'), 'the barrier repulsion takes exactly its damage').toBe(hp0 - 5);
   for (let i = 0; i < 120 && Number(await attr(page, 'worker-x')) <= x0; i++) await page.clock.runFor(20);
   expect(Number(await attr(page, 'worker-x')), 'the barrier repulsion pushes the dummy away from Grandma').toBeGreaterThan(x0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'queue-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'queue-aftermath-p1-1366x768-ru.png') });
 
   // The plain Heavy press keeps the double-palm on the same button.
   await walkTo(page, 'KeyD', 150);
@@ -150,7 +149,7 @@ test('the crouched guard dummy blocks the barrier repulsion without damage', asy
   await actionBecomes(page, 'player', 'grandmaQueue');
   for (let i = 0; i < 300 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the guard dummy blocks the barrier without health damage').toBe(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'queue-guard-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'queue-guard-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -179,7 +178,7 @@ test('the stand move list names the cast with its chord and the viewer lists the
   expect(scenes, 'the viewer lists the queue cast scene').toContain('grandmaQueue');
   await page.clock.install({ time: new Date('2026-12-24T09:00:00Z') });
   await page.clock.runFor(3000);
-  await frame.screenshot({ path: path.join(shots, 'queue-viewer-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'queue-viewer-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -232,6 +231,6 @@ test('public Practice touch chord starts the same cast as real fingers', async (
   await actionBecomes(page, 'player', 'grandmaQueue');
   for (let i = 0; i < 240 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the touch chord lands the same single contact').toBe(hp0 - 5);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'queue-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'queue-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

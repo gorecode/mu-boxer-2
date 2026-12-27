@@ -2,14 +2,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /** Real-input evidence for the Animator's approved upright walk (#832). */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-832');
+const shots = () => verificationDirectory(test.info(), 'issue-832');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const number = async (page: Page, key: string): Promise<number> => Number(await attr(page, key));
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function installClock(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
@@ -41,7 +42,7 @@ test('Shopfront plays the approved strut through real approach, release, retreat
   await expect(arena(page)).toHaveAttribute('data-player-character', 'animator');
   await arena(page).focus();
   expect(Number(await attr(page, 'player-pose')), 'the opening uses one of the two registered idle cels').toBeLessThanOrEqual(1);
-  await page.screenshot({ path: path.join(shots, 'animator-walk-idle-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-walk-idle-1366x768-ru.png') });
 
   const startX = await number(page, 'player-x');
   const seen: number[] = [];
@@ -52,7 +53,7 @@ test('Shopfront plays the approved strut through real approach, release, retreat
     if (pose >= 5 && pose <= 11 && pose !== seen.at(-1)) {
       seen.push(pose);
       await captureCanvas(page, info.outputPath('ordered-cels'), `strut-${pose}-shopfront-1366x768-ru.png`);
-      if (pose === 9) await page.screenshot({ path: path.join(shots, 'animator-strut-load-1366x768-ru.png') });
+      if (pose === 9) await page.screenshot({ path: path.join(shots(), 'animator-strut-load-1366x768-ru.png') });
     }
   }
   expect(seen, 'all seven live cels, including the final weight-transfer drawing').toEqual([5, 6, 7, 8, 9, 10, 11]);
@@ -63,7 +64,7 @@ test('Shopfront plays the approved strut through real approach, release, retreat
   expect(await attr(page, 'player-walk-cel'), 'release clears the cycle').toBe('');
   expect(Number(await attr(page, 'player-pose')), 'release returns to the registered idle').toBeLessThanOrEqual(1);
   const stoppedX = await number(page, 'player-x');
-  await page.screenshot({ path: path.join(shots, 'animator-walk-release-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-walk-release-1366x768-ru.png') });
 
   // A fresh retreat wraps below zero to the last cel and keeps facing the Boxer.
   await page.keyboard.down('KeyA');
@@ -71,7 +72,7 @@ test('Shopfront plays the approved strut through real approach, release, retreat
   await expect(arena(page)).toHaveAttribute('data-player-pose', '11');
   await expect(arena(page)).toHaveAttribute('data-player-facing', '1');
   expect(await number(page, 'player-x'), 'retreat moves away without turning').toBeLessThan(stoppedX);
-  await page.screenshot({ path: path.join(shots, 'animator-walk-retreat-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-walk-retreat-1366x768-ru.png') });
 
   // Holding Down interrupts the step without granting crouch-walk.
   await page.keyboard.down('KeyS');
@@ -88,7 +89,7 @@ test('Shopfront plays the approved strut through real approach, release, retreat
   expect(await number(page, 'player-x')).toBe(215);
   expect(await attr(page, 'player-walk-cel'), 'the wall leaves no voluntary cycle').toBe('');
   expect(Number(await attr(page, 'player-pose')), 'the wall shows the idle, not a sliding walk cel').toBeLessThanOrEqual(1);
-  await page.screenshot({ path: path.join(shots, 'animator-walk-wall-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-walk-wall-1366x768-ru.png') });
   await page.keyboard.up('KeyA');
   expect(errors).toEqual([]);
 });
@@ -128,7 +129,7 @@ test('the existing stand touch controls advance, reverse and stop the Animator w
   await touchHold(page, 'right', 320);
   expect(await number(page, 'player-x')).toBeGreaterThan(startX + 50);
   expect(Number(await attr(page, 'player-pose')), 'the touch direction plays a live strut cel before lift').toBeGreaterThanOrEqual(5);
-  await page.screenshot({ path: path.join(shots, 'animator-walk-touch-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-walk-touch-360x800-ru.png') });
   await page.clock.runFor(100);
   expect(await attr(page, 'player-walk-cel'), 'lifting the finger stops the cycle').toBe('');
   const forwardX = await number(page, 'player-x');

@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The standing near-hand light straight «Короткий прямой» on the real DEV
@@ -17,7 +17,7 @@ import { harness } from '../browser-harness.ts';
  * Story queue and CPU selection stay their own tasks (#1042, #1050).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1051');
+const shots = () => verificationDirectory(test.info(), 'issue-1051');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -101,7 +101,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -161,7 +161,6 @@ async function padLight(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain Light press lands the straight on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -186,7 +185,7 @@ test('the plain Light press lands the straight on the standing dummy at the game
   await celShot(page, 'player', 'recovery', 'near-straight-recovery-p1-1366x768-ru.png');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the light damage').toBe(hp0 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-straight-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-straight-aftermath-p1-1366x768-ru.png') });
   // The planted root keeps the same gap after the hit (only the target is pushed).
   expect(await attr(page, 'player-action'), 'the straight returns to idle').toBe('');
 
@@ -237,7 +236,7 @@ test('the standing dummy guard holds the mid straight and a far press whiffs', a
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-straight-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-straight-whiff-arena-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -330,7 +329,7 @@ test('the mirrored second seat and the Animation Viewer stage the straight in bo
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-straight-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-straight-idle-p2-mirrored-1366x768-ru.png') });
 
   // The viewer page runs on its own clocks: leave the stand's paused clock behind.
   await page.clock.resume();
@@ -353,7 +352,7 @@ test('the mirrored second seat and the Animation Viewer stage the straight in bo
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active window').toBeGreaterThanOrEqual(Math.round(0.06 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active window').toBeLessThan(Math.round((0.06 + 0.07) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'near-straight-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'near-straight-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditNearStraight&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -361,7 +360,7 @@ test('the mirrored second seat and the Animation Viewer stage the straight in bo
   await expect(mirrored).toHaveAttribute('data-scene', 'bandit:banditNearStraight:hit');
   await expect(mirrored).toHaveAttribute('data-playing', 'true');
   await page.waitForTimeout(500);
-  await mirrored.screenshot({ path: path.join(shots, 'near-straight-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'near-straight-viewer-hit-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -410,6 +409,6 @@ test('the DEV touch panel taps Light as a real finger and starts the straight', 
   await actionBecomes(page, 'player', 'banditNearStraight');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(hp0 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-straight-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-straight-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

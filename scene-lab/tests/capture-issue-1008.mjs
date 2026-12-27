@@ -7,11 +7,14 @@
 // Usage (from scene-lab/): node tests/capture-issue-1008.mjs <baseUrl> <outDir> [en]
 // The default outDir resolves from the repository root, e.g.
 //   node tests/capture-issue-1008.mjs http://127.0.0.1:4297/mu-boxer/ ../docs/design/issue-1008/shots
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4297/mu-boxer/';
-const out = process.argv[3] ?? '../docs/design/issue-1008/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-1008-'));
 const locale = process.argv[4] === 'en' ? 'en' : 'ru';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

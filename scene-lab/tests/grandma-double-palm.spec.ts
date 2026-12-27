@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The standing heavy double-palm «Я занимала» on the real DEV surfaces (#1029):
@@ -16,7 +16,7 @@ import { harness } from '../browser-harness.ts';
  * from the saved shots in docs/verification/issue-1029/.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1029');
+const shots = () => verificationDirectory(test.info(), 'issue-1029');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -88,7 +88,6 @@ async function landPalm(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain standing Heavy plays the registered double palm on the first seat with a real key press', async ({ page }, info) => {
@@ -107,7 +106,7 @@ test('the plain standing Heavy plays the registered double palm on the first sea
   await expect(arena(page)).toHaveAttribute('data-player-action', 'grandmaDoublePalm');
   expect(await poseBecomes(page, 'player', '1'), 'the open preparation draws').toBe(true);
   expect(await poseBecomes(page, 'player', '2'), 'the together-opening palm pair draws').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-double-palm-whiff-contact-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-double-palm-whiff-contact-p1-1366x768-ru.png') });
   expect(await poseBecomes(page, 'player', '1'), 'the return replays the open').toBe(true);
   expect(await poseBecomes(page, 'player', '0'), 'the move settles back into the idle stance').toBe(true);
   await actionClears(page, 'player');
@@ -119,7 +118,7 @@ test('the plain standing Heavy plays the registered double palm on the first sea
   await page.clock.runFor(60);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'grandmaDoublePalm');
   expect(await poseBecomes(page, 'player', '2'), 'the contact cel draws at the gameplay camera').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-double-palm-hit-contact-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-double-palm-hit-contact-p1-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(await workerHp(page), 'the heavy scores its own damage once').toBe(hpAfterWhiff - 14);
   expect(errors).toEqual([]);
@@ -155,7 +154,7 @@ test('the mirrored seat shows the left-facing kit and the guide lists the heavy 
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
   await expect(arena(page)).toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-double-palm-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-double-palm-idle-p2-mirrored-1366x768-ru.png') });
   expect(errors).toEqual([]);
 
   // The seat guide lists the same registration through the Heavy route for the
@@ -186,7 +185,7 @@ test('the Animation Viewer stages the registered scene on the worker-family seat
     await page.waitForTimeout(100);
   }
   await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-sprite', 'grandmaDoublePalm-2');
-  await page.locator('#viewer-canvas').screenshot({ path: path.join(shots, 'grandma-double-palm-viewer-hit-1366x768-ru.png') });
+  await page.locator('#viewer-canvas').screenshot({ path: path.join(shots(), 'grandma-double-palm-viewer-hit-1366x768-ru.png') });
   expect(errors).toEqual([]);
 
   // The opposite facing stages the same registration mirrored.
@@ -198,6 +197,6 @@ test('the Animation Viewer stages the registered scene on the worker-family seat
     await page.waitForTimeout(100);
   }
   await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-sprite', 'grandmaDoublePalm-2');
-  await page.locator('#viewer-canvas').screenshot({ path: path.join(shots, 'grandma-double-palm-viewer-hit-side-m1-1366x768-ru.png') });
+  await page.locator('#viewer-canvas').screenshot({ path: path.join(shots(), 'grandma-double-palm-viewer-hit-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

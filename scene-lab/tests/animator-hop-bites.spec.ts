@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Real-render-path evidence for the Animator's approved crouch-jump bite
@@ -15,7 +16,7 @@ import { harness } from '../browser-harness.ts';
  * game-speed and slow encodings are proven identical. The production grants,
  * input and CPU selection are the companion task #917.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-916');
+const shots = () => verificationDirectory(test.info(), 'issue-916');
 const fixture = `${harness.devBase}/tests/fixtures/animator-hop-bites-stage.html`;
 
 interface LedgerRecord {
@@ -42,7 +43,7 @@ const GROUND = staging.floor;
 const TOLERANCE = 10;
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 interface ChainInit {
   kind: 'animatorHopDart' | 'animatorHopRise';
@@ -104,7 +105,7 @@ async function stage(page: Page, request: StageRequest, file: string | null): Pr
     const facts = host.stage(req);
     return { facts, url: save ? host.canvasDataUrl() : null };
   }, [request, file !== null] as const);
-  if (file && info.url) writeFileSync(path.join(shots, file), Buffer.from(info.url.split(',')[1]!, 'base64'));
+  if (file && info.url) writeFileSync(path.join(shots(), file), Buffer.from(info.url.split(',')[1]!, 'base64'));
   return info.facts;
 }
 
@@ -119,7 +120,7 @@ async function comparison(page: Page, beat: number, file: string): Promise<void>
   const url = await page.evaluate(value => (window as unknown as {
     animatorHopBitesStage: { comparison(beat: number): string };
   }).animatorHopBitesStage.comparison(value), beat);
-  writeFileSync(path.join(shots, file), Buffer.from(url.split(',')[1]!, 'base64'));
+  writeFileSync(path.join(shots(), file), Buffer.from(url.split(',')[1]!, 'base64'));
 }
 
 /** The beats whose captures document the clip: launch, mid-flight open, the contact jaw, the tuck and the landing. */

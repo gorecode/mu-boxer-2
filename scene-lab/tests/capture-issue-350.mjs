@@ -1,11 +1,14 @@
 // Visual acceptance capture for #350: after an Escape close the scene owns the
 // next Space again. Real-clock states of the real game page.
 // Usage: node tests/capture-issue-350.mjs <baseUrl> <outDir>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4197/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-350';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-350-'));
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
