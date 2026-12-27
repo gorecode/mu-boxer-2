@@ -626,7 +626,7 @@ test('checkout can retry a stalled Git HTTP transfer without consuming a browser
   }
 });
 
-test('browser and release checkouts keep test inputs and omit archived evidence media', t => {
+test('browser and release checkouts keep test inputs and omit archived design media', t => {
   const checkout = jobSteps(jobBlock('check')).find(step => step.props.get('uses') === 'actions/checkout@v4');
   assert.ok(checkout);
   assert.match(checkout.raw, /sparse-checkout-cone-mode: false/);
@@ -644,17 +644,18 @@ test('browser and release checkouts keep test inputs and omit archived evidence 
     '.lfsconfig',
     'assets/prototypes/gameplay/walk-keypose-preview/frames/0.png',
     'docs/design/issue-830/palette-samples.json',
-    'docs/verification/issue-1171/preflight/preflight.txt',
+    'docs/verification/README.md',
     'handoff/fighters/angelika/base-v1/poses/idle-a.png',
     'scene-lab/public/art/fight/bandit-proportions/run-hit.webp',
     'scene-lab/public/previews/boxer-walk/comparison.gif',
+    'scene-lab/tests/fixtures/angelika-cutscene-proportions/preflight.txt',
   ];
   const archived = [
     'docs/design/issue-830/board.PNG',
     'docs/design/issue-830/nested/clip.mp4',
-    'docs/verification/issue-1172/release-versus-standing.jpg',
-    'docs/verification/issue-1172/replay.gif',
-    'docs/verification/issue-1172/replay.webm',
+    'docs/design/issue-830/frame.jpg',
+    'docs/design/issue-830/replay.gif',
+    'docs/design/issue-830/replay.webm',
   ];
   const matches = spawnSync('git', ['sparse-checkout', 'check-rules', '--no-cone', '--rules-file', rules], {
     input: `${[...kept, ...archived].join('\n')}\n`, encoding: 'utf8',
