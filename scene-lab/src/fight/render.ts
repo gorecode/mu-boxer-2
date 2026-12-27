@@ -4,7 +4,7 @@ import { fighterGeometry, fighterFaceZones } from './geometry.ts';
 import { BOXER_BODY_JAB_GEOMETRY, boxerBodyJabForSlot } from './matchup-calibration.ts';
 import { moves } from './moves.ts';
 import type { FightView as Fight, FighterView as Fighter, DeepReadonly, FightEvent, CharacterId } from './types.ts';
-import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type SeatMarkerBox } from './slot-draw.ts';
+import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerViewport, SEAT_MARKER, type ArenaSlot, type SeatMarkerBox } from './slot-draw.ts';
 import { dogSprites, fighterSprites, fighterAnchor, hairWhirlSprites } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
@@ -25,7 +25,7 @@ import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
 import { WHIP_CLIPS, whipDraw } from './angelika-whip.ts';
-import { lastDanceLoopGeometry } from './angelika-last-dance.ts';
+import { lastDanceHeldVictim, lastDanceLoopGeometry } from './angelika-last-dance.ts';
 import { banditNineCanHealCue } from './bandit-nine-can.ts';
 import { HOT_SET_TRACKS, hotSetRevealTracks } from './hot-set.ts';
 import { STARLIGHT_FLASH_ORIGIN, STARLIGHT_LINING, starlightReveal, starlightWorldPoint } from './angelika-starlight.ts';
@@ -634,7 +634,6 @@ export class FightRenderer {
       }
       c.stroke();
     }
-    if (loop) this.lastDanceRing(f, 'front');
     if (draw.crack) {
       const tip = at(draw.tip);
       c.fillStyle = '#fff2d6';
@@ -645,12 +644,12 @@ export class FightRenderer {
     c.restore();
   }
   /**
-   * One half of the closed ankle loop of Last Dance (#1188, #1197). The ring is
-   * anchored on the caught fighter's posed leading ankle and the free lash is
-   * fitted to meet it; the caster draws the near half after its own whip, the
-   * caught rival the far half before its own drawing, and the loop therefore
-   * reads in front of and behind the registered ankle. The visual attachment
-   * ends at the release boundary.
+   * One half of the closed ankle loop of Last Dance (#1188, #1197, #1198). The
+   * ring is anchored on the caught fighter's posed leading ankle and the free
+   * lash is fitted to meet it; the caught seat draws the far half immediately
+   * before its own sprite and the near half immediately after it, independent of
+   * control family and of the caster's draw order, while the caster keeps only
+   * the free lash. The visual attachment ends at the release boundary.
    */
   private lastDanceRing(owner: Fighter, half: 'back' | 'front'): void {
     const state = this.fightState;
@@ -677,15 +676,16 @@ export class FightRenderer {
     c.stroke();
     c.restore();
   }
-  private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): void {
-    // The caught rival of Last Dance (#1188) carries the far half of the loop
-    // behind its own drawing; the near half is drawn with the caster's whip.
-    const latch = this.fightState?.lastDance?.live ?? null;
-    if (latch && latch.stage !== 'released' && latch.target === (worker ? 'worker' : 'player')) {
-      this.lastDanceRing(this.fightState![latch.owner], 'back');
-    }
+  private fighter(f: Fighter, slot: ArenaSlot, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): void {
+    // The caught seat of Last Dance (#1198) carries the far half of the loop
+    // immediately before its sprite and the near half immediately after it;
+    // the caster's free lash stays attached to the caster's hand.
+    const held = this.fightState ? lastDanceHeldVictim(this.fightState) : null;
+    const loopOwner = held === slot ? this.fightState?.lastDance?.live?.owner ?? null : null;
+    if (loopOwner) this.lastDanceRing(this.fightState![loopOwner], 'back');
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose, boomerangCatchPose);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
+    if (loopOwner) this.lastDanceRing(this.fightState![loopOwner], 'front');
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     if (character === 'angelika') this.angelikaWhip(f);
     const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
@@ -1517,7 +1517,7 @@ export class FightRenderer {
       const boxerBodyJab = boxerBodyJabForSlot(s, drawn.slot, this.catalog(), this.fighters);
       const catchPose = trolleyWrapCatchPose(caller, s.trolley.wraps[drawn.slot]);
       const boomerangCatch = umbrellaBoomerangCatchPose(caller, s.umbrellaBoomerang.routes[drawn.slot]);
-      this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose, boomerangCatch);
+      this.fighter(caller, drawn.slot, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose, boomerangCatch);
     }
     this.hotSetSpikes(s);
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
