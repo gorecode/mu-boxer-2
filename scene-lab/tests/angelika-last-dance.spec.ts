@@ -281,7 +281,7 @@ async function traceArenaCanvas(page: Page): Promise<void> {
       if (isArena(this)) {
         const image = args[0];
         const source = image instanceof HTMLImageElement
-          ? (image.src.split('/').pop() ?? image.src)
+          ? new URL(image.src, document.baseURI).pathname
           : image instanceof HTMLCanvasElement ? 'canvas-warp' : 'other';
         const m = this.getTransform();
         state.ops.push({ kind: 'image', source, x: Math.round(m.e * 100) / 100, y: Math.round(m.f * 100) / 100 });
@@ -657,13 +657,15 @@ test('Last Dance schedules one far and one near loop stroke around the caught se
   await traceArenaCanvas(page);
   await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
 
+  const boxerSprite = /\/art\/fight\/boxer-\d+\.webp$/;
+  const banditSprite = /\/art\/fight\/bandit-proportions\/hurt\.webp$/;
   const matchups: ReadonlyArray<{
     p1: string; p2: string; caster: 'p1' | 'p2'; victimSprite: RegExp; label: string;
   }> = [
-    { p1: 'angelika', p2: 'boxer', caster: 'p1', victimSprite: /^boxer-/, label: 'boxer-p2' },
-    { p1: 'boxer', p2: 'angelika', caster: 'p2', victimSprite: /^boxer-/, label: 'boxer-p1' },
-    { p1: 'angelika', p2: 'bandit', caster: 'p1', victimSprite: /^bandit-/, label: 'bandit-p2' },
-    { p1: 'bandit', p2: 'angelika', caster: 'p2', victimSprite: /^bandit-/, label: 'bandit-p1' },
+    { p1: 'angelika', p2: 'boxer', caster: 'p1', victimSprite: boxerSprite, label: 'boxer-p2' },
+    { p1: 'boxer', p2: 'angelika', caster: 'p2', victimSprite: boxerSprite, label: 'boxer-p1' },
+    { p1: 'angelika', p2: 'bandit', caster: 'p1', victimSprite: banditSprite, label: 'bandit-p2' },
+    { p1: 'bandit', p2: 'angelika', caster: 'p2', victimSprite: banditSprite, label: 'bandit-p1' },
   ];
   for (const matchup of matchups) {
     await openVersusTwoHuman(page, matchup.p1, matchup.p2);
