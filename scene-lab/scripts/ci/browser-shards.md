@@ -9,8 +9,10 @@ The parallel `Release validation` job uses the same checkout and asset setup.
 It runs `npm run check` once, stages Pages for the candidate SHA and runs the
 release smoke. The full verdict requires the release job, all ten shard reports
 and the production Versus result. Each matrix job omits design and verification
-images and video from checkout. The JSON, text, handoff and runtime fixtures
-stay available. [Worker acceptance and CI profiles](../../../docs/AGENT_FACTORY.md#ci-and-worker-acceptance)
+images and video from checkout. WebP pointer blobs stay present for the LFS
+scanner. Hydration downloads the runtime WebP assets and the required animation
+reference PNGs. JSON, text and handoff fixtures stay available.
+[Worker acceptance and CI profiles](../../../docs/AGENT_FACTORY.md#ci-and-worker-acceptance)
 
 The local `--chunks` and `report` commands can split a shard for diagnosis.
 

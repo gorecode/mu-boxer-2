@@ -90,14 +90,12 @@ jobs:
             !/docs/design/**/*.png
             !/docs/design/**/*.jpg
             !/docs/design/**/*.jpeg
-            !/docs/design/**/*.webp
             !/docs/design/**/*.gif
             !/docs/design/**/*.webm
             !/docs/design/**/*.mp4
             !/docs/verification/**/*.png
             !/docs/verification/**/*.jpg
             !/docs/verification/**/*.jpeg
-            !/docs/verification/**/*.webp
             !/docs/verification/**/*.gif
             !/docs/verification/**/*.webm
             !/docs/verification/**/*.mp4
@@ -114,7 +112,7 @@ jobs:
           git config --add credential.helper '!f() { printf "username=%s\npassword=%s\n" "$LFS_USERNAME" "$LFS_PASSWORD"; }; f'
           git config credential.useHttpPath true
           git config lfs.https://lfs.77-42-113-122.nip.io/api/gorecode/mu-boxer-2.locksverify false
-          git lfs pull --include="*.webp,assets/prototypes/gameplay/walk-keypose-preview/frames/*.png,assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png,assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/*.png" --exclude=""
+          git lfs pull --include="scene-lab/public/**/*.webp,assets/prototypes/gameplay/walk-keypose-preview/frames/*.png,assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png,assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/*.png" --exclude=""
           python3 - <<'PYTHON'
           from pathlib import Path
           images = list(Path('scene-lab/public').rglob('*.webp'))
