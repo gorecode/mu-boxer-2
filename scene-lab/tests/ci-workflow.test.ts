@@ -382,7 +382,6 @@ test('release validation runs once in parallel with all browser shards', () => {
   const shardList = Array.from({ length: CI_SHARDS + 1 }, (_, index) => index).join(',');
   assert.ok(check.includes(`'[${shardList}]'`), `matrix lists validation and shards 1..${CI_SHARDS}`);
   assert.match(check, /needs\.classify\.outputs\.mode == 'targeted' && '\[-1,0\]'/);
-  assert.ok(check.includes(`'[-1,${shardList}]'`));
   assert.match(jobProps(check).get('name') ?? '', /'Release validation'.*'Targeted browser'.*'check \(/);
   assert.match(workflow, /^concurrency:\n {2}group: scene-lab-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/main' \}\}$/m);
   assert.match(check, /^ {10}node-version: 24$/m);
@@ -553,8 +552,12 @@ test('candidate events fail closed on classification and never publish Pages', (
     jobSteps(jobBlock('verdict')),
     'Download the classification evidence',
   );
-  assert.equal(jobProps(jobBlock('check')).get('continue-on-error'),
-    "${{ matrix.shard == -1 && needs.classify.outputs.mode != 'targeted' }}");
+  const check = jobBlock('check');
+  const browser = singleStepByName(jobSteps(check), 'Run targeted browser selection');
+  assert.equal(browser.props.get('continue-on-error'), '${{ matrix.shard == 0 }}');
+  assert.match(singleStepByName(jobSteps(check), 'Download the targeted browser selection').props.get('if') ?? '',
+    /matrix\.shard == -1 \|\| \(matrix\.shard == 0 .*needs\.classify\.outputs\.suggested == 'targeted' .*needs\.classify\.outputs\.mode == 'full'\)/);
+  assert.equal(jobProps(check).get('continue-on-error'), undefined);
   const draft = simulateWorkflow({ ...events[0]!, sha, draft: true });
   assert.deepEqual(draft.get('check'), { scheduled: false, result: 'skipped' });
   assert.deepEqual(draft.get('verdict'), { scheduled: false, result: 'skipped' });

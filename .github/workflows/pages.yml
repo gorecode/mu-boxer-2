@@ -71,11 +71,10 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    continue-on-error: ${{ matrix.shard == -1 && needs.classify.outputs.mode != 'targeted' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.classify.outputs.mode == 'targeted' && '[-1,0]' || (needs.classify.outputs.suggested == 'targeted' && github.event_name == 'pull_request') && '[-1,0,1,2,3,4,5,6,7,8,9,10]' || '[0,1,2,3,4,5,6,7,8,9,10]') }}
+        shard: ${{ fromJSON(needs.classify.outputs.mode == 'targeted' && '[-1,0]' || '[0,1,2,3,4,5,6,7,8,9,10]') }}
     defaults:
       run:
         working-directory: scene-lab
@@ -154,15 +153,26 @@ jobs:
       - name: Browser shard
         if: matrix.shard > 0
         run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 10 --workers 2
-      - if: matrix.shard == -1
+      - name: Download the targeted browser selection
+        id: targeted_selection
+        if: matrix.shard == -1 || (matrix.shard == 0 && github.event_name == 'pull_request' && needs.classify.outputs.suggested == 'targeted' && needs.classify.outputs.mode == 'full')
+        continue-on-error: ${{ matrix.shard == 0 }}
         uses: actions/download-artifact@v4
         with:
           name: verdict-classification
       - name: Run targeted browser selection
-        if: matrix.shard == -1
+        id: targeted_browser
+        if: steps.targeted_selection.outcome == 'success'
+        continue-on-error: ${{ matrix.shard == 0 }}
         working-directory: .
         run: python3 scripts/verdict/ci_profiles.py classification.json scene-lab/test-results/browser.json
-      - if: always() && matrix.shard == -1
+      - name: Record the shadow outcome
+        if: always() && matrix.shard == 0 && (steps.targeted_browser.outcome == 'success' || steps.targeted_browser.outcome == 'failure' || steps.targeted_selection.outcome == 'failure')
+        env:
+          OUTCOME: ${{ steps.targeted_browser.outcome }}
+        run: echo "Targeted browser pilot outcome is **$OUTCOME**." >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && (matrix.shard == -1 || steps.targeted_browser.outcome == 'success' || steps.targeted_browser.outcome == 'failure')
+        continue-on-error: ${{ matrix.shard == 0 }}
         uses: actions/upload-artifact@v4
         with:
           name: targeted-browser

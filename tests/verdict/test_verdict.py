@@ -813,7 +813,7 @@ class ShardCountContractTest(unittest.TestCase):
         planner = (ROOT / "scene-lab/scripts/ci/browser-shards.ts").read_text()
         shard_list = ",".join(str(index) for index in (0, *ALL_SHARDS))
         self.assertIn(f"'[{shard_list}]'", workflow)
-        self.assertIn(f"'[-1,{shard_list}]'", workflow)
+        self.assertIn("needs.classify.outputs.mode == 'targeted' && '[-1,0]'", workflow)
         self.assertIn(f"--shards {SHARDS} --workers 2", workflow)
         self.assertIn(f"export const CI_SHARDS = {SHARDS};", planner)
         self.assertEqual(engine.shard_job_names(), [f"check ({index})" for index in ALL_SHARDS])
