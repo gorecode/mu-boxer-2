@@ -213,3 +213,80 @@ test('hover does not commit a fighter and the visible Join badge claims the defa
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'keys-p1');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'false');
 });
+
+/**
+ * Issue #1213: after the CPU opponent edit closed, the roster hint kept naming
+ * P2 while the shared mouse could no longer answer that seat. Commit and
+ * cancel must hand the hint back to the human target, keep the opponent edit
+ * itself on «Соперник», and leave the human pick and arena untouched. The
+ * two-human hints stay where the shared mouse actually edits.
+ */
+test('closing the CPU opponent edit returns the roster hint to the human target', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'mouse route on the desktop project');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openMenu(page);
+  await enterVersus(page);
+  await page.locator('#versus-mode-cpu').click();
+  await page.locator('#versus-card-boxer').click();
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'boxer');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await expect(page.locator('#versus-roster-target')).toContainText('P1');
+
+  // Commit: the mouse answer of the opponent closes the edit.
+  await page.locator('#versus-edit-p2').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
+  await page.locator('#versus-card-animator').click();
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'animator');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-pointer', 'p1');
+  await expect(page.locator('#versus-roster-target')).toContainText('P1');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-lineup', 'boxer-animator');
+  await expect(page.locator('#arena-option-courtyard')).toHaveAttribute('data-highlighted', 'true');
+
+  // Cancel: a pending answer backed out keeps the previous opponent. The open
+  // edit moves its pending cursor with the focused picker's arrows; a card
+  // click would commit, so Cancel alone proves the restore.
+  await page.locator('#versus-edit-p2').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#versus-card-slider')).toHaveAttribute('data-p2', 'cursor');
+  await page.locator('#versus-cancel-p2').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'animator');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-pointer', 'p1');
+  await expect(page.locator('#versus-roster-target')).toContainText('P1');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-lineup', 'boxer-animator');
+  await expect(page.locator('#arena-option-courtyard')).toHaveAttribute('data-highlighted', 'true');
+
+  // The locked human pick ignores card clicks, the lineup stays and the hint
+  // names the seat the roster answers for.
+  await page.locator('#versus-card-officer').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-lineup', 'boxer-animator');
+  await expect(page.locator('#versus-roster-target')).toContainText('P1');
+});
+
+test('two-human edit keeps the shared-mouse hint on the editing seat', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'mouse route on the desktop project');
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openMenu(page);
+  await enterVersus(page);
+  await page.locator('#versus-mode-two').click();
+  await expect(page.locator('#versus-roster-target')).toContainText('P1');
+  await page.locator('#versus-card-officer').click();
+  await expect(page.locator('#versus-roster-target')).toContainText('P2');
+  await page.locator('#versus-card-animator').click();
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-lineup', 'officer-animator');
+
+  await page.locator('#versus-edit-p2').click();
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'false');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'officer');
+  await expect(page.locator('#versus-roster-target')).toContainText('P2');
+  await page.locator('#versus-card-worker').click();
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'worker');
+  await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'officer');
+  await expect(page.locator('#versus-roster-target')).toContainText('P2');
+  await expect(page.locator('#versus-select')).toHaveAttribute('data-lineup', 'officer-worker');
+});

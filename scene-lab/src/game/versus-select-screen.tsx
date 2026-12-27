@@ -458,7 +458,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     return true;
   };
 
-  /** Reopens one ready pick so the shared mouse can edit that seat only. */
+  /** Reopens one ready pick so the shared mouse can edit that seat only. The
+   * CPU opponent edit is its own level: it never moves the shared pointer off
+   * the human seat, the open pick states its own target (#1213). */
   const editSeat = (seat: Seat): void => {
     const current = stateRef.current;
     if (current.mode === null || current.launch || current.exited) return;
@@ -466,7 +468,6 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       const humanSeat = otherSeat(current.cpuSeat);
       const token = tokens.current[humanSeat];
       if (token === null || !current.seats[humanSeat].ready) return;
-      setPointerSeat(seat);
       setOwnerPrompt(null);
       if (!current.cpuPick) send({ type: 'cancel', seat, token });
       return;
@@ -758,11 +759,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   };
 
   const pointAt = (index: number): void => {
-    // The CPU pick's pointer answers the device-free seat through the human's token.
+    // The CPU pick's pointer answers the device-free seat through the human's
+    // token; with the edit closed the visit's human seat is the only target.
     const current = stateRef.current;
     const humanSeat = versusHumanSeat(current);
     const pick = current.mode === 'cpu' && current.cpuPick && current.seats[humanSeat].ready;
-    const seat: Seat = pick ? current.cpuSeat : pointerSeat;
+    const seat: Seat = pick ? current.cpuSeat : current.mode === 'cpu' ? humanSeat : pointerSeat;
     const token = pick ? tokens.current[humanSeat] : tokens.current[seat];
     if (token === null) return;
     send({ type: 'point', seat, token, index });
@@ -832,6 +834,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
   const cpuPickOpen = !modeOpen && cpuVisit && state.cpuPick && state.seats[humanSeatNow].ready;
   const isCpuSeat = (seat: Seat): boolean => seat === state.cpuSeat && cpuVisit;
   const pointerOnCpuPick = cpuPickOpen;
+  // The shared mouse answers the open opponent pick; once the edit closes, the
+  // visit's human seat is the only roster target the hint can name (#1213).
+  const mouseTarget: Seat = pointerOnCpuPick ? state.cpuSeat : cpuVisit ? humanSeatNow : pointerSeat;
   const seatStatus = (seat: Seat): string => {
     const cursor = state.seats[seat];
     // The CPU slot names itself in the source line: «CPU · Участковый» must survive any width.
@@ -957,7 +962,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           type="button"
           id={`versus-seat-${seat}`}
           className={`versus-select-seat-button versus-select-plate versus-select-plate-${seat}`}
-          aria-pressed={!cpu && pointerSeat === seat}
+          aria-pressed={!cpu && mouseTarget === seat}
           disabled={modeOpen || cpu}
           data-joined={cursor.joined ? 'true' : 'false'}
           data-ready={cursor.ready ? 'true' : 'false'}
@@ -1018,7 +1023,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       data-p2-controller={state.launch?.p2Controller ?? ''}
       data-cpu-seat={cpuVisit ? state.cpuSeat : ''}
       data-human-seat={cpuVisit ? humanSeatNow : ''}
-      data-pointer={pointerOnCpuPick ? state.cpuSeat : pointerSeat}
+      data-pointer={mouseTarget}
       data-owner-prompt={ownerPrompt ?? ''}
       data-lineup={modeKnown ? `${lineup.p1}-${lineup.p2}` : undefined}
       data-arena-cursor={arenaStep && arenaStep.options.length > 0 ? String(arenaStep.cursor) : ''}
@@ -1095,7 +1100,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               {' · '}
               {pointerOnCpuPick
                 ? t('game:versus.opponent')
-                : t('game:versus.mouseTarget', { seat: pointerSeat.toUpperCase() })}
+                : t('game:versus.mouseTarget', { seat: mouseTarget.toUpperCase() })}
             </span>
           )}
         </h2>
