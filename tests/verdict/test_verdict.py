@@ -157,10 +157,11 @@ class PagesReleaseTest(unittest.TestCase):
 class ClassificationRulesTest(unittest.TestCase):
     def test_selects_bounded_localization_and_does_not_absorb_fixture_or_code_changes(self):
         resource = "scene-lab/src/i18n/resources.en.ts"
-        image = "docs/verification/issue-123/screenshot.jpg"
+        image = "docs/design/issue-123/reference.jpg"
         self.assertEqual(ci_profiles.select_profile([image]), ("docs-only", []))
         self.assertEqual(ci_profiles.select_profile([resource, image]), ("targeted", sorted(ci_profiles.WITNESSES)))
-        for path in ("docs/design/issue-123/fixture.json", "AGENTS.md", "scene-lab/src/fight/model.ts",
+        for path in ("docs/design/issue-123/fixture.json", "docs/verification/issue-123/screenshot.jpg",
+                     "AGENTS.md", "scene-lab/src/fight/model.ts",
                      "docs/AGENT_FACTORY.md", "scene-lab/package-lock.json"):
             with self.subTest(path=path):
                 self.assertEqual(ci_profiles.select_profile([resource, path]), ("full", []))
@@ -176,7 +177,7 @@ class ClassificationRulesTest(unittest.TestCase):
         self.assertEqual((shadow["mode"], shadow["suggested"]), ("full", "targeted"))
         self.assertEqual(enforced["mode"], "targeted")
         self.assertEqual(group["mode"], "full")
-        image = "docs/verification/issue-123/screenshot.jpg"
+        image = "docs/design/issue-123/reference.jpg"
         for diff in (f":100644 000000 a b D\0scene-lab/src/game/settings.ts\0:000000 100644 a b A\0{image}\0",
                      f":100644 120000 a b T\0{image}\0"):
             with patch.object(engine, "git", side_effect=[diff, TREE]):

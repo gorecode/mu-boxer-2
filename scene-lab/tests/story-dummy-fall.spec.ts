@@ -1,8 +1,9 @@
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Issue #860: the passive Story mannequin shows the authored falling and
@@ -13,7 +14,7 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
  * evidence; the before/after GIFs sit beside them.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-860');
+const shots = () => verificationDirectory(test.info(), 'issue-860');
 test.use({ video: 'off' });
 
 interface DrawnBounds {
@@ -131,7 +132,7 @@ async function koAtWall(page: Page, wall: 'left' | 'right'): Promise<WallCapture
         fallShot = true;
         fallY = y;
         await page.locator('.arena-shell').screenshot({
-          path: path.join(shots, wall === 'right'
+          path: path.join(shots(), wall === 'right'
             ? 'dummy-fall-story-1366x768-ru.png'
             : 'dummy-fall-mirrored-left-wall-1366x768-ru.png'),
         });
@@ -140,7 +141,7 @@ async function koAtWall(page: Page, wall: 'left' | 'right'): Promise<WallCapture
         groundedShot = true;
         groundedStage = await attr(page, 'ending');
         await page.locator('.arena-shell').screenshot({
-          path: path.join(shots, wall === 'right'
+          path: path.join(shots(), wall === 'right'
             ? 'dummy-grounded-story-1366x768-ru.png'
             : 'dummy-grounded-mirrored-left-wall-1366x768-ru.png'),
         });
@@ -194,7 +195,6 @@ async function verifyProbe(page: Page, wall: 'left' | 'right'): Promise<DrawnBou
   return draws;
 }
 
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
 
 test('a normal Story mannequin fight shows hit, authored fall and grounded finish before the result, then Continue', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard Story fight with full-canvas evidence');
@@ -216,7 +216,7 @@ test('a normal Story mannequin fight shows hit, authored fall and grounded finis
   expect(sawHurt, 'the ordinary hit draws the taking-hit cel').toBe(true);
   expect(await hpNow(page)).toBeLessThan(90);
   await expect(arena(page)).toHaveAttribute('data-worker-reaction', 'light');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-hit-story-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-hit-story-1366x768-ru.png') });
   for (let i = 0; i < 100 && (await attr(page, 'worker-pose') !== '0' || await attr(page, 'worker-reaction') !== ''); i++) {
     await page.clock.runFor(20);
   }

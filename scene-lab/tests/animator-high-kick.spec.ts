@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /** Real-input Shopfront evidence for the Animator's approved grounded high two-foot kick (#849). */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-849');
+const shots = () => verificationDirectory(test.info(), 'issue-849');
 const p1Fixture = `${harness.devBase}/tests/fixtures/animator-walk-shopfront.html`;
 const versusFixture = `${harness.devBase}/tests/fixtures/animator-high-kick-versus.html`;
 const arena = (page: Page) => page.locator('#arena');
@@ -12,7 +13,7 @@ const attr = async (page: Page, key: string): Promise<string> => (await arena(pa
 const num = async (page: Page, key: string): Promise<number> => Number(await attr(page, key));
 const gap = async (page: Page): Promise<number> => Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x')));
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function installClock(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
@@ -70,7 +71,7 @@ async function finishAction(page: Page, seat: 'player' | 'worker'): Promise<void
 
 async function canvasShot(page: Page, name: string): Promise<void> {
   const png = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
-  writeFileSync(path.join(shots, name), Buffer.from(png.split(',')[1]!, 'base64'));
+  writeFileSync(path.join(shots(), name), Buffer.from(png.split(',')[1]!, 'base64'));
 }
 
 async function touchTap(page: Page, input: string): Promise<void> {
@@ -108,20 +109,20 @@ test('Shopfront keyboard input braces on both palms, hits head height once, reco
   expect(await attr(page, 'player-facing'), 'the first seat mirrors the left-facing source rightward').toBe('1');
   const hp = await page.locator('#worker-health').getAttribute('aria-valuenow');
   expect(hp).toBe('200');
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-approach-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-approach-1366x768-ru.png') });
 
   await tapKey(page, 'KeyM');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorHighKick');
   await poseBecomes(page, 'player', 2);
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-brace-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-brace-1366x768-ru.png') });
   await poseBecomes(page, 'player', 4);
   await canvasShot(page, 'animator-high-kick-contact-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-contact-1366x768-ru.png') });
   expect(await num(page, 'player-x'), 'the planted root does not travel').toBe(planted);
   expect(await page.locator('#worker-health').getAttribute('aria-valuenow')).toBe('182');
 
   await poseBecomes(page, 'player', 2);
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-recovery-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-recovery-1366x768-ru.png') });
   await finishAction(page, 'player');
   expect(await page.locator('#worker-health').getAttribute('aria-valuenow')).toBe('182');
   expect(Number(await attr(page, 'player-pose')), 'recovery returns to the registered idle').toBeLessThanOrEqual(1);
@@ -142,7 +143,7 @@ test('Shopfront mobile touch Rear Kick starts the same high kick through the rea
   await touchTap(page, 'rearKick');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorHighKick');
   await poseBecomes(page, 'player', 4);
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-touch-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-touch-360x800-ru.png') });
   await finishAction(page, 'player');
   expect(errors).toEqual([]);
 });
@@ -160,7 +161,7 @@ test('the opposite-facing p2 Animator kicks at head height in the Shopfront vers
   await tapKey(page, 'Digit4');
   await expect(arena(page)).toHaveAttribute('data-worker-action', 'animatorHighKick');
   await poseBecomes(page, 'worker', 4);
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-mirrored-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-mirrored-contact-1366x768-ru.png') });
   expect(await page.locator('#player-health').getAttribute('aria-valuenow')).toBe('182');
   await finishAction(page, 'worker');
   await page.clock.runFor(200);
@@ -176,7 +177,7 @@ test('the opposite-facing p2 Animator kicks at head height in the Shopfront vers
   await tapKey(page, 'Digit4');
   await expect(arena(page)).toHaveAttribute('data-worker-action', 'animatorHighKick');
   await poseBecomes(page, 'worker', 4);
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-guarded-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-guarded-1366x768-ru.png') });
   await finishAction(page, 'worker');
   await page.keyboard.up('KeyL');
   expect(await page.locator('#player-health').getAttribute('aria-valuenow')).toBe(String(guardBefore));
@@ -199,7 +200,7 @@ test('a crouched Boxer ducks under the high boot zone and takes no damage', asyn
   await tapKey(page, 'Digit4');
   await expect(arena(page)).toHaveAttribute('data-worker-action', 'animatorHighKick');
   await poseBecomes(page, 'worker', 4);
-  await page.screenshot({ path: path.join(shots, 'animator-high-kick-ducked-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-high-kick-ducked-1366x768-ru.png') });
   await finishAction(page, 'worker');
   await page.keyboard.up('KeyS');
   expect(await page.locator('#player-health').getAttribute('aria-valuenow'), 'the crouched Boxer is under the high boots').toBe('200');

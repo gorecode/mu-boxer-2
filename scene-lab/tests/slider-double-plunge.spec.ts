@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Slider's Double Plunge on the real routes (#979): the DEV fight stand
@@ -11,7 +12,7 @@ import { harness } from '../browser-harness.ts';
  * Both facings keep the same registration. The named slider policy selects it under #980.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-979');
+const shots = () => verificationDirectory(test.info(), 'issue-979');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
@@ -112,7 +113,6 @@ test('the certified runtime cels are served with the ledger hashes', async () =>
 test('a DEV player-input Double Plunge aims, strikes airborne and lands on both facings', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
 
@@ -123,14 +123,14 @@ test('a DEV player-input Double Plunge aims, strikes airborne and lands on both 
   const before = await hp(page);
   await chord(page, 'KeyD');
   await waitAction(page, 'sliderDoublePlunge');
-  await page.screenshot({ path: path.join(shots, 'fight-double-plunge-prep.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-double-plunge-prep.png'), fullPage: false });
   await waitAirborne(page);
   await page.clock.runFor(180);
-  await page.screenshot({ path: path.join(shots, 'fight-double-plunge-aim.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-double-plunge-aim.png'), fullPage: false });
   await waitContact(page, before);
-  await page.screenshot({ path: path.join(shots, 'fight-double-plunge-hit.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-double-plunge-hit.png'), fullPage: false });
   await recover(page);
-  await page.screenshot({ path: path.join(shots, 'fight-double-plunge-land.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-double-plunge-land.png'), fullPage: false });
   expect(await hp(page), 'the landing adds no extra damage').toBe(before - 16);
 
   await load(page, 'slider', 'boxer');
@@ -156,7 +156,7 @@ test('a DEV player-input Double Plunge aims, strikes airborne and lands on both 
   await waitAction(page, 'sliderDoublePlunge');
   await waitAirborne(page);
   await waitContact(page, leftBefore);
-  await page.screenshot({ path: path.join(shots, 'fight-double-plunge-left.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-double-plunge-left.png'), fullPage: false });
   await recover(page);
   expect(await hp(page), 'the left-facing thrust lands the same one damage').toBe(leftBefore - 16);
   expect(errors, 'the DEV fight records no page error').toEqual([]);

@@ -1,14 +1,15 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /** Scoped Chromium evidence for the Animator's approved two-paw claw pounce artwork and poses (#886). */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-886');
+const shots = () => verificationDirectory(test.info(), 'issue-886');
 const fixture = `${harness.devBase}/tests/fixtures/animator-claw-pounce-preview.html`;
 const assetBase = `${harness.devBase}/art/fight/`;
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 interface LedgerRecord {
   index: number; id: string; runtime: string; registration: { width: number; height: number; anchorX: number; anchorY: number; scale: number };
@@ -155,7 +156,7 @@ test('the real Shopfront renderer shows complete windup and slash art at the v3 
     expect(visible.bottom, `${file}: bottom silhouette inside the canvas`).toBeLessThanOrEqual(900);
     expect(visible.bottom, `${file}: foot-line anchor sits on the ground minus elevation`).toBeCloseTo(820 - request.elevation, 9);
     const png = await page.evaluate(() => (window as unknown as { clawPouncePreview: { canvasDataUrl(): string } }).clawPouncePreview.canvasDataUrl());
-    writeFileSync(path.join(shots, file), Buffer.from(png.split(',')[1]!, 'base64'));
+    writeFileSync(path.join(shots(), file), Buffer.from(png.split(',')[1]!, 'base64'));
     return info;
   };
 

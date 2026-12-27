@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Ticket No. 111 special on the real DEV surfaces (#1036): the stand stages
@@ -16,7 +16,7 @@ import { harness } from '../browser-harness.ts';
  * tasks (#1020, #1026).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1036');
+const shots = () => verificationDirectory(test.info(), 'issue-1036');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -167,7 +167,6 @@ async function padChord(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the chord casts the ticket and the standing dummy takes the one blockable contact at the gameplay camera', async ({ page }, info) => {
@@ -183,7 +182,7 @@ test('the chord casts the ticket and the standing dummy takes the one blockable 
   const hp0 = await hpNow(page, 'worker');
   await chord(page);
   await actionBecomes(page, 'player', 'grandmaTicket');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'ticket-cast-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'ticket-cast-p1-1366x768-ru.png') });
   for (let i = 0; i < 240 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the cast completes into the idle').toBe('');
   // The flight covered visible screen distance before the contact: the ticket
@@ -206,7 +205,7 @@ test('the chord casts the ticket and the standing dummy takes the one blockable 
   const launchX = Number(await attr(page, 'player-x')) + 150;
   expect(farthest, 'the ticket covered visible screen distance').toBeGreaterThan(launchX + 200);
   expect(await hpNow(page, 'worker'), 'the flying ticket takes exactly its ordinary damage').toBe(hp0 - 6);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'ticket-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'ticket-aftermath-p1-1366x768-ru.png') });
 
   // The plain Light press keeps the palm alternation on the same button.
   await walkTo(page, 'KeyD', 150);
@@ -231,7 +230,7 @@ test('the crouched low guard dummy holds the ticket without damage', async ({ pa
   await actionBecomes(page, 'player', 'grandmaTicket');
   for (let i = 0; i < 300 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the guard dummy holds the ticket without health damage').toBe(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'ticket-guard-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'ticket-guard-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -335,7 +334,7 @@ test('the stand move list names the cast with its chord and the viewer lists the
   expect(scenes, 'the viewer lists the ticket cast scene').toContain('grandmaTicket');
   await page.clock.install({ time: new Date('2026-12-23T09:00:00Z') });
   await page.clock.runFor(3000);
-  await frame.screenshot({ path: path.join(shots, 'ticket-viewer-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'ticket-viewer-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -390,6 +389,6 @@ test('public Practice touch chord starts the same cast as real fingers', async (
   for (let i = 0; i < 20 && await attr(page, 'tickets') !== '1'; i++) await page.clock.runFor(50);
   for (let i = 0; i < 60 && await attr(page, 'tickets') !== '0'; i++) await page.clock.runFor(50);
   expect(await hpNow(page, 'worker'), 'the touch chord lands the same single contact').toBe(hp0 - 6);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'ticket-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'ticket-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

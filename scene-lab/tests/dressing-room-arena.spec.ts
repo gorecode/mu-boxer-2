@@ -1,14 +1,15 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
 import { winAngelikaFight } from './gamepad-helpers.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 const preview = harness.previewBase;
 const dressingRoomHost = harness.devUrl('/tests/fixtures/dressing-room-story.html');
-const shots = path.resolve(process.cwd(), '../docs/design/issue-786/after');
+const shots = () => verificationDirectory(test.info(), 'issue-786', 'after');
 const DRESSING_ROOM_PLATE = 'dressing-room.webp';
 const DRESSING_ROOM_THUMBNAIL = 'dressing-room-thumb.webp';
 const YARD_PLATE = 'arena.webp';
@@ -160,16 +161,14 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   writeFileSync(canvasPath, Buffer.from(png.split(',')[1]!, 'base64'));
   await page.screenshot({ path: fullPath });
   if (process.env.CAPTURE_ISSUE_786 === '1') {
-    mkdirSync(shots, { recursive: true });
-    copyFileSync(canvasPath, path.join(shots, `${name}-canvas.png`));
-    copyFileSync(fullPath, path.join(shots, `${name}-full.png`));
+    copyFileSync(canvasPath, path.join(shots(), `${name}-canvas.png`));
+    copyFileSync(fullPath, path.join(shots(), `${name}-full.png`));
   }
 }
 
 async function copyShot(info: TestInfo, name: string): Promise<void> {
   if (process.env.CAPTURE_ISSUE_786 === '1') {
-    mkdirSync(shots, { recursive: true });
-    copyFileSync(info.outputPath(name), path.join(shots, name));
+    copyFileSync(info.outputPath(name), path.join(shots(), name));
   }
 }
 

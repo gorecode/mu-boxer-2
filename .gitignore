@@ -10,3 +10,5 @@ scene-lab/artifacts/
 **/__pycache__/
 **/.getup/
 scene-lab/tests/fixtures/harness-owner.txt
+docs/verification/*
+!docs/verification/README.md

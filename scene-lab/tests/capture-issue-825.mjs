@@ -6,11 +6,13 @@
 // specials still firing. Screenshots are full-viewport stills of the key states.
 // Usage: node tests/capture-issue-825.mjs <baseUrl> <outDir> <gitSha>
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4825/mu-boxer';
-const out = process.argv[3] ?? path.resolve(import.meta.dirname, '../../docs/design/issue-825/shots');
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-825-'));
 const sha = process.argv[4] ?? 'unknown';
 mkdirSync(out, { recursive: true });
 

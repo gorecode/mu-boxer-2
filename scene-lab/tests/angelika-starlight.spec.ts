@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's Starlight Entrance «Звёздный выход» (#1184) on the real browser
@@ -17,8 +17,7 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  * Street, public Versus CPU and active Free Practice CPU; responsive viewports.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1184');
-mkdirSync(shots, { recursive: true });
+const shots = () => verificationDirectory(test.info(), 'issue-1184');
 test.use({ video: 'off' });
 
 const KEY = 'angelikaStarlight';
@@ -194,7 +193,7 @@ async function waitReuseReady(page: Page): Promise<void> {
 async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: string, maxSteps = 800): Promise<void> {
   for (let i = 0; i < maxSteps; i++) {
     if (await predicate()) {
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);
@@ -202,7 +201,7 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
   throw new Error(`condition for screenshot ${file} never held`);
 }
 
-const shot = (page: Page, file: string): Promise<void> => page.screenshot({ path: path.join(shots, file) }).then(() => undefined);
+const shot = (page: Page, file: string): Promise<void> => page.screenshot({ path: path.join(shots(), file) }).then(() => undefined);
 
 /** Samples the live fight canvas: local flash stays bounded instead of a full-screen whiteout. */
 async function canvasLight(page: Page): Promise<{ whiteFraction: number; borderLum: number; starPixels: number }> {

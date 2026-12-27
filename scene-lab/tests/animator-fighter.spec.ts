@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Animator WIP milestone on the real fight renderer (#830): the stand's
@@ -17,9 +18,9 @@ import { harness } from '../browser-harness.ts';
  */
 const origin = harness.previewBase;
 const devBase = harness.devBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-830');
+const shots = () => verificationDirectory(test.info(), 'issue-830');
 /** The #833 guard and crouched-hit evidence lands in its own design directory. */
-const defenseShots = path.resolve(process.cwd(), '../docs/design/issue-833');
+const defenseShots = () => verificationDirectory(test.info(), 'issue-833');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -78,7 +79,6 @@ async function approachKey(page: Page): Promise<string> {
   return Number(await attr(page, 'worker-x')) > Number(await attr(page, 'player-x')) ? 'KeyD' : 'KeyA';
 }
 
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); mkdirSync(defenseShots, { recursive: true }); });
 
 test('the stand lineup picker stages the Animator identity and the named CPU answers on the walk', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
@@ -119,7 +119,7 @@ test('the same registered artwork mirrors on the first seat with the shared cont
 
   // The breathing idle draws mirrored: the same two cels answer on this seat.
   expect(await poseBecomes(page, 'player', '1'), 'the corrected cel plays in the mirrored seat').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-idle-mirrored-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-idle-mirrored-p1-1366x768-ru.png') });
 
   // The approved breathing idle loop returns on the human seat: the corrected
   // cel hands back to the color master after its 330 ms hold.
@@ -131,7 +131,7 @@ test('the same registered artwork mirrors on the first seat with the shared cont
   await arena(page).focus();
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '2'), 'the held crouch takes the four-point pose').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
   expect(await poseBecomes(page, 'player', '0'), 'the release returns to the idle loop').toBe(true);
@@ -219,7 +219,7 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
       expect(await attr(page, 'worker-pose'), 'the airborne cel draws while elevated').toBe('3');
       expect(drawY.elevation, 'the model carries its real elevation').toBeGreaterThan(0);
       airborne = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-fall-airborne-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-fall-airborne-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(20);
@@ -231,7 +231,7 @@ test('the ordinary KO rides the fall cel at the elevation and settles the ground
   for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
     if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '4') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-grounded-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-grounded-1366x768-ru.png') });
     }
     await page.clock.runFor(30);
   }
@@ -397,7 +397,7 @@ test('the Boxer stages against the Animator at the Shopfront through the story h
   // Animator opens the staged approach with the released two-paw claw pounce.
   expect(await actionBecomes(page, 'worker', 'animatorClawPounce'), 'the named CPU opens with the claw pounce through the story host').toBe(true);
   expect(await poseBecomes(page, 'worker', '2'), 'the pounce holds its windup drawing in flight').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.resolve(process.cwd(), '../docs/design/issue-887/animator-story-host-pounce-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(verificationDirectory(test.info(), 'issue-887'), 'animator-story-host-pounce-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -415,13 +415,13 @@ test('the approved guards answer the shared guard control with real keyboard inp
   await page.keyboard.down('KeyL');
   expect(await poseBecomes(page, 'player', '12'), 'the standing guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
-  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-guard-high-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots(), 'animator-guard-high-p1-1366x768-ru.png') });
 
   // Down held with the guard: the distinct crouching guard, mask at the floor.
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '13'), 'the crouching guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
-  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-guard-low-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots(), 'animator-guard-low-p1-1366x768-ru.png') });
 
   // Releasing the guard while down is held returns to the ordinary #830 crouch;
   // releasing both returns to the breathing idle.
@@ -508,7 +508,7 @@ test('an unblocked low hit against the crouched Animator draws the dedicated cro
   const animatorHp = await page.locator('#player-health').getAttribute('aria-valuenow');
   expect(Number(animatorHp), 'the unblocked low carries its ordinary damage').toBeLessThan(hpBefore);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'idle');
-  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots, 'animator-low-hit-crouched-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(defenseShots(), 'animator-low-hit-crouched-p1-1366x768-ru.png') });
 
   // The reaction clears with the context: recovery with down held returns to the
   // ordinary crouch, never a leaked low hurt pose.

@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Bandit's Rolling knockdown and side transfer («Кувырком», #1128) on real
@@ -22,7 +22,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1128');
+const shots = () => verificationDirectory(test.info(), 'issue-1128');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -192,7 +192,7 @@ async function shotWhen(page: Page, name: string, predicate: () => Promise<boole
   for (let i = 0; i < 300; i++) {
     if (await predicate()) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(8);
@@ -297,7 +297,6 @@ async function restartStandClean(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 test.beforeEach(async ({ page }) => {
   page.setDefaultTimeout(15_000);
@@ -341,7 +340,7 @@ test('non-training stand at game camera: real keyboard Tumble in both facings sh
   const pXAfter1 = await num(page, 'player-x'), wXAfter1 = await num(page, 'worker-x');
   expect(wXAfter1, 'target landed on the other side of Bandit').toBeLessThan(pXAfter1);
   expect(pXAfter1 - wXAfter1).toBeGreaterThanOrEqual(139);
-  await page.screenshot({ path: path.join(shots, 'tumble-swapped-awake-p1-facing-right-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-swapped-awake-p1-facing-right-game-camera-1366x768-ru.png') });
 
   // --- Facing left (-1) now that Bandit stands on the right after swap: walk on keys to clean gap and repeat ---
   await page.clock.runFor(400);
@@ -402,7 +401,7 @@ test('public Versus two-human at game camera: clean transfer, standing guard sto
   }
   expect(transferDuringBlock, 'guard never starts side transfer').toBe(false);
   // Capture bandit stopped in planted crouch recovery right in front of blocker while block still held.
-  await page.screenshot({ path: path.join(shots, 'tumble-versus-standing-block-stopped-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-versus-standing-block-stopped-game-camera-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(hpStand0 - await hpNow(page, 'worker'), 'standing guard blocks mid Tumble for zero HP').toBe(0);
   // Defender answers during/after Tumble recovery with real guard release + strikes; Bandit takes punish damage.
@@ -451,7 +450,7 @@ test('public Versus two-human at game camera: clean transfer, standing guard sto
   await actionClears(page, 'player');
   await page.clock.runFor(300);
   expect(await hpNow(page, 'worker'), 'far whiff deals zero HP').toBe(hpWhiff0);
-  await page.screenshot({ path: path.join(shots, 'tumble-versus-whiff-recovered-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-versus-whiff-recovered-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -496,7 +495,7 @@ test('public Versus P2 Bandit facing-left chord, real startup interruption, unav
   expect(tumbleSeenAfter, 'interrupted Tumble never resumes its roll action').toBe(false);
   expect(transferAfter, 'early interrupt never starts transfer').toBe(false);
   expect(await hpNow(page, 'player'), 'interrupted Tumble deals zero damage to P1').toBe(hpP1Before);
-  await page.screenshot({ path: path.join(shots, 'tumble-startup-interrupted-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-startup-interrupted-game-camera-1366x768-ru.png') });
 
   // Denied/illegal inputs on P1 Bandit: guard held, Down held at press, held Back, single tap edge; plain Lead Kick still normal.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
@@ -538,7 +537,7 @@ test('public Versus P2 Bandit facing-left chord, real startup interruption, unav
   await page.keyboard.down('KeyN'); await page.clock.runFor(28); await page.keyboard.up('KeyN');
   await actionBecomes(page, 'player', 'banditShoeNudge');
   await actionClears(page, 'player');
-  await page.screenshot({ path: path.join(shots, 'tumble-denied-input-clean-nudge-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-denied-input-clean-nudge-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -613,7 +612,7 @@ test('pause freezes pending transport, training moment save/load restores transp
   expect(await attr(page, 'transfer-time')).toBe(trT0);
   expect(await attr(page, 'worker-x')).toBe(wx0);
   expect(await attr(page, 'worker-y')).toBe(wy0);
-  await page.screenshot({ path: path.join(shots, 'tumble-pause-mid-transfer-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-pause-mid-transfer-game-camera-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await waitPhase(page, 'fighting');
   await actionClears(page, 'player');
@@ -630,7 +629,7 @@ test('pause freezes pending transport, training moment save/load restores transp
   await waitPhase(page, 'fighting');
   expect(await attr(page, 'player-action')).toBe('');
   expect(await attr(page, 'transfer')).toBe('');
-  await page.screenshot({ path: path.join(shots, 'tumble-retry-clean-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-retry-clean-game-camera-1366x768-ru.png') });
 
   // Training moment saved while transport is pending restores that exact pending transport and completes identically.
   await settings(page);
@@ -674,7 +673,7 @@ test('pause freezes pending transport, training moment save/load restores transp
   expect(await attr(page, 'transfer-time')).toBe(savedTransferTime);
   expect(await attr(page, 'worker-x')).toBe(savedWx);
   expect(await attr(page, 'worker-y')).toBe(savedWy);
-  await page.screenshot({ path: path.join(shots, 'tumble-training-restored-pending-transfer.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-training-restored-pending-transfer.png') });
   const hpAfterLoad = await hpNow(page, 'worker');
   await page.locator('#training-freeze').click(); // release («ПУСТИТЬ»)
   await expect(arena(page)).toHaveAttribute('data-frozen', 'false');
@@ -682,7 +681,7 @@ test('pause freezes pending transport, training moment save/load restores transp
   await page.clock.runFor(1000);
   expect(await hpNow(page, 'worker'), 'restored transport lands without a second hit').toBe(hpAfterLoad);
   expect(await num(page, 'worker-x'), 'restored target lands on the other side of Bandit').toBeLessThan(await num(page, 'player-x'));
-  await page.screenshot({ path: path.join(shots, 'tumble-training-restored-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-training-restored-landed-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -699,7 +698,7 @@ test('Animation Viewer and pause guide list Tumble and stage hit, block, whiff i
   const row = guide.locator('.guide-item').filter({ hasText: 'Кувырком' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('N');
-  await page.screenshot({ path: path.join(shots, 'tumble-pause-guide-ru-1366x768.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-pause-guide-ru-1366x768.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -722,9 +721,9 @@ test('Animation Viewer and pause guide list Tumble and stage hit, block, whiff i
       await expect(frame).toHaveAttribute('data-sprite', 'banditTumble-0'); // roll-load deep tuck on every outcome
       if (outcome === 'hit') {
         await scrub(Math.round(0.44 * 120));
-        await page.screenshot({ path: path.join(shots, `tumble-viewer-hit-roll-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `tumble-viewer-hit-roll-side-${side}-1366x768-ru.png`) });
       } else {
-        await page.screenshot({ path: path.join(shots, `tumble-viewer-${outcome}-tuck-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `tumble-viewer-${outcome}-tuck-side-${side}-1366x768-ru.png`) });
       }
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
@@ -763,7 +762,7 @@ test('English HUD and pause guide name Tumble at game camera (#1128)', async ({ 
   await page.locator('#guide-groups .guide-tab[data-group="kicks"]').click();
   const row = page.locator('#guide-list .guide-item').filter({ hasText: 'Tumble' });
   await expect(row).toHaveCount(1);
-  await page.screenshot({ path: path.join(shots, 'tumble-pause-guide-en-1366x768.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-pause-guide-en-1366x768.png') });
   expect(errors).toEqual([]);
 });
 
@@ -791,7 +790,7 @@ test('Tumble stays framed at game camera across required viewports and orientati
     }
     await page.clock.runFor(240);
     await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-    await page.screenshot({ path: path.join(shots, `tumble-viewport-${w}x${h}-${label}-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `tumble-viewport-${w}x${h}-${label}-ru.png`) });
   };
 
   await captureAt(320, 568, 'live-roll');
@@ -871,7 +870,7 @@ test('named CPU Bandit on non-training stand and in Versus CPU seat starts Tumbl
   expect(pHpHit0 - await hpNow(page, 'player'), 'CPU clean Tumble deals one -14 during transport/landing').toBe(14);
   expect(await num(page, 'player-x'), 'player lands on the other side (right) of CPU Bandit after transfer').toBeGreaterThan(await num(page, 'worker-x'));
   await actionClears(page, 'worker');
-  await page.screenshot({ path: path.join(shots, 'tumble-cpu-stand-hit-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-cpu-stand-hit-landed-game-camera-1366x768-ru.png') });
 
   // 3) Versus CPU seat (`p2` AI) starts Tumble at game camera on game.html.
   let versusCpuDone = false;
@@ -880,7 +879,7 @@ test('named CPU Bandit on non-training stand and in Versus CPU seat starts Tumbl
     const startedVs = await induceCpuTumbleWithKeyboard(page);
     if (startedVs) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, 'tumble-versus-cpu-p2-start-game-camera-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'tumble-versus-cpu-p2-start-game-camera-1366x768-ru.png') });
       versusCpuDone = true;
       break;
     }
@@ -942,7 +941,7 @@ test('human Free Practice and active Free Practice CPU run Tumble on practice ho
   const hpDummy0 = await hpNow(page, 'worker');
   await keyboardTumble(page, 'p1');
   await actionBecomes(page, 'player', 'banditTumble');
-  await page.screenshot({ path: path.join(shots, 'tumble-free-practice-human-roll.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-free-practice-human-roll.png') });
   await actionClears(page, 'player');
   for (let i = 0; i < 200 && (await attr(page, 'transfer')) !== ''; i++) await page.clock.runFor(8);
   expect(hpDummy0 - await hpNow(page, 'worker'), 'human Free Practice Tumble deals one -14 to idle dummy').toBe(14);
@@ -966,7 +965,7 @@ test('human Free Practice and active Free Practice CPU run Tumble on practice ho
     if (cpuActionsSeen.size >= 1 && i > 60) break;
   }
   expect(sawCpuPolicyAction || cpuActionsSeen.size >= 1, `active Free Practice CPU Bandit runs named policy actions (${[...cpuActionsSeen].join(',')})`).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'tumble-free-practice-cpu-active.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-free-practice-cpu-active.png') });
   expect(errors).toEqual([]);
 });
 
@@ -1003,12 +1002,12 @@ test('real Story finale host runs named CPU Tumble at mfc-manager-office and pre
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'tumble-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'tumble-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'tumble-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

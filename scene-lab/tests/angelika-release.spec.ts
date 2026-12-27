@@ -1,18 +1,18 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Release acceptance for Angelika (#1090) on the production hosts: the real
  * `service` Story chapter (named CPU, dressing-room arena, loss retry, win
  * then queue), the public Versus picker with the released card in both human
- * seats and either CPU assignment, and the Free Practice public setup. Shots
- * are saved under docs/verification/issue-1090.
+ * seats and either CPU assignment, and the Free Practice public setup. The
+ * test saves its shots as #1090 verification evidence.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1090');
+const shots = () => verificationDirectory(test.info(), 'issue-1090');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -90,15 +90,15 @@ async function winAngelikaFightWithCapture(page: Page): Promise<{ hurt: boolean;
     const y = await num('worker-y');
     if (!hurt && pose === '9') {
       hurt = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'release-story-service-hurt-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'release-story-service-hurt-1366x768-ru.png') });
     }
     if (!airborne && pose === '10' && y > 0) {
       airborne = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'release-story-service-fall-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'release-story-service-fall-1366x768-ru.png') });
     }
     if (!grounded && pose === '11' && y === 0) {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'release-story-service-grounded-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'release-story-service-grounded-1366x768-ru.png') });
     }
     if (phase === 'win') break;
     await page.clock.runFor(20);
@@ -108,7 +108,6 @@ async function winAngelikaFightWithCapture(page: Page): Promise<{ hurt: boolean;
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('production service stages released Angelika, retries a real loss and advances to queue only on win (#1090)', async ({ page }, info) => {
@@ -128,7 +127,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await page.locator('#continue').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'service');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.screenshot({ path: path.join(shots, 'release-story-service-cutscene-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-cutscene-1366x768-ru.png') });
   await skipIntro(page);
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'service');
@@ -145,7 +144,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await page.screenshot({ path: path.join(shots, 'release-story-service-start-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-start-1366x768-ru.png') });
 
   // The named CPU walks in and lands a grounded contact on the idle Boxer.
   const hp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
@@ -156,7 +155,7 @@ test('production service stages released Angelika, retries a real loss and advan
   }
   expect(actionSeen, 'the named Story CPU Angelika starts a grounded action').toBe(true);
   expect(Number(await page.locator('#player-health').getAttribute('aria-valuenow')), 'the named Story CPU scores on the idle Boxer').toBeLessThan(hp0);
-  await page.screenshot({ path: path.join(shots, 'release-story-service-cpu-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-cpu-contact-1366x768-ru.png') });
 
   // No input: the round is lost through the ordinary fall → K.O. → result path.
   for (let i = 0; i < 240 && (await body(page).getAttribute('data-result')) === ''; i++) await page.clock.runFor(500);
@@ -164,7 +163,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(page.locator('#result-card')).toBeVisible();
   await expect(page.locator('#restart')).toBeVisible();
   await expect(page.locator('#fight-continue')).toBeHidden();
-  await page.screenshot({ path: path.join(shots, 'release-story-service-loss-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-loss-1366x768-ru.png') });
   const token = Number(await body(page).getAttribute('data-token'));
 
   // Retry relaunches the same identity and arena on a fresh launch token.
@@ -179,7 +178,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await page.screenshot({ path: path.join(shots, 'release-story-service-retry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-retry-1366x768-ru.png') });
 
   // Win the retried bout and capture the real hurt/fall/grounded transition frames.
   const capture = await winAngelikaFightWithCapture(page);
@@ -189,7 +188,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(page.locator('#restart')).toBeHidden();
   expect(capture.airborne, 'the KO launch drew the airborne falling cel').toBe(true);
   expect(capture.grounded, 'the KO settled on the grounded cel').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'release-story-service-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-win-1366x768-ru.png') });
 
   // Continue advances directly to the Queue chapter, the closing checkpoint.
   await page.locator('#fight-continue').click();
@@ -197,7 +196,7 @@ test('production service stages released Angelika, retries a real loss and advan
   await expect(body(page)).toHaveAttribute('data-stage', 'queue');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.screenshot({ path: path.join(shots, 'release-story-service-queue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-service-queue-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -218,11 +217,11 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-angelika').click();
   await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p1', 'cursor');
-  await page.screenshot({ path: path.join(shots, 'release-versus-select-angelika-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-select-angelika-1366x768-ru.png') });
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p2').click();
-  await page.screenshot({ path: path.join(shots, 'release-versus-arena-step-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-arena-step-1366x768-ru.png') });
   await startVersus(page);
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'angelika-boxer');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'angelika');
@@ -237,7 +236,7 @@ test('public Versus stages released Angelika in both human seats and either CPU 
     slap = await attr(page, 'player-action');
   }
   expect(slap, 'the P1 human Angelika starts her own slap').toBe('angelikaNearPalm');
-  await page.screenshot({ path: path.join(shots, 'release-versus-angelika-p1-facing-right-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-angelika-p1-facing-right-1366x768-ru.png') });
 
   // Leave to the menu and launch human P1 Boxer against the named CPU Angelika
   // in the second seat: her mirrored kit faces left and the policy closes in.
@@ -267,7 +266,7 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   }
   expect(cpuStarted, 'the named CPU Angelika starts her grounded kit in Versus').toBe(true);
   expect(await attr(page, 'worker-action'), 'the CPU move stays in Angelika\'s grounded kit').toMatch(/^angelika/);
-  await page.screenshot({ path: path.join(shots, 'release-versus-angelika-cpu-p2-facing-left-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-angelika-cpu-p2-facing-left-1366x768-ru.png') });
 
   // Re-select in the same visit with human P2 Angelika against human P1 Boxer.
   await page.keyboard.press('Escape');
@@ -296,7 +295,7 @@ test('public Versus stages released Angelika in both human seats and either CPU 
     p2Slap = await attr(page, 'worker-action');
   }
   expect(p2Slap, 'the P2 human Angelika starts her own slap').toBe('angelikaNearPalm');
-  await page.screenshot({ path: path.join(shots, 'release-versus-angelika-p2-facing-left-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-angelika-p2-facing-left-1366x768-ru.png') });
 
   // Re-select with human P1 Angelika against the default CPU Boxer.
   await page.keyboard.press('Escape');
@@ -313,6 +312,6 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   await expect(arena(page)).toHaveAttribute('data-worker-character', 'boxer');
   await expect(page.locator('.fighter-hud.player-hud strong')).toContainText('Анжелика');
   await waitFighting(page);
-  await page.screenshot({ path: path.join(shots, 'release-versus-angelika-cpu-p1-facing-right-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-angelika-cpu-p1-facing-right-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

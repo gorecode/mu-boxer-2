@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The staged Slider base kit on the real DEV surfaces (#944): the stand's
@@ -20,8 +21,8 @@ import { harness } from '../browser-harness.ts';
  */
 const origin = harness.previewBase;
 const devBase = harness.devBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-944');
-const releaseShots = path.resolve(process.cwd(), '../docs/verification/issue-943');
+const shots = () => verificationDirectory(test.info(), 'issue-944');
+const releaseShots = () => verificationDirectory(test.info(), 'issue-943');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -87,8 +88,6 @@ async function walkTo(page: Page, stop: number, key: string): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
-  mkdirSync(releaseShots, { recursive: true });
 });
 
 test('the stand lineup picker stages the staged Slider and the named CPU answers on the walk', async ({ page }, info) => {
@@ -145,7 +144,7 @@ test('the staged base controls answer the stand with real keyboard input', async
   for (let cel = 0; cel < 4; cel++) {
     expect(await walkCelBecomes(page, 'player', String(cel)), `the advance reaches walk cel ${cel + 1}`).toBe(true);
     walked.push(await attr(page, 'player-walk-cel'));
-    await page.locator('.arena-shell').screenshot({ path: path.join(shots, `slider-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
+    await page.locator('.arena-shell').screenshot({ path: path.join(shots(), `slider-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
     await page.clock.runFor(60);
   }
   await page.keyboard.up('KeyD');
@@ -167,7 +166,7 @@ test('the staged base controls answer the stand with real keyboard input', async
   // The held crouch takes the four-point pose; release returns to the idle.
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '5'), 'the held crouch takes the crouch pose').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'slider-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
   expect(await attr(page, 'player-pose'), 'the release returns to the idle stance').toBe('0');
@@ -177,11 +176,11 @@ test('the staged base controls answer the stand with real keyboard input', async
   await page.keyboard.down('KeyL');
   expect(await poseBecomes(page, 'player', '6'), 'the standing guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-guard-high-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'slider-guard-high-p1-1366x768-ru.png') });
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '7'), 'the low guard pose draws under held down').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-guard-low-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'slider-guard-low-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyL');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
@@ -233,7 +232,7 @@ test('the reaching strike takes the dedicated hurt pose on the staged CPU', asyn
   }
   expect(hurt, 'the dedicated hurt pose answers the standing hit').toBe(true);
   expect(await hpNow(page), 'the ordinary contact lands').toBeLessThan(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-hurt-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'slider-hurt-p2-1366x768-ru.png') });
   await page.clock.runFor(900);
   expect(await attr(page, 'worker-pose'), 'the hurt clears back to the idle stance').toBe('0');
   expect(errors).toEqual([]);
@@ -286,7 +285,7 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
       airborne = true;
       if (y > apex) {
         apex = y;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-fall-airborne-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'slider-fall-airborne-1366x768-ru.png') });
       }
     }
     if (y === 0 && airborne) break;
@@ -301,7 +300,7 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
   for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
     if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '10') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'slider-grounded-near-wall-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'slider-grounded-near-wall-1366x768-ru.png') });
     }
     await page.clock.runFor(30);
   }
@@ -375,7 +374,7 @@ test('the Animation Viewer stages the staged identity through the selector and a
   // one playback beat so the composited canvas, not the loader frame, is saved.
   await page.waitForTimeout(400);
   await expect(frame).toHaveAttribute('data-sprite', /slider-\d/);
-  await frame.screenshot({ path: path.join(shots, 'slider-viewer-idle-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'slider-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes.length, 'the staged kit offers its base scenes').toBeGreaterThan(1);
@@ -507,7 +506,7 @@ test('the Story Underpass enters with the released Slider opponent', async ({ pa
   await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'slider');
   await page.clock.runFor(1800);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
-  await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots, 'after-story-slider-underpass-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots(), 'after-story-slider-underpass-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 

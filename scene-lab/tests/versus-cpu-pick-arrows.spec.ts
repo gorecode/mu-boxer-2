@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The real Versus menu answers arrows on the CPU opponent picker (#539). The
@@ -14,7 +14,7 @@ import { confirmArenaStep } from './versus-arena-step.ts';
  * its own seat. Real keys and clicks only; viewports are set explicitly.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-539');
+const shots = () => verificationDirectory(test.info(), 'issue-539');
 
 /** One CPU visit up to the open pick: keyboard joins, arrows pick, J confirms. */
 async function openCpuPick(page: Page): Promise<void> {
@@ -40,14 +40,13 @@ async function openCpuPick(page: Page): Promise<void> {
 test('arrows select and confirm every CPU opponent through the focused picker', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports are set explicitly');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
 
   // Worker: one press moves the cursor once, Enter confirms the focused pick.
   await openCpuPick(page);
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
-  await page.screenshot({ path: path.join(shots, 'cpu-pick-arrow-worker-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'cpu-pick-arrow-worker-1366x768-ru.png') });
   await page.keyboard.press('Enter');
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', 'worker-worker');

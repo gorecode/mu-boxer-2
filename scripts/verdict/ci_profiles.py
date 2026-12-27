@@ -5,7 +5,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 
-EVIDENCE_DIRS = ("docs/design/", "docs/verification/")
+EVIDENCE_DIR = "docs/design/"
 EVIDENCE_TYPES = {".gif", ".jpg", ".jpeg", ".mp4", ".png", ".webm", ".webp"}
 DOCS_EXCLUDED = {"docs/AGENT_FACTORY.md", "docs/SWARM_WORKER_QUICKSTART.md"}
 SMOKE = ("fight-versus-acceptance.spec.ts", "game-mobile-fight.spec.ts")
@@ -25,7 +25,9 @@ WITNESSES = {
 
 def documentation(path):
     name = PurePosixPath(path)
-    if path.startswith(EVIDENCE_DIRS) and name.suffix.lower() in EVIDENCE_TYPES:
+    if path.startswith("docs/verification/"):
+        return path == "docs/verification/README.md"
+    if path.startswith(EVIDENCE_DIR) and name.suffix.lower() in EVIDENCE_TYPES:
         return True
     return name.suffix == ".md" and (
         path == "scene-lab/README.md" or

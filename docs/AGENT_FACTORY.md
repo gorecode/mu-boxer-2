@@ -52,6 +52,20 @@ Codex: `$factory-lead`, `$agent-task <имя>`, `$agent-task-loop <имя>`.
 Перед публикацией проверьте циклы и цепочки: один незавершённый контракт
 не должен удерживать независимую работу. Пример и критерии — в `factory-lead`.
 
+## Visual verification artifacts
+
+Playwright captures and measurements belong in the test's own output directory.
+Use `verificationDirectory(test.info(), 'issue-N')` for a new visual
+scenario. Browser CI uploads the selected evidence on success or failure for
+30 days. Link the artifact, its exact checked revision, and the scenario in
+the issue or PR. Record the viewport and language for visual review.
+
+The required candidate check rejects generated results, dependency directories,
+and new files in the retired verification archive. Put stable test inputs in
+test fixtures and approved art in its normal source paths. The
+[historical evidence](https://github.com/gorecode/mu-boxer-2/tree/098add4f9051230ff816c3a2b6aa1d28d5aedf00/docs/verification)
+remains available at its pinned revision.
+
 ## Реализация и публикация — отдельные результаты
 
 Исполнитель завершает реализацию после зелёного CI актуального head, подтверждённого

@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Slider's Hair Whirl on the real routes (#975): the DEV fight stand starts
@@ -11,7 +12,7 @@ import { harness } from '../browser-harness.ts';
  * Worker defender keep their own appearance. CPU selection stays #976.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-975');
+const shots = () => verificationDirectory(test.info(), 'issue-975');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
@@ -124,7 +125,6 @@ test('the certified runtime cels are served with the ledger hashes', async () =>
 test('a DEV player-input Hair Whirl captures, yanks, spins and returns control on both facings and a Worker defender', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
 
@@ -135,14 +135,14 @@ test('a DEV player-input Hair Whirl captures, yanks, spins and returns control o
   const before = await hp(page);
   await chord(page, 'KeyD', 'KeyA');
   await waitAction(page, 'sliderHairWhirl');
-  await page.screenshot({ path: path.join(shots, 'fight-hair-whirl-reach.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-hair-whirl-reach.png'), fullPage: false });
   await waitReaction(page, 'worker');
-  await page.screenshot({ path: path.join(shots, 'fight-hair-whirl-yank.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-hair-whirl-yank.png'), fullPage: false });
   await page.clock.runFor(420);
-  await page.screenshot({ path: path.join(shots, 'fight-hair-whirl-spin.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-hair-whirl-spin.png'), fullPage: false });
   expect(await hp(page), 'the clean grab lands one damage result').toBe(before - 15);
   await waitControl(page, 'worker');
-  await page.screenshot({ path: path.join(shots, 'fight-hair-whirl-return.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-hair-whirl-return.png'), fullPage: false });
   expect(await hp(page), 'the spin adds no extra damage').toBe(before - 15);
 
   await load(page, 'slider', 'boxer');
@@ -161,7 +161,7 @@ test('a DEV player-input Hair Whirl captures, yanks, spins and returns control o
   await waitAction(page, 'sliderHairWhirl');
   await waitReaction(page, 'worker');
   await page.clock.runFor(420);
-  await page.screenshot({ path: path.join(shots, 'fight-hair-whirl-left.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-hair-whirl-left.png'), fullPage: false });
   await waitControl(page, 'worker');
   expect(await hp(page), 'the left-facing grab lands the same one damage').toBe(leftBefore - 15);
 
@@ -175,7 +175,7 @@ test('a DEV player-input Hair Whirl captures, yanks, spins and returns control o
   await waitAction(page, 'sliderHairWhirl');
   await waitReaction(page, 'worker');
   await page.clock.runFor(420);
-  await page.screenshot({ path: path.join(shots, 'fight-hair-whirl-worker.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-hair-whirl-worker.png'), fullPage: false });
   await waitControl(page, 'worker');
   expect(await hp(page), 'the Worker defender takes the same grab damage').toBe(workerBefore - 15);
   expect(errors, 'the DEV fight records no page error').toEqual([]);

@@ -4,11 +4,14 @@
 // frames plus a measurement ledger. Works on pre-fix and post-fix builds.
 // Usage: node tests/capture-issue-1197.mjs <baseUrl> <outDir> <prefix>
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:24971/mu-boxer';
-const out = process.argv[3] ?? path.resolve(import.meta.dirname, '../../docs/verification/issue-1197');
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-1197-'));
+console.log(`Evidence output: ${out}`);
 const prefix = process.argv[4] ?? 'after-';
 mkdirSync(out, { recursive: true });
 

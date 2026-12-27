@@ -1,9 +1,10 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Officer's closing baton lunge (#734) on the real hosts: the versus host
@@ -13,7 +14,7 @@ import { confirmArenaStep } from './versus-arena-step.ts';
  * model, so every assertion reads the authoritative arena diagnostics.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-734/shots');
+const shots = () => verificationDirectory(test.info(), 'issue-734', 'shots');
 const CAPTURED = new Set(['lunge-hit', 'lunge-guard', 'lunge-whiff', 'lunge-mirrored', 'lunge-corner']);
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
@@ -116,9 +117,8 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
     phase: await attr(page, 'phase'), time: await attr(page, 'time'),
   }, null, 1));
   if (process.env.CAPTURE_OFFICER_LUNGE === '1' && CAPTURED.has(name)) {
-    mkdirSync(shots, { recursive: true });
     for (const suffix of ['.png', '-full.png', '-canvas.png', '.json']) {
-      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(shots, `${name}${suffix}`));
+      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(shots(), `${name}${suffix}`));
     }
   }
 }

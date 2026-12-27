@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -6,6 +5,7 @@ import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { grandmaPacing } from '../src/fight/grandma-brain.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Stool Backflip («Табуретка и сальто», #1142) on real browser hosts at the game
@@ -22,7 +22,7 @@ import { grandmaPacing } from '../src/fight/grandma-brain.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1142');
+const shots = () => verificationDirectory(test.info(), 'issue-1142');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -142,7 +142,7 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
   for (let i = 0; i < 200; i++) {
     if (await predicate()) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);
@@ -174,7 +174,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('DEV non-training stand at game camera: real keyboard chord runs placement, perch, one separation, full flip and one -10 contact (#1142)', async ({ page }, info) => {
@@ -221,10 +220,10 @@ test('DEV non-training stand at game camera: real keyboard chord runs placement,
     if (snap.pose === '5' || snap.pose === '6' || snap.pose === '7') sawFullTurnPose = true;
     if (snap.facing !== '1') sawFacingFlip = true;
     if (snap.pose === '5' && snap.cel === 'active') {
-      await page.screenshot({ path: path.join(shots, 'stool-backflip-in-air-p1-game-camera-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'stool-backflip-in-air-p1-game-camera-1366x768-ru.png') });
     }
     if (snap.cel === 'recovery' && snap.y === 0) {
-      await page.screenshot({ path: path.join(shots, 'stool-landing-recovery-p1-game-camera-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'stool-landing-recovery-p1-game-camera-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(16);
@@ -242,7 +241,7 @@ test('DEV non-training stand at game camera: real keyboard chord runs placement,
   expect(Number(await attr(page, 'player-y'))).toBe(0);
   expect(Number(await attr(page, 'stools'))).toBe(0);
   expect(Number(await attr(page, 'stool-ground'))).toBe(0);
-  await page.screenshot({ path: path.join(shots, 'stool-aftermath-clean-p1-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-aftermath-clean-p1-game-camera-1366x768-ru.png') });
 
   // Repeat and priority: plain neutral Heavy, Queue chord and Down+Heavy keep their own routes; guard refuses chord.
   await positionAtGap(page, 200, 'p1');
@@ -289,7 +288,7 @@ test('DEV non-training stand at game camera: real keyboard chord runs placement,
   expect(await hpNow(page, 'worker'), 'whiff deals 0 damage to opponent').toBe(hpW0);
   expect(Number(await attr(page, 'stools')), 'whiffed stool cleaned up from air').toBe(0);
   expect(Number(await attr(page, 'stool-ground')), 'no floor stool left after whiff').toBe(0);
-  await page.screenshot({ path: path.join(shots, 'stool-whiff-clean-p1-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-whiff-clean-p1-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -349,7 +348,7 @@ test('emulated pad relative Forward → Back + Heavy starts Stool Backflip at ga
   await actionClears(page, 'player');
   await settleNeutral(page, 200);
   expect(await hpNow(page, 'worker'), 'pad chord lands the same -10 clean stool contact').toBe(hp0 - 10);
-  await page.screenshot({ path: path.join(shots, 'stool-pad-contact-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-pad-contact-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -379,7 +378,7 @@ test('public Versus P2 human facing left and P1 human guard block with retaliati
   await settleNeutral(page, 160);
   expect(await hpNow(page, 'player'), 'P2 human Grandma facing left clean stool contact takes 10 HP from P1').toBe(hpBoxer0 - 10);
   await expect(arena(page)).toHaveAttribute('data-worker-facing', '-1');
-  await page.screenshot({ path: path.join(shots, 'stool-versus-p2-aftermath-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-versus-p2-aftermath-game-camera-1366x768-ru.png') });
 
   // Guard block and retaliate: P1 Boxer holds his guard key Digit5 while P2 casts, then counters.
   await positionAtGap(page, 430, 'p2');
@@ -393,7 +392,7 @@ test('public Versus P2 human facing left and P1 human guard block with retaliati
   // Keep block held through stool arrival.
   await page.clock.runFor(420);
   expect(await hpNow(page, 'player'), 'standing guard blocks the stool for 0 HP').toBe(hpPlayerBeforeBlock);
-  await page.screenshot({ path: path.join(shots, 'stool-versus-p1-guard-block-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-versus-p1-guard-block-game-camera-1366x768-ru.png') });
 
   // Retaliate while Grandma is still in Stool Backflip recovery: release block, step in if needed and press Light.
   await page.keyboard.up('KeyL');
@@ -422,7 +421,7 @@ test('public Versus P2 human facing left and P1 human guard block with retaliati
   expect(retaliated, 'defender countered after blocking stool').toBe(true);
   expect(await hpNow(page, 'worker'), 'retaliation damaged Grandma during recovery window').toBeLessThan(hpGrandmaBefore);
   expect(grandmaHpDropped || await hpNow(page, 'worker') < hpGrandmaBefore).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'stool-versus-p1-retaliate-after-block-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-versus-p1-retaliate-after-block-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -588,8 +587,8 @@ test('live Story queue chapter at mfc-queue: named grandma CPU commits Stool Bac
     const result = await observeCpuStoolByPressure(page, {
       maxTicks: 4600,
       onCastShot: async (phase) => {
-        if (phase === 'perch') await page.screenshot({ path: path.join(shots, `stool-story-${difficulty}-perch-tell-mfc-queue-1366x768-ru.png`) });
-        if (phase === 'flight') await page.screenshot({ path: path.join(shots, `stool-story-${difficulty}-stool-flight-mfc-queue-1366x768-ru.png`) });
+        if (phase === 'perch') await page.screenshot({ path: path.join(shots(), `stool-story-${difficulty}-perch-tell-mfc-queue-1366x768-ru.png`) });
+        if (phase === 'flight') await page.screenshot({ path: path.join(shots(), `stool-story-${difficulty}-stool-flight-mfc-queue-1366x768-ru.png`) });
       },
     });
     expect(result.tellMs, `${difficulty}: readable tell covers stool placement/perch before separation`).toBeGreaterThanOrEqual(330);
@@ -599,7 +598,7 @@ test('live Story queue chapter at mfc-queue: named grandma CPU commits Stool Bac
     expect(result.playerBlockedDamageFree, `${difficulty}: player holding guard takes 0 HP from blocked stool`).toBe(true);
 
     for (let i = 0; i < 100 && (await attr(page, 'worker-action')) !== ''; i++) await page.clock.runFor(50);
-    await page.screenshot({ path: path.join(shots, `stool-story-${difficulty}-aftermath-mfc-queue-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `stool-story-${difficulty}-aftermath-mfc-queue-1366x768-ru.png`) });
     expect(errors).toEqual([]);
   }
 });
@@ -622,7 +621,7 @@ test('Animation Viewer and pause guide stage Stool Backflip hit, block and whiff
   await expect(page.locator('#guide-use')).toContainText('табуретк');
   await expect(page.locator('#guide-risk')).toContainText('Heavy');
   await page.clock.runFor(260);
-  await page.screenshot({ path: path.join(shots, 'stool-guide-row-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-guide-row-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -641,14 +640,14 @@ test('Animation Viewer and pause guide stage Stool Backflip hit, block and whiff
       if (side === '-1') await expect(frame).toHaveAttribute('data-side', '-1');
       await scrub(Math.round(0.33 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'grandmaStoolBackflip-2');
-      await page.screenshot({ path: path.join(shots, `stool-viewer-perch-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `stool-viewer-perch-${outcome}-side-${side}-1366x768-ru.png`) });
       // Airborne somersault frame after stool separation (pose 5 around 0.52s action time).
       for (let s = Math.round(0.33 * 120) + 1; s <= Math.round(0.75 * 120); s++) {
         await scrub(s);
         const sprite = await frame.getAttribute('data-sprite');
         if (sprite === 'grandmaStoolBackflip-5' || sprite === 'grandmaStoolBackflip-6') break;
       }
-      await page.screenshot({ path: path.join(shots, `stool-viewer-flip-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `stool-viewer-flip-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -677,7 +676,7 @@ test('game-camera framing stays composed across required viewports, orientation 
     await page.clock.runFor(80);
     await expect(arena(page)).toHaveAttribute('data-camera', 'on');
     await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-    await page.screenshot({ path: path.join(shots, `stool-viewport-${width}x${height}-game-camera-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `stool-viewport-${width}x${height}-game-camera-ru.png`) });
   }
 
   // English HUD callout and composition check on changed action.
@@ -760,7 +759,7 @@ test('touch panel on non-training stand runs Forward → Back + Heavy as real fi
   await actionClears(page, 'player');
   await page.clock.runFor(200);
   expect(await hpNow(page, 'worker'), 'touch chord lands -10 clean contact').toBe(hp0 - 10);
-  await page.screenshot({ path: path.join(shots, 'stool-touch-aftermath-360x800-game-camera-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-touch-aftermath-360x800-game-camera-ru.png') });
 
   // Rotate/resize the already-open touch screen to 390x844 and repeat touch chord.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -773,7 +772,7 @@ test('touch panel on non-training stand runs Forward → Back + Heavy as real fi
   await actionClears(page, 'player');
   await page.clock.runFor(200);
   expect(await hpNow(page, 'worker'), 'touch chord after orientation resize lands -10 again').toBe(hp1 - 10);
-  await page.screenshot({ path: path.join(shots, 'stool-touch-390x844-game-camera-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-touch-390x844-game-camera-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -809,7 +808,7 @@ test('public Versus two-human pre-launch interruption removes floor stool withou
   }
   expect(interrupted, 'Boxer light interrupt broke Stool Backflip before launch').toBe(true);
   expect(maxFlightsDuring, 'no flight spawned before interruption').toBe(0);
-  await page.screenshot({ path: path.join(shots, 'stool-interrupted-prelaunch-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-interrupted-prelaunch-game-camera-1366x768-ru.png') });
 
   // Over the whole flight window after interruption neither a flight nor contact damage ever appears.
   let postFlights = 0;
@@ -867,8 +866,8 @@ test('public Versus CPU named grandma policy starts Stool Backflip under live ke
     maxTicks: 4800,
     onCastShot: async (phase) => {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      if (phase === 'perch') await page.screenshot({ path: path.join(shots, 'stool-versus-cpu-perch-tell-game-camera-1366x768-ru.png') });
-      if (phase === 'flight') await page.screenshot({ path: path.join(shots, 'stool-versus-cpu-flight-game-camera-1366x768-ru.png') });
+      if (phase === 'perch') await page.screenshot({ path: path.join(shots(), 'stool-versus-cpu-perch-tell-game-camera-1366x768-ru.png') });
+      if (phase === 'flight') await page.screenshot({ path: path.join(shots(), 'stool-versus-cpu-flight-game-camera-1366x768-ru.png') });
     },
   });
   expect(result.tellMs, 'Versus CPU tell covers placement and seat perch').toBeGreaterThanOrEqual(330);
@@ -876,7 +875,7 @@ test('public Versus CPU named grandma policy starts Stool Backflip under live ke
   const minIdleMs = (grandmaPacing('street').specialYield - 0.16) * 1000;
   expect(result.postCastIdleMs, `Versus CPU recovery idle window ${result.postCastIdleMs}ms`).toBeGreaterThanOrEqual(minIdleMs);
   expect(result.playerBlockedDamageFree).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'stool-versus-cpu-aftermath-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'stool-versus-cpu-aftermath-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -935,7 +934,7 @@ test('Free Practice routes human chord and active CPU dummy Stool Backflip on pr
   for (let i = 0; i < 100 && (await attr(page, 'player-action')) !== ''; i++) {
     if (Number(await attr(page, 'stools')) === 1) sawFlight = true;
     if (Number(await attr(page, 'stools')) === 1 && Number(await attr(page, 'stool-y')) > 120) {
-      await page.screenshot({ path: path.join(shots, 'stool-practice-human-flight-training-camera-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'stool-practice-human-flight-training-camera-1366x768-ru.png') });
     }
     await page.clock.runFor(20);
   }
@@ -951,7 +950,7 @@ test('Free Practice routes human chord and active CPU dummy Stool Backflip on pr
   const result = await observeCpuStoolByPressure(page, {
     maxTicks: 4800,
     onCastShot: async (phase) => {
-      if (phase === 'flight') await page.screenshot({ path: path.join(shots, 'stool-practice-cpu-flight-training-camera-1366x768-ru.png') });
+      if (phase === 'flight') await page.screenshot({ path: path.join(shots(), 'stool-practice-cpu-flight-training-camera-1366x768-ru.png') });
     },
   });
   expect(result.tellMs, 'active Free Practice CPU tell readable before separation').toBeGreaterThanOrEqual(330);

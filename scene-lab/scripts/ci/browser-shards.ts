@@ -442,6 +442,11 @@ function runPlaywright(root: string, args: string[], env: NodeJS.ProcessEnv, cap
   return { status: result.status ?? 1, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
 }
 
+export function chunkOutputArgs(chunk?: Pick<ShardChunk, 'shard' | 'chunk'>): string[] {
+  if (!chunk) return [];
+  return ['--output', path.join('test-results', `shard-${chunk.shard}-chunk-${chunk.chunk}`)];
+}
+
 function sameTests(expected: string[], actual: ListedTest[]): string | undefined {
   const want = new Set(expected);
   const got = new Set(actual.map(test => test.id));
@@ -623,7 +628,10 @@ function main(): void {
       }
       if (args.command === 'plan') continue;
       const resultsPath = path.join(sceneLabRoot, 'test-results', chunk ? `browser-shard-results-chunk-${chunk.chunk}.json` : 'browser-shard-results.json');
-      const run = runPlaywright(sceneLabRoot, ['test', '--config=browser-shard.config.ts', '--workers=2', '--reporter=list', '--reporter=json'], {
+      const run = runPlaywright(sceneLabRoot, [
+        'test', '--config=browser-shard.config.ts', '--workers=2', '--reporter=list', '--reporter=json',
+        ...chunkOutputArgs(chunk),
+      ], {
         ...env,
         PLAYWRIGHT_JSON_OUTPUT_FILE: resultsPath,
       }, false);

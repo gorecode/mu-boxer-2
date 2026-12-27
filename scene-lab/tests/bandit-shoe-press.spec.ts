@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The standing heavy Rear Kick «Тяжёлый удар ногой» (#1055) on the real DEV
@@ -20,7 +20,7 @@ import { harness } from '../browser-harness.ts';
  * own tasks (#1042, #1050).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1055');
+const shots = () => verificationDirectory(test.info(), 'issue-1055');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -108,7 +108,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 120; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -168,7 +168,6 @@ async function padButton(page: Page, index: number): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain Rear Kick press lands one heavy kick on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -198,7 +197,7 @@ test('the plain Rear Kick press lands one heavy kick on the standing dummy at th
   expect(advanced, 'the calibrated follow-through advances the root once').toBeGreaterThanOrEqual(5);
   expect(advanced, 'the calibrated follow-through stays small').toBeLessThanOrEqual(8);
   expect(['0', '1'], 'the kick settles back into an idle cel').toContain(await attr(page, 'player-pose'));
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-shoe-press-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-shoe-press-aftermath-p1-1366x768-ru.png') });
   // The kick never moved the standing Light side selector: the next Light
   // press still starts the near-hand straight from the fresh jab slot.
   await page.clock.runFor(120);
@@ -256,7 +255,7 @@ test('the standing guard holds the heavy kick and a far whiff leaves a usable re
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-shoe-press-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-shoe-press-whiff-arena-p1-1366x768-ru.png') });
   // The recovery is usable: walking back in and pressing Rear Kick lands its single −12 hit again.
   await page.clock.runFor(120);
   await walkTo(page, 'KeyD', 160);
@@ -368,7 +367,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-shoe-press-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-shoe-press-idle-p2-mirrored-1366x768-ru.png') });
 
   // The viewer page runs on its own clocks: leave the stand's paused clock behind.
   await page.clock.resume();
@@ -393,7 +392,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the heavy-kick active window').toBeGreaterThanOrEqual(Math.round(0.13 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the heavy-kick active window').toBeLessThan(Math.round((0.13 + 0.09) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'bandit-shoe-press-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'bandit-shoe-press-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditShoePress&out=whiff`);
   await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
@@ -404,7 +403,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
     input.dispatchEvent(new Event('input'));
   }, contactStep);
   await expect(frame).toHaveAttribute('data-sprite', 'banditShoePress-2');
-  await frame.screenshot({ path: path.join(shots, 'bandit-shoe-press-viewer-whiff-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'bandit-shoe-press-viewer-whiff-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditShoePress&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -417,7 +416,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
     input.dispatchEvent(new Event('input'));
   }, contactStep);
   await expect(mirrored).toHaveAttribute('data-sprite', 'banditShoePress-2');
-  await mirrored.screenshot({ path: path.join(shots, 'bandit-shoe-press-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'bandit-shoe-press-viewer-hit-side-m1-1366x768-ru.png') });
 
   // The isolated contact drawing in the mirrored facing shows the raised leg,
   // engaging torso and planted supporting sole without the opponent covering it.
@@ -432,7 +431,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
     input.dispatchEvent(new Event('input'));
   }, contactStep);
   await expect(mirroredWhiff).toHaveAttribute('data-sprite', 'banditShoePress-2');
-  await mirroredWhiff.screenshot({ path: path.join(shots, 'bandit-shoe-press-viewer-whiff-side-m1-1366x768-ru.png') });
+  await mirroredWhiff.screenshot({ path: path.join(shots(), 'bandit-shoe-press-viewer-whiff-side-m1-1366x768-ru.png') });
 
   // The same viewer contact frame for the short Lead Kick, for the direct
   // comparison of the low and high standing-kick contact heights.
@@ -447,7 +446,7 @@ test('the mirrored second seat and Animation Viewer stage the heavy kick in both
     input.dispatchEvent(new Event('input'));
   }, leadStep);
   await expect(leadFrame).toHaveAttribute('data-sprite', 'banditShoeNudge-2');
-  await leadFrame.screenshot({ path: path.join(shots, 'bandit-shoe-nudge-viewer-contact-1366x768-ru.png') });
+  await leadFrame.screenshot({ path: path.join(shots(), 'bandit-shoe-nudge-viewer-contact-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 

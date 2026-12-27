@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The standing rear-kick boot on the real DEV surfaces (#1031): the stand
@@ -18,7 +18,7 @@ import { harness } from '../browser-harness.ts';
  * (#1020, #1026).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1031');
+const shots = () => verificationDirectory(test.info(), 'issue-1031');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -97,7 +97,7 @@ async function actionBecomes(page: Page, seat: 'player' | 'worker', value: strin
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -158,7 +158,6 @@ async function padKick(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain Rear Kick press lands the boot on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -180,7 +179,7 @@ test('the plain Rear Kick press lands the boot on the standing dummy at the game
   for (let i = 0; i < 160 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the boot completes into the idle').toBe('');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the boot damage').toBe(hp0 - 12);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'boot-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'boot-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -197,7 +196,7 @@ test('the training guard holds the mid boot, a far press whiffs and the held cro
   await actionBecomes(page, 'player', 'grandmaBoot');
   for (let i = 0; i < 160 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the standing guard holds the mid boot without health damage').toBe(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'boot-guard-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'boot-guard-p1-1366x768-ru.png') });
 
   // The held crouch hands the Rear Kick press to the registered crouching
   // sweep (#1035); the committed move finishes inside the held crouch.
@@ -230,7 +229,7 @@ test('the training guard holds the mid boot, a far press whiffs and the held cro
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await attr(page, 'player-action'), 'the whiff completes its ordinary recovery').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'boot-whiff-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'boot-whiff-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -337,7 +336,7 @@ test('the stand move list names the boot with its Rear Kick command and the view
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active contact window').toBeGreaterThanOrEqual(Math.round(0.13 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active contact window').toBeLessThan(Math.round((0.13 + 0.09) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'boot-mirrored-viewer-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'boot-mirrored-viewer-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -385,6 +384,6 @@ test('public Practice touch taps the Rear Kick button as real fingers and starts
   await actionBecomes(page, 'player', 'grandmaBoot');
   for (let i = 0; i < 160 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(200 - 12);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'boot-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'boot-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

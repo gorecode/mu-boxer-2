@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Public cutscene-proportion acceptance for Angelika (#1171): full-viewport
@@ -15,12 +16,10 @@ import { skipIntro } from './cutscene-input.ts';
  * the matched before set with the same flow.
  */
 const origin = harness.previewBase;
-const shotsRoot = path.resolve(process.cwd(), '../docs/verification/issue-1171');
-const subDir = process.env.ANGELIKA_SHOT_SUBDIR || 'after';
+const subDir = process.env.ANGELIKA_SHOT_SUBDIR === 'before' ? 'before' : 'after';
 const isAfter = subDir !== 'before';
-const outDir = path.join(shotsRoot, subDir);
+const outDir = () => verificationDirectory(test.info(), 'issue-1171', subDir);
 test.use({ video: 'off' });
-test.beforeAll(() => { mkdirSync(outDir, { recursive: true }); });
 
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
@@ -167,7 +166,7 @@ async function measureOnCanvas(page: Page): Promise<{ boxerHeight: number; angel
 
 async function saveShot(page: Page, name: string, tag: string, measurements: Record<string, unknown>[], measurePixels = false): Promise<void> {
   const file = `${name}-1366x768-ru.png`;
-  await page.screenshot({ path: path.join(outDir, file) });
+  await page.screenshot({ path: path.join(outDir(), file) });
   const entry: Record<string, unknown> = {
     file, tag, shaWorktreeNote: subDir,
     viewport: page.viewportSize(),
@@ -213,7 +212,7 @@ test('public paired standing reference beside Boxer at 1366x768 with normal HUD'
   await saveShot(page, 'story-service-angelika-live', 'story service dressing-room live CPU engagement', measurements);
 
   expect(errors).toEqual([]);
-  writeFileSync(path.join(outDir, 'measurements-stance.json'), JSON.stringify(measurements, null, 2) + '\n');
+  writeFileSync(path.join(outDir(), 'measurements-stance.json'), JSON.stringify(measurements, null, 2) + '\n');
 });
 
 test('Angelika public poses, transitions and both facings with real input', async ({ page }, info) => {
@@ -290,7 +289,7 @@ test('Angelika public poses, transitions and both facings with real input', asyn
   }
 
   expect(errors).toEqual([]);
-  writeFileSync(path.join(outDir, 'measurements-poses.json'), JSON.stringify(measurements, null, 2) + '\n');
+  writeFileSync(path.join(outDir(), 'measurements-poses.json'), JSON.stringify(measurements, null, 2) + '\n');
 });
 
 test('Story dressing-room standing, guard, CPU legal reach and Angelika hurt with real input', async ({ page }, info) => {
@@ -366,5 +365,5 @@ test('Story dressing-room standing, guard, CPU legal reach and Angelika hurt wit
   await saveShot(page, 'story-service-angelika-guard', 'story service Angelika guard pose under real input', measurements);
 
   expect(errors).toEqual([]);
-  writeFileSync(path.join(outDir, 'measurements-story.json'), JSON.stringify(measurements, null, 2) + '\n');
+  writeFileSync(path.join(outDir(), 'measurements-story.json'), JSON.stringify(measurements, null, 2) + '\n');
 });
