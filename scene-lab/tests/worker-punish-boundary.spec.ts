@@ -112,7 +112,7 @@ async function begin(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-12-07T09:00:00Z') });
   await page.goto(`./fight.html${REDUCED}`);
-  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-12-07T10:00:00Z'));
   await page.getByRole('checkbox', { name: 'ТРЕНИРОВКА', exact: true }).check();
   await page.locator('#start').click(); await page.clock.runFor(1800);

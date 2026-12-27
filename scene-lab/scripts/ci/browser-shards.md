@@ -1,15 +1,18 @@
 # Браузерные шарды CI
 
-Браузерный набор выполняется на семи шардах с двумя воркерами на каждом. Прогон с тремя воркерами на раннере 26.12.2026 занял больше времени и вернул таймауты. `scripts/ci/browser-shards.ts` читает `playwright test --list` и распределяет файлы по проектам по измеренным длительностям. Каждый тест попадает ровно в один шард. Для нового теста используется вес 2450 мс до обновления карты.
+The full browser suite uses ten shards with two workers each. The 26 December three-worker experiment took longer and exposed timeouts. `scripts/ci/browser-shards.ts` packs project and file pairs by measured duration. Every listed test belongs to one shard. New tests receive a weight of 2.45 seconds until the measurements are refreshed.
 
 ## Release validation
 
 Each browser job builds the preview and runs one complete shard.
 The parallel `Release validation` job uses the same checkout and asset setup.
 It runs `npm run check` once, stages Pages for the candidate SHA and runs the
-release smoke. The full contract verdict requires the release job, all seven
-shard reports and the production Versus result. Pages deploy waits for the
-matrix and the verdict. The docs-only path continues to skip the matrix.
+release smoke. The full verdict requires the release job, all ten shard reports
+and the production Versus result. Each matrix job omits design and verification
+images and video from checkout. WebP pointer blobs stay present for the LFS
+scanner. Hydration downloads the runtime WebP assets and the required animation
+reference PNGs. JSON, text and handoff fixtures stay available.
+[Worker acceptance and CI profiles](../../../docs/AGENT_FACTORY.md#ci-and-worker-acceptance)
 
 The local `--chunks` and `report` commands can split a shard for diagnosis.
 
@@ -26,7 +29,7 @@ downloads that object and verifies its checksum. [LFS checkout timeout before sp
 
 Локально запускайте затронутые сценарии через `npm run test:browser -- tests/<file>.spec.ts`. Playwright записывает трассы в GitHub Actions при первом повторе упавшего теста. Для локальной диагностики одного сценария используйте `npm run test:browser -- tests/<file>.spec.ts --project=desktop --grep '<scenario>' --trace on`.
 
-Проверить раскладку без прогона: `node scripts/ci/browser-shards.ts plan --all --shards 7 --workers 2`.
+Проверить раскладку без прогона можно командой `node scripts/ci/browser-shards.ts plan --all --shards 10 --workers 2`.
 
 ## Результаты отдельных тестов и сводка
 
