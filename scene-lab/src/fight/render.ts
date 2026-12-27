@@ -15,7 +15,8 @@ import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl, warmSpriteSegmentWarp } from './presentation.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
-import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, validateSpriteManifest, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
+import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
+import { banditProportionsFile, fightArtManifest } from './bandit-proportions.ts';
 import { i18n } from '../i18n/index.ts';
 import { shotTrailLength } from './shot-tracer.ts';
 import { angelikaSpriteSegmentWarp, calibrateFighterFrame, calibrateGrandmaFrame } from './fighter-scale.ts';
@@ -239,7 +240,7 @@ async function loadCategoryImages(categories: readonly SpriteCategory[], manifes
     const source = reusedFrameSource(category, index);
     const sourceCategory = source ? source.category : category;
     const sourceIndex = source ? source.index : index;
-    return assetBase + spriteFiles[sourceCategory](sourceIndex);
+    return assetBase + (banditProportionsFile(sourceCategory, sourceIndex) ?? spriteFiles[sourceCategory](sourceIndex));
   });
   const uniqueUrls = [...new Set(urls)];
   const loadedUnique = await Promise.all(uniqueUrls.map(url => batch.load(url)));
@@ -286,7 +287,7 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
     const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: batch.signal });
     if (!response.ok) throw new AssetLoadError('hud:load.manifest');
     let manifest: SpriteManifest;
-    try { manifest = validateSpriteManifest(await response.json(), categories); }
+    try { manifest = fightArtManifest(await response.json(), categories); }
     catch { throw new AssetLoadError('hud:load.poses'); }
     options.onProgress?.();
     const [arena, scoped] = await Promise.all([batch.load(arenaUrl), loadCategoryImages(categories, manifest, batch)]);

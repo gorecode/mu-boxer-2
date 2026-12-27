@@ -1,5 +1,13 @@
 # Bandit's cutscene proportions in fights (#1172) — paired reference, calibration findings and first-preview update
 
+## Runtime integration
+
+The owner assigned the release after reviewing the first-preview recommendations. The revised stance adds volume to the jacket at the shoulder and brings the far elbow slightly outward. Crouch and low guard retain the measured space beneath Boxer's standing jab. The near-straight contact now uses the extended ring hand, inside the original mid box. The revised rear-kick contact was lowered to meet the existing shoe box.
+
+The same proportions carry through two idle drawings, four walking keys, the defensive and reaction keys and the full set of attacks, including the bespoke left-facing Red 9 can. The runtime keeps `BANDIT_SCALE = 1.32` and uses versioned, individually registered art. Move timing, movement and hit definitions follow the existing combat data. The [runtime package and ledger](../../../handoff/fighters/bandit/proportions-v2/README.md) record the exact crop, sampling, registration and hashes.
+
+The public Versus tests cover both facing directions, the standing jab hit and crouch miss, and the close near straight with the new images loaded. The manager's office test enters the actual Story match and sees the named Bandit policy run with the new graphics. The Bandit finale tests cover the existing special-move routes. Sample frames from the public game camera are available for [standing](release-versus-standing.jpg), [the near straight](release-versus-near-straight.jpg) and [the Story office](release-story-office.jpg).
+
 > **Stage update (2026-12-26, `kimi-flash` adoption):** the author answered the decision below by updating the
 > issue #1172 body with `Implementation decision` and removing `blocked` at `2026-12-26T01:00:39Z`: produce **new
 > Bandit fight drawings** with the office face-off proportions, keeping `BANDIT_SCALE = 1.32` as the gameplay

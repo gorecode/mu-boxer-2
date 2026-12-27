@@ -1,5 +1,7 @@
 # Bandit cutscene-proportion fight drawings — first key preview (#1172)
 
+The [game release package](../../../../handoff/fighters/bandit/proportions-v2/README.md) contains the revised standing and contact keys and the complete registered pose set. The evidence below describes the earlier five-key preview.
+
 Status: **first key preview for review (`visual_required`) — NOT integrated into the game.**
 This package delivers the first-preview stage requested by the updated `Implementation decision`
 in issue #1172 (body updated and `blocked` label removed at `2026-12-26T01:00:39Z`; `agent:minimax-m4` issue label
