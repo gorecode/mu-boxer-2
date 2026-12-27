@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Shared browser helpers for the Bandit finale (#1131) verification specs.
@@ -40,10 +40,7 @@ export async function installClockOnce(page: Page): Promise<void> {
 }
 
 export function evidenceDir(info: TestInfo, slug: string): string {
-  const base = process.env.BANDIT_FINALE_EVIDENCE_DIR;
-  const dir = base ? path.resolve(base) : path.join(info.outputDir, slug);
-  mkdirSync(dir, { recursive: true });
-  return dir;
+  return verificationDirectory(info, 'issue-1131', slug);
 }
 
 export async function saveShot(page: Page, dir: string, name: string): Promise<string> {

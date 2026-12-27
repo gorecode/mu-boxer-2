@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { LAST_DANCE_MAX_PULL } from '../src/fight/angelika-last-dance.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Public Two Players Last Dance loop anchored on the caught fighter's posed
@@ -14,8 +14,7 @@ import { LAST_DANCE_MAX_PULL } from '../src/fight/angelika-last-dance.ts';
  * bounded same-side wall spacing.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), 'test-results/issue-1197');
-mkdirSync(shots, { recursive: true });
+const shots = () => verificationDirectory(test.info(), 'issue-1197');
 test.use({ video: 'off' });
 
 const KEY = 'angelikaLastDance';
@@ -221,7 +220,7 @@ test('public two-human Versus: loop wraps posed leading ankle through latch and 
     }
 
     // Released stage: loop no longer drawn before landing while the link still clears.
-    await page.screenshot({ path: path.join(shots, `after-${sc.name}-release-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `after-${sc.name}-release-1366x768-ru.png`) });
     expect(await attr(page, 'last-dance-stage')).toBe('released');
     expect((await loopSample(page)).drawn, `${sc.name}: loop detached at release`).toBe(false);
     const victimYAfterRelease = Number(await attr(page, `${sc.victim}-y`));
