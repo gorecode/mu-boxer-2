@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import manifestJson from '../public/art/fight/manifest.json' with { type: 'json' };
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Issue #846: the Animator's registered fall and grounded cels keep their whole
@@ -14,7 +14,7 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
  * route proves the live transform through the real exchange.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-846');
+const shots = () => verificationDirectory(test.info(), 'issue-846');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -127,11 +127,11 @@ async function koAndCapture(page: Page): Promise<void> {
       const pose = await attr(page, 'worker-pose');
       if (!sawFall && y >= 35 && pose === '3') {
         sawFall = true;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-fall-airborne-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-fall-airborne-1366x768-ru.png') });
       }
       if (!sawGround && y === 0 && pose === '4') {
         sawGround = true;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-grounded-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-grounded-1366x768-ru.png') });
       }
     }
     await page.clock.runFor(30);
@@ -155,7 +155,6 @@ async function koAndCapture(page: Page): Promise<void> {
   }
 }
 
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
 
 test('a normal KO against the named CPU keeps the Animator knockout cels inside the arena', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard fight route with full-canvas evidence');

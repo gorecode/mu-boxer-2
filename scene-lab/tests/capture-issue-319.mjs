@@ -3,11 +3,14 @@
 // pointer, no fake clocks; russian locale. The pause cards scroll on short
 // screens, so the exit is scrolled into view the way a player reaches it.
 // Usage: node tests/capture-issue-319.mjs <baseUrl> <outDir>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4197/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-319/after';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-319-'));
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 test.use({ video: process.env.CI ? 'off' : { mode: 'on', size: { width: 720, height: 844 } } });
 test.setTimeout(90_000);
@@ -1422,9 +1422,8 @@ test('free practice: the released Angelika stages as trainee and partner with he
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('АНЖЕЛИКА');
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
   await expect(page.locator('#player-hp')).toHaveText('90 / 90');
-  const shots = path.resolve(process.cwd(), '../docs/verification/issue-1090');
-  mkdirSync(shots, { recursive: true });
-  await page.screenshot({ path: path.join(shots, 'release-free-practice-angelika-1366x768-ru.png') });
+  const shots = () => verificationDirectory(test.info(), 'issue-1090');
+  await page.screenshot({ path: path.join(shots(), 'release-free-practice-angelika-1366x768-ru.png') });
 
   await setup.locator('[data-mode=cpu]').click();
   await runTo(() => freeAttr('dummy-mode'), 'cpu');
@@ -1481,9 +1480,8 @@ test('free practice: the released Bandit stages as trainee and partner with his 
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('БАНДИТ');
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
   await expect(page.locator('#player-hp')).toHaveText('90 / 90');
-  const shots = path.resolve(process.cwd(), '../docs/verification/issue-1042');
-  mkdirSync(shots, { recursive: true });
-  await page.screenshot({ path: path.join(shots, 'release-free-practice-bandit-1366x768-ru.png') });
+  const shots = () => verificationDirectory(test.info(), 'issue-1042');
+  await page.screenshot({ path: path.join(shots(), 'release-free-practice-bandit-1366x768-ru.png') });
 
   await setup.locator('[data-mode=cpu]').click();
   await runTo(() => freeAttr('dummy-mode'), 'cpu');

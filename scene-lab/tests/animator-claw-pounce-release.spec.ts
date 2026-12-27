@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #887 release evidence: the public Practice route answers held Up + Light by
@@ -10,7 +11,7 @@ import { scenes } from '../src/scenes.ts';
  * on Shopfront, and the scoped production stage captures the ascent contact,
  * descent contact, full arc and empty landing on the real Canvas.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-887');
+const shots = () => verificationDirectory(test.info(), 'issue-887');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const stage = `${harness.devBase}/tests/fixtures/animator-claw-pounce-stage.html`;
@@ -22,7 +23,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function canvasPng(page: Page): Promise<Buffer> {
   const data = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
@@ -30,7 +31,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru', extra: Record<string, unknown> = {}): Promise<void> {
@@ -115,7 +116,7 @@ test('public Practice keyboard plays the Animator pounce, captures the ascent co
   expect(ascent, 'the held windup cel is drawn in flight').not.toBeNull();
   expect(ascent!.x, 'the root actually advanced across the arena').not.toBe(startX);
   await saveCanvas(page, 'practice-keyboard-ascent-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-ascent-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-ascent-1366x768-ru.png') });
   let contact: { y: number; hp: number; pose: string } | null = null;
   for (let i = 0; i < 120 && !contact; i++) {
     await page.clock.runFor(10);
@@ -127,7 +128,7 @@ test('public Practice keyboard plays the Animator pounce, captures the ascent co
   expect(contact!.y, 'the practice contact is visible on the ascent').toBeGreaterThan(100);
   expect(contact!.hp, 'the single two-paw contact deals 20').toBe(180);
   await saveCanvas(page, 'practice-keyboard-contact-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-contact-1366x768-ru.png') });
   for (let i = 0; i < 120 && (await attr(page, 'player-action')) !== ''; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-player-action', '');
   expect(['0', '1']).toContain(await attr(page, 'player-pose'));
@@ -192,7 +193,7 @@ test('public Practice touch holds Up and taps Light as two real fingers', async 
       && await attr(page, 'player-pose') === '2' && await num(page, 'player-y') > 100;
   }
   expect(airborne, 'the touch chord launches the visible windup flight').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'practice-touch-flight-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-touch-flight-360x800-ru.png') });
   await lift(held.at(-1)!.id);
   await lift(held[0]!.id);
   await cdp.detach();
@@ -262,12 +263,12 @@ test('the public Story chapter CPU opens with a real two-paw pounce on Shopfront
       if (!ascent && pose === '2' && y > 250) {
         ascent = { y, pose };
         await saveCanvas(page, 'story-cpu-ascent-1366x768-ru-canvas.png');
-        await page.screenshot({ path: path.join(shots, 'story-cpu-ascent-1366x768-ru.png') });
+        await page.screenshot({ path: path.join(shots(), 'story-cpu-ascent-1366x768-ru.png') });
       }
       if (!contact && pose === '3' && contacts.includes('0')) {
         contact = { y, hp: await hp(page, 'player'), time: await num(page, 'worker-action-time') };
         await saveCanvas(page, 'story-cpu-descent-contact-1366x768-ru-canvas.png');
-        await page.screenshot({ path: path.join(shots, 'story-cpu-descent-contact-1366x768-ru.png') });
+        await page.screenshot({ path: path.join(shots(), 'story-cpu-descent-contact-1366x768-ru.png') });
       }
     }
     if (contact && y <= 0.01) landed = true;
@@ -301,7 +302,7 @@ test('the scoped production stage captures the ascent, descent, full arc and emp
   }).clawPounceStage.capture({ kind: k }), kind);
   const save = async (name: string) => {
     const png = await page.evaluate(() => (window as unknown as { clawPounceStage: { canvasDataUrl(): string } }).clawPounceStage.canvasDataUrl());
-    writeFileSync(path.join(shots, name), Buffer.from(png.split(',')[1]!, 'base64'));
+    writeFileSync(path.join(shots(), name), Buffer.from(png.split(',')[1]!, 'base64'));
   };
 
   const ascent = await capture('ascent-contact');

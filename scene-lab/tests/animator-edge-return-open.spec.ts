@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #930 Chromium evidence: public Practice starts the edge return from the
@@ -10,7 +10,7 @@ import { scenes } from '../src/scenes.ts';
  * bands and still escapes the corner, and a held guard answers the reentry
  * at a wide and a narrow resolution.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-930');
+const shots = () => verificationDirectory(test.info(), 'issue-930');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const arena = (page: Page) => page.locator('#arena');
@@ -20,7 +20,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
   await page.addInitScript(({ locale }) => localStorage.setItem('mu-boxer.settings', JSON.stringify({
@@ -124,10 +124,10 @@ test('public Practice keyboard starts the edge return from the open middle and a
   const startX = await num(page, 'player-x');
   expect(startX, 'the Practice start sits outside the former left launch band').toBeGreaterThan(335);
   expect(startX, 'the Practice start sits outside the former right launch band').toBeLessThan(1265);
-  await page.screenshot({ path: path.join(shots, 'practice-open-ready-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-open-ready-1366x768-ru.png') });
   await chord(page);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorEdgeReturn');
-  await page.screenshot({ path: path.join(shots, 'practice-open-takeoff-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-open-takeoff-1366x768-ru.png') });
   let departed = false, windup = false;
   for (let i = 0; i < 200; i++) {
     await page.clock.runFor(10);
@@ -137,13 +137,13 @@ test('public Practice keyboard starts the edge return from the open middle and a
     const pose = await attr(page, 'player-pose');
     if (!departed && (x < 0 || x > 1600)) {
       departed = true;
-      await page.screenshot({ path: path.join(shots, 'practice-open-past-edge-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-open-past-edge-1366x768-ru.png') });
     }
     if (departed && !windup && pose === '3' && x > 0 && x < 1600) {
       windup = true;
       await page.setViewportSize({ width: 844, height: 390 });
       await page.clock.runFor(10);
-      await page.screenshot({ path: path.join(shots, 'practice-open-windup-844x390-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-open-windup-844x390-ru.png') });
     }
   }
   await expect(arena(page)).toHaveAttribute('data-player-action', '');
@@ -191,24 +191,24 @@ test('the public Story Shopfront CPU starts the edge return outside the former l
       started = true;
       launchX = groundedX;
       guardHp = await hp(page, 'player');
-      await page.screenshot({ path: path.join(shots, 'story-cpu-open-takeoff-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-open-takeoff-1366x768-ru.png') });
     }
     if (!departed && (x < 0 || x > 1600)) {
       departed = true;
-      await page.screenshot({ path: path.join(shots, 'story-cpu-open-vacant-edge-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-open-vacant-edge-1366x768-ru.png') });
     }
     const pose = await attr(page, 'worker-pose');
     if (departed && !windup && pose === '3' && x > 0 && x < 1600) {
       windup = true;
       await page.setViewportSize({ width: 844, height: 390 });
       await page.clock.runFor(10);
-      await page.screenshot({ path: path.join(shots, 'story-cpu-open-windup-844x390-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-open-windup-844x390-ru.png') });
     }
     if (windup && !blocked) {
       if (await hp(page, 'player') < guardHp) break;
       if (Number(await page.locator('#player-guard').getAttribute('aria-valuenow')) < 100 && pose === '4') {
         blocked = true;
-        await page.screenshot({ path: path.join(shots, 'story-cpu-open-guard-844x390-ru.png') });
+        await page.screenshot({ path: path.join(shots(), 'story-cpu-open-guard-844x390-ru.png') });
       }
     }
   }
@@ -260,7 +260,7 @@ test('the public Story Shopfront CPU still escapes from its own corner', async (
       escaped = true;
       launchX = workerX;
       await setKeys(false, true);
-      await page.screenshot({ path: path.join(shots, 'story-cpu-corner-takeoff-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-corner-takeoff-1366x768-ru.png') });
       break;
     }
     jabCooldown = Math.max(0, jabCooldown - 1);

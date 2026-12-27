@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The named `slider` CPU policy picks the Normie Nightmare scream on the real
@@ -12,7 +12,7 @@ import { harness } from '../browser-harness.ts';
  * the Chromium canvas evidence of the same production choice.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-971');
+const shots = () => verificationDirectory(test.info(), 'issue-971');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
@@ -41,7 +41,6 @@ async function launch(page: Page): Promise<void> {
 test('the DEV CPU Slider catches a human walk-in with the scream on the fight canvas', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(120_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await load(page);
@@ -64,10 +63,10 @@ test('the DEV CPU Slider catches a human walk-in with the scream on the fight ca
 
   // The standing windup, the release and the wave: the registered beats.
   for (let i = 0; i < 40 && (await attr(page, 'worker-cel')) !== 'active'; i++) await page.clock.runFor(10);
-  await page.screenshot({ path: path.join(shots, 'cpu-scream-release.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'cpu-scream-release.png'), fullPage: false });
   for (let i = 0; i < 240 && await hp(page) === before; i++) await page.clock.runFor(20);
   expect(await hp(page), 'the wave staggers the advancing player for the registered damage').toBe(before - 12);
-  await page.screenshot({ path: path.join(shots, 'cpu-scream-stagger.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'cpu-scream-stagger.png'), fullPage: false });
   for (let i = 0; i < 160 && (await attr(page, 'worker-action')) !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'worker-action'), 'the scream recovers').toBe('');
 
@@ -78,6 +77,6 @@ test('the DEV CPU Slider catches a human walk-in with the scream on the fight ca
     repeated ||= (await attr(page, 'worker-action')) !== '';
   }
   expect(repeated, 'no committed option repeats inside the reuse pause').toBe(false);
-  await page.screenshot({ path: path.join(shots, 'cpu-scream-pause.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'cpu-scream-pause.png'), fullPage: false });
   expect(errors).toEqual([]);
 });

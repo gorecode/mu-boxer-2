@@ -7,11 +7,14 @@
 // before and after, and the practice seat. A JSON ledger keeps the observed
 // action, pose ladder, reaction and health.
 // Usage: node tests/capture-issue-674.mjs <baseUrl> <outDir> [framesDir]
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4477/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-674/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-674-'));
 const framesRoot = process.argv[4] ?? '/tmp/opencode/issue-674-frames';
 mkdirSync(out, { recursive: true });
 mkdirSync(framesRoot, { recursive: true });

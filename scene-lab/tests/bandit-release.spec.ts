@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Release acceptance for Bandit (#1042) on the production hosts: the real
@@ -14,7 +14,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  * docs/verification/issue-1042.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1042');
+const shots = () => verificationDirectory(test.info(), 'issue-1042');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -87,7 +87,6 @@ async function waitFighting(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('production bandit chapter stages released Bandit, retries a real loss, wins into the epilogue and completes with no resumable save (#1042)', async ({ page }, info) => {
@@ -97,11 +96,11 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
   await openStory(page, 'street');
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-cutscene-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-cutscene-1366x768-ru.png') });
 
   // Enter the real Story fight from the saved chapter cutscene.
   await enterStoryFight(page, 'street', true);
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-start-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-start-1366x768-ru.png') });
 
   // The named CPU closes and starts a visible attack.
   let attack = '';
@@ -110,7 +109,7 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
     attack = await attr(page, 'worker-action');
   }
   expect(attack, 'the named Bandit CPU starts an attack').not.toBe('');
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-cpu-attack-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-cpu-attack-1366x768-ru.png') });
 
   // An idle Boxer loses through the ordinary fall → K.O. → result path.
   for (let i = 0; i < 360 && (await body(page).getAttribute('data-result')) === ''; i++) await page.clock.runFor(500);
@@ -119,7 +118,7 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
   await expect(page.locator('#result-card')).toBeVisible();
   await expect(page.locator('#restart')).toBeVisible();
   await expect(page.locator('#fight-continue')).toBeHidden();
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-loss-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-loss-1366x768-ru.png') });
 
   // Retry relaunches the same released identity and arena on a fresh token.
   const token = Number(await body(page).getAttribute('data-token'));
@@ -134,7 +133,7 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-retry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-retry-1366x768-ru.png') });
 
   // A win through real inputs advances directly into the existing epilogue.
   await winBanditFight(page);
@@ -142,13 +141,13 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
   await expect(body(page)).toHaveAttribute('data-result', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
   await expect(page.locator('#restart')).toBeHidden();
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'cutscene');
   await expect(body(page)).toHaveAttribute('data-stage', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  await page.screenshot({ path: path.join(shots, 'release-bandit-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-story-epilogue-1366x768-ru.png') });
 
   // Playing the epilogue out clears the checkpoint and returns to a menu with no Continue.
   await page.clock.runFor(duration('epilogue') + 500);
@@ -160,7 +159,7 @@ test('production bandit chapter stages released Bandit, retries a real loss, win
   await page.locator('#back-to-menu').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#continue')).toHaveCount(0);
-  await page.screenshot({ path: path.join(shots, 'release-bandit-menu-completed-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-bandit-menu-completed-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -181,7 +180,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
       attack = await attr(page, 'worker-action');
     }
     expect(attack, `${difficulty}: the Bandit CPU starts a visible attack`).not.toBe('');
-    await page.screenshot({ path: path.join(shots, `release-bandit-${difficulty}-attack-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `release-bandit-${difficulty}-attack-1366x768-ru.png`) });
     await page.keyboard.down('KeyS');
     await page.keyboard.down('KeyL');
     const hp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
@@ -193,7 +192,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
         lowGuardSeen = true;
         if (!guardShot) {
           guardShot = true;
-          await page.screenshot({ path: path.join(shots, `release-bandit-${difficulty}-guard-1366x768-ru.png`) });
+          await page.screenshot({ path: path.join(shots(), `release-bandit-${difficulty}-guard-1366x768-ru.png`) });
         }
       }
       guarded = block === 'impact' || ((await attr(page, 'player-reaction')) === 'guard' && (await attr(page, 'worker-action')) !== '');
@@ -251,7 +250,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
     await page.keyboard.up('KeyS');
     expect(hit, `${difficulty}: the recovery response window lands a legal Boxer strike`).toBe(true);
     expect(nextAttackBeforeHit, `${difficulty}: strike lands before the next CPU attack opens`).toBe(false);
-    await page.screenshot({ path: path.join(shots, `release-bandit-${difficulty}-response-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `release-bandit-${difficulty}-response-1366x768-ru.png`) });
     expect(errors).toEqual([]);
   });
 }
@@ -271,12 +270,12 @@ test('public Versus offers released Bandit in both human seats and the CPU assig
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-bandit').click();
   await expect(page.locator('#versus-card-bandit')).toHaveAttribute('data-p1', 'cursor');
-  await page.screenshot({ path: path.join(shots, 'release-versus-select-bandit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-select-bandit-1366x768-ru.png') });
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-card-boxer').click();
   await page.locator('#versus-ready-p2').click();
-  await page.screenshot({ path: path.join(shots, 'release-versus-arena-step-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-arena-step-1366x768-ru.png') });
   await startVersus(page);
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'bandit-boxer');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'bandit');
@@ -291,7 +290,7 @@ test('public Versus offers released Bandit in both human seats and the CPU assig
     straight = await attr(page, 'player-action');
   }
   expect(straight, 'the P1 human Bandit starts the near-hand straight').toBe('banditNearStraight');
-  await page.screenshot({ path: path.join(shots, 'release-versus-bandit-p1-facing-right-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-bandit-p1-facing-right-1366x768-ru.png') });
 
   // Human P2 Bandit against human P1 Boxer.
   await page.keyboard.press('Escape');
@@ -322,7 +321,7 @@ test('public Versus offers released Bandit in both human seats and the CPU assig
     p2Straight = await attr(page, 'worker-action');
   }
   expect(p2Straight, 'the P2 human Bandit starts the near-hand straight').toBe('banditNearStraight');
-  await page.screenshot({ path: path.join(shots, 'release-versus-bandit-p2-facing-left-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-bandit-p2-facing-left-1366x768-ru.png') });
 
   // CPU P2 Bandit against the human P1 Boxer; the named policy opens its kit.
   await page.keyboard.press('Escape');
@@ -350,6 +349,6 @@ test('public Versus offers released Bandit in both human seats and the CPU assig
     cpuStarted = cpuAction.startsWith('bandit');
   }
   expect(cpuStarted, 'the named CPU Bandit starts its grounded kit in Versus').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'release-versus-bandit-cpu-p2-facing-left-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-bandit-cpu-p2-facing-left-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

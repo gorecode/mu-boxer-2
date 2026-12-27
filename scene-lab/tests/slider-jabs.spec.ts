@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Real-render-path evidence for the Slider's approved rock-horns jab media
@@ -18,7 +19,7 @@ import { harness } from '../browser-harness.ts';
  * are the companion tasks #948/#949. The evidence is the real Canvas, reviewed
  * by eye from the saved shots in docs/design/issue-947/.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-947');
+const shots = () => verificationDirectory(test.info(), 'issue-947');
 const fixture = `${harness.devBase}/tests/fixtures/slider-jabs-stage.html`;
 
 interface LedgerRecord {
@@ -62,7 +63,7 @@ const CLIP_INIT = Object.fromEntries(Object.entries(SEGMENTS).map(([kind, indice
 })) as Record<string, { kind: string; poses: string[]; beats: Beat[] }>;
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 interface StageInfo {
   kind: string; poseName: string; predictedFrame: number; beat: number; facing: number; celPose: number; celPoseLocal: number; recoil: boolean;
@@ -105,7 +106,7 @@ async function stage(page: Page, request: { kind: string; beat: number; facing: 
     const facts = host.stage(req);
     return { facts, url: save ? host.canvasDataUrl() : null };
   }, [request, file !== null] as const);
-  if (file && info.url) writeFileSync(path.join(shots, file), Buffer.from(info.url.split(',')[1]!, 'base64'));
+  if (file && info.url) writeFileSync(path.join(shots(), file), Buffer.from(info.url.split(',')[1]!, 'base64'));
   return info.facts;
 }
 
@@ -119,7 +120,7 @@ async function contactSheet(page: Page, file: string): Promise<void> {
   const url = await page.evaluate(() => (window as unknown as {
     sliderJabsStage: { contactSheet(): string };
   }).sliderJabsStage.contactSheet());
-  writeFileSync(path.join(shots, file), Buffer.from(url.split(',')[1]!, 'base64'));
+  writeFileSync(path.join(shots(), file), Buffer.from(url.split(',')[1]!, 'base64'));
 }
 
 /** Opaque-pixel count of one world rect on the staged canvas (identity camera: screen y is ground − height). */

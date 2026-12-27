@@ -6,11 +6,14 @@
 // observed action sequence and health for the single, the double, the early
 // double tap, the third press, the late press and the held guard.
 // Usage: node tests/capture-issue-652.mjs <baseUrl> <outDir> [framesDir]
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4297/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-652/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-652-'));
 const framesRoot = process.argv[4] ?? '/tmp/opencode/issue-652-frames';
 mkdirSync(out, { recursive: true });
 mkdirSync(framesRoot, { recursive: true });

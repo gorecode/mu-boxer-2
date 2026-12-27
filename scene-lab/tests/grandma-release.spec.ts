@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -8,6 +7,7 @@ import { FightReplayRecorder, LOCAL_BUILD, serializeFightReplay } from '../src/f
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { grandmaFightPlan } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Release acceptance for Grandma (#1020) on the production hosts: the real
@@ -20,7 +20,7 @@ import { grandmaFightPlan } from './gamepad-helpers.ts';
  * docs/verification/issue-1020/.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1020');
+const shots = () => verificationDirectory(test.info(), 'issue-1020');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -65,7 +65,6 @@ async function expectStoryGrandmaShell(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU across exchanges, retries a real loss and wins to bandit (#1020)', async ({ page }, info) => {
@@ -81,13 +80,13 @@ test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU 
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'queue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   await expect(cutscene(page)).toHaveAttribute('data-playing', 'true');
-  await page.screenshot({ path: path.join(shots, 'release-story-queue-cutscene-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-queue-cutscene-1366x768-ru.png') });
   await page.clock.runFor(duration('queue') + 500);
   await expectStoryGrandmaShell(page);
   await expect(arena(page)).toHaveAttribute('data-worker-facing', '-1');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await page.screenshot({ path: path.join(shots, 'release-story-queue-start-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-queue-start-1366x768-ru.png') });
 
   // Named CPU in the real encounter across multiple exchanges with an idle Boxer:
   // observe distinct authored starts and multiple resolved CPU contacts.
@@ -114,7 +113,7 @@ test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU 
   await expect(page.locator('#result-card')).toBeVisible();
   await expect(page.locator('#restart')).toBeVisible();
   await expect(page.locator('#fight-continue')).toBeHidden();
-  await page.screenshot({ path: path.join(shots, 'release-story-queue-loss-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-queue-loss-1366x768-ru.png') });
   const token = Number(await body(page).getAttribute('data-token'));
 
   // Retry relaunches the same released identity and arena on a fresh launch token.
@@ -126,7 +125,7 @@ test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU 
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
-  await page.screenshot({ path: path.join(shots, 'release-story-queue-retry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-queue-retry-1366x768-ru.png') });
 
   // Win the retried bout with real keyboard input and capture reaction / fall / grounded cels.
   await arena(page).focus();
@@ -146,15 +145,15 @@ test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU 
     }));
     if (!hurtShot && snap.pose === '9') {
       hurtShot = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'release-story-queue-hurt-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'release-story-queue-hurt-1366x768-ru.png') });
     }
     if (!airborneShot && snap.pose === '10' && snap.y > 0) {
       airborneShot = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'release-story-queue-fall-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'release-story-queue-fall-1366x768-ru.png') });
     }
     if (!groundedShot && snap.pose === '11' && snap.y === 0) {
       groundedShot = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'release-story-queue-grounded-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'release-story-queue-grounded-1366x768-ru.png') });
     }
     if (snap.phase !== 'fighting' && snap.phase !== 'ending') break;
     if (snap.phase === 'fighting') {
@@ -186,7 +185,7 @@ test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU 
   expect(groundedShot, 'the KO settled on the grounded cel').toBe(true);
   await expect(page.locator('#fight-continue')).toBeVisible();
   await expect(page.locator('#restart')).toBeHidden();
-  await page.screenshot({ path: path.join(shots, 'release-story-queue-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-queue-win-1366x768-ru.png') });
 
   // Continue advances directly to the Bandit chapter and stores that checkpoint.
   await page.locator('#fight-continue').click();
@@ -195,7 +194,7 @@ test('public Story normal entry stages Grandma in mfc-queue, runs the named CPU 
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
   expect(await page.evaluate(() => localStorage.getItem('mu-boxer.campaign'))).toContain('"stage":"bandit"');
-  await page.screenshot({ path: path.join(shots, 'release-story-queue-next-bandit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-story-queue-next-bandit-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -267,7 +266,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
                 && Math.abs(snap.ticketX - snap.playerX) > 100) {
               flightShot = true;
               await applyKeys(mode === 'block' ? { block: true } : { down: true });
-              await page.screenshot({ path: path.join(shots, `release-story-queue-ticket-flight-${difficulty}-${mode}-1366x768-ru.png`) });
+              await page.screenshot({ path: path.join(shots(), `release-story-queue-ticket-flight-${difficulty}-${mode}-1366x768-ru.png`) });
             }
           }
           if (mode === 'block') {
@@ -315,7 +314,7 @@ for (const difficulty of ['warmup', 'street'] as const) {
         if (currentGrandmaHp < grandmaHpAtDefense) {
           answered = true;
           answerShot = true;
-          await page.screenshot({ path: path.join(shots, `release-story-queue-answer-${difficulty}-${mode}-1366x768-ru.png`) });
+          await page.screenshot({ path: path.join(shots(), `release-story-queue-answer-${difficulty}-${mode}-1366x768-ru.png`) });
         }
       }
       for (const key of [...held]) await setKey(key, false);
@@ -379,7 +378,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
   await page.locator('#versus-card-grandma').click();
   await expect(page.locator('#versus-card-grandma')).toHaveAttribute('data-p1', 'cursor');
   await page.locator('#versus-seat-p1').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(shots, 'release-versus-select-grandma-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-select-grandma-1366x768-ru.png') });
   await page.locator('#versus-ready-p1').click();
   await page.locator('#versus-seat-p2').click();
   await page.locator('#versus-ready-p2').click();
@@ -398,7 +397,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
   }
   expect(p1Move).toBe('grandmaNearPalm');
   expect(Number(await attr(page, 'player-x'))).toBeLessThan(Number(await attr(page, 'worker-x')));
-  await page.screenshot({ path: path.join(shots, 'release-versus-grandma-p1-facing-right-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-grandma-p1-facing-right-1366x768-ru.png') });
 
   // 2. Versus against CPU with player Grandma picked for P1: runs human Grandma against AI Boxer.
   await leaveVersusToMenu(page);
@@ -414,7 +413,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
   await expect(arena(page)).not.toHaveAttribute('data-player-pose', '');
   await expect(page.locator('.fighter-hud.player-hud strong')).toContainText('Бабка');
   await waitVersusFighting(page);
-  await page.screenshot({ path: path.join(shots, 'release-versus-grandma-cpu-p1-facing-right-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-grandma-cpu-p1-facing-right-1366x768-ru.png') });
 
   // 3. Human P2 Grandma vs human P1 Boxer: mirrored kit faces left, answers real P2 keyboard Light.
   await leaveVersusToMenu(page);
@@ -443,7 +442,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
     p2Move = await attr(page, 'worker-action');
   }
   expect(p2Move).toBe('grandmaNearPalm');
-  await page.screenshot({ path: path.join(shots, 'release-versus-grandma-p2-facing-left-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-grandma-p2-facing-left-1366x768-ru.png') });
 
   // 4. Versus against CPU with CPU Grandma picked for P2: named CPU runs her policy on the mirrored seat.
   await leaveVersusToMenu(page);
@@ -465,7 +464,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
     cpuAction = await attr(page, 'worker-action');
   }
   expect(cpuAction, 'the named Grandma CPU starts her authored kit in Versus CPU mode').toMatch(/^grandma/);
-  await page.screenshot({ path: path.join(shots, 'release-versus-grandma-cpu-p2-facing-left-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-versus-grandma-cpu-p2-facing-left-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -509,7 +508,7 @@ test('Free Practice offers released Grandma in both roles with her own kit and C
   await expect(page.locator('.fighter-hud.worker-hud strong')).toHaveText('БАБКА');
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
   await expect(page.locator('#player-hp')).toHaveText('90 / 90');
-  await page.screenshot({ path: path.join(shots, 'release-free-practice-grandma-both-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-free-practice-grandma-both-1366x768-ru.png') });
 
   // CPU recipe runs the named Grandma policy, not the neutral note.
   await setup.locator('[data-mode=cpu]').click();
@@ -520,7 +519,7 @@ test('Free Practice offers released Grandma in both roles with her own kit and C
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await runTo(() => attr(page, 'worker-action').then(kind => kind.startsWith('grandma') ? 'yes' : ''), 'yes');
   await expect(arena(page)).toHaveAttribute('data-worker-action', /^grandma/);
-  await page.screenshot({ path: path.join(shots, 'release-free-practice-grandma-cpu-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-free-practice-grandma-cpu-1366x768-ru.png') });
 
   // Swap both roles through the real swap control: trainee becomes partner and vice versa.
   await page.keyboard.press('Escape');
@@ -577,7 +576,7 @@ test('Free Practice offers released Grandma in both roles with her own kit and C
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
   await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
-  await page.screenshot({ path: path.join(shots, 'release-moment-restored-grandma-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'release-moment-restored-grandma-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -631,6 +630,6 @@ test('replay host reproduces a recorded Grandma fight with matching verification
   await page.locator('#replay-play').click();
   expect(Number(await page.locator('#replay-arena').getAttribute('data-step'))).toBeGreaterThan(100);
   await expect(page.locator('#replay-status')).toHaveAttribute('data-state', 'match');
-  await page.locator('#replay-arena').screenshot({ path: path.join(shots, 'release-replay-grandma-1366x768-ru.png') });
+  await page.locator('#replay-arena').screenshot({ path: path.join(shots(), 'release-replay-grandma-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

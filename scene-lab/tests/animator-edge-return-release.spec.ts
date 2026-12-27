@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #896 release evidence: the public Practice route answers held Forward + Heavy
@@ -12,7 +13,7 @@ import { scenes } from '../src/scenes.ts';
  * past the world edge, the vacant screen edge and the visible returning windup
  * at a wide and a narrow resolution.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-896');
+const shots = () => verificationDirectory(test.info(), 'issue-896');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const arena = (page: Page) => page.locator('#arena');
@@ -22,7 +23,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function canvasPng(page: Page): Promise<Buffer> {
   const data = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
@@ -30,7 +31,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru', extra: Record<string, unknown> = {}): Promise<void> {
@@ -122,7 +123,7 @@ test('public Practice keyboard starts the edge return from the stance, shows the
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorEdgeReturn');
   const plan = { landing: (await num(page, 'worker-x')) + 215 };
   await saveCanvas(page, 'practice-keyboard-takeoff-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-takeoff-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-takeoff-1366x768-ru.png') });
   let departed = false, vacant = false, windup = false, struck = false;
   for (let i = 0; i < 200; i++) {
     await page.clock.runFor(10);
@@ -133,17 +134,17 @@ test('public Practice keyboard starts the edge return from the stance, shows the
     if (!departed && x < 0) {
       departed = true;
       await saveCanvas(page, 'practice-keyboard-past-edge-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-past-edge-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-past-edge-1366x768-ru.png') });
     }
     if (departed && !vacant && x > 1600) {
       vacant = true;
       await saveCanvas(page, 'practice-keyboard-vacant-edge-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-vacant-edge-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-vacant-edge-1366x768-ru.png') });
     }
     if (vacant && !windup && pose === '3' && x < 1600) {
       windup = true;
       await saveCanvas(page, 'practice-keyboard-windup-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-windup-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-windup-1366x768-ru.png') });
     }
     // The practice host restores the dummy's vitals once the exchange settles,
     // so the single strike is observed while the flight is still live.
@@ -189,7 +190,7 @@ test('public Practice keyboard starts the same jump from the maintained crouch',
     if (!tookOff && (await num(page, 'player-y')) > 100) {
       tookOff = true;
       await saveCanvas(page, 'practice-keyboard-crouch-takeoff-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-crouch-takeoff-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-crouch-takeoff-1366x768-ru.png') });
     }
     if (await hp(page, 'worker') === startHp - 20) struck = true;
   }
@@ -250,7 +251,7 @@ test('public Practice touch holds Forward and taps Heavy as real fingers', async
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorEdgeReturn');
   await page.clock.runFor(90);
-  await page.screenshot({ path: path.join(shots, 'practice-touch-edge-return-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-touch-edge-return-360x800-ru.png') });
   let struck = false;
   await cdp.detach();
   for (let i = 0; i < 160 && (await attr(page, 'player-action')) !== ''; i++) {
@@ -368,7 +369,7 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
     if (!started) {
       started = true;
       await saveCanvas(page, 'story-cpu-takeoff-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'story-cpu-takeoff-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-takeoff-1366x768-ru.png') });
     }
     const x = await num(page, 'worker-x');
     const pose = await attr(page, 'worker-pose');
@@ -376,7 +377,7 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       departed = true;
       vacant = true;
       await saveCanvas(page, 'story-cpu-vacant-edge-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'story-cpu-vacant-edge-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-vacant-edge-1366x768-ru.png') });
     }
     // The supported narrow resolution captures the visible return mid-flight:
     // the returning windup only counts once the reentering body has crossed
@@ -390,7 +391,7 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
     if (narrow && !windup && pose === '3' && x < 1600 && x > 260) {
       windup = true;
       await saveCanvas(page, 'story-cpu-windup-844x390-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'story-cpu-windup-844x390-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-windup-844x390-ru.png') });
     }
     if (windup && !blocked) {
       const hpNow = await hp(page, 'player');
@@ -398,7 +399,7 @@ test('the public Story Shopfront CPU starts the edge return from its own cornere
       if (Number(await page.locator('#player-guard').getAttribute('aria-valuenow')) < 100 && pose === '4') {
         blocked = true;
         await saveCanvas(page, 'story-cpu-guard-contact-844x390-ru-canvas.png');
-        await page.screenshot({ path: path.join(shots, 'story-cpu-guard-contact-844x390-ru.png') });
+        await page.screenshot({ path: path.join(shots(), 'story-cpu-guard-contact-844x390-ru.png') });
       }
     }
     if (blocked && (await num(page, 'worker-y')) === 0 && (await attr(page, 'worker-pose')) !== '4') break;

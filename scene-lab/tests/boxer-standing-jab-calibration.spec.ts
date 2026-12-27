@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Public visual/input acceptance for #1134: Boxer's close standing Light
@@ -12,11 +12,11 @@ import { confirmArenaStep } from './versus-arena-step.ts';
  * viewport with the normal camera and HUD under docs/verification/issue-1134.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1134');
+const shots = () => verificationDirectory(test.info(), 'issue-1134');
 const SHORT = ['angelika', 'grandma', 'bandit'] as const;
 type ShortId = typeof SHORT[number];
 test.use({ video: 'off' });
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
+
 
 const arena = (page: Page) => page.locator('#arena');
 const setup = (page: Page) => page.locator('#practice-free-setup');
@@ -142,7 +142,7 @@ async function standingJabContact(page: Page, beforeHp: number, screenshot?: str
   if (cel !== '') expect(['active', 'settle']).toContain(cel);
   expect(await attr(page, 'worker-reaction'), 'the short standing target takes the ordinary light reaction').toBe('light');
   expect(await hp(page, 'worker'), 'the close standing Light takes 9 HP').toBe(beforeHp - 9);
-  if (screenshot) await page.screenshot({ path: path.join(shots, screenshot) });
+  if (screenshot) await page.screenshot({ path: path.join(shots(), screenshot) });
 }
 
 /** Waits for the close low kick contact and captures its active frame. */
@@ -152,7 +152,7 @@ async function crouchKickContact(page: Page, beforeHp: number, screenshot?: stri
   expect(await attr(page, 'player-action')).toBe('crouchKick');
   expect(await attr(page, 'worker-reaction')).toBe('light');
   expect(await hp(page, 'worker'), 'close S+N takes 13 HP').toBe(beforeHp - 13);
-  if (screenshot) await page.screenshot({ path: path.join(shots, screenshot) });
+  if (screenshot) await page.screenshot({ path: path.join(shots(), screenshot) });
 }
 
 test.describe('public Two Players close standing jab', () => {
@@ -172,7 +172,7 @@ test.describe('public Two Players close standing jab', () => {
       await waitIdle(page);
 
       const gap = await approachToCloseGap(page, 177);
-      await page.screenshot({ path: path.join(shots, `two-players-${opponent}-stance-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `two-players-${opponent}-stance-1366x768-ru.png`) });
       await standingJabContact(page, 90, `two-players-${opponent}-standing-jab-contact-1366x768-ru.png`);
       console.log(`[measurement] two-players ${opponent}: farGap=${far.gap.toFixed(1)} gap=${gap.toFixed(1)} hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
       expect(errors).toEqual([]);
@@ -201,12 +201,12 @@ test.describe('public Two Players close standing jab', () => {
     const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
     await openTwoPlayers(page, 'worker');
     const gap = await approachToCloseGap(page, 177);
-    await page.screenshot({ path: path.join(shots, 'two-players-worker-stance-1366x768-ru.png') });
+    await page.screenshot({ path: path.join(shots(), 'two-players-worker-stance-1366x768-ru.png') });
     await tapKey(page, 'KeyJ');
     await runUntil(page, async () => (await hp(page, 'worker')) < 240, 120, 8);
     expect(await attr(page, 'worker-reaction')).toBe('light');
     expect(await hp(page, 'worker'), 'Worker keeps the ordinary 240->231 standing jab').toBe(231);
-    await page.screenshot({ path: path.join(shots, 'two-players-worker-standing-jab-contact-1366x768-ru.png') });
+    await page.screenshot({ path: path.join(shots(), 'two-players-worker-standing-jab-contact-1366x768-ru.png') });
     console.log(`[measurement] two-players worker: gap=${gap.toFixed(1)} hp=240->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
     expect(errors).toEqual([]);
   });
@@ -223,7 +223,7 @@ test.describe('public Free Practice close standing jab and low input', () => {
       await expect(page.locator('#player-hp')).toHaveText('200 / 200');
       await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
       const gap = await approachToCloseGap(page, 177);
-      await page.screenshot({ path: path.join(shots, `free-practice-${opponent}-stance-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `free-practice-${opponent}-stance-1366x768-ru.png`) });
       await standingJabContact(page, 90, `free-practice-${opponent}-standing-jab-contact-1366x768-ru.png`);
       console.log(`[measurement] free-practice ${opponent}: gap=${gap.toFixed(1)} standingJ hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
       await waitIdle(page);
@@ -264,7 +264,7 @@ test.describe('public Free Practice close standing jab and low input', () => {
     const facing = await attr(page, 'player-facing');
     expect(facing, 'the swapped Boxer faces left toward the target').toBe('-1');
     const gap = await approachToCloseGap(page, 177);
-    await page.screenshot({ path: path.join(shots, 'free-practice-angelika-swapped-stance-1366x768-ru.png') });
+    await page.screenshot({ path: path.join(shots(), 'free-practice-angelika-swapped-stance-1366x768-ru.png') });
     await standingJabContact(page, 90, 'free-practice-angelika-swapped-standing-jab-contact-1366x768-ru.png');
     console.log(`[measurement] free-practice angelika swapped: facing=${facing} gap=${gap.toFixed(1)} standingJ hp=90->${await hp(page, 'worker')} reaction=${await attr(page, 'worker-reaction')}`);
     expect(errors).toEqual([]);

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -7,10 +7,11 @@ import { scenes } from '../src/scenes.ts';
 import { winBanditFight } from './gamepad-helpers.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 const origin = harness.previewBase;
 const proofUrl = harness.devUrl('/tests/fixtures/proof-bandit.html');
-const shots = path.resolve(process.cwd(), '../docs/design/issue-788/after');
+const shots = () => verificationDirectory(test.info(), 'issue-788', 'after');
 const BANDIT_PLATE = 'mfc-manager-office.webp';
 const BANDIT_THUMBNAIL = 'mfc-manager-office-thumb.webp';
 const YARD_PLATE = 'arena.webp';
@@ -193,9 +194,8 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
   writeFileSync(canvasPath, Buffer.from(png.split(',')[1]!, 'base64'));
   await page.screenshot({ path: fullPath });
   if (process.env.CAPTURE_ISSUE_788 === '1') {
-    mkdirSync(shots, { recursive: true });
-    copyFileSync(canvasPath, path.join(shots, `${name}-canvas.png`));
-    copyFileSync(fullPath, path.join(shots, `${name}-full.png`));
+    copyFileSync(canvasPath, path.join(shots(), `${name}-canvas.png`));
+    copyFileSync(fullPath, path.join(shots(), `${name}-full.png`));
   }
 }
 
@@ -447,8 +447,7 @@ test("the production Versus arena step offers mfc-manager-office for any lineup 
   expect(requests).not.toContain(QUEUE_PLATE);
   await page.screenshot({ path: info.outputPath('versus-mfc-manager-office-1366x768-ru-full.png') });
   if (process.env.CAPTURE_ISSUE_788 === '1') {
-    mkdirSync(shots, { recursive: true });
-    copyFileSync(info.outputPath('versus-mfc-manager-office-1366x768-ru-full.png'), path.join(shots, 'versus-mfc-manager-office-1366x768-ru-full.png'));
+    copyFileSync(info.outputPath('versus-mfc-manager-office-1366x768-ru-full.png'), path.join(shots(), 'versus-mfc-manager-office-1366x768-ru-full.png'));
   }
 
   // CPU visit with another lineup: the selected arena is independent of the seated fighters and controller.

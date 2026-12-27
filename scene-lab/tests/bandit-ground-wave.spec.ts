@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Ground Wave («Взрывная волна», #1126) on real browser hosts at game camera:
@@ -17,7 +17,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1126');
+const shots = () => verificationDirectory(test.info(), 'issue-1126');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -158,7 +158,7 @@ async function waveShot(page: Page, name: string, predicate?: () => Promise<bool
     const resolved = await attr(page, 'bandit-wave-resolved');
     if (waves !== '0' && resolved === 'false' && (!predicate || await predicate())) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(8);
@@ -172,7 +172,7 @@ async function celShot(page: Page, seat: 'player' | 'worker', phase: string, pos
     const phaseOk = celAttr === null ? (await attr(page, `${seat}-action`)) === 'banditGroundWave' : celAttr === phase;
     if (phaseOk && (await attr(page, `${seat}-pose`)) === pose) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(4);
@@ -181,7 +181,6 @@ async function celShot(page: Page, seat: 'player' | 'worker', phase: string, pos
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand at game camera: real keyboard chord starts Ground Wave with selected cels, travelling wave, single contact and recovery (#1126)', async ({ page }, info) => {
@@ -214,7 +213,7 @@ test('non-training stand at game camera: real keyboard chord starts Ground Wave 
   await actionClears(page, 'player');
   await page.clock.runFor(1600);
   expect(await attr(page, 'bandit-waves'), 'wave completed its full lifecycle and despawned').toBe('0');
-  await page.screenshot({ path: path.join(shots, 'wave-aftermath-p1-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-aftermath-p1-game-camera-1366x768-ru.png') });
 
   // Ordinary neutral Heavy still owns its own route after wave recovery and neutral window.
   await page.clock.runFor(360);
@@ -362,13 +361,13 @@ test('public Versus two-human at game camera: clean hit, low-block answer vs sta
     if (Number(await attr(page, 'worker-y')) > 0) sawAirborne = true;
     const wx = Number(await attr(page, 'bandit-wave-x')), px = Number(await attr(page, 'worker-x'));
     if (!shotTaken && Number(await attr(page, 'worker-y')) > 0 && (await attr(page, 'bandit-waves')) !== '0' && Math.abs(wx - px) < 220) {
-      await page.screenshot({ path: path.join(shots, 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
       shotTaken = true;
     }
     await page.clock.runFor(8);
   }
   expect(sawAirborne, 'P2 genuinely jumped into the air').toBe(true);
-  if (!shotTaken) await page.screenshot({ path: path.join(shots, 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
+  if (!shotTaken) await page.screenshot({ path: path.join(shots(), 'wave-versus-airborne-crossing-game-camera-1366x768-ru.png') });
   await page.clock.runFor(1800);
   expect(await hpNow(page, 'worker'), 'airborne crossing over wave takes zero damage').toBe(hpAir0);
 
@@ -410,7 +409,7 @@ test('public Versus with P2 Bandit: facing-left human chord on P2 keys, startup 
   if ((await hpNow(page, 'worker')) < workerHpStart) sawWorkerHit = true;
   expect(sawWorkerHit, 'P1 jab really hit P2 Bandit during startup').toBe(true);
   expect(everWaveDuringInterrupt, 'startup interruption prevented any wave emission').toBe(false);
-  await page.screenshot({ path: path.join(shots, 'wave-startup-interrupted-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-startup-interrupted-game-camera-1366x768-ru.png') });
 
   // Denied/illegal input: guard-held chord and Down-held chord never start Ground Wave and never emit a wave.
   await page.clock.runFor(500);
@@ -425,7 +424,7 @@ test('public Versus with P2 Bandit: facing-left human chord on P2 keys, startup 
     expect(await attr(page, 'player-action')).not.toBe('banditGroundWave');
     expect(await attr(page, 'bandit-waves')).toBe('0');
   }
-  await page.screenshot({ path: path.join(shots, 'wave-denied-input-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-denied-input-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -466,7 +465,7 @@ test('Animation Viewer and pause guide list Ground Wave and stage hit, block, wh
       await expect(frame).toHaveAttribute('data-sprite', 'banditGroundWave-2');
       // Mid-flight wave frame in whole-frame view so the approved floor layer and both fighters read together.
       await scrub(Math.round(0.33 * 120));
-      await page.screenshot({ path: path.join(shots, `wave-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `wave-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -514,7 +513,7 @@ test('Ground Wave stays framed at game camera across required viewports and orie
     expect(box!.width).toBeLessThanOrEqual(w + 1);
     expect(box!.height).toBeLessThanOrEqual(h + 1);
     if ((w === 844 && h === 390) || (w === 320 && h === 568) || (w === 1920 && h === 1080)) {
-      await page.screenshot({ path: path.join(shots, `wave-viewport-${w}x${h}-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `wave-viewport-${w}x${h}-ru.png`) });
     }
   }
   expect(errors).toEqual([]);
@@ -614,12 +613,12 @@ test('real Story finale host runs named CPU Ground Wave at mfc-manager-office an
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'wave-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'wave-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
@@ -670,7 +669,7 @@ test('touch panel on non-training stand runs Back → Forward + Heavy as real fi
   await waveShot(page, 'wave-touch-360x800-game-camera-ru.png');
   await actionClears(page, 'player');
   await page.clock.runFor(1200);
-  await page.screenshot({ path: path.join(shots, 'wave-touch-360x800-aftermath-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-touch-360x800-aftermath-ru.png') });
 
   // Rotate/resize the already-open touch screen to 390x844 and repeat the real touch chord.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -680,6 +679,6 @@ test('touch panel on non-training stand runs Back → Forward + Heavy as real fi
   await touchChord(20);
   await actionBecomes(page, 'player', 'banditGroundWave');
   await actionClears(page, 'player');
-  await page.screenshot({ path: path.join(shots, 'wave-touch-390x844-game-camera-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wave-touch-390x844-game-camera-ru.png') });
   expect(errors).toEqual([]);
 });

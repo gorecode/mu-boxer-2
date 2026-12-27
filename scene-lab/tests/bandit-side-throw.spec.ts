@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Bandit's Close grab and side throw («На другую сторону», #1124) on real
@@ -21,7 +21,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1124');
+const shots = () => verificationDirectory(test.info(), 'issue-1124');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -207,7 +207,7 @@ async function shotWhen(page: Page, name: string, predicate: () => Promise<boole
   for (let i = 0; i < 400; i++) {
     if (await predicate()) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(8);
@@ -280,7 +280,6 @@ async function induceCpuSideThrow(page: Page): Promise<boolean> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 test.beforeEach(async ({ page }) => {
   page.setDefaultTimeout(15_000);
@@ -343,7 +342,7 @@ test('non-training stand at game camera: real keyboard Side Throw in both facing
   expect(wX1, 'victim lands on the opposite side').toBeLessThan(pX1);
   expect(pX1 - wX1).toBeGreaterThanOrEqual(139);
   expect(await hpNow(page, 'worker'), 'wake-up takes no second hit').toBe(hpR0 - 16);
-  await page.screenshot({ path: path.join(shots, 'side-throw-swapped-awake-p1-facing-right-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-swapped-awake-p1-facing-right-game-camera-1366x768-ru.png') });
 
   // Facing left (-1) on P1 after the swap: walk on keys to a clean close gap and repeat.
   await page.clock.runFor(300);
@@ -370,7 +369,7 @@ test('non-training stand at game camera: real keyboard Side Throw in both facing
   expect(wX2, 'second swap carries the victim back to the right side').toBeGreaterThan(pX2);
   expect(await attr(page, 'player-facing')).toBe('1');
   expect(hpL0 - await hpNow(page, 'worker')).toBe(16);
-  await page.screenshot({ path: path.join(shots, 'side-throw-swapped-awake-p1-facing-left-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-swapped-awake-p1-facing-left-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -455,7 +454,7 @@ test('public Versus two-human at game camera: clean throw, beats held standing/l
   expect(caughtOnBackstep, 'walking back during the tell defeats the short catch').toBe(false);
   expect(await hpNow(page, 'worker'), 'back-step miss deals zero damage').toBe(hpBack0);
   await actionClears(page, 'player');
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-backstep-miss-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-backstep-miss-game-camera-1366x768-ru.png') });
 
   // 5) Real early startup interruption by P2 Boxer Light stops the throw before catch.
   await openVersusTwoHuman(page, 'boxer', 'bandit');
@@ -476,7 +475,7 @@ test('public Versus two-human at game camera: clean throw, beats held standing/l
   expect(throwAfterInterrupt, 'interrupted throw never resumes').toBe(false);
   expect(caughtAfterInterrupt, 'interrupted throw never catches').toBe(false);
   expect(await hpNow(page, 'player'), 'interrupted throw deals zero damage').toBe(hpBoxerBefore);
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-startup-interrupted-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-startup-interrupted-game-camera-1366x768-ru.png') });
 
   // 6) Far whiff runs through to recovery with no catch, no transfer and no damage.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
@@ -497,7 +496,7 @@ test('public Versus two-human at game camera: clean throw, beats held standing/l
   await page.clock.runFor(300);
   expect(await hpNow(page, 'worker'), 'far whiff deals zero HP').toBe(hpWhiff0);
   expect(await attr(page, 'player-facing'), 'whiff does not resolve a side swap').toBe(facingWhiff);
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-whiff-recovered-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-whiff-recovered-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -525,7 +524,7 @@ test('public Versus P2 Bandit facing-left clean throw, denied inputs, and same-s
   expect(hpP1_0 - await hpNow(page, 'player'), 'P2 facing-left throw deals one -16 hit').toBe(16);
   expect(await num(page, 'player-x'), 'victim lands on the other side to the right of P2 Bandit').toBeGreaterThan(await num(page, 'worker-x'));
   expect(await attr(page, 'worker-facing'), 'P2 Bandit resolves facing after release').toBe('1');
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-p2-facing-left-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-p2-facing-left-landed-game-camera-1366x768-ru.png') });
 
   // 2) Denied/illegal inputs on P1 Bandit: guard held and wrong timing/button never start the throw; plain Light stays normal.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
@@ -565,7 +564,7 @@ test('public Versus P2 Bandit facing-left clean throw, denied inputs, and same-s
   await page.keyboard.down('KeyJ'); await page.clock.runFor(28); await page.keyboard.up('KeyJ');
   await actionBecomes(page, 'player', 'banditNearStraight');
   await actionClears(page, 'player');
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-denied-input-clean-straight-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-denied-input-clean-straight-game-camera-1366x768-ru.png') });
 
   // 3) Left wall: fair side swap does not fit; bounded same-side knockdown keeps original facing.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
@@ -594,7 +593,7 @@ test('public Versus P2 Bandit facing-left clean throw, denied inputs, and same-s
   expect(await attr(page, 'player-facing'), 'left wall same-side throw keeps original facing').toBe('1');
   expect(await num(page, 'worker-x')).toBeGreaterThan(await num(page, 'player-x'));
   expect(await num(page, 'worker-x')).toBeCloseTo(leftLanding, 0);
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-left-wall-same-side-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-left-wall-same-side-landed-game-camera-1366x768-ru.png') });
 
   // 4) Right wall: P2 Bandit facing left cannot fit a fair swap behind; bounded same-side landing in front.
   await openVersusTwoHuman(page, 'boxer', 'bandit');
@@ -622,7 +621,7 @@ test('public Versus P2 Bandit facing-left clean throw, denied inputs, and same-s
   expect(await attr(page, 'worker-facing'), 'right wall same-side throw keeps original facing').toBe('-1');
   expect(await num(page, 'player-x')).toBeLessThan(await num(page, 'worker-x'));
   expect(await num(page, 'player-x')).toBeCloseTo(rightLanding, 0);
-  await page.screenshot({ path: path.join(shots, 'side-throw-versus-right-wall-same-side-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-versus-right-wall-same-side-landed-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -653,7 +652,7 @@ test('pause freezes live hold, retry clears it, and training moment save/load re
   expect(await attr(page, 'worker-y')).toBe(frozenAttrs.workerY);
   expect(await attr(page, 'player-action-time')).toBe(frozenAttrs.time);
   expect(await hpNow(page, 'worker')).toBe(frozenAttrs.hp);
-  await page.screenshot({ path: path.join(shots, 'side-throw-pause-mid-hold-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-pause-mid-hold-game-camera-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await waitPhase(page, 'fighting');
   await actionClears(page, 'player');
@@ -677,7 +676,7 @@ test('pause freezes live hold, retry clears it, and training moment save/load re
   expect(await attr(page, 'side-throw')).toBe('');
   expect(await attr(page, 'transfer')).toBe('');
   expect(await hpNow(page, 'worker')).toBe(200);
-  await page.screenshot({ path: path.join(shots, 'side-throw-retry-clean-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-retry-clean-game-camera-1366x768-ru.png') });
 
   // Training moment saved during the attached hold restores that exact hold and completes the same release once.
   await settings(page);
@@ -727,7 +726,7 @@ test('pause freezes live hold, retry clears it, and training moment save/load re
   expect(await hpNow(page, 'worker'), 'restored hold is before the single release hit').toBe(200);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.clock.runFor(20);
-  await page.screenshot({ path: path.join(shots, 'side-throw-training-restored-hold.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-training-restored-hold.png') });
   await page.locator('#training-freeze').click();
   await expect(arena(page)).toHaveAttribute('data-frozen', 'false');
   await actionClears(page, 'player');
@@ -736,7 +735,7 @@ test('pause freezes live hold, retry clears it, and training moment save/load re
   expect(await num(page, 'worker-x'), 'restored hold lands the victim on the opposite side').toBeLessThan(await num(page, 'player-x'));
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.clock.runFor(20);
-  await page.screenshot({ path: path.join(shots, 'side-throw-training-restored-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-training-restored-landed-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -765,7 +764,7 @@ test('Animation Viewer and pause guide list Side Throw, mark hit/whiff only, and
   await expect(row).toContainText('J');
   await row.click();
   await expect(page.locator('#guide-name')).toHaveText('На другую сторону');
-  await page.screenshot({ path: path.join(shots, 'side-throw-pause-guide-ru-1366x768.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-pause-guide-ru-1366x768.png') });
   await page.keyboard.press('Escape');
   await expect(page.locator('#guide-card')).toBeHidden();
   await page.keyboard.press('Escape');
@@ -790,14 +789,14 @@ test('Animation Viewer and pause guide list Side Throw, mark hit/whiff only, and
       if (outcome === 'hit') {
         await scrub(Math.round(0.27 * 120));
         await expect(frame).toHaveAttribute('data-sprite', 'banditSideThrow-1');
-        await page.screenshot({ path: path.join(shots, `side-throw-viewer-hit-hold-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `side-throw-viewer-hit-hold-side-${side}-1366x768-ru.png`) });
         await scrub(Math.round(0.4 * 120));
         await expect(frame).toHaveAttribute('data-sprite', 'banditSideThrow-2');
-        await page.screenshot({ path: path.join(shots, `side-throw-viewer-hit-turn-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `side-throw-viewer-hit-turn-side-${side}-1366x768-ru.png`) });
       } else {
         await scrub(Math.round(0.75 * 120));
         await expect(frame).toHaveAttribute('data-sprite', 'banditSideThrow-4');
-        await page.screenshot({ path: path.join(shots, `side-throw-viewer-whiff-recovery-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `side-throw-viewer-whiff-recovery-side-${side}-1366x768-ru.png`) });
       }
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
@@ -844,7 +843,7 @@ test('Animation Viewer and pause guide list Side Throw, mark hit/whiff only, and
   await expect(enRow).toContainText('J');
   await enRow.click();
   await expect(en.locator('#guide-name')).toHaveText('Side Throw');
-  await en.screenshot({ path: path.join(shots, 'side-throw-pause-guide-en-1366x768.png') });
+  await en.screenshot({ path: path.join(shots(), 'side-throw-pause-guide-en-1366x768.png') });
   await en.close();
   expect(errors).toEqual([]);
 });
@@ -890,7 +889,7 @@ test('Side Throw stays framed across required viewports, live orientation change
   await page.clock.runFor(60);
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
-  await page.screenshot({ path: path.join(shots, 'side-throw-orientation-portrait-to-landscape-844x390-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-orientation-portrait-to-landscape-844x390-ru.png') });
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 
   // 200% browser zoom equivalent (1366x768 at 200% = 683x384 CSS).
@@ -936,7 +935,7 @@ test('Side Throw stays framed across required viewports, live orientation change
   expect(zoomGeom.cardX).toBeGreaterThanOrEqual(0);
   expect(zoomGeom.cardRight, 'guide card fits 390px viewport at 200% zoom').toBeLessThanOrEqual(zoomGeom.innerW + 1);
   expect(zoomGeom.backBottom, 'guide back button stays reachable at 200% zoom').toBeLessThanOrEqual(zoomGeom.innerH);
-  await page.screenshot({ path: path.join(shots, 'side-throw-guide-200pct-text-390x844-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-guide-200pct-text-390x844-ru.png') });
   await page.evaluate(() => { (document.body.style as CSSStyleDeclaration).zoom = ''; });
   await page.keyboard.press('Escape');
   await expect(page.locator('#guide-card')).toBeHidden();
@@ -1023,7 +1022,7 @@ test('named CPU Bandit on non-training stand and Versus CPU P2 seat starts Side 
   const response = Number(await attr(page, 'worker-side-throw-response'));
   expect(response, `post-throw readable response window remains on CPU (${response}s)`).toBeGreaterThan(0.5);
   await page.keyboard.up('KeyS'); await page.keyboard.up('KeyL');
-  await page.screenshot({ path: path.join(shots, 'side-throw-cpu-stand-hit-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-cpu-stand-hit-landed-game-camera-1366x768-ru.png') });
 
   // 2) Public Versus CPU P2 seat (`data-p2-controller="ai"`).
   let versusStarted = false;
@@ -1098,11 +1097,11 @@ test('human Free Practice and active Free Practice CPU run Side Throw on practic
   for (let i = 0; i < 200 && !((await attr(page, 'side-throw')) === 'player>worker' && (await attr(page, 'side-throw-released')) === 'false' && Number(await attr(page, 'player-action-time')) >= 0.22); i++) await page.clock.runFor(8);
   expect(await attr(page, 'side-throw')).toBe('player>worker');
   expect(await attr(page, 'side-throw-released')).toBe('false');
-  await page.screenshot({ path: path.join(shots, 'side-throw-free-practice-human-hold.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-free-practice-human-hold.png') });
   for (let i = 0; i < 200 && (await attr(page, 'side-throw-released')) !== 'true'; i++) await page.clock.runFor(8);
   expect(await attr(page, 'side-throw-released')).toBe('true');
   expect(await hpNow(page, 'worker'), 'human Free Practice Side Throw release deals -16').toBe(hpDummy0 - 16);
-  await page.screenshot({ path: path.join(shots, 'side-throw-free-practice-human-release.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-free-practice-human-release.png') });
 
   // Active Free Practice CPU (`mode: 'cpu'`) runs named Bandit policy on practice host.
   await applySetup('boxer', 'bandit', 'cpu');
@@ -1111,7 +1110,7 @@ test('human Free Practice and active Free Practice CPU run Side Throw on practic
   for (let attempt = 0; attempt < 3 && !cpuStarted; attempt++) cpuStarted = await induceCpuSideThrow(page);
   expect(cpuStarted, 'active Free Practice CPU Bandit starts Side Throw on practice host').toBe(true);
   await page.clock.runFor(260);
-  await page.screenshot({ path: path.join(shots, 'side-throw-free-practice-cpu-active.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-free-practice-cpu-active.png') });
   expect(errors).toEqual([]);
 });
 
@@ -1149,12 +1148,12 @@ test('real Story finale host runs named CPU Side Throw at mfc-manager-office and
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'side-throw-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'side-throw-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'side-throw-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

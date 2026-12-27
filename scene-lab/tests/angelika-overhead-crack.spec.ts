@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's Overhead Crack «Хлопок сверху» (#1185) on the real browser fight
@@ -15,8 +15,7 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  * Practice CPU and Story `service` at `dressing-room` entry points.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1185');
-mkdirSync(shots, { recursive: true });
+const shots = () => verificationDirectory(test.info(), 'issue-1185');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -144,7 +143,7 @@ async function actionClears(page: Page, slot: 'player' | 'worker'): Promise<void
 async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: string, maxSteps = 600): Promise<void> {
   for (let i = 0; i < maxSteps; i++) {
     if (await predicate()) {
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);

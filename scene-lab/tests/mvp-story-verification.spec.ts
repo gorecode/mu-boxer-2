@@ -14,11 +14,8 @@ import { storyEvidencePath } from './verification-frames.ts';
  * MVP Story campaign verification (#1117): one fresh campaign on Warmup and
  * one on Street through the production game route with the seven real fighters.
  * Each bout records the opponent, its characteristic threat/cue, a successful
- * defense or evasion, the answer window and the finished result. A normal run
- * writes the record and short screenshots into that test's Playwright output
- * directory; MVP_STORY_VERIFICATION_DIR redirects them to
- * docs/verification/issue-1117 for an explicit refresh of the committed
- * evidence (#1154).
+ * defense or evasion, the answer window and the finished result. The record and
+ * screenshots travel with the test's Playwright artifacts.
  */
 const origin = harness.previewBase;
 const KEEP_CAPTURES = new Set([

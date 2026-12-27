@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The far-hand backhand «За дверь!» on the real DEV surfaces (#1094): the
@@ -17,7 +17,7 @@ import { harness } from '../browser-harness.ts';
  * placeholder and CPU selection stay their own tasks (#1090, #1091).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1094');
+const shots = () => verificationDirectory(test.info(), 'issue-1094');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -118,7 +118,7 @@ async function startExpected(page: Page, seat: 'player' | 'worker', kind: string
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -178,7 +178,6 @@ async function padLight(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain Light press lands the backhand on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -202,7 +201,7 @@ test('the plain Light press lands the backhand on the standing dummy at the game
   await celShot(page, 'player', 'recovery', 'far-backhand-recovery-p1-1366x768-ru.png');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the spent near slap and the backhand each take one light hit').toBe(hp0 - 18);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-backhand-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-backhand-aftermath-p1-1366x768-ru.png') });
   // The planted root keeps the same gap after the hit (only the target is pushed).
   expect(await attr(page, 'player-action'), 'the backhand returns to idle').toBe('');
 
@@ -245,7 +244,7 @@ test('the standing dummy guard holds the mid backhand and a far press whiffs', a
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-backhand-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-backhand-whiff-arena-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -348,7 +347,7 @@ test('the mirrored second seat and the Animation Viewer stage the backhand in bo
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-backhand-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-backhand-idle-p2-mirrored-1366x768-ru.png') });
 
   // The viewer page runs on its own clocks: leave the stand's paused clock behind.
   await page.clock.resume();
@@ -371,7 +370,7 @@ test('the mirrored second seat and the Animation Viewer stage the backhand in bo
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active window').toBeGreaterThanOrEqual(Math.round(0.07 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active window').toBeLessThan(Math.round((0.07 + 0.07) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'far-backhand-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'far-backhand-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaFarBackhand&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -379,7 +378,7 @@ test('the mirrored second seat and the Animation Viewer stage the backhand in bo
   await expect(mirrored).toHaveAttribute('data-scene', 'angelika:angelikaFarBackhand:hit');
   await expect(mirrored).toHaveAttribute('data-playing', 'true');
   await page.waitForTimeout(500);
-  await mirrored.screenshot({ path: path.join(shots, 'far-backhand-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'far-backhand-viewer-hit-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -434,6 +433,6 @@ test('the DEV touch panel taps Light as a real finger and starts the backhand', 
   await actionBecomes(page, 'player', 'angelikaFarBackhand');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch near and far presses each land one light hit').toBe(hp0 - 18);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-backhand-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-backhand-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

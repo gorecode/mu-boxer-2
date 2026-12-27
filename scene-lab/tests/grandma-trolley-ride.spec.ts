@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Trolley Ride (#1137): the pinned specials-v2 art with separate
@@ -16,7 +16,7 @@ import { skipIntro } from './cutscene-input.ts';
  * docs/verification/issue-1137/.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1137');
+const shots = () => verificationDirectory(test.info(), 'issue-1137');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -116,7 +116,7 @@ async function waitTrolley(page: Page, seat: 'player' | 'worker', expected: stri
 
 async function shot(page: Page, name: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, name) });
+  await page.screenshot({ path: path.join(shots(), name) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
@@ -143,7 +143,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('DEV stand at game camera: keyboard Forward → Forward + Lead Kick mounts, rides, lands one low knockdown trip and steps off through every trolley phase (#1137)', async ({ page }, info) => {
@@ -440,7 +439,7 @@ test('Animation Viewer and pause guide list Trolley Ride and stage hit, low guar
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('N');
   await expect(row).toContainText('→ ×2');
-  await page.screenshot({ path: path.join(shots, 'trolley-ride-guide-entry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'trolley-ride-guide-entry-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -468,7 +467,7 @@ test('Animation Viewer and pause guide list Trolley Ride and stage hit, low guar
       if (outcome === 'whiff') expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
       if (outcome !== 'block') {
         await scrub(contactStep);
-        await page.screenshot({ path: path.join(shots, `trolley-ride-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `trolley-ride-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       }
     }
   }
@@ -518,7 +517,7 @@ test('Trolley Ride stays framed across required viewports, rotation, English HUD
   await expect(en.locator('#player-technique')).toContainText('TROLLEY RIDE');
   expect(await waitTrolley(en, 'player', value => value.startsWith('cart@ride:'), 120)).toBe(true);
   await expect(en.locator('#arena')).toHaveAttribute('data-camera', 'on');
-  await en.screenshot({ path: path.join(shots, 'trolley-ride-contact-game-camera-1366x768-en.png') });
+  await en.screenshot({ path: path.join(shots(), 'trolley-ride-contact-game-camera-1366x768-en.png') });
   await en.close();
   // 200% browser zoom on the desktop capture: 683×384 CSS viewport keeps the ride framed.
   await page.setViewportSize({ width: 683, height: 384 });
@@ -722,7 +721,7 @@ test('public Story queue at mfc-queue: live player sees the named CPU Trolley Ri
     await arena(page).focus();
     const result = await driveCpuTrolley(page, async stage => {
       const filename = `trolley-ride-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`;
-      await page.screenshot({ path: path.join(shots, filename) });
+      await page.screenshot({ path: path.join(shots(), filename) });
     });
     expect(result.sawTrolley, `${difficulty}: named CPU starts Trolley Ride at mfc-queue`).toBe(true);
     expect(result.blocked, `${difficulty}: the live player low guard answers the low trip`).toBe(true);
@@ -769,7 +768,7 @@ test('Free Practice offers Trolley Ride for the human trainee and the named CPU 
   await arena(page).focus();
   const cpuResult = await driveCpuTrolley(page, async stage => {
     const filename = `trolley-ride-free-practice-cpu-${stage}-1366x768-ru.png`;
-    await page.screenshot({ path: path.join(shots, filename) });
+    await page.screenshot({ path: path.join(shots(), filename) });
   });
   expect(cpuResult.sawTrolley, 'the active Free Practice CPU dummy runs the named grandma Trolley Ride policy').toBe(true);
   expect(cpuResult.blocked, 'the Free Practice low guard blocks the CPU trolley').toBe(true);
@@ -789,7 +788,7 @@ test('Free Practice offers Trolley Ride for the human trainee and the named CPU 
   await keyboardTrolley(page, 'p1');
   await actionBecomes(page, 'player', 'grandmaTrolleyRide');
   expect(await waitTrolley(page, 'player', value => value.startsWith('cart@ride:'), 120)).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'trolley-ride-free-practice-human-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'trolley-ride-free-practice-human-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(errors).toEqual([]);
 });

@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Sky Belly («Пузом с потолка», #1127) on real browser hosts at game camera:
@@ -20,7 +20,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1127');
+const shots = () => verificationDirectory(test.info(), 'issue-1127');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -176,7 +176,7 @@ async function shotWhen(page: Page, name: string, predicate: () => Promise<boole
   for (let i = 0; i < 260; i++) {
     if (await predicate()) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(8);
@@ -185,7 +185,6 @@ async function shotWhen(page: Page, name: string, predicate: () => Promise<boole
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand at game camera: keyboard Sky Belly shows preload, climb, full sprite exit, locked marker, belly-first drop, one -14 hit and recovery (#1127)', async ({ page }, info) => {
@@ -290,7 +289,7 @@ test('public Versus two-human at game camera: clean hit, walk-out beyond locked 
       if (curLockRaw !== '' && Math.abs(Number(curLockRaw) - walkLockX) > 0.2) heldLock = false;
       movedTargetX = Math.max(movedTargetX, Math.abs(Number(await attr(page, 'worker-x')) - walkLockX));
     }
-    if (i === 12) await page.screenshot({ path: path.join(shots, 'sky-versus-walkout-marker-lock-game-camera-1366x768-ru.png') });
+    if (i === 12) await page.screenshot({ path: path.join(shots(), 'sky-versus-walkout-marker-lock-game-camera-1366x768-ru.png') });
     await page.clock.runFor(16);
   }
   await page.keyboard.up(walkKey);
@@ -381,7 +380,7 @@ test('public Versus P2 Bandit facing-left keyboard chord, real startup interrupt
   expect(await hpNow(page, 'worker'), 'P1 jab really hit P2 Bandit during preload').toBeLessThan(hpP2Before);
   expect(everLockedAfterInterrupt, 'interrupted takeoff never reaches exit lock').toBe(false);
   expect(await hpNow(page, 'player'), 'interrupted takeoff deals zero drop damage to P1').toBe(hpP1BeforeInterrupt);
-  await page.screenshot({ path: path.join(shots, 'sky-startup-interrupted-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-startup-interrupted-game-camera-1366x768-ru.png') });
 
   // Denied/illegal inputs on P1 (Bandit): guard-held, Down-held and airborne Rear Kick never start Sky Belly.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
@@ -415,7 +414,7 @@ test('public Versus P2 Bandit facing-left keyboard chord, real startup interrupt
     expect(await attr(page, 'player-action')).not.toBe('banditSkyBelly');
     await page.clock.runFor(16);
   }
-  await page.screenshot({ path: path.join(shots, 'sky-denied-input-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-denied-input-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -506,7 +505,7 @@ test('pause while airborne freezes the locked drop, resume completes it and retr
   expect(await attr(page, 'player-action')).toBe('');
   expect(await attr(page, 'player-sky-landing')).toBe('');
   expect(Number(await attr(page, 'player-y'))).toBe(0);
-  await page.screenshot({ path: path.join(shots, 'sky-retry-clean-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-retry-clean-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -562,7 +561,7 @@ test('training moment save/load restores the airborne locked drop in real browse
   await page.clock.runFor(400);
   expect(hpAfterLoad0 - await hpNow(page, 'worker'), 'restored airborne drop continues to one clean -14 landing').toBe(14);
   expect(await attr(page, 'player-y')).toBe('0.0');
-  await page.screenshot({ path: path.join(shots, 'sky-training-restored-landed-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-training-restored-landed-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -621,7 +620,7 @@ test('Animation Viewer and pause guide list Sky Belly and stage hit, block, whif
       await expect(frame).toHaveAttribute('data-sprite', 'banditSkyBelly-2'); // drop-ascent
       await scrub(Math.round(1.28 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'banditSkyBelly-3'); // drop-descent belly-first
-      await page.screenshot({ path: path.join(shots, `sky-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `sky-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -679,7 +678,7 @@ test('Sky Belly stays framed at game camera across required viewports and orient
       expect(Math.abs(Number(await attr(page, 'player-sky-landing')) - lockX)).toBeLessThan(0.2);
     }
     if ((w === 844 && h === 390) || (w === 320 && h === 568) || (w === 1920 && h === 1080)) {
-      await page.screenshot({ path: path.join(shots, `sky-viewport-${w}x${h}-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `sky-viewport-${w}x${h}-ru.png`) });
     }
   }
   await actionClears(page, 'player');
@@ -729,12 +728,12 @@ test('real Story finale host runs named CPU Sky Belly at mfc-manager-office and 
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'sky-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'sky-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
@@ -792,7 +791,7 @@ test('touch panel on mobile runs Forward → Back + Rear Kick as real fingers at
   await actionBecomes(page, 'player', 'banditSkyBelly');
   await shotWhen(page, 'sky-touch-360x800-marker-ru.png', async () => (await attr(page, 'player-sky-landing')) !== '');
   await actionClears(page, 'player');
-  await page.screenshot({ path: path.join(shots, 'sky-touch-360x800-aftermath-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'sky-touch-360x800-aftermath-ru.png') });
 
   // Rotate/resize the already-open touch screen to 390x844 and repeat the real touch chord.
   await page.setViewportSize({ width: 390, height: 844 });

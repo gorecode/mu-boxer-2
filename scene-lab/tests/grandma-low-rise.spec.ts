@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The crouching heavy palm on the real DEV surfaces (#1033): the stand stages
@@ -20,7 +20,7 @@ import { harness } from '../browser-harness.ts';
  * CPU selection stay their own tasks (#1020, #1026).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1033');
+const shots = () => verificationDirectory(test.info(), 'issue-1033');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -104,7 +104,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -168,7 +168,6 @@ async function padRise(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the Down + Heavy press lands the rise on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -196,7 +195,7 @@ test('the Down + Heavy press lands the rise on the standing dummy at the gamepla
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the heavy damage').toBe(hp0 - 14);
   expect(await attr(page, 'player-idle-cel'), 'with Down released the stance leaves the crouch').not.toBe('');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'low-rise-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-rise-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -269,7 +268,7 @@ test('the standing dummy guard holds the mid rise and a far press whiffs', async
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
   await page.keyboard.up('KeyS');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'low-rise-whiff-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-rise-whiff-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -383,13 +382,13 @@ test('the stand move list names the rise with its Heavy command and the viewer m
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active contact window').toBeGreaterThanOrEqual(Math.round(0.12 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active contact window').toBeLessThan(Math.round((0.12 + 0.09) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'low-rise-viewer-contact-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'low-rise-viewer-contact-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=grandma&id=grandmaLowRise&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
   await expect(mirrored).toHaveAttribute('data-scene', /^grandma:grandmaLowRise/);
   await expect(mirrored).toHaveAttribute('data-sprite', /grandmaLowRise/);
-  await mirrored.screenshot({ path: path.join(shots, 'low-rise-viewer-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'low-rise-viewer-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -442,6 +441,6 @@ test('public Practice touch holds Down and taps Heavy as real fingers and starts
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(hp0 - 14);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'low-rise-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-rise-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

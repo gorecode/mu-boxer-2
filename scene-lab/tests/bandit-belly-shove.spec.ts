@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Belly Shove («Пузом вперёд», #1123) on real browser hosts at the game camera
@@ -16,7 +16,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1123');
+const shots = () => verificationDirectory(test.info(), 'issue-1123');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -112,7 +112,7 @@ async function celShot(page: Page, seat: 'player' | 'worker', phase: string, nam
     const phaseOk = celAttr === null ? await attr(page, `${seat}-action`) === 'banditBellyShove' : celAttr === phase;
     if (phaseOk && (pose === undefined || await attr(page, `${seat}-pose`) === pose)) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(4);
@@ -144,7 +144,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand at game camera: keyboard chord lands one -12 belly hit, keeps Light hands and stays punishable on whiff (#1123)', async ({ page }, info) => {
@@ -176,7 +175,7 @@ test('non-training stand at game camera: keyboard chord lands one -12 belly hit,
   expect(advanced, 'the calibrated small root step moves forward measurably').toBeGreaterThan(10);
   expect(advanced, 'the calibrated small root step stays bounded').toBeLessThan(26);
   expect(Number(await attr(page, 'player-y'))).toBe(0);
-  await page.screenshot({ path: path.join(shots, 'belly-shove-aftermath-p1-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-aftermath-p1-game-camera-1366x768-ru.png') });
 
   // Neutral Light keeps its ordinary hand alternation after the special.
   await walkTo(page, 'KeyD', 165);
@@ -315,7 +314,7 @@ test('non-training stand at game camera: named CPU starts Belly Shove and keyboa
   const hpBandit0 = await hpNow(page, 'worker');
   expect(await attr(page, 'worker-cel'), 'shove caught inside its windup startup').toBe('windup');
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, 'belly-shove-cpu-windup-before-interrupt-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-cpu-windup-before-interrupt-game-camera-1366x768-ru.png') });
 
   // Interrupt the remaining windup with a real keyboard lead kick (0.08 s startup vs 0.16 s shove windup).
   await page.keyboard.down('KeyN');
@@ -328,7 +327,7 @@ test('non-training stand at game camera: named CPU starts Belly Shove and keyboa
   }
   expect(reachedActive, 'the interrupted startup never reaches its active belly contact').toBe(false);
   expect(await hpNow(page, 'worker'), 'the interrupting kick damages Bandit').toBeLessThan(hpBandit0);
-  await page.screenshot({ path: path.join(shots, 'belly-shove-cpu-interrupted-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-cpu-interrupted-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -458,7 +457,7 @@ test('Animation Viewer and pause guide list Belly Shove and stage hit, block, wh
       if (outcome === 'whiff') expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
       if (outcome !== 'block') {
         await scrub(contactStep);
-        await page.screenshot({ path: path.join(shots, `belly-shove-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `belly-shove-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       }
     }
   }
@@ -557,12 +556,12 @@ test('real Story finale host runs named CPU Belly Shove at mfc-manager-office an
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'belly-shove-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'belly-shove-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
@@ -620,7 +619,7 @@ test('touch panel on non-training stand runs Back → Forward + Light as real fi
   await actionClears(page, 'player');
   await page.clock.runFor(200);
   expect(await hpNow(page, 'worker')).toBe(hp0 - 12);
-  await page.screenshot({ path: path.join(shots, 'belly-shove-touch-360x800-game-camera-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-touch-360x800-game-camera-ru.png') });
 
   // Rotate/resize the already-open touch screen to 390x844 and repeat the touch chord.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -637,7 +636,7 @@ test('touch panel on non-training stand runs Back → Forward + Light as real fi
   await actionClears(page, 'player');
   await page.clock.runFor(200);
   expect(await hpNow(page, 'worker')).toBe(hp1 - 12);
-  await page.screenshot({ path: path.join(shots, 'belly-shove-touch-390x844-game-camera-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'belly-shove-touch-390x844-game-camera-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -660,7 +659,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   expect(Number(await attr(page, 'player-y'))).toBe(0);
   await expect(arena(page)).toHaveAttribute('data-worker-action', '');
   await expect(arena(page)).toHaveAttribute('data-worker-blocking', 'false');
-  await page.screenshot({ path: path.join(shots, 'silhouette-matchup-standing-idle-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'silhouette-matchup-standing-idle-1366x768-ru.png') });
 
   // Bandit's approved standing silhouette crown is 370.9 world px; since #1134 Boxer's close standing Light
   // calibrates to the approved boxer-8 body jab against the short standing opponents and lands on his body.
@@ -668,7 +667,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
   await actionBecomes(page, 'player', 'jab');
   await page.clock.runFor(95);
-  await page.screenshot({ path: path.join(shots, 'silhouette-close-jab-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'silhouette-close-jab-contact-1366x768-ru.png') });
   await actionClears(page, 'player');
   await page.clock.runFor(200);
   const hpAfterJab = await hpNow(page, 'worker');
@@ -679,7 +678,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await page.keyboard.down('KeyN'); await page.clock.runFor(30); await page.keyboard.up('KeyN');
   await actionBecomes(page, 'player', 'leadKick');
   await page.clock.runFor(95);
-  await page.screenshot({ path: path.join(shots, 'silhouette-lead-kick-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'silhouette-lead-kick-contact-1366x768-ru.png') });
   await actionClears(page, 'player');
   await page.clock.runFor(250);
   expect(await hpNow(page, 'worker'), 'standing lead kick reaches standing Bandit at close range').toBe(hpAfterJab - 15);
@@ -691,7 +690,7 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await page.keyboard.down('KeyJ'); await page.clock.runFor(30); await page.keyboard.up('KeyJ');
   await actionBecomes(page, 'player', 'low');
   await page.clock.runFor(185);
-  await page.screenshot({ path: path.join(shots, 'silhouette-low-strike-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'silhouette-low-strike-contact-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await actionClears(page, 'player');
   await page.clock.runFor(300);
@@ -710,6 +709,6 @@ test('fighter silhouette and basic contact matchup check: Boxer vs standing ungu
   await actionClears(page, 'player');
   await page.clock.runFor(300);
   expect(await hpNow(page, 'worker'), 'out-of-range low and kick attempts miss cleanly').toBe(hpAfterLow);
-  await page.screenshot({ path: path.join(shots, 'silhouette-out-of-range-miss-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'silhouette-out-of-range-miss-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
