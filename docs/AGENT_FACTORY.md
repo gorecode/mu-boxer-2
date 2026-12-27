@@ -57,7 +57,7 @@ Codex: `$factory-lead`, `$agent-task <имя>`, `$agent-task-loop <имя>`.
 Playwright captures and measurements belong in the test's own output directory.
 Use `verificationDirectory(test.info(), 'issue-N')` for a new visual
 scenario. Browser CI uploads the selected evidence on success or failure for
-30 days. Link the artifact, its exact checked revision, and the scenario in
+5 days. Link the artifact, its exact checked revision, and the scenario in
 the issue or PR. Record the viewport and language for visual review.
 
 The required candidate check rejects generated results, dependency directories,
