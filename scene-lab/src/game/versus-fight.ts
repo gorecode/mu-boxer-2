@@ -19,6 +19,7 @@ import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/f
 import { celAt, moves as baselineMoves } from '../fight/moves.ts';
 import { fighterSprites } from '../fight/sprite.ts';
 import { backToMarkNativeFacing } from '../fight/angelika-back-to-mark.ts';
+import { lastDanceLoopGeometry } from '../fight/angelika-last-dance.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
@@ -673,6 +674,14 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const liveDance = view.lastDance?.live ?? null;
     canvas.dataset.lastDance = liveDance ? `${liveDance.owner}>${liveDance.target}` : '';
     canvas.dataset.lastDanceStage = liveDance ? liveDance.stage : '';
+    const loopGeom = liveDance && assets
+      ? lastDanceLoopGeometry(view, liveDance.owner, assets.manifest, { reducedMotion, catalog: baselineMoves, fighters: matchup.fighters })
+      : null;
+    canvas.dataset.lastDanceLoopX = loopGeom ? (loopGeom.ring.reduce((sum, p) => sum + p[0], 0) / loopGeom.ring.length).toFixed(2) : '';
+    canvas.dataset.lastDanceLoopY = loopGeom ? (loopGeom.ring.reduce((sum, p) => sum + p[1], 0) / loopGeom.ring.length).toFixed(2) : '';
+    canvas.dataset.lastDanceAnkleX = loopGeom ? loopGeom.ankle.x.toFixed(2) : '';
+    canvas.dataset.lastDanceAnkleY = loopGeom ? loopGeom.ankle.y.toFixed(2) : '';
+    canvas.dataset.lastDanceAnkleHeight = liveDance ? liveDance.ankleHeight.toFixed(2) : '';
     canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     canvas.dataset.transfer = view.transfer?.victim ?? '';

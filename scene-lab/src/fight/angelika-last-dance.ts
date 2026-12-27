@@ -1,33 +1,39 @@
 import { combatData } from './combat-data.ts';
 import { difficultyProfiles } from './difficulty.ts';
-import { fighterGeometry } from './geometry.ts';
 import { clamp } from './math.ts';
 import { celAt, moves as baselineMoves, type MoveCatalog } from './moves.ts';
 import { acceptContact, planContact } from './sequence.ts';
 import { seatRuntime } from './state.ts';
-import { LAST_DANCE_ANKLES } from './angelika-last-dance-paths.ts';
-import { WHIP_CLIPS } from './angelika-whip.ts';
+import { angelikaBitmapRowForSourceY } from './fighter-scale.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
+import { boxerBodyJabForSlot } from './matchup-calibration.ts';
+import { trolleyWrapCatchPose } from './trolley.ts';
+import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
+import { apply, fighterSprites, spriteMatrix, type SpriteDraw } from './sprite.ts';
+import { WHIP_CLIPS, WHIP_WORLD_UNITS_PER_PREVIEW_PIXEL, fitLastDanceLoopLash, whipDraw } from './angelika-whip.ts';
+import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import type { CombatContext } from './context.ts';
-import type { Fight, FightView, LastDanceLive, LastDanceState, Seat } from './types.ts';
+import type { CharacterId, Fight, FightView, LastDanceLive, LastDanceState, Seat } from './types.ts';
 
 /**
- * Angelika's Last Dance («Последний танец», #1188): one standing command catch
- * on relative Down → Back + Heavy. The low cast travels from the closed fist
- * (`draw` → `cast`, interruptible windup), one short ground-level window
- * (`latch`, the single active cel) takes an eligible grounded rival in forward
- * ankle range, the loop tightens (`cinch`, brief latch), one committed backward
- * tug pulls the caught foot toward Angelika by the authored rope travel
+ * Angelika's Last Dance («Последний танец», #1188, ankle alignment #1197): one
+ * standing command catch on relative Down → Back + Heavy. The low cast travels
+ * from the closed fist (`draw` → `cast`, interruptible windup), one short
+ * ground-level window (`latch`, the single active cel) takes an eligible
+ * grounded rival in forward ankle range, the loop tightens (`cinch`, brief
+ * latch), one committed backward tug pulls the caught foot toward Angelika
  * (`pull`), the release clears the loop before floor impact and hands the rival
  * into an ordinary same-side knockdown and wake-up. A legal low guard takes the
  * normal block response and never starts the latch; a jump, a downed, a
  * protected, an invulnerable or an out-of-range rival is not caught at all, and
  * a whiff or a block retracts the lash into a punishable recovery.
  *
- * The caught rival rides the authored rope: its leading ankle socket is aligned
- * to the calibrated ankle point of the live cel, so the fixed-length lash, the
- * closed loop and the drawn foot stay one picture. The travel is bounded by the
- * authored retraction, by the arena walls, by the body gap to Angelika and by
- * `LAST_DANCE_MAX_PULL`, so no side switch, no crossing and no wall clip is
+ * The loop is anchored on the caught fighter's posed leading ankle of its live
+ * reaction drawing (never a pre-reaction hurt-band edge), and the free lash is
+ * fitted from the handle end to that loop within the fixed lash length and
+ * floor bounds. The rival's root pull starts at its catch position and moves on
+ * the authored tug travel clamped by `LAST_DANCE_BODY_GAP`, `LAST_DANCE_MAX_PULL`
+ * and the arena walls, so no side switch, no crossing and no wall clip is
  * possible. Damage and the fall resolve exactly once at the release boundary.
  */
 
@@ -41,6 +47,50 @@ export const LAST_DANCE_MAX_PULL = 220;
 export const LAST_DANCE_FALL_BACK = 57;
 /** Upward velocity of the released rival's standard ballistic knockdown hop, in px/s; the loop has already cleared before floor impact. */
 export const LAST_DANCE_FALL_LIFT = 230;
+/** Authored victim root travel of the tug (`timeline.json` latch `x: 526` to pull `x: 451` preview px), in world units. */
+export const LAST_DANCE_TUG_TRAVEL = 75 * WHIP_WORLD_UNITS_PER_PREVIEW_PIXEL;
+/** Minimum height of the fitted free lash above the arena floor, in world units. */
+export const LAST_DANCE_LASH_FLOOR_CLEARANCE = 6;
+
+/** Source-pixel leading ankle landmarks on the sprite drawings shown during the Last Dance latch and tug. */
+export const LAST_DANCE_ANKLE_LANDMARKS: Readonly<Record<string, readonly [number, number]>> = {
+  'boxer:6': [225, 441],
+  'worker:6': [68, 378],
+  'officer:14': [125.07, 534.49],
+  'storyDummy:1': [418.84, 1410.49],
+  'animator:0': [243.63, 1400.06],
+  'slider:8': [263.39, 436.16],
+  'grandma:9': [362.72, 647.36],
+  'bandit:9': [350, 610],
+  'angelika:9': [308.85, 654.79],
+};
+
+/** Raw manifest registrations of those latch/tug drawings, for simulation-side ankle offsets without a render manifest. */
+export const LAST_DANCE_POSE_FRAMES: Readonly<Partial<Record<SpriteCategory, Readonly<Record<number, SpriteFrame>>>>> = {
+  boxer: { 6: { width: 310, height: 482, anchorX: 158, anchorY: 482, scale: 1.19 } },
+  worker: { 6: { width: 281, height: 446, anchorX: 159, anchorY: 452, scale: 1.22 } },
+  officer: { 14: { width: 452, height: 590, anchorX: 226, anchorY: 570, scale: 1.07 } },
+  storyDummy: { 1: { width: 1024, height: 1536, anchorX: 473.5, anchorY: 1490, scale: 0.4024556616643929 } },
+  animator: { 0: { width: 1024, height: 1536, anchorX: 504.5, anchorY: 1516, scale: 0.414 } },
+  slider: { 8: { width: 342, height: 500, anchorX: 174.68, anchorY: 491, scale: 1.24 } },
+  grandma: { 9: { width: 495, height: 714, anchorX: 256, anchorY: 707, scale: 0.472 } },
+  bandit: { 9: { width: 489, height: 696, anchorX: 243, anchorY: 689, scale: 0.518 } },
+  angelika: { 9: { width: 453, height: 733, anchorX: 210, anchorY: 720, scale: 0.443 } },
+};
+
+let posedManifestCache: SpriteManifest | null = null;
+
+function posedAnkleManifest(): SpriteManifest {
+  if (posedManifestCache) return posedManifestCache;
+  const entries: Array<[string, SpriteFrame[]]> = [];
+  for (const [category, frames] of Object.entries(LAST_DANCE_POSE_FRAMES)) {
+    const list: SpriteFrame[] = [];
+    for (const [index, frame] of Object.entries(frames)) list[Number(index)] = frame;
+    entries.push([category, list]);
+  }
+  posedManifestCache = Object.fromEntries(entries) as SpriteManifest;
+  return posedManifestCache;
+}
 
 export interface LastDanceBoundaries {
   /** Start of the interruptible windup. */
@@ -126,46 +176,121 @@ export function canLastDanceCatch(state: Fight, owner: FighterId, target: Fighte
   return true;
 }
 
-/**
- * The leading ankle socket of the caught rival, read from its own registered
- * contact geometry: the front edge of its lowest envelope band at that band's
- * mid height. Every roster fighter answers with its own proportions.
- */
-export function lastDanceAnkleSocket(context: CombatContext, target: FighterId): { dx: number; height: number } {
-  const s = context.state, b = s[target], a = s[target === 'player' ? 'worker' : 'player'];
-  const character = s.match[seatOf(target)];
-  const geometry = fighterGeometry(b, character === 'worker', context.moves, character, context.fighters);
-  const lowest = geometry.hurt.reduce((lowest, box) => (box.bottom < lowest.bottom ? box : lowest));
-  const front = a.x >= b.x ? lowest.right : lowest.left;
-  return { dx: Math.abs(front - b.x), height: (lowest.bottom + lowest.top) / 2 };
+/** World arena point of the source-pixel leading ankle landmark on one drawn sprite. */
+export function lastDanceAnkleOnSprite(draw: SpriteDraw): { x: number; y: number } {
+  const landmark = LAST_DANCE_ANKLE_LANDMARKS[`${draw.category}:${draw.index}`]
+    ?? [draw.frame.anchorX, draw.frame.anchorY - 40 / draw.frame.scale];
+  const bx = landmark[0];
+  const by = draw.warp ? angelikaBitmapRowForSourceY(landmark[1], draw.frame, draw.warp) : landmark[1];
+  const [x, y] = apply(spriteMatrix(draw), bx, by);
+  return { x, y };
 }
 
-/** The calibrated ankle point of the live cel, or `null` while the cel carries no caught loop. */
-function ankleAt(time: number, catalog: MoveCatalog): readonly [number, number] | null {
-  const { index } = celAt('angelikaLastDance', time, catalog);
-  const step = WHIP_CLIPS.angelikaLastDance!.celSteps[index];
-  if (step === null || step === undefined) return null;
-  return LAST_DANCE_ANKLES[step] ?? null;
+/** The exact sprite draw `fighter()` presents for the latched victim under the given motion setting. */
+export function lastDanceVictimSprite(
+  state: FightView,
+  target: FighterId,
+  manifest: SpriteManifest,
+  reducedMotion: boolean,
+  catalog: MoveCatalog = baselineMoves,
+  fighters: FighterRegistry = FIGHTERS,
+): SpriteDraw {
+  const victim = state[target];
+  const seat = seatOf(target);
+  const character: CharacterId = state.match[seat];
+  const catchPose = trolleyWrapCatchPose(victim, state.trolley.wraps[target]);
+  const boomerangCatch = umbrellaBoomerangCatchPose(victim, state.umbrellaBoomerang.routes[target]);
+  const bodyJab = boxerBodyJabForSlot(state, target, catalog, fighters);
+  const draw = fighterSprites(
+    victim, fighterControlFamily(character, fighters) === 'worker', manifest, state.time, state.ending,
+    reducedMotion, false, undefined, undefined, catalog, character, fighters, null, bodyJab, catchPose, boomerangCatch,
+  )[0];
+  if (!draw) throw new RangeError(`Last Dance victim ${target} has no drawn sprite`);
+  return draw;
+}
+
+/** Arena position of the victim's posed leading ankle on its live drawn sprite. */
+export function lastDancePosedAnkleWorld(
+  state: FightView,
+  target: FighterId,
+  manifest: SpriteManifest,
+  reducedMotion = false,
+  catalog: MoveCatalog = baselineMoves,
+  fighters: FighterRegistry = FIGHTERS,
+): { x: number; y: number } {
+  return lastDanceAnkleOnSprite(lastDanceVictimSprite(state, target, manifest, reducedMotion, catalog, fighters));
+}
+
+/** Drawn Last Dance loop and fitted free lash in arena coordinates; `null` once the loop is released. */
+export interface LastDanceLoopGeometry {
+  /** Posed leading ankle of the victim on its live drawing, in arena coordinates. */
+  readonly ankle: { readonly x: number; readonly y: number };
+  /** Loop centre in arena coordinates (the posed ankle). */
+  readonly centre: { readonly x: number; readonly y: number };
+  /** Fitted free lash in arena coordinates, from handle end to loop entry. */
+  readonly lash: readonly (readonly [number, number])[];
+  /** Closed loop in arena coordinates, centred on the posed ankle. */
+  readonly ring: readonly (readonly [number, number])[];
+}
+
+export function lastDanceLoopGeometry(
+  state: FightView,
+  owner: FighterId,
+  manifest: SpriteManifest,
+  options: { readonly reducedMotion?: boolean; readonly catalog?: MoveCatalog; readonly fighters?: FighterRegistry } = {},
+): LastDanceLoopGeometry | null {
+  const live = state.lastDance?.live;
+  if (!live || live.owner !== owner || live.stage === 'released') return null;
+  const ownerFighter = state[owner];
+  const action = ownerFighter.action;
+  if (!action || action.kind !== 'angelikaLastDance') return null;
+  const catalog = options.catalog ?? baselineMoves;
+  const fighters = options.fighters ?? FIGHTERS;
+  const reducedMotion = options.reducedMotion ?? false;
+  const clip = WHIP_CLIPS[action.kind];
+  if (!clip) return null;
+  const { index, cel } = celAt(action.kind, action.time, catalog);
+  const frame = manifest[clip.set][cel.pose];
+  const draw = frame ? whipDraw(action.kind, index, cel.pose, frame) : null;
+  if (!draw || draw.ring.length < 2) return null;
+
+  const ground = combatData.arena.ground;
+  const ankle = lastDancePosedAnkleWorld(state, live.target, manifest, reducedMotion, catalog, fighters);
+  const attach: readonly [number, number] = [(ankle.x - ownerFighter.x) * ownerFighter.facing, ground - ownerFighter.y - ankle.y];
+  const fit = fitLastDanceLoopLash(draw, attach, LAST_DANCE_LASH_FLOOR_CLEARANCE - ownerFighter.y);
+  const at = (point: readonly [number, number]): [number, number] =>
+    [ownerFighter.x + ownerFighter.facing * point[0], ground - ownerFighter.y - point[1]];
+  return {
+    ankle,
+    centre: { x: ankle.x, y: ankle.y },
+    lash: fit.lash.map(at),
+    ring: fit.ring.map(at),
+  };
 }
 
 /**
- * Aligns the caught rival to the authored rope: its leading ankle socket sits
- * on the calibrated ankle point of the live cel. The travel is clamped by the
- * arena walls, by the body gap to Angelika and by the bounded pull, so a wall,
- * a corner or a short gap limits the displacement instead of clipping.
+ * Steps the caught rival along the bounded tug path from its catch root while
+ * keeping its control and facing on Angelika and refreshing the posed ankle
+ * socket offsets (`ankleDx` toward Angelika, `ankleHeight` above ground). The
+ * loop itself is anchored to the rendered posed ankle in `lastDanceLoopGeometry`.
  */
 function alignLink(context: CombatContext, live: LastDanceLive, time: number): void {
   const s = context.state, a = s[live.owner], b = s[live.target];
   const bnd = lastDanceBoundaries(context.moves);
-  const ankle = ankleAt(Math.min(time, bnd.release - 1e-9), context.moves);
-  if (ankle) {
-    const low = combatData.arena.minX, high = combatData.arena.maxX;
-    let x = clamp(a.x + a.facing * (ankle[0] + live.ankleDx), low, high);
-    if ((x - a.x) * a.facing < LAST_DANCE_BODY_GAP) x = clamp(a.x + a.facing * LAST_DANCE_BODY_GAP, low, high);
-    const delta = x - live.catchX;
-    if (Math.abs(delta) > LAST_DANCE_MAX_PULL) x = clamp(live.catchX + Math.sign(delta) * LAST_DANCE_MAX_PULL, low, high);
-    b.x = x;
-  }
+  const f = live.facing;
+  const uCatch = (live.catchX - a.x) * f;
+  const pullSpan = Math.max(1e-9, bnd.release - bnd.tug);
+  const pullProgress = clamp((time - bnd.tug) / pullSpan, 0, 1);
+  const desiredU = uCatch - LAST_DANCE_TUG_TRAVEL * pullProgress;
+
+  const low = combatData.arena.minX, high = combatData.arena.maxX;
+  const arenaLo = f === 1 ? low - a.x : a.x - high;
+  const arenaHi = f === 1 ? high - a.x : a.x - low;
+  const loU = Math.max(LAST_DANCE_BODY_GAP, uCatch - LAST_DANCE_MAX_PULL, arenaLo);
+  const hiU = Math.min(uCatch, uCatch + LAST_DANCE_MAX_PULL, arenaHi);
+  const u = loU <= hiU ? clamp(desiredU, loU, hiU) : clamp(uCatch, arenaLo, arenaHi);
+  b.x = a.x + f * u;
+
   b.y = 0; b.vy = 0; b.velocity = 0; b.knockback = 0; b.walk = null;
   b.action = null; b.dash = null; b.blocking = false; b.crouch = false;
   b.reaction = 'heavy'; b.hurt = 0; b.lowHurt = false; b.sliderJabReact = false;
@@ -173,6 +298,10 @@ function alignLink(context: CombatContext, live: LastDanceLive, time: number): v
   const remaining = Math.max(0, bnd.release - time) + (bnd.landing - bnd.release) + 0.05;
   b.stun = Math.max(b.stun, remaining);
   b.invulnerable = Math.max(b.invulnerable, remaining);
+
+  const posed = lastDancePosedAnkleWorld(s, live.target, posedAnkleManifest(), false, context.moves, context.fighters);
+  live.ankleDx = clamp((posed.x - b.x) * b.facing, 0, 400);
+  live.ankleHeight = clamp((combatData.arena.ground - b.y) - posed.y, 0, 400);
 }
 
 /**
@@ -188,10 +317,9 @@ export function startLastDanceCatch(context: CombatContext, owner: FighterId, ta
   if (!action || action.kind !== 'angelikaLastDance' || action.connected) return false;
   if (action.time < bnd.catchStart - 1e-9 || action.time >= bnd.catchEnd - 1e-9) return false;
   if (!canLastDanceCatch(s, owner, target)) return false;
-  const socket = lastDanceAnkleSocket(context, target);
   const live: LastDanceLive = {
     owner, target, exec: action.exec ?? 0, stage: 'latched', facing: a.facing,
-    catchX: b.x, ankleDx: socket.dx, ankleHeight: socket.height,
+    catchX: b.x, ankleDx: 0, ankleHeight: 0,
   };
   s.lastDance.live = live;
   a.velocity = 0; a.knockback = 0; a.walk = null; a.blocking = false; a.crouch = false;

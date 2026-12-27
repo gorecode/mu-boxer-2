@@ -984,8 +984,13 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * with its bounded same-side travel, the one release into an ordinary
  * knockdown, the low-guard block answer and the named policy's Last Dance
  * route. Any moment recorded under version 176 or earlier stays rejected.
+ *
+ * Version 178 anchors the Last Dance loop and its fitted free lash to the caught
+ * fighter's posed leading ankle and pulls the rival root along a bounded tug
+ * path from its catch position (#1197). Any moment recorded under version 177
+ * or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 177;
+export const RULES_IDENTITY_VERSION = 178;
 
 export interface RulesIdentity { version: number; digest: string }
 
