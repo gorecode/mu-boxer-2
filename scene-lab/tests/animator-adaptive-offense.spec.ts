@@ -1,11 +1,11 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
 import { moves } from '../src/fight/moves.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
-const shots = path.resolve(process.cwd(), '../docs/design/issue-932');
+const shots = () => verificationDirectory(test.info(), 'issue-932');
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 
 const attr = async (page: Page, name: string): Promise<string> => (await page.locator(`[data-${name}]`).first().getAttribute(`data-${name}`)) ?? '';
@@ -24,7 +24,6 @@ const num = async (page: Page, key: string): Promise<number> => Number(await att
  */
 test('the public Story fight closes into the low bite band under a sustained crouching guard', async ({ browser }: { browser: Browser }) => {
   test.setTimeout(300_000);
-  mkdirSync(shots, { recursive: true });
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const page = await context.newPage();
   await page.addInitScript(() => localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'animator' })));
@@ -49,7 +48,7 @@ test('the public Story fight closes into the low bite band under a sustained cro
     fighting = await attr(page, 'phase') === 'fighting';
   }
   expect(fighting, 'the Story fight reaches the fighting phase').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'story-adaptive-spawn-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'story-adaptive-spawn-1366x768-ru.png') });
   // The defender holds the crouching guard through the real keyboard path:
   // the sustained effective defense the CPU has to learn from.
   await page.keyboard.down('ArrowDown');
@@ -67,18 +66,18 @@ test('the public Story fight closes into the low bite band under a sustained cro
     }
     const gap = Math.abs(await num(page, 'worker-x') - await num(page, 'player-x'));
     if (kicks >= 2 && !guardShot) {
-      await page.screenshot({ path: path.join(shots, 'story-adaptive-sustained-guard-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-adaptive-sustained-guard-1366x768-ru.png') });
       guardShot = true;
     }
     if (kicks >= 2 && gap <= biteReach + 20 && !approachShot) {
-      await page.screenshot({ path: path.join(shots, 'story-adaptive-bite-band-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-adaptive-bite-band-1366x768-ru.png') });
       approachShot = true;
     }
     if (kicks >= 2 && gap <= biteReach + 20) closed = true;
   }
   await page.keyboard.up('ArrowDown');
   await page.keyboard.up('KeyL');
-  await page.screenshot({ path: path.join(shots, `story-adaptive-bite-${bite || 'none'}-1366x768-ru.png`) });
+  await page.screenshot({ path: path.join(shots(), `story-adaptive-bite-${bite || 'none'}-1366x768-ru.png`) });
   expect(kicks, 'the CPU answers the sustained crouch with low kicks first').toBeGreaterThanOrEqual(2);
   expect(closed, `the CPU closes into the low bite band (reach ${Math.round(biteReach)}) under the sustained guard`).toBe(true);
   expect(bite, 'the in-range low bite really starts inside its band').toBe('started');

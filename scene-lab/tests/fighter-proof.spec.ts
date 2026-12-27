@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The registration-proof browser acceptance (#517): the test-only scout, one
@@ -18,7 +18,7 @@ const storyUrl = harness.devUrl('/tests/fixtures/proof-story.html');
 const versusUrl = harness.devUrl('/tests/fixtures/proof-versus.html');
 const cameraUrl = harness.devUrl('/tests/fixtures/proof-camera.html');
 const getupUrl = harness.devUrl('/tests/fixtures/proof-getup.html');
-const shots = path.resolve(process.cwd(), '../docs/design/issue-517');
+const shots = () => verificationDirectory(test.info(), 'issue-517');
 test.use({ video: 'off' });
 
 /** The app's own diagnostic datasets; every call runs inside the page. */
@@ -36,7 +36,6 @@ async function openProofHost(page: Page, query: string): Promise<void> {
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
 }
 
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
 
 test('the walk-variant scout walks on the stand canvas with its own art and name', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
@@ -51,7 +50,7 @@ test('the walk-variant scout walks on the stand canvas with its own art and name
   await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'boxer');
   expect((await seatData(page, 'player')).character).toBe('scout');
   expect(await hudName(page, 'left')).toContain('РАЗВЕДЧИК');
-  await page.screenshot({ path: path.join(shots, 'proof-host-scout-idle-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-host-scout-idle-1366x768-ru.png') });
 
   // The owned walk clip plays through real keys: the walk cel leaves the idle
   // one and the pose follows the declared clip while the scout advances.
@@ -66,7 +65,7 @@ test('the walk-variant scout walks on the stand canvas with its own art and name
   const cel = Number(walkCel);
   expect(cel, 'the walk position inside the declared six-cel clip').toBeGreaterThanOrEqual(0);
   expect(cel).toBeLessThanOrEqual(5);
-  await page.screenshot({ path: path.join(shots, 'proof-host-scout-walk-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-host-scout-walk-1366x768-ru.png') });
   expect(errors.join('\n'), 'no page errors').toBe('');
 });
 
@@ -89,7 +88,7 @@ test('the idle-only scout stays selectable and safely idle on the stand', async 
   expect(after.idleCel, 'the declared idle cel of the fixture').toBe('1');
   expect(after.walkCel, 'no walk clip: the idle-fallback HUD reports none').toBe('');
   expect(after.pose, 'the idle-only scout keeps his own idle drawing').toBe('1');
-  await page.screenshot({ path: path.join(shots, 'proof-host-scout-idle-only-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-host-scout-idle-only-1366x768-ru.png') });
   expect(errors.join('\n'), 'no page errors').toBe('');
 });
 
@@ -124,7 +123,7 @@ test('the practice harness discovers the scout in its registry-derived seat pick
   await page.locator('#resume').click();
   await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
   await expect(page.locator('#arena')).toHaveAttribute('data-player-character', 'scout');
-  await page.screenshot({ path: path.join(shots, 'proof-practice-scout-trainee-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-practice-scout-trainee-1366x768-ru.png') });
   expect(errors.join('\n'), 'no page errors').toBe('');
 });
 
@@ -148,7 +147,7 @@ test('the animation viewer resolves the scout through its real direct link and c
   const drawings = await page.evaluate(() => (window as unknown as { proofViewer: { actorDrawings(): number[] } }).proofViewer.actorDrawings());
   expect(drawings.length).toBeGreaterThan(0);
   expect(drawings.every(cel => cel === 1), `the scout draws his own cel, got ${drawings}`).toBe(true);
-  await page.screenshot({ path: path.join(shots, 'proof-viewer-scout-direct-link-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-viewer-scout-direct-link-1366x768-ru.png') });
 
   // The select keeps working across the whole registry: switching to the
   // Officer through the same controls resolves his own scenes.
@@ -178,7 +177,7 @@ test('the lighting lab stages the fixture lineup through its real factory', asyn
     .toEqual({ p1: 'scout', p2: 'boxer' });
   await expect(page.locator('#baseline')).toHaveAttribute('data-lineup-p1', 'scout');
   await expect(page.locator('#lit')).toHaveAttribute('data-lineup-p1', 'scout');
-  await page.screenshot({ path: path.join(shots, 'proof-lighting-scout-lineup-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-lighting-scout-lineup-1366x768-ru.png') });
   expect(errors.join('\n'), 'no page errors').toBe('');
 });
 
@@ -218,7 +217,7 @@ test('the lighting lab resolves an incompatible direct link onto the neutral fal
     await expect(page.locator(canvas)).toHaveAttribute('data-player-action', '');
     await expect(page.locator(canvas)).toHaveAttribute('data-worker-action', '');
   }
-  await page.screenshot({ path: path.join(shots, 'proof-lighting-jabs-fallback-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-lighting-jabs-fallback-1366x768-ru.png') });
 
   // A compatible preset clears the explanation; the same jabs request falls
   // back again through the activation path that used to throw on the scout.
@@ -235,7 +234,7 @@ test('the lighting lab resolves an incompatible direct link onto the neutral fal
   expect(await proofLightingProbe(page)).toEqual(fallback);
   await page.evaluate(() => (window as unknown as { proofLighting: ProofLightingApi }).proofLighting.lab()!.restart());
   expect(await proofLightingProbe(page)).toEqual(fallback);
-  await page.screenshot({ path: path.join(shots, 'proof-lighting-jabs-fallback-seek-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'proof-lighting-jabs-fallback-seek-1366x768-ru.png') });
 
   // The built-in Boxer pair still runs the authored jabs: the resolution only
   // replaces what the seated lineup cannot stage.

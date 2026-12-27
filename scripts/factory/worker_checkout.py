@@ -6,9 +6,10 @@ import hashlib
 from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,9 +20,9 @@ from worker_identity import REPO, IdentityError, repository
 
 PROFILE = (
     '.agents', '.claude', '.github', 'scripts', 'tests', 'assets', 'handoff',
-    'docs/research', 'docs/verification', 'docs/design/issue-481/evidence',
+    'docs/research', 'docs/design/issue-481/evidence',
     'scene-lab/docs', 'scene-lab/eslint', 'scene-lab/scripts', 'scene-lab/src',
-    'scene-lab/tests', 'scene-lab/public/art', 'scene-lab/public/fonts',
+    'scene-lab/tests', 'scene-lab/public/art', 'scene-lab/public/audio', 'scene-lab/public/fonts',
 )
 BUDGET = 6 * 1024**3 // 5
 SHA = re.compile(r'[a-f0-9]{40}')
@@ -40,6 +41,21 @@ def common_dir(checkout):
 def allocated(path):
     return int(subprocess.check_output(['du', '-x', '-B1', '-s', str(path)],
                                        text=True, timeout=30).split()[0])
+
+
+def estimate_source_bytes(pool, revision):
+    profile = tuple(PurePosixPath(path) for path in PROFILE)
+    parents = {parent for path in profile for parent in path.parents}
+    total = 0
+    for entry in git(pool, 'ls-tree', '-r', '-l', '-z', revision).split('\0'):
+        metadata, _, name = entry.partition('\t')
+        fields = metadata.split()
+        if not fields or fields[1] != 'blob':
+            continue
+        path = PurePosixPath(name)
+        if path.parent in parents or any(path.is_relative_to(directory) for directory in profile):
+            total += int(fields[3])
+    return total
 
 
 def verified_index_inputs(repo, pointers):
@@ -174,6 +190,9 @@ def prepare(pool, path, revision, assets=()):
     stores = object_stores(pool)
     if any(path.is_relative_to(store) or store.is_relative_to(path) for store in stores):
         raise ValueError('Task checkout and LFS stores must be disjoint')
+    source_estimate = estimate_source_bytes(pool, revision)
+    if source_estimate > min(BUDGET, shutil.disk_usage(path.parent).free):
+        raise ValueError(f'Checkout source estimate {source_estimate} bytes exceeds the budget or free space')
     git(pool, 'worktree', 'add', '--detach', '--no-checkout', str(path), revision)
     git(path, 'sparse-checkout', 'set', '--cone', *PROFILE)
     git(path, 'checkout', '--detach', revision)

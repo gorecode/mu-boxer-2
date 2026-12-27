@@ -1,11 +1,14 @@
 // Visual acceptance capture for #356: the free-practice screen at tall phone
 // portrait before and after the bounded one-screen layout. Real touch route,
 // no fake clock. Usage: node tests/capture-issue-356.mjs <baseUrl> <outDir> <stage>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4567/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-356';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-356-'));
 const stage = process.argv[4] ?? 'after';
 mkdirSync(`${out}/${stage}`, { recursive: true });
 

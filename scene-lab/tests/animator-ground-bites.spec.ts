@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Real-render-path evidence for the Animator's approved standing and crouching
@@ -13,7 +14,7 @@ import { harness } from '../browser-harness.ts';
  * are the companion release task #908 and are exercised in
  * `animator-ground-bites-release.spec.ts`.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-907');
+const shots = () => verificationDirectory(test.info(), 'issue-907');
 const fixture = `${harness.devBase}/tests/fixtures/animator-ground-bites-preview.html`;
 
 interface LedgerRecord {
@@ -34,7 +35,7 @@ const GROUND = 820;
 const TOLERANCE = 10;
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function openPreview(page: Page): Promise<void> {
   const errors: string[] = [];
@@ -72,7 +73,7 @@ async function stage(page: Page, request: StageRequest, file: string | null): Pr
     const facts = host.stage(req);
     return { facts, url: save ? host.canvasDataUrl() : null };
   }, [request, file !== null] as const);
-  if (file && info.url) writeFileSync(path.join(shots, file), Buffer.from(info.url.split(',')[1]!, 'base64'));
+  if (file && info.url) writeFileSync(path.join(shots(), file), Buffer.from(info.url.split(',')[1]!, 'base64'));
   return info.facts;
 }
 

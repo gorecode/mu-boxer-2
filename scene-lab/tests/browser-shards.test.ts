@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import {
   applyShardSelection,
+  chunkOutputArgs,
   CI_SHARDS,
   CI_WORKERS,
   defaultTimingsPath,
@@ -271,6 +272,20 @@ function chunkFixtureResults(input: {
     },
   );
 }
+
+test('chunk output directories isolate sequential chunks and different shards', () => {
+  assert.deepEqual(chunkOutputArgs(), []);
+  const outputs = [
+    chunkOutputArgs({ shard: 1, chunk: 1 }),
+    chunkOutputArgs({ shard: 1, chunk: 2 }),
+    chunkOutputArgs({ shard: 2, chunk: 1 }),
+  ];
+  assert.deepEqual(outputs, [
+    ['--output', path.join('test-results', 'shard-1-chunk-1')],
+    ['--output', path.join('test-results', 'shard-1-chunk-2')],
+    ['--output', path.join('test-results', 'shard-2-chunk-1')],
+  ]);
+});
 
 test('chunk splitting tiles a shard deterministically and keeps every test exactly once', () => {
   const files = ['a.spec.ts', 'b.spec.ts', 'c.spec.ts', 'd.spec.ts', 'e.spec.ts', 'f.spec.ts'];

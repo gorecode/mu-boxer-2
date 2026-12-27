@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Real-render-path evidence for the Animator's approved off-screen claw jump
@@ -14,7 +15,7 @@ import { harness } from '../browser-harness.ts';
  * grants, input, the trajectory and the command route are the companion task
  * #896 and are deliberately absent here.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-895');
+const shots = () => verificationDirectory(test.info(), 'issue-895');
 const fixture = `${harness.devBase}/tests/fixtures/animator-edge-return-stage.html`;
 
 const FRAMES: Record<string, { anchorX: number; anchorY: number; scale: number; width: number; height: number }> = {
@@ -63,7 +64,7 @@ interface LandmarkInfo {
 }
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function launch(page: Page): Promise<void> {
   await page.goto(fixture);
@@ -84,7 +85,7 @@ async function capture(page: Page, beat: string, facing: 1 | -1, file: string | 
     return { facts, url: save ? host.dataUrl() : null };
   }, [beat, facing, file !== null] as const);
   if (file && info.url) {
-    writeFileSync(path.join(shots, file), Buffer.from(info.url.replace('data:image/png;base64,', ''), 'base64'));
+    writeFileSync(path.join(shots(), file), Buffer.from(info.url.replace('data:image/png;base64,', ''), 'base64'));
   }
   return info.facts;
 }

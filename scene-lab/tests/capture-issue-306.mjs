@@ -3,11 +3,14 @@
 // light through the settings capture exactly like the issue, then captures the
 // fixed menu, settings, PvP pause and result states.
 // Usage: node tests/capture-issue-306.mjs <baseUrl> <outDir> <shortSha>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4567/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-306';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-306-'));
 const sha = process.argv[4] ?? 'work';
 mkdirSync(out, { recursive: true });
 

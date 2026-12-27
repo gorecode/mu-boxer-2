@@ -56,7 +56,7 @@ test('the cutscene paired standing reference places both mean soles on one floor
   assert.ok(Math.abs(headShare - 0.2003) < 0.003, `cutscene head+coiffure crown-to-chin share is about one fifth (${headShare.toFixed(4)})`);
 
   // Recorded landmarks.json matches source file SHA-256s and current runtime curve outputs.
-  const recorded = JSON.parse(readFileSync(new URL('../../docs/verification/issue-1171/landmarks.json', import.meta.url), 'utf8'));
+  const recorded = JSON.parse(readFileSync(new URL('./fixtures/angelika-cutscene-proportions/landmarks.json', import.meta.url), 'utf8'));
   const csSha = createHash('sha256').update(readFileSync(new URL(`../../${ref.file}`, import.meta.url))).digest('hex');
   const idleSha = createHash('sha256').update(readFileSync(new URL(`../../${ANGELIKA_IDLE_SOURCE_LANDMARKS.file}`, import.meta.url))).digest('hex');
   assert.equal(recorded.cutsceneReference.sha256, csSha, 'recorded cutscene reference SHA-256 matches source art');
@@ -68,7 +68,7 @@ test('the cutscene paired standing reference places both mean soles on one floor
       `landmarks.json records current mapped height for ${name}`);
   }
   // Preflight report is present and its recorded script ran check_frames.py to completion (exit 0).
-  const preflightReport = readFileSync(new URL('../../docs/verification/issue-1171/preflight/preflight.txt', import.meta.url), 'utf8');
+  const preflightReport = readFileSync(new URL('./fixtures/angelika-cutscene-proportions/preflight.txt', import.meta.url), 'utf8');
   assert.ok(preflightReport.includes('PASS') && !preflightReport.includes('FAIL'), 'saved character-sprite-animation preflight report has no FAIL entries');
 });
 

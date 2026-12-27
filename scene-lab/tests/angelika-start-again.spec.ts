@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's signature special Take It from the Top («Сначала», #1179) on real
@@ -17,7 +17,7 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  * pause guide on the same approved cels, and responsive/locale framing.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1179');
+const shots = () => verificationDirectory(test.info(), 'issue-1179');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -152,7 +152,7 @@ async function actionClears(page: Page, slot: 'player' | 'worker'): Promise<void
 async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: string, maxSteps = 400): Promise<void> {
   for (let i = 0; i < maxSteps; i++) {
     if (await predicate()) {
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);
@@ -161,7 +161,7 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
 }
 
 async function shot(page: Page, file: string): Promise<void> {
-  await page.screenshot({ path: path.join(shots, file) });
+  await page.screenshot({ path: path.join(shots(), file) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string, options: { navigate?: boolean } = {}): Promise<void> {
@@ -190,7 +190,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string, op
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('DEV stand at game camera: keyboard chord shows stop-palm cue, load, one -14 palm contact and real return of control; ordinary routes stay intact (#1179)', async ({ page }, info) => {
@@ -506,7 +505,7 @@ test('Animation Viewer and pause guide list Take It from the Top and stage hit, 
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('K');
   await expect(row).toContainText('←');
-  await page.screenshot({ path: path.join(shots, 'pause-guide-start-again-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'pause-guide-start-again-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -544,7 +543,7 @@ test('Animation Viewer and pause guide list Take It from the Top and stage hit, 
       if (outcome === 'whiff') expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
       await scrub(contactStep);
       if (outcome !== 'block' || side === '1') {
-        await page.screenshot({ path: path.join(shots, `viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       }
     }
   }
@@ -598,7 +597,7 @@ test('English HUD names Take It from the Top and contact stays framed across vie
     await keyboardSpecial(en, 'p1');
     await expect(en.locator('#player-technique')).toContainText('TAKE IT FROM THE TOP');
     for (let i = 0; i < 160 && (await attr(en, 'player-cel')) !== 'active'; i++) await en.clock.runFor(4);
-    await en.screenshot({ path: path.join(shots, 'contact-1366x768-en-game-camera.png') });
+    await en.screenshot({ path: path.join(shots(), 'contact-1366x768-en-game-camera.png') });
     await actionClears(en, 'player');
   } finally {
     await en.close();

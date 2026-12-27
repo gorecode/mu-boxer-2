@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's crouching rear-kick sweep «Сцена закрыта» (#1101) on the real DEV
@@ -21,7 +21,7 @@ import { harness } from '../browser-harness.ts';
  * queue and the named CPU policy stay their own tasks (#1090, #1091).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1101');
+const shots = () => verificationDirectory(test.info(), 'issue-1101');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -109,7 +109,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -176,7 +176,6 @@ async function dragDownKick(page: Page, rearKick = 'KeyM'): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the held Down + Rear Kick press lands the crouching sweep on the idle dummy at the gameplay camera', async ({ page }, info) => {
@@ -196,7 +195,7 @@ test('the held Down + Rear Kick press lands the crouching sweep on the idle dumm
   await page.keyboard.down('KeyS');
   await page.clock.runFor(80);
   expect(await attr(page, 'player-pose'), 'the held Down enters the declared crouch pose').toBe('6');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-sweep-crouch-entry-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-crouch-entry-p1-1366x768-ru.png') });
   await tapKey(page);
   await actionBecomes(page, 'player', 'angelikaCrouchSweep');
   await celShot(page, 'player', 'windup', 'angelika-crouch-sweep-windup-p1-1366x768-ru.png');
@@ -216,7 +215,7 @@ test('the held Down + Rear Kick press lands the crouching sweep on the idle dumm
   expect(['0', '1'], 'with Down released the stance returns to an idle cel').toContain(await attr(page, 'player-pose'));
   expect(Number(await attr(page, 'player-x')), 'the whole clip keeps the root fixed').toBe(rootX);
   await wakeDummy(page);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-sweep-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -238,7 +237,7 @@ test('a held Down through the clip returns to the crouch and a held Rear Kick ne
   expect(await attr(page, 'player-action'), 'a held Rear Kick across the recovery never starts a second sweep').toBe('');
   expect(await hpNow(page, 'worker'), 'the held buttons score exactly one sweep hit').toBe(hp0 - 18);
   expect(await attr(page, 'player-pose'), 'the held Down returns the finished clip to the crouch pose').toBe('6');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-sweep-held-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-held-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyM');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
@@ -308,7 +307,7 @@ test('releasing Down before the command refuses and the neutral Rear Kick and Li
   for (let i = 0; i < 60 && await attr(page, 'player-cel') !== 'active'; i++) await page.clock.runFor(4);
   expect(await attr(page, 'player-cel'), 'the committed clip reaches its active contact').toBe('active');
   expect(await attr(page, 'player-pose'), 'the low contact cel stays drawn after Down releases').toBe('2');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-sweep-down-released-startup-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-down-released-startup-p1-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the committed clip still lands its one sweep hit on top of the standing clips').toBe(hpAfterWalk - 18);
   await page.clock.runFor(80);
@@ -349,7 +348,7 @@ test('the crouching guard holds the sweep and a far press whiffs with a usable r
   await actionClears(page, 'player');
   await page.keyboard.up('KeyS');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-sweep-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-whiff-arena-p1-1366x768-ru.png') });
   // The recovery is usable: walking back in and pressing again lands the single sweep contact.
   await page.clock.runFor(120);
   await walkTo(page, 'KeyD', 140);
@@ -442,7 +441,7 @@ test('the second seat mirrors the approved right-facing kit and the viewer stage
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-crouch-sweep-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-idle-p2-mirrored-1366x768-ru.png') });
 
   const frame = page.locator('#viewer-canvas');
   await page.clock.resume();
@@ -466,14 +465,14 @@ test('the second seat mirrors the approved right-facing kit and the viewer stage
   }, step);
   await scrub(contactStep);
   await expect(frame).toHaveAttribute('data-sprite', 'angelikaCrouchSweep-2');
-  await frame.screenshot({ path: path.join(shots, 'angelika-crouch-sweep-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaCrouchSweep&out=whiff`);
   await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
   await expect(frame).toHaveAttribute('data-scene', 'angelika:angelikaCrouchSweep:whiff');
   await scrub(contactStep);
   await expect(frame).toHaveAttribute('data-sprite', 'angelikaCrouchSweep-2');
-  await frame.screenshot({ path: path.join(shots, 'angelika-crouch-sweep-viewer-whiff-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-viewer-whiff-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaCrouchSweep&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -482,7 +481,7 @@ test('the second seat mirrors the approved right-facing kit and the viewer stage
   await expect(mirrored).toHaveAttribute('data-side', '-1');
   await scrub(contactStep);
   await expect(mirrored).toHaveAttribute('data-sprite', 'angelikaCrouchSweep-2');
-  await mirrored.screenshot({ path: path.join(shots, 'angelika-crouch-sweep-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-viewer-hit-side-m1-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaCrouchSweep&out=whiff&side=-1`);
   const mirroredWhiff = page.locator('#viewer-canvas');
@@ -491,7 +490,7 @@ test('the second seat mirrors the approved right-facing kit and the viewer stage
   await expect(mirroredWhiff).toHaveAttribute('data-side', '-1');
   await scrub(contactStep);
   await expect(mirroredWhiff).toHaveAttribute('data-sprite', 'angelikaCrouchSweep-2');
-  await mirroredWhiff.screenshot({ path: path.join(shots, 'angelika-crouch-sweep-viewer-whiff-side-m1-1366x768-ru.png') });
+  await mirroredWhiff.screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-viewer-whiff-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -586,7 +585,7 @@ test('the crouching sweep contact stays framed across the required RU viewports'
     expect(canvas, `${width}x${height}: the arena canvas has a visible box`).not.toBeNull();
     expect(canvas!.width, `${width}x${height}: the arena canvas keeps a usable width`).toBeGreaterThan(200);
     expect(canvas!.height, `${width}x${height}: the arena canvas keeps a usable height`).toBeGreaterThan(100);
-    await page.screenshot({ path: path.join(shots, `angelika-crouch-sweep-contact-${width}x${height}-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `angelika-crouch-sweep-contact-${width}x${height}-ru.png`) });
     await actionClears(page, 'player');
     await page.keyboard.up('KeyS');
     await wakeDummy(page);
@@ -608,7 +607,7 @@ test('the English HUD names the crouching sweep and keeps the active contact fra
   await expect(page.locator('#player-technique')).toContainText('SCENE CLOSED');
   for (let i = 0; i < 90 && await attr(page, 'player-cel') !== 'active'; i++) await page.clock.runFor(4);
   expect(await attr(page, 'player-pose'), 'the English active contact draws pose 2').toBe('2');
-  await page.screenshot({ path: path.join(shots, 'angelika-crouch-sweep-contact-1366x768-en.png') });
+  await page.screenshot({ path: path.join(shots(), 'angelika-crouch-sweep-contact-1366x768-en.png') });
   await actionClears(page, 'player');
   await page.keyboard.up('KeyS');
   await wakeDummy(page);

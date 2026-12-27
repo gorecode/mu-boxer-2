@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The crouching rising heavy «Снизу вверх» (#1057) on the real DEV surfaces:
@@ -21,7 +21,7 @@ import { harness } from '../browser-harness.ts';
  * own tasks (#1042, #1050).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1057');
+const shots = () => verificationDirectory(test.info(), 'issue-1057');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -105,7 +105,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 120; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -168,7 +168,6 @@ async function padDownHeavy(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the held Down + Heavy press lands the rising heavy on the idle dummy at the gameplay camera', async ({ page }, info) => {
@@ -188,7 +187,7 @@ test('the held Down + Heavy press lands the rising heavy on the idle dummy at th
   await page.keyboard.down('KeyS');
   await page.clock.runFor(80);
   expect(await attr(page, 'player-pose'), 'the held Down enters the declared crouch pose').toBe('6');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-low-rising-crouch-entry-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-low-rising-crouch-entry-p1-1366x768-ru.png') });
   await tapKey(page, 'KeyK');
   await actionBecomes(page, 'player', 'banditLowRising');
   await celShot(page, 'player', 'windup', 'bandit-low-rising-windup-p1-1366x768-ru.png');
@@ -206,7 +205,7 @@ test('the held Down + Heavy press lands the rising heavy on the idle dummy at th
   await page.clock.runFor(40);
   expect(['0', '1'], 'with Down released the stance returns to an idle cel').toContain(await attr(page, 'player-pose'));
   expect(Number(await attr(page, 'player-x')), 'the whole clip keeps the root fixed').toBe(rootX);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-low-rising-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-low-rising-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -228,7 +227,7 @@ test('a held Down through the clip returns to the crouch and a held Heavy never 
   expect(await attr(page, 'player-action'), 'a held Heavy across the recovery never starts a second rising heavy').toBe('');
   expect(await hpNow(page, 'worker'), 'the held buttons score exactly one heavy hit').toBe(hp0 - 14);
   expect(await attr(page, 'player-pose'), 'the held Down returns the finished clip to the crouch pose').toBe('6');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-low-rising-held-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-low-rising-held-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyK');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
@@ -297,7 +296,7 @@ test('the standing guard holds the mid rising heavy and a far press whiffs with 
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
   await page.keyboard.up('KeyS');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-low-rising-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-low-rising-whiff-arena-p1-1366x768-ru.png') });
   // The recovery is usable: walking back in and pressing again lands the single heavy contact.
   await page.clock.runFor(120);
   await walkTo(page, 'KeyD', 140);
@@ -391,7 +390,7 @@ test('the second seat mirrors the approved right-facing kit to face left in the 
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-low-rising-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-low-rising-idle-p2-mirrored-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -436,14 +435,14 @@ test('the stand move list names the rising heavy and the Animation Viewer stages
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the rising-heavy active window').toBeGreaterThanOrEqual(Math.round(0.12 * 120));
   expect(scrubbed, 'the scrub stays inside the rising-heavy active window').toBeLessThan(Math.round((0.12 + 0.09) * 120));
-  await frame.screenshot({ path: path.join(shots, 'bandit-low-rising-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'bandit-low-rising-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditLowRising&out=whiff`);
   await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
   await expect(frame).toHaveAttribute('data-scene', 'bandit:banditLowRising:whiff');
   await scrub(contactStep);
   await expect(frame).toHaveAttribute('data-sprite', 'banditLowRising-2');
-  await frame.screenshot({ path: path.join(shots, 'bandit-low-rising-viewer-whiff-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'bandit-low-rising-viewer-whiff-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditLowRising&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -452,7 +451,7 @@ test('the stand move list names the rising heavy and the Animation Viewer stages
   await expect(mirrored).toHaveAttribute('data-side', '-1');
   await scrub(contactStep);
   await expect(mirrored).toHaveAttribute('data-sprite', 'banditLowRising-2');
-  await mirrored.screenshot({ path: path.join(shots, 'bandit-low-rising-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'bandit-low-rising-viewer-hit-side-m1-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditLowRising&out=whiff&side=-1`);
   const mirroredWhiff = page.locator('#viewer-canvas');
@@ -461,7 +460,7 @@ test('the stand move list names the rising heavy and the Animation Viewer stages
   await expect(mirroredWhiff).toHaveAttribute('data-side', '-1');
   await scrub(contactStep);
   await expect(mirroredWhiff).toHaveAttribute('data-sprite', 'banditLowRising-2');
-  await mirroredWhiff.screenshot({ path: path.join(shots, 'bandit-low-rising-viewer-whiff-side-m1-1366x768-ru.png') });
+  await mirroredWhiff.screenshot({ path: path.join(shots(), 'bandit-low-rising-viewer-whiff-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 

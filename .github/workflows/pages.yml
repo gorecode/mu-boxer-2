@@ -154,6 +154,13 @@ jobs:
         with:
           name: browser-test-results-${{ matrix.shard }}
           path: scene-lab/test-results
+      - if: ${{ !cancelled() && matrix.shard != 0 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-evidence-${{ github.sha }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: scene-lab/test-results/**/verification-evidence/**
+          retention-days: 30
+          if-no-files-found: ignore
       - if: always() && matrix.shard != 0
         uses: actions/upload-artifact@v4
         with:

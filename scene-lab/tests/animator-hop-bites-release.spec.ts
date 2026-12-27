@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
 import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #917 release evidence: the public Practice route answers the held-Down Rear
@@ -14,7 +15,7 @@ import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
  * guide names both chords; and the actual Shopfront CPU fight shows both hop
  * bites with a real defender response, captured on the real fight Canvas.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-917');
+const shots = () => verificationDirectory(test.info(), 'issue-917');
 const practice = `${harness.previewBase}/practice.html?renderScale=1`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const arena = (page: Page) => page.locator('#arena');
@@ -25,7 +26,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function canvasPng(page: Page): Promise<Buffer> {
   const data = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
@@ -33,7 +34,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru', extra: Record<string, unknown> = {}): Promise<void> {
@@ -147,12 +148,12 @@ test('public Practice keyboard plays both hop bites from the held crouch, the gu
   await actionBecomes(page, 'player', 'animatorHopRise');
   await poseBecomes(page, 'player', 1);
   await saveCanvas(page, 'practice-keyboard-rise-takeoff-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-rise-takeoff-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-rise-takeoff-1366x768-ru.png') });
   await poseBecomes(page, 'player', 2);
   for (let i = 0; i < 60 && !(await attr(page, 'player-contacts')).includes('0'); i++) await page.clock.runFor(10);
   expect(await attr(page, 'player-contacts')).toContain('0');
   await saveCanvas(page, 'practice-keyboard-rise-bite-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-rise-bite-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-rise-bite-1366x768-ru.png') });
   expect(beforeRise - await hp(page, 'worker'), 'the held guard answers the rising snap for zero HP').toBe(0);
   await page.keyboard.up('KeyS');
   await finishAction(page, 'player');
@@ -169,12 +170,12 @@ test('public Practice keyboard plays both hop bites from the held crouch, the gu
   await actionBecomes(page, 'player', 'animatorHopDart');
   await poseBecomes(page, 'player', 1);
   await saveCanvas(page, 'practice-keyboard-dart-takeoff-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-dart-takeoff-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-dart-takeoff-1366x768-ru.png') });
   await poseBecomes(page, 'player', 2);
   for (let i = 0; i < 80 && !(await attr(page, 'player-contacts')).includes('0'); i++) await page.clock.runFor(10);
   expect(await attr(page, 'player-contacts')).toContain('0');
   await saveCanvas(page, 'practice-keyboard-dart-bite-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-dart-bite-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-dart-bite-1366x768-ru.png') });
   expect(beforeDart - await hp(page, 'worker'), 'the held guard answers the forward dart for zero HP').toBe(0);
   await page.keyboard.up('KeyS');
   await page.keyboard.up('KeyD');
@@ -281,11 +282,11 @@ test('the Shopfront Story CPU answers with its rising hop bite behind two real d
   await actionBecomes(page, 'worker', 'animatorHopRise');
   await poseBecomes(page, 'worker', 1);
   await saveCanvas(page, 'shopfront-cpu-rise-takeoff-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'shopfront-cpu-rise-takeoff-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'shopfront-cpu-rise-takeoff-1366x768-ru.png') });
   await poseBecomes(page, 'worker', 2);
   for (let i = 0; i < 80 && (await num(page, 'worker-y')) <= 0; i++) await page.clock.runFor(10);
   await saveCanvas(page, 'shopfront-cpu-rise-bite-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'shopfront-cpu-rise-bite-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'shopfront-cpu-rise-bite-1366x768-ru.png') });
   const hpBeforeRise = await hp(page, 'player');
   await finishAction(page, 'worker');
   expect(await hp(page, 'player'), 'the blocked rising snap deals no HP damage').toBe(hpBeforeRise);

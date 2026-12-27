@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The standing far-hand light straight «Ответный прямой» (#1052) on the real
@@ -15,7 +15,7 @@ import { harness } from '../browser-harness.ts';
  * pickers, Story queue and named CPU policy stay their own tasks (#1042, #1050).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1052');
+const shots = () => verificationDirectory(test.info(), 'issue-1052');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -115,7 +115,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -175,7 +175,6 @@ async function padLight(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('two fresh Light presses alternate the near and far straights with their visible poses', async ({ page }, info) => {
@@ -222,7 +221,7 @@ test('two fresh Light presses alternate the near and far straights with their vi
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the second fresh press takes exactly one more light hit').toBe(hp0 - 18);
   expect(['0', '1'], 'the far straight settles back into an idle cel').toContain(await attr(page, 'player-pose'));
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-straight-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-straight-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -269,7 +268,7 @@ test('the standing guard holds the far straight and a far whiff leaves a usable 
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-straight-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-straight-whiff-arena-p1-1366x768-ru.png') });
   // The recovery is usable: walking back in and pressing twice lands the full
   // alternating pair again, scoring exactly one light hit per press.
   await page.clock.runFor(120);
@@ -398,7 +397,7 @@ test('the mirrored second seat and Animation Viewer stage the far straight in bo
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'far-straight-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'far-straight-idle-p2-mirrored-1366x768-ru.png') });
 
   // The viewer page runs on its own clocks: leave the stand's paused clock behind.
   await page.clock.resume();
@@ -424,7 +423,7 @@ test('the mirrored second seat and Animation Viewer stage the far straight in bo
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the far active window').toBeGreaterThanOrEqual(Math.round(0.07 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the far active window').toBeLessThan(Math.round((0.07 + 0.07) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'far-straight-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'far-straight-viewer-hit-1366x768-ru.png') });
 
   // The near sibling resolves to its own distinct registered drawing at the same step contract.
   await page.goto(`${origin}/animations.html?char=bandit&id=banditNearStraight&out=hit`);
@@ -451,7 +450,7 @@ test('the mirrored second seat and Animation Viewer stage the far straight in bo
     input.dispatchEvent(new Event('input'));
   }, Math.round((contactStep / whiffTotal) * 100));
   await expect(frame).toHaveAttribute('data-sprite', 'banditFarStraight-2');
-  await frame.screenshot({ path: path.join(shots, 'far-straight-viewer-whiff-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'far-straight-viewer-whiff-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=bandit&id=banditFarStraight&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -460,7 +459,7 @@ test('the mirrored second seat and Animation Viewer stage the far straight in bo
   await expect(mirrored).toHaveAttribute('data-playing', 'true');
   await expect(mirrored).toHaveAttribute('data-side', '-1');
   await page.waitForTimeout(500);
-  await mirrored.screenshot({ path: path.join(shots, 'far-straight-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'far-straight-viewer-hit-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 

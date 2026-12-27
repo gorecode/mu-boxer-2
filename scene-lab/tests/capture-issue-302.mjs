@@ -1,10 +1,13 @@
 // Visual acceptance capture for #302: real keyboard route, no fake clock.
 // Usage: node tests/capture-issue-302.mjs <baseUrl> <outDir>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4537/mu-boxer';
-const out = process.argv[3] ?? 'docs/design/issue-302';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-302-'));
 mkdirSync(`${out}/after`, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

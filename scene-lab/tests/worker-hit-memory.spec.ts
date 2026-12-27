@@ -15,8 +15,7 @@ import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
  * satisfy the middle step, because the diagnostic stays empty during their contact.
  * The technique-switch case is verified too: one confirmed application of a different
  * command must not arm or show a prepared defense of its kind. The acceptance frames
- * land in the run's own outputDir (#415); WORKER_HIT_MEMORY_VERIFICATION_DIR redirects
- * them to the committed verification folder for explicit manufacturing.
+ * land in the run's own Playwright artifacts.
  */
 const arena = (page: Page): Locator => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => await arena(page).getAttribute(`data-${key}`) ?? '';

@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Slider's Underfoot knee slide on the real routes (#973): the DEV fight
@@ -13,7 +14,7 @@ import { harness } from '../browser-harness.ts';
  * model tests.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-973');
+const shots = () => verificationDirectory(test.info(), 'issue-973');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
@@ -126,18 +127,17 @@ test('the certified runtime cels are served with the ledger hashes', async () =>
 test('consecutive clean slides exchange sides and the Animation Viewer renders the exact clip', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const viewer = page.locator('#viewer-canvas');
   await page.goto(`${origin}/animations.html?char=slider&id=sliderKneeSlide&out=hit`);
   await expect(page.locator('#viewer-scene')).toHaveValue('sliderKneeSlide');
   await pauseViewerOnContact(page);
-  await page.screenshot({ path: path.join(shots, 'viewer-knee-slide-hit.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-knee-slide-hit.png'), fullPage: false });
   await page.locator('#viewer-side').click();
   await expect(viewer).toHaveAttribute('data-side', '-1');
   await expect(viewer).toHaveAttribute('data-sprite', 'sliderKneeSlide-2');
-  await page.screenshot({ path: path.join(shots, 'viewer-knee-slide-hit-left.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-knee-slide-hit-left.png'), fullPage: false });
 
   await load(page);
   await launch(page);
@@ -147,15 +147,15 @@ test('consecutive clean slides exchange sides and the Animation Viewer renders t
   const before = await hp(page);
   await chord(page, 'KeyA', 'KeyD');
   await waitAction(page, 'sliderKneeSlide');
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-drive.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-drive.png'), fullPage: false });
   for (let i = 0; i < 40 && (await attr(page, 'player-cel')) !== 'active'; i++) await page.clock.runFor(10);
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-scrape.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-scrape.png'), fullPage: false });
   await waitCross(page, startOrder);
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-transfer.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-transfer.png'), fullPage: false });
   expect(await hp(page), 'the clean slide lands the knockdown damage').toBe(before - 20);
   await recover(page);
   expect(await order(page), 'the first slide swaps the sides').toBe(-startOrder);
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-swapped.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-swapped.png'), fullPage: false });
 
   const afterFirst = await hp(page);
   const facing = await attr(page, 'player-facing');
@@ -163,20 +163,19 @@ test('consecutive clean slides exchange sides and the Animation Viewer renders t
   await walkTo(page, 240, 'KeyA');
   await chord(page, 'KeyD', 'KeyA');
   await waitAction(page, 'sliderKneeSlide');
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-return-drive.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-return-drive.png'), fullPage: false });
   await waitCross(page, -startOrder);
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-return-transfer.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-return-transfer.png'), fullPage: false });
   expect(await hp(page), 'the return slide lands a second knockdown').toBe(afterFirst - 20);
   await recover(page);
   expect(await order(page), 'the return slide restores the original sides').toBe(startOrder);
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-returned.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-returned.png'), fullPage: false });
   expect(errors).toEqual([]);
 });
 
 test('the mirrored start slides left first and still exchanges sides', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await load(page);
@@ -194,7 +193,7 @@ test('the mirrored start slides left first and still exchanges sides', async ({ 
   const before = await hp(page);
   await chord(page, 'KeyD', 'KeyA');
   await waitAction(page, 'sliderKneeSlide');
-  await page.screenshot({ path: path.join(shots, 'fight-knee-slide-mirrored-start.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-knee-slide-mirrored-start.png'), fullPage: false });
   await waitTransfer(page);
   expect(await hp(page)).toBe(before - 20);
   await recover(page);

@@ -6,11 +6,14 @@
 // action sequence and health for the single, the pair, the third press and the
 // late press.
 // Usage: node tests/capture-issue-655.mjs <baseUrl> <outDir> [framesDir]
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4597/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-655/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-655-'));
 const framesRoot = process.argv[4] ?? '/tmp/opencode/issue-655-frames';
 mkdirSync(out, { recursive: true });
 mkdirSync(framesRoot, { recursive: true });

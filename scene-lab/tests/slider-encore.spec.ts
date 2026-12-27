@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Slider's standing double-palm Encore on the real routes (#962): the DEV
@@ -15,7 +16,7 @@ import { harness } from '../browser-harness.ts';
  * The mirrored seat coverage rides the model tests.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-962');
+const shots = () => verificationDirectory(test.info(), 'issue-962');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
@@ -145,7 +146,6 @@ test('the held Heavy answers once and recovers cleanly', async ({ page }, info) 
 test('the Animation Viewer renders the exact clip and the hitbox sequence is saved for review', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewer route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${origin}/animations.html?char=slider&id=sliderEncore&out=hit`);
@@ -153,13 +153,13 @@ test('the Animation Viewer renders the exact clip and the hitbox sequence is sav
   await expect(page.locator('#viewer-scene option[value="slider-jab-pair-lr"]')).toHaveCount(1);
   await page.waitForTimeout(2500);
   expect(await page.locator('canvas').count(), 'the viewer canvas renders').toBeGreaterThan(0);
-  await page.screenshot({ path: path.join(shots, 'viewer-encore-hit.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-encore-hit.png'), fullPage: false });
 
   // The whiff outcome of the same scene stays honest.
   await page.goto(`${origin}/animations.html?char=slider&id=sliderEncore&out=whiff`);
   await expect(page.locator('#viewer-scene')).toHaveValue('sliderEncore');
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: path.join(shots, 'viewer-encore-whiff.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-encore-whiff.png'), fullPage: false });
 
   // The same-camera sequence against the actual Boxer with the step and the
   // contact boxes visible: the DEV fight stand with the hitbox overlay on.
@@ -186,7 +186,7 @@ test('the Animation Viewer renders the exact clip and the hitbox sequence is sav
   for (const [name, at] of beats) {
     await page.clock.runFor(at - elapsed);
     elapsed = at;
-    await page.screenshot({ path: path.join(shots, `fight-encore-${name}.png`), fullPage: false });
+    await page.screenshot({ path: path.join(shots(), `fight-encore-${name}.png`), fullPage: false });
   }
   for (let i = 0; i < 160 && (await attr(page, 'player-action')) !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the filmed sequence recovers').toBe('');

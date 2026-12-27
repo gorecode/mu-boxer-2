@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
@@ -7,6 +6,7 @@ import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { grandmaPacing } from '../src/fight/grandma-brain.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Trolley Wrap (#1138): the pinned specials-v2 push and catch art on
@@ -21,7 +21,7 @@ import { grandmaPacing } from '../src/fight/grandma-brain.ts';
  * CPU live on both Story difficulty profiles and active Free Practice.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1138');
+const shots = () => verificationDirectory(test.info(), 'issue-1138');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -175,7 +175,7 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
   for (let i = 0; i < maxSteps; i++) {
     if (await predicate()) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);
@@ -185,7 +185,7 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
 
 async function shot(page: Page, name: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, name) });
+  await page.screenshot({ path: path.join(shots(), name) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
@@ -212,7 +212,6 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('DEV stand at game camera: P1 Grandma keyboard Back → Forward + Heavy pushes the shared cart through startup, one low knockdown trip, off-screen transit, return, catch and control return (#1138)', async ({ page }, info) => {
@@ -371,7 +370,7 @@ test('DEV stand keyboard keeps priority and refused chords, and the busy shared 
   await keyboardWrap(page, 'p1');
   await actionBecomes(page, 'player', 'grandmaTrolleyWrap');
   await waitRoute(page, 'player', route => route.phase === 'outbound');
-  await page.screenshot({ path: path.join(shots, 'wrap-busy-release-fresh-chord-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wrap-busy-release-fresh-chord-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -559,7 +558,7 @@ test('Animation Viewer and pause guide list Trolley Wrap and stage hit, low guar
   await expect(page.locator('#guide-use')).toContainText('тележк');
   await expect(page.locator('#guide-risk')).toContainText('Heavy');
   await page.clock.runFor(260);
-  await page.screenshot({ path: path.join(shots, 'wrap-guide-row-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wrap-guide-row-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -577,11 +576,11 @@ test('Animation Viewer and pause guide list Trolley Wrap and stage hit, low guar
       if (side === '-1') await expect(frame).toHaveAttribute('data-side', '-1');
       await scrub(12);
       await expect(frame).toHaveAttribute('data-sprite', 'grandmaTrolleyWrap-0');
-      await page.screenshot({ path: path.join(shots, `wrap-viewer-windup-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `wrap-viewer-windup-${outcome}-side-${side}-1366x768-ru.png`) });
       await scrub(24);
       await expect(frame).toHaveAttribute('data-sprite', 'grandmaTrolleyWrap-1');
       await scrub(48);
-      await page.screenshot({ path: path.join(shots, `wrap-viewer-route-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `wrap-viewer-route-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -640,7 +639,7 @@ test('Trolley Wrap stays framed across required viewports, rotation, English HUD
   await waitRoute(en, 'player', route => route.phase === 'outbound');
   for (let i = 0; i < 220 && await attr(en, 'worker-reaction') !== 'down'; i++) await en.clock.runFor(8);
   await expect(en.locator('#arena')).toHaveAttribute('data-camera', 'on');
-  await en.screenshot({ path: path.join(shots, 'wrap-contact-game-camera-1366x768-en.png') });
+  await en.screenshot({ path: path.join(shots(), 'wrap-contact-game-camera-1366x768-en.png') });
   await en.close();
 
   // 200% browser-zoom equivalent of the desktop capture.
@@ -912,7 +911,7 @@ test('live Story queue chapter at mfc-queue: named grandma CPU throws Trolley Wr
     const result = await driveCpuWrap(page, {
       maxTicks: 2600,
       onShot: async stage => {
-        await page.screenshot({ path: path.join(shots, `wrap-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `wrap-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) });
       },
     });
     expect(result.tellMs, `${difficulty}: readable push tell before the cart releases`).toBeGreaterThanOrEqual(200);
@@ -941,7 +940,7 @@ test('public Versus CPU named grandma policy throws Trolley Wrap under a live pl
   const result = await driveCpuWrap(page, {
     onShot: async stage => {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, `wrap-versus-cpu-${stage}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `wrap-versus-cpu-${stage}-1366x768-ru.png`) });
     },
   });
   expect(result.tellMs).toBeGreaterThanOrEqual(200);
@@ -996,7 +995,7 @@ test('Free Practice offers the human Grandma Trolley Wrap chord on practice.html
   await waitRoute(page, 'player', route => route.phase === 'outbound');
   for (let i = 0; i < 220 && await hpNow(page, 'worker') === hp0; i++) await page.clock.runFor(8);
   expect(await hpNow(page, 'worker')).toBe(hp0 - 18);
-  await page.screenshot({ path: path.join(shots, 'wrap-free-practice-human-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wrap-free-practice-human-1366x768-ru.png') });
   await actionClears(page, 'player');
   expect(errors).toEqual([]);
 });
@@ -1041,7 +1040,7 @@ test('real exported training moment during off-screen transit restores and conti
   expect(data.kind).toBe('mu-boxer-training-snapshot');
   expect(data.state.trolley.wraps.player?.phase).toBe('transit');
   expect(data.state.trolley.slots.player.availability).toBe('busy');
-  await page.screenshot({ path: path.join(shots, 'wrap-training-moment-transit-frozen-1280x1500-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wrap-training-moment-transit-frozen-1280x1500-ru.png') });
 
   // A fresh page imports the real downloaded moment and continues from the exact transit state.
   await beginTraining(true);
@@ -1059,7 +1058,7 @@ test('real exported training moment during off-screen transit restores and conti
   await page.locator('#training-freeze').click();
   await waitRoute(page, 'player', route => route.phase === 'return');
   await waitRoute(page, 'player', route => route.phase === 'catch');
-  await page.screenshot({ path: path.join(shots, 'wrap-training-moment-restored-catch-1280x1500-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'wrap-training-moment-restored-catch-1280x1500-ru.png') });
   await waitRouteClears(page, 'player');
   expect(await attr(page, 'player-trolley-slot'), 'the restored route still finishes its catch and releases the slot').toBe('ready');
   expect(errors).toEqual([]);

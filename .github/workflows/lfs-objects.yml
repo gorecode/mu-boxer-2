@@ -26,8 +26,20 @@ jobs:
           sparse-checkout: |
             scripts/factory
             tests/factory
-      - name: Test the LFS gate
-        run: python3 -m unittest discover -s tests/factory -p 'test_lfs_gate.py'
+      - name: Test repository gates
+        run: |
+          python3 -m unittest discover -s tests/factory -p 'test_lfs_gate.py'
+          python3 -m unittest discover -s tests/factory -p 'test_artifact_gate.py'
+      - name: Reject generated repository artifacts
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          case "$EVENT_NAME" in
+            merge_group) base="$MERGE_GROUP_BASE" ;;
+            *) base='HEAD^1' ;;
+          esac
+          python3 scripts/factory/artifact_gate.py --base "$base"
       - name: Verify the changed LFS objects
         env:
           LFS_USERNAME: ${{ secrets.LFS_USERNAME }}

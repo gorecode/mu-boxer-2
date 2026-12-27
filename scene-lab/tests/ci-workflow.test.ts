@@ -433,6 +433,12 @@ test('LFS hydration, failure traces and shard reports are preserved', () => {
   assert.ok(traces, 'failing shards still upload their traces');
   assert.equal(traces.props.get('uses'), 'actions/upload-artifact@v4');
   assert.match(traces.raw, /name: browser-test-results-\$\{\{ matrix\.shard \}\}/);
+  const visual = steps.find(step => step.raw.includes('name: verification-evidence-'));
+  assert.ok(visual, 'visual evidence must be uploaded for acceptance');
+  assert.equal(visual.props.get('if'), '${{ !cancelled() && matrix.shard != 0 }}');
+  assert.match(visual.raw, /github\.sha.*github\.run_attempt.*matrix\.shard/);
+  assert.match(visual.raw, /path: scene-lab\/test-results\/\*\*\/verification-evidence\/\*\*/);
+  assert.match(visual.raw, /retention-days: 30/);
   assert.match(traces.raw, /path: scene-lab\/test-results/);
 
   const report = steps.find(step => step.props.get('if') === 'always() && matrix.shard != 0');

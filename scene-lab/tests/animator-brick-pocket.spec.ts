@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Real-render-path evidence for the Animator's approved brick toss art and
@@ -12,7 +13,7 @@ import { harness } from '../browser-harness.ts';
  * launch origin. Production grants, input and the runtime launcher are the
  * companion release task #891 and are deliberately absent here.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-890');
+const shots = () => verificationDirectory(test.info(), 'issue-890');
 const fixture = `${harness.devBase}/tests/fixtures/animator-brick-pocket-stage.html`;
 
 const POSES = ['idle', 'search', 'reveal', 'windup', 'release', 'settle'] as const;
@@ -40,7 +41,7 @@ interface StageInfo {
 }
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function launch(page: Page): Promise<void> {
   await page.goto(fixture);
@@ -61,7 +62,7 @@ async function capture(page: Page, beat: Beat, facing: 1 | -1, file: string | nu
     return { facts, url: save ? host.dataUrl() : null };
   }, [beat, facing, file !== null] as const);
   if (file && info.url) {
-    writeFileSync(path.join(shots, file), Buffer.from(info.url.replace('data:image/png;base64,', ''), 'base64'));
+    writeFileSync(path.join(shots(), file), Buffer.from(info.url.replace('data:image/png;base64,', ''), 'base64'));
   }
   return info.facts;
 }

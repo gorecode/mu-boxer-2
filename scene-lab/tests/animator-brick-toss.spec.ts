@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #891 release evidence: the public Practice route answers held Back + Heavy by
@@ -10,7 +11,7 @@ import { scenes } from '../src/scenes.ts';
  * brick throw on Shopfront — the visible windup, the independent flight and a
  * facing guard defense captured on the actual Canvas.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-891');
+const shots = () => verificationDirectory(test.info(), 'issue-891');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const arena = (page: Page) => page.locator('#arena');
@@ -21,7 +22,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function canvasPng(page: Page): Promise<Buffer> {
   const data = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
@@ -29,7 +30,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru', extra: Record<string, unknown> = {}): Promise<void> {
@@ -111,7 +112,7 @@ test('public Practice keyboard plays the Animator brick toss, captures the relea
     if (['0', '1', '2', '3'].includes(pose) && Number(await attr(page, 'player-action-time')) > 0.1) {
       windupPose = Number(pose);
       await saveCanvas(page, 'practice-keyboard-windup-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-windup-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-windup-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(10);
@@ -131,7 +132,7 @@ test('public Practice keyboard plays the Animator brick toss, captures the relea
   expect(flight, 'the brick flies independently of the thrower').not.toBeNull();
   expect(Math.abs(flight!.x - flight!.origin), 'the flight leaves the registered launch origin').toBeLessThan(120);
   await saveCanvas(page, 'practice-keyboard-flight-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-flight-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-flight-1366x768-ru.png') });
   await page.keyboard.up('KeyA');
   // The single swept contact resolves the shipped damage against the idle dummy.
   let resolved = false;
@@ -203,7 +204,7 @@ test('public Practice touch holds Back and taps Heavy as two real fingers', asyn
     flying = await attr(page, 'bricks') === '1';
   }
   expect(flying, 'the touch chord releases the independent flight').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'practice-touch-flight-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-touch-flight-360x800-ru.png') });
   await lift(held.at(-1)!.id);
   await lift(held[0]!.id);
   await cdp.detach();
@@ -273,7 +274,7 @@ test('the public Story chapter CPU opens with a real brick throw on Shopfront an
     if (['1', '2', '3'].includes(pose)) {
       windup = { pose, time: Number(await attr(page, 'worker-action-time')) };
       await saveCanvas(page, 'story-cpu-brick-windup-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'story-cpu-brick-windup-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'story-cpu-brick-windup-1366x768-ru.png') });
     }
   }
   expect(windup, 'the pocket search, reveal and overhead windup cels are visible').not.toBeNull();
@@ -289,7 +290,7 @@ test('the public Story chapter CPU opens with a real brick throw on Shopfront an
   expect(flight, 'the brick flies independently of the CPU').not.toBeNull();
   expect(flight!.owner, 'the flight belongs to the CPU seat').toBe('worker');
   await saveCanvas(page, 'story-cpu-brick-flight-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'story-cpu-brick-flight-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'story-cpu-brick-flight-1366x768-ru.png') });
   // The facing guard answers the arrival: no health damage.
   let resolved = false;
   for (let i = 0; i < 200 && !resolved; i++) {
@@ -299,7 +300,7 @@ test('the public Story chapter CPU opens with a real brick throw on Shopfront an
   expect(resolved, 'the flight resolves').toBe(true);
   expect(await hp(page, 'player'), 'the facing guard takes the throw without health damage').toBe(200);
   await saveCanvas(page, 'story-cpu-brick-blocked-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'story-cpu-brick-blocked-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'story-cpu-brick-blocked-1366x768-ru.png') });
   await page.keyboard.up('KeyL');
   expect(errors).toEqual([]);
 });

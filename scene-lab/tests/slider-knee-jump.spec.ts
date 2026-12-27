@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Slider's jumping knee normal on the real routes (#982): the DEV fight
@@ -15,7 +16,7 @@ import { harness } from '../browser-harness.ts';
  * the same-camera sequence is saved for review against the pinned GIF.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-982');
+const shots = () => verificationDirectory(test.info(), 'issue-982');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const gap = async (page: Page): Promise<number> => Math.abs(Number(await attr(page, 'worker-x')) - Number(await attr(page, 'player-x')));
@@ -159,7 +160,6 @@ async function waitFightCel(page: Page, cel: string, pose: string): Promise<void
 test('the mirrored facing renders the same clip and the DEV sequence is saved for review', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const viewer = page.locator('#viewer-canvas');
@@ -168,16 +168,16 @@ test('the mirrored facing renders the same clip and the DEV sequence is saved fo
   await expect(page.locator('#viewer-scene')).toHaveValue('sliderKneeJump');
   await pauseViewerOnContact(page, 'sliderJumpingKnee-2');
   expect(await viewer.count(), 'the viewer canvas renders').toBe(1);
-  await page.screenshot({ path: path.join(shots, 'viewer-jumping-knee-hit.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-jumping-knee-hit.png'), fullPage: false });
   await page.locator('#viewer-side').click();
   await expect(viewer).toHaveAttribute('data-side', '-1');
   await expect(viewer).toHaveAttribute('data-sprite', 'sliderJumpingKnee-2');
-  await page.screenshot({ path: path.join(shots, 'viewer-jumping-knee-hit-left.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-jumping-knee-hit-left.png'), fullPage: false });
 
   await page.goto(`${origin}/animations.html?char=slider&id=sliderKneeJump&out=whiff`);
   await expect(page.locator('#viewer-scene')).toHaveValue('sliderKneeJump');
   await pauseViewerOnContact(page, 'sliderJumpingKnee-2');
-  await page.screenshot({ path: path.join(shots, 'viewer-jumping-knee-whiff.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-jumping-knee-whiff.png'), fullPage: false });
 
   // The same-camera sequence against the actual Boxer with the knee contact
   // boxes visible: the DEV fight stand with the hitbox overlay on. The dip,
@@ -194,20 +194,20 @@ test('the mirrored facing renders the same clip and the DEV sequence is saved fo
   await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'sliderKneeJump');
   await waitFightCel(page, 'windup', '0');
-  await page.screenshot({ path: path.join(shots, 'fight-jumping-knee-dip.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-jumping-knee-dip.png'), fullPage: false });
   await waitFightCel(page, 'windup', '1');
   await page.clock.runFor(20);
-  await page.screenshot({ path: path.join(shots, 'fight-jumping-knee-takeoff.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-jumping-knee-takeoff.png'), fullPage: false });
   await waitFightCel(page, 'active', '2');
   await page.clock.runFor(20);
   expect(Number(await attr(page, 'player-y')), 'the filmed contact stays clearly airborne').toBeGreaterThan(0);
-  await page.screenshot({ path: path.join(shots, 'fight-jumping-knee-contact.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-jumping-knee-contact.png'), fullPage: false });
   await waitFightCel(page, 'recovery', '3');
   await page.clock.runFor(20);
-  await page.screenshot({ path: path.join(shots, 'fight-jumping-knee-land.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-jumping-knee-land.png'), fullPage: false });
   await recover(page);
   await expect(arena(page)).toHaveAttribute('data-player-pose', '0');
-  await page.screenshot({ path: path.join(shots, 'fight-jumping-knee-settled.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-jumping-knee-settled.png'), fullPage: false });
   for (let i = 0; i < 240 && await hp(page) === before; i++) await page.clock.runFor(20);
   expect(await hp(page), 'the filmed press lands the airborne knee damage').toBe(before - 14);
   expect(errors).toEqual([]);

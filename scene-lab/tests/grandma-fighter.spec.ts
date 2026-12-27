@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The released Grandma base kit on the real DEV surfaces (#1021, #1020): the
@@ -20,7 +21,7 @@ import { skipIntro } from './cutscene-input.ts';
  * docs/verification/issue-1021/ and issue-1020/.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1021');
+const shots = () => verificationDirectory(test.info(), 'issue-1021');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -101,7 +102,6 @@ async function openLabPanel(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the stand lineup picker stages Grandma and her named CPU policy opens with the ranged ticket', async ({ page }, info) => {
@@ -118,7 +118,7 @@ test('the stand lineup picker stages Grandma and her named CPU policy opens with
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face the opponent').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-idle-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-idle-p2-1366x768-ru.png') });
 
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
   let actionSeen = false;
@@ -140,14 +140,14 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await expect(arena(page)).toHaveAttribute('data-player-character', 'grandma');
   await expect(arena(page), 'the first seat faces right; the right-facing art stays unmirrored').toHaveAttribute('data-player-facing', '1');
   await expect(page.locator('.player-hud strong')).toHaveText('БАБКА');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-idle-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-idle-p1-1366x768-ru.png') });
 
   const walked: string[] = [];
   await page.keyboard.down('KeyD');
   for (let cel = 0; cel < 4; cel++) {
     expect(await walkCelBecomes(page, 'player', String(cel)), `the advance reaches walk cel ${cel + 1}`).toBe(true);
     walked.push(await attr(page, 'player-walk-cel'));
-    await page.locator('.arena-shell').screenshot({ path: path.join(shots, `grandma-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
+    await page.locator('.arena-shell').screenshot({ path: path.join(shots(), `grandma-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
     await page.clock.runFor(60);
   }
   await page.keyboard.up('KeyD');
@@ -167,7 +167,7 @@ test('the staged base controls answer the stand with real keyboard input in the 
 
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '6'), 'the held crouch takes the crouch pose').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
   expect(['0', '1'], 'the release returns to an idle cel').toContain(await attr(page, 'player-pose'));
@@ -175,11 +175,11 @@ test('the staged base controls answer the stand with real keyboard input in the 
   await page.keyboard.down('KeyL');
   expect(await poseBecomes(page, 'player', '7'), 'the standing guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-guard-high-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-guard-high-p1-1366x768-ru.png') });
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '8'), 'the low guard pose draws under held down').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-guard-low-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-guard-low-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyL');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
@@ -225,7 +225,7 @@ test('ordinary contact takes the dedicated hurt, knockdown and get-up cels', asy
   await page.keyboard.up('KeyS');
   expect(await poseBecomes(page, 'worker', '9'), 'the dedicated hurt pose answers the standing hit').toBe(true);
   expect(await hpNow(page), 'the ordinary contact lands').toBeLessThan(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-hurt-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-hurt-p2-1366x768-ru.png') });
   await page.clock.runFor(900);
   expect(['0', '1'], 'the hurt clears back to an idle cel').toContain(await attr(page, 'worker-pose'));
 
@@ -239,7 +239,7 @@ test('ordinary contact takes the dedicated hurt, knockdown and get-up cels', asy
   for (let i = 0; i < 200; i++) {
     if (Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '11') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-down-p2-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-down-p2-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(30);
@@ -286,7 +286,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
       airborne = true;
       if (y > apex) {
         apex = y;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-fall-airborne-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-fall-airborne-1366x768-ru.png') });
       }
     }
     if (y === 0 && airborne) break;
@@ -299,7 +299,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
     if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '11') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'grandma-ko-grounded-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'grandma-ko-grounded-1366x768-ru.png') });
     }
     await page.clock.runFor(30);
   }
@@ -374,7 +374,7 @@ test('the Animation Viewer stages Grandma through the selector and a direct link
   await expect(frame).toHaveAttribute('data-sprite', /grandma-\d/);
   await page.waitForTimeout(400);
   await expect(frame).toHaveAttribute('data-sprite', /grandma-\d/);
-  await frame.screenshot({ path: path.join(shots, 'grandma-viewer-idle-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'grandma-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes.length, 'the staged kit offers its base scenes').toBeGreaterThan(1);
@@ -494,8 +494,7 @@ test('the released Grandma joins public Versus and Free Practice and the Story q
   await expect(page.locator('#arena')).toHaveAttribute('data-arena', 'mfc-queue');
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
-  const releaseShots = path.resolve(process.cwd(), '../docs/verification/issue-1020');
-  mkdirSync(releaseShots, { recursive: true });
-  await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots, 'grandma-story-queue-mfc-queue-1366x768-ru.png') });
+  const releaseShots = () => verificationDirectory(test.info(), 'issue-1020');
+  await page.locator('.arena-shell').screenshot({ path: path.join(releaseShots(), 'grandma-story-queue-mfc-queue-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

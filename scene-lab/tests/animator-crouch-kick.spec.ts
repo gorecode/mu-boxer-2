@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Animator's approved crouching two-foot kick (#842) on the real hosts:
@@ -14,9 +15,9 @@ import { harness } from '../browser-harness.ts';
  * evidence is the real Canvas, reviewed by eye from the saved shots.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-842');
+const shots = () => verificationDirectory(test.info(), 'issue-842');
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
@@ -85,7 +86,7 @@ async function collectPoses(page: Page, seat: 'player' | 'worker', onPose?: (pos
 async function canvasShot(page: Page, info: TestInfo, name: string, selector = '#arena'): Promise<void> {
   void info;
   const png = await page.evaluate(selector => (document.querySelector(selector) as HTMLCanvasElement).toDataURL('image/png'), selector);
-  writeFileSync(path.join(shots, `${name}.png`), Buffer.from(png.split(',')[1]!, 'base64'));
+  writeFileSync(path.join(shots(), `${name}.png`), Buffer.from(png.split(',')[1]!, 'base64'));
 }
 
 test('the stand keyboard plays the crouching kick: whiff, hit, poses, the held crouch and the released idle', async ({ page }, info) => {
@@ -124,7 +125,7 @@ test('the stand keyboard plays the crouching kick: whiff, hit, poses, the held c
     if (pose === 21) await canvasShot(page, info, 'animator-kick-push-off');
     if (pose === 22) {
       await canvasShot(page, info, 'animator-kick-extend');
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-kick-extend-p1-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-kick-extend-p1-1366x768-ru.png') });
     }
   });
   expect(poses, 'the kick draws the staged push, the two-boot extend and the staged return').toEqual([19, 20, 21, 22, 21, 20, 19]);
@@ -174,7 +175,7 @@ test('the training guard answers the live low line and keeps the kick out on the
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorCrouchKick');
   await finishAction(page, 'player');
   expect(await hp(page, 'worker'), 'the legal low guard keeps full health').toBe(guardedHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-kick-low-guard-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-kick-low-guard-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   expect(errors).toEqual([]);
 });
@@ -247,6 +248,6 @@ test('the existing stand touch panel answers the shared crouch + Lead Kick butto
   await touch('touchEnd', [{ ...downPoint, id: 1 }]);
   await finishAction(page, 'player');
   await expect(arena(page)).toHaveAttribute('data-player-pose', '2');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'animator-kick-touch-390x844-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'animator-kick-touch-390x844-ru.png') });
   expect(errors).toEqual([]);
 });
