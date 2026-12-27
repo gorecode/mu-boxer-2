@@ -3,11 +3,14 @@
 // Full-viewport states of the replay DEV page and the scene viewer with real
 // keyboard events; russian locale. Usage:
 // node tests/capture-issue-351.mjs <baseUrl> <outDir>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4297/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-351';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-351-'));
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });

@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The Slider's Mane Windmill on the real routes (#977): the DEV fight stand
@@ -13,7 +13,7 @@ import { harness } from '../browser-harness.ts';
  * fixed-step model tests.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-977');
+const shots = () => verificationDirectory(test.info(), 'issue-977');
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
 const hp = async (page: Page): Promise<number> => Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
@@ -72,7 +72,6 @@ async function recover(page: Page): Promise<void> {
 test('the Animation Viewer renders the registered windmill clip in both sides', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewer route with canvas evidence');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const viewer = page.locator('#viewer-canvas');
@@ -95,18 +94,17 @@ test('the Animation Viewer renders the registered windmill clip in both sides', 
     }
     await expect(viewer).toHaveAttribute('data-sprite', cel);
   }
-  await page.screenshot({ path: path.join(shots, 'viewer-mane-windmill-lash.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-mane-windmill-lash.png'), fullPage: false });
   await page.locator('#viewer-side').click();
   await expect(viewer).toHaveAttribute('data-side', '-1');
   await expect(viewer).toHaveAttribute('data-sprite', 'sliderManeWindmill-2');
-  await page.screenshot({ path: path.join(shots, 'viewer-mane-windmill-lash-left.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'viewer-mane-windmill-lash-left.png'), fullPage: false });
   expect(errors).toEqual([]);
 });
 
 test('three real chords land three distinct lashes and a beyond-reach start whiffs', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
   test.setTimeout(240_000);
-  mkdirSync(shots, { recursive: true });
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
 
@@ -121,7 +119,7 @@ test('three real chords land three distinct lashes and a beyond-reach start whif
   await chord(page, 'KeyD');
   await waitAction(page, 'sliderManeWindmill');
   await page.clock.runFor(420);
-  await page.screenshot({ path: path.join(shots, 'fight-mane-windmill-whiff.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-mane-windmill-whiff.png'), fullPage: false });
   await recover(page);
   expect(untouched - await hp(page), 'the whiffed start never lands the full series').toBeLessThan(27);
 
@@ -135,10 +133,10 @@ test('three real chords land three distinct lashes and a beyond-reach start whif
   for (const [name, at] of lashes) {
     await page.clock.runFor(at - elapsed);
     elapsed = at;
-    await page.screenshot({ path: path.join(shots, `fight-mane-windmill-${name}-lash.png`), fullPage: false });
+    await page.screenshot({ path: path.join(shots(), `fight-mane-windmill-${name}-lash.png`), fullPage: false });
   }
   for (let i = 0; i < 60 && (await attr(page, 'player-cel')) !== 'recovery'; i++) await page.clock.runFor(20);
-  await page.screenshot({ path: path.join(shots, 'fight-mane-windmill-settle.png'), fullPage: false });
+  await page.screenshot({ path: path.join(shots(), 'fight-mane-windmill-settle.png'), fullPage: false });
   await recover(page);
   expect(await hp(page), 'the three lashes carry three lash damages').toBe(before - 27);
   expect(await attr(page, 'player-facing'), 'the boots never turned mid-series').toBe('1');

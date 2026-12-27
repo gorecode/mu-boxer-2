@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { LONG_ROSTER_IDS, LONG_ROSTER_LAST_ID } from './fixtures/long-roster.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Issue #900: every current fighter and every arena is easy to locate and
@@ -14,7 +14,7 @@ import { LONG_ROSTER_IDS, LONG_ROSTER_LAST_ID } from './fixtures/long-roster.ts'
  * longer registry; real pointer input only, no keyboard setup.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-900');
+const shots = () => verificationDirectory(test.info(), 'issue-900');
 
 const SHIPPED = ['boxer', 'worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika'] as const;
 const LAST_ARENA = { ru: { id: 'mfc-manager-office', name: 'Кабинет начальника МФЦ' }, en: { id: 'mfc-manager-office', name: "Manager's Office" } } as const;
@@ -139,7 +139,6 @@ async function pageToEnd(page: Page, control: string, strip: string, direction: 
 test('the eight public fighters fit whole with portrait, seat marker and complete name at both desktop sizes', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop pointer');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
   for (const [size, locale] of [
     [{ width: 1366, height: 768 }, 'ru'],
     [{ width: 1366, height: 768 }, 'en'],
@@ -196,7 +195,7 @@ test('the eight public fighters fit whole with portrait, seat marker and complet
     await page.locator('#versus-card-officer').click();
     await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
     await page.screenshot({
-      path: path.join(shots, `after-${size.width}x${size.height}-${locale}-roster.jpg`), type: 'jpeg', quality: 80,
+      path: path.join(shots(), `after-${size.width}x${size.height}-${locale}-roster.jpg`), type: 'jpeg', quality: 80,
     });
   }
 });
@@ -204,7 +203,6 @@ test('the eight public fighters fit whole with portrait, seat marker and complet
 test('arena navigation appears only where the row overflows, and the pointer reaches the last arena and Random', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop pointer');
   test.setTimeout(240_000);
-  mkdirSync(shots, { recursive: true });
   for (const [size, locale] of [
     [{ width: 1366, height: 768 }, 'ru'],
     [{ width: 1366, height: 768 }, 'en'],
@@ -231,7 +229,7 @@ test('arena navigation appears only where the row overflows, and the pointer rea
       await expect(page.locator('#arena-option-random')).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('#arena-preview-name')).toHaveText(RANDOM_ARENA[locale]);
       await page.screenshot({
-        path: path.join(shots, `after-${size.width}x${size.height}-${locale}-arena-end.jpg`), type: 'jpeg', quality: 80,
+        path: path.join(shots(), `after-${size.width}x${size.height}-${locale}-arena-end.jpg`), type: 'jpeg', quality: 80,
       });
       continue;
     }
@@ -259,7 +257,7 @@ test('arena navigation appears only where the row overflows, and the pointer rea
     await expect(page.locator('#arena-preview-name')).toHaveText(lastArena.name);
     await expectRevealed(page, `#arena-option-${lastArena.id}`, '#arena-choices', '.versus-arena-choice-label', lastArena.name);
     await page.screenshot({
-      path: path.join(shots, `after-${size.width}x${size.height}-${locale}-arena-end.jpg`), type: 'jpeg', quality: 80,
+      path: path.join(shots(), `after-${size.width}x${size.height}-${locale}-arena-end.jpg`), type: 'jpeg', quality: 80,
     });
 
     // Back to the start, then forward again for Random.
@@ -279,7 +277,6 @@ test('arena navigation appears only where the row overflows, and the pointer rea
 test('a longer registry shows roster navigation, and the two strips page independently', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop pointer');
   test.setTimeout(240_000);
-  mkdirSync(shots, { recursive: true });
   for (const [size, locale] of [
     [{ width: 1366, height: 768 }, 'ru'],
     [{ width: 1024, height: 768 }, 'en'],
@@ -313,7 +310,7 @@ test('a longer registry shows roster navigation, and the two strips page indepen
     await expectRevealed(page, last, '.versus-select-roster', '.versus-select-name', name);
     await expect(page.locator('#versus-roster-prev')).toBeEnabled();
     await page.screenshot({
-      path: path.join(shots, `after-${size.width}x${size.height}-${locale}-long-roster-end.jpg`), type: 'jpeg', quality: 80,
+      path: path.join(shots(), `after-${size.width}x${size.height}-${locale}-long-roster-end.jpg`), type: 'jpeg', quality: 80,
     });
 
     // Paging the roster left the arena row alone.

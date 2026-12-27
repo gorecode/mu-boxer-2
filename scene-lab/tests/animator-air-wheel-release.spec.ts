@@ -1,8 +1,9 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #885 release evidence: the public Practice route answers double Forward +
@@ -12,7 +13,7 @@ import { scenes } from '../src/scenes.ts';
  * capture both distinct boots, the blockable answer window and the planted
  * four-point landing.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-885');
+const shots = () => verificationDirectory(test.info(), 'issue-885');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const arena = (page: Page) => page.locator('#arena');
@@ -23,7 +24,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function canvasPng(page: Page): Promise<Buffer> {
   const data = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
@@ -31,7 +32,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru', extra: Record<string, unknown> = {}): Promise<void> {
@@ -119,7 +120,7 @@ test('public Practice keyboard plays the Air Wheel, shows the guide row, both bo
   expect(await attr(page, 'player-pose')).toBe('0');
   expect(await num(page, 'player-y')).toBe(0);
   await saveCanvas(page, 'practice-keyboard-windup-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-windup-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-windup-1366x768-ru.png') });
   const seen = new Set<string>();
   let near: { x: number; y: number; pose: string; contacts: string } | null = null;
   let far: { x: number; y: number; pose: string; contacts: string } | null = null;
@@ -138,17 +139,17 @@ test('public Practice keyboard plays the Air Wheel, shows the guide row, both bo
     if (!near && pose === '1' && y > 120) {
       near = { x, y, pose, contacts };
       await saveCanvas(page, 'practice-keyboard-near-boot-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-near-boot-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-near-boot-1366x768-ru.png') });
     }
     if (!far && pose === '3' && y > 80) {
       far = { x, y, pose, contacts };
       await saveCanvas(page, 'practice-keyboard-far-boot-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-far-boot-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-far-boot-1366x768-ru.png') });
     }
     if (!landing && pose === '5' && y === 0) {
       landing = { x, y, pose };
       await saveCanvas(page, 'practice-keyboard-landing-1366x768-ru-canvas.png');
-      await page.screenshot({ path: path.join(shots, 'practice-keyboard-landing-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'practice-keyboard-landing-1366x768-ru.png') });
     }
   }
   await expect(arena(page)).toHaveAttribute('data-player-action', '');
@@ -214,7 +215,7 @@ test('public Practice touch taps Forward twice and Lead Kick as real fingers and
     }
   }
   expect(airborne, 'the touch chord plays the airborne kick').not.toBeNull();
-  await page.screenshot({ path: path.join(shots, 'practice-touch-air-wheel-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-touch-air-wheel-360x800-ru.png') });
   await cdp.detach();
   for (let i = 0; i < 160 && (await attr(page, 'player-action')) !== ''; i++) await page.clock.runFor(20);
   await expect(arena(page)).toHaveAttribute('data-player-action', '');

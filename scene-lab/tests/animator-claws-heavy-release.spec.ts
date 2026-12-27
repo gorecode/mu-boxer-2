@@ -1,9 +1,10 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { installPad, press, type PadWindow } from './gamepad-helpers.ts';
 import { scenes } from '../src/scenes.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * #894 release evidence: the public Practice route answers the plain Heavy
@@ -11,7 +12,7 @@ import { scenes } from '../src/scenes.ts';
  * the plain Light presses start the bites of #908 and never a claw, and the
  * public Story chapter CPU chooses and lands a swipe on Shopfront.
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-894');
+const shots = () => verificationDirectory(test.info(), 'issue-894');
 const practice = `${harness.previewBase}/practice.html?renderScale=0.25`;
 const game = `${harness.previewBase}/game.html?renderScale=0.25&lang=ru`;
 const arena = (page: Page) => page.locator('#arena');
@@ -22,7 +23,7 @@ const hp = async (page: Page, seat: 'player' | 'worker'): Promise<number> =>
   Number((await page.locator(`#${seat}-hp`).textContent())?.split('/')[0]?.trim());
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function settings(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void> {
   await page.addInitScript(locale => localStorage.setItem('mu-boxer.settings', JSON.stringify({
@@ -37,7 +38,7 @@ async function canvasPng(page: Page): Promise<Buffer> {
 }
 
 async function saveCanvas(page: Page, name: string): Promise<void> {
-  writeFileSync(path.join(shots, name), await canvasPng(page));
+  writeFileSync(path.join(shots(), name), await canvasPng(page));
 }
 
 async function tapKey(page: Page, code: string): Promise<void> {
@@ -130,7 +131,7 @@ test('public Practice keyboard plays both swipes on Heavy and keeps plain Light 
   await poseBecomes(page, 16);
   await contactLands(page);
   await saveCanvas(page, 'practice-keyboard-left-contact-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-left-hit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-left-hit-1366x768-ru.png') });
   expect(beforeLeft - await hp(page, 'worker'), 'the left swipe deals its authored 9').toBe(9);
   await finishAction(page);
   expect(await num(page, 'player-x')).toBe(planted);
@@ -142,7 +143,7 @@ test('public Practice keyboard plays both swipes on Heavy and keeps plain Light 
   await poseBecomes(page, 18);
   await contactLands(page);
   await saveCanvas(page, 'practice-keyboard-right-contact-1366x768-ru-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'practice-keyboard-right-hit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-keyboard-right-hit-1366x768-ru.png') });
   expect(beforeRight - await hp(page, 'worker'), 'the right swipe deals its authored 10').toBe(10);
   await finishAction(page);
   expect(await num(page, 'player-x')).toBe(planted);
@@ -192,7 +193,7 @@ test('public Practice touch taps the semantic Heavy button into the approved lef
   await cdp.detach();
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await poseBecomes(page, 16);
-  await page.screenshot({ path: path.join(shots, 'practice-touch-left-contact-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-touch-left-contact-360x800-ru.png') });
   await finishAction(page);
   expect(errors).toEqual([]);
 });
@@ -220,7 +221,7 @@ test('public Practice pad presses the semantic Heavy button into the approved le
   await press(page, 2);
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await poseBecomes(page, 16);
-  await page.screenshot({ path: path.join(shots, 'practice-pad-left-contact-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'practice-pad-left-contact-1366x768-ru.png') });
   await finishAction(page);
   expect(errors).toEqual([]);
 });
@@ -262,7 +263,7 @@ test('the public Story chapter CPU chooses and lands a standing claw swipe on Sh
     if (pose !== '16' && pose !== '18') continue;
     swipe = { kind, pose, hp: await hp(page, 'player') };
     await saveCanvas(page, 'story-cpu-swipe-contact-1366x768-ru-canvas.png');
-    await page.screenshot({ path: path.join(shots, 'story-cpu-swipe-contact-1366x768-ru.png') });
+    await page.screenshot({ path: path.join(shots(), 'story-cpu-swipe-contact-1366x768-ru.png') });
   }
   expect(swipe, 'the named CPU starts and reaches the contact cel of a swipe').not.toBeNull();
   expect(swipe!.hp, 'the landed swipe takes its heavy-normal damage on Street').toBeLessThan(200);

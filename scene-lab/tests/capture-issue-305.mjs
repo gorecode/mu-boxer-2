@@ -2,11 +2,14 @@
 // buttons. Real pages, no fake clock. Rebinds the lead leg to O and the light
 // hand to I exactly like the issue, then captures the fixed states.
 // Usage: node tests/capture-issue-305.mjs <baseUrl> <outDir> <shortSha>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4567/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-305';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-305-'));
 const sha = process.argv[4] ?? 'work';
 mkdirSync(out, { recursive: true });
 

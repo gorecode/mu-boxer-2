@@ -6,11 +6,14 @@
 // touch pipeline and checks the arsenal did not scroll. Each shot is the full
 // viewport; the ledger records the panel, arena, card and every control box.
 // Usage: node tests/capture-issue-689.mjs <baseUrl> <outDir> <before|after>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4600/mu-boxer/practice.html?renderScale=0.25';
-const out = process.argv[3] ?? '../docs/design/issue-689/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-689-'));
 const prefix = process.argv[4] === 'before' ? 'before' : 'after';
 mkdirSync(out, { recursive: true });
 

@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The near-hand shooing slap «Кыш!» on the real DEV surfaces (#1093): the
@@ -17,7 +17,7 @@ import { harness } from '../browser-harness.ts';
  * CPU selection stay their own tasks (#1090, #1091).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1093');
+const shots = () => verificationDirectory(test.info(), 'issue-1093');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -117,7 +117,7 @@ async function startExpected(page: Page, seat: 'player' | 'worker', kind: string
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -177,7 +177,6 @@ async function padLight(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain Light press lands the slap on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -202,7 +201,7 @@ test('the plain Light press lands the slap on the standing dummy at the gameplay
   await celShot(page, 'player', 'recovery', 'near-palm-recovery-p1-1366x768-ru.png');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the light damage').toBe(hp0 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-palm-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-palm-aftermath-p1-1366x768-ru.png') });
   // The planted root keeps the same gap after the hit (only the target is pushed).
   expect(await attr(page, 'player-action'), 'the slap returns to idle').toBe('');
 
@@ -246,7 +245,7 @@ test('the standing dummy guard holds the mid slap and a far press whiffs', async
   await actionClears(page, 'player');
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-palm-whiff-arena-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-palm-whiff-arena-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -339,7 +338,7 @@ test('the mirrored second seat and the Animation Viewer stage the slap in both f
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-palm-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-palm-idle-p2-mirrored-1366x768-ru.png') });
 
   // The viewer page runs on its own clocks: leave the stand's paused clock behind.
   await page.clock.resume();
@@ -362,7 +361,7 @@ test('the mirrored second seat and the Animation Viewer stage the slap in both f
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active window').toBeGreaterThanOrEqual(Math.round(0.06 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active window').toBeLessThan(Math.round((0.06 + 0.07) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'near-palm-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'near-palm-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaNearPalm&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -370,7 +369,7 @@ test('the mirrored second seat and the Animation Viewer stage the slap in both f
   await expect(mirrored).toHaveAttribute('data-scene', 'angelika:angelikaNearPalm:hit');
   await expect(mirrored).toHaveAttribute('data-playing', 'true');
   await page.waitForTimeout(500);
-  await mirrored.screenshot({ path: path.join(shots, 'near-palm-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'near-palm-viewer-hit-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -419,6 +418,6 @@ test('the DEV touch panel taps Light as a real finger and starts the slap', asyn
   await actionBecomes(page, 'player', 'angelikaNearPalm');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(hp0 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'near-palm-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'near-palm-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

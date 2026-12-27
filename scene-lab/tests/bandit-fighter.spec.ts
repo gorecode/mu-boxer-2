@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The released Bandit base kit on the real DEV surfaces (#1043, #1042): the
@@ -21,7 +22,7 @@ import { skipIntro } from './cutscene-input.ts';
  * docs/verification/issue-1043/ and issue-1042/.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1043');
+const shots = () => verificationDirectory(test.info(), 'issue-1043');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -102,7 +103,6 @@ async function openLabPanel(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the stand lineup picker offers the released Bandit and his named CPU policy walks in and scores', async ({ page }, info) => {
@@ -119,7 +119,7 @@ test('the stand lineup picker offers the released Bandit and his named CPU polic
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face the opponent').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-idle-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-idle-p2-1366x768-ru.png') });
 
   const spawnX = Number(await attr(page, 'worker-x'));
   const boxerHp0 = Number(await page.locator('#player-health').getAttribute('aria-valuenow'));
@@ -147,7 +147,7 @@ test('the released base controls answer the stand with real keyboard input in th
   await expect(arena(page)).toHaveAttribute('data-player-character', 'bandit');
   await expect(arena(page), 'the first seat faces right; the right-facing art stays unmirrored').toHaveAttribute('data-player-facing', '1');
   await expect(page.locator('.player-hud strong')).toHaveText('БАНДИТ');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-idle-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-idle-p1-1366x768-ru.png') });
   const firstIdle = await attr(page, 'player-pose');
   let secondIdle = false;
   for (let i = 0; i < 24 && !secondIdle; i++) {
@@ -155,7 +155,7 @@ test('the released base controls answer the stand with real keyboard input in th
     const pose = await attr(page, 'player-pose');
     if (pose !== firstIdle && ['0', '1'].includes(pose)) {
       secondIdle = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-idle-cel2-p1-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-idle-cel2-p1-1366x768-ru.png') });
     }
   }
   expect(secondIdle, 'the idle breathes through the second approved cel').toBe(true);
@@ -165,7 +165,7 @@ test('the released base controls answer the stand with real keyboard input in th
   for (let cel = 0; cel < 4; cel++) {
     expect(await walkCelBecomes(page, 'player', String(cel)), `the advance reaches walk cel ${cel + 1}`).toBe(true);
     walked.push(await attr(page, 'player-walk-cel'));
-    await page.locator('.arena-shell').screenshot({ path: path.join(shots, `bandit-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
+    await page.locator('.arena-shell').screenshot({ path: path.join(shots(), `bandit-walk-cel${cel + 1}-p1-1366x768-ru.png`) });
     await page.clock.runFor(60);
   }
   await page.keyboard.up('KeyD');
@@ -182,7 +182,7 @@ test('the released base controls answer the stand with real keyboard input in th
       rewound.push(Number(raw)); last = Number(raw);
       if (!retreatCaptured) {
         retreatCaptured = true;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-retreat-p1-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-retreat-p1-1366x768-ru.png') });
       }
     }
   }
@@ -193,7 +193,7 @@ test('the released base controls answer the stand with real keyboard input in th
 
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '6'), 'the held crouch takes the crouch pose').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-crouch-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-crouch-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
   expect(['0', '1'], 'the release returns to an idle cel').toContain(await attr(page, 'player-pose'));
@@ -201,11 +201,11 @@ test('the released base controls answer the stand with real keyboard input in th
   await page.keyboard.down('KeyL');
   expect(await poseBecomes(page, 'player', '7'), 'the standing guard pose draws').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'high');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-guard-high-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-guard-high-p1-1366x768-ru.png') });
   await page.keyboard.down('KeyS');
   expect(await poseBecomes(page, 'player', '8'), 'the low guard pose draws under held down').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-player-block', 'low');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-guard-low-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-guard-low-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyL');
   await page.keyboard.up('KeyS');
   await page.clock.runFor(120);
@@ -293,7 +293,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   await page.keyboard.up('KeyS');
   expect(await poseBecomes(page, 'worker', '9'), 'the dedicated hurt pose answers the standing hit').toBe(true);
   expect(await hpNow(page), 'the ordinary contact lands').toBeLessThan(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-hurt-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-hurt-p2-1366x768-ru.png') });
   await page.clock.runFor(900);
   expect(['0', '1'], 'the hurt clears back to an idle cel').toContain(await attr(page, 'worker-pose'));
 
@@ -307,7 +307,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   for (let i = 0; i < 200; i++) {
     if (Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '11') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-down-p2-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-down-p2-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(30);
@@ -317,7 +317,7 @@ test('ordinary contact takes the dedicated hurt, knockdown, grounded hold and ge
   for (let i = 0; i < 200; i++) {
     if (['0', '1'].includes(await attr(page, 'worker-pose')) && Number(await attr(page, 'worker-y')) === 0) {
       risen = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-getup-idle-p2-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-getup-idle-p2-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(30);
@@ -352,7 +352,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
       airborne = true;
       if (y > apex) {
         apex = y;
-        await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-fall-airborne-1366x768-ru.png') });
+        await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-fall-airborne-1366x768-ru.png') });
       }
     }
     if (y === 0 && airborne) break;
@@ -365,7 +365,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   for (let i = 0; i < 600 && await attr(page, 'phase') !== 'win'; i++) {
     if (!grounded && Number(await attr(page, 'worker-y')) === 0 && await attr(page, 'worker-pose') === '11') {
       grounded = true;
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-ko-grounded-1366x768-ru.png') });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-ko-grounded-1366x768-ru.png') });
     }
     await page.clock.runFor(30);
   }
@@ -378,7 +378,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   expect(await hpNow(page), 'Retry restores the declared health').toBe(90);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'bandit-retry-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-retry-p2-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -442,7 +442,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   await expect(frame).toHaveAttribute('data-sprite', /bandit-\d/);
   await page.waitForTimeout(400);
   await expect(frame).toHaveAttribute('data-sprite', /bandit-\d/);
-  await frame.screenshot({ path: path.join(shots, 'bandit-viewer-idle-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'bandit-viewer-idle-1366x768-ru.png') });
   const scenes = await page.locator('#viewer-scene option').evaluateAll(options =>
     options.map(option => (option as HTMLOptionElement).value));
   expect(scenes, 'the released kit offers its attack scenes and base states').toEqual(
@@ -450,7 +450,7 @@ test('the Animation Viewer stages Bandit through the selector and a direct link'
   await page.goto(`${origin}/animations.html?char=bandit&id=guard`);
   await expect(frame).toHaveAttribute('data-scene', 'bandit:guard');
   await page.waitForTimeout(300);
-  await frame.screenshot({ path: path.join(shots, 'bandit-viewer-guard-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'bandit-viewer-guard-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 

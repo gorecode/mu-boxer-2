@@ -42,6 +42,8 @@ class CheckoutProfilesTest(unittest.TestCase):
         self.write('scene-lab/package.json', b'{"revision":"first"}\n')
         self.write('AGENTS.md', b'Test root instructions\n')
         self.write('docs/design/heavy/art.png', b'large handoff')
+        self.write('docs/verification/issue-1/old.png', b'archived capture')
+        self.write('scene-lab/public/audio/fight/hit.wav', b'audio fixture')
         self.write(self.preview, b'archived capture')
         self.git('add', '.')
         self.git('commit', '-qm', 'Pinned release')
@@ -90,6 +92,8 @@ class CheckoutProfilesTest(unittest.TestCase):
         self.assertEqual((task / self.runtime).read_bytes(), self.runtime_bytes)
         self.assertTrue((task / self.extra).read_bytes().startswith(checkout_assets.POINTER_HEADER))
         self.assertFalse((task / self.preview).exists())
+        self.assertFalse((task / 'docs/verification/issue-1/old.png').exists())
+        self.assertEqual((task / 'scene-lab/public/audio/fight/hit.wav').read_bytes(), b'audio fixture')
         self.assertFalse((task / 'docs/design/heavy/art.png').exists())
         self.assertEqual((task / 'scene-lab/package.json').read_text(), '{"revision":"first"}\n')
         self.assertEqual(self.runtime_object.read_bytes(), self.runtime_bytes)
@@ -131,9 +135,16 @@ class CheckoutProfilesTest(unittest.TestCase):
             worker_checkout.prepare(self.pool, task, self.pin)
         self.assertFalse((self.root / 'future-task').exists())
 
-    def test_worker_records_an_over_budget_checkout_as_such(self):
+    def test_worker_rejects_an_over_budget_source_before_creating_a_worktree(self):
         task = self.root / 'task'
         with patch.object(worker_checkout, 'BUDGET', 1):
+            with self.assertRaisesRegex(ValueError, 'Checkout source estimate'):
+                worker_checkout.prepare(self.pool, task, self.pin)
+        self.assertFalse(task.exists())
+
+    def test_worker_records_the_allocated_size_after_preflight(self):
+        task = self.root / 'task'
+        with patch.object(worker_checkout, 'estimate_source_bytes', return_value=0), patch.object(worker_checkout, 'BUDGET', 1):
             receipt = worker_checkout.prepare(self.pool, task, self.pin)
         self.assertFalse(receipt['withinBudget'])
         self.assertGreater(receipt['allocatedBytes'], receipt['budgetBytes'])

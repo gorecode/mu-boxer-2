@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /** Real-input Shopfront evidence for the Animator's approved standing claw swipes on Heavy (#843, #894). */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-894');
+const shots = () => verificationDirectory(test.info(), 'issue-894');
 const fixture = `${harness.devBase}/tests/fixtures/animator-walk-shopfront.html`;
 const arena = (page: Page) => page.locator('#arena');
 const attr = async (page: Page, key: string): Promise<string> => (await arena(page).getAttribute(`data-${key}`)) ?? '';
@@ -12,7 +13,7 @@ const num = async (page: Page, key: string): Promise<number> => Number(await att
 const hp = async (page: Page): Promise<number> => Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
 const gap = async (page: Page): Promise<number> => Math.abs((await num(page, 'worker-x')) - (await num(page, 'player-x')));
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function installClock(page: Page): Promise<void> {
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
@@ -60,7 +61,7 @@ async function approach(page: Page, target = 300): Promise<void> {
 
 async function canvasShot(page: Page, name: string): Promise<void> {
   const png = await page.evaluate(() => document.querySelector<HTMLCanvasElement>('#arena')!.toDataURL('image/png'));
-  writeFileSync(path.join(shots, name), Buffer.from(png.split(',')[1]!, 'base64'));
+  writeFileSync(path.join(shots(), name), Buffer.from(png.split(',')[1]!, 'base64'));
 }
 
 async function touchTap(page: Page, input: string): Promise<void> {
@@ -93,7 +94,7 @@ test('Shopfront keyboard Heavy plays the left chest turn and the full right back
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await poseBecomes(page, 16);
   await canvasShot(page, 'animator-claw-left-contact-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'animator-claw-left-hit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-claw-left-hit-1366x768-ru.png') });
   await finishAction(page);
   expect(await hp(page)).toBe(191);
   expect(await num(page, 'player-x')).toBe(planted);
@@ -118,7 +119,7 @@ test('Shopfront keyboard Heavy plays the left chest turn and the full right back
   await canvasShot(page, 'animator-claw-right-turn-canvas.png');
   await poseBecomes(page, 18);
   await canvasShot(page, 'animator-claw-right-contact-canvas.png');
-  await page.screenshot({ path: path.join(shots, 'animator-claw-right-hit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-claw-right-hit-1366x768-ru.png') });
   await finishAction(page);
   expect(await hp(page)).toBe(181);
   expect(await num(page, 'player-x')).toBe(resetPlanted);
@@ -135,7 +136,7 @@ test('Shopfront touch Heavy starts the same approved left swipe through the real
   await touchTap(page, 'heavy');
   await expect(arena(page)).toHaveAttribute('data-player-action', 'animatorLightLeft');
   await poseBecomes(page, 16);
-  await page.screenshot({ path: path.join(shots, 'animator-claw-left-touch-360x800-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'animator-claw-left-touch-360x800-ru.png') });
   await finishAction(page);
   expect(errors).toEqual([]);
 });

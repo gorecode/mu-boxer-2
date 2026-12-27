@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The passive story dummy on the real fight renderer (#791): the stand stages
@@ -12,7 +12,7 @@ import { harness } from '../browser-harness.ts';
  * is the real Canvas, reviewed by eye from the saved shots.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-860');
+const shots = () => verificationDirectory(test.info(), 'issue-860');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -60,7 +60,6 @@ async function poseBecomes(page: Page, value: string): Promise<boolean> {
   return await attr(page, 'worker-pose') === value;
 }
 
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
 
 test('the dummy stages with its own labels, rest pose, taking-hit pose and the recovery back to idle', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard route with canvas evidence');
@@ -79,7 +78,7 @@ test('the dummy stages with its own labels, rest pose, taking-hit pose and the r
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'story-dummy');
   await expect(arena(page)).toHaveAttribute('data-worker-pose', '0');
   const idleX = Number(await attr(page, 'worker-x'));
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-idle-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-idle-p2-1366x768-ru.png') });
 
   // An ordinary jab lands: health moves on the dedicated taking-hit drawing.
   await walkTo(page, 205, 'd');
@@ -87,7 +86,7 @@ test('the dummy stages with its own labels, rest pose, taking-hit pose and the r
   expect(await poseBecomes(page, '1'), 'the taking-hit drawing answers the contact').toBe(true);
   await expect(page.locator('#worker-hp')).not.toHaveText('90 / 90');
   await expect(arena(page)).toHaveAttribute('data-worker-reaction', 'light');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-hurt-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-hurt-p2-1366x768-ru.png') });
 
   // The pushed body moved without any authored command of its own: the hitstop
   // thaw releases the shared knockback.
@@ -96,7 +95,7 @@ test('the dummy stages with its own labels, rest pose, taking-hit pose and the r
   expect(await attr(page, 'worker-action')).toBe('');
   // The reaction clears back into the rest pose on the same ground line.
   expect(await poseBecomes(page, '0'), 'the dummy returns to its rest pose').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-recovery-p2-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-recovery-p2-1366x768-ru.png') });
 
   // Pause and resume keep the same staged pair.
   await page.keyboard.press('Escape');
@@ -128,7 +127,7 @@ test('the dash crossing flips the drawn facing and the KO reaches the shared gro
   await walkTo(page, 205, await approachKey(page));
   await page.keyboard.press('KeyJ');
   expect(await poseBecomes(page, '1'), 'the mirrored facing takes the same taking-hit drawing').toBe(true);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-hurt-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-hurt-mirrored-1366x768-ru.png') });
   expect(await poseBecomes(page, '0'), 'the mirrored reaction clears').toBe(true);
 
   // A few ordinary heavies take the dummy through the shared ending; the
@@ -142,10 +141,10 @@ test('the dash crossing flips the drawn facing and the KO reaches the shared gro
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   expect(await poseBecomes(page, '2'), 'the lethal hit opens on the authored falling cel').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-fall-mirrored-stand-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-fall-mirrored-stand-1366x768-ru.png') });
   expect(await poseBecomes(page, '3'), 'the landing settles on the authored grounded cel').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'dummy-grounded-ko-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'dummy-grounded-ko-mirrored-1366x768-ru.png') });
   for (let i = 0; i < 60 && await attr(page, 'phase') !== 'win'; i++) await page.clock.runFor(120);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#worker-hp')).toHaveText('0 / 90');

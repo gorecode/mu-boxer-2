@@ -4,11 +4,14 @@
 // this checkout's own preview server with the fake clock frozen; RU locale,
 // 1366x768, full raster.
 // Usage: node tests/capture-issue-654.mjs <baseUrl> <outDir> [framesDir]
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4492/mu-boxer';
-const out = process.argv[3] ?? '../docs/design/issue-654/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-654-'));
 const frames = process.argv[4] ?? '/tmp/opencode/issue-654-frames';
 mkdirSync(out, { recursive: true });
 mkdirSync(frames, { recursive: true });

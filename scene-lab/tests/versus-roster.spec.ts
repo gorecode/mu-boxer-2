@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { driveToKnockout, openVersus, waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The data-driven versus acceptance (#512): every registered fighter — the
@@ -15,7 +15,7 @@ import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
  * and clicks.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/design/issue-512');
+const shots = () => verificationDirectory(test.info(), 'issue-512');
 
 interface Launch {
   locale: 'ru' | 'en';
@@ -80,7 +80,6 @@ async function toResult(page: Page): Promise<void> {
 test('the Officer routes through each human seat and as the CPU opponent', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports and keyboard seats are set explicitly');
   test.setTimeout(180_000);
-  mkdirSync(shots, { recursive: true });
 
   // Two human seats, both the Officer: real clicks pick him twice.
   await launch(page, { locale: 'ru', mode: 'two', p1: 'officer', p2: 'officer' });
@@ -94,7 +93,7 @@ test('the Officer routes through each human seat and as the CPU opponent', async
   await expect(page.locator('#pause-card')).toBeVisible();
   await expectIdentity(page, 'Участковый', 'Участковый', canvasLabel!);
   await expect(page.locator('#versus-pause-devices span[data-seat="p1"]')).toContainText('P1 · Клавиатура 1');
-  await page.screenshot({ path: path.join(shots, 'fight-officer-mirror-pause-1280x670-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'fight-officer-mirror-pause-1280x670-ru.png') });
   await page.keyboard.press('Escape');
   await waitFighting(page);
   await expectIdentity(page, 'Участковый', 'Участковый', canvasLabel!);
@@ -188,7 +187,6 @@ test('the live shot callout spells the localized move under its seat mark in bot
 test('the officer mirror repeats its clock tie without a point and answers the rematch', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports and keyboard seats are set explicitly');
   test.setTimeout(300_000);
-  mkdirSync(shots, { recursive: true });
   await launch(page, { locale: 'ru', mode: 'two', p1: 'officer', p2: 'officer' });
   await toFighting(page);
   const arena = page.locator('#arena');
@@ -202,7 +200,7 @@ test('the officer mirror repeats its clock tie without a point and answers the r
   await expect(page.locator('#ko-callout')).toHaveText('ВРЕМЯ!');
   await waitNextLaunch(page, '2');
   await expect(page.locator('#versus-score')).toHaveText('0–0');
-  await page.screenshot({ path: path.join(shots, 'fight-officer-mirror-repeat-1280x670-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'fight-officer-mirror-repeat-1280x670-ru.png') });
 
   // The relaunched mirror runs again with the device-free CPU seat included.
   await toFighting(page);
@@ -240,7 +238,6 @@ test('ordinary scoring keeps its points and the result exit returns to the menu'
 test('the eight-fighter roster stays reachable on narrow and desktop viewports', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'viewports are set explicitly');
   test.setTimeout(120_000);
-  mkdirSync(shots, { recursive: true });
   for (const [size, lang] of [
     [{ width: 320, height: 568 }, 'ru'],
     [{ width: 1366, height: 768 }, 'ru'],
@@ -284,6 +281,6 @@ test('the eight-fighter roster stays reachable on narrow and desktop viewports',
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
-    await page.screenshot({ path: path.join(shots, `select-cpu-pick-${size.width}x${size.height}-${lang}.png`) });
+    await page.screenshot({ path: path.join(shots(), `select-cpu-pick-${size.width}x${size.height}-${lang}.png`) });
   }
 });

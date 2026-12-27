@@ -4,11 +4,14 @@
 // the swapped facing, and the shared DEV viewer states. Real Chrome input on
 // this checkout's own preview server (port 4297), RU locale, 1366×768.
 // Usage: node tests/capture-issue-599.mjs <baseUrl> <outDir>
+import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4297/';
-const out = process.argv[3] ?? '../../docs/design/issue-599/shots';
+const outputRoot = path.resolve(import.meta.dirname, '../test-results');
+mkdirSync(outputRoot, { recursive: true });
+const out = process.argv[3] ?? mkdtempSync(path.join(outputRoot, 'issue-599-'));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const context = await browser.newContext({ locale: 'ru', deviceScaleFactor: 1, viewport: { width: 1366, height: 768 } });

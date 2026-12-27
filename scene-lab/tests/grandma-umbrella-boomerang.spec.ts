@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
@@ -7,6 +6,7 @@ import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { grandmaPacing } from '../src/fight/grandma-brain.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Umbrella Boomerang (#1141): the pinned specials-v2 throw and
@@ -21,7 +21,7 @@ import { grandmaPacing } from '../src/fight/grandma-brain.ts';
  * Practice human route and a real exported training moment while inbound.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1141');
+const shots = () => verificationDirectory(test.info(), 'issue-1141');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -159,7 +159,7 @@ async function waitRouteClears(page: Page, seat: 'player' | 'worker', max = 500)
 
 async function shot(page: Page, name: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, name) });
+  await page.screenshot({ path: path.join(shots(), name) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
@@ -210,7 +210,6 @@ async function openVersusCpu(page: Page): Promise<void> {
   await arena(page).focus();
 }
 
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
 
 test('DEV stand keyboard Back → Forward + Rear Kick shows windup, release, both arcs, contacts, catch, control return and preserved priorities (#1141)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard and game-camera evidence');
@@ -504,7 +503,7 @@ test('Animation Viewer and pause guide list Umbrella Boomerang and stage hit, gu
   await expect(page.locator('#guide-name')).toHaveText('Зонт-бумеранг');
   await expect(page.locator('#guide-use')).toContainText('бумеранг');
   await page.clock.runFor(260);
-  await page.screenshot({ path: path.join(shots, 'boomerang-guide-entry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'boomerang-guide-entry-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -523,15 +522,15 @@ test('Animation Viewer and pause guide list Umbrella Boomerang and stage hit, gu
       if (side === '-1') await expect(frame).toHaveAttribute('data-side', '-1');
       await scrub(12);
       await expect(frame).toHaveAttribute('data-sprite', 'grandmaUmbrellaBoomerang-0');
-      if (outcome === 'hit' && side === '1') await page.screenshot({ path: path.join(shots, 'boomerang-viewer-windup-1366x768-ru.png') });
+      if (outcome === 'hit' && side === '1') await page.screenshot({ path: path.join(shots(), 'boomerang-viewer-windup-1366x768-ru.png') });
       await scrub(24);
       await expect(frame).toHaveAttribute('data-sprite', 'grandmaUmbrellaBoomerang-1');
       // Step 60 (~0.50 s) is the high reversal point with the flying umbrella
       // above the lane; the catch gesture holds the pinned catch pose in hand.
       await scrub(60);
-      await page.screenshot({ path: path.join(shots, `boomerang-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `boomerang-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       await scrub(outcome === 'whiff' ? 80 : 92);
-      await page.screenshot({ path: path.join(shots, `boomerang-viewer-catch-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `boomerang-viewer-catch-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -588,7 +587,7 @@ test('Umbrella Boomerang stays framed across required viewports, rotation, Engli
   await expect(en.locator('#player-technique')).toContainText('UMBRELLA BOOMERANG');
   await waitRoute(en, 'player', route => route.phase === 'inbound' && route.y > 480);
   await expect(arena(en)).toHaveAttribute('data-camera', 'on');
-  await en.screenshot({ path: path.join(shots, 'boomerang-active-game-camera-1366x768-en.png') });
+  await en.screenshot({ path: path.join(shots(), 'boomerang-active-game-camera-1366x768-en.png') });
   await en.close();
   // 200% browser zoom equivalent: 683×384 CSS viewport keeps the returning lane framed.
   await page.setViewportSize({ width: 683, height: 384 });
@@ -876,7 +875,7 @@ test('live Story queue chapter at mfc-queue: named Grandma CPU throws Umbrella B
     await arena(p).focus();
     const result = await driveCpuBoomerang(p, {
       maxTicks: 1200,
-      onShot: async stage => { await p.screenshot({ path: path.join(shots, `boomerang-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) }); },
+      onShot: async stage => { await p.screenshot({ path: path.join(shots(), `boomerang-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) }); },
     });
     expect(result.tellMs, `${difficulty}: readable throw tell before release`).toBeGreaterThanOrEqual(140);
     expect(result.blocked, `${difficulty}: live guard answers the CPU boomerang`).toBe(true);
@@ -907,7 +906,7 @@ test('public Versus CPU named grandma policy throws Umbrella Boomerang under liv
   const result = await driveCpuBoomerang(page, {
     onShot: async stage => {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, `boomerang-versus-cpu-${stage}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `boomerang-versus-cpu-${stage}-1366x768-ru.png`) });
     },
   });
   expect(result.tellMs).toBeGreaterThanOrEqual(140);
@@ -930,7 +929,7 @@ test('Free Practice offers the human Grandma Umbrella Boomerang chord at the gam
   await keyboardBoomerang(page, 'p1');
   await actionBecomes(page, 'player', 'grandmaUmbrellaBoomerang');
   await waitRoute(page, 'player', route => route.phase === 'inbound' && route.y > 480);
-  await page.screenshot({ path: path.join(shots, 'boomerang-free-practice-human-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'boomerang-free-practice-human-1366x768-ru.png') });
   await waitRouteClears(page, 'player');
   expect(await hpNow(page, 'worker')).toBeLessThan(hp0);
   expect(errors).toEqual([]);
@@ -976,7 +975,7 @@ test('real exported training moment while the Umbrella Boomerang is inbound rest
   expect(data.kind).toBe('mu-boxer-training-snapshot');
   expect(data.state.umbrellaBoomerang.routes.player?.phase).toBe('inbound');
   expect(data.state.umbrella.slots.player.availability).toBe('away');
-  await page.screenshot({ path: path.join(shots, 'boomerang-training-moment-inbound-frozen-1280x1500-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'boomerang-training-moment-inbound-frozen-1280x1500-ru.png') });
   await beginTraining(true);
   await page.locator('#training-freeze').click();
   await expect(arena(page)).toHaveAttribute('data-frozen', 'true');
@@ -991,7 +990,7 @@ test('real exported training moment while the Umbrella Boomerang is inbound rest
   expect(await attr(page, 'player-umbrella-slot')).toBe('away');
   await page.locator('#training-freeze').click();
   await waitRoute(page, 'player', route => route.phase === 'catch');
-  await page.screenshot({ path: path.join(shots, 'boomerang-training-moment-restored-catch-1280x1500-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'boomerang-training-moment-restored-catch-1280x1500-ru.png') });
   await waitRouteClears(page, 'player');
   expect(await attr(page, 'player-umbrella-slot'), 'the restored inbound route still catches and returns the shared slot').toBe('held');
   expect(errors).toEqual([]);

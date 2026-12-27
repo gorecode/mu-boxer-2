@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The standing lead-kick scuff on the real DEV surfaces (#1030): the stand
@@ -17,7 +17,7 @@ import { harness } from '../browser-harness.ts';
  * (#1020, #1026).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1030');
+const shots = () => verificationDirectory(test.info(), 'issue-1030');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -96,7 +96,7 @@ async function actionBecomes(page: Page, seat: 'player' | 'worker', value: strin
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -157,7 +157,6 @@ async function padKick(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the plain Lead Kick press lands the scuff on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -179,7 +178,7 @@ test('the plain Lead Kick press lands the scuff on the standing dummy at the gam
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the scuff completes into the idle').toBe('');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the light damage').toBe(hp0 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'scuff-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'scuff-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -196,7 +195,7 @@ test('the training guard crouches under the low scuff and holds it, a far press 
   await actionBecomes(page, 'player', 'grandmaScuff');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the crouched low guard holds the scuff without health damage').toBe(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'scuff-low-guard-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'scuff-low-guard-p1-1366x768-ru.png') });
 
   // The held crouch owns the same button: it starts the declared crouching
   // kick (#1034), which the crouched low guard holds without damage, and the
@@ -228,7 +227,7 @@ test('the training guard crouches under the low scuff and holds it, a far press 
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await attr(page, 'player-action'), 'the whiff completes its ordinary recovery').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'scuff-whiff-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'scuff-whiff-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -335,7 +334,7 @@ test('the stand move list names the scuff with its Lead Kick command and the vie
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active contact window').toBeGreaterThanOrEqual(Math.round(0.08 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active contact window').toBeLessThan(Math.round((0.08 + 0.08) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'scuff-mirrored-viewer-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'scuff-mirrored-viewer-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -383,6 +382,6 @@ test('public Practice touch taps the Lead Kick button as real fingers and starts
   await actionBecomes(page, 'player', 'grandmaScuff');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(200 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'scuff-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'scuff-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

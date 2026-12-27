@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -6,6 +5,7 @@ import { moves } from '../src/fight/moves.ts';
 import { difficultyProfiles } from '../src/fight/difficulty.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's Back to Your Mark («На своё место», #1178) on real browser hosts:
@@ -24,7 +24,7 @@ import { chooseCpuOpponent } from './versus-arena-step.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1178');
+const shots = () => verificationDirectory(test.info(), 'issue-1178');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -197,13 +197,13 @@ async function actionClears(page: Page, slot: 'player' | 'worker'): Promise<void
 }
 
 async function shot(page: Page, file: string): Promise<void> {
-  await page.screenshot({ path: path.join(shots, file) });
+  await page.screenshot({ path: path.join(shots(), file) });
 }
 
 async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: string, maxSteps = 400): Promise<void> {
   for (let i = 0; i < maxSteps; i++) {
     if (await predicate()) {
-      await page.screenshot({ path: path.join(shots, file) });
+      await page.screenshot({ path: path.join(shots(), file) });
       return;
     }
     await page.clock.runFor(4);
@@ -212,7 +212,6 @@ async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: str
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('DEV stand at game camera: real keyboard Mark cue, link/pivot, one -12 release, facing resolution and first-frame control in both facings beside Boxer (#1178)', async ({ page }, info) => {
@@ -746,7 +745,7 @@ test('Animation Viewer stages the approved Mark cels for hit and whiff in both f
         const sprite = await frame.getAttribute('data-sprite') ?? '';
         sprites.add(sprite);
         if (outcome === 'hit' && sprite === 'angelikaBackToMark-4' && !shotTaken) {
-          await page.screenshot({ path: path.join(shots, `viewer-hit-release-side-${side}-1366x768-ru.png`) });
+          await page.screenshot({ path: path.join(shots(), `viewer-hit-release-side-${side}-1366x768-ru.png`) });
           shotTaken = true;
         }
       }
@@ -767,7 +766,7 @@ test('Animation Viewer stages the approved Mark cels for hit and whiff in both f
         expect(hp, `viewer whiff side=${side} misses cleanly`).toBe(maxHp);
         // Whiff tail: step inside 0.34 s (after 0.31 s catch end, before 0.53 s jump to recovery).
         await scrub(Math.round(0.34 * 120));
-        await page.screenshot({ path: path.join(shots, `viewer-whiff-tail-side-${side}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `viewer-whiff-tail-side-${side}-1366x768-ru.png`) });
       }
     }
   }
@@ -818,7 +817,7 @@ test('English HUD and required viewports/orientation/200% zoom keep Back to Your
     await positionAtGap(en, 205, 'p1', 10);
     await keyboardMark(en, 'p1');
     await expect(en.locator('#player-technique')).toContainText('BACK TO YOUR MARK');
-    await en.screenshot({ path: path.join(shots, 'mark-1366x768-en-game-camera.png') });
+    await en.screenshot({ path: path.join(shots(), 'mark-1366x768-en-game-camera.png') });
     await actionClears(en, 'player');
     await en.keyboard.press('Escape');
     await en.locator('#pause-guide').click();

@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The crouching sweep on the real DEV surfaces (#1035): the stand stages
@@ -21,7 +21,7 @@ import { harness } from '../browser-harness.ts';
  * tasks (#1020, #1026).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1035');
+const shots = () => verificationDirectory(test.info(), 'issue-1035');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -105,7 +105,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -169,7 +169,6 @@ async function padSweep(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the Down + Rear Kick press lands the sweep on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -197,7 +196,7 @@ test('the Down + Rear Kick press lands the sweep on the standing dummy at the ga
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the low damage').toBe(hp0 - 18);
   expect(await attr(page, 'player-idle-cel'), 'with Down released the stance leaves the crouch').not.toBe('');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'low-sweep-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-sweep-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -271,7 +270,7 @@ test('the training guard holds the low sweep without damage or knockdown, and a 
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
   await page.keyboard.up('KeyS');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'low-sweep-whiff-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-sweep-whiff-aftermath-p1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -384,13 +383,13 @@ test('the stand move list names the sweep with its Rear Kick command and the vie
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active contact window').toBeGreaterThanOrEqual(Math.round(0.14 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active contact window').toBeLessThan(Math.round((0.14 + 0.09) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'low-sweep-viewer-contact-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'low-sweep-viewer-contact-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=grandma&id=grandmaLowSweep&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
   await expect(mirrored).toHaveAttribute('data-scene', /^grandma:grandmaLowSweep/);
   await expect(mirrored).toHaveAttribute('data-sprite', /grandmaLowSweep/);
-  await mirrored.screenshot({ path: path.join(shots, 'low-sweep-viewer-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'low-sweep-viewer-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -443,6 +442,6 @@ test('public Practice touch holds Down and taps Rear Kick as real fingers and st
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(hp0 - 18);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'low-sweep-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-sweep-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

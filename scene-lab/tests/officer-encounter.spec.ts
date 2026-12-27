@@ -1,10 +1,11 @@
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
 import { flashCorePixels, straightMuzzle } from './muzzle-flash.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 const origin = harness.previewBase;
 const arena = (page: Page) => page.locator('#arena');
@@ -20,9 +21,9 @@ const STANDING = ['lightLeft', 'lightRight', 'baton', 'batonReturn', 'batonUpper
 /** The crouching kit the campaign policy can answer a held crouch with (#696). */
 const CROUCHING = ['officerCrouchPunch', 'officerCrouchKick', 'officerSweep', 'batonUpper'];
 /** The committed evidence of this task when the capture run asks for it. */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-695/shots');
-const crouchShots = path.resolve(process.cwd(), '../docs/design/issue-696/shots');
-const lungeShots = path.resolve(process.cwd(), '../docs/design/issue-734/shots');
+const shots = () => verificationDirectory(test.info(), 'issue-695', 'shots');
+const crouchShots = () => verificationDirectory(test.info(), 'issue-696', 'shots');
+const lungeShots = () => verificationDirectory(test.info(), 'issue-734', 'shots');
 const CAPTURED = new Set(['officer-walk-approach', 'officer-shot-story-holstered', 'officer-melee-answer']);
 
 /** The longest uninterrupted forward walk C run in the collected cel labels. */
@@ -150,16 +151,14 @@ async function capture(page: Page, info: TestInfo, name: string): Promise<void> 
     time: await number(page, 'time'), phase: await phase(page),
   }, null, 1));
   if (process.env.CAPTURE_OFFICER_LUNGE === '1' && name === 'story-policy-lunge') {
-    mkdirSync(lungeShots, { recursive: true });
     for (const suffix of ['.png', '-full.png', '-canvas.png', '.json']) {
-      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(lungeShots, `${name}${suffix}`));
+      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(lungeShots(), `${name}${suffix}`));
     }
   }
   if (process.env.CAPTURE_OFFICER_MELEE === '1' && CAPTURED.has(name)) {
-    mkdirSync(shots, { recursive: true });
     const suffixes = name === 'officer-melee-answer' ? ['.png', '-full.png', '-canvas.png', '.json'] : ['.png', '-full.png', '.json'];
     for (const suffix of suffixes) {
-      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(shots, `${name}${suffix}`));
+      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(shots(), `${name}${suffix}`));
     }
   }
 }
@@ -432,9 +431,8 @@ async function captureCrouch(page: Page, info: TestInfo, name: string): Promise<
     time: await number(page, 'time'), phase: await phase(page),
   }, null, 1));
   if (process.env.CAPTURE_OFFICER_CROUCH === '1') {
-    mkdirSync(crouchShots, { recursive: true });
     for (const suffix of ['.png', '-full.png', '.json']) {
-      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(crouchShots, `${name}${suffix}`));
+      copyFileSync(info.outputPath(`${name}${suffix}`), path.join(crouchShots(), `${name}${suffix}`));
     }
   }
 }

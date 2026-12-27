@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's neutral standing Heavy route on the real DEV surfaces after the
@@ -19,8 +19,8 @@ import { harness } from '../browser-harness.ts';
  * stays #1091 and public release #1090.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1095');
-const crackShots = path.resolve(process.cwd(), '../docs/verification/issue-1185');
+const shots = () => verificationDirectory(test.info(), 'issue-1095');
+const crackShots = () => verificationDirectory(test.info(), 'issue-1185');
 /** The spacing the authored tip region reaches: inside the 387..623 wu band and clear of the palm reach. */
 const CRACK_GAP = 490;
 test.use({ video: 'off' });
@@ -120,7 +120,7 @@ async function actionClears(page: Page, seat: 'player' | 'worker'): Promise<void
   expect(await attr(page, `${seat}-action`)).toBe('');
 }
 
-async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string, dir: string = shots): Promise<void> {
+async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string, dir: string = shots()): Promise<void> {
   for (let i = 0; i < 160; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
       await page.locator('.arena-shell').screenshot({ path: path.join(dir, name) });
@@ -182,8 +182,6 @@ async function padButton(page: Page, index: number): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
-  mkdirSync(crackShots, { recursive: true });
 });
 
 test('the remapped Heavy key starts the Overhead Crack and the old key refuses', async ({ page }, info) => {
@@ -276,7 +274,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'angelika');
   await expect(arena(page), 'the second seat mirrors the right-facing kit to face left').toHaveAttribute('data-worker-facing', '-1');
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'angelika-shoulder-bump-idle-p2-mirrored-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'angelika-shoulder-bump-idle-p2-mirrored-1366x768-ru.png') });
 
   // The viewer page runs on its own clocks: leave the stand's paused clock behind.
   await page.clock.resume();
@@ -304,14 +302,14 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the shoulder-bump active window').toBeGreaterThanOrEqual(Math.round(0.14 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the shoulder-bump active window').toBeLessThan(Math.round((0.14 + 0.10) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'angelika-shoulder-bump-viewer-hit-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'angelika-shoulder-bump-viewer-hit-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaShoulderBump&out=whiff`);
   await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
   await expect(frame).toHaveAttribute('data-scene', 'angelika:angelikaShoulderBump:whiff');
   await scrub(contactStep);
   await expect(frame).toHaveAttribute('data-sprite', 'angelikaShoulderBump-2');
-  await frame.screenshot({ path: path.join(shots, 'angelika-shoulder-bump-viewer-whiff-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'angelika-shoulder-bump-viewer-whiff-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaShoulderBump&out=hit&side=-1`);
   const mirrored = page.locator('#viewer-canvas');
@@ -320,7 +318,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   await expect(mirrored).toHaveAttribute('data-side', '-1');
   await scrub(contactStep);
   await expect(mirrored).toHaveAttribute('data-sprite', 'angelikaShoulderBump-2');
-  await mirrored.screenshot({ path: path.join(shots, 'angelika-shoulder-bump-viewer-hit-side-m1-1366x768-ru.png') });
+  await mirrored.screenshot({ path: path.join(shots(), 'angelika-shoulder-bump-viewer-hit-side-m1-1366x768-ru.png') });
 
   await page.goto(`${origin}/animations.html?char=angelika&id=angelikaShoulderBump&out=whiff&side=-1`);
   const mirroredWhiff = page.locator('#viewer-canvas');
@@ -329,7 +327,7 @@ test('the mirrored second seat and Animation Viewer stage the shoulder bump in b
   await expect(mirroredWhiff).toHaveAttribute('data-side', '-1');
   await scrub(contactStep);
   await expect(mirroredWhiff).toHaveAttribute('data-sprite', 'angelikaShoulderBump-2');
-  await mirroredWhiff.screenshot({ path: path.join(shots, 'angelika-shoulder-bump-viewer-whiff-side-m1-1366x768-ru.png') });
+  await mirroredWhiff.screenshot({ path: path.join(shots(), 'angelika-shoulder-bump-viewer-whiff-side-m1-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -382,7 +380,7 @@ test('the DEV touch panel taps Heavy for the Overhead Crack', async ({ page }, i
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await page.clock.runFor(30);
   await actionBecomes(page, 'player', 'angelikaOverheadCrack');
-  await celShot(page, 'player', 'active', 'angelika-overhead-crack-touch-p1-360x800-ru.png', crackShots);
+  await celShot(page, 'player', 'active', 'angelika-overhead-crack-touch-p1-360x800-ru.png', crackShots());
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), 'the touch Heavy tap lands the single heavy contact').toBe(hp0 - 14);
   expect(errors).toEqual([]);
@@ -401,7 +399,7 @@ test('the English HUD names the Overhead Crack and keeps the active contact fram
   await expect(page.locator('#player-technique')).toContainText('OVERHEAD CRACK');
   for (let i = 0; i < 120 && await attr(page, 'player-cel') !== 'active'; i++) await page.clock.runFor(4);
   expect(await attr(page, 'player-pose'), 'the English active contact draws pose 2').toBe('2');
-  await page.screenshot({ path: path.join(crackShots, 'angelika-overhead-crack-contact-1366x768-en.png') });
+  await page.screenshot({ path: path.join(crackShots(), 'angelika-overhead-crack-contact-1366x768-en.png') });
   await actionClears(page, 'player');
   expect(errors).toEqual([]);
 });

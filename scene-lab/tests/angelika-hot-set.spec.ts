@@ -1,8 +1,8 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Angelika's Hot Set special (#1180) on the real browser hosts at the game
@@ -13,7 +13,7 @@ import { skipIntro } from './cutscene-input.ts';
  * Animation Viewer hit/block/whiff outcomes in both facings.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1180');
+const shots = () => verificationDirectory(test.info(), 'issue-1180');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -152,7 +152,6 @@ const waitHotSetClear = async (page: Page, seat: 'player' | 'worker', max = 500)
 
 const assertLike = (value: number, min: number, max: number): void => { expect(value).toBeGreaterThanOrEqual(min); expect(value).toBeLessThanOrEqual(max); };
 
-test.beforeAll(() => { mkdirSync(shots, { recursive: true }); });
 
 test('DEV stand game camera: remapped Lead Kick chord starts Hot Set, shows reveal/release/fan, resolves independent spike hits and recovers (#1180)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard game-camera evidence on desktop');
@@ -178,25 +177,25 @@ test('DEV stand game camera: remapped Lead Kick chord starts Hot Set, shows reve
   for (let i = 0; i < 120 && Number(await attr(page, 'player-action-time')) < 0.08; i++) await page.clock.runFor(4);
   await expect(arena(page)).toHaveAttribute('data-player-cel', 'windup');
   await expect(arena(page)).toHaveAttribute('data-player-pose', '1');
-  await page.screenshot({ path: path.join(shots, 'hot-set-startup-load-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-startup-load-1366x768-ru.png') });
   for (let i = 0; i < 120 && Number(await attr(page, 'player-action-time')) < 0.26; i++) await page.clock.runFor(4);
-  await page.screenshot({ path: path.join(shots, 'hot-set-reveal-armed-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-reveal-armed-1366x768-ru.png') });
   // Release and the twelve-spike fan are live at the registered release key.
   const live = await observeHotSet(page, 'player', (_value, state) => state.spikes === 12);
   expect(live.state.spikes, `twelve individual spikes are live (${live.value})`).toBe(12);
   const tracks = (await attr(page, 'player-hot-set-spikes')).split(';').filter(Boolean).map(entry => entry.split('@')[0]);
   expect(tracks).toEqual(['a1', 'a2', 'a3', 'a4', 'b1', 'b2', 'b3', 'b4', 'c1', 'c2', 'c3', 'c4']);
-  await page.screenshot({ path: path.join(shots, 'hot-set-release-fan-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-release-fan-1366x768-ru.png') });
   // One spike resolves while others stay active, then the same volley lands further independent hits.
   const firstHit = await observeHotSet(page, 'player', (_value, state) => state.hits >= 1 && state.spikes > 0);
   expect(firstHit.state.hits).toBeGreaterThanOrEqual(1);
-  await page.screenshot({ path: path.join(shots, 'hot-set-hit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-hit-1366x768-ru.png') });
   const lastHit = await waitHotSetLast(page, 'player', last => last.result === 'hit' && last.hits >= 2 && last.blocks === 0 && last.suppressed === 0);
   assertLike(lastHit.hits, 2, 12);
   await waitHotSetClear(page, 'player');
   await actionClears(page, 'player');
   expect(await hpNow(page, 'worker'), `the volley deals ${lastHit.hits} independent spike hits of 2`).toBe(hp0 - lastHit.hits * 2);
-  await page.screenshot({ path: path.join(shots, 'hot-set-aftermath-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-aftermath-1366x768-ru.png') });
 
   // Ordinary Lead Kick keeps its standing route after the recovered special.
   await page.clock.runFor(300);
@@ -213,7 +212,7 @@ test('DEV stand game camera: remapped Lead Kick chord starts Hot Set, shows reve
   const row = page.locator('#guide-list .guide-item').filter({ hasText: 'Горячая укладка' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('H');
-  await page.screenshot({ path: path.join(shots, 'hot-set-pause-guide-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-pause-guide-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -229,7 +228,7 @@ test('Versus two-human: P1 hit, standing guard and crouch pass, then P2 facing-l
   await actionBecomes(page, 'player', 'angelikaHotSet');
   const p1Fan = await observeHotSet(page, 'player', (_value, state) => state.spikes === 12);
   expect(p1Fan.state.spikes, 'P1 releases all twelve independent spikes').toBe(12);
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-p1-fan-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-p1-fan-1366x768-ru.png') });
   const p1Hit = await waitHotSetLast(page, 'player', last => last.result === 'hit' && last.hits >= 2);
   await waitHotSetClear(page, 'player');
   await actionClears(page, 'player');
@@ -246,7 +245,7 @@ test('Versus two-human: P1 hit, standing guard and crouch pass, then P2 facing-l
   await actionBecomes(page, 'player', 'angelikaHotSet');
   const firstBlock = await observeHotSet(page, 'player', (_value, state) => state.blocks >= 1 && state.spikes > 0);
   expect(firstBlock.state.blocks, 'first guarded spike resolves while others remain active').toBeGreaterThanOrEqual(1);
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-guard-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-guard-1366x768-ru.png') });
   const blocked = await waitHotSetLast(page, 'player', last => last.result === 'block' && last.blocks >= 2 && last.hits === 0);
   await page.keyboard.up('Digit5');
   await waitHotSetClear(page, 'player');
@@ -265,7 +264,7 @@ test('Versus two-human: P1 hit, standing guard and crouch pass, then P2 facing-l
   const crouchFan = await observeHotSet(page, 'player', (_value, state) => state.spikes === 12);
   expect(crouchFan.state.spikes).toBe(12);
   await actionClears(page, 'player');
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-crouch-pass-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-crouch-pass-1366x768-ru.png') });
   const crouchLast = await waitHotSetLast(page, 'player', last => last.result === 'whiff' && last.hits === 0 && last.blocks === 0);
   await page.keyboard.up('ArrowDown');
   await waitHotSetClear(page, 'player');
@@ -296,13 +295,13 @@ test('Versus two-human: P1 hit, standing guard and crouch pass, then P2 facing-l
   await chord(page, 'p2');
   await actionBecomes(page, 'worker', 'angelikaHotSet');
   for (let i = 0; i < 120 && Number(await attr(page, 'worker-action-time')) < 0.26; i++) await page.clock.runFor(4);
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-p2-facing-left-reveal-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-p2-facing-left-reveal-1366x768-ru.png') });
   const p2Fan = await observeHotSet(page, 'worker', (_value, state) => state.spikes === 12);
   expect(p2Fan.state.spikes, 'P2 facing left releases all twelve independent spikes').toBe(12);
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-p2-facing-left-fan-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-p2-facing-left-fan-1366x768-ru.png') });
   for (let i = 0; i < 160 && (await attr(page, 'worker-action')) === 'angelikaHotSet' && (await attr(page, 'worker-cel')) !== 'recovery'; i++) await page.clock.runFor(4);
   await expect(arena(page)).toHaveAttribute('data-worker-cel', 'recovery');
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-p2-facing-left-recovery-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-p2-facing-left-recovery-1366x768-ru.png') });
   const p2Hit = await waitHotSetLast(page, 'worker', last => last.result === 'hit' && last.hits >= 2);
   await actionClears(page, 'worker');
   await waitHotSetClear(page, 'worker');
@@ -318,7 +317,7 @@ test('Versus two-human: P1 hit, standing guard and crouch pass, then P2 facing-l
   await chord(page, 'p2');
   await actionBecomes(page, 'worker', 'angelikaHotSet');
   await observeHotSet(page, 'worker', (_value, state) => state.blocks >= 1 && state.spikes > 0);
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-p2-facing-left-guard-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-p2-facing-left-guard-1366x768-ru.png') });
   const p2Block = await waitHotSetLast(page, 'worker', last => last.result === 'block' && last.blocks >= 2 && last.hits === 0);
   await page.keyboard.up('KeyL');
   await actionClears(page, 'worker');
@@ -336,7 +335,7 @@ test('Versus two-human: P1 hit, standing guard and crouch pass, then P2 facing-l
   await actionBecomes(page, 'worker', 'angelikaHotSet');
   await observeHotSet(page, 'worker', (_value, state) => state.spikes === 12);
   await actionClears(page, 'worker');
-  await page.screenshot({ path: path.join(shots, 'hot-set-versus-p2-facing-left-crouch-pass-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-versus-p2-facing-left-crouch-pass-1366x768-ru.png') });
   const p2Crouch = await waitHotSetLast(page, 'worker', last => last.result === 'whiff' && last.hits === 0 && last.blocks === 0);
   await page.keyboard.up('KeyS');
   await waitHotSetClear(page, 'worker');
@@ -387,10 +386,10 @@ test('Animation Viewer stages Hot Set hit, block and whiff in both facings (#118
       if (await fit.isVisible()) await fit.click();
       await scrub(Math.round(0.26 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'angelikaHotSet-1');
-      await page.screenshot({ path: path.join(shots, `hot-set-viewer-armed-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `hot-set-viewer-armed-${outcome}-side-${side}-1366x768-ru.png`) });
       await scrub(Math.round(0.42 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'angelikaHotSet-2');
-      await page.screenshot({ path: path.join(shots, `hot-set-viewer-release-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `hot-set-viewer-release-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -464,7 +463,7 @@ test('Free Practice host: human Angelika starts Hot Set by keyboard and lands in
   await observeHotSet(page, 'player', (_value, state) => state.spikes === 12);
   const multi = await observeHotSet(page, 'player', (_value, state) => state.hits >= 2 && state.spikes > 0);
   const hpAtContact = await hpNow(page, 'worker');
-  await page.screenshot({ path: path.join(shots, 'hot-set-free-practice-hit-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-free-practice-hit-1366x768-ru.png') });
   expect(hp0 - hpAtContact, `human Free Practice Hot Set lands ${multi.state.hits} independent hits`).toBe(multi.state.hits * 2);
   let maxHits = multi.state.hits;
   for (let i = 0; i < 400; i++) {
@@ -521,7 +520,7 @@ test('production Story service and Versus CPU P2 select Hot Set through their re
       expect(started, 'the production Story service CPU selects Hot Set against a closing standing Boxer').toBe(true);
       const fan = await observeHotSet(page, 'worker', (_value, state) => state.spikes === 12);
       expect(fan.state.spikes).toBe(12);
-      await page.screenshot({ path: path.join(shots, 'hot-set-story-service-cpu-fan-1366x768-en.png') });
+      await page.screenshot({ path: path.join(shots(), 'hot-set-story-service-cpu-fan-1366x768-en.png') });
       const hit = await waitHotSetLast(page, 'worker', last => last.result === 'hit' && last.hits >= 2);
       expect(await health(page, 'player'), `Story CPU Hot Set lands ${hit.hits} independent hits`).toBeLessThan(hp0);
       await waitHotSetClear(page, 'worker');
@@ -562,7 +561,7 @@ test('production Story service and Versus CPU P2 select Hot Set through their re
       await page.keyboard.up(toward);
       expect(started, 'the Versus CPU P2 Angelika selects Hot Set against a closing standing Boxer').toBe(true);
       await observeHotSet(page, 'worker', (_value, state) => state.spikes === 12);
-      await page.screenshot({ path: path.join(shots, 'hot-set-versus-cpu-p2-fan-1366x768-en.png') });
+      await page.screenshot({ path: path.join(shots(), 'hot-set-versus-cpu-p2-fan-1366x768-en.png') });
       const hit = await waitHotSetLast(page, 'worker', last => last.result === 'hit' && last.hits >= 2);
       expect(await health(page, 'player'), `Versus CPU Hot Set lands ${hit.hits} independent hits`).toBeLessThan(hp0);
       await waitHotSetClear(page, 'worker');
@@ -611,7 +610,7 @@ test('mobile touch panel runs Back → Forward + Lead Kick as real fingers for H
   await actionBecomes(page, 'player', 'angelikaHotSet');
   const touchFan = await observeHotSet(page, 'player', (_value, state) => state.spikes === 12);
   expect(touchFan.state.spikes).toBe(12);
-  await page.screenshot({ path: path.join(shots, 'hot-set-touch-360x800-game-camera-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'hot-set-touch-360x800-game-camera-ru.png') });
   const hp0 = await hpNow(page, 'worker');
   const touchHit = await waitHotSetLast(page, 'player', last => last.result === 'hit' && last.hits >= 2);
   await actionClears(page, 'player');

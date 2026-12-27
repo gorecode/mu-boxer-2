@@ -1,7 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Real-render-path evidence for the Animator's approved Air Wheel art and
@@ -11,7 +12,7 @@ import { harness } from '../browser-harness.ts';
  * both facings. The production input, hop and CPU release evidence lives in
  * `animator-air-wheel-release.spec.ts` (#885).
  */
-const shots = path.resolve(process.cwd(), '../docs/design/issue-884');
+const shots = () => verificationDirectory(test.info(), 'issue-884');
 const fixture = `${harness.devBase}/tests/fixtures/animator-air-wheel-stage.html`;
 
 const PREVIEW_BEATS = ['loadedCrouch', 'takeoff', 'firstBoot', 'exchange', 'secondBoot', 'landing'] as const;
@@ -29,7 +30,7 @@ interface StageInfo {
 }
 
 test.use({ video: 'off' });
-test.beforeAll(() => mkdirSync(shots, { recursive: true }));
+
 
 async function launch(page: Page): Promise<void> {
   await page.goto(fixture);
@@ -50,7 +51,7 @@ async function capture(page: Page, beat: Beat, facing: 1 | -1, file: string | nu
     return { facts, url: save ? host.dataUrl() : null };
   }, [beat, facing, file !== null] as const);
   if (file && info.url) {
-    writeFileSync(path.join(shots, file), Buffer.from(info.url.replace('data:image/png;base64,', ''), 'base64'));
+    writeFileSync(path.join(shots(), file), Buffer.from(info.url.replace('data:image/png;base64,', ''), 'base64'));
   }
   return info.facts;
 }

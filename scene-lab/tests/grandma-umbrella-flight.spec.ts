@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
@@ -7,6 +6,7 @@ import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { combatData } from '../src/fight/combat-data.ts';
 import { grandmaPacing } from '../src/fight/grandma-brain.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Grandma's Umbrella Flight (#1143): the pinned specials-v2 four-pose clip and
@@ -22,7 +22,7 @@ import { grandmaPacing } from '../src/fight/grandma-brain.ts';
  * training moment restored mid-steering.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1143');
+const shots = () => verificationDirectory(test.info(), 'issue-1143');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -157,12 +157,12 @@ async function waitWhen(page: Page, predicate: () => Promise<boolean>, label: st
 async function shotWhen(page: Page, predicate: () => Promise<boolean>, file: string, maxSteps = 900): Promise<void> {
   await waitWhen(page, predicate, `screenshot ${file}`, maxSteps);
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, file) });
+  await page.screenshot({ path: path.join(shots(), file) });
 }
 
 async function shot(page: Page, name: string): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await page.screenshot({ path: path.join(shots, name) });
+  await page.screenshot({ path: path.join(shots(), name) });
 }
 
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
@@ -214,7 +214,6 @@ async function openVersusCpu(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand: P1 Grandma keyboard chord opens the umbrella, steers high across Boxer to the right wall with visible shadow, lands, and follows with Ticket No. 111 (#1143)', async ({ page }, info) => {
@@ -490,7 +489,7 @@ test('Animation Viewer and pause guide list Umbrella Flight, stage the whiff-onl
   await expect(page.locator('#guide-use')).toContainText('зонт');
   await expect(page.locator('#guide-risk')).toContainText('Rear Kick');
   await page.clock.runFor(260);
-  await page.screenshot({ path: path.join(shots, 'flight-guide-entry-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'flight-guide-entry-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -510,7 +509,7 @@ test('Animation Viewer and pause guide list Umbrella Flight, stage the whiff-onl
     await scrub(Math.round(0.6 * 120));
     await expect(frame).toHaveAttribute('data-sprite', 'grandmaUmbrellaFlight-1');
     expect(Number(await frame.getAttribute('data-root-y')), 'viewer draws the airborne altitude').toBeGreaterThan(40);
-    await page.screenshot({ path: path.join(shots, `flight-viewer-whiff-side-${side}-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `flight-viewer-whiff-side-${side}-1366x768-ru.png`) });
     const total = Number(await frame.getAttribute('data-total'));
     await scrub(total - 2);
     const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -560,7 +559,7 @@ test('Umbrella Flight stays framed across required viewports, rotation, English 
   await expect(en.locator('#player-technique')).toContainText('UMBRELLA FLIGHT');
   await waitWhen(en, async () => (await attr(en, 'player-umbrella')) === 'open@-10:1', 'English flight airborne');
   await expect(en.locator('#arena')).toHaveAttribute('data-camera', 'on');
-  await en.screenshot({ path: path.join(shots, 'flight-steer-game-camera-1366x768-en.png') });
+  await en.screenshot({ path: path.join(shots(), 'flight-steer-game-camera-1366x768-en.png') });
   await en.close();
 
   // 200% browser zoom equivalent of the desktop capture.
@@ -913,7 +912,7 @@ test('live Story queue chapter at mfc-queue: named grandma CPU starts Umbrella F
       maxTicks: 6500,
       onShot: async stage => {
         await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-        await page.screenshot({ path: path.join(shots, `flight-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) });
+        await page.screenshot({ path: path.join(shots(), `flight-story-queue-cpu-${difficulty}-${stage}-1366x768-ru.png`) });
       },
     });
     expect(result.sawFlight, `${difficulty}: named production CPU starts Umbrella Flight in mfc-queue`).toBe(true);
@@ -928,7 +927,7 @@ test('live Story queue chapter at mfc-queue: named grandma CPU starts Umbrella F
     expect(result.postCastIdleMs, `${difficulty}: usable recovery interval ${result.postCastIdleMs}ms >= ${minIdleMs}ms`).toBeGreaterThanOrEqual(minIdleMs);
     expect(result.playerActionInWindow, `${difficulty}: live player starts a legal normal move inside the recovery interval`).toBe(true);
     expect(result.nextActionKind, `${difficulty}: CPU takes a legal next action after the recovery interval`).not.toBe('');
-    await page.screenshot({ path: path.join(shots, `flight-story-queue-cpu-${difficulty}-after-1366x768-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `flight-story-queue-cpu-${difficulty}-after-1366x768-ru.png`) });
     expect(errors).toEqual([]);
   }
 });
@@ -945,7 +944,7 @@ test('public Versus CPU named grandma policy starts Umbrella Flight under live k
     maxTicks: 6500,
     onShot: async stage => {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, `flight-versus-cpu-${stage}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `flight-versus-cpu-${stage}-1366x768-ru.png`) });
     },
   });
   expect(result.sawFlight, 'named production CPU starts Umbrella Flight in Versus CPU').toBe(true);
@@ -958,7 +957,7 @@ test('public Versus CPU named grandma policy starts Umbrella Flight under live k
   const minIdleMs = (grandmaPacing('street').specialYield - 0.16) * 1000;
   expect(result.postCastIdleMs, `Versus CPU recovery window ${result.postCastIdleMs}ms >= ${minIdleMs}ms`).toBeGreaterThanOrEqual(minIdleMs);
   expect(result.playerActionInWindow, 'live player starts a normal move in the post-flight window').toBe(true);
-  await page.screenshot({ path: path.join(shots, 'flight-versus-cpu-after-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'flight-versus-cpu-after-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -1020,7 +1019,7 @@ test('Free Practice routes both the human Grandma Umbrella Flight chord and the 
   await waitWhen(page, async () => Number(await attr(page, 'player-y')) > 80, 'Free Practice human airborne');
   await waitWhen(page, async () => Number(await attr(page, 'player-x')) > Number(await attr(page, 'worker-x')) + 15, 'Free Practice human crosses Boxer');
   expect(await attr(page, 'player-facing')).toBe('-1');
-  await page.screenshot({ path: path.join(shots, 'flight-free-practice-human-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'flight-free-practice-human-1366x768-ru.png') });
   await page.keyboard.up('KeyM'); await page.keyboard.up('KeyD'); await page.keyboard.up('KeyW');
   await actionClears(page, 'player');
   expect(Number(await attr(page, 'player-y'))).toBe(0);
@@ -1032,7 +1031,7 @@ test('Free Practice routes both the human Grandma Umbrella Flight chord and the 
   const result = await observeCpuFlight(page, {
     maxTicks: 6500,
     onShot: async stage => {
-      await page.screenshot({ path: path.join(shots, `flight-free-practice-cpu-${stage}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `flight-free-practice-cpu-${stage}-1366x768-ru.png`) });
     },
   });
   expect(result.sawFlight, 'active Free Practice CPU dummy starts Umbrella Flight').toBe(true);
@@ -1043,7 +1042,7 @@ test('Free Practice routes both the human Grandma Umbrella Flight chord and the 
   expect(result.hpAfterFlight, 'Free Practice CPU flight deals no damage').toBe(result.hpAtFlight);
   const minIdleMs = (grandmaPacing('street').specialYield - 0.16) * 1000;
   expect(result.postCastIdleMs, `Free Practice recovery interval ${result.postCastIdleMs}ms >= ${minIdleMs}ms`).toBeGreaterThanOrEqual(minIdleMs);
-  await page.screenshot({ path: path.join(shots, 'flight-free-practice-cpu-after-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'flight-free-practice-cpu-after-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -1099,7 +1098,7 @@ test('real exported training moment mid-flight steering restores and continues t
   expect(data.state.umbrellaFlight.slots.player?.holdArmed).toBe(true);
   expect(data.state.umbrellaFlight.slots.player?.descending).toBe(false);
   expect(data.state.player.y).toBeGreaterThan(80);
-  await page.screenshot({ path: path.join(shots, 'flight-training-moment-steering-frozen-1280x1500-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'flight-training-moment-steering-frozen-1280x1500-ru.png') });
 
   // Fresh page imports the real downloaded moment and continues the same flight to landing.
   await beginTraining(true);
@@ -1117,7 +1116,7 @@ test('real exported training moment mid-flight steering restores and continues t
   await page.locator('#training-freeze').click();
   await waitWhen(page, async () => (await attr(page, 'player-flight')).startsWith('descending:1:'), 'restored flight starts release descent');
   await waitWhen(page, async () => Number(await attr(page, 'player-y')) === 0, 'restored flight touches down');
-  await page.screenshot({ path: path.join(shots, 'flight-training-moment-restored-landing-1280x1500-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'flight-training-moment-restored-landing-1280x1500-ru.png') });
   await actionClears(page, 'player');
   expect(await attr(page, 'player-flight')).toBe('');
   expect(await attr(page, 'player-umbrella')).toBe('');

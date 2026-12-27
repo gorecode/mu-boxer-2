@@ -1,7 +1,7 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * The crouching Lead Kick on the real DEV surfaces (#1034): the stand stages
@@ -17,7 +17,7 @@ import { harness } from '../browser-harness.ts';
  * (#1020, #1026).
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1034');
+const shots = () => verificationDirectory(test.info(), 'issue-1034');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -103,7 +103,7 @@ async function actionBecomes(page: Page, seat: 'player' | 'worker', value: strin
 async function celShot(page: Page, seat: 'player' | 'worker', phase: string, name: string): Promise<void> {
   for (let i = 0; i < 90; i++) {
     if (await attr(page, `${seat}-cel`) === phase) {
-      await page.locator('.arena-shell').screenshot({ path: path.join(shots, name) });
+      await page.locator('.arena-shell').screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(6);
@@ -169,7 +169,6 @@ async function padCrouchKick(page: Page): Promise<void> {
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('the held-crouch Lead Kick press lands the nudge on the standing dummy at the gameplay camera', async ({ page }, info) => {
@@ -191,7 +190,7 @@ test('the held-crouch Lead Kick press lands the nudge on the standing dummy at t
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'player-action'), 'the nudge completes into the held crouch').toBe('');
   expect(await hpNow(page, 'worker'), 'the clean hit takes exactly the light damage').toBe(hp0 - 9);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'nudge-aftermath-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'nudge-aftermath-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
   expect(errors).toEqual([]);
@@ -210,7 +209,7 @@ test('the crouched guard dummy holds the low nudge, and the neutral standing pre
   await actionBecomes(page, 'player', 'grandmaLowNudge');
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the crouched low guard holds the nudge without health damage').toBe(hp0);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'nudge-low-guard-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'nudge-low-guard-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   await page.clock.runFor(200);
 
@@ -238,7 +237,7 @@ test('the crouched guard dummy holds the low nudge, and the neutral standing pre
   expect(await attr(page, 'player-contacts'), 'the whiff connects with nothing').toBe('');
   expect(await attr(page, 'player-action'), 'the whiff completes its ordinary recovery').toBe('');
   expect(await hpNow(page, 'worker'), 'the whiff scores nothing').toBe(farHp);
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'nudge-whiff-p1-1366x768-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'nudge-whiff-p1-1366x768-ru.png') });
   await page.keyboard.up('KeyS');
   expect(errors).toEqual([]);
 });
@@ -351,7 +350,7 @@ test('the stand move list names the crouching kick with its Lead Kick command an
   const scrubbed = Number(await frame.getAttribute('data-step'));
   expect(scrubbed, 'the scrub sits inside the active contact window').toBeGreaterThanOrEqual(Math.round(0.07 / (1 / 120)));
   expect(scrubbed, 'the scrub stays inside the active contact window').toBeLessThan(Math.round((0.07 + 0.07) / (1 / 120)));
-  await frame.screenshot({ path: path.join(shots, 'nudge-mirrored-viewer-1366x768-ru.png') });
+  await frame.screenshot({ path: path.join(shots(), 'nudge-mirrored-viewer-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -405,6 +404,6 @@ test('public Practice touch holds Down and taps the Lead Kick button as real fin
   for (let i = 0; i < 120 && await attr(page, 'player-action') !== ''; i++) await page.clock.runFor(20);
   expect(await hpNow(page, 'worker'), 'the touch press lands the same single contact').toBe(hp0 - 9);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.locator('.arena-shell').screenshot({ path: path.join(shots, 'nudge-touch-p1-360x800-ru.png') });
+  await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'nudge-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });

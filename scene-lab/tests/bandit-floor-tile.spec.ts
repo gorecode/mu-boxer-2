@@ -1,9 +1,9 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Floor slab («Кусок пола», #1129) on real browser hosts at game camera:
@@ -21,7 +21,7 @@ import { duration, winBanditFight } from './gamepad-helpers.ts';
  */
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), '../docs/verification/issue-1129');
+const shots = () => verificationDirectory(test.info(), 'issue-1129');
 test.use({ video: 'off' });
 
 const arena = (page: Page) => page.locator('#arena');
@@ -190,7 +190,7 @@ async function slabShot(page: Page, name: string, predicate?: () => Promise<bool
     const resolved = await attr(page, 'bandit-tile-resolved');
     if (tiles !== '0' && resolved === 'false' && (!predicate || await predicate())) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(8);
@@ -204,7 +204,7 @@ async function celShot(page: Page, seat: 'player' | 'worker', phase: string, pos
     const phaseOk = celAttr === null ? (await attr(page, `${seat}-action`)) === 'banditFloorTile' : celAttr === phase;
     if (phaseOk && (await attr(page, `${seat}-pose`)) === pose && (!extraCheck || await extraCheck())) {
       await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots, name) });
+      await page.screenshot({ path: path.join(shots(), name) });
       return;
     }
     await page.clock.runFor(4);
@@ -233,7 +233,6 @@ async function induceCpuFloorTile(page: Page, banditSlot: 'player' | 'worker', m
 }
 
 test.beforeAll(() => {
-  mkdirSync(shots, { recursive: true });
 });
 
 test('non-training stand at game camera: real keyboard chord starts Floor slab with selected cels, hand-open release, slab arc, crack cleanup and recovery (#1129)', async ({ page }, info) => {
@@ -271,7 +270,7 @@ test('non-training stand at game camera: real keyboard chord starts Floor slab w
   expect(await attr(page, 'bandit-tile-crack'), 'crack cleared after cast').toBe('0');
   for (let i = 0; i < 120 && (await attr(page, 'bandit-tiles')) !== '0'; i++) await page.clock.runFor(40);
   expect(await attr(page, 'bandit-tiles'), 'slab completed its lifecycle and chips cleaned up').toBe('0');
-  await page.screenshot({ path: path.join(shots, 'slab-aftermath-clean-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-aftermath-clean-game-camera-1366x768-ru.png') });
 
   // Ordinary neutral Rear Kick after recovery and neutral window still selects banditShoePress, not Floor slab.
   await page.clock.runFor(600);
@@ -365,7 +364,7 @@ test('public Versus two-human at game camera: clean hit, one-slab cap and reuse 
   // Capture shatter chips tail at contact.
   for (let i = 0; i < 100; i++) {
     if ((await attr(page, 'bandit-tile-resolved')) === 'true' && (await attr(page, 'bandit-tiles')) !== '0') {
-      await page.screenshot({ path: path.join(shots, 'slab-hit-shatter-chips-game-camera-1366x768-ru.png') });
+      await page.screenshot({ path: path.join(shots(), 'slab-hit-shatter-chips-game-camera-1366x768-ru.png') });
       break;
     }
     await page.clock.runFor(8);
@@ -391,7 +390,7 @@ test('public Versus two-human at game camera: clean hit, one-slab cap and reuse 
     if (crouch) await page.keyboard.up('ArrowDown');
     await page.clock.runFor(200);
     expect(await hpNow(page, 'worker'), `${crouch ? 'crouching' : 'standing'} guard blocks mid slab for 0 HP`).toBe(hpGuard0);
-    if (!crouch) await page.screenshot({ path: path.join(shots, 'slab-standing-block-answer-game-camera-1366x768-ru.png') });
+    if (!crouch) await page.screenshot({ path: path.join(shots(), 'slab-standing-block-answer-game-camera-1366x768-ru.png') });
   }
 
   // 3) One-slab cap and release-keyed reuse cooldown: immediate re-chord while first slab lives / reuse timer active never starts a second cast.
@@ -469,7 +468,7 @@ test('public Versus: P2 facing-left chord, movement retreat beats slab, startup 
   expect(sawWorkerHit, 'P1 lower strike really hit P2 Bandit during startup').toBe(true);
   expect(everSlabDuringInterrupt, 'startup interruption prevented any slab release').toBe(false);
   expect(await attr(page, 'bandit-tile-crack')).toBe('0');
-  await page.screenshot({ path: path.join(shots, 'slab-startup-interrupted-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-startup-interrupted-game-camera-1366x768-ru.png') });
 
   // Denied/illegal input on P1 Bandit in separate two-human Versus: guard-held, Down-held and held-Back (no Forward) chords never start Floor slab.
   await openVersusTwoHuman(page, 'bandit', 'boxer');
@@ -490,7 +489,7 @@ test('public Versus: P2 facing-left chord, movement retreat beats slab, startup 
   expect(await attr(page, 'player-action')).not.toBe('banditFloorTile');
   for (let i = 0; i < 80 && (await attr(page, 'player-action')) !== ''; i++) await page.clock.runFor(20);
   expect(await attr(page, 'bandit-tiles')).toBe('0');
-  await page.screenshot({ path: path.join(shots, 'slab-denied-input-game-camera-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-denied-input-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -563,14 +562,14 @@ test('human Free Practice and active Free Practice CPU run Floor slab on practic
   await keyboardTile(page, 'p1');
   await actionBecomes(page, 'player', 'banditFloorTile');
   for (let i = 0; i < 100 && (await attr(page, 'bandit-tiles')) === '0'; i++) await page.clock.runFor(8);
-  await page.screenshot({ path: path.join(shots, 'slab-free-practice-human-slab.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-free-practice-human-slab.png') });
   // Observe the clean -14 contact at the outcome step before Free Practice restores vitals at its safe boundary.
   let hpAtContact = hpDummy0, sawHitOutcome = false;
   for (let i = 0; i < 120 && !sawHitOutcome; i++) {
     if ((await attr(page, 'bandit-tile-outcome')) === 'hit') {
       sawHitOutcome = true;
       hpAtContact = await hpNow(page, 'worker');
-      await page.screenshot({ path: path.join(shots, 'slab-free-practice-hit-contact.png') });
+      await page.screenshot({ path: path.join(shots(), 'slab-free-practice-hit-contact.png') });
     } else await page.clock.runFor(8);
   }
   expect(sawHitOutcome, 'Free Practice slab reports clean hit outcome').toBe(true);
@@ -594,7 +593,7 @@ test('human Free Practice and active Free Practice CPU run Floor slab on practic
     if (cpuActionsSeen.size >= 2 || sawSpecial || i > 120) break;
   }
   expect(cpuActionsSeen.size, `active Free Practice CPU Bandit runs named policy actions (${[...cpuActionsSeen].join(',')})`).toBeGreaterThanOrEqual(1);
-  await page.screenshot({ path: path.join(shots, 'slab-free-practice-cpu-active.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-free-practice-cpu-active.png') });
   expect(errors).toEqual([]);
 });
 
@@ -611,7 +610,7 @@ test('Animation Viewer and pause guide list Floor slab and stage hit, block, whi
   const row = guide.locator('.guide-item').filter({ hasText: 'Кусок пола' });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('M');
-  await page.screenshot({ path: path.join(shots, 'slab-pause-guide-kicks-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-pause-guide-kicks-1366x768-ru.png') });
   await page.keyboard.press('Escape');
   await page.clock.resume();
 
@@ -635,7 +634,7 @@ test('Animation Viewer and pause guide list Floor slab and stage hit, block, whi
       await scrub(Math.round(0.43 * 120));
       await expect(frame).toHaveAttribute('data-sprite', 'banditFloorTile-2');
       // Hand-open release + slab separation frame in whole-frame view.
-      await page.screenshot({ path: path.join(shots, `slab-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
+      await page.screenshot({ path: path.join(shots(), `slab-viewer-${outcome}-side-${side}-1366x768-ru.png`) });
       const total = Number(await frame.getAttribute('data-total'));
       await scrub(total - 2);
       const maxHp = Number(await frame.getAttribute('data-target-max-hp'));
@@ -687,7 +686,7 @@ test('Floor slab stays framed at game camera across required viewports and orien
     expect(box, `arena box at ${w}x${h}`).not.toBeNull();
     expect(box!.width).toBeLessThanOrEqual(w + 1);
     expect(box!.height).toBeLessThanOrEqual(h + 1);
-    await page.screenshot({ path: path.join(shots, `slab-viewport-${w}x${h}-ru.png`) });
+    await page.screenshot({ path: path.join(shots(), `slab-viewport-${w}x${h}-ru.png`) });
   }
   expect(errors).toEqual([]);
 });
@@ -727,7 +726,7 @@ test('training moment save/load restores live slab mid-flight and vitals reset c
   await expect(arena(page)).toHaveAttribute('data-frozen', 'true');
   const savedX = await num(page, 'bandit-tile-x'), savedY = await num(page, 'bandit-tile-y'), savedOrigin = await num(page, 'bandit-tile-origin');
   expect(savedX).not.toBe(0);
-  await page.screenshot({ path: path.join(shots, 'slab-training-frozen-mid-flight.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-training-frozen-mid-flight.png') });
   await page.locator('#training-save').click();
   await expect(page.locator('#training-load')).toBeEnabled();
 
@@ -739,7 +738,7 @@ test('training moment save/load restores live slab mid-flight and vitals reset c
   expect(Math.abs(restoredX - savedX), `restored slab x ${restoredX} matches saved ${savedX}`).toBeLessThan(1.5);
   expect(Math.abs(restoredY - savedY), `restored slab y ${restoredY} matches saved ${savedY}`).toBeLessThan(1.5);
   expect(await num(page, 'bandit-tile-origin')).toBeCloseTo(savedOrigin, 0);
-  await page.screenshot({ path: path.join(shots, 'slab-training-restored-mid-flight.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-training-restored-mid-flight.png') });
 
   await page.locator('#training-freeze').click(); // unfreeze
   await page.locator('#training-health').click();
@@ -786,12 +785,12 @@ test('real Story finale host runs named CPU Floor slab at mfc-manager-office and
   await winBanditFight(page);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(page.locator('#fight-continue')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'slab-story-win-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-story-win-1366x768-ru.png') });
   await page.locator('#fight-continue').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'cutscene');
   await expect(page.locator('body')).toHaveAttribute('data-stage', 'epilogue');
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'epilogue');
-  await page.screenshot({ path: path.join(shots, 'slab-story-epilogue-1366x768-ru.png') });
+  await page.screenshot({ path: path.join(shots(), 'slab-story-epilogue-1366x768-ru.png') });
   expect(duration('epilogue')).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
