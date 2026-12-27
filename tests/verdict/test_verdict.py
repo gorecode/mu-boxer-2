@@ -19,6 +19,7 @@ BASE = "c" * 40
 OTHER = "d" * 40
 SHARDS = engine.SHARD_COUNT
 ALL_SHARDS = tuple(range(1, SHARDS + 1))
+FULL_CHECKS = [*(f"check ({index})" for index in ALL_SHARDS), "Release validation"]
 VERSUS_ID = engine.VERSUS_TEST_ID
 VERSUS_TITLE = VERSUS_ID.split(" \u203a ", 1)[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -106,7 +107,7 @@ def write_versus_results(evidence, results, versus_shard=3):
 
 def full_mode_check_runs(sha):
     return payload(
-        *(check_run(f"check ({index})", sha) for index in ALL_SHARDS),
+        *(check_run(name, sha) for name in FULL_CHECKS),
         check_run(engine.LFS_JOB_NAME, sha),
     )
 
@@ -174,7 +175,7 @@ class ClassificationRulesTest(unittest.TestCase):
 class ManifestTest(unittest.TestCase):
     def test_a_full_pull_request_requires_shards_lfs_classification_and_the_route(self):
         manifest = engine.manifest_for("pull_request", True, "full")
-        self.assertEqual(manifest.check_names, engine.shard_job_names() + [engine.LFS_JOB_NAME])
+        self.assertEqual(manifest.check_names, FULL_CHECKS + [engine.LFS_JOB_NAME])
         self.assertTrue(manifest.shard_reports and manifest.versus_route and manifest.classification)
 
     def test_the_docs_only_fast_path_requires_only_lfs_and_the_classification(self):
@@ -190,12 +191,12 @@ class ManifestTest(unittest.TestCase):
             if classification == "docs-only":
                 self.assertEqual(manifest.check_names, [engine.LFS_JOB_NAME])
             else:
-                self.assertEqual(manifest.check_names, engine.shard_job_names() + [engine.LFS_JOB_NAME])
+                self.assertEqual(manifest.check_names, FULL_CHECKS + [engine.LFS_JOB_NAME])
 
     def test_push_and_dispatch_runs_require_shards_but_not_lfs_or_classification(self):
         for mode in ("push", "workflow_dispatch"):
             manifest = engine.manifest_for(mode, True, None)
-            self.assertEqual(manifest.check_names, engine.shard_job_names())
+            self.assertEqual(manifest.check_names, FULL_CHECKS)
             self.assertTrue(manifest.shard_reports and manifest.versus_route)
             self.assertFalse(manifest.classification)
 
@@ -205,12 +206,12 @@ class ManifestTest(unittest.TestCase):
 
 class CheckRunsTest(unittest.TestCase):
     def evaluate(self, value, sha=SHA):
-        return engine.evaluate_check_runs(value, engine.shard_job_names() + [engine.LFS_JOB_NAME], sha)
+        return engine.evaluate_check_runs(value, FULL_CHECKS + [engine.LFS_JOB_NAME], sha)
 
     def test_complete_successful_runs_are_accepted(self):
         reasons, records = self.evaluate(full_mode_check_runs(SHA))
         self.assertEqual(reasons, [])
-        self.assertEqual([record["verdict"] for record in records], ["accepted"] * (SHARDS + 1))
+        self.assertEqual([record["verdict"] for record in records], ["accepted"] * (len(FULL_CHECKS) + 1))
         self.assertTrue(all(record["wallSeconds"] == 120.0 for record in records))
 
     def test_a_missing_mandatory_check_is_rejected(self):
@@ -221,7 +222,7 @@ class CheckRunsTest(unittest.TestCase):
     def test_an_empty_result_set_is_rejected(self):
         reasons, _records = self.evaluate(payload())
         self.assertTrue(reasons[0].startswith("empty:"))
-        self.assertEqual(len(reasons), 1 + len(engine.shard_job_names()) + 1)
+        self.assertEqual(len(reasons), 1 + len(FULL_CHECKS) + 1)
 
     def test_duplicate_mandatory_runs_are_rejected(self):
         runs = full_mode_check_runs(SHA)["check_runs"] + [check_run("check (2)", SHA)]
@@ -551,7 +552,7 @@ class ClassificationEvidenceTest(unittest.TestCase):
             tampered = classification_artifact("docs-only", ["README.md", "scene-lab/src/fight/x.ts"])
             write_classification(evidence, tampered)
             self.assertEqual(engine.resolved_manifest(arguments).check_names,
-                             engine.shard_job_names() + [engine.LFS_JOB_NAME])
+                             FULL_CHECKS + [engine.LFS_JOB_NAME])
 
 
 class EvaluateTest(unittest.TestCase):
@@ -573,6 +574,28 @@ class EvaluateTest(unittest.TestCase):
             self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
             self.assertTrue(verdict["fastPath"])
             self.assertEqual(verdict["requiredChecks"], [engine.LFS_JOB_NAME])
+
+    def test_full_candidate_requires_successful_release_validation_on_its_sha(self):
+        release = "Release validation"
+        checks = [run for run in full_mode_check_runs(SHA)["check_runs"] if run["name"] != release]
+        cases = [
+            ([], "missing"),
+            ([check_run(release, conclusion="cancelled")], "failed"),
+            ([check_run(release, conclusion="skipped")], "skipped"),
+            ([check_run(release, OTHER)], "mismatched"),
+        ]
+        for mode in ("pull_request", "merge_group", "push", "workflow_dispatch"):
+            with tempfile.TemporaryDirectory() as location:
+                evidence = build_evidence(location, SHA)
+                if mode in ("pull_request", "merge_group"):
+                    write_classification(evidence, classification_artifact(
+                        "full", [".github/workflows/pages.yml"], event=mode))
+                for release_runs, reason in cases:
+                    with self.subTest(mode=mode, reason=reason):
+                        verdict = evaluate_full(evidence, mode=mode, check_runs_payload=payload(*checks, *release_runs))
+                        self.assertEqual(verdict["verdict"], "fail")
+                        self.assertEqual(len(verdict["reasons"]), 1, verdict["reasons"])
+                        self.assertTrue(verdict["reasons"][0].startswith(f"{reason}: mandatory check '{release}'"))
 
     def test_docs_only_evidence_with_a_code_change_fails_closed(self):
         with tempfile.TemporaryDirectory() as location:
@@ -645,7 +668,7 @@ class EvaluateTest(unittest.TestCase):
             evidence = build_evidence(location, SHA, versus_shard=3)
             verdict = evaluate_full(evidence, mode="push", require_lfs=False)
             self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
-            self.assertEqual(verdict["requiredChecks"], engine.shard_job_names())
+            self.assertEqual(verdict["requiredChecks"], FULL_CHECKS)
             self.assertIsNone(verdict["lfs"])
 
     def test_a_workflow_dispatch_candidate_requires_every_shard_and_the_route(self):
@@ -653,7 +676,7 @@ class EvaluateTest(unittest.TestCase):
             evidence = build_evidence(location, SHA, versus_shard=3)
             verdict = evaluate_full(evidence, mode="workflow_dispatch", require_lfs=False)
             self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
-            self.assertEqual(verdict["requiredChecks"], engine.shard_job_names())
+            self.assertEqual(verdict["requiredChecks"], FULL_CHECKS)
             self.assertIsNone(verdict["lfs"])
             self.assertEqual(verdict["versusRoute"]["status"], "expected")
 
@@ -755,6 +778,31 @@ class CommandLineTest(unittest.TestCase):
             self.assertEqual(artifact["event"], "pull_request")
             self.assertIn("not a documentation file", artifact["excluded"]["scene-lab/src/x.ts"])
 
+    def test_sparse_classification_includes_both_paths_of_a_move(self):
+        with tempfile.TemporaryDirectory() as location:
+            repo = Path(location)
+            self.git("init", "--quiet", cwd=repo)
+            self.git("config", "user.name", "Factory Test", cwd=repo)
+            self.git("config", "user.email", "factory@example.test", cwd=repo)
+            (repo / "src").mkdir()
+            (repo / "src/example.js").write_text("export const answer = 42;\n")
+            self.git("add", ".", cwd=repo)
+            self.git("commit", "--quiet", "-m", "base", cwd=repo)
+            (repo / "docs").mkdir()
+            self.git("mv", "src/example.js", "docs/example.md", cwd=repo)
+            self.git("commit", "--quiet", "-m", "move", cwd=repo)
+            self.git("sparse-checkout", "set", "scripts/verdict", cwd=repo)
+            self.assertFalse((repo / "docs/example.md").exists())
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/verdict/verdict.py"), "classify",
+                 "--base", "HEAD^1", "--head", "HEAD", "--out", "classification.json"],
+                cwd=repo, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            artifact = json.loads((repo / "classification.json").read_text())
+            self.assertEqual(artifact["mode"], "full")
+            self.assertEqual(artifact["files"], ["docs/example.md", "src/example.js"])
+
     def test_the_merge_group_two_pr_fixture_passes_the_rehearsal_command(self):
         classification = json.loads(
             (FIXTURES / "merge-group-two-pr/evidence/classification/classification.json").read_text())
@@ -770,7 +818,7 @@ class CommandLineTest(unittest.TestCase):
         verdict = json.loads(result.stdout[result.stdout.index("{"):])
         self.assertEqual(verdict["verdict"], "pass", verdict["reasons"])
         self.assertEqual(verdict["mode"], "merge_group")
-        self.assertEqual(verdict["requiredChecks"], engine.shard_job_names() + [engine.LFS_JOB_NAME])
+        self.assertEqual(verdict["requiredChecks"], FULL_CHECKS + [engine.LFS_JOB_NAME])
 
     def test_a_missing_shard_fails_the_rehearsal_command(self):
         with tempfile.TemporaryDirectory() as location:
@@ -795,7 +843,7 @@ class CommandLineTest(unittest.TestCase):
             evidence = Path(location) / "evidence"
             build_evidence(evidence, SHA, versus_shard=None)
             write_classification(evidence, classification_artifact("full", ["README.md"]))
-            runs = [check_run(f"check ({index})") for index in ALL_SHARDS]
+            runs = [check_run(name) for name in FULL_CHECKS]
             (Path(location) / "check-runs.json").write_text(json.dumps(payload(*runs)))
             result = self.run_verdict("pending-names", "--mode", "pull_request",
                                       "--evidence-dir", str(evidence),
@@ -808,7 +856,7 @@ class CommandLineTest(unittest.TestCase):
         result = self.run_verdict("required-names", "--mode", "pull_request",
                                   "--evidence-dir", str(FIXTURES / "nowhere"), "--require-lfs", "true")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip().splitlines(), engine.shard_job_names() + [engine.LFS_JOB_NAME])
+        self.assertEqual(result.stdout.strip().splitlines(), FULL_CHECKS + [engine.LFS_JOB_NAME])
 
 
 if __name__ == "__main__":

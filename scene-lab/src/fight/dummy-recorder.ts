@@ -134,6 +134,8 @@ const DOUBLE_FORWARD: readonly SemanticEvent[] =
   [relDir(REL), relDir(REL_FORWARD), relDir(REL), relDir(REL_FORWARD)];
 /** Back→forward: the release clears a held back so both edges land inside the direction window. */
 const BACK_FORWARD: readonly SemanticEvent[] = [relDir(REL), relDir(REL_BACK), relDir(REL_FORWARD)];
+/** Down→back: the release clears a held down so both edges land inside the direction window (#1188). */
+const DOWN_BACK: readonly SemanticEvent[] = [relDir(REL_DOWN), relDir(REL), relDir(REL_BACK)];
 /** Forward→back: the release clears a held forward so both edges land inside the direction window (#522). */
 const FORWARD_BACK: readonly SemanticEvent[] = [relDir(REL), relDir(REL_FORWARD), relDir(REL_BACK)];
 /**
@@ -302,6 +304,10 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   banditFloorTile: [...BACK_FORWARD, relPress('rearKick')],
   // The Close grab and side throw special (#1124) rides its relative Forward → Back + Light chord.
   banditSideThrow: [...FORWARD_BACK, relPress('light')],
+  // Angelika's Back to Your Mark special (#1178) rides its recognizer's relative Forward → Forward + Light chord.
+  angelikaBackToMark: [...DOUBLE_FORWARD, relPress('light')],
+  // Angelika's Starlight Entrance special (#1184) rides its recognizer's relative Back → Forward + Rear Kick chord.
+  angelikaStarlight: [...BACK_FORWARD, relPress('rearKick')],
   // The Sky Belly special (#1127) rides its recognizer's relative Forward → Back + Rear Kick chord.
   banditSkyBelly: [...FORWARD_BACK, relPress('rearKick')],
   // Red '9' can (#1130) rides its recognizer's relative Forward → Back + Heavy chord.
@@ -322,8 +328,16 @@ const COMMAND_EVENTS: Record<Attack, readonly SemanticEvent[]> = {
   angelikaCrouchSweep: [relDir(REL_DOWN), relPress('rearKick')],
   // Angelika's standing Heavy shoulder bump (#1095) rides its recognizer's plain neutral Heavy press.
   angelikaShoulderBump: [relPress('heavy')],
+  // Angelika's Hot Set special (#1180) rides its recognizer's relative Back → Forward + Lead Kick chord.
+  angelikaHotSet: [...BACK_FORWARD, relPress('leadKick')],
   // Angelika's Take It from the Top (#1179) rides its relative Back → Forward + Heavy chord.
   angelikaStartAgain: [...BACK_FORWARD, relPress('heavy')],
+  // Angelika's Overhead Crack (#1185) rides its recognizer's plain neutral Heavy press.
+  angelikaOverheadCrack: [relPress('heavy')],
+  // Angelika's Lash Backhand (#1186) rides its recognizer's held relative Back + Heavy press.
+  angelikaLashBackhand: [relDir(REL_BACK), relPress('heavy')],
+  // Angelika's Last Dance (#1188) rides its recognizer's relative Down → Back + Heavy chord.
+  angelikaLastDance: [...DOWN_BACK, relPress('heavy')],
 };
 
 /** The command encoding of an injected move: one exhaustive entry per kind, so a new move cannot skip the encoding (#313). */

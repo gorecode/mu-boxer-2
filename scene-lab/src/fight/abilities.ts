@@ -9,6 +9,7 @@ import { brickReady } from './bricks.ts';
 import { banditTileReady } from './bandit-floor-tile.ts';
 import { banditNineCanReady, beginBanditNineCan } from './bandit-nine-can.ts';
 import { isUmbrellaAction, umbrellaReady } from './umbrella.ts';
+import { hotSetReady } from './hot-set.ts';
 import { isTrolleyAction, trolleyReady } from './trolley.ts';
 import { moves as baselineMoves, type Attack, type MoveCatalog } from './moves.ts';
 import { seatRuntime, seatSlot, opponentSeat } from './state.ts';
@@ -21,7 +22,7 @@ export type { VoluntaryAbility } from './fighters.ts';
 /** Attacks that may not start while airborne, exactly as the human command path already decides. */
 const GROUND_ONLY_ATTACKS: readonly Attack[] = [
   'long', 'overhand', 'backfist', 'ram', 'counter', 'rising', 'leadKick', 'rearKick',
-  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'banditNearStraight', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'grandmaTicket', 'banditLowShoe', 'banditLowSweep', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow', 'grandmaUmbrellaPop', 'grandmaUmbrellaPoke', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaBoomerang'];
+  'doublePiston', 'heelSlide', 'crouchKick', 'crouchSweep', 'shot', 'shotDown', 'folder', 'baton', 'batonReturn', 'batonUpper', 'batonUpperStand', 'batonLunge', 'lightLeft', 'lightRight', 'officerCrouchKick', 'officerSweep', 'officerRearKick', 'officerLeadKick', 'officerCrouchPunch', 'animatorLightLeft', 'animatorLightRight', 'animatorCrouchKick', 'animatorHighKick', 'animatorAirWheel', 'animatorClawPounce', 'animatorBrickPocket', 'animatorStandingBite', 'animatorCrouchingBite', 'animatorEdgeReturn', 'animatorHopDart', 'animatorHopRise', 'sliderJabLeft', 'sliderJabRight', 'sliderEncore', 'sliderCrouchJab', 'sliderScream', 'sliderKneeSlide', 'sliderHairWhirl', 'sliderKnee', 'sliderKneeJump', 'sliderDoublePlunge', 'sliderManeWindmill', 'grandmaNearPalm', 'grandmaFarPalm', 'grandmaDoublePalm', 'grandmaScuff', 'grandmaBoot', 'grandmaLowPalm', 'banditNearStraight', 'grandmaLowRise', 'grandmaLowSweep', 'grandmaLowNudge', 'banditFarStraight', 'banditHeavyDrop', 'banditShoeNudge', 'banditShoePress', 'banditLowStraight', 'banditLowRising', 'grandmaTicket', 'banditLowShoe', 'banditLowSweep', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance', 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow', 'grandmaUmbrellaPop', 'grandmaUmbrellaPoke', 'grandmaStoolBackflip', 'grandmaTrolleyRide', 'grandmaTrolleyWrap', 'grandmaLowTumble', 'grandmaUmbrellaFlight', 'grandmaUmbrellaBoomerang'];
 const isAttack = (ability: VoluntaryAbility): ability is Attack => ability !== 'walk' && ability !== 'crouch' &&
   ability !== 'block' && ability !== 'jump' && ability !== 'dodge' && ability !== 'dash' && ability !== 'dogSummon';
 
@@ -113,6 +114,9 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // Umbrella Boomerang (#1141) is a standing throw through the shared umbrella slot:
   // the held crouch cannot start it; the away-slot refusal above gates every umbrella action.
   if (ability === 'grandmaUmbrellaBoomerang' && p.crouch) return false;
+  // Hot Set (#1180) is a standing fan: the held crouch and an already-live own
+  // volley refuse the shared gate for human and CPU alike without consuming the request.
+  if (ability === 'angelikaHotSet' && (p.crouch || !hotSetReady(state, seatSlot[seat]))) return false;
   // Ground Wave (#1126) is a standing release with one unreleased floor hazard per owner:
   // the held crouch and a second live wave of this owner keep the common gate refused.
   if (ability === 'banditGroundWave'
@@ -123,11 +127,24 @@ function attackEligible(state: Fight, seat: Seat, ability: Attack, catalog: Move
   // Close grab and side throw (#1124) is a standing command throw with one live
   // hold at a time: the held crouch and any live hold or release refuse start.
   if (ability === 'banditSideThrow' && (p.crouch || state.sideThrow?.live || state.transfer)) return false;
+  // Back to Your Mark (#1178) is a standing command catch with one live link at a time:
+  // the held crouch and any live link, release or transfer refuse start.
+  if (ability === 'angelikaBackToMark'
+    && (p.crouch || state.backToMark?.live || state.sideThrow?.live || state.transfer)) return false;
+  // Last Dance (#1188) is a standing command catch with one live latch at a time:
+  // the held crouch and any live latch, link, hold or transfer refuse start.
+  if (ability === 'angelikaLastDance'
+    && (p.crouch || state.lastDance?.live || state.backToMark?.live || state.sideThrow?.live || state.transfer)) return false;
   if (ability === 'banditFloorTile' && (p.crouch || !banditTileReady(state, seatSlot[seat]))) return false;
   // Red '9' can (#1130) is a standing self-heal with one charge per round and HP strictly below
   // max HP: full HP, spent charge, or held crouch refuse the common gate for human and CPU alike
   // without spending charge.
   if (ability === 'banditNineCan' && (p.crouch || !banditNineCanReady(state, seatSlot[seat]))) return false;
+  // Starlight Entrance (#1184) is a standing release with its own reuse cooldown
+  // that starts at the released flash: the held crouch and an unexpired timer
+  // refuse the common gate for human and CPU alike, so repeated applications
+  // always leave a usable defensive turn.
+  if (ability === 'angelikaStarlight' && (p.crouch || !specialReady(state, seat, 'starlight'))) return false;
   const a = p.action;
   // A link-only route (#716) continues a landed recipe prefix: without a live
   // action there is no prefix, so the link is refused like any unowned start.
@@ -175,6 +192,10 @@ export class AbilityGate {
     if (p.hp <= 0 || p.stun > 0 || p.reaction || p.dash) return false;
     // The call sequence owns the caller body: nothing else starts until he is back in stance.
     if (dogSummonCalling(state, seat)) return false;
+    // Starlight blindness (#1184): a blinded CPU seat starts no new opponent-reactive
+    // attack while it cannot see; its movement, guard and any running action stay,
+    // and a human seat keeps every manual attack.
+    if (isAttack(ability) && p.blind > 0 && state.match.controllers[seat] === 'ai') return false;
     if (ability === 'walk') return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.dodge <= 0;
     if (ability === 'crouch') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'block') return p.y === 0 && !p.action && p.dodge <= 0;

@@ -15,8 +15,11 @@ import { dashPhase } from '../fight/dash.ts';
 import type { ArenaId, ArenaRegistry } from '../fight/arenas.ts';
 import { endingTiming, roundSeed, type FightView } from '../fight/model.ts';
 import { createPvPRound, type PvPRound } from '../fight/pvp.ts';
-import { FIGHTERS, type FighterRegistry } from '../fight/fighters.ts';
+import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { celAt, moves as baselineMoves } from '../fight/moves.ts';
+import { fighterSprites } from '../fight/sprite.ts';
+import { backToMarkNativeFacing } from '../fight/angelika-back-to-mark.ts';
+import { lastDanceLoopGeometry } from '../fight/angelika-last-dance.ts';
 import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
@@ -573,6 +576,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     // fighter clears the fields so a reselect never leaves the last art behind.
     for (const [prefix, character, fighter] of [['player', lineup.p1, view.player], ['worker', lineup.p2, view.worker]] as const) {
       canvas.dataset[`${prefix}Character`] = character;
+      const markDraw = fighter.action?.kind === 'angelikaBackToMark' && assets
+        ? fighterSprites(fighter, fighterControlFamily(character, matchup.fighters) === 'worker', assets.manifest, view.time, view.ending, reducedMotion, false, undefined, undefined, baselineMoves, character, matchup.fighters)[0]
+        : undefined;
+      canvas.dataset[`${prefix}MarkSprite`] = markDraw && markDraw.category === 'angelikaBackToMark' ? `${markDraw.category}:${markDraw.index}` : '';
+      canvas.dataset[`${prefix}MarkArtFacing`] = markDraw && markDraw.category === 'angelikaBackToMark' ? String(markDraw.facing * backToMarkNativeFacing(markDraw.index)) : '';
       const draw = idleFallbackDrawData(character, fighter, view.time, matchup.fighters);
       if (draw) {
         canvas.dataset[`${prefix}IdleCel`] = draw.idleCel === null ? '' : String(draw.idleCel);
@@ -606,11 +614,13 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.playerAction = view.player.action?.kind ?? '';
     canvas.dataset.playerReaction = view.player.reaction ?? '';
     canvas.dataset.playerBlocking = String(view.player.blocking);
+    canvas.dataset.playerBlind = view.player.blind > 0 ? view.player.blind.toFixed(3) : '';
     canvas.dataset.workerX = view.worker.x.toFixed(1);
     canvas.dataset.workerY = view.worker.y.toFixed(1);
     canvas.dataset.workerAction = view.worker.action?.kind ?? '';
     canvas.dataset.workerReaction = view.worker.reaction ?? '';
     canvas.dataset.workerBlocking = String(view.worker.blocking);
+    canvas.dataset.workerBlind = view.worker.blind > 0 ? view.worker.blind.toFixed(3) : '';
     canvas.dataset.playerFacing = String(view.player.facing);
     canvas.dataset.workerFacing = String(view.worker.facing);
     canvas.dataset.playerActionTime = String(view.player.action?.time ?? 0);
@@ -655,6 +665,23 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     canvas.dataset.sideThrowSwap = liveSideThrow ? String(liveSideThrow.swap) : '';
     canvas.dataset.sideThrowFacing = liveSideThrow ? String(liveSideThrow.facing) : '';
     canvas.dataset.sideThrowLanding = liveSideThrow ? liveSideThrow.landingX.toFixed(1) : '';
+    const liveMark = view.backToMark?.live ?? null;
+    canvas.dataset.backToMark = liveMark ? `${liveMark.owner}>${liveMark.target}` : '';
+    canvas.dataset.backToMarkReleased = liveMark ? String(liveMark.released) : '';
+    canvas.dataset.backToMarkSwap = liveMark ? String(liveMark.swap) : '';
+    canvas.dataset.backToMarkFacing = liveMark ? String(liveMark.facing) : '';
+    canvas.dataset.backToMarkReleaseX = liveMark ? liveMark.releaseX.toFixed(1) : '';
+    const liveDance = view.lastDance?.live ?? null;
+    canvas.dataset.lastDance = liveDance ? `${liveDance.owner}>${liveDance.target}` : '';
+    canvas.dataset.lastDanceStage = liveDance ? liveDance.stage : '';
+    const loopGeom = liveDance && assets
+      ? lastDanceLoopGeometry(view, liveDance.owner, assets.manifest, { reducedMotion, catalog: baselineMoves, fighters: matchup.fighters })
+      : null;
+    canvas.dataset.lastDanceLoopX = loopGeom ? (loopGeom.ring.reduce((sum, p) => sum + p[0], 0) / loopGeom.ring.length).toFixed(2) : '';
+    canvas.dataset.lastDanceLoopY = loopGeom ? (loopGeom.ring.reduce((sum, p) => sum + p[1], 0) / loopGeom.ring.length).toFixed(2) : '';
+    canvas.dataset.lastDanceAnkleX = loopGeom ? loopGeom.ankle.x.toFixed(2) : '';
+    canvas.dataset.lastDanceAnkleY = loopGeom ? loopGeom.ankle.y.toFixed(2) : '';
+    canvas.dataset.lastDanceAnkleHeight = liveDance ? liveDance.ankleHeight.toFixed(2) : '';
     canvas.dataset.playerSkyLanding = view.player.action?.kind === 'banditSkyBelly' && view.player.action.sky?.landing != null ? view.player.action.sky.landing.toFixed(1) : '';
     canvas.dataset.workerSkyLanding = view.worker.action?.kind === 'banditSkyBelly' && view.worker.action.sky?.landing != null ? view.worker.action.sky.landing.toFixed(1) : '';
     canvas.dataset.transfer = view.transfer?.victim ?? '';
@@ -676,6 +703,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const route = view.umbrellaBoomerang.routes[name];
       const umbrella = umbrellaPropForFighter(fighter, baselineMoves, route);
       canvas.dataset[`${name}Umbrella`] = umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '';
+      const hotGroup = view.hotSet.groups[name];
+      canvas.dataset[`${name}HotSet`] = hotGroup ? `live@${hotGroup.age.toFixed(3)}:${hotGroup.spikes.length}:${hotGroup.hits}:${hotGroup.blocks}:${hotGroup.suppressed}` : '';
+      canvas.dataset[`${name}HotSetSpikes`] = hotGroup ? hotGroup.spikes.map(spike => `${spike.trackId}@${spike.x.toFixed(1)},${spike.y.toFixed(1)},${spike.age.toFixed(3)}`).join(';') : '';
+      const hotLast = view.hotSet.lastResult[name];
+      canvas.dataset[`${name}HotSetLast`] = hotLast ? `${hotLast.result}@${hotLast.hits}:${hotLast.blocks}:${hotLast.suppressed}` : '';
       canvas.dataset[`${name}Boomerang`] = route
         ? `${route.phase}@${route.x.toFixed(1)}:${route.y.toFixed(1)}:${route.time.toFixed(3)}:${route.age.toFixed(3)}:${route.outboundContacted ? 1 : 0}:${route.inboundContacted ? 1 : 0}`
         : '';

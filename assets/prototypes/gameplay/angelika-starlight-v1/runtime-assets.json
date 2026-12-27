@@ -1,0 +1,480 @@
+{
+ "key": "angelikaStarlight",
+ "issue": 1184,
+ "source_revision": "a8b4f9e6680da272a611823c3bdde7d7aa90c23f",
+ "calibration": 1.0,
+ "preview_camera": {
+  "size": [
+   896,
+   504
+  ],
+  "floor": 447,
+  "worldToPreviewPx": 0.505
+ },
+ "preview_timeline": [
+  {
+   "time": 0,
+   "cel": "idle-a",
+   "ms": 300,
+   "phase": "Стойка",
+   "night": 0,
+   "wave": 0,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 300,
+   "cel": "ready",
+   "ms": 140,
+   "phase": "Берётся за лацканы",
+   "night": 0,
+   "wave": 0,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 440,
+   "cel": "ready",
+   "ms": 130,
+   "phase": "Натягивает ткань",
+   "night": 0.12,
+   "wave": 0,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 570,
+   "cel": "open",
+   "ms": 70,
+   "phase": "Распахивает халат",
+   "night": 0.5,
+   "wave": 0,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 640,
+   "cel": "open",
+   "ms": 70,
+   "phase": "Звёзды раскручиваются",
+   "night": 0.93,
+   "wave": 0.16,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 710,
+   "cel": "open",
+   "ms": 60,
+   "phase": "Свет идёт вперёд",
+   "night": 1,
+   "wave": 0.44,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 770,
+   "cel": "open",
+   "ms": 60,
+   "phase": "Вспышка",
+   "night": 0.91,
+   "wave": 0.75,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 830,
+   "cel": "open",
+   "ms": 100,
+   "phase": "Контакт",
+   "night": 0.72,
+   "wave": 1,
+   "condition": 1,
+   "targetHit": "blind",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 930,
+   "cel": "open",
+   "ms": 80,
+   "phase": "Вспышка затухает",
+   "night": 0.54,
+   "wave": 1.08,
+   "condition": 0.95,
+   "targetHit": "blind",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 1010,
+   "cel": "open",
+   "ms": 80,
+   "phase": "Халат ещё открыт",
+   "night": 0.3,
+   "wave": 0,
+   "condition": 0.93,
+   "targetHit": "blind",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 1090,
+   "cel": "ready",
+   "ms": 80,
+   "phase": "Закрывает халат",
+   "night": 0,
+   "wave": 0,
+   "condition": 0.9,
+   "targetHit": "blind",
+   "targetBlock": "guard"
+  },
+  {
+   "time": 1170,
+   "cel": "idle-a",
+   "ms": 100,
+   "phase": "Возврат в стойку",
+   "night": 0,
+   "wave": 0,
+   "condition": 0.86,
+   "targetHit": "blind",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 1270,
+   "cel": "idle-a",
+   "ms": 110,
+   "phase": "Эффект держится",
+   "night": 0,
+   "wave": 0,
+   "condition": 0.8,
+   "targetHit": "blind",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 1380,
+   "cel": "idle-a",
+   "ms": 110,
+   "phase": "Звёздочки затухают",
+   "night": 0,
+   "wave": 0,
+   "condition": 0.68,
+   "targetHit": "blind",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 1490,
+   "cel": "idle-a",
+   "ms": 110,
+   "phase": "Зрение возвращается",
+   "night": 0,
+   "wave": 0,
+   "condition": 0.46,
+   "targetHit": "blind",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 1600,
+   "cel": "idle-a",
+   "ms": 130,
+   "phase": "Восстановление",
+   "night": 0,
+   "wave": 0,
+   "condition": 0.18,
+   "targetHit": "blind",
+   "targetBlock": "idle"
+  },
+  {
+   "time": 1730,
+   "cel": "idle-a",
+   "ms": 370,
+   "phase": "Стойка",
+   "night": 0,
+   "wave": 0,
+   "condition": 0,
+   "targetHit": "idle",
+   "targetBlock": "idle"
+  }
+ ],
+ "slots": [
+  {
+   "pose": "ready",
+   "slot": 0,
+   "source": "poses/ready.png",
+   "sha256": "52938ea58de2ffe71e5a5c2a34ee06edff310dfb9c0686bf8f6f42a33a1f637f",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 924,
+    "height": 1702,
+    "anchorX": 402,
+    "anchorY": 1672,
+    "scale": 0.1875
+   },
+   "hurt": [
+    {
+     "left": -70.3,
+     "bottom": 0.0,
+     "right": 71.2,
+     "top": 78.0
+    },
+    {
+     "left": -72.8,
+     "bottom": 78.0,
+     "right": 79.3,
+     "top": 156.0
+    },
+    {
+     "left": -57.6,
+     "bottom": 156.0,
+     "right": 66.0,
+     "top": 234.0
+    },
+    {
+     "left": -43.1,
+     "bottom": 234.0,
+     "right": 48.8,
+     "top": 312.0
+    }
+   ],
+   "hands": [
+    [
+     1.125,
+     215.812
+    ],
+    [
+     33.0,
+     214.875
+    ]
+   ]
+  },
+  {
+   "pose": "open",
+   "slot": 1,
+   "source": "poses/open.png",
+   "sha256": "9e2eda9c5b8d38cdc4969b98969d661dbeec434241f727cbc75de7ecbdb728a6",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 924,
+    "height": 1702,
+    "anchorX": 409,
+    "anchorY": 1697,
+    "scale": 0.1859
+   },
+   "hurt": [
+    {
+     "left": -70.1,
+     "bottom": 0.0,
+     "right": 69.2,
+     "top": 78.3
+    },
+    {
+     "left": -73.8,
+     "bottom": 78.3,
+     "right": 85.1,
+     "top": 156.7
+    },
+    {
+     "left": -74.5,
+     "bottom": 156.7,
+     "right": 94.4,
+     "top": 235.0
+    },
+    {
+     "left": -57.3,
+     "bottom": 235.0,
+     "right": 56.7,
+     "top": 313.4
+    }
+   ],
+   "hands": [
+    [
+     -49.264,
+     237.58
+    ],
+    [
+     79.751,
+     216.202
+    ]
+   ],
+   "nightLining": [
+    [
+     -37.18,
+     234.234
+    ],
+    [
+     -11.154,
+     240.183
+    ],
+    [
+     12.455,
+     231.26
+    ],
+    [
+     26.212,
+     230.33
+    ],
+    [
+     43.129,
+     231.26
+    ],
+    [
+     73.059,
+     222.336
+    ],
+    [
+     62.648,
+     194.637
+    ],
+    [
+     45.36,
+     143.515
+    ],
+    [
+     34.949,
+     80.309
+    ],
+    [
+     -12.269,
+     79.751
+    ],
+    [
+     -23.238,
+     126.97
+    ],
+    [
+     -32.161,
+     173.073
+    ]
+   ],
+   "flashOrigin": [
+    14.5,
+    217.503
+   ],
+   "contact_scene": {
+    "x": 14.5,
+    "height": 217.503
+   }
+  },
+  {
+   "pose": "idle-a",
+   "slot": 2,
+   "source": "poses/idle-a.png",
+   "sha256": "dbb78e822916319a14e0ba14ec393bde9686b86b979d49eec3b0aebdfdd5856e",
+   "nativeFacing": 1,
+   "registration": {
+    "width": 840,
+    "height": 1548,
+    "anchorX": 361,
+    "anchorY": 1535,
+    "scale": 0.206
+   },
+   "hurt": [
+    {
+     "left": -68.6,
+     "bottom": 0.0,
+     "right": 72.3,
+     "top": 78.6
+    },
+    {
+     "left": -71.9,
+     "bottom": 78.6,
+     "right": 64.5,
+     "top": 157.0
+    },
+    {
+     "left": -69.0,
+     "bottom": 157.0,
+     "right": 95.8,
+     "top": 235.4
+    },
+    {
+     "left": -45.9,
+     "bottom": 235.4,
+     "right": 96.0,
+     "top": 313.7
+    }
+   ]
+  }
+ ],
+ "uniqueWebps": {
+  "0": {
+   "path": "scene-lab/public/art/fight/angelika-starlight-0.webp",
+   "sha256": "753f4a9dc66ccc0401e32111f10b7fa595618b25f2426facbd91dd11f4218baa"
+  },
+  "1": {
+   "path": "scene-lab/public/art/fight/angelika-starlight-1.webp",
+   "sha256": "2f3e153fd3c72f7bb01763d48738b5bb631360f4f9cf1424c8be6fef8d2fab1f"
+  }
+ },
+ "reusedFrames": [
+  [
+   "angelikaStarlight",
+   2,
+   "angelika",
+   0
+  ]
+ ],
+ "segment_calibration": {
+  "stand": {
+   "uKnots": [
+    0,
+    76.22,
+    182.31,
+    212
+   ],
+   "hKnots": [
+    0,
+    131.92672093023256,
+    339.34484328165377,
+    393.04321392172045
+   ],
+   "slopes": [
+    1.7308675010526444,
+    1.9551147360865415,
+    1.808634915461997,
+    1.7126509866350779
+   ]
+  },
+  "xScale": 1.7126509866350779,
+  "boxer": {
+   "anchorY": 495,
+   "scale": 1.19,
+   "crownY": 1,
+   "meanSoleY": 486.75
+  }
+ },
+ "flash_zone": {
+  "left": 8.0,
+  "bottom": 60.0,
+  "right": 190.0,
+  "top": 330.0
+ },
+ "flash_slot": 1,
+ "move": {
+  "damage": 0,
+  "level": "mid",
+  "push": 0,
+  "hitstun": 0,
+  "stop": [
+   0.03,
+   0.05
+  ],
+  "reaction": "light",
+  "lift": 0
+ },
+ "boundaries": {
+  "gripEnd": 0.27,
+  "revealStart": 0.27,
+  "flashStart": 0.41,
+  "flashEnd": 0.53,
+  "contactBeat": 0.53,
+  "closeStart": 0.79,
+  "recoveryStart": 0.87,
+  "total": 0.97
+ },
+ "blind_seconds": 0.9
+}

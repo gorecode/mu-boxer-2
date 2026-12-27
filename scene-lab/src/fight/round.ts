@@ -5,8 +5,12 @@ import { advanceWorkerTravel } from './worker-motion.ts';
 import { resetUmbrellaState } from './umbrella.ts';
 import { resetUmbrellaFlightState } from './umbrella-flight.ts';
 import { resetUmbrellaBoomerangState } from './umbrella-boomerang.ts';
+import { resetHotSetState } from './hot-set.ts';
 import { resetTrolleyState } from './trolley.ts';
 import { clearBanditNineCanPending } from './bandit-nine-can.ts';
+import { resetBackToMarkState } from './angelika-back-to-mark.ts';
+import { clearBlindness } from './angelika-starlight.ts';
+import { resetLastDanceState } from './angelika-last-dance.ts';
 export class RoundLifecycle {
   private readonly context: CombatContext;
   constructor(context: CombatContext) { this.context = context; }
@@ -43,10 +47,16 @@ export class RoundLifecycle {
     this.context.dogs.clearForRound();
     this.context.hairWhirl.clearForRound();
     this.context.sideThrow.clearForRound();
+    resetBackToMarkState(s);
+    // Starlight blindness (#1184) never survives a round transition.
+    clearBlindness(s);
+    // No latch, tug or release survives the round (#1188).
+    resetLastDanceState(s);
     // Both umbrella slots return to hand at round end (#1139).
     resetUmbrellaState(s);
     resetUmbrellaFlightState(s);
     resetUmbrellaBoomerangState(s);
+    resetHotSetState(s);
     // Both trolley slots return to ready at round end (#1137).
     resetTrolleyState(s);
     // No pending can heal survives KO or round end (#1130); spent charges stay spent for the round.

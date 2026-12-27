@@ -1,0 +1,12 @@
+PASS idle-a: approved PNG and registration match idle-a
+PASS b-load: approved PNG and registration match b-load
+PASS cast: face = 23.71 world px, expected 19.90..24.33
+PASS cast: hair = 58.65 world px, expected 54.17..62.95
+PASS cast: slipper = 47.07 world px, expected 43.11..49.59
+PASS cast: hairWidth = 72.96 world px, expected 64.87..73.15
+PASS cast: robeWidth = 129.28 world px, expected 127.12..144.80
+PASS pull: approved PNG and registration match b-load
+PASS boxer-stumble: head = 65.61 world px, expected 58.13..81.94
+PASS boxer-stumble: torso = 147.75 world px, expected 120.31..169.59
+PASS boxer-land: head = 64.38 world px, expected 58.13..81.94
+PASS boxer-land: torso = 165.56 world px, expected 120.31..169.59

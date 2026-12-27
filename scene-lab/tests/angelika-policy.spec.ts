@@ -213,18 +213,31 @@ test('production Story dressing-room fight threatens idle player, allows defense
 
     await page2.keyboard.down('KeyS');
     await page2.keyboard.down('KeyL');
-    let guardImpacts = 0, prevPRe = '';
+    const hpBeforeGuard = Number(await page2.locator('#player-health').getAttribute('aria-valuenow'));
+    let guardImpacts = 0, prevPRe = '', markCatches = 0, prevLink = '', markReleases = 0, prevReleased = '';
     for (let i = 0; i < 180; i++) {
       await page2.clock.runFor(20);
       const pRe = (await arena.getAttribute('data-player-reaction')) ?? '';
       if (pRe === 'guard' && prevPRe !== 'guard') guardImpacts++;
       prevPRe = pRe;
+      const link = (await arena.getAttribute('data-back-to-mark')) ?? '';
+      if (link !== '' && prevLink === '') markCatches++;
+      prevLink = link;
+      const released = (await arena.getAttribute('data-back-to-mark-released')) ?? '';
+      if (released === 'true' && prevReleased !== 'true') markReleases++;
+      prevReleased = released;
     }
     await page2.keyboard.up('KeyL');
     await page2.keyboard.up('KeyS');
     const hpAfterGuard = Number(await page2.locator('#player-health').getAttribute('aria-valuenow'));
     expect(guardImpacts).toBeGreaterThanOrEqual(1);
-    expect(hpAfterGuard).toBeGreaterThanOrEqual(190);
+    // Back to Your Mark (#1178) is the one documented answer to a sustained held
+    // guard at close reach: the guard still stops every ordinary strike, the
+    // public read starts a legal catch, one window forces at most one catch, and
+    // the only damage through the guard is that release at its own damage.
+    expect(markCatches).toBeGreaterThanOrEqual(1);
+    expect(markReleases).toBeLessThanOrEqual(1);
+    expect(hpAfterGuard).toBe(hpBeforeGuard - moves.angelikaBackToMark.damage * markReleases);
 
     const heldKeys = new Set<string>();
     const setKey = async (key: string, down: boolean): Promise<void> => {

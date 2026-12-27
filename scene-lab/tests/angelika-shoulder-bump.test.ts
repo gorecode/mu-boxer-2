@@ -90,6 +90,8 @@ function press(button: PressButton): InputEvent {
   return { type: 'press', button };
 }
 const heavyPress = (): FightInput => frame({}, [press('heavy')]);
+/** The shoulder bump's own catalog action: the neutral standing Heavy route now belongs to the Overhead Crack (#1185). */
+const bumpStart = (): FightInput => frame({}, [{ type: 'attack', kind: 'angelikaShoulderBump' }]);
 
 function begin(round: PvPRound): Fight {
   round.start();
@@ -141,10 +143,10 @@ function drain(b: Branch, other: FightInput = idleFightInput()): FightEvent[] {
 const actionKind = (b: Branch): string | undefined => b.me.action?.kind;
 
 test('the standing Heavy joins the catalog on the shared standing route with the measured heavy tuning', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 170, 'the standing Heavy shoulder bump moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 178, 'the standing Heavy shoulder bump moves the rules identity');
   assert.equal((ATTACK_IDS as readonly string[]).includes('angelikaShoulderBump'), true, 'the shoulder bump is a catalog attack');
-  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'the staged kit names all nine staged attacks');
-  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'Angelika owns the nine staged attacks');
+  assert.deepEqual(ANGELIKA_ATTACK_IDS, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the staged kit names all sixteen staged attacks');
+  assert.deepEqual(fighterAttackGrants('angelika'), ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'Angelika owns the sixteen staged attacks');
   assert.deepEqual(meleeRoute('angelikaShoulderBump'), { stance: 'standing', entry: 'standalone', transition: 'hold' },
     'the shoulder bump is one standalone standing route that holds its stance');
   assert.equal(lightHandOf('angelikaShoulderBump'), null, 'the heavy shoulder bump takes no standing Light hand slot');
@@ -273,17 +275,19 @@ test('the active zone follows the measured front shoulder at the marked contact 
 test('the staged descriptor, guide and Animation Viewer list the standing Heavy shoulder bump', () => {
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the staged attacks');
-  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain'], 'the base controls and all nine staged attacks are granted');
+  assert.deepEqual(d.grants, ['walk', 'crouch', 'block', 'angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaShoulderBump', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'], 'the base controls and all sixteen staged attacks are granted');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released identity joins the public pickers (#1090)');
   const profile = humanProfile('angelika');
   assert.deepEqual(profile.buttons, ['light', 'heavy', 'leadKick', 'rearKick'], 'the Light, Heavy and Lead Kick buttons are the declared attack commands');
   assert.equal(profile.jump, false);
   assert.equal(profile.dodge, false);
   const route = versusGuideEntries('angelika', FIGHTERS).filter(entry => entry.move === 'angelikaShoulderBump');
-  assert.equal(route.length, 1, 'the seat guide lists exactly one shoulder bump');
-  assert.deepEqual(route[0]!.steps, [{ button: 'heavy' }], 'the guide route is the plain neutral Heavy press');
-  assert.equal(route[0]!.copy.ru.label, 'Мы закрыты!');
-  assert.equal(route[0]!.copy.en.label, 'We Are Closed!');
+  assert.equal(route.length, 0, 'the neutral standing Heavy row belongs to the Overhead Crack (#1185), not to the bump');
+  const crack = versusGuideEntries('angelika', FIGHTERS).filter(entry => entry.move === 'angelikaOverheadCrack');
+  assert.equal(crack.length, 1, 'the seat guide lists exactly one Overhead Crack');
+  assert.deepEqual(crack[0]!.steps, [{ button: 'heavy' }], 'the guide route is the plain neutral Heavy press');
+  assert.equal(crack[0]!.copy.ru.label, 'Хлопок сверху');
+  assert.equal(crack[0]!.copy.en.label, 'Overhead Crack');
   const viewer = characterById('angelika');
   const scene = viewer.scenes.find(entry => entry.id === 'angelikaShoulderBump');
   assert.ok(scene, 'the Animation Viewer stages the shoulder-bump scene');
@@ -291,17 +295,21 @@ test('the staged descriptor, guide and Animation Viewer list the standing Heavy 
   assert.equal(scene!.kind, 'attack');
   assert.deepEqual(scene!.outcomes, ['hit', 'block', 'whiff'], 'the staged opponent declares the guard outcomes');
   assert.deepEqual(viewer.scenes.map(entry => entry.id),
-    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaStartAgain', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
+    ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaToeNudge', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaShoulderBump', 'angelikaCrouchSlipNudge', 'angelikaRehearsalKick', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance', 'idle', 'walkFwd', 'walkBack', 'guard', 'lowGuard', 'crouch', 'hurtLight', 'hurtHeavy', 'down', 'ko'],
     'the viewer exposes the staged attacks and every base state');
 });
 
-test('the plain Heavy press starts the shoulder bump in both seats and both facings', () => {
+test('the catalog action starts the shoulder bump in both seats and both facings', () => {
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     step(b, heavyPress());
-    assert.equal(actionKind(b), 'angelikaShoulderBump', `${seat}: the plain neutral Heavy starts the shoulder bump`);
+    assert.equal(actionKind(b), 'angelikaOverheadCrack', `${seat}: the plain neutral Heavy now starts the Overhead Crack (#1185)`);
+    for (let i = 0; i < 400 && b.me.action !== null; i++) step(b, idleFightInput());
+    assert.equal(b.me.action, null, `${seat}: the Overhead Crack completes into the stance`);
+    step(b, bumpStart());
+    assert.equal(actionKind(b), 'angelikaShoulderBump', `${seat}: the shoulder bump starts from its own catalog action`);
     assert.notEqual(actionKind(b), 'heavy', `${seat}: the generic heavy move is never started beside it`);
-    assert.equal(b.me.action?.chain, 0, `${seat}: the shoulder bump opens a fresh standalone action`);
+    assert.equal((b.me.action as { chain?: number } | null)?.chain, 0, `${seat}: the shoulder bump opens a fresh standalone action`);
     assert.equal(b.me.crouch, false, `${seat}: the Heavy plays from the standing stance`);
     const sprite = idleFallbackSprite('angelika', b.me, 0.01, FIGHTERS, moves);
     assert.equal(sprite.category, 'angelikaShoulderBump', `${seat}: the clip draws its own registered set`);
@@ -321,7 +329,7 @@ test('the contact lives exactly inside the active window, keeps the target groun
   for (const seat of ['p1', 'p2'] as const) {
     const b = branch(seat);
     const rootX = b.me.x, otherX = b.other.x, facing = b.me.facing;
-    let batch = step(b, heavyPress());
+    let batch = step(b, bumpStart());
     assert.equal(actionKind(b), 'angelikaShoulderBump');
     let sawHit = false;
     let forward = 0;
@@ -374,7 +382,7 @@ test('the committed advance stops at the shared body separation and the arena wa
   const packed = branch('p1', PACKED);
   packed.other.invulnerable = 10;
   const packedX = packed.me.x;
-  step(packed, heavyPress());
+  step(packed, bumpStart());
   assert.equal(actionKind(packed), 'angelikaShoulderBump', 'the packed start still plays');
   let packedForward = 0;
   for (let i = 0; i < 200 && packed.me.action !== null; i++) {
@@ -390,7 +398,7 @@ test('the committed advance stops at the shared body separation and the arena wa
   const capped = branch('p1', 150);
   capped.other.invulnerable = 10;
   const cappedX = capped.me.x;
-  step(capped, heavyPress());
+  step(capped, bumpStart());
   assert.equal(actionKind(capped), 'angelikaShoulderBump');
   let cappedForward = 0;
   for (let i = 0; i < 200 && capped.me.action !== null; i++) {
@@ -408,7 +416,7 @@ test('the committed advance stops at the shared body separation and the arena wa
   walled.me.x = wallX; walled.me.facing = 1;
   walled.other.x = wallX - 260; walled.other.facing = -1;
   walled.other.invulnerable = 10;
-  step(walled, heavyPress());
+  step(walled, bumpStart());
   assert.equal(actionKind(walled), 'angelikaShoulderBump', 'the wall keeps the start');
   let maxX = walled.me.x;
   for (let i = 0; i < 200 && walled.me.action !== null; i++) {
@@ -429,7 +437,7 @@ test('the standing guard holds the single mid contact and the whiff leaves a usa
     assert.equal(blocked.other.blocking, true, `${seat}: the Boxer holds the standing guard`);
     const hp0 = blocked.other.hp;
     const guard0 = blocked.other.guard;
-    step(blocked, heavyPress(), guardFrame);
+    step(blocked, bumpStart(), guardFrame);
     assert.equal(actionKind(blocked), 'angelikaShoulderBump');
     const events = drain(blocked, guardFrame);
     assert.equal(events.filter(event => event.type === 'block' && event.attack === 'angelikaShoulderBump').length, 1, `${seat}: the mid is blocked once`);
@@ -443,7 +451,7 @@ test('the standing guard holds the single mid contact and the whiff leaves a usa
     const lowGuard = frame({ block: true, down: true });
     for (let i = 0; i < 12; i++) step(lowBlocked, idleFightInput(), lowGuard);
     const lowHp = lowBlocked.other.hp;
-    step(lowBlocked, heavyPress(), lowGuard);
+    step(lowBlocked, bumpStart(), lowGuard);
     assert.equal(actionKind(lowBlocked), 'angelikaShoulderBump');
     const lowEvents = drain(lowBlocked, lowGuard);
     assert.equal(lowEvents.filter(event => event.type === 'block' && event.attack === 'angelikaShoulderBump').length, 0,
@@ -456,8 +464,8 @@ test('the standing guard holds the single mid contact and the whiff leaves a usa
 
   const far = branch('p1', FAR);
   const hp0 = far.other.hp, farX = far.other.x;
-  step(far, heavyPress());
-  assert.equal(actionKind(far), 'angelikaShoulderBump', 'the whiff press still starts the shoulder bump');
+  step(far, bumpStart());
+  assert.equal(actionKind(far), 'angelikaShoulderBump', 'the whiff start still plays the shoulder bump');
   const whiff = drain(far);
   assert.equal(whiff.filter(event => event.type === 'hit').length, 0, 'the bump cannot reach the far target');
   assert.equal(whiff.filter(event => event.type === 'miss').length, 1, 'the spent window resolves as one miss');
@@ -466,7 +474,7 @@ test('the standing guard holds the single mid contact and the whiff leaves a usa
   assert.equal(far.me.action, null, 'the whiff completes its real recovery');
   // The recovery is usable: a fresh Heavy press from the recovered seat lands.
   far.other.x = far.me.x + far.me.facing * CLOSE;
-  step(far, heavyPress());
+  step(far, bumpStart());
   assert.equal(actionKind(far), 'angelikaShoulderBump', 'the recovered seat can start the shoulder bump again');
   assert.equal(drain(far).filter(event => event.type === 'hit' && event.attack === 'angelikaShoulderBump').length, 1, 'the recovered press lands once');
   far.round.dispose();
@@ -476,20 +484,21 @@ test('refused stances and directions leave the buffer untouched, and a denied pr
   const b = branch('p1');
   const handBefore = seatRuntime(b.s, b.seat).lightHand;
   const buffer = () => seatRuntime(b.s, b.seat).buffered;
-  // The held-Down Heavy press belongs to the #1099 crouching rising elbow,
-  // so the refusals here cover the standing-route directions and the guard.
+  // The held-Down Heavy press belongs to Crouch Elbow and relative Left
+  // (Back) + Heavy to Lash Backhand (#1186), so the refusals here cover the
+  // remaining non-route directions, both sides and the guard.
   for (const [label, sample] of [
     ['held guard + Heavy', frame({ block: true }, [press('heavy')])],
     ['Up + Heavy', frame({ up: true }, [press('heavy')])],
-    // Forward + Heavy runs before the Back tap so the two cases never combine
-    // into an unintended Back → Forward + Heavy chord history.
     ['Right + Heavy', frame({ right: true }, [press('heavy')])],
-    ['Left + Heavy', frame({ left: true }, [press('heavy')])],
+    ['Both sides + Heavy', frame({ left: true, right: true }, [press('heavy')])],
   ] as const) {
-    step(b, sample);
-    assert.equal(b.me.action, null, `${label}: the press starts nothing`);
-    assert.equal(buffer(), null, `${label}: the refused press buffers nothing`);
-    step(b, idleFightInput());
+    const one = branch('p1');
+    step(one, sample);
+    assert.equal(one.me.action, null, `${label}: the press starts nothing`);
+    assert.equal(seatRuntime(one.s, one.seat).buffered, null, `${label}: the refused press buffers nothing`);
+    step(one, idleFightInput());
+    one.round.dispose();
   }
   // Releasing the crouch and pressing Heavy on the same transition still
   // refuses until the held stance has released on a later step.
@@ -502,8 +511,8 @@ test('refused stances and directions leave the buffer untouched, and a denied pr
   assert.equal(b.me.crouch, false, 'the released Down leaves the crouch');
   assert.equal(seatRuntime(b.s, b.seat).lightHand, handBefore,
     'the refused presses never move the standing Light selector');
-  step(b, heavyPress());
-  assert.equal(actionKind(b), 'angelikaShoulderBump', 'the plain press answers the shoulder bump on the next step');
+  step(b, bumpStart());
+  assert.equal(actionKind(b), 'angelikaShoulderBump', 'the catalog action answers the shoulder bump on the next step');
   drain(b);
   assert.equal(seatRuntime(b.s, b.seat).lightHand, handBefore,
     'the completed Heavy leaves the standing Light selector untouched');
@@ -524,7 +533,7 @@ test('refused stances and directions leave the buffer untouched, and a denied pr
 test('the Heavy leaves the Light hand alternation untouched and the crouching Light still answers', () => {
   const b = branch('p1', CLOSE);
   const runtime = seatRuntime(b.s, b.seat).lightHand;
-  step(b, heavyPress());
+  step(b, bumpStart());
   assert.equal(actionKind(b), 'angelikaShoulderBump');
   assert.equal(seatRuntime(b.s, b.seat).lightHand, runtime, 'the Heavy start leaves the Light selector alone');
   drain(b);
@@ -538,7 +547,7 @@ test('the Heavy leaves the Light hand alternation untouched and the crouching Li
 
 test('a partial installation keeps the kit self-contained', () => {
   const base = FIGHTERS.descriptor('angelika');
-  const noBump = { ...base, id: 'angelika-no-bump', grants: base.grants.filter(grant => grant !== 'angelikaShoulderBump') as readonly VoluntaryAbility[] };
+  const noBump = { ...base, id: 'angelika-no-bump', grants: base.grants.filter(grant => grant !== 'angelikaShoulderBump' && grant !== 'angelikaOverheadCrack') as readonly VoluntaryAbility[] };
   const noBumpRegistry = defineFighterRegistry([noBump, FIGHTERS.descriptor('boxer')]);
   const a = branch('p1', CLOSE, { id: noBump.id, registry: noBumpRegistry });
   const hp0 = a.other.hp;
@@ -552,7 +561,7 @@ test('a partial installation keeps the kit self-contained', () => {
 
 test('a fresh round carries neither the action nor duplicate damage', () => {
   const b = branch('p1');
-  step(b, heavyPress());
+  step(b, bumpStart());
   const first = drain(b);
   assert.equal(first.filter(event => event.type === 'hit' && event.attack === 'angelikaShoulderBump').length, 1, 'the first round lands once');
   assert.equal(b.other.hp, combatData.fighters.player.hp - 14, 'the first round applies its one heavy damage');
@@ -560,7 +569,7 @@ test('a fresh round carries neither the action nor duplicate damage', () => {
   const retry = branch('p1');
   assert.equal(retry.me.action, null, 'the rebuilt round carries no stale action');
   assert.equal(retry.me.crouch, false, 'the rebuilt round starts upright');
-  step(retry, heavyPress());
+  step(retry, bumpStart());
   const events = drain(retry);
   assert.equal(events.filter(event => event.type === 'hit' && event.attack === 'angelikaShoulderBump').length, 1, 'the retry lands exactly once');
   assert.equal(retry.other.hp, combatData.fighters.player.hp - 14, 'the retry scores the same single heavy damage');

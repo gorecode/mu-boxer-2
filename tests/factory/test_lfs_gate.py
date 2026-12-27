@@ -62,6 +62,50 @@ class ChangedPointersTest(unittest.TestCase):
         with self.assertRaisesRegex(gate.GateError, "Invalid Git LFS pointer"):
             gate.pointer_from_blob(gate.POINTER_VERSION + b"\nsize 10\n", "bad.webp")
 
+    def test_scans_promised_blobs_outside_sparse_checkout_and_fails_if_unavailable(self):
+        with tempfile.TemporaryDirectory() as location:
+            source = Path(location) / "source"
+            checkout = Path(location) / "checkout"
+            source.mkdir()
+
+            def git(repo, *args):
+                return subprocess.check_output(
+                    ["git", *args], cwd=repo, stderr=subprocess.PIPE, text=True,
+                ).strip()
+
+            git(source, "init", "--quiet")
+            git(source, "config", "user.name", "Factory Test")
+            git(source, "config", "user.email", "factory@example.test")
+            git(source, "config", "uploadpack.allowFilter", "true")
+            (source / "scripts").mkdir()
+            (source / "scripts" / "gate.py").write_text("pass\n")
+            git(source, "add", ".")
+            git(source, "commit", "--quiet", "-m", "base")
+            (source / "assets").mkdir()
+            asset = "assets/image.webp"
+            (source / asset).write_text(pointer(NEW, 8))
+            git(source, "add", asset)
+            git(source, "commit", "--quiet", "-m", "candidate")
+            oid = git(source, "rev-parse", f"HEAD:{asset}")
+            git(source, "clone", "--quiet", "--depth=2", "--filter=blob:none", "--no-checkout",
+                source.as_uri(), str(checkout))
+            git(checkout, "sparse-checkout", "set", "scripts")
+            git(checkout, "checkout", "--quiet", "HEAD")
+            self.assertFalse((checkout / asset).exists())
+            self.assertIn(f"?{oid}", git(checkout, "rev-list", "--objects", "--missing=print", "HEAD").splitlines())
+
+            original_dir = Path.cwd()
+            try:
+                os.chdir(checkout)
+                git(checkout, "remote", "set-url", "origin", (Path(location) / "unavailable").as_uri())
+                with self.assertRaisesRegex(gate.GateError, "Git failed \\(cat-file"):
+                    gate.changed_pointers("HEAD^1", "HEAD")
+                git(checkout, "remote", "set-url", "origin", source.as_uri())
+                self.assertEqual(gate.changed_pointers("HEAD^1", "HEAD"), [gate.Pointer(NEW, 8, asset)])
+                self.assertFalse((checkout / asset).exists())
+            finally:
+                os.chdir(original_dir)
+
 
 class AvailabilityTest(unittest.TestCase):
     def setUp(self):

@@ -21,7 +21,11 @@ import { resetTrolleyState } from './trolley.ts';
 import { STEP_SECONDS } from './time.ts';
 import type { LessonAttempt } from './lessons.ts';
 import { resetBanditTileState } from './bandit-floor-tile.ts';
+import { resetHotSetState } from './hot-set.ts';
 import { resetSideThrowState } from './bandit-side-throw.ts';
+import { resetBackToMarkState } from './angelika-back-to-mark.ts';
+import { clearBlindness } from './angelika-starlight.ts';
+import { resetLastDanceState } from './angelika-last-dance.ts';
 import { resetBanditNineCanState } from './bandit-nine-can.ts';
 
 /** Explicit staging parameters of free practice (#285); the code is their only home. */
@@ -49,6 +53,9 @@ export class TrainingControls {
     // A fresh dummy stance starts without a stale sequence budget (#818).
     s.p2.sequence = freshSequence();
     resetSideThrowState(s);
+    resetBackToMarkState(s);
+    clearBlindness(s);
+    resetLastDanceState(s);
     s.training.dummy = dummy; s.training.firstHit = false; s.training.gap = false; s.transfer = null;
     const droppedStoolAction = s.worker.action?.kind === 'grandmaStoolBackflip';
     const droppedFlightAction = s.worker.action?.kind === 'grandmaUmbrellaFlight' || s.worker.action?.kind === 'banditSkyBelly';
@@ -83,7 +90,11 @@ export class TrainingControls {
     st.ground.player = null; st.ground.worker = null; st.active.length = 0;
     s.banditWave.active.length = 0;
     resetBanditTileState(s);
+    resetHotSetState(s);
     resetSideThrowState(s);
+    resetBackToMarkState(s);
+    clearBlindness(s);
+    resetLastDanceState(s);
     resetTrolleyState(s);
     resetUmbrellaFlightState(s);
     resetUmbrellaBoomerangState(s);
@@ -106,7 +117,11 @@ export class TrainingControls {
     s.training.firstHit = false; s.training.gap = false; s.combo = 0; s.comboActive = false; s.comboDamage = 0;
     s.banditWave.active.length = 0;
     resetBanditTileState(s);
+    resetHotSetState(s);
     resetSideThrowState(s);
+    resetBackToMarkState(s);
+    clearBlindness(s);
+    resetLastDanceState(s);
   }
   /**
    * Safe reset of the dummy seat's input runtime only (seat p2: commands, queue, buffer,
@@ -151,6 +166,9 @@ export class TrainingControls {
     s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
     s.sequence = freshSequence(); s.p2.sequence = freshSequence();
     resetSideThrowState(s);
+    resetBackToMarkState(s);
+    clearBlindness(s);
+    resetLastDanceState(s);
     s.transfer = null; s.getup.state = null; s.hitstop = 0;
   }
   /**
@@ -193,6 +211,9 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.p2.combo = 0; s.p2.comboTime = 0; s.p2.comboDamage = 0; s.p2.comboActive = false;
   s.sequence = freshSequence(); s.p2.sequence = freshSequence();
   resetSideThrowState(s);
+  resetBackToMarkState(s);
+  clearBlindness(s);
+  resetLastDanceState(s);
   s.transfer = null; s.getup.state = null; s.p2.getup.state = null; s.hitstop = 0;
   // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.
   s.brain.history.length = 0; s.brain.prepared = null; s.brain.hitSeq = 0;
@@ -202,6 +223,7 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   s.stool.ground.player = null; s.stool.ground.worker = null; s.stool.active.length = 0;
   s.banditWave.active.length = 0;
     resetBanditTileState(s);
+  resetHotSetState(s);
   resetBanditNineCanState(s);
   resetShotState(s);
   resetFolderState(s);
@@ -210,6 +232,9 @@ export function stageFreePracticeMarks(s: Fight, swapped: boolean): void {
   resetDogSummonState(s);
   resetHairWhirlState(s);
   resetSideThrowState(s);
+  resetBackToMarkState(s);
+  clearBlindness(s);
+  resetLastDanceState(s);
   resetCooldownState(s);
   resetUmbrellaState(s);
   resetUmbrellaBoomerangState(s);

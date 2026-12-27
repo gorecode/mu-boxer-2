@@ -1,0 +1,267 @@
+{
+  "overhead": [
+    {
+      "step": {
+        "cel": "idle-a",
+        "ms": 320,
+        "phase": "Стойка",
+        "shape": "",
+        "reaction": 0
+      },
+      "grip": null,
+      "lashLength": null,
+      "tip": null
+    },
+    {
+      "step": {
+        "cel": "a-load",
+        "ms": 180,
+        "phase": "Поднимает руку · шаг",
+        "shape": "",
+        "reaction": 0
+      },
+      "grip": [
+        263.35,
+        178.86
+      ],
+      "lashLength": null,
+      "tip": null
+    },
+    {
+      "step": {
+        "cel": "a-load",
+        "ms": 90,
+        "phase": "Плеть уходит за спину",
+        "shape": "a-wind",
+        "reaction": 0
+      },
+      "grip": [
+        263.35,
+        178.86
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        213.65743048723868,
+        198.31505997868445
+      ]
+    },
+    {
+      "step": {
+        "cel": "a-strike",
+        "ms": 60,
+        "phase": "Рука ведёт · кончик запаздывает",
+        "shape": "a-high",
+        "reaction": 0
+      },
+      "grip": [
+        402.85,
+        256.17
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        533.6475799758398,
+        211.13312215585302
+      ]
+    },
+    {
+      "step": {
+        "cel": "a-strike",
+        "ms": 90,
+        "phase": "Щелчок на уровне головы",
+        "shape": "hit",
+        "reaction": 0
+      },
+      "grip": [
+        402.85,
+        256.17
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        570.0,
+        198.0
+      ]
+    },
+    {
+      "step": {
+        "cel": "a-strike",
+        "ms": 90,
+        "phase": "Шнур провисает",
+        "shape": "a-down",
+        "reaction": 10
+      },
+      "grip": [
+        402.85,
+        256.17
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        453.6153769800712,
+        369.1777552311258
+      ]
+    },
+    {
+      "step": {
+        "cel": "b-load",
+        "ms": 100,
+        "phase": "Собирает плеть",
+        "shape": "b-recover",
+        "reaction": 18
+      },
+      "grip": [
+        287.8,
+        296.17
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        312.86218603745743,
+        403.84721224612684
+      ]
+    },
+    {
+      "step": {
+        "cel": "idle-a",
+        "ms": 400,
+        "phase": "Возврат в стойку",
+        "shape": "",
+        "reaction": 23
+      },
+      "grip": null,
+      "lashLength": null,
+      "tip": null
+    }
+  ],
+  "backhand": [
+    {
+      "step": {
+        "cel": "idle-a",
+        "ms": 320,
+        "phase": "Стойка",
+        "shape": "",
+        "reaction": 0
+      },
+      "grip": null,
+      "lashLength": null,
+      "tip": null
+    },
+    {
+      "step": {
+        "cel": "b-load",
+        "ms": 130,
+        "phase": "Плеть у бедра",
+        "shape": "b-draw",
+        "reaction": 0
+      },
+      "grip": [
+        287.8,
+        296.17
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        309.25976220503287,
+        386.49883544807915
+      ]
+    },
+    {
+      "step": {
+        "cel": "b-back",
+        "ms": 130,
+        "phase": "Поворот плеч · замах",
+        "shape": "b-back",
+        "reaction": 0
+      },
+      "grip": [
+        201.24,
+        272.63
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        112.32652773169934,
+        311.65357232793224
+      ]
+    },
+    {
+      "step": {
+        "cel": "b-strike",
+        "ms": 70,
+        "phase": "Рука уже прошла · плеть догоняет",
+        "shape": "b-wrap",
+        "reaction": 0
+      },
+      "grip": [
+        358.86,
+        288.5
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        452.5009891200471,
+        311.5538486932175
+      ]
+    },
+    {
+      "step": {
+        "cel": "b-strike",
+        "ms": 80,
+        "phase": "Щелчок у корпуса",
+        "shape": "hit",
+        "reaction": 0
+      },
+      "grip": [
+        358.86,
+        288.5
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        546.0,
+        289.0
+      ]
+    },
+    {
+      "step": {
+        "cel": "b-strike",
+        "ms": 90,
+        "phase": "Кончик уходит вниз",
+        "shape": "b-drop",
+        "reaction": 8
+      },
+      "grip": [
+        358.86,
+        288.5
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        361.2071971853889,
+        354.824923974554
+      ]
+    },
+    {
+      "step": {
+        "cel": "b-load",
+        "ms": 110,
+        "phase": "Возврат рукояти к бедру",
+        "shape": "b-recover",
+        "reaction": 17
+      },
+      "grip": [
+        287.8,
+        296.17
+      ],
+      "lashLength": 195.0,
+      "tip": [
+        312.86218603745743,
+        403.84721224612684
+      ]
+    },
+    {
+      "step": {
+        "cel": "idle-a",
+        "ms": 400,
+        "phase": "Возврат в стойку",
+        "shape": "",
+        "reaction": 21
+      },
+      "grip": null,
+      "lashLength": null,
+      "tip": null
+    }
+  ]
+}

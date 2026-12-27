@@ -94,6 +94,13 @@ export interface Fighter {
    * finite no-control window. Presentation reads it; the fight model owns the clock.
    */
   hairWhirlSpin: number;
+  /**
+   * Remaining seconds of Starlight Entrance blindness (#1184). Zero while sighted.
+   * The blinded fighter loses automatic opponent tracking, a CPU seat starts no new
+   * opponent-reactive decision, and manual movement, attack and guard stay. The
+   * status rides the unfrozen simulation clock and clears at a round transition.
+   */
+  blind: number;
 }
 export type FightSignal = 'hit' | 'block' | 'break' | 'miss' | 'jump' | 'land' | 'start' | 'finish' | 'shot' | 'dog' | 'folder' | 'brick' | 'scream';
 
@@ -116,8 +123,8 @@ export type FightEvent = FightEventData & (
 );
 
 export type DirtFlickOutcome = 'face' | 'body' | 'blocked' | 'suppressed';
-/** Readonly event payload of the dirt clod; `target` is the owner on spawn/expire and the struck fighter on contact. */
-export type ProjectileEvent = { id: number; owner: 'player' | 'worker' } & (
+/** Readonly event payload of one projectile; `target` is the owner on spawn/expire and the struck fighter on contact. */
+export type ProjectileEvent = { id: number; owner: 'player' | 'worker'; trackId?: string } & (
   | { phase: 'spawn'; outcome?: never; reason?: never; stunRemaining?: never }
   | { phase: 'contact'; outcome: DirtFlickOutcome; reason?: never; stunRemaining?: number }
   | { phase: 'expire'; reason: 'ground' | 'arena' | 'ttl'; outcome?: never; stunRemaining?: never }
@@ -134,6 +141,46 @@ export interface TicketState {
   active: TicketFlight[];
 }
 
+export type HotSetVariant = 'short' | 'silver' | 'warm';
+/** One released spike of Angelika's Hot Set fan: independent projectile with fixed heading, size and lifetime. */
+export interface HotSetSpike {
+  /** Unique per-session projectile id, never reused across volleys. */
+  id: number;
+  /** Registered handoff track identity (`a1`..`c4`) owning this trajectory and silhouette. */
+  trackId: string;
+  variant: HotSetVariant;
+  /** Spike center in world pixels and center height above the floor. */
+  x: number; y: number;
+  /** Fixed world velocity in pixels per second (positive y rises). */
+  vx: number; vy: number;
+  /** Visual tilt in degrees above the facing line. */
+  angle: number;
+  /** Registered world length; never rescaled in flight. */
+  length: number;
+  /** Spike's own lifetime clock, advanced on the unfrozen fight clock. */
+  age: number;
+}
+/** One owner's live Hot Set volley (#1180): twelve independent spikes behind one shared recast gate. */
+export interface HotSetGroup {
+  id: number; owner: 'player' | 'worker'; exec: number; facing: 1 | -1;
+  age: number;
+  /** Contacts resolved by this volley so far; every spike resolves at most once. */
+  hits: number; blocks: number; suppressed: number;
+  spikes: HotSetSpike[];
+}
+/** Final learned result of one completed volley, retained after its last spike leaves. */
+export interface HotSetVolleyResult {
+  exec: number;
+  result: 'hit' | 'block' | 'whiff';
+  hits: number; blocks: number; suppressed: number;
+}
+/** Session-owned Hot Set volleys (#1180): at most one live group per owner. */
+export interface HotSetState {
+  groups: { player: HotSetGroup | null; worker: HotSetGroup | null };
+  seq: number;
+  lastExec: { player: number; worker: number };
+  lastResult: { player: HotSetVolleyResult | null; worker: HotSetVolleyResult | null };
+}
 /** One live queue barrier (#1037): a stationary zone effect at a fixed world point. */
 export interface QueueBarrier { id: number; owner: 'player' | 'worker'; facing: 1 | -1; x: number; age: number;
   /** The resolved contact; null until the barrier's repulsion resolves. */
@@ -216,6 +263,48 @@ export interface BanditThrowLive {
 /** Session-owned Close grab and side throw state (#1124). */
 export interface SideThrowState {
   live: BanditThrowLive | null;
+}
+/** One live Back to Your Mark catch (#1178): attacker, linked rival and the release slot committed at catch. */
+export interface AngelikaMarkLive {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  /** Execution id of the owning `angelikaBackToMark` action. */
+  exec: number;
+  /** Whether the release boundary has applied damage and handed control back. */
+  released: boolean;
+  /** Attacker facing at the catch. */
+  facing: 1 | -1;
+  /** Whether a legal opposite-side release slot fit at catch; false is the short same-side release. */
+  swap: boolean;
+  /** Rival root at the catch; the pivot path starts here. */
+  catchX: number;
+  /** Committed rival release X chosen when the catch commits. */
+  releaseX: number;
+}
+/** Session-owned Back to Your Mark state (#1178). */
+export interface BackToMarkState {
+  live: AngelikaMarkLive | null;
+}
+/** One live Last Dance latch (#1188): caster, caught rival and its ankle socket. */
+export interface LastDanceLive {
+  owner: 'player' | 'worker';
+  target: 'player' | 'worker';
+  /** Execution id of the owning `angelikaLastDance` action. */
+  exec: number;
+  /** `latched` before the committed tug, `tugging` after it, `released` once damage and fall resolved. */
+  stage: 'latched' | 'tugging' | 'released';
+  /** Caster facing at the catch. */
+  facing: 1 | -1;
+  /** Rival root at the catch; the bounded pull is measured from here. */
+  catchX: number;
+  /** Distance from the rival root to its posed leading ankle socket on the live drawing, toward the caster. */
+  ankleDx: number;
+  /** Height of that posed leading ankle socket above the ground. */
+  ankleHeight: number;
+}
+/** Session-owned Last Dance state (#1188). */
+export interface LastDanceState {
+  live: LastDanceLive | null;
 }
 /** Per-seat can charge and pending-heal ledger of Bandit's Red '9' can («Красная девятка», #1130). */
 export interface BanditNineCanSeatState {
@@ -482,6 +571,8 @@ export interface CooldownState {
   shot: { player: number; worker: number };
   dogSummon: { player: number; worker: number };
   brickToss: { player: number; worker: number };
+  /** Starlight Entrance's own per-seat timer (#1184); it starts at the released flash. */
+  starlight: { player: number; worker: number };
 }
 /**
  * One released scream wave (#970): a stable per-session id, the owning seat, the
@@ -803,12 +894,18 @@ export interface AngelikaPolicyMemory {
   burstUsed: number;
   guardedStreak: number;
   liveExec: number;
-  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaStartAgain' | null;
+  lastKind: 'angelikaNearPalm' | 'angelikaFarBackhand' | 'angelikaShoulderBump' | 'angelikaToeNudge' | 'angelikaRehearsalKick' | 'angelikaCrouchShoo' | 'angelikaCrouchElbow' | 'angelikaCrouchSlipNudge' | 'angelikaCrouchSweep' | 'angelikaHotSet' | 'angelikaBackToMark' | 'angelikaStartAgain' | 'angelikaStarlight' | 'angelikaOverheadCrack' | 'angelikaLashBackhand' | 'angelikaLastDance' | null;
   lastResult: 'hit' | 'block' | 'whiff' | null;
   /** Remaining seconds before the committed heavy moves may start again. */
   heavyPause: number;
   /** Remaining seconds before the low sweep may start again. */
   sweepPause: number;
+  /** Remaining seconds before the Hot Set special may start again. */
+  hotSetPause: number;
+  /** Post-volley response window where the policy yields to ordinary movement, guard and normals. */
+  hotSetResponse: number;
+  /** Consecutive Hot Set volleys that failed to land a clean hit. */
+  hotSetDefeats: number;
   /** Completed consecutive shooing actions used to break extended poke pressure. */
   shooStreak: number;
   /** Per-round opening seed and its deterministic draw state. */
@@ -824,6 +921,22 @@ export interface AngelikaPolicyMemory {
   threatRespond: boolean;
   /** Decided cue episodes of the round for the deliberate skip cadence. */
   cueDecisions: number;
+  /** Remaining seconds before Back to Your Mark may start again. */
+  markPause: number;
+  /** Seconds before Last Dance (#1188) may be offered again; Warmup leaves longer gaps than Street. */
+  lastDancePause: number;
+  /** Observed seconds of a calm standing rival in ankle range for the current Last Dance read. */
+  lastDanceRead: number;
+  /** Consecutive observed seconds of a sustained held guard at catchable distance. */
+  markGuardTime: number;
+  /** Completed Back to Your Mark attempts; the next opportunity needs more observed guard. */
+  markUses: number;
+  /** Fight-clock second the last Back to Your Mark opportunity was offered; -1 before the first. */
+  markLastAt: number;
+  /** Execution id of the live Back to Your Mark attempt; 0 while none is live. */
+  markExec: number;
+  /** Whether the live attempt caught its rival; null while none is live. */
+  markCaught: boolean | null;
   /** Remaining seconds before the policy offers Take It from the Top again (#1179). */
   startAgainPause: number;
   /** Remaining player-actionable response window after Take It from the Top ends or is interrupted. */
@@ -838,6 +951,10 @@ export interface AngelikaPolicyMemory {
   approachTime: number;
   /** Short grace seconds before a break in closing movement resets `approachTime`. */
   approachLullLeft: number;
+  /** Remaining seconds before Starlight Entrance (#1184) may start again. */
+  starlightPause: number;
+  /** Completed Starlight Entrance starts of the round. */
+  starlightUses: number;
 }
 
 export interface AnimatorOutcomeRecord {
@@ -917,6 +1034,8 @@ export interface Fight {
   umbrellaFlight: UmbrellaFlightState;
   /** Per-seat independent Umbrella Boomerang routes (#1141); null outside a live throw. */
   umbrellaBoomerang: UmbrellaBoomerangState;
+  /** Per-seat independent Hot Set spike fans (#1180); null outside a live volley. */
+  hotSet: HotSetState;
   /** Per-seat shared trolley availability (#1137): busy while a mounted or independent trolley route owns it. */
   trolley: TrolleyState;
   /** Grandma's placed and flying stools (#1142); empty until a Stool Backflip cast places one. */
@@ -926,6 +1045,10 @@ export interface Fight {
   banditTile: BanditTileState;
   /** Bandit's live Close grab and side throw hold/release (#1124). */
   sideThrow: SideThrowState;
+  /** Angelika's live Back to Your Mark catch/release (#1178). */
+  backToMark: BackToMarkState;
+  /** Angelika's live Last Dance latch/tug/release (#1188). */
+  lastDance: LastDanceState;
   /** Bandit's Red '9' can round charge and pending completion heal per owner slot (#1130). */
   banditNineCan: BanditNineCanState;
   /** Per-seat shot magazine and armed release windows (#520); full and inert until a seat owns the shot. */

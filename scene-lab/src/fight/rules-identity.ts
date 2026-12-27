@@ -948,16 +948,49 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * horizontal multiplier. Any moment recorded under version 168 or earlier
  * stays rejected.
  *
- * Version 170 integrates Angelika's Take It from the Top («Сначала», #1179): the
- * standing relative Back → Forward + Heavy chord and `angelikaStartAgain` grant
- * start one five-drawing standing clip (reused `idle-a` and `walk-2`, stop-palm
- * cue, load and palm contact) with its own finite backward/forward model-root
- * curve, one blockable mid palm strike, no combo recipe link, and the named
- * `angelika` policy's observed approach/rush reads, reuse cooldown and response
- * windows in per-seat memory. Any moment recorded under version 169 or earlier
- * stays rejected.
+ * Version 174 combines Angelika's Hot Set («Горячая укладка», #1180), Back to
+ * Your Mark (#1178), Take It from the Top («Сначала», #1179), Overhead Crack
+ * (#1185) and Lash Backhand (#1186) on the 169 rules line. `angelikaHotSet`
+ * crosses the standing Back → Forward + Lead Kick chord with its four-cel clip
+ * and twelve independent fixed-heading spike projectiles driven by
+ * `projectile.hotSet` with per-spike collision, hit or block resolution, flight
+ * and lifetime, arena/TTL cleanup and the policy's medium-range corridor,
+ * reuse/response pacing and snapshot/replay state; `angelikaBackToMark` adds
+ * its standing geometry table, relative Forward → Forward + Light chord,
+ * front-only catch contact, linked pivot, side-swap or same-side release plan
+ * and policy guard-read branch; `angelikaStartAgain` runs its five-drawing
+ * standing clip on relative Back → Forward + Heavy with a finite
+ * backward/forward model-root curve, one blockable mid palm strike and
+ * observed approach/rush policy reads; `angelikaOverheadCrack` and
+ * `angelikaLashBackhand` add their standing geometry tables and four-drawing
+ * whip clips with authored upper-line and torso-line tip contacts, no root
+ * travel and no combo recipe links, and the named policy's visible openings
+ * under the shared heavy reuse pause. Any moment recorded under version 173 or
+ * earlier stays rejected.
+ *
+ * Version 177 combines the two version 176 lines: Angelika's Starlight Entrance
+ * (#1184) and Angelika's Last Dance (#1188) on top of the version 175 rules
+ * line (Hot Set #1180 and the native-facing Back to Your Mark alignment #1195
+ * alongside #1178/#1179/#1185/#1186). Starlight adds the `angelikaStarlight`
+ * catalog entry and standing geometry table, the free relative Back → Forward
+ * + Rear Kick chord (disjoint from every Angelika Light, Lead Kick, Heavy and
+ * Rear Kick normal/special route), the front-only flash contact, the timed
+ * blind status with zero direct damage, the suspended automatic tracking, the
+ * blinded CPU seat's refused offensive starts, the flash-keyed reuse cooldown
+ * and the named Angelika policy's special branch. Last Dance adds the
+ * `angelikaLastDance` catalog entry and standing geometry table, the standing
+ * Down → Back + Heavy chord with its complete-history precedence, the low cast
+ * with its single active catch window, the looped latch, the committed tug
+ * with its bounded same-side travel, the one release into an ordinary
+ * knockdown, the low-guard block answer and the named policy's Last Dance
+ * route. Any moment recorded under version 176 or earlier stays rejected.
+ *
+ * Version 178 anchors the Last Dance loop and its fitted free lash to the caught
+ * fighter's posed leading ankle and pulls the rival root along a bounded tug
+ * path from its catch position (#1197). Any moment recorded under version 177
+ * or earlier stays rejected.
  */
-export const RULES_IDENTITY_VERSION = 170;
+export const RULES_IDENTITY_VERSION = 178;
 
 export interface RulesIdentity { version: number; digest: string }
 

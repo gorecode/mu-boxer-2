@@ -1,0 +1,123 @@
+{
+  "approved": {
+    "stock": {
+      "file": "poses/boxer-idle-check.png",
+      "anchor": [
+        164,
+        495
+      ],
+      "scale": 1.19,
+      "segments": {
+        "head": [
+          [
+            172,
+            3
+          ],
+          [
+            162,
+            61
+          ]
+        ],
+        "torso": [
+          [
+            123,
+            107
+          ],
+          [
+            137,
+            228
+          ]
+        ]
+      },
+      "ankle": [
+        219,
+        446
+      ],
+      "sha256": "e59e4dc115d802901acd2f36af43261194aa7c8a3f3693f39c0b07bd239ee074"
+    }
+  },
+  "frames": {
+    "boxer-stumble": {
+      "file": "poses/boxer-stumble.png",
+      "scale": 0.351,
+      "anchor": [
+        429,
+        1066
+      ],
+      "ankle": [
+        802,
+        892
+      ],
+      "segments": {
+        "head": [
+          [
+            160,
+            6
+          ],
+          [
+            193,
+            190
+          ]
+        ],
+        "torso": [
+          [
+            183,
+            250
+          ],
+          [
+            427,
+            593
+          ]
+        ]
+      }
+    },
+    "boxer-land": {
+      "file": "poses/boxer-land.png",
+      "scale": 0.325,
+      "anchor": [
+        562,
+        817
+      ],
+      "ankle": [
+        1418,
+        760
+      ],
+      "segments": {
+        "head": [
+          [
+            126,
+            8
+          ],
+          [
+            182,
+            198
+          ]
+        ],
+        "torso": [
+          [
+            218,
+            302
+          ],
+          [
+            555,
+            684
+          ]
+        ]
+      }
+    }
+  },
+  "checks": {
+    "head": {
+      "references": [
+        "stock"
+      ],
+      "tolerance": 0.17
+    },
+    "torso": {
+      "references": [
+        "stock"
+      ],
+      "tolerance": 0.17
+    }
+  }
+}

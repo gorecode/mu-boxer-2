@@ -1,0 +1,123 @@
+{
+  "approved": {
+    "boxer-idle": {
+      "file": "poses/boxer-idle-check.png",
+      "scale": 1.19,
+      "anchor": [
+        164,
+        495
+      ],
+      "segments": {
+        "head": [
+          [
+            172,
+            3
+          ],
+          [
+            162,
+            61
+          ]
+        ],
+        "frontBoot": [
+          [
+            185,
+            459
+          ],
+          [
+            279,
+            479
+          ]
+        ],
+        "shin": [
+          [
+            212,
+            321
+          ],
+          [
+            211,
+            453
+          ]
+        ]
+      },
+      "sha256": "e59e4dc115d802901acd2f36af43261194aa7c8a3f3693f39c0b07bd239ee074"
+    }
+  },
+  "frames": {
+    "boxer-blind": {
+      "file": "poses/boxer-blind.png",
+      "scale": 0.353,
+      "anchor": [
+        551,
+        1656
+      ],
+      "segments": {
+        "head": [
+          [
+            474,
+            7
+          ],
+          [
+            472,
+            192
+          ]
+        ],
+        "frontBoot": [
+          [
+            621,
+            1552
+          ],
+          [
+            926,
+            1621
+          ]
+        ],
+        "shin": [
+          [
+            737,
+            1067
+          ],
+          [
+            729,
+            1509
+          ]
+        ]
+      },
+      "nativeFacing": 1,
+      "sha256": "0838b9d6c82ece78e4712382dabb89eb7d114662729539ed70c7b4f301314df6",
+      "support": [
+        [
+          145,
+          1653
+        ],
+        [
+          775,
+          1643
+        ]
+      ],
+      "eyes": [
+        552,
+        148
+      ]
+    }
+  },
+  "checks": {
+    "head": {
+      "references": [
+        "boxer-idle"
+      ],
+      "tolerance": 0.13
+    },
+    "frontBoot": {
+      "references": [
+        "boxer-idle"
+      ],
+      "tolerance": 0.13
+    },
+    "shin": {
+      "references": [
+        "boxer-idle"
+      ],
+      "tolerance": 0.13
+    }
+  }
+}

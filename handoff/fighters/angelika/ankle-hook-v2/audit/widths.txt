@@ -1,0 +1,7 @@
+Peak raster width in uncalibrated world units (same camera multiplier for each image).
+Sampled the crown and lower robe independently, excluding extended arms and effects.
+idle: hair 69.22 (+0.0%), robe 136.17 (+0.0%)
+v1 cast: hair 82.22 (+18.8%), robe 152.78 (+12.2%)
+v1 pull: hair 78.31 (+13.1%), robe 146.95 (+7.9%)
+v2 cast: hair 72.96 (+5.4%), robe 129.92 (-4.6%)
+v2 pull (approved load): hair 71.72 (+3.6%), robe 135.29 (-0.6%)

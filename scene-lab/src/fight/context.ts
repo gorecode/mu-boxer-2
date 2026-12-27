@@ -9,6 +9,7 @@ import type { Bricks } from './bricks.ts';
 import type { DogSummons } from './dog.ts';
 import type { HairWhirls } from './hair-whirl.ts';
 import type { SideThrows } from './bandit-side-throw.ts';
+import type { BackToMarks } from './angelika-back-to-mark.ts';
 import type { Screams } from './scream.ts';
 import type { AbilityGate } from './abilities.ts';
 import type { FighterRegistry } from './fighters.ts';
@@ -27,6 +28,7 @@ export interface CombatContext {
   readonly dogs: DogSummons;
   readonly hairWhirl: HairWhirls;
   readonly sideThrow: SideThrows;
+  readonly backToMark: BackToMarks;
   readonly screams: Screams;
   emit(type: FightSignal, target: FighterId, power?: number): void;
 }

@@ -134,6 +134,27 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
+    id: 'angelikaBackToMark', group: 'punches', move: 'angelikaBackToMark', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'light' }],
+    copy: {
+      ru: { label: 'На своё место', use: 'Анжелика раскрывает две ладони неактивным приглашением, одним коротким окном ловит наземную активную цель перед собой сквозь любой удержанный блок, связывает обе фигуры через разворот и отпускает один раз лёгким уроном и коротким стоячим оглушением: цель оказывается на другой стороне, обе стороны разворачиваются в момент отпускания.', limit: 'Только с земли из стойки: вперёд → вперёд + Light. Ловит только наземную активную цель впереди; шаг назад, воздух, нокдаун, защита и раннее прерывание оставляют в промахе с видимыми раскрытыми ладонями. У стены, где не помещается честная смена сторон, отпускает на своей стороне в открытое место с понятным разворотом; урон проходит один раз, нокдауна и запуска нет, после отпускания управление возвращается сразу.' },
+      en: { label: 'Back to Your Mark', use: 'Angelika opens two palms in an inactive invitation, takes a grounded active rival in front of her through either held guard in one short catch window, links both figures through the pivot and releases once with light damage and a brief standing stumble: the rival ends on the opposite side and both fighters update their facing at release.', limit: 'Grounded and standing only: Forward → Forward + Light. Catches only a grounded active rival in front; a back step, airborne target, knockdown, protection and early interrupt leave a visible hands-extended miss. Near a wall where a legal side swap cannot fit, the release stays on the same side in open space with readable facing; damage resolves once, there is no knockdown and no launcher, and control returns right after the release.' },
+    },
+  },
+  {
+    id: 'angelikaStarlight', group: 'punches', move: 'angelikaStarlight', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Звёздный выход', use: 'Анжелика берётся за лацканы, распахивает халат на непрозрачном поле звёзд и выпускает одну короткую вспышку вперёд: открытая цель в зоне вспышки получает временную слепоту без урона.', limit: 'Только с земли из стойки: назад → вперёд + Rear Kick. Вспышка бьёт один раз и только вперёд; законный блок в момент контакта даёт только визуальный ответ, цель вне зоны и позади не задевается. Замах прерываем, а перезарядка не даёт повторять вспышку без паузы.' },
+      en: { label: 'Starlight Entrance', use: 'Angelika grips her lapels, opens the robe on an opaque field of stars and releases one short flash forward: an open target inside the flash volume is temporarily blinded and takes no damage.', limit: 'Grounded and standing only: Back → Forward + Rear Kick. The flash resolves once and only forward; a legal guard at contact takes the visual block response only, and a target outside the volume or behind her is untouched. The grip is interruptible and the reuse cooldown prevents back-to-back flashes.' },
+    },
+  },
+  {
+    id: 'angelikaLastDance', group: 'punches', move: 'angelikaLastDance', steps: [{ seq: [{ dir: 'down' }, { dir: 'back' }], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Последний танец', use: 'Анжелика посылает плеть низом, петля обхватывает ведущую лодыжку соперника и она тянет на себя: соперник теряет опору, падает на спину и остаётся на своей стороне.', limit: 'Только с земли из стойки: вниз → назад + Heavy. Полная история нажатий важнее простого «назад + Heavy». Ловит только наземную активную цель в зоне лодыжки впереди; низкий блок даёт обычный ответ без захвата, прыжок, нокдаун, защита и дальняя дистанция оставляют промах с наказываемым возвратом плети.' },
+      en: { label: 'Last Dance', use: 'Angelika sends the whip out low, the loop closes around the rival\'s leading ankle and she pulls back: the rival loses their footing, falls on their back and stays on the same side.', limit: 'Grounded and standing only: Down → Back + Heavy. The complete history takes the press before the simple Back + Heavy binding. It catches only a grounded active rival in forward ankle range; a low guard gives the ordinary block answer without a latch, and a jump, a knockdown, protection or an out-of-range rival leaves a whiff with a punishable retract.' },
+    },
+  },
+  {
     id: 'banditHeadlong', group: 'punches', move: 'banditHeadlong', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'heavy' }],
     copy: {
       ru: { label: 'С разбега', use: 'Бандит собирается в наклоне и с разбега несётся вперёд по выбранному направлению на ограниченную дистанцию, а в конце бега бьёт один раз лбом: в подготовке и раннем беге зоны удара нет, бьёт только лоб на средней высоте.', limit: 'Только с земли из стойки: вперёд → вперёд + Heavy. Один контакт, без переноса сторон и нокдауна; чистое попадание отталкивает, стена или упор в тело останавливают бег в явное торможение. Блок или раннее прерывание гасят разбег и оставляют окно для наказания, нейтральный Heavy сохраняет удар сверху.' },
@@ -211,10 +232,24 @@ const workerEntries: readonly GuideEntry[] = [
     },
   },
   {
-    id: 'angelikaShoulderBump', group: 'punches', move: 'angelikaShoulderBump', steps: [{ button: 'heavy' }],
+    id: 'angelikaOverheadCrack', group: 'punches', move: 'angelikaOverheadCrack', steps: [{ button: 'heavy' }],
     copy: {
-      ru: { label: 'Мы закрыты!', use: 'Стоячий тяжёлый толчок плечом: после видимой загрузки корпус подаётся передним плечом вперёд с коротким доводом веса, руки прижаты к груди, переднее колено принимает вес, и один блокируемый средний контакт приходится на плечо.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт, без связки. Долгая подготовка и возврат держат обязательство дольше лёгких ударов, короткий довод ограничен обычным зазором тел и краем арены; присед, блок, направления и воздух отвечают отказом.' },
-      en: { label: 'We Are Closed!', use: 'A standing heavy shoulder bump: after a visible load the torso drives the front shoulder forward with a short weight shift, the arms stay tucked close to the chest, the front knee takes the weight, and one blockable mid contact lands on the shoulder.', limit: 'Grounded and standing only, on the neutral Heavy press; one contact and no chain. The long preparation and return commit longer than the light normals, the short advance stays bounded by the shared body separation and arena wall, and a crouch, guard, held direction or airborne press is refused.' },
+      ru: { label: 'Хлопок сверху', use: 'Стоячий тяжёлый хлопок плетью сверху: передняя нога ставится чуть дальше, рукоять поднимается за голову, и плеть постоянной длины ведёт высокую дугу и щёлкает кончиком по верхней линии соперника, а задняя опора остаётся на месте.', limit: 'Только из стойки на земле по нейтральному Heavy; один контакт кончиком, без шага и связки. Кончик активен один раз на щелчке; промах и блок оставляют наказуемое восстановление, а присевшая цель ниже полосы кончика не задевается.' },
+      en: { label: 'Overhead Crack', use: 'A standing heavy whip crack from above: the lead foot plants slightly farther forward, the handle rises behind her head, and the fixed-length lash sweeps a high arc and cracks at the rival\'s upper line while the rear support stays planted.', limit: 'Grounded and standing only, on the neutral Heavy press; one tip contact, no step and no chain. The tip is active once at the crack; a whiff or a block leaves a punishable recovery, and a crouching target below the tip band is never touched.' },
+    },
+  },
+  {
+    id: 'angelikaHotSet', group: 'kicks', move: 'angelikaHotSet', steps: [{ seq: [{ dir: 'back' }, { dir: 'forward' }], button: 'leadKick' }],
+    copy: {
+      ru: { label: 'Горячая укладка', use: 'Стоячий спецприём «Горячая укладка»: Анжелика переносит вес назад, из её локонов показываются острые кончики, затем короткий кивок головой выпускает веер из двенадцати отдельных шипов вперёд на средней высоте. Каждый шип — самостоятельный снаряд со своими зарегистрированными размерами, направлением и траекторией.', limit: 'Только с земли из стойки: назад → вперёд + Lead Kick. Читаемая подготовка и выпуск прерываются ударом до выпуска; стоячий блок удерживает отдельные шипы, а присед под полным веером на верной дистанции избегает урона, низкий блок также держит средний веер. Каждый шип даёт не больше одного попадания или блока и исчезает независимо у стены или по времени жизни, пока остальные продолжают лететь; короткое оглушение оставляет окно для ответа.' },
+      en: { label: 'Hot Set', use: 'A standing special: Angelika shifts her weight back, sharp points appear among her curls, then a short head flick fires a high fan of twelve individual spikes forward at medium range. Each spike is an independent projectile with its registered size, heading and trajectory.', limit: 'Grounded and standing only, on the relative Back → Forward + Lead Kick chord. The readable reveal and release are interruptible before the launch; a standing guard blocks the individual spikes, or a crouch under the complete fan at the right spacing avoids damage, and either guard holds the mid band. Each spike resolves at most one hit or block and expires independently at the wall or after its finite lifetime while the others keep flying; the short hitstun leaves a response window.' },
+    },
+  },
+  {
+    id: 'angelikaLashBackhand', group: 'punches', move: 'angelikaLashBackhand', steps: [{ hold: ['back'], button: 'heavy' }],
+    copy: {
+      ru: { label: 'Наотмашь', use: 'Стоячий тяжёлый удар плетью наотмашь: рукоять уходит к бедру, плечи разворачиваются в загрузку, а рука проходит вперёд на уровне пояса и плеть постоянной длины догоняет её и щёлкает кончиком по корпусу соперника; обе опоры остаются на месте.', limit: 'Только из стойки на земле по назад + Heavy; один контакт кончиком по линии корпуса, без шага и связки. Кончик активен один раз на щелчке и неактивен в отдаче; промах и блок оставляют наказуемое восстановление, присед, блок, вперёд и воздух отвечают отказом.' },
+      en: { label: 'Lash Backhand', use: "A standing heavy whip backhand across the torso: the handle draws to the hip, the shoulders turn into the load, and the hand passes forward at waist height while the fixed-length lash catches up and cracks the tip across the rival's torso; both supports stay planted.", limit: 'Grounded and standing only, on Back + Heavy; one tip contact on the body line, no step and no chain. The tip is active once at the crack and inert during recoil; a whiff or a block leaves a punishable recovery, and crouch, guard, forward or air presses are refused.' },
     },
   },
   {

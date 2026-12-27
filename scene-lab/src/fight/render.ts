@@ -8,7 +8,7 @@ import { arenaSlotPlan, arenaSeatMarkers, seatMarkerCompensation, seatMarkerView
 import { dogSprites, fighterSprites, fighterAnchor, hairWhirlSprites } from './sprite.ts';
 import { officerSummonCel } from './dog-animation.ts';
 import { dogCallTiming } from './difficulty.ts';
-import { FIGHTERS, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { CueRegistry, SHOT_RELEASE, cueFromEvent, dirtFeedback, muzzleFlashHandler, muzzleFlashLifeAt, type DirtFeedback, type MuzzleFlashEffect } from './cues.ts';
 import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHeldPose, folderSpin } from './folder-prop.ts';
 import { screamWaveCrosses } from './scream-wave.ts';
@@ -24,7 +24,11 @@ import { UMBRELLA_PROPS, umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
 import { TROLLEY_PROPS, trolleyPropForFighter, trolleyWrapCatchPose } from './trolley.ts';
 import { banditTileCracks, banditTileGrabChips } from './bandit-floor-tile.ts';
+import { WHIP_CLIPS, whipDraw } from './angelika-whip.ts';
+import { lastDanceLoopGeometry } from './angelika-last-dance.ts';
 import { banditNineCanHealCue } from './bandit-nine-can.ts';
+import { HOT_SET_TRACKS, hotSetRevealTracks } from './hot-set.ts';
+import { STARLIGHT_FLASH_ORIGIN, STARLIGHT_LINING, starlightReveal, starlightWorldPoint } from './angelika-starlight.ts';
 
 export type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite.ts';
 export { FightAudio } from './fight-audio.ts';
@@ -142,7 +146,11 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   angelikaCrouchSlipNudge: index => `angelika-crouch-slip-nudge-${index}.webp`,
   angelikaCrouchSweep: index => `angelika-crouch-sweep-${index}.webp`,
   angelikaShoulderBump: index => `angelika-shoulder-bump-${index}.webp`,
+  angelikaHotSet: index => `angelika-hot-set-${index}.webp`,
   angelikaStartAgain: index => `angelika-start-again-${index}.webp`,
+  angelikaOverheadCrack: index => `angelika-overhead-crack-${index}.webp`,
+  angelikaLashBackhand: index => `angelika-lash-backhand-${index}.webp`,
+  angelikaLastDance: index => `angelika-last-dance-${index}.webp`,
   slider: index => `slider-${index}.webp`,
   sliderJabs: index => `slider-jab-${index}.webp`,
   sliderEncore: index => `slider-encore-${index}.webp`,
@@ -192,9 +200,12 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   banditDustFx: () => 'vfx/bandit-landing-dust.webp',
   banditFloorTile: index => `bandit-floor-tile-${index}.webp`,
   banditSideThrow: index => `bandit-side-throw-${index}.webp`,
+  angelikaBackToMark: index => `angelika-back-to-mark-${index}.webp`,
   banditNineCan: index => `bandit-nine-can-${index}.webp`,
+  angelikaStarlight: index => `angelika-starlight-${index}.webp`,
   banditNineCanLeft: index => `bandit-nine-can-left-${index}.webp`,
   banditFloorTileFx: index => index === 0 ? 'vfx/bandit-slab.webp' : index === 1 ? 'vfx/bandit-tile-crack.webp' : 'vfx/bandit-tile-chips.webp',
+  angelikaHotSetSpikes: index => index === 0 ? 'vfx/angelika-hot-set-short.webp' : index === 1 ? 'vfx/angelika-hot-set-silver.webp' : 'vfx/angelika-hot-set-warm.webp',
 };
 /**
  * One batch of sibling resources: the first failed resource cancels the rest, so
@@ -303,6 +314,26 @@ interface ActiveFlash extends MuzzleFlashEffect { fresh: boolean; pending: numbe
  */
 const FRESH_FLASH_LIMIT = 0.12;
 
+/**
+ * The procedural stars of the opened robe (#1184): fixed positions inside the
+ * registered lining, in uncalibrated handoff world pixels, each with its own
+ * spin speed, size and brightness. The table is constant, so the field is the
+ * same picture in every frame, replay and restored moment.
+ */
+const STARLIGHT_STARS: ReadonlyArray<{ readonly x: number; readonly y: number; readonly size: number; readonly speed: number; readonly alpha: number }> = [
+  { x: -18, y: 96, size: 5, speed: 1.3, alpha: .95 }, { x: 4, y: 118, size: 3.4, speed: -1.7, alpha: .8 },
+  { x: 22, y: 92, size: 4.2, speed: 2.1, alpha: .9 }, { x: -6, y: 148, size: 3, speed: -1.2, alpha: .75 },
+  { x: 30, y: 140, size: 5.4, speed: 1.6, alpha: 1 }, { x: 12, y: 176, size: 3.2, speed: -2.2, alpha: .8 },
+  { x: -20, y: 182, size: 4, speed: 1.1, alpha: .85 }, { x: 44, y: 196, size: 3.6, speed: -1.4, alpha: .8 },
+  { x: 8, y: 208, size: 4.6, speed: 1.9, alpha: .95 }, { x: 36, y: 166, size: 2.8, speed: -2.4, alpha: .7 },
+  { x: -26, y: 132, size: 2.6, speed: 2.3, alpha: .7 }, { x: 52, y: 214, size: 3, speed: 1.5, alpha: .8 },
+  { x: 18, y: 224, size: 2.4, speed: -1.9, alpha: .7 }, { x: -10, y: 214, size: 3.4, speed: 1.7, alpha: .85 },
+];
+/** Forward reach of the drawn flash cone in runtime arena pixels: the registered flash volume, calibrated like the art. */
+const STARLIGHT_FLASH_REACH = starlightWorldPoint([190, 0])[0];
+/** Half-height of the flash cone at its far end, in runtime arena pixels. */
+const STARLIGHT_FLASH_SPREAD = 96;
+
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
@@ -327,6 +358,8 @@ export class FightRenderer {
    */
   seatMarkers = false;
   private readonly catalog: () => MoveCatalog;
+  /** The fight of the running `draw` call; the Last Dance loop reads its live latch (#1188). */
+  private fightState: Fight | null = null;
   /** The descriptor registry every drawn seat resolves its occupant's art by (#517). */
   private readonly fighters: FighterRegistry;
   constructor(canvas: HTMLCanvasElement, assets: Assets, reducedMotion: boolean, catalog: () => MoveCatalog = () => moves, rasterScale: RasterScale = 1, fighters: FighterRegistry = FIGHTERS) {
@@ -385,8 +418,12 @@ export class FightRenderer {
       if (event.type === 'block') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .55, color: '#d3d4ed' });
       if (event.type === 'break') this.tags.push({ text: i18n.t('hud:canvas.guardBreak'), x, y: y - 50, life: .8, color: '#ffba85' });
       if (event.type === 'projectile') {
-        const feedback = dirtFeedback(event.projectile);
-        if (feedback && feedback !== 'miss') this.dirtEvent(event, feedback, f.facing);
+        if (event.projectile.trackId) {
+          if (event.projectile.phase === 'contact') this.hotSetContact(event, event.projectile.outcome);
+        } else {
+          const feedback = dirtFeedback(event.projectile);
+          if (feedback && feedback !== 'miss') this.dirtEvent(event, feedback, f.facing);
+        }
       }
       // Case Closed (#733): the approved loose pages leave the folder at its physical
       // contact, lighter for a guard, and the ordinary hit/block feedback rides the
@@ -429,6 +466,28 @@ export class FightRenderer {
     }
     if (feedback === 'face' || feedback === 'body') this.tags.push({ text: `−${event.power}`, x, y: y - 55, life: .6, color: face ? '#d8b28a' : '#ffb18a' });
     if (feedback === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 50, life: .5, color: '#d3d4ed' });
+  }
+  /**
+   * Per-spike Hot Set contact effect (#1180): a restrained burst at that spike's
+   * own contact point, tinted by its registered silhouette, with the ordinary hit
+   * or block tag. Reduced motion keeps the tag and hit feedback without particles.
+   */
+  private hotSetContact(event: FightEvent, outcome: string): void {
+    if (outcome === 'suppressed') return;
+    const x = event.x, y = combatData.arena.ground - event.y;
+    if (!this.reducedMotion) {
+      const track = HOT_SET_TRACKS.find(entry => entry.id === event.projectile?.trackId);
+      const color = outcome === 'blocked' ? '#c2c4e0'
+        : track?.variant === 'silver' ? '#ece7dc' : track?.variant === 'warm' ? '#d8b08d' : '#bdb7aa';
+      for (let i = 0; i < 7; i++) {
+        const seed = ++this.serial;
+        const angle = seed * 2.399963;
+        const speed = 95 + seed % 115;
+        this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 40, life: .26 + (seed % 5) * .03, max: .42, color, size: 2 });
+      }
+    }
+    if (outcome === 'blocked') this.tags.push({ text: i18n.t('hud:canvas.block'), x, y: y - 48, life: .5, color: '#d3d4ed' });
+    else this.tags.push({ text: `−${event.power}`, x, y: y - 52, life: .58, color: '#ffb18a' });
   }
   /**
    * The approved paper scatter of the Case Closed contact (#733): five loose
@@ -533,10 +592,102 @@ export class FightRenderer {
   shakeOffset(): { x: number; y: number } {
     return this.reducedMotion ? { x: 0, y: 0 } : { x: Math.sin(this.visualTime * 91) * this.shake, y: Math.cos(this.visualTime * 73) * this.shake * .4 };
   }
+  /**
+   * Angelika's whip path of the live action (#1185): the handle from the closed
+   * acting hand, the fixed-length lash along the authored path and the tip cue
+   * on the crack beat, drawn in world space over the registered drawing. The
+   * simulation owns the active contact geometry and timing; this only displays
+   * the resolved path.
+   */
+  private angelikaWhip(f: Fighter): void {
+    const action = f.action;
+    if (!action) return;
+    const clip = WHIP_CLIPS[action.kind];
+    if (!clip) return;
+    const { index, cel } = celAt(action.kind, action.time, this.catalog());
+    const frame = this.assets.manifest[clip.set][cel.pose];
+    const draw = frame ? whipDraw(action.kind, index, cel.pose, frame) : null;
+    if (!draw) return;
+    const c = this.ctx, ground = combatData.arena.ground;
+    const at = (point: readonly [number, number]): readonly [number, number] =>
+      [f.x + f.facing * point[0], ground - f.y - point[1]];
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const grip = at(draw.grip), handleEnd = at(draw.handleEnd);
+    c.strokeStyle = '#4a3328'; c.lineWidth = 8;
+    c.beginPath(); c.moveTo(grip[0], grip[1]); c.lineTo(handleEnd[0], handleEnd[1]); c.stroke();
+    const latch = this.fightState?.lastDance?.live ?? null;
+    const loop = latch && latch.stage !== 'released' && this.fightState?.[latch.owner] === f
+      ? lastDanceLoopGeometry(this.fightState, latch.owner, this.assets.manifest, {
+        reducedMotion: this.reducedMotion, catalog: this.catalog(), fighters: this.fighters,
+      })
+      : null;
+    const lashPoints = loop ? loop.lash : draw.lash.map(at);
+    if (lashPoints.length > 1) {
+      c.strokeStyle = '#2a1b15'; c.lineWidth = 4.5;
+      c.beginPath();
+      const first = lashPoints[0]!;
+      c.moveTo(first[0], first[1]);
+      for (let i = 1; i < lashPoints.length; i++) {
+        const point = lashPoints[i]!;
+        c.lineTo(point[0], point[1]);
+      }
+      c.stroke();
+    }
+    if (loop) this.lastDanceRing(f, 'front');
+    if (draw.crack) {
+      const tip = at(draw.tip);
+      c.fillStyle = '#fff2d6';
+      c.beginPath(); c.arc(tip[0], tip[1], 10, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#ffd28a'; c.lineWidth = 3;
+      c.beginPath(); c.arc(tip[0], tip[1], 18, 0, Math.PI * 2); c.stroke();
+    }
+    c.restore();
+  }
+  /**
+   * One half of the closed ankle loop of Last Dance (#1188, #1197). The ring is
+   * anchored on the caught fighter's posed leading ankle and the free lash is
+   * fitted to meet it; the caster draws the near half after its own whip, the
+   * caught rival the far half before its own drawing, and the loop therefore
+   * reads in front of and behind the registered ankle. The visual attachment
+   * ends at the release boundary.
+   */
+  private lastDanceRing(owner: Fighter, half: 'back' | 'front'): void {
+    const state = this.fightState;
+    if (!state) return;
+    const latch = state.lastDance?.live;
+    if (!latch || latch.stage === 'released' || state[latch.owner] !== owner) return;
+    const geom = lastDanceLoopGeometry(state, latch.owner, this.assets.manifest, {
+      reducedMotion: this.reducedMotion, catalog: this.catalog(), fighters: this.fighters,
+    });
+    if (!geom || geom.ring.length < 2) return;
+    const c = this.ctx;
+    const cut = Math.ceil(geom.ring.length / 2);
+    const points = half === 'back' ? geom.ring.slice(0, cut + 1) : geom.ring.slice(cut);
+    if (points.length < 2) return;
+    c.save();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#2a1b15'; c.lineWidth = 4.5;
+    c.beginPath();
+    c.moveTo(points[0]![0], points[0]![1]);
+    for (let i = 1; i < points.length; i++) {
+      const point = points[i]!;
+      c.lineTo(point[0], point[1]);
+    }
+    c.stroke();
+    c.restore();
+  }
   private fighter(f: Fighter, worker: boolean, time: number, ending: Fight['ending'], changing = false, flight?: number, rise?: number, character: CharacterId = worker ? 'worker' : 'boxer', summonCel: number | null = null, boxerBodyJab = false, trolleyCatchPose: number | null = null, boomerangCatchPose: number | null = null): void {
+    // The caught rival of Last Dance (#1188) carries the far half of the loop
+    // behind its own drawing; the near half is drawn with the caster's whip.
+    const latch = this.fightState?.lastDance?.live ?? null;
+    if (latch && latch.stage !== 'released' && latch.target === (worker ? 'worker' : 'player')) {
+      this.lastDanceRing(this.fightState![latch.owner], 'back');
+    }
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose, boomerangCatchPose);
     for (const s of sprites) drawSpriteDraw(c, s, this.assets);
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
+    if (character === 'angelika') this.angelikaWhip(f);
     const ground = combatData.arena.ground, index = sprites[0].pose, drawing = sprites[0].index;
     if (f.action?.kind === 'heelSlide' && index === 20 && !this.reducedMotion) {
       c.save(); c.translate(f.x, combatData.arena.ground); c.scale(f.facing, 1); c.fillStyle = '#b2967d'; c.globalAlpha = .32;
@@ -572,7 +723,7 @@ export class FightRenderer {
       const m = this.catalog()[f.action.kind], t = f.action.time;
       const hit = boxerBodyJab ? BOXER_BODY_JAB_GEOMETRY.hit[0] : celAt(f.action.kind, t, this.catalog()).cel.hit[0];
       // A ranged active cel owns no strike zone (#261): its effect is the flying clod, not a melee swing arc.
-      if (hit && strikeAt(f.action.kind, t, this.catalog()) >= 0 && f.action.kind !== 'banditSideThrow') {
+      if (hit && strikeAt(f.action.kind, t, this.catalog()) >= 0 && f.action.kind !== 'banditSideThrow' && f.action.kind !== 'angelikaBackToMark') {
         c.save(); c.globalAlpha = .28 * (1 - (t - m.windup) / m.active);
         c.strokeStyle = '#ffd1aa'; c.lineWidth = worker ? 5 : 8;
         const kick = f.action.kind === 'leadKick' || f.action.kind === 'rearKick' || f.action.kind === 'doublePiston' || f.action.kind === 'heelSlide' || f.action.kind === 'crouchKick' || f.action.kind === 'crouchSweep';
@@ -586,6 +737,104 @@ export class FightRenderer {
         c.stroke(); c.restore();
       }
     }
+  }
+  /**
+   * Starlight Entrance (#1184): the procedural star layer of the opened robe,
+   * the released forward flash and the blind orbit of a blinded fighter. Every
+   * element is derived from live state, so pause, hitstop and a restored moment
+   * draw exactly the same picture.
+   */
+  private starlight(s: Fight): void {
+    for (const id of ['player', 'worker'] as const) {
+      const f = s[id];
+      if (f.hp <= 0) continue;
+      if (f.action?.kind === 'angelikaStarlight') this.starlightRelease(f);
+      if (f.blind > 0) this.blindOrbit(s, id);
+    }
+  }
+  /**
+   * The star layer of the open robe and the outward flash. The stars are a
+   * separate layer clipped to the registered opaque lining, so the lining stays
+   * visible on every open frame, and the flash stays local to the hit volume:
+   * no full-screen whiteout and no repeated strobe.
+   */
+  private starlightRelease(f: Fighter): void {
+    const c = this.ctx, reveal = starlightReveal(f.action!.time);
+    if (!reveal.open || reveal.night <= 0) return;
+    const lining = STARLIGHT_LINING.map(starlightWorldPoint);
+    const [originX, originHeight] = starlightWorldPoint(STARLIGHT_FLASH_ORIGIN);
+    c.save();
+    c.translate(f.x, combatData.arena.ground - f.y);
+    c.scale(f.facing, 1);
+    c.beginPath();
+    lining.forEach(([x, height], index) => index === 0 ? c.moveTo(x, -height) : c.lineTo(x, -height));
+    c.closePath();
+    c.clip();
+    // Reveal through rotation and fade: the field spins up while the robe opens.
+    const spin = f.action!.time * 2.6;
+    const cx = lining.reduce((sum, point) => sum + point[0], 0) / lining.length;
+    const cy = lining.reduce((sum, point) => sum - point[1], 0) / lining.length;
+    const starScale = starlightWorldPoint([0, 100])[1] / 100;
+    const stars = STARLIGHT_STARS.map(star => {
+      const [x, height] = starlightWorldPoint([star.x, star.y]);
+      return { x, y: -height, size: star.size * starScale, speed: star.speed, alpha: star.alpha };
+    });
+    c.fillStyle = '#fff3c4';
+    for (const star of stars) {
+      const dx = star.x - cx, dy = star.y - cy;
+      const cos = Math.cos(spin * star.speed), sin = Math.sin(spin * star.speed);
+      const x = cx + dx * cos - dy * sin, y = cy + dx * sin + dy * cos;
+      c.globalAlpha = Math.min(1, reveal.night) * star.alpha;
+      c.beginPath();
+      c.moveTo(x, y - star.size); c.lineTo(x + star.size * .32, y); c.lineTo(x, y + star.size); c.lineTo(x - star.size * .32, y);
+      c.closePath(); c.fill();
+      c.fillRect(x - star.size * .9, y - star.size * .12, star.size * 1.8, star.size * .24);
+    }
+    c.restore();
+    if (reveal.wave <= 0) return;
+    // The one directional flash: a bounded forward cone that reaches the flash
+    // volume and fades on its own contact beat.
+    const reach = STARLIGHT_FLASH_REACH * Math.min(1.08, reveal.wave);
+    const alpha = reveal.wave >= 1 ? Math.max(0, 1 - (reveal.wave - 1) / .08) * .55 : Math.min(.55, reveal.wave * .8);
+    if (alpha <= 0) return;
+    c.save();
+    c.translate(f.x + f.facing * originX, combatData.arena.ground - f.y - originHeight);
+    c.scale(f.facing, 1);
+    const beam = c.createLinearGradient(0, 0, reach, 0);
+    beam.addColorStop(0, `rgba(255,246,205,${alpha})`);
+    beam.addColorStop(1, 'rgba(255,246,205,0)');
+    c.fillStyle = beam;
+    c.beginPath();
+    c.moveTo(0, -18); c.lineTo(reach, -STARLIGHT_FLASH_SPREAD); c.lineTo(reach, STARLIGHT_FLASH_SPREAD); c.lineTo(0, 18);
+    c.closePath(); c.fill();
+    c.restore();
+  }
+  /**
+   * The eye-level blindness cue (#1184): a small fading star orbit anchored to
+   * the blinded fighter's own head envelope, so it follows the target through
+   * movement, crouching and side changes and disappears when the status ends.
+   */
+  private blindOrbit(s: Fight, id: 'player' | 'worker'): void {
+    const c = this.ctx, f = s[id], character = s.match[id === 'player' ? 'p1' : 'p2'];
+    const hurt = fighterGeometry(f, fighterControlFamily(character, this.fighters) === 'worker', this.catalog(), character, this.fighters).hurt;
+    if (!hurt.length) return;
+    const head = hurt.reduce((best, box) => box.top > best.top ? box : best);
+    const x = (head.left + head.right) / 2, y = combatData.arena.ground - (head.top - (head.top - head.bottom) * .32);
+    const alpha = Math.min(1, f.blind / .35) * .9;
+    const turn = this.reducedMotion ? 0 : s.time * 5.2;
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = '#fff3c4';
+    for (let i = 0; i < 6; i++) {
+      const angle = turn + i * Math.PI / 3;
+      const sx = Math.cos(angle) * 46, sy = Math.sin(angle) * 15;
+      c.globalAlpha = alpha * (.55 + .45 * Math.cos(angle));
+      c.beginPath();
+      c.moveTo(sx, sy - 7); c.lineTo(sx + 2.2, sy); c.lineTo(sx, sy + 7); c.lineTo(sx - 2.2, sy);
+      c.closePath(); c.fill();
+      c.fillRect(sx - 6, sy - .9, 12, 1.8);
+    }
+    c.restore();
   }
   private workerCue(f: Fighter): void {
     const a = f.action, c = this.ctx;
@@ -613,6 +862,53 @@ export class FightRenderer {
     c.strokeStyle = '#9df1ff'; c.fillStyle = '#52b7dc24'; c.lineWidth = 5;
     c.beginPath(); c.ellipse(70, -height, 65, f.crouch ? 75 : 110, 0, -Math.PI / 2, Math.PI / 2);
     c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+  /**
+   * Angelika's Hot Set spikes (#1180): the twelve registered spike silhouettes
+   * protrude from the load-pose sockets during the readable reveal, then fly
+   * from the release sockets with each track's fixed size, tilt and heading.
+   * Everything reads the readonly state, so pause, hitstop and restored moments
+   * draw the same spikes in the same places.
+   */
+  private hotSetSpikes(s: Fight): void {
+    const c = this.ctx, images = this.assets.angelikaHotSetSpikes, manifest = this.assets.manifest.angelikaHotSetSpikes;
+    if (!images?.length || !manifest?.length) return;
+    const indexOf = (variant: string): number => variant === 'short' ? 0 : variant === 'silver' ? 1 : variant === 'warm' ? 2 : -1;
+    for (const slot of ['player', 'worker'] as const) {
+      const f = s[slot];
+      const reveals = hotSetRevealTracks(f);
+      for (const reveal of reveals) {
+        const index = indexOf(reveal.track.variant), frame = manifest[index], image = images[index];
+        if (!frame || !image) continue;
+        const drawW = reveal.length, drawH = frame.height * frame.scale * (drawW / (frame.width * frame.scale));
+        const shown = Math.max(0, Math.min(drawW, reveal.fraction * drawW));
+        if (shown <= 0) continue;
+        c.save();
+        c.translate(f.x, combatData.arena.ground - f.y);
+        c.scale(f.facing, 1);
+        c.translate(reveal.socket.ahead, -reveal.socket.height);
+        c.rotate(-reveal.track.angle * Math.PI / 180);
+        c.beginPath(); c.rect(0, -drawH, shown + 1, drawH * 2); c.clip();
+        c.drawImage(image, shown - drawW, -drawH / 2, drawW, drawH);
+        c.restore();
+      }
+    }
+    for (const owner of ['player', 'worker'] as const) {
+      const group = s.hotSet.groups[owner];
+      if (!group) continue;
+      for (const spike of group.spikes) {
+        const index = indexOf(spike.variant), frame = manifest[index], image = images[index];
+        if (!frame || !image) continue;
+        const mult = spike.length / (frame.width * frame.scale);
+        c.save();
+        c.translate(spike.x, combatData.arena.ground - spike.y);
+        c.scale(group.facing, 1);
+        c.rotate(-spike.angle * Math.PI / 180);
+        c.scale(mult, mult);
+        c.drawImage(image, -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+        c.restore();
+      }
+    }
   }
   /**
    * Grandma's shared tartan trolley (#1137): the standalone cart sprite follows
@@ -1162,6 +1458,7 @@ export class FightRenderer {
     }
   }
   draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
+    this.fightState = s;
     const c = this.ctx;
     const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
     const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;
@@ -1222,9 +1519,11 @@ export class FightRenderer {
       const boomerangCatch = umbrellaBoomerangCatchPose(caller, s.umbrellaBoomerang.routes[drawn.slot]);
       this.fighter(caller, drawn.worker, s.time, s.ending, drawn.changing, progress, drawn.rise, drawn.character, summonCel, boxerBodyJab, catchPose, boomerangCatch);
     }
+    this.hotSetSpikes(s);
     for (const dog of dogs) if (dog.front) drawSpriteDraw(c, dog.draw, this.assets);
     for (const lock of hair) if (lock.front) drawSpriteDraw(c, lock.draw, this.assets);
     if (s.phase === 'fighting') { this.guard(s.worker); this.guard(s.player); }
+    this.starlight(s);
     for (const clod of s.dirtFlick.active) this.clod(clod);
     for (const ticket of s.ticket.active) this.ticket(ticket);
     for (const flight of s.stool.active) this.stool(flight.x, flight.y, flight.angle, flight.facing);

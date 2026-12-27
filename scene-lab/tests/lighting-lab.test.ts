@@ -50,8 +50,17 @@ const manifest: SpriteManifest = {
   angelikaCrouchElbow: Array.from({ length: 3 }, () => ({ width: 578, height: 721, anchorX: 261.775, anchorY: 708, scale: 0.324 })),
   angelikaCrouchSlipNudge: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaCrouchSweep: Array.from({ length: 3 }, () => ({ width: 1088, height: 1297, anchorX: 600.048, anchorY: 1284, scale: 0.167 })),
+  angelikaBackToMark: Array.from({ length: 7 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaStartAgain: Array.from({ length: 5 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaOverheadCrack: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaLashBackhand: Array.from({ length: 4 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaLastDance: [
+    { width: 500, height: 400, anchorX: 50, anchorY: 390, scale: 0.4 },
+    { width: 501, height: 401, anchorX: 51, anchorY: 391, scale: 0.4 },
+    { width: 503, height: 403, anchorX: 53, anchorY: 393, scale: 0.4 },
+  ],
   angelikaShoulderBump: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
+  angelikaStarlight: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   banditNearStraight: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
   angelikaNearPalm: Array.from({ length: 3 }, (_, i) => ({ width: 480 + i, height: 390 + i, anchorX: 48 + i, anchorY: 380 + i, scale: 0.4 })),
   banditFarStraight: Array.from({ length: 3 }, (_, i) => ({ width: 500 + i, height: 400 + i, anchorX: 50 + i, anchorY: 390 + i, scale: 0.4 })),
@@ -111,6 +120,8 @@ const manifest: SpriteManifest = {
   grandmaUmbrellaFlight: Array.from({ length: 4 }, () => ({ width: 410, height: 576, anchorX: 153, anchorY: 571, scale: 0.483 })),
   grandmaUmbrellaPoke: Array.from({ length: 3 }, () => ({ width: 455, height: 705, anchorX: 255, anchorY: 700, scale: 0.48 })),
   grandmaUmbrellaBoomerang: Array.from({ length: 4 }, () => ({ width: 455, height: 705, anchorX: 255, anchorY: 700, scale: 0.48 })),
+  angelikaHotSet: Array.from({ length: 4 }, () => ({ width: 500, height: 700, anchorX: 250, anchorY: 690, scale: 0.44 })),
+  angelikaHotSetSpikes: Array.from({ length: 3 }, () => ({ width: 500, height: 100, anchorX: 250, anchorY: 50, scale: 1 })),
 };
 function standing(worker = false): Fight {
   const s = createFight('street', true); s.phase = 'fighting'; s.countdown = 0; s.training.dummy = 'idle'; s.aiWait = 999; s.brain.timer = 999;

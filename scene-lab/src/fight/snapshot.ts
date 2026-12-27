@@ -4,7 +4,7 @@ import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_R
 import { commandState, startsRecipe } from './commands.ts';
 import { combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
-import { copyTraining, idleInput, moves, type AngelikaPolicyMemory, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type UmbrellaState, type UmbrellaFlightState, type UmbrellaBoomerangState, type TrolleyState, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type StoolState, type BanditWaveState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory, type BanditTileState, type BanditNineCanState, type BanditNineCanSeatState } from './model.ts';
+import { copyTraining, idleInput, moves, type AngelikaPolicyMemory, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type UmbrellaState, type UmbrellaFlightState, type UmbrellaBoomerangState, type TrolleyState, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type StoolState, type BanditWaveState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory, type BanditTileState, type BanditNineCanState, type BanditNineCanSeatState, type HotSetState } from './model.ts';
 import { initialBanditNineCanState } from './bandit-nine-can.ts';
 import { initialScreamState, MAX_SCREAM_WAVES } from './scream.ts';
 import { type CelsSnapshot } from './moves.ts';
@@ -16,9 +16,13 @@ import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBe
 import { createFightState, initialAngelikaMemory, initialAnimatorMemory, initialBanditMemory, initialGrandmaMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
 import { initialHairWhirlState } from './hair-whirl.ts';
 import { initialSideThrowState } from './bandit-side-throw.ts';
+import { initialBackToMarkState } from './angelika-back-to-mark.ts';
+import { STARLIGHT_BLIND_SECONDS } from './angelika-starlight.ts';
+import { initialLastDanceState, lastDanceBoundaries } from './angelika-last-dance.ts';
 import { initialUmbrellaState } from './umbrella.ts';
 import { initialUmbrellaFlightState } from './umbrella-flight.ts';
 import { initialUmbrellaBoomerangState } from './umbrella-boomerang.ts';
+import { HOT_SET_TRACKS, initialHotSetState } from './hot-set.ts';
 import { initialTrolleyState } from './trolley.ts';
 import { AIRBORNE_CONTACTS, freshSequence } from './sequence.ts';
 import { folderFlightSeconds, initialFolderState } from './folder.ts';
@@ -124,7 +128,12 @@ export interface SnapshotState {
   umbrellaBoomerang?: UmbrellaBoomerangState;
   /** Bandit's Floor slab projectiles (#1129); a file written before it loads them empty. */
   banditTile?: BanditTileState;
+  /** Angelika's Hot Set spike fans (#1180); a file written before it loads none live. */
+  hotSet?: HotSetState;
   sideThrow?: Fight['sideThrow'];
+  /** Angelika's Back to Your Mark link/release (#1178); a file written before it loads no link. */
+  backToMark?: Fight['backToMark'];
+  lastDance?: Fight['lastDance'];
   /** Bandit's Red '9' can charge and pending heal (#1130); a file written before it loads one fresh charge per seat. */
   banditNineCan?: BanditNineCanState;
   /** Per-seat shared umbrella availability (#1139); a file written before it loads every umbrella held. */
@@ -217,7 +226,7 @@ const DIFFICULTIES = ['warmup', 'street'] as const;
 const CONTROLLERS = ['human', 'ai'] as const;
 const HANDS = { lightHand: ['jab', 'cross'], heavyHand: ['left', 'right'], hand: ['left', 'right'] } as const;
 const FIGHTER_FIELDS = ['x', 'y', 'vy', 'velocity', 'facing', 'hp', 'maxHp', 'guard', 'crouch', 'blocking', 'guardDelay', 'dodge', 'dodgeCooldown',
-  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'hairWhirlSpin', 'action', 'dash', 'dashCooldown'] as const;
+  'dodgeDirection', 'stun', 'invulnerable', 'travel', 'walk', 'hurt', 'stop', 'knockback', 'reaction', 'lowHurt', 'sliderJabReact', 'hairWhirlSpin', 'blind', 'action', 'dash', 'dashCooldown'] as const;
 const ACTION_FIELDS = ['kind', 'time', 'connected', 'contacts', 'result', 'opening', 'chain', 'lunge', 'hand', 'slide', 'exec', 'launched', 'aimHold', 'edge', 'sky'] as const;
 const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 'stage', 'stageTime', 'pressure', 'crouching', 'waiting',
   'observedCrouch', 'observedClosing', 'observedIdle', 'observedRetreat', 'response', 'low', 'observedAttack', 'observedDistance', 'recovering',
@@ -225,7 +234,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
 const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
-  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'umbrella', 'umbrellaFlight', 'trolley', 'stool', 'banditWave', 'banditTile', 'banditNineCan', 'sideThrow', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'angelika', 'hairWhirl', 'umbrellaBoomerang'] as const;
+  'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'umbrella', 'umbrellaFlight', 'trolley', 'stool', 'banditWave', 'banditTile', 'banditNineCan', 'sideThrow', 'backToMark', 'lastDance', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'angelika', 'hairWhirl', 'umbrellaBoomerang', 'hotSet'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
 /** Ranges of the getup parameters; the rise lasts at least one model step. */
@@ -284,6 +293,7 @@ function scope(where: string) {
     int: (value: unknown, min: number, max: number, field: string): number =>
       typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : bad(field),
     bool: (value: unknown, field: string): boolean => typeof value === 'boolean' ? value : bad(field),
+    string: (value: unknown, field: string): string => typeof value === 'string' && value.length > 0 && value.length <= 64 ? value : bad(field),
     oneOf: <T extends string | number>(value: unknown, allowed: readonly T[], field: string): T =>
       allowed.includes(value as T) ? value as T : bad(field),
     nullable: <T>(value: unknown, parse: (value: unknown) => T): T | null => value === null ? null : parse(value),
@@ -426,6 +436,8 @@ function parseFighter(where: string, v: Data, seat: SeatContract, profile: CelsS
     sliderJabReact: v.sliderJabReact === undefined ? false : s.bool(v.sliderJabReact, 'sliderJabReact'),
     // The Hair Whirl spin clock (#975): a file written before it carries no field and loads idle.
     hairWhirlSpin: v.hairWhirlSpin === undefined ? 0 : s.num(v.hairWhirlSpin, 0, 5, 'hairWhirlSpin'),
+    // Starlight blindness (#1184): a file written before it carries no field and loads sighted.
+    blind: v.blind === undefined ? 0 : s.num(v.blind, 0, STARLIGHT_BLIND_SECONDS, 'blind'),
     action,
   };
   checkVoluntaryState(where, f, seat);
@@ -629,6 +641,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     umbrellaFlight: parseUmbrellaFlight(v.umbrellaFlight, { player: hero, worker: dummy }, player, worker),
     // Files written before Grandma's Umbrella Boomerang (#1141) carry no live route.
     umbrellaBoomerang: parseUmbrellaBoomerang(v.umbrellaBoomerang, { player: hero, worker: dummy }, umbrellaParsed),
+    hotSet: parseHotSet(v.hotSet, { player: hero, worker: dummy }),
     // Files written before Grandma's Trolley Ride (#1137) carry no trolley field: both slots load ready.
     trolley: parseTrolley(v.trolley, { player: hero, worker: dummy }),
     // Stool Backflip stools (#1142): placed pre-launch and flying stools carry their exact owner and execution.
@@ -636,6 +649,8 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     banditWave: parseBanditWave(v.banditWave, { player: hero, worker: dummy }),
     banditTile: parseBanditTile(v.banditTile, { player: hero, worker: dummy }),
     sideThrow: parseSideThrow(v.sideThrow, player, worker, time),
+    backToMark: parseBackToMark(v.backToMark, player, worker, time),
+    lastDance: parseLastDance(v.lastDance, player, worker, time),
     banditNineCan: parseBanditNineCan(v.banditNineCan, player, worker),
     // Files written before the shot (#520) carry no shot field: the magazines load full and unarmed.
     // A window that still names a live aim must match that execution; a released aim cannot rearm (#721).
@@ -849,13 +864,71 @@ function parseGrandmaMemory(raw: unknown): Fight['grandma'] {
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
 }
+function parseBackToMark(raw: unknown, player: SnapshotFighter, worker: SnapshotFighter, time: number): Fight['backToMark'] {
+  if (raw === undefined) return initialBackToMarkState();
+  const s = scope('Снимок: на своё место'), v = s.object(raw, 'backToMark');
+  s.keys(v, ['live']);
+  if (v.live === null) return { live: null };
+  const liveRaw = s.object(v.live, 'live');
+  s.keys(liveRaw, ['owner', 'target', 'exec', 'released', 'facing', 'swap', 'catchX', 'releaseX']);
+  const owner = s.oneOf(liveRaw.owner, ['player', 'worker'] as const, 'owner');
+  const target = s.oneOf(liveRaw.target, ['player', 'worker'] as const, 'target');
+  if (owner === target) s.bad('target');
+  const exec = s.int(liveRaw.exec, 0, 1e9, 'exec');
+  const released = s.bool(liveRaw.released, 'released');
+  const facing = s.oneOf(liveRaw.facing, [1, -1] as const, 'facing');
+  const swap = s.bool(liveRaw.swap, 'swap');
+  const catchX = s.num(liveRaw.catchX, combatData.arena.minX, combatData.arena.maxX, 'catchX');
+  const releaseX = s.num(liveRaw.releaseX, combatData.arena.minX, combatData.arena.maxX, 'releaseX');
+  const ownerFighter = owner === 'player' ? player : worker;
+  const targetFighter = target === 'player' ? player : worker;
+  const action = ownerFighter.action;
+  if (!action || action.kind !== 'angelikaBackToMark' || (action.exec ?? 0) !== exec) {
+    s.bad('exec');
+    return initialBackToMarkState();
+  }
+  const releaseTime = 0.74, recoveryTime = 1.04;
+  if (released ? action.time < releaseTime - 1e-6 || action.time >= recoveryTime + 1e-6 : action.time >= releaseTime + 1e-6) s.bad('released');
+  if (!released && (targetFighter.reaction !== 'heavy' || targetFighter.action !== null)) s.bad('target');
+  if (time < 0) s.bad('time');
+  return { live: { owner, target, exec, released, facing, swap, catchX, releaseX } };
+}
+function parseLastDance(raw: unknown, player: SnapshotFighter, worker: SnapshotFighter, time: number): Fight['lastDance'] {
+  if (raw === undefined) return initialLastDanceState();
+  const s = scope('Снимок: последний танец'), v = s.object(raw, 'lastDance');
+  s.keys(v, ['live']);
+  if (v.live === null) return { live: null };
+  const liveRaw = s.object(v.live, 'live');
+  s.keys(liveRaw, ['owner', 'target', 'exec', 'stage', 'facing', 'catchX', 'ankleDx', 'ankleHeight']);
+  const owner = s.oneOf(liveRaw.owner, ['player', 'worker'] as const, 'owner');
+  const target = s.oneOf(liveRaw.target, ['player', 'worker'] as const, 'target');
+  if (owner === target) s.bad('target');
+  const exec = s.int(liveRaw.exec, 0, 1e9, 'exec');
+  const stage = s.oneOf(liveRaw.stage, ['latched', 'tugging', 'released'] as const, 'stage');
+  const facing = s.oneOf(liveRaw.facing, [1, -1] as const, 'facing');
+  const catchX = s.num(liveRaw.catchX, combatData.arena.minX, combatData.arena.maxX, 'catchX');
+  const ankleDx = s.num(liveRaw.ankleDx, 0, 400, 'ankleDx');
+  const ankleHeight = s.num(liveRaw.ankleHeight, 0, 400, 'ankleHeight');
+  const ownerFighter = owner === 'player' ? player : worker;
+  const targetFighter = target === 'player' ? player : worker;
+  const action = ownerFighter.action;
+  if (!action || action.kind !== 'angelikaLastDance' || (action.exec ?? 0) !== exec) {
+    s.bad('exec');
+    return initialLastDanceState();
+  }
+  const bnd = lastDanceBoundaries();
+  if (stage === 'released' ? action.time < bnd.release - 1e-6 : action.time >= bnd.release + 1e-6) s.bad('stage');
+  if (stage !== 'released' && (targetFighter.reaction !== 'heavy' || targetFighter.action !== null)) s.bad('target');
+  if (time < 0) s.bad('time');
+  return { live: { owner, target, exec, stage, facing, catchX, ankleDx, ankleHeight } };
+}
 function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
   if (raw === undefined) return initialAngelikaMemory();
   const s = scope('Снимок: память Анжелики'), a = s.object(raw, 'angelika');
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): AngelikaPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft']);
+    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'hotSetPause', 'hotSetResponse', 'hotSetDefeats', 'shooStreak', 'seed', 'rngState', 'threatExec', 'threatLevel', 'threatSince', 'threatDecided', 'threatRespond', 'cueDecisions', 'markPause', 'markGuardTime', 'lastDancePause', 'lastDanceRead', 'markUses', 'markLastAt', 'markExec', 'markCaught', 'startAgainPause', 'startAgainResponse', 'rushCount', 'rushWindow', 'rushReleaseLeft', 'approachTime', 'approachLullLeft', 'starlightPause', 'starlightUses']);
     const threatExec = s.int(m.threatExec, 0, 1e9, 'threatExec');
     const threatLevel = s.nullable(m.threatLevel, value => s.oneOf(value, ['high', 'mid', 'low', 'overhead'] as const, 'threatLevel'));
     const threatSince = s.num(m.threatSince, 0, time, 'threatSince');
@@ -869,15 +942,27 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),
       liveExec: s.int(m.liveExec, 0, 1e9, 'liveExec'),
-      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaStartAgain'] as const, 'lastKind')),
+      lastKind: s.nullable(m.lastKind, value => s.oneOf(value, ['angelikaNearPalm', 'angelikaFarBackhand', 'angelikaShoulderBump', 'angelikaToeNudge', 'angelikaRehearsalKick', 'angelikaCrouchShoo', 'angelikaCrouchElbow', 'angelikaCrouchSlipNudge', 'angelikaCrouchSweep', 'angelikaHotSet', 'angelikaBackToMark', 'angelikaStartAgain', 'angelikaStarlight', 'angelikaOverheadCrack', 'angelikaLashBackhand', 'angelikaLastDance'] as const, 'lastKind')),
       lastResult: s.nullable(m.lastResult, value => s.oneOf(value, ['hit', 'block', 'whiff'] as const, 'lastResult')),
       heavyPause: s.num(m.heavyPause, 0, 10, 'heavyPause'),
       sweepPause: s.num(m.sweepPause, 0, 10, 'sweepPause'),
+      hotSetPause: s.num(m.hotSetPause, 0, 10, 'hotSetPause'),
+      hotSetResponse: s.num(m.hotSetResponse, 0, 10, 'hotSetResponse'),
+      hotSetDefeats: s.int(m.hotSetDefeats, 0, 64, 'hotSetDefeats'),
       shooStreak: s.int(m.shooStreak, 0, 64, 'shooStreak'),
       seed: s.int(m.seed, 0, 0xffffffff, 'seed'),
       rngState: s.int(m.rngState, 0, 0xffffffff, 'rngState'),
       threatExec, threatLevel, threatSince, threatDecided, threatRespond,
       cueDecisions: s.int(m.cueDecisions, 0, 1e6, 'cueDecisions'),
+      // Moments recorded before Back to Your Mark (#1178) carry no special memory.
+      markPause: m.markPause === undefined ? 0 : s.num(m.markPause, 0, 10, 'markPause'),
+      markGuardTime: m.markGuardTime === undefined ? 0 : s.num(m.markGuardTime, 0, 60, 'markGuardTime'),
+      lastDancePause: m.lastDancePause === undefined ? 0 : s.num(m.lastDancePause, 0, 30, 'lastDancePause'),
+      lastDanceRead: m.lastDanceRead === undefined ? 0 : s.num(m.lastDanceRead, 0, 10, 'lastDanceRead'),
+      markUses: m.markUses === undefined ? 0 : s.int(m.markUses, 0, 64, 'markUses'),
+      markLastAt: m.markLastAt === undefined ? -1 : s.num(m.markLastAt, -1, time, 'markLastAt'),
+      markExec: m.markExec === undefined ? 0 : s.int(m.markExec, 0, 1e9, 'markExec'),
+      markCaught: m.markCaught === undefined ? null : (m.markCaught === null ? null : s.bool(m.markCaught, 'markCaught')),
       startAgainPause: s.num(m.startAgainPause, 0, 10, 'startAgainPause'),
       startAgainResponse: s.num(m.startAgainResponse, 0, 10, 'startAgainResponse'),
       rushCount: s.int(m.rushCount, 0, 64, 'rushCount'),
@@ -885,6 +970,9 @@ function parseAngelikaMemory(raw: unknown, time: number): Fight['angelika'] {
       rushReleaseLeft: s.num(m.rushReleaseLeft, 0, 10, 'rushReleaseLeft'),
       approachTime: s.num(m.approachTime, 0, 10, 'approachTime'),
       approachLullLeft: s.num(m.approachLullLeft, 0, 10, 'approachLullLeft'),
+      // Moments recorded before Starlight Entrance (#1184) carry no special memory.
+      starlightPause: m.starlightPause === undefined ? 0 : s.num(m.starlightPause, 0, 60, 'starlightPause'),
+      starlightUses: m.starlightUses === undefined ? 0 : s.int(m.starlightUses, 0, 64, 'starlightUses'),
     };
   };
   return { p1: seat(a.p1, 'p1'), p2: seat(a.p2, 'p2') };
@@ -1233,9 +1321,9 @@ function parseShot(raw: unknown, seats: { player: SeatContract; worker: SeatCont
  * non-numeric, non-finite or unknown-seat deadline rejects the whole file.
  */
 function parseCooldowns(raw: unknown): CooldownState {
-  if (raw === undefined) return { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 } };
+  if (raw === undefined) return { shot: { player: 0, worker: 0 }, dogSummon: { player: 0, worker: 0 }, brickToss: { player: 0, worker: 0 }, starlight: { player: 0, worker: 0 } };
   const s = scope('Снимок: перезарядка'), d = s.object(raw, 'cooldowns');
-  s.keys(d, ['shot', 'dogSummon', 'brickToss']);
+  s.keys(d, ['shot', 'dogSummon', 'brickToss', 'starlight']);
   const timer = (value: unknown, name: string): { player: number; worker: number } => {
     const t = s.object(value, name), inner = scope(`Снимок: перезарядка: ${name}`);
     inner.keys(t, ['player', 'worker']);
@@ -1246,6 +1334,8 @@ function parseCooldowns(raw: unknown): CooldownState {
     dogSummon: timer(d.dogSummon, 'dogSummon'),
     // Files written before the brick toss (#891) carry no timer: every seat loads ready.
     brickToss: d.brickToss === undefined ? { player: 0, worker: 0 } : timer(d.brickToss, 'brickToss'),
+    // Files written before Starlight Entrance (#1184) carry no timer: every seat loads ready.
+    starlight: d.starlight === undefined ? { player: 0, worker: 0 } : timer(d.starlight, 'starlight'),
   };
 }
 /**
@@ -1802,6 +1892,114 @@ function parseBanditTile(raw: unknown, seats: { player: SeatContract; worker: Se
   };
 }
 
+const copyHotSet = (state: HotSetState): HotSetState => ({
+  groups: {
+    player: state.groups.player ? { ...state.groups.player, spikes: state.groups.player.spikes.map(spike => ({ ...spike })) } : null,
+    worker: state.groups.worker ? { ...state.groups.worker, spikes: state.groups.worker.spikes.map(spike => ({ ...spike })) } : null,
+  },
+  seq: state.seq,
+  lastExec: { ...state.lastExec },
+  lastResult: {
+    player: state.lastResult.player ? { ...state.lastResult.player } : null,
+    worker: state.lastResult.worker ? { ...state.lastResult.worker } : null,
+  },
+});
+function parseHotSet(raw: unknown, seats: { player: SeatContract; worker: SeatContract }): HotSetState {
+  if (raw === undefined) return initialHotSetState();
+  const s = scope('Снимок: горячая укладка'), st = s.object(raw, 'hotSet');
+  s.keys(st, ['groups', 'seq', 'lastExec', 'lastResult']);
+  const groupsRaw = s.object(st.groups, 'groups');
+  s.keys(groupsRaw, ['player', 'worker']);
+  const tuning = combatData.projectile.hotSet;
+  const groups: HotSetState['groups'] = { player: null, worker: null };
+  const allIds = new Set<number>();
+  for (const owner of ['player', 'worker'] as const) {
+    const value = groupsRaw[owner];
+    if (value === null || value === undefined) continue;
+    if (!seats[owner].grants.includes('angelikaHotSet')) {
+      throw new SnapshotError(`Снимок: горячая укладка: ${owner}: у бойца «${seats[owner].id}» нет способности «angelikaHotSet».`);
+    }
+    const inner = scope(`Снимок: горячая укладка: ${owner}`), g = inner.object(value, owner);
+    inner.keys(g, ['id', 'owner', 'exec', 'facing', 'age', 'hits', 'blocks', 'suppressed', 'spikes']);
+    const named = inner.oneOf(g.owner, ['player', 'worker'] as const, 'owner');
+    if (named !== owner) inner.bad('owner');
+    const age = inner.num(g.age, 0, tuning.ttl, 'age');
+    const hits = inner.int(g.hits, 0, 12, 'hits');
+    const blocks = inner.int(g.blocks, 0, 12, 'blocks');
+    const suppressed = inner.int(g.suppressed, 0, 12, 'suppressed');
+    if (hits + blocks + suppressed > 12) inner.bad('contacts');
+    if (!Array.isArray(g.spikes) || g.spikes.length > 12) inner.bad('spikes');
+    const spikes = (g.spikes as unknown[]).map(entry => {
+      const sp = inner.object(entry, 'spike');
+      inner.keys(sp, ['id', 'trackId', 'variant', 'x', 'y', 'vx', 'vy', 'angle', 'length', 'age']);
+      const id = inner.int(sp.id, 1, 1e9, 'id');
+      const trackId = inner.string(sp.trackId, 'trackId');
+      const track = HOT_SET_TRACKS.find(entry => entry.id === trackId);
+      if (!track) inner.bad('trackId');
+      const variant = inner.oneOf(sp.variant, ['short', 'silver', 'warm'] as const, 'variant');
+      if (variant !== track!.variant) inner.bad('variant');
+      const spikeAge = inner.num(sp.age, 0, tuning.ttl, 'age');
+      if (spikeAge > age + 1e-6) inner.bad('age');
+      return {
+        id, trackId, variant,
+        x: inner.num(sp.x, combatData.arena.minX - 500, combatData.arena.maxX + 500, 'x'),
+        y: inner.num(sp.y, -500, 2000, 'y'),
+        vx: inner.num(sp.vx, -tuning.forwardSpeed * 1.5, tuning.forwardSpeed * 1.5, 'vx'),
+        vy: inner.num(sp.vy, -tuning.forwardSpeed * 0.5, tuning.forwardSpeed * 0.5, 'vy'),
+        angle: inner.num(sp.angle, -90, 90, 'angle'),
+        length: inner.num(sp.length, 10, 200, 'length'),
+        age: spikeAge,
+      };
+    });
+    if (new Set(spikes.map(spike => spike.id)).size !== spikes.length) inner.bad('spikes');
+    if (new Set(spikes.map(spike => spike.trackId)).size !== spikes.length) inner.bad('spikes');
+    const groupId = inner.int(g.id, 1, 1e9, 'id');
+    for (const id of [groupId, ...spikes.map(spike => spike.id)]) {
+      if (allIds.has(id)) inner.bad('id');
+      allIds.add(id);
+    }
+    groups[owner] = {
+      id: groupId, owner: named,
+      exec: inner.int(g.exec, 1, 1e9, 'exec'),
+      facing: inner.oneOf(g.facing, [1, -1] as const, 'facing'),
+      age, hits, blocks, suppressed, spikes,
+    };
+  }
+  const lastRaw = s.object(st.lastExec, 'lastExec');
+  s.keys(lastRaw, ['player', 'worker']);
+  const lastExec = {
+    player: s.int(lastRaw.player, 0, 1e9, 'lastExec.player'),
+    worker: s.int(lastRaw.worker, 0, 1e9, 'lastExec.worker'),
+  };
+  const lastResultRaw = s.object(st.lastResult, 'lastResult');
+  s.keys(lastResultRaw, ['player', 'worker']);
+  const lastResult: HotSetState['lastResult'] = { player: null, worker: null };
+  for (const owner of ['player', 'worker'] as const) {
+    const value = lastResultRaw[owner];
+    if (value === null || value === undefined) continue;
+    const inner = scope(`Снимок: горячая укладка: ${owner}: результат`), r = inner.object(value, owner);
+    inner.keys(r, ['exec', 'result', 'hits', 'blocks', 'suppressed']);
+    const exec = inner.int(r.exec, 1, 1e9, 'exec');
+    const result = inner.oneOf(r.result, ['hit', 'block', 'whiff'] as const, 'result');
+    const hits = inner.int(r.hits, 0, 12, 'hits');
+    const blocks = inner.int(r.blocks, 0, 12, 'blocks');
+    const suppressed = inner.int(r.suppressed, 0, 12, 'suppressed');
+    if (hits + blocks + suppressed > 12) inner.bad('contacts');
+    if ((result === 'hit' && hits === 0) || (result === 'block' && (hits > 0 || blocks === 0)) || (result === 'whiff' && (hits > 0 || blocks > 0))) inner.bad('result');
+    lastResult[owner] = { exec, result, hits, blocks, suppressed };
+  }
+  for (const owner of ['player', 'worker'] as const) {
+    const group = groups[owner];
+    if (group) lastExec[owner] = Math.max(lastExec[owner], group.exec);
+    const previous = lastResult[owner];
+    if (previous) lastExec[owner] = Math.max(lastExec[owner], previous.exec);
+    if (group && previous && previous.exec === group.exec) s.bad('lastResult');
+  }
+  const maxId = Math.max(0, ...allIds);
+  const seq = s.int(st.seq, maxId, 1e9, 'seq');
+  return { groups, seq, lastExec, lastResult };
+}
+
 const emptyBanditNineCan = (): BanditNineCanState => initialBanditNineCanState();
 const copyBanditNineCan = (cn: BanditNineCanState): BanditNineCanState => ({
   seats: { player: { ...cn.seats.player }, worker: { ...cn.seats.worker } },
@@ -2006,6 +2204,7 @@ const copyCooldowns = (cooldowns: CooldownState): CooldownState => ({
   shot: { ...cooldowns.shot },
   dogSummon: { ...cooldowns.dogSummon },
   brickToss: { ...cooldowns.brickToss },
+  starlight: { ...cooldowns.starlight },
 });
 /** Serializes the current training moment with the current move profile; the fight itself is not changed. */
 export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions): string {
@@ -2020,7 +2219,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     combo: copy.combo, comboTime: copy.comboTime, comboDamage: copy.comboDamage, linkDelay: copy.linkDelay, hits: copy.hits, blocked: copy.blocked, lightHand: copy.lightHand, heavyHand: copy.heavyHand,
     comboActive: copy.comboActive, series: copy.series, training: { dummy: copy.training.dummy, firstHit: copy.training.firstHit, gap: copy.training.gap },
     brain: { ...copy.brain }, player: fighterData(copy.player), worker: fighterData(copy.worker), transfer: copy.transfer ? { ...copy.transfer } : null,
-    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), ticket: copyTicket(copy.ticket), queue: copyQueue(copy.queue), stool: copyStool(copy.stool), banditWave: copyBanditWave(copy.banditWave ?? { active: [], seq: 0, lastExec: { player: 0, worker: 0 } }), banditTile: copyBanditTile(copy.banditTile ?? emptyBanditTile()), banditNineCan: copyBanditNineCan(copy.banditNineCan ?? emptyBanditNineCan()), sideThrow: copy.sideThrow?.live ? { live: { ...copy.sideThrow.live } } : initialSideThrowState(), umbrella: copyUmbrella(copy.umbrella), umbrellaFlight: copyUmbrellaFlight(copy.umbrellaFlight), umbrellaBoomerang: copyUmbrellaBoomerang(copy.umbrellaBoomerang), trolley: copyTrolley(copy.trolley), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
+    getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), ticket: copyTicket(copy.ticket), queue: copyQueue(copy.queue), stool: copyStool(copy.stool), banditWave: copyBanditWave(copy.banditWave ?? { active: [], seq: 0, lastExec: { player: 0, worker: 0 } }), banditTile: copyBanditTile(copy.banditTile ?? emptyBanditTile()), banditNineCan: copyBanditNineCan(copy.banditNineCan ?? emptyBanditNineCan()), sideThrow: copy.sideThrow?.live ? { live: { ...copy.sideThrow.live } } : initialSideThrowState(), backToMark: copy.backToMark?.live ? { live: { ...copy.backToMark.live } } : initialBackToMarkState(), lastDance: copy.lastDance?.live ? { live: { ...copy.lastDance.live } } : initialLastDanceState(), umbrella: copyUmbrella(copy.umbrella), umbrellaFlight: copyUmbrellaFlight(copy.umbrellaFlight), umbrellaBoomerang: copyUmbrellaBoomerang(copy.umbrellaBoomerang), hotSet: copyHotSet(copy.hotSet), trolley: copyTrolley(copy.trolley), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
@@ -2084,9 +2283,12 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     player: fighter(state.player), worker: fighter(state.worker),
     transfer: state.transfer ? { ...state.transfer } : null, getup: copyGetup(state.getup), dirtFlick: copyDirtFlick(state.dirtFlick), ticket: copyTicket(state.ticket), queue: copyQueue(state.queue), stool: copyStool(state.stool ?? { ground: { player: null, worker: null }, active: [] }), banditWave: copyBanditWave(state.banditWave ?? { active: [], seq: 0, lastExec: { player: 0, worker: 0 } }), banditTile: copyBanditTile(state.banditTile ?? emptyBanditTile()), banditNineCan: copyBanditNineCan(state.banditNineCan ?? emptyBanditNineCan()),
     sideThrow: state.sideThrow?.live ? { live: { ...state.sideThrow.live } } : initialSideThrowState(),
+    backToMark: state.backToMark?.live ? { live: { ...state.backToMark.live } } : initialBackToMarkState(),
+    lastDance: state.lastDance?.live ? { live: { ...state.lastDance.live } } : initialLastDanceState(),
     umbrella: copyUmbrella(state.umbrella ?? initialUmbrellaState()),
     umbrellaFlight: copyUmbrellaFlight(state.umbrellaFlight ?? initialUmbrellaFlightState()),
     umbrellaBoomerang: copyUmbrellaBoomerang(state.umbrellaBoomerang ?? initialUmbrellaBoomerangState()),
+    hotSet: copyHotSet(state.hotSet ?? initialHotSetState()),
     trolley: copyTrolley(state.trolley ?? initialTrolleyState()),
     shot: copyShot(state.shot),
     folder: copyFolder(state.folder),

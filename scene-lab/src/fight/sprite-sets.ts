@@ -143,10 +143,24 @@ export const angelikaCrouchSlipNudgeCount = 3;
 export const angelikaRehearsalKickCount = 3;
 /** The approved Angelika crouching rear-kick sweep (#1101): the reused crouch cel plus the sweep-load preparation and the crouch-sweep contact, in its own three-cel set. */
 export const angelikaCrouchSweepCount = 3;
+/** The approved Angelika Hot Set special (#1180): the reused idle-a, the load/reveal/armed cel, the release head flick and the recover cel in their own four-cel set. */
+export const angelikaHotSetCount = 4;
+/** The three tapered Hot Set spike prop silhouettes (#1180): short, silver and warm; independent projectile sprites, not fighter poses. */
+export const angelikaHotSetSpikesCount = 3;
 /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel plus the heavy-load preparation and the shoulder-bump contact, in its own three-cel set. */
 export const angelikaShoulderBumpCount = 3;
+/** The approved Angelika Back to Your Mark special (#1178): the open-hands invitation, the catch, the first pivot step, the completed turn, the release and the pointing, plus the reused idle-a stance slot, in its own seven-slot set. */
+export const angelikaBackToMarkCount = 7;
 /** Angelika's Take It from the Top special (#1179): reused idle-a, reset-stop cue, reset-back load, reused walk-2 return and reset-slap contact. */
 export const angelikaStartAgainCount = 5;
+/** The approved Angelika Starlight Entrance special (#1184): the lapel grip and the opened robe with its opaque lining, plus the reused idle-a stance slot, in its own three-slot set. */
+export const angelikaStarlightCount = 3;
+/** The approved Angelika Overhead Crack (#1185): the reused idle cel plus the a-load raise, the a-strike crack and the b-load gather, in its own four-cel set. */
+export const angelikaOverheadCrackCount = 4;
+/** The approved Angelika Lash Backhand (#1186): the reused idle cel plus the b-load hip load, the b-back shoulder turn and the b-strike contact, in its own four-cel set. */
+export const angelikaLashBackhandCount = 4;
+/** The approved Angelika Last Dance (#1188): the reused idle-a stance, the new low `cast` key and the reused whip `b-load` gather the tug draws, in its own three-cel set. */
+export const angelikaLastDanceCount = 3;
 /** The approved Grandma base kit v1 (#1021): two idle cels, four walking cels, crouch, both guards, hurt, falling and grounded/KO. */
 export const grandmaCount = 12;
 /** The four ordered walking cels inside the Grandma base set; the per-cel walk envelopes follow this ordinal. */
@@ -381,6 +395,10 @@ export const spriteSets = {
   angelikaCrouchShoo: { count: angelikaCrouchShooCount },
   /** The approved Angelika standing Heavy shoulder bump (#1095): the reused idle cel, the heavy-load preparation and the shoulder-bump contact at the pinned handoff anchors. */
   angelikaShoulderBump: { count: angelikaShoulderBumpCount },
+  /** The approved Angelika Back to Your Mark special (#1178): the invitation, catch, both pivot drawings, release and pointing plus the reused idle-a slot at the pinned handoff anchors. */
+  angelikaBackToMark: { count: angelikaBackToMarkCount },
+  /** The approved Angelika Starlight Entrance special (#1184): the lapel grip, the opened robe and the reused idle-a slot at the pinned handoff anchors. */
+  angelikaStarlight: { count: angelikaStarlightCount },
   /** The approved Angelika crouching rising elbow (#1099): the reused crouch cel, the low-hand-load preparation and the crouch-elbow contact at the pinned handoff anchors. */
   angelikaCrouchElbow: { count: angelikaCrouchElbowCount },
   /** The approved Angelika crouching Lead Kick (#1100): the reused crouch cel, the low-kick-load preparation and the crouch-slip-nudge contact at the pinned handoff anchors. */
@@ -391,6 +409,12 @@ export const spriteSets = {
   angelikaCrouchSweep: { count: angelikaCrouchSweepCount },
   /** Angelika's Take It from the Top special (#1179): the five-cel stop-palm, retreat load, return step, palm contact and hand-back clip. */
   angelikaStartAgain: { count: angelikaStartAgainCount },
+  /** The approved Angelika Overhead Crack (#1185): the reused idle cel, the a-load raise, the a-strike crack and the b-load gather at the pinned handoff anchors. */
+  angelikaOverheadCrack: { count: angelikaOverheadCrackCount },
+  /** The approved Angelika Lash Backhand (#1186): reused idle-a, b-load, b-back and b-strike at the pinned handoff anchors. */
+  angelikaLashBackhand: { count: angelikaLashBackhandCount },
+  /** The approved Angelika Last Dance (#1188): the reused idle-a stance, the new low cast key and the reused b-load gather at the pinned handoff anchors. */
+  angelikaLastDance: { count: angelikaLastDanceCount },
   /** The approved Grandma Ticket No. 111 special (#1036): the call preparation and the point gesture at the kit's standing registration. */
   grandmaTicket: { count: grandmaTicketCount },
   grandmaQueue: { count: grandmaQueueCount },
@@ -500,6 +524,10 @@ export const spriteSets = {
   banditNineCanLeft: { count: banditNineCanLeftCount },
   /** The Bandit's Floor slab prop sprites (#1129): slab in flight, cosmetic floor crack and shatter chips; not fighter poses. */
   banditFloorTileFx: { count: 3 },
+  /** The approved Angelika Hot Set clip (#1180): reused idle-a, load/reveal, release and recover cels. */
+  angelikaHotSet: { count: angelikaHotSetCount },
+  /** The Angelika Hot Set spike prop sprites (#1180): short, silver and warm silhouettes; not fighter poses. */
+  angelikaHotSetSpikes: { count: angelikaHotSetSpikesCount },
 } as const;
 
 export type SpriteCategory = keyof typeof spriteSets;
@@ -602,7 +630,13 @@ export const angelikaClipSets = {
   angelikaCrouchSlipNudge: 'angelikaCrouchSlipNudge',
   angelikaRehearsalKick: 'angelikaRehearsalKick',
   angelikaCrouchSweep: 'angelikaCrouchSweep',
+  angelikaHotSet: 'angelikaHotSet',
+  angelikaBackToMark: 'angelikaBackToMark',
   angelikaStartAgain: 'angelikaStartAgain',
+  angelikaStarlight: 'angelikaStarlight',
+  angelikaOverheadCrack: 'angelikaOverheadCrack',
+  angelikaLashBackhand: 'angelikaLashBackhand',
+  angelikaLastDance: 'angelikaLastDance',
 } as const satisfies Readonly<Record<string, SpriteCategory>>;
 /** Highest drawing index a registered Angelika clip draws: its own frame set, else the base `angelika` set. */
 export function angelikaClipPoseLimit(kind: string): number {
@@ -690,8 +724,15 @@ const reusedFrames = [
   ['angelikaRehearsalKick', 0, 'angelika', 0],
   ['angelikaCrouchSweep', 0, 'angelika', 6],
   ['angelikaShoulderBump', 0, 'angelika', 0],
+  ['angelikaHotSet', 0, 'angelika', 0],
+  ['angelikaBackToMark', 6, 'angelika', 0],
   ['angelikaStartAgain', 0, 'angelika', 0],
+  ['angelikaOverheadCrack', 0, 'angelika', 0],
+  ['angelikaLashBackhand', 0, 'angelika', 0],
+  ['angelikaLastDance', 0, 'angelika', 0],
+  ['angelikaLastDance', 2, 'angelikaOverheadCrack', 3],
   ['angelikaStartAgain', 3, 'angelika', 3],
+  ['angelikaStarlight', 2, 'angelika', 0],
   ['animatorEdgeReturn', 0, 'animator', 0],
   ['animatorEdgeReturn', 1, 'animator', 2],
   ['animatorEdgeReturn', 3, 'animatorClawPounce', 2],

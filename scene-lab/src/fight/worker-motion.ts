@@ -226,10 +226,26 @@ export function advanceWorkerTravel(context: CombatContext, id: FighterId, dt: n
     advanceStartAgainTravel(context, id, dt);
     return;
   }
+  // Angelika's Starlight Entrance (#1184): the attacker stays planted at her
+  // cast root through the grip, the released flash and the closing recovery; the
+  // flash volume reaches forward without moving her body.
+  if (w.action?.kind === 'angelikaStarlight') {
+    if (dt > 0 && s.phase === 'fighting') context.fighter(id).motion.move(0, dt);
+    else w.velocity = 0;
+    return;
+  }
   // Bandit's Close grab and side throw (#1124): the attacker stays planted at
   // his cast root through the hold and release; the victim is aligned to the
   // hand socket and thrown by the side-throw component.
   if (w.action?.kind === 'banditSideThrow') {
+    if (dt > 0 && s.phase === 'fighting') context.fighter(id).motion.move(0, dt);
+    else w.velocity = 0;
+    return;
+  }
+  // Angelika's Back to Your Mark (#1178): the attacker stays planted at her cast
+  // root through the invitation, the linked pivot and the release; the rival is
+  // carried by the back-to-mark component.
+  if (w.action?.kind === 'angelikaBackToMark') {
     if (dt > 0 && s.phase === 'fighting') context.fighter(id).motion.move(0, dt);
     else w.velocity = 0;
     return;

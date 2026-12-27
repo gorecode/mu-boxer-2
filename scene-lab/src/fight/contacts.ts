@@ -15,6 +15,9 @@ import { releaseHeldVictim } from './dog.ts';
 import { startHairWhirl } from './hair-whirl.ts';
 import { TUMBLE_TRANSFER, tumbleSwapSlots } from './bandit-tumble.ts';
 import { canSideThrowCatch, startSideThrowCatch } from './bandit-side-throw.ts';
+import { applyBlindness } from './angelika-starlight.ts';
+import { canBackToMarkCatch, startBackToMarkCatch } from './angelika-back-to-mark.ts';
+import { canLastDanceCatch, startLastDanceCatch } from './angelika-last-dance.ts';
 interface Contact {
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
@@ -64,6 +67,9 @@ export class ContactResolver {
       // the strike stays pending and may connect once the finite release step has passed.
       handback(seatRuntime(s, seatOf(to)).sequence)) return null;
     if (attack.kind === 'banditSideThrow') return this.sideThrowContact(s, from, to, attack);
+    if (attack.kind === 'angelikaBackToMark') return this.backToMarkContact(s, from, to, attack);
+    if (attack.kind === 'angelikaStarlight') return this.starlightContact(s, from, to, attack);
+    if (attack.kind === 'angelikaLastDance') return this.lastDanceContact(s, from, to, attack);
     const strike = strikeAt(attack.kind, attack.time, this.context.moves);
     if (strike < 0 || attack.contacts?.includes(strike)) return null;
     const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
@@ -107,9 +113,114 @@ export class ContactResolver {
       y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2,
     };
   }
+  /**
+   * Angelika's Back to Your Mark (#1178) catches a grounded active rival in
+   * front through either held guard; it never applies normal strike damage
+   * here, only starts the link whose damage lands once at the release boundary.
+   */
+  private backToMarkContact(s: Fight, from: Contact['from'], to: Contact['to'], attack: NonNullable<Fighter['action']>): Contact | null {
+    const strike = strikeAt(attack.kind, attack.time, this.context.moves);
+    if (strike < 0 || (attack.contacts?.includes(strike) ?? false)) return null;
+    if (s.backToMark?.live || s.sideThrow?.live || s.transfer) return null;
+    if (!canBackToMarkCatch(s, from, to)) return null;
+    const a = s[from], b = s[to];
+    const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters);
+    const target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters);
+    const hit = geometry.hit.find(box => target.hurt.some(zone => overlaps(box, zone)));
+    if (!hit) return null;
+    const hurt = target.hurt.find(zone => overlaps(hit, zone))!;
+    return {
+      from, to, kind: attack.kind, direction: a.facing, defended: false, strike, chain: 0, source: attack, continuing: false,
+      x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
+      y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2,
+    };
+  }
+  /**
+   * Angelika's Starlight Entrance (#1184) reads guard and hit eligibility at the
+   * released flash. A rival in front of her and inside the front-only volume is
+   * a candidate; a rival behind the flash or outside the volume is not touched at
+   * all. It never applies strike damage here: an open target receives the timed
+   * blind status, and a legal guard takes only the visual block response.
+   */
+  private starlightContact(s: Fight, from: Contact['from'], to: Contact['to'], attack: NonNullable<Fighter['action']>): Contact | null {
+    const strike = strikeAt(attack.kind, attack.time, this.context.moves);
+    if (strike < 0 || (attack.contacts?.includes(strike) ?? false)) return null;
+    const a = s[from], b = s[to];
+    if ((b.x - a.x) * a.facing <= 0) return null;
+    const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters);
+    const target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters);
+    const hit = geometry.hit.find(box => target.hurt.some(zone => overlaps(box, zone)));
+    if (!hit) return null;
+    const hurt = target.hurt.find(zone => overlaps(hit, zone))!;
+    // Both held guards protect at this contact: the flash is a mid-level release,
+    // so a standing or crouching guard facing it is a legal block.
+    const defended = b.blocking && (a.x - b.x) * b.facing > 0;
+    return {
+      from, to, kind: attack.kind, direction: a.facing, defended, strike, chain: 0, source: attack, continuing: false,
+      x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
+      y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2,
+    };
+  }
+  /**
+   * Angelika's Last Dance (#1188) casts low: the single active window takes an
+   * eligible grounded rival in forward ankle range into the latch, while a legal
+   * low guard answers with the ordinary block response and never starts it.
+   */
+  private lastDanceContact(s: Fight, from: Contact['from'], to: Contact['to'], attack: NonNullable<Fighter['action']>): Contact | null {
+    const strike = strikeAt(attack.kind, attack.time, this.context.moves);
+    if (strike < 0 || (attack.contacts?.includes(strike) ?? false)) return null;
+    if (s.lastDance?.live || s.sideThrow?.live || s.backToMark?.live || s.transfer) return null;
+    const a = s[from], b = s[to];
+    const fromCharacter = s.match[seatOf(from)], toCharacter = s.match[seatOf(to)];
+    const geometry = fighterGeometry(a, fromCharacter === 'worker', this.context.moves, fromCharacter, this.context.fighters);
+    const target = fighterGeometry(b, toCharacter === 'worker', this.context.moves, toCharacter, this.context.fighters);
+    const hit = geometry.hit.find(box => target.hurt.some(zone => overlaps(box, zone)));
+    if (!hit) return null;
+    const hurt = target.hurt.find(zone => overlaps(hit, zone))!;
+    const defended = b.blocking && (a.x - b.x) * b.facing > 0 && b.crouch;
+    if (!defended && !canLastDanceCatch(s, from, to)) return null;
+    return {
+      from, to, kind: attack.kind, direction: a.facing, defended, strike, chain: 0, source: attack, continuing: false,
+      x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
+      y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2,
+    };
+  }
+  /**
+   * Applies the one resolved Starlight Entrance contact (#1184): the short
+   * readable stop of the contact beat on both sides, the visual block response at
+   * the actual guard contact for a legal guard, and the timed blind status with
+   * zero direct damage for an open target. No hitstun, push, guard damage or
+   * reaction is applied, so the target keeps manual movement, attack and guard.
+   */
+  private applyStarlightContact(s: Fight, c: Contact): void {
+    const a = s[c.from], b = s[c.to];
+    this.context.fighter(c.from).action.connect(c.strike, c.defended);
+    a.stop = Math.max(a.stop, 0.03); b.stop = Math.max(b.stop, 0.05);
+    if (c.defended) {
+      s.events.push({ type: 'block', target: c.to, x: c.x, y: c.y, power: 0, attack: c.kind, direction: c.direction, strike: c.strike });
+      return;
+    }
+    applyBlindness(s, c.to);
+  }
   private applyContact(s: Fight, c: Contact): void {
     if (c.kind === 'banditSideThrow') {
       startSideThrowCatch(this.context, c.from, c.to);
+      return;
+    }
+    if (c.kind === 'angelikaStarlight') {
+      this.applyStarlightContact(s, c);
+      return;
+    }
+    if (c.kind === 'angelikaBackToMark') {
+      startBackToMarkCatch(this.context, c.from, c.to);
+      return;
+    }
+    // A blocked low cast keeps the ordinary block response; an unblocked legal
+    // catch starts the latch instead of an ordinary strike.
+    if (c.kind === 'angelikaLastDance' && !c.defended) {
+      startLastDanceCatch(this.context, c.from, c.to);
       return;
     }
     const a = s[c.from], b = s[c.to], m = strikeMove(c.kind, c.strike, this.context.moves);
@@ -258,7 +369,11 @@ export class ContactResolver {
     const skyFlight = (f: typeof p): boolean => f.action?.kind === 'banditSkyBelly' && f.y > 0;
     // Close grab and side throw (#1124) holds the victim at the hand socket: ordinary separation resumes after release.
     const sideHold = !!s.sideThrow?.live && !s.sideThrow.live.released;
-    if (!s.transfer && !sideHold && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
+    // Back to Your Mark (#1178) links the rival through the committed pivot: ordinary separation resumes after the release.
+    const markHold = !!s.backToMark?.live && !s.backToMark.live.released;
+    // Last Dance (#1188) holds the caught rival on the authored rope: ordinary separation resumes after the release.
+    const danceHold = !!s.lastDance?.live && s.lastDance.live.stage !== 'released';
+    if (!s.transfer && !sideHold && !markHold && !danceHold && !crossing && !edgeFlight(p) && !edgeFlight(w) && !umbrellaFlight(p) && !umbrellaFlight(w) && !skyFlight(p) && !skyFlight(w) && Math.abs(w.x - p.x) < BODY_GAP && Math.abs(p.y - w.y) < 125) {
       // A dash whose travel ends inside the opponent's body (#448) hands the leftover overlap to
       // its recovery: the pair then separates at a bounded speed from the positions both bodies
       // really have, so neither body jumps on the exit. Every other overlap keeps the one-step layout.
@@ -276,7 +391,9 @@ export class ContactResolver {
     // to the new side like any free fighter. A strike in progress never turns mid-execution.
     for (const [f, other] of [[p, w], [w, p]]) {
       if (f.dash && dashPhase(f.dash) !== 'recovery') continue;
-      if (!f.action && f.reaction !== 'down') f.facing = other.x >= f.x ? 1 : -1;
+      // A blinded fighter (#1184) keeps the facing it had when the flash landed:
+      // automatic opponent tracking returns when the status expires.
+      if (!f.action && f.reaction !== 'down' && !(f.blind > 0)) f.facing = other.x >= f.x ? 1 : -1;
     }
     // A side change invalidates the seat's planned links and buffered request, per seat.
     if (p.facing !== facing1) { seatRuntime(s, 'p1').comboQueue = []; seatRuntime(s, 'p1').buffered = null; }
