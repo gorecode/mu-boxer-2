@@ -204,11 +204,11 @@ test('an exited chapter survives reload, Continue reopens it, and New Game repla
   await page.locator('#confirm-new-game').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
-  expect(await storedStage(page)).toBeNull();
+  await expect.poll(() => storedStage(page)).toBeNull();
   await skipIntro(page);
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'prologue');
   await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
-  expect(await storedStage(page)).toBe('prologue');
+  await expect.poll(() => storedStage(page)).toBe('prologue');
 });
 
 test('Continue reaches a later chapter and the epilogue across reloads and clears once the run completes', async ({ page }, info) => {
@@ -235,7 +235,7 @@ test('Continue reaches a later chapter and the epilogue across reloads and clear
   // A reload in the middle of the Bandit chapter keeps the checkpoint and
   // opens the released Bandit fight in the manager's office.
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'bandit');
-  expect(await storedStage(page)).toBe('bandit');
+  await expect.poll(() => storedStage(page)).toBe('bandit');
   await reloadGame(page);
   await page.locator('#continue').click();
   await playStage(page, 'bandit', { screen: 'fight', stage: 'bandit' });
@@ -253,7 +253,7 @@ test('Continue reaches a later chapter and the epilogue across reloads and clear
 
   // The epilogue itself is a resumable chapter: reload before it plays out.
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
-  expect(await storedStage(page)).toBe('epilogue');
+  await expect.poll(() => storedStage(page)).toBe('epilogue');
   await reloadGame(page);
   await page.locator('#continue').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
@@ -262,7 +262,7 @@ test('Continue reaches a later chapter and the epilogue across reloads and clear
   // The stock ending clears the checkpoint at completion.
   await page.clock.runFor(duration('epilogue') + 500);
   await expect(body(page)).toHaveAttribute('data-screen', 'completed');
-  expect(await storedStage(page)).toBeNull();
+  await expect.poll(() => storedStage(page)).toBeNull();
   await page.locator('#back-to-menu').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(page.locator('#continue')).toHaveCount(0);

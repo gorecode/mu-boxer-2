@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
@@ -11,20 +12,26 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: scene-lab-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
+  GIT_LFS_SKIP_SMUDGE: '1'
   GIT_HTTP_LOW_SPEED_LIMIT: '1024'
   GIT_HTTP_LOW_SPEED_TIME: '45'
 
 jobs:
   classify:
     name: Candidate classification
-    if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+    if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'merge_group' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
       mode: ${{ steps.classify.outputs.mode }}
+      suggested: ${{ steps.classify.outputs.suggested }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +44,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CANDIDATE_SHA: ${{ github.sha }}
           MERGE_GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          ALLOW_TARGETED: ${{ vars.CI_TARGETED_ENFORCEMENT == 'on' && !contains(github.event.pull_request.labels.*.name, 'ci-full') }}
         run: |
           case "$EVENT_NAME" in
             merge_group) base="$MERGE_GROUP_BASE" ;;
@@ -44,17 +52,21 @@ jobs:
           esac
           mode=$(python3 scripts/verdict/verdict.py classify \
             --base "$base" --head HEAD --event "$EVENT_NAME" \
-            --sha "$CANDIDATE_SHA" --out classification.json)
+            --sha "$CANDIDATE_SHA" --allow-targeted "$ALLOW_TARGETED" --out classification.json)
+          suggested=$(jq -r .suggested classification.json)
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "suggested=$suggested" >> "$GITHUB_OUTPUT"
+          echo "Merge profile: **$mode**. Suggested profile: **$suggested**." >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verdict-classification
           path: classification.json
           if-no-files-found: error
+          overwrite: true
 
   check:
-    name: ${{ matrix.shard == 0 && 'Release validation' || format('check ({0})', matrix.shard) }}
+    name: ${{ matrix.shard == 0 && 'Release validation' || matrix.shard == -1 && 'Targeted browser' || format('check ({0})', matrix.shard) }}
     needs: [classify]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}
     runs-on: ubuntu-latest
@@ -62,12 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7]
-        include:
-          - shard: 0
-    concurrency:
-      group: scene-check-${{ github.ref }}-${{ matrix.shard }}
-      cancel-in-progress: true
+        shard: ${{ fromJSON(needs.classify.outputs.mode == 'targeted' && '[-1,0]' || '[0,1,2,3,4,5,6,7,8,9,10]') }}
     defaults:
       run:
         working-directory: scene-lab
@@ -77,14 +84,20 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout-cone-mode: false
-          # Keep design metadata and runtime fixtures without the archived design media.
           sparse-checkout: |
             /*
-            !/docs/design/**/*.[pP][nN][gG]
-            !/docs/design/**/*.[jJ][pP][gG]
-            !/docs/design/**/*.[gG][iI][fF]
-            !/docs/design/**/*.[mM][pP]4
-            !/docs/design/**/*.[wW][eE][bB][mM]
+            !/docs/design/**/*.png
+            !/docs/design/**/*.jpg
+            !/docs/design/**/*.jpeg
+            !/docs/design/**/*.gif
+            !/docs/design/**/*.webm
+            !/docs/design/**/*.mp4
+            !/docs/verification/**/*.png
+            !/docs/verification/**/*.jpg
+            !/docs/verification/**/*.jpeg
+            !/docs/verification/**/*.gif
+            !/docs/verification/**/*.webm
+            !/docs/verification/**/*.mp4
       - name: Download runtime assets and animation reference frames from LFS
         working-directory: .
         env:
@@ -94,16 +107,18 @@ jobs:
         run: |
           git lfs install --local
           git config credential.helper ''
+          # shellcheck disable=SC2016
           git config --add credential.helper '!f() { printf "username=%s\npassword=%s\n" "$LFS_USERNAME" "$LFS_PASSWORD"; }; f'
           git config credential.useHttpPath true
           git config lfs.https://lfs.77-42-113-122.nip.io/api/gorecode/mu-boxer-2.locksverify false
-          git lfs pull --include="*.webp,assets/prototypes/gameplay/walk-keypose-preview/frames/*.png,assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png,assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/*.png" --exclude=""
+          git lfs pull --include="scene-lab/public/**/*.webp,assets/prototypes/gameplay/walk-keypose-preview/frames/*.png,assets/prototypes/gameplay/worker-move-previews/frames/shove-contact.png,assets/prototypes/gameplay/worker-dirt-projectile-previews/frames/*.png" --exclude=""
           python3 - <<'PYTHON'
           from pathlib import Path
           images = list(Path('scene-lab/public').rglob('*.webp'))
           assert images, 'No runtime WebP assets found'
           for image in images:
-              header = image.read_bytes()[:12]
+              with image.open('rb') as asset:
+                  header = asset.read(12)
               assert header[:4] == b'RIFF' and header[8:12] == b'WEBP', f'LFS asset not hydrated: {image}'
           for i in range(4):
               source = Path(f'assets/prototypes/gameplay/walk-keypose-preview/frames/{i}.png')
@@ -136,8 +151,34 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - name: Browser shard
-        if: matrix.shard != 0
-        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 7 --workers 2
+        if: matrix.shard > 0
+        run: node scripts/ci/browser-shards.ts run --shard ${{ matrix.shard }} --shards 10 --workers 2
+      - name: Download the targeted browser selection
+        id: targeted_selection
+        if: matrix.shard == -1 || (matrix.shard == 0 && github.event_name == 'pull_request' && needs.classify.outputs.suggested == 'targeted' && needs.classify.outputs.mode == 'full')
+        continue-on-error: ${{ matrix.shard == 0 }}
+        uses: actions/download-artifact@v4
+        with:
+          name: verdict-classification
+      - name: Run targeted browser selection
+        id: targeted_browser
+        if: steps.targeted_selection.outcome == 'success'
+        continue-on-error: ${{ matrix.shard == 0 }}
+        working-directory: .
+        run: python3 scripts/verdict/ci_profiles.py classification.json scene-lab/test-results/browser.json
+      - name: Record the shadow outcome
+        if: always() && matrix.shard == 0 && (steps.targeted_browser.outcome == 'success' || steps.targeted_browser.outcome == 'failure' || steps.targeted_selection.outcome == 'failure')
+        env:
+          OUTCOME: ${{ steps.targeted_browser.outcome }}
+        run: echo "Targeted browser pilot outcome is **$OUTCOME**." >> "$GITHUB_STEP_SUMMARY"
+      - if: always() && (matrix.shard == -1 || steps.targeted_browser.outcome == 'success' || steps.targeted_browser.outcome == 'failure')
+        continue-on-error: ${{ matrix.shard == 0 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: targeted-browser
+          path: scene-lab/test-results/browser.json
+          if-no-files-found: warn
+          overwrite: true
       - name: Package release Pages bundle
         if: matrix.shard == 0
         run: npm run package:pages -- --revision "${{ github.sha }}"
@@ -149,6 +190,7 @@ jobs:
         with:
           name: browser-test-results-${{ matrix.shard }}
           path: scene-lab/test-results
+          overwrite: true
       - if: ${{ !cancelled() && matrix.shard != 0 }}
         uses: actions/upload-artifact@v4
         with:
@@ -156,7 +198,7 @@ jobs:
           path: scene-lab/test-results/**/verification-evidence/**
           retention-days: 30
           if-no-files-found: ignore
-      - if: always() && matrix.shard != 0
+      - if: always() && matrix.shard > 0
         uses: actions/upload-artifact@v4
         with:
           name: browser-shard-report-${{ matrix.shard }}
@@ -164,6 +206,7 @@ jobs:
             scene-lab/test-results/browser-shard-report.json
             scene-lab/test-results/browser-test-results.json
           if-no-files-found: warn
+          overwrite: true
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' && matrix.shard == 0
         uses: actions/upload-pages-artifact@v4
         with:
@@ -172,7 +215,7 @@ jobs:
   verdict:
     name: Contract verdict
     needs: [classify, check]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -205,11 +248,17 @@ jobs:
           name: verdict-classification
           path: evidence/classification
       - name: Download the shard evidence
-        if: ${{ needs.classify.outputs.mode != 'docs-only' }}
+        if: ${{ needs.classify.outputs.mode != 'docs-only' && needs.classify.outputs.mode != 'targeted' }}
         uses: actions/download-artifact@v4
         with:
           pattern: 'browser-shard-report-*'
           path: evidence/shards
+      - name: Download the targeted browser evidence
+        if: needs.classify.outputs.mode == 'targeted'
+        uses: actions/download-artifact@v4
+        with:
+          name: targeted-browser
+          path: evidence/targeted
       - name: Resolve the verified target base
         id: base
         env:
@@ -221,35 +270,31 @@ jobs:
             *) base="$(git rev-parse HEAD^1)" ;;
           esac
           echo "base=$base" >> "$GITHUB_OUTPUT"
-      - name: Resolve the mandatory check run endpoint
+      - name: Resolve this workflow's check suite
         id: checks
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          case "$EVENT_NAME" in
-            push|workflow_dispatch)
-              suite_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .check_suite_id)"
-              if ! [[ "$suite_id" =~ ^[1-9][0-9]*$ ]]; then
-                echo "::error::Release workflow $GITHUB_RUN_ID has no valid check suite ID"
-                exit 1
-              fi
-              path="check-suites/$suite_id"
-              ;;
-            *) path="commits/$CHECK_SHA" ;;
-          esac
-          echo "endpoint=repos/$GITHUB_REPOSITORY/$path/check-runs" >> "$GITHUB_OUTPUT"
+          suite_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .check_suite_id)"
+          [[ "$suite_id" =~ ^[1-9][0-9]*$ ]]
+          echo "endpoint=repos/$GITHUB_REPOSITORY/check-suites/$suite_id/check-runs" >> "$GITHUB_OUTPUT"
       - name: Wait for the mandatory check runs to complete
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           CHECKS_ENDPOINT: ${{ steps.checks.outputs.endpoint }}
+          CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
         run: |
           deadline=$((SECONDS + 600))
           while :; do
-            gh api --slurp --paginate "$CHECKS_ENDPOINT" > check-runs.json
+            gh api "$CHECKS_ENDPOINT?per_page=50" > suite-checks.json
+            if [ "$REQUIRE_LFS" = true ]; then
+              gh api "repos/$GITHUB_REPOSITORY/commits/$CHECK_SHA/check-runs?check_name=LFS%20objects%20available&per_page=10" > lfs-checks.json
+            else
+              echo '{"check_runs":[]}' > lfs-checks.json
+            fi
+            jq -s '.' suite-checks.json lfs-checks.json > check-runs.json
             pending="$(python3 scripts/verdict/verdict.py pending-names \
               --mode "$EVENT_NAME" --evidence-dir evidence \
               --check-runs check-runs.json \
@@ -272,6 +317,7 @@ jobs:
           CANDIDATE_SHA: ${{ github.sha }}
           CHECK_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           VERIFIED_BASE: ${{ steps.base.outputs.base }}
+          ALLOW_TARGETED: ${{ vars.CI_TARGETED_ENFORCEMENT == 'on' && !contains(github.event.pull_request.labels.*.name, 'ci-full') }}
           REQUIRE_LFS: ${{ github.event_name == 'merge_group' || github.event.pull_request.base.ref == 'main' }}
         run: |
           python3 scripts/verdict/verdict.py evaluate \
@@ -282,23 +328,39 @@ jobs:
             --base "$VERIFIED_BASE" \
             --lfs-head "$(git rev-parse HEAD)" \
             --require-lfs "$REQUIRE_LFS" \
+            --verify-git-classification --allow-targeted "$ALLOW_TARGETED" \
             --evidence-dir evidence \
             --check-runs check-runs.json \
-            --summary "$GITHUB_STEP_SUMMARY"
+            --summary "$GITHUB_STEP_SUMMARY" > contract-verdict.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-verdict
+          path: contract-verdict.json
+          if-no-files-found: warn
+          overwrite: true
 
   deploy:
     if: ${{ !cancelled() && needs.check.result == 'success' && needs.verdict.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event_name != 'merge_group' }}
     needs: [check, verdict]
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
-    concurrency:
-      group: pages-deploy
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/verdict
+          persist-credentials: false
+      - name: Guard against publishing an older revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/verdict/pages_release.py guard
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify the public revision
+        run: python3 scripts/verdict/pages_release.py verify

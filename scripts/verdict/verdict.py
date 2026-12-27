@@ -29,9 +29,10 @@ import sys
 from pathlib import Path, PurePosixPath
 
 SOURCE_APP_SLUG = "github-actions"
-SHARD_COUNT = 7
+SHARD_COUNT = 10
 RELEASE_JOB_NAME = "Release validation"
 LFS_JOB_NAME = "LFS objects available"
+TARGETED_JOB_NAME = "Targeted browser"
 VERSUS_TEST_ID = (
     "[desktop] fight-versus-acceptance.spec.ts › "
     "the versus route launches boxer versus worker, accepts keyboard input and reaches a knockout"
@@ -72,6 +73,28 @@ def classify_paths(paths):
     return ("docs-only", {}) if not excluded else ("full", excluded)
 
 
+def candidate_classification(base, head, event, allow_targeted):
+    from ci_profiles import select_profile
+
+    records = git("diff", "--raw", "--no-renames", "-z", base, head).rstrip("\0").split("\0")
+    changes = {path: header.split()[:2] for header, path in zip(records[::2], records[1::2], strict=False)}
+    files = sorted(changes)
+    mode, excluded = classify_paths(files)
+    regular = all(set(modes) <= {":100644", ":000000", "100644", "000000"} for modes in changes.values())
+    profile, specs = select_profile(files) if regular else ("full", [])
+    if not regular or (profile == "full" and mode == "docs-only"):
+        mode = "full"
+    if profile == "docs-only":
+        mode = profile
+    if profile == "targeted" and allow_targeted and event == "pull_request":
+        mode = profile
+    return {
+        "version": 2, "kind": CLASSIFICATION_KIND, "mode": mode, "suggested": profile,
+        "specs": specs, "event": event, "base": base, "head": head, "sha": head,
+        "tree": git("rev-parse", f"{head}^{{tree}}"), "files": files, "excluded": excluded,
+    }
+
+
 def shard_job_names(count=SHARD_COUNT):
     return [f"check ({index})" for index in range(1, count + 1)]
 
@@ -93,9 +116,12 @@ def manifest_for(mode, require_lfs, classification, shard_count=SHARD_COUNT):
     """Build the mandatory set. An absent classification never shrinks it."""
     full_checks = shard_job_names(shard_count) + [RELEASE_JOB_NAME]
     if mode in ("pull_request", "merge_group"):
+        lfs = [LFS_JOB_NAME] if require_lfs else []
         if classification == "docs-only":
-            return Manifest([LFS_JOB_NAME] if require_lfs else [], False, False, True)
-        names = full_checks + ([LFS_JOB_NAME] if require_lfs else [])
+            return Manifest(lfs, False, False, True)
+        if classification == "targeted" and mode == "pull_request":
+            return Manifest([RELEASE_JOB_NAME, TARGETED_JOB_NAME, *lfs], False, False, True)
+        names = full_checks + lfs
         return Manifest(names, True, True, True)
     return Manifest(full_checks, True, True, False)
 
@@ -325,7 +351,8 @@ def evaluate_versus_route(evidence_dir, expected_sha, test_id=VERSUS_TEST_ID, sh
     return reasons, [] if route_reasons else [record]
 
 
-def evaluate_classification(evidence_dir, mode, expected_sha, expected_tree, expected_base, bind=True):
+def evaluate_classification(evidence_dir, mode, expected_sha, expected_tree, expected_base, bind=True,
+                            git_classification=None):
     """Judge the diff classification evidence binding the fast-path decision.
 
     With bind=False the identity fields are not compared: manifest resolution
@@ -338,8 +365,8 @@ def evaluate_classification(evidence_dir, mode, expected_sha, expected_tree, exp
         artifact = load_json(path)
     except (OSError, ValueError) as error:
         return None, [f"invalid: classification.json is unreadable ({error})"]
-    if not isinstance(artifact, dict) or artifact.get("kind") != CLASSIFICATION_KIND or artifact.get("version") != 1:
-        return None, ["invalid: classification.json is not a version 1 candidate classification"]
+    if not isinstance(artifact, dict) or artifact.get("kind") != CLASSIFICATION_KIND or artifact.get("version") not in (1, 2):
+        return None, ["invalid: classification.json is not a candidate classification"]
     if bind:
         for field, expected in (("event", mode), ("sha", expected_sha), ("tree", expected_tree), ("base", expected_base)):
             if artifact.get(field) != expected:
@@ -347,6 +374,12 @@ def evaluate_classification(evidence_dir, mode, expected_sha, expected_tree, exp
     files = artifact.get("files")
     if not isinstance(files, list) or any(not isinstance(item, str) for item in files):
         return None, ["invalid: classification files must be a list of paths"]
+    if bind and git_classification is not None:
+        if artifact != git_classification:
+            return None, ["mismatched: classification disagrees with the verified candidate diff"]
+        return artifact["mode"], []
+    if not bind and artifact["version"] == 2:
+        return artifact.get("mode"), []
     recomputed, _excluded = classify_paths(files)
     if artifact.get("mode") != recomputed:
         return None, [f"mismatched: classification mode {artifact.get('mode')!r} disagrees with its own file list ({recomputed!r})"]
@@ -377,6 +410,7 @@ def evaluate(
     shard_count=SHARD_COUNT,
     lfs_head=None,
     check_sha=None,
+    git_classification=None,
 ):
     """Produce the fail-closed verdict record for one candidate.
 
@@ -395,7 +429,7 @@ def evaluate(
     classification_mode = None
     if mode in ("pull_request", "merge_group"):
         classification_mode, classification_reasons = evaluate_classification(
-            evidence_dir, mode, sha, tree, base
+            evidence_dir, mode, sha, tree, base, git_classification=git_classification,
         )
         reasons.extend(classification_reasons)
     manifest = manifest_for(mode, require_lfs, classification_mode, shard_count)
@@ -411,6 +445,14 @@ def evaluate(
     if manifest.versus_route:
         versus_reasons, versus_route = evaluate_versus_route(evidence_dir, sha, shard_count=shard_count)
         reasons.extend(versus_reasons)
+    if classification_mode == "targeted":
+        from ci_profiles import verify_targeted
+
+        try:
+            verify_targeted(load_json(Path(evidence_dir) / "targeted" / "browser.json"),
+                            sha, git_classification["specs"])
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            reasons.append(f"failed: targeted browser evidence: {error}")
     lfs = None
     if require_lfs:
         if lfs_verify is None:
@@ -423,7 +465,7 @@ def evaluate(
     return {
         "verdict": "pass" if not reasons else "fail",
         "mode": mode,
-        "fastPath": classification_mode == "docs-only",
+        "fastPath": classification_mode in ("docs-only", "targeted"),
         "classification": classification_mode,
         "sha": sha,
         "tree": tree,
@@ -453,7 +495,7 @@ def write_summary(verdict, path):
     lines.append(f"- candidate: mode `{verdict['mode']}`, SHA `{verdict['sha'][:12]}`, tree `{verdict['tree'][:12]}`, base `{verdict['base'][:12]}`")
     if verdict["checks"] and verdict["checks"][0].get("headSha") and verdict["checks"][0]["headSha"] != verdict["sha"]:
         lines.append(f"- check-run commit: `{verdict['checks'][0]['headSha'][:12]}` (PR head; evidence binds the merge commit)")
-    lines.append(f"- fast path: {'docs-only' if verdict['fastPath'] else 'not taken'}")
+    lines.append(f"- fast path: {verdict['classification'] if verdict['fastPath'] else 'not taken'}")
     if verdict["lfs"] is not None:
         if verdict["lfs"].get("verified") is False:
             lines.append(f"- LFS pointers: not verified ({verdict['lfs'].get('note', 'rehearsal')})")
@@ -487,24 +529,11 @@ def write_summary(verdict, path):
 def command_classify(args):
     base = git("rev-parse", "--verify", "--end-of-options", f"{args.base}^{{commit}}")
     head = git("rev-parse", "--verify", "--end-of-options", f"{args.head}^{{commit}}")
-    tree = git("rev-parse", f"{args.head}^{{tree}}")
     event = args.event or "unknown"
-    files = git("diff", "--name-only", "--no-renames", base, head).splitlines()
-    mode, excluded = classify_paths(files)
-    artifact = {
-        "version": 1,
-        "kind": CLASSIFICATION_KIND,
-        "mode": mode,
-        "event": event,
-        "base": base,
-        "head": head,
-        "sha": args.sha or head,
-        "tree": tree,
-        "files": sorted(files),
-        "excluded": dict(sorted(excluded.items())) if excluded else {},
-    }
+    artifact = candidate_classification(base, head, event, args.allow_targeted)
+    artifact["sha"] = args.sha or head
     Path(args.out).write_text(json.dumps(artifact, indent=2, sort_keys=True) + "\n")
-    print(mode)
+    print(artifact["mode"])
 
 
 def resolved_manifest(args):
@@ -552,6 +581,9 @@ def command_evaluate(args):
     except (OSError, ValueError) as error:
         payload = None
         pre_reason = f"invalid: check-runs payload unreadable ({error})"
+    git_classification = None
+    if args.verify_git_classification and args.mode in ("pull_request", "merge_group"):
+        git_classification = candidate_classification(args.base, git("rev-parse", "HEAD"), args.mode, args.allow_targeted)
     verdict = evaluate(
         mode=args.mode,
         sha=args.sha,
@@ -564,6 +596,8 @@ def command_evaluate(args):
         source_app=args.source_app,
         lfs_head=args.lfs_head,
         check_sha=args.check_sha,
+        git_classification=git_classification,
+        shard_count=args.shard_count,
     )
     if payload is None:
         verdict["reasons"].insert(0, pre_reason)
@@ -593,6 +627,7 @@ def main(argv=None):
     classify.add_argument("--event", default=None)
     classify.add_argument("--sha", default=None, help="candidate SHA to bind into the artifact (defaults to the head commit)")
     classify.add_argument("--out", default="classification.json")
+    classify.add_argument("--allow-targeted", type=parse_bool, default=False)
 
     names = commands.add_parser("required-names", help="print the mandatory check names for the mode")
     for sub in (names,):
@@ -618,6 +653,9 @@ def main(argv=None):
     evaluate_cmd.add_argument("--no-lfs-verify", action="store_true", help="rehearsal only: skip the live pointer verification")
     evaluate_cmd.add_argument("--lfs-head", default=None, help="commit whose pointer diff is verified (defaults to --sha; pass the workspace HEAD on pull_request)")
     evaluate_cmd.add_argument("--check-sha", default=None, help="commit the check runs attach to (defaults to --sha; pass the PR head on pull_request)")
+    evaluate_cmd.add_argument("--verify-git-classification", action="store_true")
+    evaluate_cmd.add_argument("--allow-targeted", type=parse_bool, default=False)
+    evaluate_cmd.add_argument("--shard-count", type=int, default=SHARD_COUNT)
     evaluate_cmd.add_argument("--summary", default="-", help="append the markdown summary to this file ('-' prints to stdout)")
 
     args = parser.parse_args(argv)
