@@ -87,6 +87,8 @@ type ConditionContext = {
   sha: string;
   matrixShard?: number;
   draft?: boolean;
+  runAttempt?: string;
+  releaseReuse?: string;
   results: Record<string, JobResult>;
   outputs: Record<string, string | undefined>;
   cancelled: boolean;
@@ -186,12 +188,17 @@ function evaluateExpression(expression: string, context: ConditionContext): unkn
     if (parts[0] === 'github' && parts[1] === 'ref') return context.ref;
     if (parts[0] === 'github' && parts[1] === 'sha') return context.sha;
     if (name === 'github.event.pull_request.draft') return context.draft ?? false;
+    if (name === 'github.run_attempt') return context.runAttempt ?? '1';
+    if (name === 'vars.CI_RELEASE_REUSE') return context.releaseReuse ?? '';
     if (parts[0] === 'matrix' && parts[1] === 'shard') return context.matrixShard;
     if (parts[0] === 'needs' && parts[2] === 'result' && parts[1]) {
       return context.results[parts[1]] ?? 'skipped';
     }
     if (parts[0] === 'needs' && parts[2] === 'outputs' && parts[3] === 'mode' && parts[1]) {
       return context.outputs[parts[1]] ?? '';
+    }
+    if (name === 'env.CI_RELEASE_SOURCE') {
+      return context.results.classify === 'success' ? context.outputs.reuse ?? '' : '';
     }
     return '';
   };
@@ -324,6 +331,8 @@ type WorkflowEvent = {
   sha: string;
   classificationMode?: string;
   draft?: boolean;
+  runAttempt?: string;
+  releaseReuse?: string;
   outcomes?: Partial<Record<string, JobResult>>;
 };
 
@@ -347,6 +356,8 @@ function simulateWorkflow(event: WorkflowEvent): Map<string, SimulatedJob> {
       ref: event.ref,
       sha: event.sha,
       draft: event.draft,
+      runAttempt: event.runAttempt,
+      releaseReuse: event.releaseReuse,
       results,
       outputs,
       cancelled: false,
@@ -391,8 +402,8 @@ test('release validation runs once in parallel with all browser shards', () => {
   const verify = singleStepByRun(steps, 'npm run check');
   const build = singleStepByRun(steps, 'npm run build');
   const browser = singleStepByName(steps, 'Browser shard');
-  assert.equal(verify.props.get('if'), 'matrix.shard == 0');
-  assert.equal(build.props.get('if'), 'matrix.shard != 0');
+  assert.equal(verify.props.get('if'), "matrix.shard == 0 && env.CI_RELEASE_SOURCE == ''");
+  assert.equal(build.props.get('if'), "matrix.shard != 0 || env.CI_RELEASE_SOURCE != ''");
   assert.equal(browser.props.get('if'), 'matrix.shard > 0');
   assert.ok(install.index < verify.index && verify.index < browser.index);
   assert.ok(build.index < browser.index);
@@ -484,11 +495,11 @@ test('release validation stages and smokes the package after the static checks',
   assert.ok(smoke.index < upload.index, 'only the smoked package is uploaded');
 });
 
-test('main push runs check, stages the push revision, smokes and deploys without candidate classification', () => {
+test('main push stages, smokes and deploys the push revision', () => {
   const sha = '379732e6fa4d683545229585d1bdc79b6593ade3';
   const simulated = simulateWorkflow({ eventName: 'push', ref: 'refs/heads/main', sha });
 
-  assert.deepEqual(simulated.get('classify'), { scheduled: false, result: 'skipped' });
+  assert.deepEqual(simulated.get('classify'), { scheduled: true, result: 'success' });
   assert.deepEqual(simulated.get('check'), { scheduled: true, result: 'success' });
   assert.deepEqual(simulated.get('deploy'), { scheduled: true, result: 'success' });
   assert.equal(jobProps(jobBlock('deploy')).get('needs'), '[check, verdict]', 'deploy waits for the contract verdict as well');
@@ -516,6 +527,41 @@ test('main push runs check, stages the push revision, smokes and deploys without
   assert.equal(stepConditionRuns(upload.props.get('if'), context), true, 'main push release validation uploads Pages');
   assert.equal(stepConditionRuns(upload.props.get('if'), { ...context, matrixShard: 1 }), false);
   assert.equal(simulated.get('verdict')?.scheduled, true, 'the contract verdict still verifies the main push evidence');
+});
+
+test('only a verified release reuse decision shrinks the matrix and runs fresh browser routes', () => {
+  const check = jobBlock('check');
+  assert.match(check, /needs\.classify\.result == 'success' && needs\.classify\.outputs\.reuse != '' && '\[0\]'/);
+  const steps = jobSteps(check);
+  const release = singleStepByName(steps, 'Verify the actual release in the browser');
+  assert.ok(singleStepByRun(steps, 'npm run check').index < release.index);
+  assert.ok(release.index < singleStepByName(steps, 'Package release Pages bundle').index);
+  const event = { eventName: 'push', ref: 'refs/heads/main', sha: 'a'.repeat(40) };
+  const context = {
+    ...event, cancelled: false, matrixShard: 0, results: { classify: 'success' as const }, outputs: { reuse: '{}' },
+  };
+  const full = singleStepByRun(steps, 'npm run check');
+  const build = singleStepByRun(steps, 'npm run build');
+  assert.equal(stepConditionRuns(full.props.get('if'), context), false);
+  assert.equal(stepConditionRuns(build.props.get('if'), context), true);
+  assert.equal(stepConditionRuns(full.props.get('if'), { ...context, outputs: {} }), true);
+  assert.equal(stepConditionRuns(build.props.get('if'), { ...context, outputs: {} }), false);
+  assert.ok(build.index < release.index);
+  assert.equal(stepConditionRuns(release.props.get('if'), context), true);
+  assert.equal(stepConditionRuns(release.props.get('if'), { ...context, outputs: {} }), false);
+  assert.equal(stepConditionRuns(release.props.get('if'), { ...context, matrixShard: 1 }), false);
+  assert.equal(stepConditionRuns(release.props.get('if'), { ...context, results: { classify: 'failure' } }), false);
+
+  for (const fullRun of [
+    { ...event, releaseReuse: 'off' },
+    { ...event, runAttempt: '2' },
+    { ...event, eventName: 'workflow_dispatch' },
+  ]) {
+    const simulated = simulateWorkflow(fullRun);
+    assert.deepEqual(simulated.get('classify'), { scheduled: false, result: 'skipped' });
+    assert.deepEqual(simulated.get('check'), { scheduled: true, result: 'success' });
+    assert.deepEqual(simulated.get('verdict'), { scheduled: true, result: 'success' });
+  }
 });
 
 test('a failed or cancelled main push release check or verdict keeps deployment blocked', () => {
@@ -705,16 +751,12 @@ test('deploy continues past the skipped classification only through explicit out
   const deploy = jobBlock('deploy');
   const deployProps = jobProps(deploy);
 
-  // The shard matrix is skipped only by the docs-only fast path on candidate
-  // events. Push and workflow_dispatch always build every shard even though
-  // the classification job does not run and is skipped.
   assert.equal(
     jobProps(check).get('if'),
     "${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (needs.classify.result == 'success' && needs.classify.outputs.mode != 'docs-only')) }}",
   );
-  assert.equal(jobProps(jobBlock('classify')).get('if'), "${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft) || github.event_name == 'merge_group' }}");
 
-  // GitHub propagates a skipped dependency (the classification on push)
+  // GitHub propagates a skipped dependency (for example during manual runs)
   // through the whole needs graph unless the dependent condition carries an
   // explicit status check function. Deploy states its continuation explicitly
   // and verifies every outcome itself: a failed or cancelled release check or
