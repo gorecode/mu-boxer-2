@@ -1,0 +1,325 @@
+{
+  "issue": 1172,
+  "stage": "first-key-preview (not integrated into runtime)",
+  "ownerDecisionSource": "Issue #1172 body Implementation decision (2026-12-26T01:00:39Z update removing blocked): produce new registered Bandit fight drawings with office face-off proportions, keep current gameplay calibration (BANDIT_SCALE 1.32) as baseline; review first preview before expanding frame set and before integration.",
+  "baselineCalibration": {
+    "BANDIT_SCALE": 1.32,
+    "banditIdleHandoffScaleBefore": 0.245
+  },
+  "proposedSharedDrawTransform": {
+    "manifestScale": 0.20606061,
+    "effectiveScale": 0.272,
+    "banditScaleUnchanged": 1.32,
+    "anchor": [
+      875,
+      2309
+    ],
+    "canvas": [
+      1752,
+      2336
+    ]
+  },
+  "preflightManifest": "preview.json (uses effectiveScale 0.272 so check_frames.py segment lengths are runtime world px)",
+  "frames": {
+    "idle": {
+      "file": "frames/idle.png",
+      "sha256": "3932fd0ba42dd5f1e6bc0d438a0e8bc53b9f1f26b23940c1a974c8eb18b3ec7b",
+      "scale": 0.20606061,
+      "effectiveScaleAtBanditScale132": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "anchorConvention": "anchorX = midpoint of left/right planted sole centers (410.5 and 1340.5 source px); anchorY = front sole bottom row 2309 (rear sole row 2257, same ~14 world px perspective offset as approved drawings). Identical for all five preview frames.",
+      "segments": {
+        "ear-to-eye": [
+          [
+            793.0,
+            280.1
+          ],
+          [
+            984.8,
+            259.9
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            897.9,
+            68.0
+          ],
+          [
+            984.8,
+            259.9
+          ]
+        ]
+      },
+      "measuredHurtBandsWorld": [
+        {
+          "left": -179.79,
+          "bottom": 457.37,
+          "right": 129.74,
+          "top": 609.82
+        },
+        {
+          "left": -194.48,
+          "bottom": 304.91,
+          "right": 150.96,
+          "top": 457.37
+        },
+        {
+          "left": -175.44,
+          "bottom": 152.46,
+          "right": 122.67,
+          "top": 304.91
+        },
+        {
+          "left": -179.52,
+          "bottom": 0.0,
+          "right": 167.55,
+          "top": 152.46
+        }
+      ],
+      "silhouetteTopWorld": 609.82
+    },
+    "crouch": {
+      "file": "frames/crouch.png",
+      "sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+      "scale": 0.20606061,
+      "effectiveScaleAtBanditScale132": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "anchorConvention": "anchorX = midpoint of left/right planted sole centers (410.5 and 1340.5 source px); anchorY = front sole bottom row 2309 (rear sole row 2257, same ~14 world px perspective offset as approved drawings). Identical for all five preview frames.",
+      "segments": {
+        "ear-to-eye": [
+          [
+            1019.1,
+            1099.3
+          ],
+          [
+            1207.6,
+            1095.4
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            1116.2,
+            912.0
+          ],
+          [
+            1207.6,
+            1095.4
+          ]
+        ]
+      },
+      "measuredHurtBandsWorld": [
+        {
+          "left": -88.4,
+          "bottom": 285.19,
+          "right": 115.33,
+          "top": 380.26
+        },
+        {
+          "left": -136.82,
+          "bottom": 190.13,
+          "right": 137.63,
+          "top": 285.19
+        },
+        {
+          "left": -160.75,
+          "bottom": 95.06,
+          "right": 156.13,
+          "top": 190.13
+        },
+        {
+          "left": -179.52,
+          "bottom": 0.0,
+          "right": 167.82,
+          "top": 95.06
+        }
+      ],
+      "silhouetteTopWorld": 380.26
+    },
+    "guard-low": {
+      "file": "frames/guard-low.png",
+      "sha256": "beedb85f4c1b18889c6d0db6c7b3edc24c1f9ae589ad16933a7bd3917be91069",
+      "scale": 0.20606061,
+      "effectiveScaleAtBanditScale132": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "anchorConvention": "anchorX = midpoint of left/right planted sole centers (410.5 and 1340.5 source px); anchorY = front sole bottom row 2309 (rear sole row 2257, same ~14 world px perspective offset as approved drawings). Identical for all five preview frames.",
+      "segments": {
+        "ear-to-eye": [
+          [
+            1041.8,
+            1097.5
+          ],
+          [
+            1227.1,
+            1101.6
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            1130.4,
+            915.0
+          ],
+          [
+            1227.1,
+            1101.6
+          ]
+        ]
+      },
+      "measuredHurtBandsWorld": [
+        {
+          "left": -87.31,
+          "bottom": 284.58,
+          "right": 202.91,
+          "top": 379.44
+        },
+        {
+          "left": -151.23,
+          "bottom": 189.72,
+          "right": 201.55,
+          "top": 284.58
+        },
+        {
+          "left": -163.2,
+          "bottom": 94.86,
+          "right": 161.57,
+          "top": 189.72
+        },
+        {
+          "left": -179.52,
+          "bottom": 0.0,
+          "right": 167.82,
+          "top": 94.86
+        }
+      ],
+      "silhouetteTopWorld": 379.44
+    },
+    "near-straight": {
+      "file": "frames/near-straight.png",
+      "sha256": "757f95ae8335bf04b30edf00d32b50f838b5f738447b74563d43901a75e14ce5",
+      "scale": 0.20606061,
+      "effectiveScaleAtBanditScale132": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "anchorConvention": "anchorX = midpoint of left/right planted sole centers (410.5 and 1340.5 source px); anchorY = front sole bottom row 2309 (rear sole row 2257, same ~14 world px perspective offset as approved drawings). Identical for all five preview frames.",
+      "segments": {
+        "ear-to-eye": [
+          [
+            792.8,
+            280.2
+          ],
+          [
+            985.0,
+            261.2
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            898.0,
+            68.0
+          ],
+          [
+            985.0,
+            261.2
+          ]
+        ]
+      },
+      "measuredHurtBandsWorld": [
+        {
+          "left": -179.79,
+          "bottom": 457.16,
+          "right": 111.79,
+          "top": 609.55
+        },
+        {
+          "left": -194.48,
+          "bottom": 304.78,
+          "right": 193.39,
+          "top": 457.16
+        },
+        {
+          "left": -175.44,
+          "bottom": 152.39,
+          "right": 122.67,
+          "top": 304.78
+        },
+        {
+          "left": -179.52,
+          "bottom": 0.0,
+          "right": 167.55,
+          "top": 152.39
+        }
+      ],
+      "silhouetteTopWorld": 609.55
+    },
+    "belly-hit": {
+      "file": "frames/belly-hit.png",
+      "sha256": "497dc62379843542c99ae7079cc5d022e9efc2c133bb7822caa5aefe926904be",
+      "scale": 0.20606061,
+      "effectiveScaleAtBanditScale132": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "anchorConvention": "anchorX = midpoint of left/right planted sole centers (410.5 and 1340.5 source px); anchorY = front sole bottom row 2309 (rear sole row 2257, same ~14 world px perspective offset as approved drawings). Identical for all five preview frames.",
+      "segments": {
+        "ear-to-eye": [
+          [
+            708.9,
+            377.2
+          ],
+          [
+            857.8,
+            276.8
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            797.1,
+            128.0
+          ],
+          [
+            857.8,
+            276.8
+          ]
+        ]
+      },
+      "measuredHurtBandsWorld": [
+        {
+          "left": -137.09,
+          "bottom": 445.13,
+          "right": 99.82,
+          "top": 593.5
+        },
+        {
+          "left": -217.6,
+          "bottom": 296.75,
+          "right": 158.85,
+          "top": 445.13
+        },
+        {
+          "left": -221.68,
+          "bottom": 148.38,
+          "right": 221.95,
+          "top": 296.75
+        },
+        {
+          "left": -179.52,
+          "bottom": 0.0,
+          "right": 167.55,
+          "top": 148.38
+        }
+      ],
+      "silhouetteTopWorld": 593.5
+    }
+  }
+}

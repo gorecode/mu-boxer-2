@@ -1,0 +1,17 @@
+Refine this ONE standing fight sprite of Bandit by adjusting leg-to-torso proportion ONLY where needed so he matches the office face-off target landmarks. Keep his exact face, bald head shape and size, shoulders, jacket design, open shirt, chain, ring, fists, boots, facing direction (facing RIGHT in 3/4 view), comic cross-hatching style and dusty pink-red-brown palette unchanged.
+
+Inputs:
+- Image 1: the current standing drawing to refine (keep character identity, outfit, drawing style, colors, guard fists, facing right).
+- Image 2: office face-off authority crop (target heavy proportions; ignore desk and background).
+- Image 3: measured ruler chart. Black bottom line = fight floor (world y = 0). Green line = Boxer belt at ~332 world. Red crossbars = target Bandit landmarks: bald crown at ~604 world, chin at ~490 world, belt at ~331 world (level with Boxer belt), shoulder span ~284 world.
+
+What is wrong in Image 1: the mid-torso from chin down to the belt is slightly too long relative to the legs, so when head height is scaled to ~106 world units the belt sits around 317 world (too low) instead of ~331 world.
+
+Change:
+- Shorten the distance from chin/collar down to the belt by about 10–12% (slightly shorter, stockier mid-torso in the jacket/shirt — move belt buckle and waistband up relative to chest hem, without flattening the belly mass).
+- Correspondingly lengthen the trouser legs from belt to boot soles by about 8–10% (natural leg length in a wide planted stance with bent knees — do NOT straighten the stance stiffly, keep both heavy boots flat on the ground line).
+- Keep bald crown-to-chin head height, skull width, neck thickness, shoulder width and outer elbow span essentially the SAME as Image 1 (do not shrink the head, do not narrow the shoulders).
+- On the ruler chart scale, the finished drawing must place: front boot soles on the floor line (world y = 0), belt at ~331 world (level with Boxer's belt green line), chin at ~495–500 world, bald crown at ~604–608 world (just slightly above Boxer's blue hair-crown line at 588).
+- Keep the same 3/4 view facing RIGHT, closed guard fists in front of chest, jacket hem and lapels natural.
+
+Output: ONE full-body uncropped RGBA PNG on a fully transparent background (alpha = 0 outside the character; NO floor shadow, NO ground patch, NO background, NO text, NO guide lines, NO borders).

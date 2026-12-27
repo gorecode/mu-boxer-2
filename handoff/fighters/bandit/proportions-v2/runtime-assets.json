@@ -1,0 +1,2139 @@
+[
+  {
+    "key": "bandit",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 1,
+    "pose": "idle-b",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-b.png",
+    "source_sha256": "d6e5144346665d579478b5d64e2c4d80208958f48614dafc8cd7aa9122b58d96",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-b.webp",
+    "runtime_sha256": "753e64024384b1af88a44d9f10ec364b80f2c9e596de371ba308e0414913ff8e",
+    "registration": {
+      "width": 598,
+      "height": 720,
+      "anchorX": 310.6832183908046,
+      "anchorY": 707.6441379310345,
+      "scale": 0.6553825914563388
+    },
+    "export": {
+      "crop": [
+        0,
+        23,
+        650,
+        806
+      ],
+      "sampling": 0.9195402298850575
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 2,
+    "pose": "walk-1",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/walk-1.png",
+    "source_sha256": "395fd57a17e9c4cbf3a5de8418f14bcec4b052128f2a75a9f5249d1e507852a1",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/walk-1.webp",
+    "runtime_sha256": "4d10f7bf24db57cc90c027226e13aa63d1512c374a8cbea3dcaa9a75763f058a",
+    "registration": {
+      "width": 563,
+      "height": 675,
+      "anchorX": 273.75,
+      "anchorY": 664.528,
+      "scale": 0.689676518
+    },
+    "export": {
+      "crop": [
+        0,
+        17,
+        563,
+        692
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 3,
+    "pose": "walk-2",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/walk-2.png",
+    "source_sha256": "46073020799f1a6abc308f6736fe2ba388461afc303e8660252df4b92d1fa9e0",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/walk-2.webp",
+    "runtime_sha256": "8bb712eeb52d930e3b080163efa33c4cda98b6a4be818d0c5222d6f75f9b4084",
+    "registration": {
+      "width": 536,
+      "height": 672,
+      "anchorX": 280.169,
+      "anchorY": 655.603,
+      "scale": 0.701409361
+    },
+    "export": {
+      "crop": [
+        0,
+        26,
+        536,
+        698
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 4,
+    "pose": "walk-3",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/walk-3.png",
+    "source_sha256": "0bfb097c418e95053425a72a56e86bc1f340a738361d9fdeeaf230130627adad",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/walk-3.webp",
+    "runtime_sha256": "8c0890dc90d320bf32fcec89b26de9ee4426949dc8d234ce18c16cb0147fa3f6",
+    "registration": {
+      "width": 544,
+      "height": 663,
+      "anchorX": 280.883,
+      "anchorY": 654.498,
+      "scale": 0.685030219
+    },
+    "export": {
+      "crop": [
+        19,
+        19,
+        563,
+        682
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 5,
+    "pose": "walk-4",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/walk-4.png",
+    "source_sha256": "74dd402eba1de465102de892766e4e971c2bf97a978661d01baad6ec946235e3",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/walk-4.webp",
+    "runtime_sha256": "fbe6e3b792a3837622c7d3db513f8e4dfbee8468e25da0849f49354a3aeb4b53",
+    "registration": {
+      "width": 550,
+      "height": 697,
+      "anchorX": 285.463,
+      "anchorY": 672.63,
+      "scale": 0.705692777
+    },
+    "export": {
+      "crop": [
+        0,
+        1,
+        550,
+        698
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 6,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 7,
+    "pose": "guard-high",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/guard-high.png",
+    "source_sha256": "13cb6a0be3e876e133f2371635bbe646fabd503ffb5db123013112c41962428e",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/guard-high.webp",
+    "runtime_sha256": "55d5feed03d48bac6e6eb245aa53550be2079759e4145b0a16e472d3bb2fd198",
+    "registration": {
+      "width": 600,
+      "height": 720,
+      "anchorX": 300.2446332046332,
+      "anchorY": 705.8752123552123,
+      "scale": 0.6486279331291667
+    },
+    "export": {
+      "crop": [
+        3,
+        29,
+        650,
+        806
+      ],
+      "sampling": 0.9266409266409267
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 8,
+    "pose": "guard-low",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/guard-low.png",
+    "source_sha256": "beedb85f4c1b18889c6d0db6c7b3edc24c1f9ae589ad16933a7bd3917be91069",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/guard-low.webp",
+    "runtime_sha256": "d48116dc27cec7f90f374fd856662ee26a12bedad802543fab52c2db55a6f07c",
+    "registration": {
+      "width": 539,
+      "height": 720,
+      "anchorX": 269.6917808219178,
+      "anchorY": 711.6780821917808,
+      "scale": 0.6685521885521886
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        1750,
+        2336
+      ],
+      "sampling": 0.3082191780821918
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 9,
+    "pose": "hurt",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/hurt.png",
+    "source_sha256": "017575b870677d70577718fb34f5190382017035a328ca0e87ff871be3f41181",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/hurt.webp",
+    "runtime_sha256": "86953cad044830b301d716914b12c5b5702043baf43ede5fe5b6260779e00be5",
+    "registration": {
+      "width": 650,
+      "height": 707,
+      "anchorX": 324.963,
+      "anchorY": 691.602,
+      "scale": 0.647993365
+    },
+    "export": {
+      "crop": [
+        0,
+        17,
+        650,
+        724
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 10,
+    "pose": "fall",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/fall.png",
+    "source_sha256": "798a5af644fe7ae31c6441486e19ffff821de527b8e0552968eb00e8e86dc1dc",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/fall.webp",
+    "runtime_sha256": "4113f7ca6d0d1301ee5d366d52162a4d97039e194e2f0998ca5d4133eb4de920",
+    "registration": {
+      "width": 720,
+      "height": 717,
+      "anchorX": 352.83,
+      "anchorY": 672.308,
+      "scale": 0.652148503,
+      "visibleBounds": [
+        0,
+        0,
+        720,
+        717
+      ]
+    },
+    "export": {
+      "crop": [
+        0,
+        7,
+        720,
+        724
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "bandit",
+    "index": 11,
+    "pose": "down",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/down.png",
+    "source_sha256": "0bb3739058c5fac89d04a1366149754ab7494766f5a96532b5bb7bf89487e5a1",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/down.webp",
+    "runtime_sha256": "c9d90ff73a58261d880148a8975b66fee586e784d849c7802620e8702f218e67",
+    "registration": {
+      "width": 720,
+      "height": 616,
+      "anchorX": 342.5712941176471,
+      "anchorY": 596.3303529411764,
+      "scale": 0.6650767200000001,
+      "visibleBounds": [
+        0,
+        0,
+        720,
+        616
+      ]
+    },
+    "export": {
+      "crop": [
+        1,
+        69,
+        766,
+        724
+      ],
+      "sampling": 0.9411764705882353
+    }
+  },
+  {
+    "key": "banditBellyShove",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditBellyShove",
+    "index": 1,
+    "pose": "belly-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/belly-load.png",
+    "source_sha256": "4d40b76e49a8cefaa39f661773998f1486f91892e19ac3b7e5081c2475051ab9",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/belly-load.webp",
+    "runtime_sha256": "c2c22fc2509a2a24756c106640339079ed4b801437cd0af43551c672653e46e7",
+    "registration": {
+      "width": 720,
+      "height": 719,
+      "anchorX": 340.9679151943463,
+      "anchorY": 713.0679858657244,
+      "scale": 0.6380703117375
+    },
+    "export": {
+      "crop": [
+        0,
+        21,
+        849,
+        869
+      ],
+      "sampling": 0.8480565371024735
+    }
+  },
+  {
+    "key": "banditBellyShove",
+    "index": 2,
+    "pose": "belly-hit",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/belly-hit.png",
+    "source_sha256": "497dc62379843542c99ae7079cc5d022e9efc2c133bb7822caa5aefe926904be",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/belly-hit.webp",
+    "runtime_sha256": "ec5aa9c74106d2420047d661187376f0be40d3283501c930b26da58c773ea97d",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.8072805139186,
+      "anchorY": 711.6745182012847,
+      "scale": 0.6682659932659932
+    },
+    "export": {
+      "crop": [
+        0,
+        1,
+        1750,
+        2336
+      ],
+      "sampling": 0.3083511777301927
+    }
+  },
+  {
+    "key": "banditBellyShove",
+    "index": 3,
+    "pose": "belly-out",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/belly-out.png",
+    "source_sha256": "ac06e484ce97cb635cfa71e0e8c51c0c1d581f44386a3f29a43b1d0ffa7aa1e8",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/belly-out.webp",
+    "runtime_sha256": "bd79d151eeb072c25e7ba26fedb83b295905122bf09aacd29f9634b7331b3b01",
+    "registration": {
+      "width": 706,
+      "height": 720,
+      "anchorX": 367.97173144876325,
+      "anchorY": 712.3674911660778,
+      "scale": 0.6491635379416666
+    },
+    "export": {
+      "crop": [
+        33,
+        21,
+        865,
+        870
+      ],
+      "sampling": 0.8480565371024735
+    }
+  },
+  {
+    "key": "banditFarStraight",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditFarStraight",
+    "index": 1,
+    "pose": "hand-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/hand-load.png",
+    "source_sha256": "66d74c2475486bc116658de1e6639c7afe2453a3428abb04a23c8be6cd6246f5",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/hand-load.webp",
+    "runtime_sha256": "76c40134b90a6ee6d64adebcfe69529c92817249a8140b8759d82525a9d90190",
+    "registration": {
+      "width": 564,
+      "height": 720,
+      "anchorX": 290.7937834394904,
+      "anchorY": 705.9925605095541,
+      "scale": 0.6647178071983544
+    },
+    "export": {
+      "crop": [
+        0,
+        21,
+        615,
+        806
+      ],
+      "sampling": 0.9171974522292994
+    }
+  },
+  {
+    "key": "banditFarStraight",
+    "index": 2,
+    "pose": "far-straight",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/far-straight.png",
+    "source_sha256": "45e76769cdfd084125f0c9e96e3822a94aea33890e5f73fcbae23d26b2ed5749",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/far-straight.webp",
+    "runtime_sha256": "df80b24a4b8054092712795fcd4da1a937cfed420aa733fa30a7c26cee4e5019",
+    "registration": {
+      "width": 720,
+      "height": 710,
+      "anchorX": 429.27631578947364,
+      "anchorY": 705.1973684210526,
+      "scale": 0.6397306397306398
+    },
+    "export": {
+      "crop": [
+        0,
+        26,
+        1216,
+        1225
+      ],
+      "sampling": 0.5921052631578947
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 0,
+    "pose": "tile-grab",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/tile-grab.png",
+    "source_sha256": "6c537a92d3f4af2b37487b890e43ea68da56f76b3fc5e4f12652c52c82daac41",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/tile-grab.webp",
+    "runtime_sha256": "e8d02a5b16be1c43ce6410ccf943114315eb8f114071192f1a4b86730b035c62",
+    "registration": {
+      "width": 693,
+      "height": 703,
+      "anchorX": 245.31400000000002,
+      "anchorY": 677.111,
+      "scale": 0.560506301
+    },
+    "export": {
+      "crop": [
+        17,
+        21,
+        710,
+        724
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 1,
+    "pose": "tile-lift",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/tile-lift.png",
+    "source_sha256": "f8435bc5e5003061a5fbad5ddb208783eac7ec3e3f848dad96ae148f9634c96e",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/tile-lift.webp",
+    "runtime_sha256": "0c5e8e20b466c0636d812f668a93c774c063c3b058245734df01ca9e9bb3423c",
+    "registration": {
+      "width": 696,
+      "height": 720,
+      "anchorX": 344.00883977900554,
+      "anchorY": 695.446408839779,
+      "scale": 0.5978584232111112
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        700,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 2,
+    "pose": "tile-release",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/tile-release.png",
+    "source_sha256": "dfdcf289b9530b1246d0cadf171aa5d7f92e93796c57bf4b0f706c0149586aa6",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/tile-release.webp",
+    "runtime_sha256": "0164ded5392951485b5083da24ffff4b3dfde473efb8b90e703b2c005d37b10f",
+    "registration": {
+      "width": 720,
+      "height": 664,
+      "anchorX": 350.94829530201343,
+      "anchorY": 643.0411812080538,
+      "scale": 0.8056404080208333
+    },
+    "export": {
+      "crop": [
+        1,
+        37,
+        746,
+        724
+      ],
+      "sampling": 0.9664429530201343
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 3,
+    "pose": "tile-release",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/tile-release.png",
+    "source_sha256": "dfdcf289b9530b1246d0cadf171aa5d7f92e93796c57bf4b0f706c0149586aa6",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/tile-release.webp",
+    "runtime_sha256": "0164ded5392951485b5083da24ffff4b3dfde473efb8b90e703b2c005d37b10f",
+    "registration": {
+      "width": 720,
+      "height": 664,
+      "anchorX": 350.94829530201343,
+      "anchorY": 643.0411812080538,
+      "scale": 0.8056404080208333
+    },
+    "export": {
+      "crop": [
+        1,
+        37,
+        746,
+        724
+      ],
+      "sampling": 0.9664429530201343
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 4,
+    "pose": "belly-out",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/belly-out.png",
+    "source_sha256": "ac06e484ce97cb635cfa71e0e8c51c0c1d581f44386a3f29a43b1d0ffa7aa1e8",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/belly-out.webp",
+    "runtime_sha256": "bd79d151eeb072c25e7ba26fedb83b295905122bf09aacd29f9634b7331b3b01",
+    "registration": {
+      "width": 706,
+      "height": 720,
+      "anchorX": 367.97173144876325,
+      "anchorY": 712.3674911660778,
+      "scale": 0.6491635379416666
+    },
+    "export": {
+      "crop": [
+        33,
+        21,
+        865,
+        870
+      ],
+      "sampling": 0.8480565371024735
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 5,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditFloorTile",
+    "index": 6,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditGroundWave",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditGroundWave",
+    "index": 1,
+    "pose": "slam-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/slam-load.png",
+    "source_sha256": "ef843188f618049c16d5d177d8b1226272a62aef6aa6864cd3e1e7b99b138b01",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/slam-load.webp",
+    "runtime_sha256": "678553c14afb6817cf8048d069a2eeca4378a4ce69c0ea168158a3dfaa83ad18",
+    "registration": {
+      "width": 584,
+      "height": 637,
+      "anchorX": 279.128,
+      "anchorY": 614.676,
+      "scale": 0.701515781
+    },
+    "export": {
+      "crop": [
+        0,
+        20,
+        584,
+        657
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditGroundWave",
+    "index": 2,
+    "pose": "slam-hit",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/slam-hit.png",
+    "source_sha256": "7f1a2ad784b73e47e039986d49eb5c6b7feb4f9fd3e9bf55af7cd4d29bce657a",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/slam-hit.webp",
+    "runtime_sha256": "62be11f45b3de177fd352c85c1563d00c5af92222efc3291b44dce23e768a2a4",
+    "registration": {
+      "width": 595,
+      "height": 651,
+      "anchorX": 270.588,
+      "anchorY": 633.0,
+      "scale": 0.629164424
+    },
+    "export": {
+      "crop": [
+        1,
+        0,
+        596,
+        651
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditGroundWave",
+    "index": 3,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditHeadlong",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditHeadlong",
+    "index": 1,
+    "pose": "run-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/run-load.png",
+    "source_sha256": "85b5156f68908cf974256809f7d121981285d457026faccf25d07a1a40c656fa",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/run-load.webp",
+    "runtime_sha256": "8fc7bb3f40b9a9368a24f95d7ca5b93d57d5f032fd215f25029345eeece8ad27",
+    "registration": {
+      "width": 610,
+      "height": 599,
+      "anchorX": 289.643,
+      "anchorY": 578.0,
+      "scale": 0.782281946
+    },
+    "export": {
+      "crop": [
+        0,
+        9,
+        610,
+        608
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditHeadlong",
+    "index": 2,
+    "pose": "run-stride",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/run-stride.png",
+    "source_sha256": "13050b680d61c9bec6c1235d020806e57580cfabc02ba6b0e4816e08796172a8",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/run-stride.webp",
+    "runtime_sha256": "3030a770feb04d054e766943024977c0ca87d085cc73653df4b4ea26a6b7af03",
+    "registration": {
+      "width": 682,
+      "height": 606,
+      "anchorX": 369.077,
+      "anchorY": 582.578,
+      "scale": 0.861018808
+    },
+    "export": {
+      "crop": [
+        1,
+        2,
+        683,
+        608
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditHeadlong",
+    "index": 3,
+    "pose": "run-pass",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/run-pass.png",
+    "source_sha256": "212d98e2fc9b07f3429dba86d94029f0ec8f42cd85f32b5f9ac210fe5858af9e",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/run-pass.webp",
+    "runtime_sha256": "983825651dd1523e79448d37b9e71c87e18c67b6879f3e6954a0f1e0bf539eb8",
+    "registration": {
+      "width": 610,
+      "height": 609,
+      "anchorX": 339.324,
+      "anchorY": 585.368,
+      "scale": 0.797179055
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        610,
+        609
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditHeadlong",
+    "index": 4,
+    "pose": "run-hit",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/run-hit.png",
+    "source_sha256": "d9fffb190a7c7a57d8f91df657207e74142c40a683135b9681ac46289595d29c",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/run-hit.webp",
+    "runtime_sha256": "4ba9ffa9e3da8cb98703062b6f40d52f2a53e6f31407e22599db11834f1ae9c8",
+    "registration": {
+      "width": 720,
+      "height": 645,
+      "anchorX": 501.73228346456693,
+      "anchorY": 639.496062992126,
+      "scale": 0.6480955387205386
+    },
+    "export": {
+      "crop": [
+        0,
+        37,
+        1270,
+        1174
+      ],
+      "sampling": 0.5669291338582677
+    }
+  },
+  {
+    "key": "banditHeavyDrop",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditHeavyDrop",
+    "index": 1,
+    "pose": "hand-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/hand-load.png",
+    "source_sha256": "66d74c2475486bc116658de1e6639c7afe2453a3428abb04a23c8be6cd6246f5",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/hand-load.webp",
+    "runtime_sha256": "76c40134b90a6ee6d64adebcfe69529c92817249a8140b8759d82525a9d90190",
+    "registration": {
+      "width": 564,
+      "height": 720,
+      "anchorX": 290.7937834394904,
+      "anchorY": 705.9925605095541,
+      "scale": 0.6647178071983544
+    },
+    "export": {
+      "crop": [
+        0,
+        21,
+        615,
+        806
+      ],
+      "sampling": 0.9171974522292994
+    }
+  },
+  {
+    "key": "banditHeavyDrop",
+    "index": 2,
+    "pose": "heavy-drop",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/heavy-drop.png",
+    "source_sha256": "f3048e4a95c496c9cb44713585fa463cc902179425fbd1a5853cf49f1bc64cee",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/heavy-drop.webp",
+    "runtime_sha256": "216033a3d0ce3f7e244eda352af2c3a5747210946370eaaeabc46592a9a43105",
+    "registration": {
+      "width": 720,
+      "height": 696,
+      "anchorX": 326.92225733634314,
+      "anchorY": 686.0958013544018,
+      "scale": 0.6802581597333334
+    },
+    "export": {
+      "crop": [
+        1,
+        17,
+        887,
+        873
+      ],
+      "sampling": 0.8126410835214447
+    }
+  },
+  {
+    "key": "banditLowRising",
+    "index": 0,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditLowRising",
+    "index": 1,
+    "pose": "low-hand-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-hand-load.png",
+    "source_sha256": "7edac3aff94c1fbf1a147a0bab4babb5965d64b098f48a0d461200f55ed5480a",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-hand-load.webp",
+    "runtime_sha256": "8e3f43bc3c7352efbc2be2ae683a8fad44a825da85dc7337a927ce65b2d3b552",
+    "registration": {
+      "width": 720,
+      "height": 690,
+      "anchorX": 364.7903867403315,
+      "anchorY": 679.4632044198896,
+      "scale": 0.42233333333333334
+    },
+    "export": {
+      "crop": [
+        0,
+        16,
+        724,
+        710
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditLowRising",
+    "index": 2,
+    "pose": "low-rising",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-rising.png",
+    "source_sha256": "3332862a1db4af01781b556d29e17d4358422c545836efc90fe8e7a59264460f",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-rising.webp",
+    "runtime_sha256": "8767031aebd63702df33a6803f20e80ea82662e39e04bf776d50efcf637b930f",
+    "registration": {
+      "width": 715,
+      "height": 679,
+      "anchorX": 361.285,
+      "anchorY": 666.582,
+      "scale": 0.434181078
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        715,
+        710
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditLowShoe",
+    "index": 0,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditLowShoe",
+    "index": 1,
+    "pose": "low-kick-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-kick-load.png",
+    "source_sha256": "5680998a2eac2193d0a45f351026e49cefd4a124ab66d450fb9f7375f8ce7dec",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-kick-load.webp",
+    "runtime_sha256": "50102e732704982bd85f79ef1d8d1459c1f7989d58bfa36ffbfc502d1e8a9096",
+    "registration": {
+      "width": 720,
+      "height": 711,
+      "anchorX": 367.772817679558,
+      "anchorY": 670.9982320441989,
+      "scale": 0.437658
+    },
+    "export": {
+      "crop": [
+        0,
+        9,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditLowShoe",
+    "index": 2,
+    "pose": "low-shoe",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-shoe.png",
+    "source_sha256": "883943303e28dea16f6d272b03375565c1780d2dc585c01ee3abc5756f155f5c",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-shoe.webp",
+    "runtime_sha256": "680f302cc26f0ad176a8f550da79ec4aa98569aec7c7ebc42d91eca619b1e325",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 332.3973480662984,
+      "anchorY": 679.1280662983426,
+      "scale": 0.4575528935388889
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditLowStraight",
+    "index": 0,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditLowStraight",
+    "index": 1,
+    "pose": "low-hand-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-hand-load.png",
+    "source_sha256": "7edac3aff94c1fbf1a147a0bab4babb5965d64b098f48a0d461200f55ed5480a",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-hand-load.webp",
+    "runtime_sha256": "8e3f43bc3c7352efbc2be2ae683a8fad44a825da85dc7337a927ce65b2d3b552",
+    "registration": {
+      "width": 720,
+      "height": 690,
+      "anchorX": 364.7903867403315,
+      "anchorY": 679.4632044198896,
+      "scale": 0.42233333333333334
+    },
+    "export": {
+      "crop": [
+        0,
+        16,
+        724,
+        710
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditLowStraight",
+    "index": 2,
+    "pose": "low-straight",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-straight.png",
+    "source_sha256": "23790ed375a47111f37812f960daedd66b08700b924804dd104e2869fdc41aff",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-straight.webp",
+    "runtime_sha256": "ef09f8d91bbd9ba67755029ecb870ad21fabc12b73aaeb035667619bc7dd5d8c",
+    "registration": {
+      "width": 720,
+      "height": 708,
+      "anchorX": 290.97460580912866,
+      "anchorY": 683.0927800829875,
+      "scale": 0.5282045601666667
+    },
+    "export": {
+      "crop": [
+        1,
+        13,
+        724,
+        724
+      ],
+      "sampling": 0.995850622406639
+    }
+  },
+  {
+    "key": "banditLowSweep",
+    "index": 0,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditLowSweep",
+    "index": 1,
+    "pose": "low-kick-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-kick-load.png",
+    "source_sha256": "5680998a2eac2193d0a45f351026e49cefd4a124ab66d450fb9f7375f8ce7dec",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-kick-load.webp",
+    "runtime_sha256": "50102e732704982bd85f79ef1d8d1459c1f7989d58bfa36ffbfc502d1e8a9096",
+    "registration": {
+      "width": 720,
+      "height": 711,
+      "anchorX": 367.772817679558,
+      "anchorY": 670.9982320441989,
+      "scale": 0.437658
+    },
+    "export": {
+      "crop": [
+        0,
+        9,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditLowSweep",
+    "index": 2,
+    "pose": "low-sweep",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/low-sweep.png",
+    "source_sha256": "a9be6dd9635e5386de884068e9c9a2075a0e8b70eb8521bcfaf31dd0e2a42fda",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/low-sweep.webp",
+    "runtime_sha256": "03a0004beee53ae707463891778200a99c464725cef4e5ecd3f56e6230dcd983",
+    "registration": {
+      "width": 720,
+      "height": 718,
+      "anchorX": 342.64929460580913,
+      "anchorY": 678.9759336099585,
+      "scale": 0.5092229402583334
+    },
+    "export": {
+      "crop": [
+        0,
+        3,
+        723,
+        724
+      ],
+      "sampling": 0.995850622406639
+    }
+  },
+  {
+    "key": "banditNearStraight",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditNearStraight",
+    "index": 1,
+    "pose": "hand-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/hand-load.png",
+    "source_sha256": "66d74c2475486bc116658de1e6639c7afe2453a3428abb04a23c8be6cd6246f5",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/hand-load.webp",
+    "runtime_sha256": "76c40134b90a6ee6d64adebcfe69529c92817249a8140b8759d82525a9d90190",
+    "registration": {
+      "width": 564,
+      "height": 720,
+      "anchorX": 290.7937834394904,
+      "anchorY": 705.9925605095541,
+      "scale": 0.6647178071983544
+    },
+    "export": {
+      "crop": [
+        0,
+        21,
+        615,
+        806
+      ],
+      "sampling": 0.9171974522292994
+    }
+  },
+  {
+    "key": "banditNearStraight",
+    "index": 2,
+    "pose": "near-straight",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/near-straight.png",
+    "source_sha256": "28d324b57b247a663107a1f74b17c3ef6c71d129910ad80f0a59dd3c52e9e625",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/near-straight.webp",
+    "runtime_sha256": "bd5b183f542e53d8261d951afa420ccc796f9d48f0603460dfe6d6940a5f49ad",
+    "registration": {
+      "width": 548,
+      "height": 720,
+      "anchorX": 298.6363636363636,
+      "anchorY": 718.4659090909091,
+      "scale": 0.64667674116493
+    },
+    "export": {
+      "crop": [
+        0,
+        28,
+        1072,
+        1436
+      ],
+      "sampling": 0.5113636363636364
+    }
+  },
+  {
+    "key": "banditNineCan",
+    "index": 0,
+    "pose": "can-draw",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/can-draw.png",
+    "source_sha256": "b7a87d0e7f679ccb2730b086a418d28444d9e1050c3d91191235ed9d6cc60495",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/can-draw.webp",
+    "runtime_sha256": "ebfabf5f7b06ba352c3bce924ce54c479d3c0d4f67072fcbef5b91f632eacc7b",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 338.6963535911602,
+      "anchorY": 689.2647513812155,
+      "scale": 0.6896172943
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditNineCan",
+    "index": 1,
+    "pose": "can-tear",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/can-tear.png",
+    "source_sha256": "c96bb8b7f2767b0cc1abc2bbb20ed1d97d0d99cd09b2c0d595d11ee6a4d51220",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/can-tear.webp",
+    "runtime_sha256": "41d103812852d77ff567c4454cb92e6c4e448f616a99f4805251d17a6e982b92",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 349.9150276243094,
+      "anchorY": 690.2711602209945,
+      "scale": 0.6905479520555555
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditNineCan",
+    "index": 2,
+    "pose": "can-heal",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/can-heal.png",
+    "source_sha256": "960c9a346de1a8b9b5dc88fe7906b259c0b02e48af7647c625f51e8a8adf06ee",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/can-heal.webp",
+    "runtime_sha256": "ff3cebe8bbc89cf19f1defebe82de639fe8eac7d90d90fa6dbf48209cc74d6d8",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 322.9030939226519,
+      "anchorY": 690.2840883977901,
+      "scale": 0.6915575248055555
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditNineCan",
+    "index": 3,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditNineCan",
+    "index": 4,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditNineCanLeft",
+    "index": 0,
+    "pose": "can-draw-left",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/can-draw-left.png",
+    "source_sha256": "560671c50fa3098cb16820fafd36cbe953321008a04452590aa3fd0433209cd4",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/can-draw-left.webp",
+    "runtime_sha256": "37db3333d5639658cf0b9de5c0a54cee855db3ff2b9cdaa3b6d7ba2a1908e396",
+    "registration": {
+      "width": 720,
+      "height": 713,
+      "anchorX": 386.9890607734807,
+      "anchorY": 688.7386740331492,
+      "scale": 0.6866817266944444
+    },
+    "export": {
+      "crop": [
+        0,
+        7,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditNineCanLeft",
+    "index": 1,
+    "pose": "can-tear-left",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/can-tear-left.png",
+    "source_sha256": "a4c8c7c3d4d6f61defa15b44c89b81a158030eb9b45de7c85c18400cd7d8ac76",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/can-tear-left.webp",
+    "runtime_sha256": "925d888c33a9793f5f9e6e08b9a1c87559094843f65d1c5ea1f94e177397ffe0",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 383.82662983425416,
+      "anchorY": 694.7055248618785,
+      "scale": 0.6866817266944444
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditNineCanLeft",
+    "index": 2,
+    "pose": "can-heal-left",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/can-heal-left.png",
+    "source_sha256": "f079f7f8e5e906f0e77843093f65b54a631e2401182c765d077f498be1fff067",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/can-heal-left.webp",
+    "runtime_sha256": "5b8b235a17b865ab1fcf791519069bf3b5fe0ac4467297cf14d2ca8ead8d98f1",
+    "registration": {
+      "width": 719,
+      "height": 720,
+      "anchorX": 343.12176795580115,
+      "anchorY": 701.9900552486188,
+      "scale": 0.6557000592611112
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        723,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditShoeNudge",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditShoeNudge",
+    "index": 1,
+    "pose": "kick-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/kick-load.png",
+    "source_sha256": "1baa018d0ea092ebb417d634dec3423acb01245d0580567311ec8156fde09a42",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/kick-load.webp",
+    "runtime_sha256": "6c1493d369e499c3842aae447b2f18037f23bc4f1b8f738fcaba2653130dfdf3",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 394.35314917127073,
+      "anchorY": 697.5188950276244,
+      "scale": 0.6512774911833333
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditShoeNudge",
+    "index": 2,
+    "pose": "shoe-nudge",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/shoe-nudge.png",
+    "source_sha256": "bd77afd90039766c4b83f14aa1d6af5eb88f478c7d250623be5e3bcad516fb0d",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/shoe-nudge.webp",
+    "runtime_sha256": "759ae82cf7f02a4702e2de094101fc243a308a765671c49e2f68d45a2adfc984",
+    "registration": {
+      "width": 720,
+      "height": 711,
+      "anchorX": 321.00364640883976,
+      "anchorY": 687.5950276243094,
+      "scale": 0.659872062
+    },
+    "export": {
+      "crop": [
+        0,
+        9,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditShoePress",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditShoePress",
+    "index": 1,
+    "pose": "kick-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/kick-load.png",
+    "source_sha256": "1baa018d0ea092ebb417d634dec3423acb01245d0580567311ec8156fde09a42",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/kick-load.webp",
+    "runtime_sha256": "6c1493d369e499c3842aae447b2f18037f23bc4f1b8f738fcaba2653130dfdf3",
+    "registration": {
+      "width": 720,
+      "height": 720,
+      "anchorX": 394.35314917127073,
+      "anchorY": 697.5188950276244,
+      "scale": 0.6512774911833333
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        724,
+        724
+      ],
+      "sampling": 0.994475138121547
+    }
+  },
+  {
+    "key": "banditShoePress",
+    "index": 2,
+    "pose": "shoe-press",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/shoe-press.png",
+    "source_sha256": "609693ba24b7a9ab37a22f095256a22451c8a959c62d0896cc91a8ae57ce3ff5",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/shoe-press.webp",
+    "runtime_sha256": "6b12d0559d0c283d52f4ac34d4d678ce9d308d52bd0cd3d54bd016b3ff498728",
+    "registration": {
+      "width": 665,
+      "height": 720,
+      "anchorX": 381.1065235342692,
+      "anchorY": 713.4599504541701,
+      "scale": 0.6386969106267352
+    },
+    "export": {
+      "crop": [
+        31,
+        13,
+        1150,
+        1224
+      ],
+      "sampling": 0.5945499587118084
+    }
+  },
+  {
+    "key": "banditSideThrow",
+    "index": 0,
+    "pose": "grab-open",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/grab-open.png",
+    "source_sha256": "db788caa061f3af8504dfaf39ff9075391323658032d4ebd99f2d7e818011f75",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/grab-open.webp",
+    "runtime_sha256": "2730e04293bc6d9e557077c6f4d58b4e391dbe03ddada9a3a21e683dab2dec3c",
+    "registration": {
+      "width": 585,
+      "height": 608,
+      "anchorX": 248.045,
+      "anchorY": 586.645,
+      "scale": 0.773910419
+    },
+    "export": {
+      "crop": [
+        0,
+        15,
+        585,
+        623
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditSideThrow",
+    "index": 1,
+    "pose": "grab-hold",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/grab-hold.png",
+    "source_sha256": "436545b11b6881fc99e06170c3edb9655dc69ce0ee6b2ae64a1c4d299d16a4d5",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/grab-hold.webp",
+    "runtime_sha256": "1b6d9d5f6118fa2dae6810721b764e070de905581a5495fb9a8c217b9f6e646b",
+    "registration": {
+      "width": 597,
+      "height": 612,
+      "anchorX": 286.178,
+      "anchorY": 594.0,
+      "scale": 0.757342562
+    },
+    "export": {
+      "crop": [
+        0,
+        7,
+        597,
+        619
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditSideThrow",
+    "index": 2,
+    "pose": "grab-turn",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/grab-turn.png",
+    "source_sha256": "979fb62285579d1ab4871467d37c046b2cc43be6d3bf3fb0609e0a3b6e98279d",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/grab-turn.webp",
+    "runtime_sha256": "0f93c97d0b9fdbf4d7cc9b9d33a57ed65a82d33cf07b9235135226b18967bad7",
+    "registration": {
+      "width": 585,
+      "height": 670,
+      "anchorX": 288.847,
+      "anchorY": 632.42,
+      "scale": 0.727788032
+    },
+    "export": {
+      "crop": [
+        0,
+        13,
+        585,
+        683
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditSideThrow",
+    "index": 3,
+    "pose": "grab-release",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/grab-release.png",
+    "source_sha256": "359af775b728e2666569200d5040ad5fed65bd28f61bd5bd3d52f13ba52cc7b7",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/grab-release.webp",
+    "runtime_sha256": "f5d9bb8600984044204cf648a5e0a79c32e3970205a71175e2fcd71e8c5c4018",
+    "registration": {
+      "width": 595,
+      "height": 648,
+      "anchorX": 305.32,
+      "anchorY": 633.681,
+      "scale": 0.700354768
+    },
+    "export": {
+      "crop": [
+        0,
+        11,
+        595,
+        659
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditSideThrow",
+    "index": 4,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditSkyBelly",
+    "index": 0,
+    "pose": "idle-a",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/idle-a.png",
+    "source_sha256": "0cbe66a6bb5e93e91ff13602f56217ef5a4e64acf0d42549df4fe01726706691",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/idle-a.webp",
+    "runtime_sha256": "be89961da54ddefbb8dd1df751bed181e6b9cc47a55ec7a5acb660b3b36ce359",
+    "registration": {
+      "width": 545,
+      "height": 720,
+      "anchorX": 272.1533944954129,
+      "anchorY": 709.6283415666902,
+      "scale": 0.6552247703349471
+    },
+    "export": {
+      "crop": [
+        0,
+        31,
+        1072,
+        1448
+      ],
+      "sampling": 0.5081157374735357
+    }
+  },
+  {
+    "key": "banditSkyBelly",
+    "index": 1,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditSkyBelly",
+    "index": 2,
+    "pose": "drop-ascent",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/drop-ascent.png",
+    "source_sha256": "4d584e6a379dbb842978fc4f2409cc591dbe4f32e3fe905e9f0b4080fbeb1053",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/drop-ascent.webp",
+    "runtime_sha256": "9065fdf9332a66b8a06ad847e6a165ca30242de4638a65786ae8bd78899f7eba",
+    "registration": {
+      "width": 599,
+      "height": 681,
+      "anchorX": 283.518,
+      "anchorY": 652.729,
+      "scale": 0.706194372
+    },
+    "export": {
+      "crop": [
+        0,
+        19,
+        599,
+        700
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditSkyBelly",
+    "index": 3,
+    "pose": "drop-descent",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/drop-descent.png",
+    "source_sha256": "937783bf361fb2ee41993f1767214c6c4cc921a713d75576f0dabffe4518c0d6",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/drop-descent.webp",
+    "runtime_sha256": "2331f16a95c4b506326b380d96d323b4dbd897f1f623fe95dd87773a5c3f3420",
+    "registration": {
+      "width": 720,
+      "height": 604,
+      "anchorX": 405.80244274809155,
+      "anchorY": 565.732213740458,
+      "scale": 0.8279040005333334
+    },
+    "export": {
+      "crop": [
+        0,
+        47,
+        786,
+        706
+      ],
+      "sampling": 0.916030534351145
+    }
+  },
+  {
+    "key": "banditSkyBelly",
+    "index": 4,
+    "pose": "drop-land",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/drop-land.png",
+    "source_sha256": "e1b328db0996b3235fc12c8a9b3345295ea1f08cc9818992763a70c41f1faff5",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/drop-land.webp",
+    "runtime_sha256": "800948c0396dbc2470d5ed1a1f72bc764ad0de75eb8c77ad3adfb76a128cfead",
+    "registration": {
+      "width": 720,
+      "height": 478,
+      "anchorX": 402.9590438247012,
+      "anchorY": 471.39442231075697,
+      "scale": 0.7158907345291666
+    },
+    "export": {
+      "crop": [
+        6,
+        182,
+        759,
+        682
+      ],
+      "sampling": 0.9561752988047809
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 0,
+    "pose": "roll-load",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/roll-load.png",
+    "source_sha256": "81f3d7a045fdb84a200cff006b4e4ff9c594aebd9f02f698e44998138fcc4a59",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/roll-load.webp",
+    "runtime_sha256": "789f372c5ac42ece585602125bd04c2012ca65a78259a20e83fc1792ef6adf64",
+    "registration": {
+      "width": 584,
+      "height": 658,
+      "anchorX": 299.267,
+      "anchorY": 612.888,
+      "scale": 0.589773333
+    },
+    "export": {
+      "crop": [
+        0,
+        0,
+        584,
+        658
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 1,
+    "pose": "roll-tuck",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/roll-tuck.png",
+    "source_sha256": "f57ac691d7fb3e57bca20d04c56b46fca5d1e4ca506254d8c42809aaa8947399",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/roll-tuck.webp",
+    "runtime_sha256": "66ed6fb4ec26f13f3f8329d44715b7dbc179603ac7f8e913e04cbecb7c9b0c48",
+    "registration": {
+      "width": 589,
+      "height": 657,
+      "anchorX": 276.409,
+      "anchorY": 598.941,
+      "scale": 0.692384978
+    },
+    "export": {
+      "crop": [
+        1,
+        1,
+        590,
+        658
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 2,
+    "pose": "roll-tuck",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/roll-tuck.png",
+    "source_sha256": "f57ac691d7fb3e57bca20d04c56b46fca5d1e4ca506254d8c42809aaa8947399",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/roll-tuck.webp",
+    "runtime_sha256": "66ed6fb4ec26f13f3f8329d44715b7dbc179603ac7f8e913e04cbecb7c9b0c48",
+    "registration": {
+      "width": 589,
+      "height": 657,
+      "anchorX": 276.409,
+      "anchorY": 598.941,
+      "scale": 0.692384978
+    },
+    "export": {
+      "crop": [
+        1,
+        1,
+        590,
+        658
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 3,
+    "pose": "roll-tuck",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/roll-tuck.png",
+    "source_sha256": "f57ac691d7fb3e57bca20d04c56b46fca5d1e4ca506254d8c42809aaa8947399",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/roll-tuck.webp",
+    "runtime_sha256": "66ed6fb4ec26f13f3f8329d44715b7dbc179603ac7f8e913e04cbecb7c9b0c48",
+    "registration": {
+      "width": 589,
+      "height": 657,
+      "anchorX": 276.409,
+      "anchorY": 598.941,
+      "scale": 0.692384978
+    },
+    "export": {
+      "crop": [
+        1,
+        1,
+        590,
+        658
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 4,
+    "pose": "roll-tuck",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/roll-tuck.png",
+    "source_sha256": "f57ac691d7fb3e57bca20d04c56b46fca5d1e4ca506254d8c42809aaa8947399",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/roll-tuck.webp",
+    "runtime_sha256": "66ed6fb4ec26f13f3f8329d44715b7dbc179603ac7f8e913e04cbecb7c9b0c48",
+    "registration": {
+      "width": 589,
+      "height": 657,
+      "anchorX": 276.409,
+      "anchorY": 598.941,
+      "scale": 0.692384978
+    },
+    "export": {
+      "crop": [
+        1,
+        1,
+        590,
+        658
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 5,
+    "pose": "roll-tuck",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/roll-tuck.png",
+    "source_sha256": "f57ac691d7fb3e57bca20d04c56b46fca5d1e4ca506254d8c42809aaa8947399",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/roll-tuck.webp",
+    "runtime_sha256": "66ed6fb4ec26f13f3f8329d44715b7dbc179603ac7f8e913e04cbecb7c9b0c48",
+    "registration": {
+      "width": 589,
+      "height": 657,
+      "anchorX": 276.409,
+      "anchorY": 598.941,
+      "scale": 0.692384978
+    },
+    "export": {
+      "crop": [
+        1,
+        1,
+        590,
+        658
+      ],
+      "sampling": 1.0
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 6,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  },
+  {
+    "key": "banditTumble",
+    "index": 7,
+    "pose": "crouch",
+    "source": "assets/prototypes/gameplay/bandit-proportions-v2/poses/crouch.png",
+    "source_sha256": "c22759ebb841a03380521b9721acd6ed5fcbbf84d786101f2a0af4b46adfd879",
+    "runtime": "scene-lab/public/art/fight/bandit-proportions/crouch.webp",
+    "runtime_sha256": "58d2a01b7fe3782f3c54ea618cf18e92d990c466ba94aaa4e97e869af7a9e1c7",
+    "registration": {
+      "width": 540,
+      "height": 720,
+      "anchorX": 269.92287917737787,
+      "anchorY": 711.6709511568123,
+      "scale": 0.667979797979798
+    },
+    "export": {
+      "crop": [
+        0,
+        2,
+        1751,
+        2336
+      ],
+      "sampling": 0.30848329048843187
+    }
+  }
+]

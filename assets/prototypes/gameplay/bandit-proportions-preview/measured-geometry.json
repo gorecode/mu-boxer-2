@@ -1,0 +1,194 @@
+{
+  "idle": {
+    "alphaTopRow": 67,
+    "alphaBottomRow": 2310,
+    "silhouetteTopWorld": 609.82,
+    "bands": [
+      {
+        "left": -179.79,
+        "bottom": 457.37,
+        "right": 129.74,
+        "top": 609.82
+      },
+      {
+        "left": -194.48,
+        "bottom": 304.91,
+        "right": 150.96,
+        "top": 457.37
+      },
+      {
+        "left": -175.44,
+        "bottom": 152.46,
+        "right": 122.67,
+        "top": 304.91
+      },
+      {
+        "left": -179.52,
+        "bottom": 0.0,
+        "right": 167.55,
+        "top": 152.46
+      }
+    ]
+  },
+  "crouch": {
+    "alphaTopRow": 911,
+    "alphaBottomRow": 2310,
+    "silhouetteTopWorld": 380.26,
+    "bands": [
+      {
+        "left": -88.4,
+        "bottom": 285.19,
+        "right": 115.33,
+        "top": 380.26
+      },
+      {
+        "left": -136.82,
+        "bottom": 190.13,
+        "right": 137.63,
+        "top": 285.19
+      },
+      {
+        "left": -160.75,
+        "bottom": 95.06,
+        "right": 156.13,
+        "top": 190.13
+      },
+      {
+        "left": -179.52,
+        "bottom": 0.0,
+        "right": 167.82,
+        "top": 95.06
+      }
+    ]
+  },
+  "guard-low": {
+    "alphaTopRow": 914,
+    "alphaBottomRow": 2310,
+    "silhouetteTopWorld": 379.44,
+    "bands": [
+      {
+        "left": -87.31,
+        "bottom": 284.58,
+        "right": 202.91,
+        "top": 379.44
+      },
+      {
+        "left": -151.23,
+        "bottom": 189.72,
+        "right": 201.55,
+        "top": 284.58
+      },
+      {
+        "left": -163.2,
+        "bottom": 94.86,
+        "right": 161.57,
+        "top": 189.72
+      },
+      {
+        "left": -179.52,
+        "bottom": 0.0,
+        "right": 167.82,
+        "top": 94.86
+      }
+    ]
+  },
+  "near-straight": {
+    "alphaTopRow": 68,
+    "alphaBottomRow": 2310,
+    "silhouetteTopWorld": 609.55,
+    "bands": [
+      {
+        "left": -179.79,
+        "bottom": 457.16,
+        "right": 111.79,
+        "top": 609.55
+      },
+      {
+        "left": -194.48,
+        "bottom": 304.78,
+        "right": 193.39,
+        "top": 457.16
+      },
+      {
+        "left": -175.44,
+        "bottom": 152.39,
+        "right": 122.67,
+        "top": 304.78
+      },
+      {
+        "left": -179.52,
+        "bottom": 0.0,
+        "right": 167.55,
+        "top": 152.39
+      }
+    ]
+  },
+  "belly-hit": {
+    "alphaTopRow": 127,
+    "alphaBottomRow": 2310,
+    "silhouetteTopWorld": 593.5,
+    "bands": [
+      {
+        "left": -137.09,
+        "bottom": 445.13,
+        "right": 99.82,
+        "top": 593.5
+      },
+      {
+        "left": -217.6,
+        "bottom": 296.75,
+        "right": 158.85,
+        "top": 445.13
+      },
+      {
+        "left": -221.68,
+        "bottom": 148.38,
+        "right": 221.95,
+        "top": 296.75
+      },
+      {
+        "left": -179.52,
+        "bottom": 0.0,
+        "right": 167.55,
+        "top": 148.38
+      }
+    ]
+  },
+  "nearStraightFist": {
+    "srcBBox": [
+      1330,
+      724,
+      1578,
+      960
+    ],
+    "worldBBox": {
+      "left": 123.76,
+      "right": 191.22,
+      "bottom": 366.93,
+      "top": 431.12
+    }
+  },
+  "nearStraightFittedHit": [
+    {
+      "left": 115.8,
+      "bottom": 358.9,
+      "right": 199.2,
+      "top": 439.1
+    }
+  ],
+  "nearStraightFittedLowBottomHit": [
+    {
+      "left": 115.8,
+      "bottom": 334.0,
+      "right": 199.2,
+      "top": 439.1
+    }
+  ],
+  "bellyApprovedHitBoxCanvas": [
+    1118,
+    1125,
+    1516,
+    1406
+  ],
+  "bellyApprovedHitBoxAlphaCoverage": 0.884
+}

@@ -7,6 +7,7 @@ import { FightSession } from '../src/fight/session.ts';
 import { createFightState } from '../src/fight/state.ts';
 import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { combatData } from '../src/fight/combat-data.ts';
+import { fightArtManifest } from '../src/fight/bandit-proportions.ts';
 import {
   LAST_DANCE_ANKLE_LANDMARKS, LAST_DANCE_BODY_GAP, LAST_DANCE_LASH_FLOOR_CLEARANCE,
   LAST_DANCE_MAX_PULL, LAST_DANCE_POSE_FRAMES, LAST_DANCE_TUG_TRAVEL,
@@ -17,7 +18,7 @@ import { WHIP_CLIPS, WHIP_LASH_LENGTH_WU, fitLastDanceLoopLash, whipDraw } from 
 import { fighterSprites, spriteMatrix, apply } from '../src/fight/sprite.ts';
 import { angelikaBitmapRowForSourceY } from '../src/fight/fighter-scale.ts';
 import type { CharacterId, Fight, FightEvent, MatchConfig } from '../src/fight/types.ts';
-import type { SpriteCategory, SpriteManifest } from '../src/fight/sprite-sets.ts';
+import type { SpriteCategory } from '../src/fight/sprite-sets.ts';
 
 /**
  * Last Dance posed ankle alignment (#1197): the live loop wraps the caught
@@ -28,7 +29,7 @@ import type { SpriteCategory, SpriteManifest } from '../src/fight/sprite-sets.ts
  */
 
 const DANCE = 'angelikaLastDance' as const;
-const manifest = JSON.parse(readFileSync(new URL('../public/art/fight/manifest.json', import.meta.url), 'utf8')) as SpriteManifest;
+const manifest = fightArtManifest(JSON.parse(readFileSync(new URL('../public/art/fight/manifest.json', import.meta.url), 'utf8')));
 
 const polylineArc = (points: readonly (readonly [number, number])[]): number =>
   points.reduce((sum, point, index) => index === 0

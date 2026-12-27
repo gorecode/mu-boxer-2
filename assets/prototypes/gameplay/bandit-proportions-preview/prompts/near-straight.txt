@@ -1,0 +1,13 @@
+Draw ONE new CLOSE STRAIGHT PUNCH CONTACT comic fight sprite of Bandit using Image 1 for character art ONLY and Image 2 as the complete pose/canvas-position blockout.
+
+- Image 1 (art master ONLY): Bandit's face model (bald skull, scowling brow, jowls, ear, nose), thick short neck, outfit (brown jacket with lapels, pockets, sleeve buttons, open light shirt, short chain, dark belt with rectangular buckle, brown trousers, brown lace-up boots, signet ring), comic cross-hatching and dusty pink-red-brown palette, 3/4 view facing RIGHT. DO NOT copy Image 1's standing arm positions or any fist at shoulder height.
+- Image 2 (COMPLETE POSE AND CANVAS SPEC on 1752 x 2336 canvas — same size as your output):
+  * Head oval is at rows 68..455 (bald crown top at row ~68, chin bottom at row ~455 -> head height ~387 pixels, IDENTICAL to Image 1). Leave the top 60 rows empty transparent — do NOT move head higher.
+  * Legs and boots: wide planted stance with bent knees following Image 2's leg capsules — back boot centered near x=410 and front boot centered near x=1340, BOTH soles flat on floor row ~2300–2309 (no lifted feet, no foot slide).
+  * Belt around row ~1115.
+  * EXACTLY TWO ARMS AND EXACTLY TWO CLOSED FISTS — follow the two drawn arm capsules in Image 2 and NO OTHER arms/hands:
+    1. Guard arm on the LEFT side of torso: sleeve goes down from left shoulder (~740, 640) through elbow (~700, 850) to ONE closed guard fist drawn as the left skin oval at (x ~800, y ~880). Keep this single guard fist right at (800, 880) — do NOT also draw guard fists up at row 600 or row 700!
+    2. Punching arm extending to the RIGHT: sleeve follows the drawn punching capsule from shoulder (~860, 650) through slightly bent elbow (~1080, 820) to the punching closed fist drawn as the right skin oval with green crosshair at (x = 1295, y = 975). The center of the punching fist MUST be at canvas (x ≈ 1295, y ≈ 975) — its outer knuckles reach x ≈ 1370–1390, NOT beyond x = 1430, and its vertical center stays around row 975 (rows ~910–1040, BELOW the purple horizontal line at row ~765). Do NOT extend the fist further right than the drawn oval in Image 2, and do NOT raise it above row 850!
+  * Count check: exactly 1 head, 2 arms, 2 closed fists (one at ~(800,880), one at ~(1295,975)), 2 legs, 2 boots. Signet ring on one fist.
+
+Output: ONE full-body uncropped RGBA PNG on 3:4 (1752x2336) canvas, FULLY TRANSPARENT background (alpha = 0 outside character). NO crosshair, NO purple line, NO capsules, NO ovals/lines/text/shadow/background/borders. Natural connected comic anatomy, zero extra hands or fingers.

@@ -1,0 +1,21 @@
+Create ONE new full-body standing fight sprite of the bald manager Bandit, redrawn with the heavier proportions of his office face-off while keeping his exact approved appearance and outfit.
+
+Reference roles:
+- Image 1 is the editable approved fight drawing (identity, outfit, color palette, comic cross-hatching style, and facing direction: Bandit in 3/4 view facing RIGHT). It currently stands too lanky with a head that is too small and shoulders too narrow relative to the office cutscene.
+- Image 2 is the authoritative manager's-office face-off crop. It shows Bandit's target upper-body proportions relative to Boxer: massive bald head (crown slightly higher than Boxer's hair tips), very thick short neck / heavy trapezius (almost no visible neck column), very wide shoulders, heavy wide torso in his brown suit jacket, open light shirt, short chain and belt buckle. Ignore the desk, window, wall, props on desk and all background from Image 2 completely; Bandit's legs are hidden by the desk there.
+- Image 3 is a measured ruler chart at the fight camera scale (1 world px = 2 chart px). The black horizontal line at the bottom is the fight floor (world y = 0). Boxer on the left shows the scale reference. The red crossbars on the right give Bandit's exact target heights above the floor: bald crown at 604 world units, chin at 490 world units, belt at 331 world units (level with Boxer's green belt line). The brown double arrow shows the target deltoid-to-deltoid shoulder span (~284 world units, roughly twice Boxer's deltoid shoulder span).
+
+What to draw:
+- Exactly ONE whole character, uncropped, isolated on a fully transparent background (RGBA alpha channel, alpha = 0 everywhere outside the character, NO floor shadow, NO ground patch, NO office, NO desk, NO guide lines, NO text, NO borders).
+- Facing RIGHT in the same 3/4 orthographic side-three-quarter camera as Image 1 (side view of stance, chest turned partly toward camera, face looking right toward the opponent, eyes on opponent). Both fists closed in his guard in front of his chest, signet ring visible on one fist, short chain on chest.
+- Anatomy and proportions (redraw, do NOT horizontally stretch or vertically squash pixels):
+  * Stocky, heavy ~5.7-head-tall powerhouse build, NOT a tall thin man.
+  * Big bald head: crown-to-chin height should be about 114 world units on the chart scale (roughly 41% of his crown-to-belt height), wide heavy skull and jowls, same scowling brow and facial features as Image 1 and Image 2.
+  * Thick short neck buried between high shoulders / heavy trapezius slope, just like Image 2.
+  * Broad shoulders (deltoid span about 285 world units) and thick heavy chest/torso in the brown jacket; open light shirt and short chain on chest.
+  * Belt sits at ~331 world units above the floor, level with Boxer's belt.
+  * Bald crown sits at ~604 world units above the floor — slightly above Boxer's drawn hair tips (588 world).
+  * Lower body derived from Image 1's approved combat stance: two heavy legs with bent knees in a wide planted boxing stance, both brown boots flat on the ground on the same floor line, trouser cut and jacket length from Image 1. Adjust leg proportion/stance so belt lands at ~331 world units while boots sit flat on the floor line.
+- Outfit and palette must match Image 1 exactly: dark dusty brown suit jacket with lapels, pockets and sleeve buttons, open collar light dusty pink-beige shirt, dark leather belt with rectangular metal buckle, dark brown trousers, dark brown lace-up boots, short gold/brown chain, ring on finger. Rough uneven black comic ink outlines with visible cross-hatching and deep shadows, dusty pink-red-brown palette, light from upper left. NO glossy muscles, NO clean anime shading, NO change of jacket color or shirt design.
+
+Output: one clean full-body RGBA PNG on transparent background with generous transparent margin around crown, elbows, fists and boots.

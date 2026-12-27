@@ -1,0 +1,257 @@
+{
+  "note": "Preview preflight manifest for #1172. scale is the effective runtime draw scale (world px per source px = manifestScale * BANDIT_SCALE with unchanged BANDIT_SCALE = 1.32, manifestScale = 0.272/1.32 = 0.2060606). All five frames share one scale and one floor anchor.",
+  "approved": {
+    "idle-master": {
+      "file": "frames/idle.png",
+      "sha256": "3932fd0ba42dd5f1e6bc0d438a0e8bc53b9f1f26b23940c1a974c8eb18b3ec7b",
+      "scale": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            793.0,
+            280.1
+          ],
+          [
+            984.8,
+            259.9
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            897.9,
+            68.0
+          ],
+          [
+            984.8,
+            259.9
+          ]
+        ]
+      },
+      "provenance": "First-preview standing master produced for owner Implementation decision in #1172 (2026-12-26 body update); not yet an integrated runtime asset."
+    }
+  },
+  "frames": {
+    "idle": {
+      "file": "frames/idle.png",
+      "scale": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            793.0,
+            280.1
+          ],
+          [
+            984.8,
+            259.9
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            897.9,
+            68.0
+          ],
+          [
+            984.8,
+            259.9
+          ]
+        ]
+      },
+      "reuse": "idle-master"
+    },
+    "crouch": {
+      "file": "frames/crouch.png",
+      "scale": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            1019.1,
+            1099.3
+          ],
+          [
+            1207.6,
+            1095.4
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            1116.2,
+            912.0
+          ],
+          [
+            1207.6,
+            1095.4
+          ]
+        ]
+      }
+    },
+    "guard-low": {
+      "file": "frames/guard-low.png",
+      "scale": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            1041.8,
+            1097.5
+          ],
+          [
+            1227.1,
+            1101.6
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            1130.4,
+            915.0
+          ],
+          [
+            1227.1,
+            1101.6
+          ]
+        ]
+      }
+    },
+    "near-straight": {
+      "file": "frames/near-straight.png",
+      "scale": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            792.8,
+            280.2
+          ],
+          [
+            985.0,
+            261.2
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            898.0,
+            68.0
+          ],
+          [
+            985.0,
+            261.2
+          ]
+        ]
+      }
+    },
+    "belly-hit": {
+      "file": "frames/belly-hit.png",
+      "scale": 0.272,
+      "anchor": [
+        875,
+        2309
+      ],
+      "segments": {
+        "ear-to-eye": [
+          [
+            708.9,
+            377.2
+          ],
+          [
+            857.8,
+            276.8
+          ]
+        ],
+        "crown-to-eye": [
+          [
+            797.1,
+            128.0
+          ],
+          [
+            857.8,
+            276.8
+          ]
+        ]
+      },
+      "shortened": {
+        "crown-to-eye": "Head pitched upward (chin raised in Belly Shove contact): bald crown silhouette apex moves backward relative to inner eye, shortening projected crown-to-eye chord; rigid tragus-to-inner-eye ear-to-eye passes unexempted within 8%."
+      }
+    }
+  },
+  "checks": {
+    "ear-to-eye": {
+      "references": [
+        "idle-master"
+      ],
+      "tolerance": 0.08
+    },
+    "crown-to-eye": {
+      "references": [
+        "idle-master"
+      ],
+      "tolerance": 0.06
+    }
+  },
+  "motionChecks": [
+    {
+      "from": "idle",
+      "to": "near-straight",
+      "regions": {
+        "idle-to-near-straight-body": [
+          1000,
+          520,
+          1250,
+          770
+        ]
+      }
+    },
+    {
+      "from": "idle",
+      "to": "crouch",
+      "regions": {
+        "idle-to-crouch-body": [
+          600,
+          1400,
+          880,
+          1680
+        ]
+      }
+    },
+    {
+      "from": "crouch",
+      "to": "guard-low",
+      "regions": {
+        "crouch-to-guard-low-body": [
+          800,
+          1320,
+          1050,
+          1570
+        ]
+      }
+    },
+    {
+      "from": "idle",
+      "to": "belly-hit",
+      "regions": {
+        "idle-to-belly-hit-body": [
+          1050,
+          880,
+          1290,
+          1120
+        ]
+      }
+    }
+  ]
+}

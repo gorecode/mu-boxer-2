@@ -1,0 +1,15 @@
+Draw ONE new LOW-GUARD (low shell guard) fight sprite of Bandit matching the exact canvas placement of the schematic blockout.
+
+Inputs:
+- Image 1: locked NEW STANDING MASTER of Bandit — exact face model, big bald head, thick short neck, broad shoulders, outfit (brown jacket, open light shirt, chain, dark belt, brown trousers and boots, signet ring on near fist), comic cross-hatching and dusty pink-red-brown palette, 3/4 view facing RIGHT.
+- Image 2: approved low-guard choreography reference — low crouched guard with BOTH closed fists raised in front of chin/face as a protective shell, elbows tucked, knees bent low.
+- Image 3: SCHEMATIC BLOCKOUT on the EXACT SAME CANVAS SIZE (1752 x 2336 pixels) that your output must have. It defines exact pixel placement: bald crown top around row 915, chin around row 1302 (head height crown-to-chin ~387 output pixels — SAME pixel head size as Image 1!), belt low around row 1680–1700, both boot soles on floor row 2309. Purple band (rows 497..765) is an opponent's strike band ABOVE his head — bald crown MUST sit around row 915, well BELOW row 765, leaving ~450 pixels of empty transparent space above the head!
+
+Pose details:
+- Low crouched shell guard facing RIGHT: knees deeply bent (same squat leg geometry as blockout — back knee x~560, front knee x~1370, boots flat on floor row 2309 at x~440 and x~1240, hips low around row 1690, torso leaning slightly forward).
+- BOTH closed fists raised in front of chin/face at the blockout fist positions (near ring fist around (1325, 1275), far fist around (1540, 1215) — keep the two fists slightly SEPARATE with clear outline between them, not fused together!), elbows down around rows 1600–1660 with connected sleeves from shoulders to elbows to wrists; forearms forming a solid guard shell in front of chin/throat, face/eyes looking RIGHT toward opponent over guard.
+- Keep Image 1's big bald head (~380–395 px crown-to-chin on canvas), thick neck, broad shoulders, signet ring clearly visible on near fist. Do NOT shrink head to fit height.
+
+Output rules:
+- Output canvas 3:4 portrait (1752x2336 if 2K), RGBA PNG with FULLY TRANSPARENT background (alpha = 0 outside character). NO purple band, NO gray capsules, NO colored ovals, NO text, NO row lines, NO floor shadow, NO background, NO borders.
+- One whole character uncropped, natural connected anatomy, five-digit fists (closed guard fists), boots flat on floor.
