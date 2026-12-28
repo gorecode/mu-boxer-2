@@ -370,6 +370,13 @@ const workerEntries: readonly GuideEntry[] = [
   },
   { id: 'officerCrouchKick', group: 'punches', move: 'officerCrouchKick', steps: [{ hold: ['down'], button: 'leadKick' }], copy: blank('officerCrouchKick') },
   { id: 'animatorCrouchKick', group: 'kicks', move: 'animatorCrouchKick', steps: [{ hold: ['down'], button: 'leadKick' }], copy: blank('animatorCrouchKick') },
+  {
+    id: 'animatorHighKick', group: 'kicks', move: 'animatorHighKick', steps: [{ button: 'rearKick' }],
+    copy: {
+      ru: { label: 'Высокий удар двумя ногами', use: 'Встань и ударь обеими ногами в голову с дистанции.', limit: 'Под ударом можно присесть. Промах оставляет время для ответа.' },
+      en: { label: 'Two-foot high kick', use: 'From standing, kick high with both feet at range.', limit: 'The opponent can duck under the kick and punish a miss.' },
+    },
+  },
   { id: 'animatorAirWheel', group: 'kicks', move: 'animatorAirWheel', steps: [{ seq: [{ dir: 'forward', taps: 2 }], button: 'leadKick' }], copy: blank('animatorAirWheel') },
   { id: 'animatorClawPounce', group: 'punches', move: 'animatorClawPounce', steps: [{ hold: ['up'], button: 'light' }], copy: blank('animatorClawPounce') },
   {

@@ -133,7 +133,7 @@ test('a finished fight result re-renders in english without a new fight', async 
   await page.locator('#fight-lang-en').click();
   await expect(page.locator('#result-label')).toHaveText('THE FIGHT IS OVER');
   await expect(page.locator('#result-title')).toHaveText('THE WRONG ARGUMENT.');
-  await expect(page.locator('#result-copy')).toHaveText('The shovel had arguments of its own. Try blocking and countering.');
+  await expect(page.locator('#result-copy')).toHaveText('The shovel has a point. Block the spin standing up and the sweep crouching.');
   await expect(page.locator('#result-stats')).toContainText('FIGHT TIME');
   await expect(page.locator('#restart')).toHaveText('ONE MORE');
   await expect(page.locator('#fight-quit')).toBeHidden();

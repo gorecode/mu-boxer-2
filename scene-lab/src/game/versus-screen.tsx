@@ -65,12 +65,12 @@ export function VersusScreen({ screen, soundEnabled, showHitboxes, cameraEnabled
   useEffect(() => { if (screen.load === 'error') fight.current?.close(); }, [screen.load]);
   return (
     <section className="game-fight" id="game-versus" data-lineup={`${screen.lineup.p1}-${screen.lineup.p2}`} data-arena={screen.arena}>
-      <div className="game-fight-host" ref={host} />
+      <div className="game-fight-host" ref={host} inert={screen.load === 'error'} />
       {screen.load === 'error' && (
         <div className="game-fight-recovery">
           <div className="game-recovery">
             <p className="game-error" role="alert">{t('game:errors.fightLoad')}</p>
-            <button className="primary" id="versus-retry" data-pad-default onClick={() => dispatch({ type: 'versus-retry' })}>
+            <button className="primary" id="versus-retry" autoFocus data-pad-default onClick={() => dispatch({ type: 'versus-retry' })}>
               {t('common:actions.retry')}
             </button>
             <button className="text-button" id="versus-error-quit" data-pad-back onClick={() => dispatch({ type: 'versus-quit', token })}>

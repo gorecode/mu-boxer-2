@@ -115,9 +115,9 @@ test('the embedded guide is a viewport spread with every row, category and exit 
   });
 
   const c = normalized(geometry.card!, geometry.viewport);
-  expect(c.x).toBeCloseTo(0.040, 1);
+  expect(c.x).toBeCloseTo(0.035, 2);
   expect(c.y).toBeCloseTo(0.025, 1);
-  expect(c.width).toBeCloseTo(0.920, 1);
+  expect(c.width).toBeCloseTo(0.930, 2);
   expect(c.height).toBeCloseTo(0.955, 1);
   const table = normalized(geometry.table!, geometry.viewport);
   expect(Math.abs(table.x - 0.072)).toBeLessThanOrEqual(0.03);

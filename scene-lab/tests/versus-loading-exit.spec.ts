@@ -224,7 +224,11 @@ test('the failed Versus load keeps retry and menu reachable; retry starts a fres
   await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
   const retry = page.locator('#versus-retry');
   const quit = page.locator('#versus-error-quit');
-  await expect(retry).toBeVisible();
+  await expect(page.locator('.game-fight-host')).toHaveAttribute('inert');
+  await expect(retry).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(quit).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await expect(quit).toBeVisible();
   await expect(retry).toHaveText('Повторить');
   await expect(quit).toHaveText('В меню');
@@ -234,7 +238,7 @@ test('the failed Versus load keeps retry and menu reachable; retry starts a fres
 
   // Retry launches the same CPU lineup again and reaches the countdown.
   failing = false;
-  await retry.click();
+  await page.keyboard.press('Enter');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause-card')).toBeVisible();

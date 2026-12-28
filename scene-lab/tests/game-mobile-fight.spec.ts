@@ -105,7 +105,15 @@ test('landscape phone shows the arena, HUD and primary touch actions together', 
   // they can fit without scrolling, and both legs remain reachable either way.
   const techniques = page.locator('.game-fight .technique-controls');
   await expect(techniques).toBeVisible();
+  await expect(page.locator(primary('leadKick'))).toHaveText('ПЕРЕДНЯЯ НОГА');
+  expect(await techniques.innerText()).not.toContain(' · ');
   expect(await techniques.locator('button').count()).toBeGreaterThan(2);
+  await resize(page, 568, 320);
+  await expectPrimaryActionsReachable(page);
+  expect(await techniques.locator('button:visible').evaluateAll(buttons =>
+    buttons.filter(button => button.scrollWidth > button.clientWidth).map(button => button.textContent))).toEqual([]);
+  await page.locator('#game-root').screenshot({ path: info.outputPath('fight-568x320.png') });
+  await resize(page, 844, 390);
   for (const leg of ['leadKick', 'rearKick']) await expectReachable(page, primary(leg));
   await techniques.evaluate((panel) => { panel.scrollTop = panel.scrollHeight; });
   await expectReachable(page, primary('leadKick'));
@@ -190,6 +198,56 @@ test('primary touch actions combine, rotate and pause inside the compact landsca
   await page.locator('#guide-back').click();
   await page.locator('#resume').click();
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+});
+
+test('a thumb can jump, pause, retry and leave the story on a small phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch input');
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await reachFight(page);
+  await expectPrimaryActionsReachable(page);
+  for (const action of ['shot', 'shotDown', 'dogSummon', 'spin']) await expect(page.locator(primary(action))).toBeHidden();
+  const target = async (selector: string) => {
+    await expectInsideViewport(page, selector);
+    await expectReachable(page, selector);
+    const box = await page.locator(selector).boundingBox();
+    expect(Math.min(box!.width, box!.height), selector).toBeGreaterThanOrEqual(44);
+  };
+  for (const button of [...PRIMARY_ACTIONS, 'jump']) await target(primary(button));
+  const block = page.locator(primary('block'));
+  const restingBlock = await block.boundingBox();
+  await block.hover();
+  await page.mouse.down();
+  await page.clock.runFor(90);
+  await expect(page.locator('#guard-state')).toBeVisible();
+  expect(await block.boundingBox()).toEqual(restingBlock);
+  await page.mouse.up();
+  await page.clock.runFor(60);
+  await page.locator(primary('jump')).tap();
+  expect(await runUntil(page, 600, async () => await number(page, 'player-y') > 0)).toBe(true);
+  await page.locator('#pause').tap();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator(primary('jump'))).toBeHidden();
+  for (const size of [[568, 320], [320, 568]] as const) {
+    await resize(page, size[0], size[1]);
+    for (const id of ['#resume', '#pause-guide', '#fight-settings-toggle', '#pause-quit']) await target(id);
+  }
+  await page.locator('#resume').tap();
+  for (let i = 0; i < 95 && !await body(page).getAttribute('data-result'); i++) await page.clock.runFor(1000);
+  await expect(body(page)).toHaveAttribute('data-result', 'loss');
+  for (const size of [[320, 568], [568, 320], [320, 568]] as const) {
+    await resize(page, size[0], size[1]);
+    await target('#restart');
+    await target('#fight-quit');
+    expect(await page.locator('#result-copy').evaluate(e => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(16);
+  }
+  await page.locator('#restart').tap();
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1800);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('#pause').tap();
+  await page.locator('#pause-quit').tap();
+  await expect(page.locator('#continue')).toBeVisible();
 });
 
 test('standalone fight page keeps its own flow instead of the compact game layout', async ({ page }) => {

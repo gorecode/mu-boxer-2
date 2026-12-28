@@ -7,6 +7,7 @@
  * name, render or load change anywhere.
  */
 import { i18n } from '../i18n/index.ts';
+import type { Difficulty } from './difficulty.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
 import { celAt, type Attack, type MoveCatalog } from './moves.ts';
@@ -66,10 +67,24 @@ export function opponentIdleHint(opponent: CharacterId, stageTime: number): stri
 }
 
 /** Authored loss lines by registered opponent id; an opponent without one reads the neutral line. */
-const LOSS_COPY: Readonly<Record<string, string>> = { worker: 'hud:result.copyLoss' };
+const LOSS_COPY: Readonly<Record<string, string>> = {
+  worker: 'hud:result.copyLoss',
+  officer: 'hud:result.officerTip',
+  animator: 'hud:result.animatorTip',
+  slider: 'hud:result.sliderTip',
+  angelika: 'hud:result.angelikaTip',
+  grandma: 'hud:result.grandmaTip',
+  bandit: 'hud:result.banditTip',
+};
+
+export function winCopy(opponent: CharacterId, source: FighterRegistry = FIGHTERS): string {
+  const key = opponent === 'angelika' || opponent === 'grandma' ? 'hud:result.copyWinFemale' : 'hud:result.copyWin';
+  return i18n.t(key, { name: fighterDisplayName(opponent, source) });
+}
 
 /** Localized loss copy of the actual opponent: its authored line, or the neutral fallback (#936). */
-export function lossCopy(opponent: CharacterId): string {
+export function lossCopy(opponent: CharacterId, difficulty?: Difficulty): string {
+  if (opponent === 'bandit' && difficulty === 'street') return i18n.t('hud:result.banditStreetTip');
   return i18n.t(LOSS_COPY[opponent] ?? 'hud:result.copyLossNeutral');
 }
 

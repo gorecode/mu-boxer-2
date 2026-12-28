@@ -58,7 +58,7 @@ const GUARD_STATE = `  <p id="guard-state" role="status" aria-live="polite" data
 const PAD_STATUS = `  <p class="pad-status" id="gamepad-state" role="status" aria-live="polite" hidden></p>`;
 const PLAYER_TECHNIQUE = `  <p id="player-technique" class="player-technique" aria-live="off" hidden></p>`;
 const TOUCH_CONTROLS_HEAD = `  <section class="touch-controls" aria-label="Сенсорное управление" data-i18n-aria="hud:aria.touch"><div class="direction-controls"><button data-input="left" aria-label="Идти влево" data-i18n-aria="hud:touch.left">←</button><button data-input="down" aria-label="Присесть" data-i18n-aria="hud:touch.down">↓</button><button data-input="right" aria-label="Идти вправо" data-i18n-aria="hud:touch.right">→</button><button data-input="up" aria-label="Вверх" data-i18n-aria="hud:touch.up">↑</button></div><div class="attack-controls"><button data-input="dodge" data-i18n="hud:touch.dodge">ОТСКОК</button><button data-input="block"`;
-const TOUCH_CONTROLS_TAIL = ` data-i18n="hud:touch.block">БЛОК</button><button data-input="light" data-i18n="hud:touch.light">УДАР</button><button data-input="heavy" data-i18n="hud:touch.heavy">СИЛЬНЫЙ</button></div><div class="technique-controls"><button data-input="leadKick" data-i18n="hud:touch.leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick" data-i18n="hud:touch.rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="crouchKick" data-fighter="boxer" data-i18n="hud:touch.crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep" data-fighter="boxer" data-i18n="hud:touch.crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston" data-fighter="boxer" data-i18n="hud:touch.doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide" data-fighter="boxer" data-i18n="hud:touch.heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram" data-fighter="boxer" data-i18n="hud:touch.ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter" data-fighter="boxer" data-i18n="hud:touch.counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long" data-fighter="boxer" data-i18n="hud:touch.long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand" data-fighter="boxer" data-i18n="hud:touch.overhand">СВЕРХУ</button><button data-input="backfist" data-fighter="boxer" data-i18n="hud:touch.backfist">БЭКФИСТ</button><button data-input="lowHigh" data-fighter="worker" data-i18n="hud:touch.workerLowHigh">ПОДСЕЧКА → СВЕРХУ · ↓ + K</button><button data-input="thrust" data-fighter="worker" data-i18n="hud:touch.workerThrust">ВЫПАД · ВПЕРЁД ×2 + J</button><button data-input="spin" data-fighter="worker" data-i18n="hud:touch.workerSpin">ВЕРТУШКА · ВПЕРЁД ×2 + K</button><button data-input="dirtFlick" data-fighter="worker" data-i18n="hud:touch.workerDirtFlick">ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + J</button><button data-input="shot" data-fighter="officer" data-i18n="hud:touch.officerShot">ВЫСТРЕЛ · НАЗАД → ВПЕРЁД + {{light}}</button><button data-input="shotDown" data-fighter="officer" data-i18n="hud:touch.officerShotDown">ВЫСТРЕЛ ВНИЗ · ВПЕРЁД → НАЗАД + {{light}}</button><button data-input="dogSummon" data-fighter="officer" data-i18n="hud:touch.officerDog">СОБАКА · ↓ + {{heavy}}</button></div></section>`;
+const TOUCH_CONTROLS_TAIL = ` data-i18n="hud:touch.block">БЛОК</button><button data-input="light" data-i18n="hud:touch.light">УДАР</button><button data-input="heavy" data-i18n="hud:touch.heavy">СИЛЬНЫЙ</button></div><div class="technique-controls"><button data-input="leadKick" data-i18n="hud:touch.leadKick">ПЕРЕДНЯЯ НОГА · N</button><button data-input="rearKick" data-i18n="hud:touch.rearKick">ЗАДНЯЯ НОГА · M</button><button data-input="jump" data-fighter="boxer" data-i18n="hud:touch.jump">ПРЫЖОК</button><button data-input="crouchKick" data-fighter="boxer" data-i18n="hud:touch.crouchKick">ПРЯМОЙ ИЗ ПРИСЕДА · ↓ + N</button><button data-input="crouchSweep" data-fighter="boxer" data-i18n="hud:touch.crouchSweep">ПОДСЕЧКА С ОПОРОЙ · ↓ + назад + N</button><button data-input="doublePiston" data-fighter="boxer" data-i18n="hud:touch.doublePiston">ПОРШЕНЬ · ВПЕРЁД ×2 + N</button><button data-input="heelSlide" data-fighter="boxer" data-i18n="hud:touch.heelSlide">ПОДКАТ · НАЗАД → ВПЕРЁД + N</button><button data-input="ram" data-fighter="boxer" data-i18n="hud:touch.ram">ТАРАН · ВПЕРЁД ×2 + J</button><button data-input="counter" data-fighter="boxer" data-i18n="hud:touch.counter">ДВОЙКА · НАЗАД → ВПЕРЁД + J</button><button data-input="long" data-fighter="boxer" data-i18n="hud:touch.long">ДЛИННЫЙ ПРЯМОЙ</button><button data-input="overhand" data-fighter="boxer" data-i18n="hud:touch.overhand">СВЕРХУ</button><button data-input="backfist" data-fighter="boxer" data-i18n="hud:touch.backfist">БЭКФИСТ</button><button data-input="lowHigh" data-fighter="worker" data-i18n="hud:touch.workerLowHigh">ПОДСЕЧКА → СВЕРХУ · ↓ + K</button><button data-input="thrust" data-fighter="worker" data-i18n="hud:touch.workerThrust">ВЫПАД · ВПЕРЁД ×2 + J</button><button data-input="spin" data-fighter="worker" data-i18n="hud:touch.workerSpin">ВЕРТУШКА · ВПЕРЁД ×2 + K</button><button data-input="dirtFlick" data-fighter="worker" data-i18n="hud:touch.workerDirtFlick">ПОДБРОС ЗЕМЛИ · НАЗАД → ВПЕРЁД + J</button><button data-input="shot" data-fighter="officer" data-i18n="hud:touch.officerShot">ВЫСТРЕЛ · НАЗАД → ВПЕРЁД + {{light}}</button><button data-input="shotDown" data-fighter="officer" data-i18n="hud:touch.officerShotDown">ВЫСТРЕЛ ВНИЗ · ВПЕРЁД → НАЗАД + {{light}}</button><button data-input="dogSummon" data-fighter="officer" data-i18n="hud:touch.officerDog">СОБАКА · ↓ + {{heavy}}</button></div></section>`;
 const GUIDE_CARD = `      <div id="guide-card" class="guide-card" hidden>
         <section class="guide-page guide-page-left">
           <header class="guide-banner">
@@ -230,24 +230,23 @@ export function applyArenaCanvasName(root: ParentNode, left: CharacterId, right:
   canvas.setAttribute('aria-label', i18n.t('hud:aria.arenaMatchup', params));
 }
 
-/** Semantic buttons both fighters answer; the panel of each fighter keeps them. */
-const SHARED_TOUCH_INPUTS = ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'];
-/** Jump, dodge and the direct macros exist only in the Boxer's arsenal. */
-const BOXER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'up', 'dodge',
-  'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist'];
-/** The Worker panel: the same semantic core plus its own recipe macros (#303) and the shared dash (#441). */
-const WORKER_TOUCH_INPUTS = [...SHARED_TOUCH_INPUTS, 'dodge', 'lowHigh', 'thrust', 'spin', 'dirtFlick'];
-/** The Officer panel (#521, #569, #599, #522, #654, #655, #651, #680, #681, #678, #679, #674, #734): ground walking with the up direction the standing baton launcher holds, the crouch and guard stances, the light punches, the heavy baton with its return link and the forward-forward closing lunge, the declared Lead Kick button of the kick routes, the declared Rear Kick button of the standing rear kick, both shots and the direct shepherd call button. */
-const OFFICER_TOUCH_INPUTS = ['left', 'right', 'down', 'up', 'block', 'light', 'heavy', 'leadKick', 'rearKick', 'shot', 'shotDown', 'dogSummon'];
+const TOUCH_SHORTCUTS = [
+  'jump', 'crouchKick', 'crouchSweep', 'doublePiston', 'heelSlide', 'ram', 'counter', 'long', 'overhand', 'backfist',
+  'lowHigh', 'thrust', 'spin', 'dirtFlick', 'shot', 'shotDown', 'dogSummon',
+] as const;
 
-/** Touch inputs of the panel that follows one controlled fighter (#303): the panel follows the seated fighter's declared control path, and an idle-only fighter answers the shared core alone. A WIP fighter whose only attack rides the shared crouch + Lead Kick buttons (#842) keeps that shared core too. */
 export function fighterTouchInputs(character: CharacterId, source: FighterRegistry = FIGHTERS): readonly string[] {
-  const fighter = source.descriptor(character);
-  if (fighter.grants.includes('shot') && fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'shot' || grant === 'shotDown' || grant === 'folder' || grant === 'dogSummon' || grant === 'baton' || grant === 'batonReturn' || grant === 'batonUpper' || grant === 'batonUpperStand' || grant === 'batonLunge' || grant === 'lightLeft' || grant === 'lightRight' || grant === 'officerCrouchKick' || grant === 'officerSweep' || grant === 'officerRearKick' || grant === 'officerLeadKick' || grant === 'officerCrouchPunch')) {
-    return OFFICER_TOUCH_INPUTS;
-  }
-  if (fighter.grants.every(grant => grant === 'walk' || grant === 'crouch' || grant === 'block' || grant === 'animatorLightLeft' || grant === 'animatorLightRight' || grant === 'animatorCrouchKick' || grant === 'animatorHighKick' || grant === 'animatorAirWheel' || grant === 'animatorClawPounce' || grant === 'animatorBrickPocket' || grant === 'animatorStandingBite' || grant === 'animatorCrouchingBite' || grant === 'animatorEdgeReturn' || grant === 'animatorHopDart' || grant === 'animatorHopRise')) return [...SHARED_TOUCH_INPUTS, 'up'];
-  return fighter.control === 'worker' ? WORKER_TOUCH_INPUTS : BOXER_TOUCH_INPUTS;
+  const { commands, grants } = source.descriptor(character);
+  const inputs: string[] = [];
+  if (grants.includes('walk')) inputs.push('left', 'right');
+  if (grants.includes('crouch')) inputs.push('down');
+  if (grants.includes('batonUpperStand')) inputs.push('up');
+  if (grants.includes('block')) inputs.push('block');
+  inputs.push(...commands);
+  if (!inputs.includes('up') && (grants.includes('rising') || grants.includes('overhand')
+    || grants.includes('animatorClawPounce') || grants.includes('grandmaUmbrellaFlight'))) inputs.push('up');
+  if (grants.includes('dodge') || grants.includes('dash')) inputs.push('dodge');
+  return inputs.concat(TOUCH_SHORTCUTS.filter(action => grants.includes(action)));
 }
 
 /**
@@ -256,27 +255,20 @@ export function fighterTouchInputs(character: CharacterId, source: FighterRegist
  * panel wording change cannot leave the guide behind. Registered ids index it;
  * a fighter without a row falls back to the shared Boxer core.
  */
+const standardButtons = {
+  light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
+  leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
+} as const;
+
 export const TOUCH_BUTTON_KEYS = {
-  boxer: {
-    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
-    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
-  },
-  worker: {
-    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
-    leadKick: 'hud:touch.workerSweep', rearKick: 'hud:touch.workerOverhead',
-  },
-  officer: {
-    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
-    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
-  },
-  animator: {
-    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
-    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
-  },
-  slider: {
-    light: 'hud:touch.light', heavy: 'hud:touch.heavy', block: 'hud:touch.block', dodge: 'hud:touch.dodge',
-    leadKick: 'hud:touch.leadKick', rearKick: 'hud:touch.rearKick',
-  },
+  boxer: standardButtons,
+  worker: { ...standardButtons, leadKick: 'hud:touch.workerSweep', rearKick: 'hud:touch.workerOverhead' },
+  officer: standardButtons,
+  animator: standardButtons,
+  slider: standardButtons,
+  grandma: standardButtons,
+  bandit: standardButtons,
+  angelika: standardButtons,
 } as const satisfies Record<CharacterId, Record<GuideButton, string>>;
 
 /** The label-key row of one fighter; the shared core answers for an id without its own row. */
@@ -294,13 +286,15 @@ const touchKeycaps = (): Record<string, unknown> => keyboardButtonLabels(setting
  * The params stay on the element, so a later locale switch re-applies them
  * through the DOM translator without a fresh bind.
  */
-export function applyTouchKeyHints(root: ParentNode): void {
+export function applyTouchKeyHints(root: ParentNode, format: 'name' | 'keys' = 'keys'): void {
   const keycaps = touchKeycaps();
   // The keys select the buttons, not their container: the standalone fight page
   // re-homes part of the panel into its own details (#305).
   for (const button of root.querySelectorAll<HTMLElement>('button[data-i18n^="hud:touch."]')) {
     button.dataset.i18nParams = JSON.stringify(keycaps);
-    button.textContent = i18n.t(button.dataset.i18n!, keycaps);
+    const label: string = i18n.t(button.dataset.i18n!, keycaps);
+    // In a live fight a single tap performs the whole move. Use the same name as the touch guide.
+    button.textContent = format === 'name' ? label.split(' · ')[0]! : label;
   }
 }
 

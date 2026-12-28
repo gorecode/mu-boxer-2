@@ -824,12 +824,16 @@ test('a missing fight art shows the shell recovery; retry brings the fight back 
   await expect(page.getByRole('alert')).toHaveText('Не удалось загрузить бой.');
   await expect(body(page)).toHaveAttribute('data-load', 'error');
   await expect(body(page)).toHaveAttribute('data-result', '');
-  await expect(page.locator('#retry')).toBeVisible();
+  await expect(page.locator('.game-fight-host')).toHaveAttribute('inert');
+  await expect(page.locator('#retry')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#quit')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
   await expect(page.locator('#quit')).toBeVisible();
   await page.unroute('**/art/fight/boxer-0.webp');
 
   const token = Number(await body(page).getAttribute('data-token'));
-  await page.locator('#retry').click();
+  await page.keyboard.press('Enter');
   await expect(body(page)).toHaveAttribute('data-screen', 'fight');
   await expect(body(page)).toHaveAttribute('data-stage', 'worker');
   expect(Number(await body(page).getAttribute('data-token'))).toBe(token + 1);
@@ -842,6 +846,17 @@ test('a missing fight art shows the shell recovery; retry brings the fight back 
   await page.locator('#fight-quit').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
   await expect(arena(page)).toHaveCount(0);
+});
+
+test('the gamepad can leave a failed Story launch without interacting with the closed fight', async ({ page }) => {
+  await installPad(page);
+  await page.route('**/art/fight/boxer-0.webp', route => route.abort());
+  await reachFight(page, { fightArtError: true, skipScenes: true, renderScale: 0.25 });
+  await press(page, 0);
+  await expect(page.locator('#retry')).toBeFocused();
+  await press(page, 1);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#continue')).toBeFocused();
 });
 
 test('narrow screens keep the shell readable from menu to story scene', async ({ page }, info) => {

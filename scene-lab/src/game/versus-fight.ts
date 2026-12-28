@@ -361,7 +361,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     touchPanel.hidden = seat === null;
     if (!character) return;
     applyTouchFighter(page, character);
-    const needed = new Set(fighterTouchInputs(character));
+    applyTouchKeyHints(page, 'name');
+    const needed = new Set(fighterTouchInputs(character, matchup.fighters));
     // The pinned buttons come from the same rows the pause guide prints (#723):
     // a command that holds two touch actions at once pins every button it
     // names, so the group stays co-visible inside the gameplay area (#726).
@@ -556,7 +557,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     page.dataset.versusPhase = match.phase;
     page.dataset.launch = launchId === null ? '' : String(launchId);
     const note = page.querySelector('.round-clock small');
-    if (note) note.textContent = i18n.t('game:versus.roundN', { n: match.score.p1 + match.score.p2 + 1 });
+    if (note) {
+      const decided = Math.max(match.score.p1, match.score.p2) >= match.targetWins;
+      const round = match.score.p1 + match.score.p2 + (decided ? 0 : 1);
+      note.textContent = i18n.t('game:versus.roundN', { n: round });
+    }
     pauseChip.disabled = !view || match.phase === 'result';
     const pauseLabel = i18n.t(paused ? 'hud:toolbar.resume' : 'hud:toolbar.pause').trim();
     if (pauseChip.getAttribute('aria-label') !== pauseLabel) {
@@ -1153,7 +1158,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     tabHidden = document.hidden;
     if (document.hidden) hold('focus');
   }, { signal });
-  const offLocale = onLocaleChange(() => { applyTouchKeyHints(page); applyDomTranslations(page); paintChrome(); });
+  const offLocale = onLocaleChange(() => { applyDomTranslations(page); applyTouchKeyHints(page, 'name'); paintChrome(); });
   signal.addEventListener('abort', () => offLocale(), { once: true });
 
   async function load(): Promise<void> {
@@ -1189,8 +1194,8 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       canvas.dataset.arena = opened.arena;
       canvas.dataset.renderScale = String(canvas.width / logicalArena.width);
       if (status) status.hidden = true;
-      applyTouchKeyHints(page);
       applyDomTranslations(page);
+      applyTouchKeyHints(page, 'name');
       // The match is ready once its first frame is on the canvas: the launch
       // below stages the round and draws it, so readiness never precedes a
       // rendered frame (#940).

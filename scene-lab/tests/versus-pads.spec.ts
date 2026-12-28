@@ -75,6 +75,9 @@ test('two emulated pads join, fight, pause and reclaim a lost seat without the m
   await press(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', 'pad:1');
+  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toBeVisible();
+  await expect(page.locator('#versus-seat-p2')).toBeHidden();
+  await expect(page.locator('#versus-mode-two')).toBeVisible();
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-mode', 'two');
   await press(page, 0, 0);
@@ -579,8 +582,11 @@ test('production CPU visit: reconnect after pad loss reopens fresh picks with th
   await expect(page.locator('#arena-preview')).toHaveAttribute('data-preview', 'precinct-office');
 
   // Losing the only human pad returns to seat recovery and invalidates the pending Start.
+  await expect(page.locator('.versus-keys')).toHaveCount(0);
   await connect(page, 0, false);
   await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'lost');
+  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('Устройство потеряно');
+  await expect(page.locator('#versus-join-p1')).toBeVisible();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'select');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');

@@ -264,9 +264,10 @@ test('public Versus offers released Bandit in both human seats and the CPU assig
   await openVersus(page);
   const cards = page.locator('.versus-select-card');
   await expect(cards, 'the public picker offers the released roster').toHaveCount(8);
+  await expect(page.locator('#versus-card-bandit')).toBeHidden();
+  await page.locator('#versus-mode-two').click();
   await expect(page.locator('#versus-card-bandit')).toBeVisible();
   await expect(page.locator('#versus-card-grandma')).toBeVisible();
-  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-bandit').click();
   await expect(page.locator('#versus-card-bandit')).toHaveAttribute('data-p1', 'cursor');

@@ -313,7 +313,9 @@ function trackingTarget(extent: FramingExtent, maxZoom: number, framing?: Camera
     ...extent,
     left: extent.left - reserve * TRACKING_MARGIN,
     right: extent.right + reserve * TRACKING_MARGIN,
-    hudTop: hudTop - reserve * MARGIN,
+    // A tall fighter can rise more than one sprite margin in a single cel,
+    // e.g. during the transition out of the Slider’s knee slide.
+    hudTop: hudTop - reserve * TRACKING_MARGIN,
     bottom: Math.max(extent.bottom, ARENA.ground + reserve * FOOT_ROOM),
   } : extent;
   const scale = fitScale(composition, maxZoom, framing);

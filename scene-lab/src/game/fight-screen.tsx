@@ -29,6 +29,9 @@ function fightView(stageLabel?: string, controlsHint = false): HTMLElement {
     ...(stageLabel ? { stageLabel } : {}),
     ...(controlsHint ? { controlsHint: true } : {}),
   });
+  // The Story layout has room for the live cue beside the move and guard
+  // feedback. Leave the shared stand's in-picture caption unchanged.
+  view.querySelector('.arena-shell')!.after(view.querySelector('.arena-caption')!);
   return view;
 }
 
@@ -150,14 +153,14 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
       data-opponent-name={storyOpponent}
       data-temporary={temporary ? 'true' : undefined}
     >
-      <div className="game-fight-host" ref={host} />
+      <div className="game-fight-host" ref={host} inert={screen.load === 'error'} />
       {screen.load === 'error' && (
         <div className="game-fight-recovery">
           <div className="game-recovery">
             <p className="game-error" role="alert">
               {t('game:errors.fightLoad')}
             </p>
-            <button className="primary" id="retry" data-pad-default onClick={() => dispatch({ type: 'stage-retry' })}>
+            <button className="primary" id="retry" autoFocus data-pad-default onClick={() => dispatch({ type: 'stage-retry' })}>
               {t('common:actions.retry')}
             </button>
             <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
