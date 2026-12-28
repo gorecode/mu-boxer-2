@@ -561,7 +561,7 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const pauseLabel = i18n.t(paused ? 'hud:toolbar.resume' : 'hud:toolbar.pause').trim();
     if (pauseChip.getAttribute('aria-label') !== pauseLabel) {
       pauseChip.setAttribute('aria-label', pauseLabel);
-      pauseIcon.textContent = paused ? '▶' : 'Ⅱ';
+      pauseChip.toggleAttribute('data-paused', paused);
     }
     const resume = query<HTMLButtonElement>('resume');
     if (resume) {

@@ -1140,7 +1140,6 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                   data-p1={seatCursor('p1') ? 'cursor' : ''}
                   data-p2={seatCursor('p2') ? 'cursor' : ''}
                   data-cpu-unavailable={cpuExcluded ? 'true' : ''}
-                  aria-label={t('game:versus.characters.' + character)}
                   aria-description={cpuPickOpen && !cpuExcluded && !versusCpuSeatCanFight(character, state.cpuSeat, registry)
                     ? t('game:versus.cpuPassive') : undefined}
                   disabled={modeOpen || cpuExcluded}
@@ -1154,7 +1153,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                 >
                   <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
                     {cardBroken ? (
-                      <span className="versus-select-card-fallback">{t('game:versus.noImage')}</span>
+                      <span className="versus-select-card-fallback" aria-hidden="true">{t('game:versus.noImage')}</span>
                     ) : (
                       <img
                         data-character={character}

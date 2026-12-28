@@ -1,7 +1,8 @@
 import { skipIntro } from './cutscene-input.ts';
 import { button, installPad, press, type PadWindow } from './gamepad-helpers.ts';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /** The fixture lives in the dev server only; the pad route needs the real shell. */
 const fixture = harness.devUrl('/tests/fixtures/cutscene.html');
@@ -11,6 +12,14 @@ const sceneBox = (page: Page) => page.locator('#game-scene');
 const menu = (page: Page) => page.locator('#cutscene-menu');
 const toggle = (page: Page) => page.locator('#cutscene-menu-toggle');
 const time = async (page: Page) => Number(await sceneBox(page).getAttribute('data-time'));
+
+async function expectActionOnScreen(action: Locator) {
+  await expect(action).toBeInViewport({ ratio: 1 });
+  expect(await action.evaluate(element => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return width >= 44 && height >= 44 && element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  }), `action ${await action.getAttribute('id')} should have a reachable touch target`).toBe(true);
+}
 
 async function openFixture(page: Page) {
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
@@ -230,8 +239,7 @@ test('a failed story chapter opens the menu and closes it back onto the recovery
   await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
   await page.keyboard.press('Escape');
   await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
-  // The picture takes the focus back; the recovery actions stay inside it and
-  // the corner control stays reachable.
+  // The picture takes the focus back and the recovery actions remain reachable.
   await expect(page.locator('#stage')).toBeFocused();
   await expect(page.locator('#retry')).toBeVisible();
   await expect(toggle(page)).toBeVisible();
@@ -247,14 +255,40 @@ test('pause offers an explicit skip for a ready scene', async ({ page }) => {
 });
 
 test('a permanently unavailable chapter illustration can be skipped into the same fight', async ({ page }, info) => {
-  await page.setViewportSize(info.project.name === 'mobile' ? { width: 320, height: 568 } : { width: 1366, height: 768 });
-  const activate = (selector: string) => info.project.name === 'mobile' ? page.locator(selector).tap() : page.locator(selector).click();
+  const mobile = info.project.name === 'mobile';
+  const portrait = { width: 320, height: 568 };
+  await page.setViewportSize(mobile ? portrait : { width: 1366, height: 768 });
+  const activate = (selector: string) => mobile ? page.locator(selector).tap() : page.locator(selector).click();
   await page.addInitScript(() => localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'bandit' })));
   await page.route('**/art/bandit-queue-v2.webp', route => route.abort());
   await page.goto(`${harness.previewBase}/`);
   await activate('#continue');
   await expect(sceneBox(page)).toHaveAttribute('data-load', 'error');
+  const evidence = verificationDirectory(info, 'cutscene-recovery');
+  for (const viewport of [portrait, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport);
+    for (const id of ['retry', 'cutscene-recovery-skip', 'quit']) await expectActionOnScreen(page.locator(`#${id}`));
+    await page.screenshot({ path: `${evidence}/recovery-${viewport.width}x${viewport.height}.png` });
+    await activate('#cutscene-menu-toggle');
+    for (const id of ['cutscene-resume', 'cutscene-menu-skip', 'cutscene-quit']) await expectActionOnScreen(page.locator(`#${id}`));
+    await activate('#cutscene-resume');
+  }
+  const zoom = await page.addStyleTag({ content: '.cutscene-panel-actions { zoom: 2; }' });
+  await activate('#cutscene-menu-toggle');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#cutscene-menu-skip')).toBeFocused();
+  await expectActionOnScreen(page.locator('#cutscene-menu-skip'));
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#cutscene-quit')).toBeFocused();
+  await expectActionOnScreen(page.locator('#cutscene-quit'));
+  await page.keyboard.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'menu');
+  await zoom.evaluate(style => style.parentNode?.removeChild(style));
+  await activate('#continue');
+  await expect(sceneBox(page)).toHaveAttribute('data-load', 'error');
+  const token = await page.locator('body').getAttribute('data-token');
   await activate('#retry');
+  await expect(page.locator('body')).not.toHaveAttribute('data-token', token!);
   await expect(sceneBox(page)).toHaveAttribute('data-load', 'error');
   await activate('#cutscene-recovery-skip');
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');

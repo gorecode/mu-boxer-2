@@ -27,6 +27,7 @@
 .game-root > * { min-width: 0; min-height: 0; }
 
 .game-scene {
+  position: relative;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -620,35 +621,46 @@
 }
 .cutscene-menu-toggle:hover::after,
 .cutscene-menu-toggle:focus-visible::after { opacity: 1; visibility: visible; transform: none; }
-/* The opened menu: a dim over the frame with the two story actions, mirroring
-   the recovery column. The scrim keeps the gestures beneath it blocked. */
-.cutscene-menu {
+/* Recovery and pause use the whole scene so a short picture can't clip an
+   action. The button column can scroll on a short or zoomed viewport. */
+body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0; }
+.game-scene[data-load="error"] .cutscene-frame { position: static; }
+.game-scene[data-load="error"] .cutscene-menu-toggle {
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+}
+.game-scene[data-load="error"] .cutscene-hint { z-index: 20; }
+.cutscene-panel {
   position: absolute;
   inset: 0;
-  z-index: 29;
+  z-index: 19;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
   background: #100b09d9;
 }
-.cutscene-menu-card {
+.cutscene-recovery {
+  padding-top: max(60px, calc(env(safe-area-inset-top) + 60px));
+  padding-bottom: max(60px, calc(env(safe-area-inset-bottom) + 60px));
+}
+.cutscene-panel-actions {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
   max-width: 100%;
+  margin: auto;
+  gap: 12px;
   text-align: center;
 }
-.cutscene-menu-card .primary { min-width: 200px; min-height: 44px; }
-.cutscene-menu-card .text-button { min-height: 44px; padding: 10px 6px; font-size: 12px; }
-/* Narrow frames keep the actions comfortably readable and touchable,
-   like the versus pause card does on phones. */
-@media (max-width: 540px) {
-  .cutscene-menu-card { gap: 10px; }
-  .cutscene-menu-card .primary { min-width: 176px; min-height: 48px; font-size: 16px; }
-  .cutscene-menu-card .text-button { min-height: 44px; font-size: 14px; }
-}
+.cutscene-panel-actions button { min-width: 44px; max-width: 100%; min-height: 44px; scroll-margin: 6px; }
+.cutscene-panel-actions .primary { width: min(100%, 200px); padding: 10px 12px; font-size: 16px; }
+.cutscene-panel-actions .text-button { padding: 8px; font-size: 14px; }
 /* Game subtitles: a paper nameplate and a heavier shadow keep the line
    readable on the drawn art without turning it into a speech bubble. */
 .game-scene .subtitle {
@@ -1980,7 +1992,14 @@
 .versus-fight .versus-pips-p2 i[data-won="true"] { background: var(--p2); }
 /* The pause chip owns the fourth HUD column, clear of the P2 plate and HP bar (#355). */
 .versus-fight #pause { grid-column: 4; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 3px solid var(--paper); border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 0; pointer-events: auto; box-shadow: 0 0 0 3px var(--ink); }
-.versus-fight #pause span { font: 900 24px/1 Arial, sans-serif; }
+.versus-fight #pause span {
+  display: inline-block; vertical-align: middle; width: 14px; height: 18px;
+  border-inline: 4px solid currentColor;
+}
+.versus-fight #pause[data-paused] span {
+  width: 0; height: 0; border-block: 9px solid transparent;
+  border-inline-start: 14px solid currentColor; border-inline-end: 0;
+}
 .versus-fight .lang-switch, .versus-fight #sound, .versus-fight #fullscreen { display: none; }
 .versus-fight #player-technique { position: absolute; left: 8px; bottom: 8px; max-width: 80%; margin: 0; font-size: 13px; pointer-events: none; }
 .versus-fight .intro-card #load-quit { display: flex; width: fit-content; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; margin: 14px auto 0; padding: 10px 18px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
