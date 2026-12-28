@@ -640,14 +640,15 @@ describe('unified fighter and arena selection (#822)', () => {
     ], editing.state, catalog);
     assert.equal(duringPick.state.arena?.cursor, 1, 'arena navigation waits for the CPU edit');
     assert.equal(duringPick.state.seats.p1.index, 0, 'the own fighter stays locked');
-    assert.equal(duringPick.state.seats.p2.index, 1, 'only the human token moves the CPU cursor');
+    const cpuPick = editing.state.seats.p2.index + 1;
+    assert.equal(duringPick.state.seats.p2.index, cpuPick, 'only the human token moves the CPU cursor');
     assert.equal(duringPick.launched.length, 0);
 
     const cpuReady = run([confirm('p2', 1)], duringPick.state, catalog);
     assert.equal(cpuReady.state.phase, 'arena');
     assert.equal(cpuReady.state.arena?.cursor, 1);
     assert.equal(cpuReady.launched.length, 0);
-    assert.equal(versusCharacter(cpuReady.state, 'p2'), VERSUS_ROSTER[1]);
+    assert.equal(versusCharacter(cpuReady.state, 'p2'), VERSUS_ROSTER[cpuPick]);
 
     const refused = run([
       { type: 'arena-confirm', seat: 'p2', token: 1 },
@@ -683,7 +684,7 @@ describe('unified fighter and arena selection (#822)', () => {
     ], humanAgain.state, catalog);
     assert.deepEqual(launched.launched, [{
       id: 1,
-      lineup: { p1: VERSUS_ROSTER[0], p2: VERSUS_ROSTER[1] },
+      lineup: { p1: VERSUS_ROSTER[0], p2: VERSUS_ROSTER[cpuPick] },
       p1Controller: 'human',
       p2Controller: 'ai',
       arena: FIXTURE_ALLEY_ID,
@@ -696,7 +697,7 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.equal(lost.state.cpuPick, false);
     assert.equal(lost.state.seats.p1.joined, false);
     assert.equal(lost.state.seats.p2.ready, false);
-    assert.equal(lost.state.seats.p2.index, 1);
+    assert.equal(lost.state.seats.p2.index, cpuPick);
     assert.equal(lost.state.arena?.cursor, 0);
 
     const stale = run([
@@ -713,7 +714,7 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.equal(reclaimed.state.cpuPick, false);
     assert.equal(reclaimed.state.seats.p1.ready, true);
     assert.equal(reclaimed.state.seats.p2.ready, true);
-    assert.equal(versusCharacter(reclaimed.state, 'p2'), VERSUS_ROSTER[1]);
+    assert.equal(versusCharacter(reclaimed.state, 'p2'), VERSUS_ROSTER[cpuPick]);
     assert.equal(reclaimed.state.phase, 'arena');
 
     const freshCpu = run([
@@ -731,7 +732,7 @@ describe('unified fighter and arena selection (#822)', () => {
     assert.equal(freshLaunch.launched[0]?.p2Controller, 'ai');
     assert.deepEqual(freshLaunch.launched[0]?.lineup, {
       p1: VERSUS_ROSTER[0],
-      p2: VERSUS_ROSTER[2],
+      p2: VERSUS_ROSTER[cpuPick + 1],
     });
   });
 

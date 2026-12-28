@@ -237,6 +237,32 @@ test('a failed story chapter opens the menu and closes it back onto the recovery
   await expect(toggle(page)).toBeVisible();
 });
 
+test('pause offers an explicit skip for a ready scene', async ({ page }) => {
+  await openPrologue(page);
+  await toggle(page).click();
+  await page.getByRole('button', { name: 'Пропустить сцену' }).click();
+  await expect(sceneBox(page)).toHaveAttribute('data-scene', 'worker');
+  await expect(sceneBox(page)).toHaveAttribute('data-menu', 'closed');
+  await expect(page.locator('body')).toHaveAttribute('data-stage', 'worker');
+});
+
+test('a permanently unavailable chapter illustration can be skipped into the same fight', async ({ page }, info) => {
+  await page.setViewportSize(info.project.name === 'mobile' ? { width: 320, height: 568 } : { width: 1366, height: 768 });
+  const activate = (selector: string) => info.project.name === 'mobile' ? page.locator(selector).tap() : page.locator(selector).click();
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'bandit' })));
+  await page.route('**/art/bandit-queue-v2.webp', route => route.abort());
+  await page.goto(`${harness.previewBase}/`);
+  await activate('#continue');
+  await expect(sceneBox(page)).toHaveAttribute('data-load', 'error');
+  await activate('#retry');
+  await expect(sceneBox(page)).toHaveAttribute('data-load', 'error');
+  await activate('#cutscene-recovery-skip');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'fight');
+  await expect(page.locator('body')).toHaveAttribute('data-result', '');
+  await expect(page.locator('#arena')).toHaveAttribute('data-opponent-character', 'bandit');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting', { timeout: 30_000 });
+});
+
 test('a held Space neither closes the menu nor launches anything after the quit', async ({ page }) => {
   await openBackstory(page);
   await page.locator('#stage').focus();
@@ -323,10 +349,15 @@ test('a standard pad opens the menu with East, continues with South and quits th
   await expect(page.locator('body')).toHaveAttribute('data-paused', 'false');
   await expect(sceneBox(page)).toHaveAttribute('data-playing', 'true');
 
-  await button(page, 1, true); // East again, then down to the quit action
+  await button(page, 1, true);
   await page.clock.runFor(40);
   await button(page, 1, false);
   await expect(sceneBox(page)).toHaveAttribute('data-menu', 'open');
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setAxis(1, 1));
+  await page.clock.runFor(60);
+  await page.evaluate(() => (window as unknown as PadWindow).__pad.setAxis(1, 0));
+  await page.clock.runFor(40);
+  await expect(page.locator('#cutscene-menu-skip')).toBeFocused();
   await page.evaluate(() => (window as unknown as PadWindow).__pad.setAxis(1, 1));
   await page.clock.runFor(60);
   await page.evaluate(() => (window as unknown as PadWindow).__pad.setAxis(1, 0));

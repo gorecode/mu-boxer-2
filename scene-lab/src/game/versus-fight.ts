@@ -20,7 +20,7 @@ import { celAt, moves as baselineMoves } from '../fight/moves.ts';
 import { fighterSprites } from '../fight/sprite.ts';
 import { backToMarkNativeFacing } from '../fight/angelika-back-to-mark.ts';
 import { lastDanceLoopGeometry } from '../fight/angelika-last-dance.ts';
-import { FightRenderer, loadAssets, logicalArena, supportedRasterScale } from '../fight/render.ts';
+import { ART_LOAD_IDLE_MS, AssetLoadError, FightRenderer, loadAssets, logicalArena, supportedRasterScale, watchArtLoad } from '../fight/render.ts';
 import { umbrellaPropForFighter } from '../fight/umbrella.ts';
 import { umbrellaBoomerangCatchPose } from '../fight/umbrella-boomerang.ts';
 import { trolleyPropForFighter, trolleyWrapCatchPose } from '../fight/trolley.ts';
@@ -92,7 +92,6 @@ export interface VersusFight {
   setSound(enabled: boolean): void;
 }
 
-const artLoadTimeoutMs = 20_000;
 const STAGES: readonly VersusRoundStage[] = ['fall', 'ko', 'fade'];
 
 function shell(lineup: VersusLineup, fighters: FighterRegistry): HTMLElement {
@@ -216,7 +215,11 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
   pipsP2.className = 'versus-pips-p2';
   pips.append(pipsP1, pipsP2);
   clock?.append(score, pips);
-  page.querySelector('.hud')?.append(query('pause')!);
+  const pauseChip = required<HTMLButtonElement>('pause');
+  const pauseIcon = document.createElement('span');
+  pauseIcon.setAttribute('aria-hidden', 'true');
+  pauseChip.replaceChildren(pauseIcon);
+  page.querySelector('.hud')?.append(pauseChip);
   const notice = document.createElement('p');
   notice.id = 'versus-notice';
   notice.hidden = true;
@@ -554,8 +557,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     page.dataset.launch = launchId === null ? '' : String(launchId);
     const note = page.querySelector('.round-clock small');
     if (note) note.textContent = i18n.t('game:versus.roundN', { n: match.score.p1 + match.score.p2 + 1 });
-    const pauseButton = query<HTMLButtonElement>('pause');
-    if (pauseButton) pauseButton.disabled = !view || match.phase === 'result';
+    pauseChip.disabled = !view || match.phase === 'result';
+    const pauseLabel = i18n.t(paused ? 'hud:toolbar.resume' : 'hud:toolbar.pause').trim();
+    if (pauseChip.getAttribute('aria-label') !== pauseLabel) {
+      pauseChip.setAttribute('aria-label', pauseLabel);
+      pauseIcon.textContent = paused ? '▶' : 'Ⅱ';
+    }
     const resume = query<HTMLButtonElement>('resume');
     if (resume) {
       const lost = (['p1', 'p2'] as const).some(seat => pair.seatStatus(seat).lost);
@@ -1057,7 +1064,6 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     event.preventDefault();
     event.stopPropagation();
   }, { capture: true, signal });
-  const pauseChip = query<HTMLButtonElement>('pause');
   pauseChip?.addEventListener('click', () => togglePause(), { signal });
   // A second touch finger gets no click while a combat finger holds a control:
   // Chrome suppresses the click of a multi-touch gesture (#482). The chip reads
@@ -1154,10 +1160,16 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
     const generation = ++loadGeneration;
     const request = new AbortController();
     loadAbort = request;
-    const timedOut = (): boolean => request.signal.reason instanceof DOMException && request.signal.reason.name === 'TimeoutError';
-    const timeout = setTimeout(() => request.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
+    const deadline = watchArtLoad(request);
     const status = query('load-status');
-    if (status) status.textContent = i18n.t('hud:load.prepare');
+    const setStatus = (key: string, params: Record<string, unknown> = {}) => {
+      if (!status) return;
+      status.dataset.i18n = key;
+      status.dataset.i18nParams = JSON.stringify(params);
+      status.textContent = i18n.t(key, params);
+      status.hidden = false;
+    };
+    setStatus('hud:load.prepare');
     // The shell marks the start button with the loading key (#456); the text is
     // painted here too because this host never re-runs the DOM translator on mount.
     const start = query<HTMLButtonElement>('start');
@@ -1166,6 +1178,10 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       const loaded = await loadAssets({
         signal: request.signal, arena: opened.arena, arenas: opened.arenas,
         lineup: opened.lineup, fighters: opened.fighters,
+        onProgress: ({ loaded, total }) => {
+          deadline.progress();
+          if (loaded === 1 || loaded % 8 === 0) setStatus('hud:load.progress', { loaded, total });
+        },
       });
       if (closed || generation !== loadGeneration) return;
       assets = loaded;
@@ -1184,14 +1200,12 @@ export function createVersusFight(options: VersusFightOptions): VersusFight {
       raf = requestAnimationFrame(frame);
     } catch (error) {
       if (closed || generation !== loadGeneration) return;
-      if (status) {
-        status.hidden = false;
-        status.textContent = timedOut() ? i18n.t('hud:load.timeout', { seconds: artLoadTimeoutMs / 1000 })
-          : error instanceof Error ? error.message : i18n.t('hud:load.prepareFail');
-      }
+      if (deadline.timedOut()) setStatus('hud:load.timeout', { seconds: ART_LOAD_IDLE_MS / 1000 });
+      else if (error instanceof AssetLoadError) setStatus(error.key, error.params);
+      else setStatus('hud:load.prepareFail');
       options.onError();
     } finally {
-      clearTimeout(timeout);
+      deadline.clear();
       if (loadAbort === request) loadAbort = undefined;
     }
   }

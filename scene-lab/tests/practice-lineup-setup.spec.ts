@@ -100,6 +100,40 @@ test('one setup visit stages trainee, partner and behavior, then one resume retu
   await page.close();
 });
 
+test('menu Practice loads only the current pair and can retry a failed switch in the same pause', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop Practice route');
+  test.setTimeout(60_000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const art = '**/art/fight/angelika-0.webp';
+  let requests = 0;
+  await page.route(art, route => {
+    requests++;
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(`${origin}/`);
+  await page.locator('#practice').click();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
+  expect(requests, 'unrelated artwork is independent of the first exercise').toBe(0);
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await page.keyboard.press('Escape');
+  await setup(page).locator('[data-player=angelika]').click();
+  await expect(page.locator('#practice-art-status')).toContainText('повторить');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expect(page.locator('.player-hud strong')).toHaveText('БОКСЁР');
+  await expect(exitLink(page)).toBeVisible();
+  expect(requests).toBe(1);
+  await page.unroute(art);
+  await resume(page).click();
+  await expect(page.locator('#practice-art-status')).toBeHidden();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting', { timeout: 15_000 });
+  await expect(page.locator('.player-hud strong')).toHaveText('АНЖЕЛИКА');
+  expect(errors).toEqual([]);
+});
+
 test('resume and the exit answer keyboard and stay inside short viewports', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop keyboard route');
   test.setTimeout(120_000);

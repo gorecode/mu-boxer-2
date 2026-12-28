@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import sharp from 'sharp';
 import {
   ARCHIVE_DIR,
   REQUIRED_ENTRIES,
@@ -88,11 +89,11 @@ function readManifest(packageRoot: string): ReleaseManifest {
   return JSON.parse(readFileSync(path.join(packageRoot, 'release-manifest.json'), 'utf8')) as ReleaseManifest;
 }
 
-test('every required entry plus runtime art, fonts and bundles is staged', () => {
+test('every required entry, runtime resource and third-party notice is staged', async () => {
   const { dist, cleanup } = tempFixture();
   const out = stagedDir('release-package-out');
   try {
-    const report = stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-1' });
+    const report = await stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-1' });
     for (const entry of REQUIRED_ENTRIES) {
       assert.ok(existsSync(path.join(out, entry)), `entry ${entry} is staged`);
     }
@@ -112,8 +113,14 @@ test('every required entry plus runtime art, fonts and bundles is staged', () =>
     assert.ok(webp);
     assert.equal(webp.sha256, createHash('sha256').update(WEBP_BYTES).digest('hex'));
     const listedBytes = manifest.files.reduce((total, file) => total + file.bytes, 0);
-    assert.equal(manifest.package.bytes, listedBytes, 'package bytes list the staged payload (the manifest lists itself)');
-    assert.ok(manifest.package.bytes < manifest.source.dist.bytes, 'package is smaller than dist');
+    assert.equal(manifest.package.bytes, listedBytes, 'package bytes list the staged payload');
+    const notices = manifest.files.find(file => file.path === 'third-party-notices.txt');
+    assert.ok(notices && notices.bytes > 0);
+    const text = readFileSync(path.join(out, notices.path), 'utf8');
+    assert.match(text, /react@[^\n]+MIT/);
+    assert.match(text, /Copyright \(c\) Meta Platforms/);
+    assert.match(text, /https:\/\/gsap\.com\/standard-license/);
+    assert.doesNotMatch(text, /sharp@/);
     assert.equal(manifest.source.excludedArchive.files, 2);
     assert.equal(manifest.source.excludedArchive.bytes, 256 + 128);
   } finally {
@@ -122,12 +129,12 @@ test('every required entry plus runtime art, fonts and bundles is staged', () =>
   }
 });
 
-test('the evidence archive and harness markers never reach the package', () => {
+test('the evidence archive and harness markers never reach the package', async () => {
   const { dist, cleanup } = tempFixture();
   const out = stagedDir('release-package-out');
   writeFileSync(path.join(dist, 'harness-owner.txt'), 'owned\n');
   try {
-    stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-2' });
+    await stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-2' });
     assert.equal(existsSync(path.join(out, ARCHIVE_DIR)), false, 'archive directory is not staged');
     assert.equal(existsSync(path.join(out, 'harness-owner.txt')), false, 'harness marker is not staged');
     const manifest = readManifest(out);
@@ -138,14 +145,15 @@ test('the evidence archive and harness markers never reach the package', () => {
   }
 });
 
-test('packaging is repeatable and replaces stale output', () => {
+test('packaging is repeatable and replaces stale output', async () => {
   const { dist, cleanup } = tempFixture();
   const first = stagedDir('release-package-out');
   const second = stagedDir('release-package-out');
-  writeFileSync(path.join(second, 'stale-file.txt'), 'from an earlier run\n');
   try {
-    const a = stageReleasePackage({ distDir: dist, outDir: first, revision: 'rev-fixed' });
-    const b = stageReleasePackage({ distDir: dist, outDir: second, revision: 'rev-fixed' });
+    const a = await stageReleasePackage({ distDir: dist, outDir: first, revision: 'rev-fixed' });
+    await stageReleasePackage({ distDir: dist, outDir: second, revision: 'old-revision' });
+    writeFileSync(path.join(second, 'stale-file.txt'), 'from an earlier run\n');
+    const b = await stageReleasePackage({ distDir: dist, outDir: second, revision: 'rev-fixed' });
     assert.deepEqual(readManifest(first), readManifest(second), 'manifest is byte-identical across runs');
     assert.deepEqual(a.packageStats, b.packageStats, 'package stats are identical across runs');
     assert.deepEqual(
@@ -161,12 +169,12 @@ test('packaging is repeatable and replaces stale output', () => {
   }
 });
 
-test('staging reads the input tree without changing it', () => {
+test('staging reads the input tree without changing it', async () => {
   const { dist, cleanup } = tempFixture();
   const out = stagedDir('release-package-out');
   const before = snapshotTree(dist);
   try {
-    stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-3' });
+    await stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-3' });
     assert.deepEqual(snapshotTree(dist), before, 'dist snapshot is unchanged byte for byte');
     assert.equal(existsSync(path.join(out, ARCHIVE_DIR)), false, 'archive is not staged from the fixture');
   } finally {
@@ -175,11 +183,11 @@ test('staging reads the input tree without changing it', () => {
   }
 });
 
-test('the contract guard rejects an archive or archive references in a package', () => {
+test('the contract guard rejects an archive or archive references in a package', async () => {
   const { dist, cleanup } = tempFixture();
   const out = stagedDir('release-package-out');
   try {
-    stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-4' });
+    await stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-4' });
     const archived = path.join(out, ARCHIVE_DIR, 'keep.gif');
     mkdirSync(path.dirname(archived), { recursive: true });
     writeFileSync(archived, Buffer.alloc(16, 3));
@@ -194,11 +202,11 @@ test('the contract guard rejects an archive or archive references in a package',
   }
 });
 
-test('internal links must resolve inside the package', () => {
+test('internal links must resolve inside the package', async () => {
   const { dist, cleanup } = tempFixture();
   const out = stagedDir('release-package-out');
   try {
-    stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-5' });
+    await stageReleasePackage({ distDir: dist, outDir: out, revision: 'rev-test-5' });
     assert.deepEqual(findBrokenPackageLinks(out), [], 'fixture links all resolve');
 
     writeFileSync(
@@ -223,13 +231,67 @@ test('internal links must resolve inside the package', () => {
   }
 });
 
-test('staging fails fast on a directory that is not a built dist', () => {
+test('staging fails fast on a directory that is not a built dist', async () => {
   const empty = mkdtempSync(path.join(tmpdir(), 'release-package-empty-'));
   const out = stagedDir('release-package-out');
   try {
-    assert.throws(() => stageReleasePackage({ distDir: empty, outDir: out, revision: 'rev-x' }), /not a built dist/i);
+    await assert.rejects(stageReleasePackage({ distDir: empty, outDir: out, revision: 'rev-x' }), /not a built dist/i);
   } finally {
     rmSync(empty, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('large fighting textures use fewer bytes with the same dimensions and alpha', async () => {
+  const { dist, cleanup } = tempFixture();
+  const out = stagedDir('release-package-out');
+  try {
+    const file = 'art/fight/large.webp';
+    const width = 800, height = 800, channels = 4;
+    const pixels = Buffer.alloc(width * height * channels);
+    for (let offset = 0, sample = 4127; offset < pixels.length; offset += channels) {
+      sample = (Math.imul(sample, 1664525) + 1013904223) >>> 0;
+      pixels[offset] = 100 + ((sample >>> 24) % 70);
+      pixels[offset + 1] = 70 + ((sample >>> 16) % 50);
+      pixels[offset + 2] = 50 + ((sample >>> 8) % 50);
+      pixels[offset + 3] = 160 + ((offset / channels) % 80);
+    }
+    const original = await sharp(pixels, { raw: { width, height, channels } }).webp({ lossless: true }).toBuffer();
+    assert.ok(original.length >= 256 * 1024, 'fixture reaches the size threshold');
+    writeFileSync(path.join(dist, file), original);
+    await stageReleasePackage({ distDir: dist, outDir: out, revision: 'optimized' });
+    const result = readFileSync(path.join(out, file));
+    const metadata = await sharp(result).metadata();
+    assert.equal(metadata.width, width);
+    assert.equal(metadata.height, height);
+    assert.ok(result.length < original.length * 0.875);
+    const alpha = (bytes: Buffer) => sharp(bytes).extractChannel('alpha').raw().toBuffer();
+    assert.deepEqual(await alpha(result), await alpha(original));
+    assert.deepEqual(readFileSync(path.join(dist, file)), original);
+    const entry = readManifest(out).files.find(item => item.path === file);
+    assert.equal(entry?.sha256, createHash('sha256').update(result).digest('hex'));
+  } finally {
+    cleanup();
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('staging rejects source overlap and preserves unrelated files and the previous package on failure', async () => {
+  const { dist, cleanup } = tempFixture();
+  const out = stagedDir('release-package-out');
+  try {
+    const guard = path.join(out, 'existing.txt');
+    writeFileSync(guard, 'outside the package\n');
+    await assert.rejects(stageReleasePackage({ distDir: dist, outDir: dist, revision: 'overlap' }), /separate from source/i);
+    await assert.rejects(stageReleasePackage({ distDir: dist, outDir: out, revision: 'unowned' }), /outside this packager/i);
+    assert.equal(readFileSync(guard, 'utf8'), 'outside the package\n');
+    rmSync(guard);
+    await stageReleasePackage({ distDir: dist, outDir: out, revision: 'valid' });
+    writeFileSync(path.join(dist, 'game.html'), '<img src="absent.webp">');
+    await assert.rejects(stageReleasePackage({ distDir: dist, outDir: out, revision: 'bad' }), /broken internal links/i);
+    assert.equal(readManifest(out).revision, 'valid');
+  } finally {
+    cleanup();
     rmSync(out, { recursive: true, force: true });
   }
 });

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 import { verificationDirectory } from './verification-frames.ts';
 
 /**
@@ -32,6 +32,7 @@ async function openCpuPick(page: Page): Promise<void> {
   // The P1 group keeps its own confirm: J accepts the default opponent.
   await page.keyboard.press('KeyJ');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
+  await chooseCpuOpponent(page, 'boxer');
   await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();

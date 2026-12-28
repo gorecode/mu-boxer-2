@@ -65,8 +65,7 @@ interface HoldView {
  * last frame. A short Space press, South or a tap on the picture pages one
  * cue; holding one of them shows a small hint inside the frame and then skips
  * the current scene. Escape, the corner button, a pad back button or a tap
- * open the compact pause menu, which stops the playback and continues from
- * the same frame; only its explicit main-menu action ends the route. There is
+ * open the compact pause menu, which can resume, skip or exit the route. There is
  * no persistent control row: the idle frame shows only the scene itself.
  */
 export const CutsceneScreen = observer(function CutsceneScreen({
@@ -194,8 +193,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   });
 
   // The compact pause menu. Opening it stops the playback through the flow and
-  // keeps the frame where it is; only the explicit main-menu action ends the
-  // route. A Space held for the skip gesture stays owned until its release, so
+  // keeps the frame where it is. A Space held for the skip gesture stays owned until its release, so
   // the menu cannot be closed or the story relaunched by the same press.
   const openMenu = () => {
     if (menuOpenRef.current || adapterRef.current.finished) return;
@@ -209,6 +207,12 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     if (!menuOpenRef.current) return;
     setMenuOpen(false);
     dispatchRef.current({ type: intro ? 'intro-resume' : 'stage-resume', token: tokenRef.current });
+  };
+
+  const skipScene = () => {
+    if (cutsceneSpaceHeld()) latchCutsceneSpace();
+    closeMenu();
+    adapterRef.current.skip();
   };
 
   const quitToMenu = () => {
@@ -420,11 +424,12 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       >
         {t('common:actions.retry')}
       </button>
-      {!intro && (
-        <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
-          {t('common:actions.menu')}
-        </button>
-      )}
+      <button className="text-button" id="cutscene-recovery-skip" type="button" onClick={skipScene}>
+        {t('game:cutscene.skip')}
+      </button>
+      <button className="text-button" id="quit" data-pad-back onClick={quitToMenu}>
+        {t('common:actions.menu')}
+      </button>
     </div>
   ) : loading ? (
     <p className="game-load" role="status">
@@ -506,7 +511,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
           </svg>
         </button>
         {menuOpen && (
-          <div className="cutscene-menu" id="cutscene-menu" aria-label={t('game:cutscene.menuTitle')}>
+          <div className="cutscene-menu" id="cutscene-menu" role="group" aria-label={t('game:cutscene.menuTitle')}>
             <div className="cutscene-menu-card">
               <button
                 type="button"
@@ -519,13 +524,18 @@ export const CutsceneScreen = observer(function CutsceneScreen({
               >
                 {t('game:cutscene.resume')}
               </button>
+              {(intro || !loading) && (
+                <button type="button" className="text-button" id="cutscene-menu-skip" onClick={skipScene}>
+                  {t('game:cutscene.skip')}
+                </button>
+              )}
               <button type="button" className="text-button" id="cutscene-quit" onClick={quitToMenu}>
                 {t('game:cutscene.quit')}
               </button>
             </div>
           </div>
         )}
-        <Stage store={store} stage={stage} game={overlay} />
+        <Stage store={store} stage={stage} game={overlay} frameLabel={t('game:cutscene.frame')} />
         <div className="cutscene-hint" id="cutscene-hint" hidden={!holdView.active}>
           <span className="cutscene-hint-glyph" id="cutscene-hint-glyph">
             {t(`game:cutscene.input.${inputKey(inputMode)}`)}

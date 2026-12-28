@@ -504,7 +504,7 @@ test('production CPU chooser updates the centre arena, shows CPU labels and laun
   await settle(page);
 
   await expect(page.locator('#versus-seat-p2')).toBeDisabled();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await expect(page.locator('.versus-select-portrait-p2')).toHaveAttribute('data-status', 'cpu');
   await expect(page.locator('#arena-preview-name')).toHaveText('Двор у участкового');
   await expectLayoutB(page, { width: 1366, height: 768 }, 'CPU opening');
@@ -522,8 +522,7 @@ test('production CPU chooser updates the centre arena, shows CPU labels and laun
   await expect(page.locator('.versus-select-portrait-p2 .versus-select-status')).toHaveText('Выбирает');
 
   // CPU pick directions serve the device-free seat; its label and marker follow.
-  // Backward presses wrap past Angelika, Bandit, Grandma, the released Slider and Animator to the Officer.
-  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Участковый');
   await expect(page.locator('#versus-card-officer .versus-select-marks')).toContainText('CPU');

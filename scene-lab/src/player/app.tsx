@@ -31,10 +31,12 @@ export const Stage = observer(function Stage({
   store,
   stage,
   game,
+  frameLabel,
 }: {
   store: PlayerStore;
   stage: RefObject<HTMLDivElement | null>;
   game?: ReactNode;
+  frameLabel?: string;
 }) {
   const { timeline, cue, source, animation, visual, started } = store;
   const camera = animation?.camera ?? visual.camera;
@@ -51,7 +53,8 @@ export const Stage = observer(function Stage({
       id="stage"
       ref={stage}
       tabIndex={0}
-      aria-label={game === undefined ? 'Кадр сцены. Пробел — пауза, стрелки — смена кадра' : 'Кадр сцены'}
+      role="region"
+      aria-label={frameLabel ?? 'Кадр сцены. Пробел — пауза, стрелки — смена кадра'}
     >
       <div
         className="stage-camera"

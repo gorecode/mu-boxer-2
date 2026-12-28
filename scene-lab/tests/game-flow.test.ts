@@ -735,6 +735,20 @@ test('scene skip follows the natural continuation and does not award a fight', (
   assert.equal(act(state, { type: 'scene-skip', token: worker }).screen, state.screen);
 });
 
+test('a failed chapter can be skipped explicitly, and its failure never counts as a win', () => {
+  const chapter = act(createFlowState(), { type: 'resume-chapter', stage: 'bandit' });
+  const launched = token(chapter);
+  const failed = act(chapter, { type: 'stage-error', token: launched });
+  assert.equal(act(failed, { type: 'scene-end', token: launched }), failed);
+  assert.equal(act(failed, { type: 'scene-skip', token: launched + 1 }), failed);
+  const retry = act(failed, { type: 'stage-retry' });
+  assert.equal(act(retry, { type: 'scene-skip', token: launched }), retry);
+  const fight = act(failed, { type: 'scene-skip', token: launched });
+  assert.deepEqual(fight.screen, { kind: 'fight', stage: 'bandit', token: launched + 1, load: 'loading', paused: false, result: null });
+  assert.equal(fight.campaign, 'bandit');
+  assert.equal(act(fight, { type: 'fight-continue', token: token(fight) }), fight);
+});
+
 test('skipping a chapter cutscene opens its fight, and skipping the finale opens the ending', () => {
   const reach = (id: string) => {
     let state = beginRun();

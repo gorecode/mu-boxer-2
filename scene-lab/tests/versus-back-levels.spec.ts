@@ -454,7 +454,7 @@ async function expectClosedEdit(page: Page): Promise<void> {
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'worker');
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
 }

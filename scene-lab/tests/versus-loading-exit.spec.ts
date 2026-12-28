@@ -22,14 +22,14 @@ function artRequestLog(page: Page): string[] {
   return requests;
 }
 
-/** Holds the first manifest response until released; later matches pass through. */
-async function holdFirstManifest(page: Page): Promise<{ started: Promise<void>; release: () => void }> {
+/** Holds the first matching response until released. */
+async function holdFirstResource(page: Page, pattern = '**/art/fight/manifest.json'): Promise<{ started: Promise<void>; release: () => void }> {
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   let started!: () => void;
   const hit = new Promise<void>(resolve => { started = resolve; });
   let first = true;
-  await page.route('**/art/fight/manifest.json', async route => {
+  await page.route(pattern, async route => {
     if (!first) { await route.continue().catch(() => undefined); return; }
     first = false;
     started();
@@ -95,7 +95,7 @@ test('the held Versus load exposes the English Menu exit; keyboard activation ca
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequestLog(page);
-  const held = await holdFirstManifest(page);
+  const held = await holdFirstResource(page);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(gameUrl);
 
@@ -140,6 +140,10 @@ test('the held Versus load exposes the English Menu exit; keyboard activation ca
   await chooseCpuOpponent(page, 'worker');
   await confirmArenaStep(page);
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
+  await expect(page.locator('#pause')).toHaveAccessibleName('PAUSE');
+  await page.locator('#pause').click();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  await expect(page.locator('#pause')).toHaveAccessibleName('RESUME');
   expect(errors).toEqual([]);
 });
 
@@ -147,7 +151,7 @@ test('the held Versus load exposes the Russian Menu exit and Escape returns to t
   test.skip(info.project.name === 'mobile', 'keyboard route on the desktop project');
   test.setTimeout(90_000);
   const requests = artRequestLog(page);
-  const held = await holdFirstManifest(page);
+  const held = await holdFirstResource(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(gameUrl);
   await launchCpuVersus(page);
@@ -176,7 +180,7 @@ test('the held Versus load exit stays reachable across the layout viewport matri
   const sizes = [[195, 422], [320, 568], [844, 390], [768, 1024], [1366, 768], [1920, 1080]] as const;
   for (const [width, height] of sizes) {
     const requests = artRequestLog(page);
-    const held = await holdFirstManifest(page);
+    const held = await holdFirstResource(page);
     await page.setViewportSize({ width, height });
     await page.goto(gameUrl);
     await launchCpuVersus(page);
@@ -251,13 +255,61 @@ test('the failed Versus load keeps retry and menu reachable; retry starts a fres
   await expectMenuWithVersusFocus(page);
 });
 
+test('a Versus load can continue past twenty seconds while artwork arrives', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop delivery timing');
+  await page.clock.install({ time: new Date('2026-12-28T08:00:00Z') });
+  const firstName = 'boxer-2.webp';
+  const first = await holdFirstResource(page, `**/art/fight/${firstName}`);
+  const last = await holdFirstResource(page, '**/art/fight/worker-1.webp');
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-12-28T09:00:00Z'));
+  await launchCpuVersus(page);
+  try {
+    await Promise.all([first.started, last.started]);
+    await expect(page.locator('#load-status')).toContainText('Загружено');
+    await page.clock.fastForward(14_000);
+    const arrived = page.waitForEvent('requestfinished', request => request.url().endsWith(firstName));
+    first.release();
+    await arrived;
+    await page.clock.runFor(100);
+    await page.clock.fastForward(8_000);
+    await expect(page.locator('body')).toHaveAttribute('data-load', 'loading');
+    await expect(page.locator('#load-quit')).toBeVisible();
+  } finally {
+    first.release();
+    last.release();
+  }
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown');
+  await expect(page.locator('body')).toHaveAttribute('data-load', 'ready');
+});
+
+test('twenty seconds without an asset response opens the Versus recovery and retries the same pair', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'desktop delivery timing');
+  await page.clock.install({ time: new Date('2026-12-28T08:00:00Z') });
+  const held = await holdFirstResource(page);
+  await page.goto(gameUrl);
+  await page.clock.pauseAt(new Date('2026-12-28T09:00:00Z'));
+  await launchCpuVersus(page);
+  try {
+    await held.started;
+    await page.clock.fastForward(20_100);
+    await expect(page.locator('body')).toHaveAttribute('data-load', 'error');
+    await expect(page.locator('#versus-error-quit')).toBeVisible();
+  } finally {
+    held.release();
+  }
+  await page.locator('#versus-retry').click();
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown');
+});
+
 test('touch activates the Russian Menu exit during the held Versus load and a fresh touch match starts', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'touch-enabled mobile project');
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const requests = artRequestLog(page);
-  const held = await holdFirstManifest(page);
+  const held = await holdFirstResource(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(gameUrl);
   await launchCpuVersus(page, true);

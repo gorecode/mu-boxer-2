@@ -642,7 +642,7 @@
 }
 .cutscene-menu-card .primary { min-width: 200px; min-height: 44px; }
 .cutscene-menu-card .text-button { min-height: 44px; padding: 10px 6px; font-size: 12px; }
-/* Narrow frames keep the two actions comfortably readable and touchable,
+/* Narrow frames keep the actions comfortably readable and touchable,
    like the versus pause card does on phones. */
 @media (max-width: 540px) {
   .cutscene-menu-card { gap: 10px; }
@@ -807,7 +807,7 @@
 .game-status { margin: 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
 .game-status:empty { display: none; }
 .game-recovery { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.game-recovery .text-button { font-size: 12px; min-height: 36px; }
+.game-recovery .text-button { font-size: 12px; min-height: 44px; }
 .game-error { margin: 0; font-size: 13px; line-height: 1.5; color: #f0bb9e; max-width: 360px; }
 .game-load { margin: 0; font-size: 12px; color: #c6b4aa; }
 
@@ -1980,8 +1980,8 @@
 .versus-fight .versus-pips-p2 i[data-won="true"] { background: var(--p2); }
 /* The pause chip owns the fourth HUD column, clear of the P2 plate and HP bar (#355). */
 .versus-fight #pause { grid-column: 4; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 3px solid var(--paper); border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 0; pointer-events: auto; box-shadow: 0 0 0 3px var(--ink); }
-.versus-fight #pause::before { content: 'Ⅱ'; font: 900 24px/1 Arial, sans-serif; }
-.versus-fight #pause kbd, .versus-fight .lang-switch, .versus-fight #sound, .versus-fight #fullscreen { display: none; }
+.versus-fight #pause span { font: 900 24px/1 Arial, sans-serif; }
+.versus-fight .lang-switch, .versus-fight #sound, .versus-fight #fullscreen { display: none; }
 .versus-fight #player-technique { position: absolute; left: 8px; bottom: 8px; max-width: 80%; margin: 0; font-size: 13px; pointer-events: none; }
 .versus-fight .intro-card #load-quit { display: flex; width: fit-content; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; margin: 14px auto 0; padding: 10px 18px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
 @media (pointer: coarse), (max-width: 600px) { .versus-fight .intro-card #load-quit { font-size: 16px; } }

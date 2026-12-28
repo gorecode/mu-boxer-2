@@ -97,7 +97,28 @@ export interface AssetLoadOptions {
   /** Shared descriptor registry used to resolve the lineup's art; defaults to the shipped one. */
   fighters?: FighterRegistry;
   /** Reports every resource of the batch that arrived, so a host can bound a stall instead of the whole batch. */
-  onProgress?: () => void;
+  onProgress?: (progress: ArtLoadProgress) => void;
+}
+
+export interface ArtLoadProgress {
+  loaded: number;
+  total: number;
+}
+
+export const ART_LOAD_IDLE_MS = 20_000;
+
+export function watchArtLoad(controller: AbortController) {
+  const expire = () => controller.abort(new DOMException('Art load stalled', 'TimeoutError'));
+  let deadline = setTimeout(expire, ART_LOAD_IDLE_MS);
+  return {
+    progress() {
+      if (controller.signal.aborted) return;
+      clearTimeout(deadline);
+      deadline = setTimeout(expire, ART_LOAD_IDLE_MS);
+    },
+    clear: () => clearTimeout(deadline),
+    timedOut: () => controller.signal.reason instanceof DOMException && controller.signal.reason.name === 'TimeoutError',
+  };
 }
 /** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
 const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
@@ -231,23 +252,22 @@ function loadBatch(signal?: AbortSignal, onProgress?: () => void): LoadBatch {
     release: () => { signal?.removeEventListener('abort', forwardAbort); },
   };
 }
+function spriteRequests(categories: readonly SpriteCategory[]) {
+  const slots = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => {
+    const source = reusedFrameSource(category, index) ?? { category, index };
+    const file = banditProportionsFile(source.category, source.index) ?? spriteFiles[source.category](source.index);
+    return { category, index, url: assetBase + file };
+  }));
+  return { slots, uniqueUrls: [...new Set(slots.map(slot => slot.url))] };
+}
+
 /** The images of the requested categories, each validated against the manifest frame it was registered with. */
-async function loadCategoryImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
-  // Exact-reuse slots (`reusedFrames`) draw the source frame's own file; one decoded image per unique URL
-  // serves every slot that draws it, so sprite-keyed consumers and normal-map caches see the same drawing.
-  const entries = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => ({ category, index })));
-  const urls = entries.map(({ category, index }) => {
-    const source = reusedFrameSource(category, index);
-    const sourceCategory = source ? source.category : category;
-    const sourceIndex = source ? source.index : index;
-    return assetBase + (banditProportionsFile(sourceCategory, sourceIndex) ?? spriteFiles[sourceCategory](sourceIndex));
-  });
-  const uniqueUrls = [...new Set(urls)];
+async function loadCategoryImages({ slots, uniqueUrls }: ReturnType<typeof spriteRequests>, manifest: SpriteManifest, batch: LoadBatch): Promise<Partial<SpriteImages>> {
   const loadedUnique = await Promise.all(uniqueUrls.map(url => batch.load(url)));
   const byUrl = new Map(uniqueUrls.map((url, position) => [url, loadedUnique[position]!] as const));
   const images: Partial<SpriteImages> = {};
-  entries.forEach(({ category, index }, position) => {
-    const image = byUrl.get(urls[position]!)!, frame = manifest[category][index]!;
+  slots.forEach(({ category, index, url }) => {
+    const image = byUrl.get(url)!, frame = manifest[category][index]!;
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
     if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
     (images[category] ??= [])[index] = image;
@@ -269,12 +289,17 @@ export function loadedSpriteCategories(assets: SpriteImages): readonly SpriteCat
  * previews moves of fighters outside the match, so it fetches what its preview
  * draws on demand instead of holding the whole catalog in the fight load.
  */
-export async function loadSpriteImages(categories: readonly SpriteCategory[], manifest: SpriteManifest, signal?: AbortSignal): Promise<Partial<SpriteImages>> {
-  const batch = loadBatch(signal);
+export async function loadSpriteImages(
+  categories: readonly SpriteCategory[], manifest: SpriteManifest, signal?: AbortSignal, onProgress?: (progress: ArtLoadProgress) => void,
+): Promise<Partial<SpriteImages>> {
+  const requests = spriteRequests(categories);
+  const total = requests.uniqueUrls.length;
+  let loaded = 0;
+  const batch = loadBatch(signal, () => { onProgress?.({ loaded: ++loaded, total }); });
   try {
     try { bindReusedSpriteFrames(manifest, categories); }
     catch { throw new AssetLoadError('hud:load.poses'); }
-    return await loadCategoryImages(categories, manifest, batch);
+    return await loadCategoryImages(requests, manifest, batch);
   } finally { batch.release(); }
 }
 export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets> {
@@ -282,15 +307,19 @@ export async function loadAssets(options: AssetLoadOptions = {}): Promise<Assets
   const arenaEntry = arenas.resolve(options.arena);
   const arenaUrl = publicAssetUrl(arenaEntry.image);
   const categories = options.lineup ? lineupSpriteCategories(options.lineup, options.fighters ?? FIGHTERS) : spriteCategories;
-  const batch = loadBatch(options.signal, options.onProgress);
+  const requests = spriteRequests(categories);
+  const total = requests.uniqueUrls.length + 2;
+  let loaded = 0;
+  const progress = () => { options.onProgress?.({ loaded: ++loaded, total }); };
+  const batch = loadBatch(options.signal, progress);
   try {
     const response = await fetch(`${assetBase}manifest.json`, { cache: 'no-cache', signal: batch.signal });
     if (!response.ok) throw new AssetLoadError('hud:load.manifest');
     let manifest: SpriteManifest;
     try { manifest = fightArtManifest(await response.json(), categories); }
     catch { throw new AssetLoadError('hud:load.poses'); }
-    options.onProgress?.();
-    const [arena, scoped] = await Promise.all([batch.load(arenaUrl), loadCategoryImages(categories, manifest, batch)]);
+    progress();
+    const [arena, scoped] = await Promise.all([batch.load(arenaUrl), loadCategoryImages(requests, manifest, batch)]);
     const images = Object.fromEntries(spriteCategories.map(category => [category, [] as HTMLImageElement[]])) as SpriteImages;
     return { arena, arenaEntry, ...images, ...scoped, manifest };
   } finally {
