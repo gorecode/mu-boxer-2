@@ -371,9 +371,10 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
   await openVersus(page);
   const cards = page.locator('.versus-select-card');
   await expect(cards).toHaveCount(8);
+  await expect(page.locator('#versus-card-grandma')).toBeHidden();
+  await page.locator('#versus-mode-two').click();
   await expect(page.locator('#versus-card-grandma')).toBeVisible();
   await expect(page.locator('#versus-card-grandma img')).toHaveJSProperty('complete', true);
-  await page.locator('#versus-mode-two').click();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-grandma').click();
   await expect(page.locator('#versus-card-grandma')).toHaveAttribute('data-p1', 'cursor');

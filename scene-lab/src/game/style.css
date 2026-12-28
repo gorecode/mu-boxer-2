@@ -167,6 +167,11 @@
   line-height: 1.3;
   text-align: right;
 }
+/* Leave room for the guide to extend beyond the enlarged story arena. */
+@media (min-width: 1121px) and (min-height: 741px) {
+  #game-fight .guide-card { inset-inline: 3.5vw; }
+}
+
 /* The move guide is a full-screen pause overlay with its own back control; the
    quick controls step aside instead of covering its list, legend and footer. */
 .game-root:has(.guide-card:not([hidden])) .game-pad-status,

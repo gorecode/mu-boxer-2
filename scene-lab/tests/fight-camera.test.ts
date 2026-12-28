@@ -220,6 +220,27 @@ test('camera holds standing headroom through a crouch and keeps the following up
   assert.ok((standing.worker!.top - after.top) * after.scale >= standing.hudInset + 8);
 });
 
+test('a tall fighter recovering over a low pose does not force a one-frame zoom jump', () => {
+  const fight = closePair();
+  const settings = defaultCameraSettings();
+  const low: CameraFraming = {
+    hudInset: 141, standingTop: 170,
+    player: { left: 460, right: 820, top: 460, bottom: 840 },
+    worker: { left: 720, right: 1230, top: 350, bottom: 840 },
+  };
+  const high = {
+    ...low,
+    player: { ...low.player!, bottom: 881 },
+    worker: { ...low.worker!, top: 143 },
+  };
+  const before = fitCamera(fight, settings.maxZoom, low);
+  const after = updateCamera(before, fight, settings, STEP, false, high);
+  assert.ok(before.scale > 1);
+  assert.ok(Math.abs(after.scale - before.scale) < .025);
+  assert.ok((high.worker.top - after.top) * after.scale >= high.hudInset + 8 - 1e-6);
+  assert.ok((high.player.bottom - after.top) * after.scale <= ARENA.height + 1e-6);
+});
+
 test('a deep HUD still allows the shorter fighters to zoom when their actual drawings fit', () => {
   const fight = closePair();
   const framing: CameraFraming = {

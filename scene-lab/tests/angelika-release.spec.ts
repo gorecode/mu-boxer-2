@@ -213,8 +213,9 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   await openVersus(page);
   const cards = page.locator('.versus-select-card');
   await expect(cards, 'the public picker offers the released fighters including Angelika').toHaveCount(8);
-  await expect(page.locator('#versus-card-angelika')).toBeVisible();
+  await expect(page.locator('#versus-card-angelika')).toBeHidden();
   await page.locator('#versus-mode-two').click();
+  await expect(page.locator('#versus-card-angelika')).toBeVisible();
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-angelika').click();
   await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p1', 'cursor');
