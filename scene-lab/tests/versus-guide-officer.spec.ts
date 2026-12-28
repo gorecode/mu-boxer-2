@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
-import { confirmArenaStep } from './versus-arena-step.ts';
+import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
 /**
  * Browser acceptance of #573: the Versus pause guide shows the Officer's
@@ -77,7 +77,8 @@ test.describe('touch-only versus guide', () => {
     await page.locator('#versus-card-officer').tap();
     await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p1', 'cursor');
     await page.locator('#versus-ready-p1').tap();
-    // The CPU seat keeps its default Boxer, the issue's touch pairing.
+    // Keep the issue's Officer–Boxer touch pairing.
+    await chooseCpuOpponent(page, 'boxer', { touch: true });
     await confirmArenaStep(page, { touch: true });
     const arena = page.locator('#arena');
     for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);

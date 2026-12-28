@@ -31,10 +31,12 @@ export const Stage = observer(function Stage({
   store,
   stage,
   game,
+  frameLabel,
 }: {
   store: PlayerStore;
   stage: RefObject<HTMLDivElement | null>;
   game?: ReactNode;
+  frameLabel?: string;
 }) {
   const { timeline, cue, source, animation, visual, started } = store;
   const camera = animation?.camera ?? visual.camera;
@@ -51,7 +53,8 @@ export const Stage = observer(function Stage({
       id="stage"
       ref={stage}
       tabIndex={0}
-      aria-label={game === undefined ? 'Кадр сцены. Пробел — пауза, стрелки — смена кадра' : 'Кадр сцены'}
+      role="region"
+      aria-label={frameLabel ?? 'Кадр сцены. Пробел — пауза, стрелки — смена кадра'}
     >
       <div
         className="stage-camera"
@@ -149,12 +152,10 @@ export const Stage = observer(function Stage({
           </span>
         </p>
       </div>
-      {/* The game shell keeps its recovery actions reachable when art fails
-          behind a scene that already started; the stand keeps its own rules. */}
       <div
         className="start-overlay"
         id="start-overlay"
-        hidden={started && !(game !== undefined && store.loadState === 'error')}
+        hidden={started || (game !== undefined && store.loadState === 'error')}
       >
         <span className="eyebrow" id="story-location">
           {store.scene.intro?.location ?? store.scene.subtitle}

@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { combatData } from '../src/fight/combat-data.ts';
 import { scenes } from '../src/scenes.ts';
 import { verificationDirectory } from './verification-frames.ts';
 
@@ -96,7 +97,6 @@ test('public Practice keyboard plays the Animator brick toss, captures the relea
   await openFreeAnimator(page, 'click');
   await expect(arena(page)).toHaveAttribute('data-player-character', 'animator');
   await walkLeftForSpace(page);
-  const startX = await num(page, 'player-x');
   // The chord: held relative Back (A) with the Heavy press (K).
   await page.keyboard.down('KeyA');
   await page.clock.runFor(20);
@@ -119,18 +119,24 @@ test('public Practice keyboard plays the Animator brick toss, captures the relea
   }
   expect(windupPose, 'the staged windup shows a registered brick-pocket cel').toBeGreaterThanOrEqual(0);
   // The independent flight leaves the registered origin and travels on its own.
-  let flight: { x: number; y: number; age: number; origin: number } | null = null;
+  let release: { x: number; age: number; playerX: number } | null = null;
+  let flight: { x: number; age: number } | null = null;
   for (let i = 0; i < 120 && !flight; i++) {
     await page.clock.runFor(10);
-    if (await attr(page, 'bricks') === '1' && Number(await attr(page, 'brick-age') || 0) > 0.15) {
-      flight = {
-        x: await num(page, 'brick-x'), y: await num(page, 'brick-y'),
-        age: Number(await attr(page, 'brick-age')), origin: startX + 315.4,
-      };
-    }
+    if (await attr(page, 'bricks') !== '1') continue;
+    const sample = { x: await num(page, 'brick-x'), age: await num(page, 'brick-age') };
+    release ??= { ...sample, playerX: await num(page, 'player-x') };
+    if (sample.age > 0.15) flight = sample;
   }
+  expect(release, 'the first sampled brick is still close to release').not.toBeNull();
+  expect(release!.age).toBeLessThan(0.05);
   expect(flight, 'the brick flies independently of the thrower').not.toBeNull();
-  expect(Math.abs(flight!.x - flight!.origin), 'the flight leaves the registered launch origin').toBeLessThan(120);
+  const { launch, forwardSpeed } = combatData.brickToss;
+  const launchX = release!.x - release!.age * forwardSpeed;
+  // The HUD rounds position to a tenth and age to a millisecond.
+  expect(Math.abs(launchX - (release!.playerX + launch.ahead)), 'the flight leaves the registered launch origin').toBeLessThan(1);
+  expect(flight!.x).toBeGreaterThan(release!.x);
+  expect(Math.abs(flight!.x - launchX - flight!.age * forwardSpeed), 'the brick travels at its own catalog speed').toBeLessThan(1);
   await saveCanvas(page, 'practice-keyboard-flight-1366x768-ru-canvas.png');
   await page.screenshot({ path: path.join(shots(), 'practice-keyboard-flight-1366x768-ru.png') });
   await page.keyboard.up('KeyA');

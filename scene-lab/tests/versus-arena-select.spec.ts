@@ -332,8 +332,9 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await padPress(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await padPress(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await padPress(page, 0, 15);
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await padPress(page, 0, 15);
@@ -361,17 +362,17 @@ test('a required pad disconnect on the arena step returns to seat recovery and n
   // the arena step. Start stays blocked until that human confirm (#803).
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
   await padPress(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await padPress(page, 0, 15);
-  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', '');
+  await padPress(page, 0, 14);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', '');
   await padPress(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#arena-lineup')).toContainText('Боксёр');
-  await expect(page.locator('#arena-lineup')).toContainText('Участковый');
+  await expect(page.locator('#arena-lineup')).toContainText('Рабочий');
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
   await expect(page.locator('.versus-fight')).toHaveCount(0);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus-select');
@@ -685,8 +686,9 @@ test('unified CPU view previews the arena before picks, keeps pointer choice dur
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный двор');
 
   // P1 keyboard directions serve the outstanding CPU opponent pick, not the arena.
-  await page.keyboard.press('KeyD');
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await page.keyboard.press('KeyD');
+  await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-arena-cursor', '0');
   await expect(page.locator('#arena-preview-name')).toHaveText('Фикстурный двор');
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
@@ -696,7 +698,7 @@ test('unified CPU view previews the arena before picks, keeps pointer choice dur
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await expect(page.locator('#versus-launch')).toHaveAttribute('data-count', '0');
   await expect(page.locator('#arena-start')).toBeEnabled();
-  await expect(page.locator('#arena-lineup')).toContainText('Рабочий');
+  await expect(page.locator('#arena-lineup')).toContainText('Участковый');
 
   // P2 keyboard group input cannot move the arena or Start now.
   await page.keyboard.press('ArrowRight');
@@ -712,7 +714,7 @@ test('unified CPU view previews the arena before picks, keeps pointer choice dur
   await page.keyboard.press('KeyJ');
   await waitArenaPaint(page, ALIASES.alley);
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
-  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-officer');
   const painted = await arenaPixel(page);
   expect(painted!.b, 'the previewed alley paints in the CPU match').toBeGreaterThan(painted!.r + 40);
   expect(errors).toEqual([]);

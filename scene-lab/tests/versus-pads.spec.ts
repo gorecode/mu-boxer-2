@@ -192,13 +192,15 @@ test('a CPU visit keeps seat p2 free: a second pad cannot join or steal the seat
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
 
-  // The visit answers through the one pad: own fighter, then optional opponent
-  // edit. Back opens the default opponent, one dpad step chooses Worker, South
-  // applies it, and the next South starts.
+  // The one pad readies the human and edits the CPU. Move off the default
+  // Worker and back to verify that the pad can change and confirm the pick.
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 14);
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
@@ -283,12 +285,14 @@ test('a CPU visit frees a pad that joined p2 early: its hold and loss change not
   await press(page, 1, 0);
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
 
-  // The one pad answers the visit: own fighter, Back opens the opponent edit,
-  // one dpad step chooses Worker, South applies it, and the next South starts.
+  // The remaining pad can still navigate and confirm the opponent's pick.
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 14);
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
@@ -558,15 +562,16 @@ test('production CPU visit: reconnect after pad loss reopens fresh picks with th
   await expect(page.locator('#arena-start')).toBeDisabled();
   await frames(page);
 
-  // One pad answers the visit twice and picks the arena while the CPU seat stays device-free.
+  // One pad explicitly picks Boxer and an arena while the CPU seat stays device-free.
   await press(page, 0, 0);
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
-  await press(page, 0, 15);
   await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await press(page, 0, 14);
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await press(page, 0, 15);
@@ -590,9 +595,11 @@ test('production CPU visit: reconnect after pad loss reopens fresh picks with th
   await expect(page.locator('.versus-select-seat-p1')).toHaveAttribute('data-status', 'choosing');
   await press(page, 0, 0);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 1);
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'true');
+  await press(page, 0, 15);
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 15);
   await expect(page.locator('#versus-card-officer')).toHaveAttribute('data-p2', 'cursor');
   await press(page, 0, 0);

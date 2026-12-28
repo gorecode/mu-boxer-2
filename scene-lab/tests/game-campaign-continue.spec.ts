@@ -216,6 +216,7 @@ test('Continue reaches a later chapter and the epilogue across reloads and clear
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1366, height: 768 });
   await seedCampaign(page, 'queue');
+  await page.addInitScript(() => { Math.random = () => 0; });
   await openGame(page);
 
   // The saved chapter's cutscene opens the real Grandma fight on the authored arena (#1020).

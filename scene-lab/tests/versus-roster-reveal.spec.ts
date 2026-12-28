@@ -155,25 +155,14 @@ test('the CPU pick follows the keys across the strip and keeps the answer focuse
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
 
   const still = await pageScroll(page);
-  for (const character of ['worker', 'officer']) {
+  await expectRevealed(page, 'p2', 'worker');
+  for (const character of ['officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika', 'boxer']) {
     await page.keyboard.press('KeyD');
     await expectRevealed(page, 'p2', character);
     expect(await focusedId(page)).toBe('versus-ready-p2');
     expect(await pageScroll(page)).toEqual(still);
   }
   // The wrap answers like any other move, both ways across the ends.
-  await page.keyboard.press('KeyD');
-  await expectRevealed(page, 'p2', 'animator');
-  await page.keyboard.press('KeyD');
-  await expectRevealed(page, 'p2', 'slider');
-  await page.keyboard.press('KeyD');
-  await expectRevealed(page, 'p2', 'grandma');
-  await page.keyboard.press('KeyD');
-  await expectRevealed(page, 'p2', 'bandit');
-  await page.keyboard.press('KeyD');
-  await expectRevealed(page, 'p2', 'angelika');
-  await page.keyboard.press('KeyD');
-  await expectRevealed(page, 'p2', 'boxer');
   await page.keyboard.press('KeyA');
   await expectRevealed(page, 'p2', 'angelika');
   expect(await focusedId(page)).toBe('versus-ready-p2');
@@ -205,7 +194,8 @@ test('an emulated pad drives the CPU pick reveal and wraps without the mouse', a
 
   const focusBefore = await focusedId(page);
   const still = await pageScroll(page);
-  for (const character of ['worker', 'officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika', 'boxer']) {
+  await expectRevealed(page, 'p2', 'worker');
+  for (const character of ['officer', 'animator', 'slider', 'grandma', 'bandit', 'angelika', 'boxer']) {
     await padPress(page, 15);
     await expectRevealed(page, 'p2', character);
     expect(await focusedId(page)).toBe(focusBefore);

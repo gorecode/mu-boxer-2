@@ -221,7 +221,7 @@ describe('versus character select', () => {
     assert.equal(human.state.seats.p1.ready, true);
     assert.equal(versusCharacter(human.state, 'p1'), 'officer');
     assert.equal(human.state.seats.p2.ready, true);
-    assert.equal(versusCharacter(human.state, 'p2'), 'boxer');
+    assert.equal(versusCharacter(human.state, 'p2'), 'worker');
     assert.equal(human.launched.length, 0);
     assert.equal(human.state.phase, 'arena');
 
@@ -269,7 +269,7 @@ describe('versus mode: two players or CPU', () => {
     const launched = run([{ type: 'arena-confirm', seat: 'p1', token: 1 }], started.state);
     assert.deepEqual(launched.launched, [{
       id: 1,
-      lineup: { p1: 'boxer', p2: 'boxer' },
+      lineup: { p1: 'boxer', p2: 'worker' },
       p1Controller: 'human',
       p2Controller: 'ai',
       arena: 'courtyard',
@@ -282,7 +282,7 @@ describe('versus mode: two players or CPU', () => {
       { type: 'arena-confirm', seat: 'p1', token: 9 },
     ], started.state);
     assert.equal(stale.launched.length, 0);
-    assert.equal(versusCharacter(stale.state, 'p2'), 'boxer');
+    assert.equal(versusCharacter(stale.state, 'p2'), 'worker');
   });
 
   it('lets the human pick both fighters; every registered fighter is offered', () => {
@@ -320,7 +320,7 @@ describe('versus mode: two players or CPU', () => {
       { type: 'move', seat: 'p2', token: 9, delta: 1 },
       { type: 'confirm', seat: 'p2', token: 9 },
     ], state);
-    assert.equal(early.state.seats.p2.index, 0);
+    assert.equal(early.state.seats.p2.index, state.seats.p2.index);
     assert.equal(early.state.seats.p2.ready, false);
     assert.equal(early.launched.length, 0);
 
@@ -343,11 +343,11 @@ describe('versus mode: two players or CPU', () => {
       { type: 'move', seat: 'p2', token: 1, delta: 1 },
     ], createVersusSelectState());
     assert.equal(pick.state.cpuPick, true);
-    assert.equal(pick.state.seats.p2.index, 1);
+    assert.equal(versusCharacter(pick.state, 'p2'), 'officer');
 
     const closed = run([{ type: 'cancel', seat: 'p2', token: 1 }], pick.state);
     assert.equal(closed.state.cpuPick, false);
-    assert.equal(closed.state.seats.p2.index, 0, 'closing without a choice keeps the previous opponent');
+    assert.equal(versusCharacter(closed.state, 'p2'), 'worker', 'closing without a choice keeps the previous opponent');
     assert.equal(closed.state.seats.p1.ready, true);
     assert.equal(closed.state.lastConfirmed, 'p1');
     const leave = run([{ type: 'arena-back' }], closed.state);
@@ -595,7 +595,7 @@ describe('versus mode: two players or CPU', () => {
     assert.equal(joined.state.phase, 'arena');
     assert.equal(joined.state.seats.p2.ready, true);
     assert.equal(joined.state.seats.p1.ready, true);
-    assert.equal(versusCharacter(joined.state, 'p1'), 'boxer');
+    assert.equal(versusCharacter(joined.state, 'p1'), 'officer');
     assert.equal(versusCharacter(joined.state, 'p2'), 'officer');
     assert.equal(joined.launched.length, 0, 'the human confirm never launches');
 
@@ -681,12 +681,26 @@ describe('versus mode: two players or CPU', () => {
     ], createVersusSelectState(), ARENAS);
     assert.equal(versusCharacter(workerCpu.state, 'p2'), 'worker');
     const clamped = reduceVersusSelect(workerCpu.state, { type: 'cpu-seat', seat: 'p1' }, undefined, { arenas: ARENAS });
-    assert.equal(clamped.state.seats.p1.index, 0, 'the p2-only Worker policy falls back to the first allowed P1 CPU pick');
-    assert.equal(versusCharacter(clamped.state, 'p1'), 'boxer');
+    assert.equal(versusCharacter(clamped.state, 'p1'), 'officer', 'the p2-only Worker falls back to an active P1 opponent');
     // A cpu-seat event outside CPU mode or naming the current seat is ignored.
     assert.equal(reduceVersusSelect(twoPlayers(), { type: 'cpu-seat', seat: 'p1' }, undefined, { arenas: ARENAS }).state.cpuSeat, 'p2');
     assert.equal(reduceVersusSelect(startedCpu(), { type: 'cpu-seat', seat: 'p2' }, undefined, { arenas: ARENAS }).state.cpuSeat, 'p2');
   });
+});
+
+it('a passive opponent remains explicitly selectable and is the fallback for a passive-only roster', () => {
+  const state = startedCpu();
+  const chosen = run([
+    join('p1', 1), confirm('p1', 1), { type: 'cancel', seat: 'p2', token: 1 },
+    { type: 'commit', seat: 'p2', token: 1, index: 0 },
+  ], state).state;
+  assert.equal(versusCharacter(chosen, 'p2'), 'boxer');
+  const swapped = run([{ type: 'cpu-seat', seat: 'p1' }], chosen).state;
+  assert.equal(versusCharacter(swapped, 'p1'), 'boxer');
+
+  const neutralOnly = ['boxer'] as const;
+  const limited = reduceVersusSelect(createVersusSelectState(), { type: 'mode', mode: 'cpu' }, neutralOnly).state;
+  assert.equal(versusCharacter(limited, 'p2', neutralOnly), 'boxer');
 });
 
 function startedCpu(): VersusSelectState {

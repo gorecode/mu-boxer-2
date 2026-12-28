@@ -14,6 +14,7 @@ import {
   reduceVersusSelect,
   versusCharacter,
   versusCpuSeatAllows,
+  versusCpuSeatCanFight,
   versusCpuSeatRoster,
   versusHumanSeat,
   versusPicksReady,
@@ -151,10 +152,14 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     }),
     [registry],
   );
-  const optionsRef = useRef<VersusSelectOptions>({ arenas: catalog, random: randomSource, cpuSeatRoster: seat => cpuRosters[seat] });
+  const selectOptions = useMemo<VersusSelectOptions>(() => ({
+    arenas: catalog, random: randomSource, cpuSeatRoster: seat => cpuRosters[seat],
+    cpuCanFight: (character, seat) => versusCpuSeatCanFight(character, seat, registry),
+  }), [catalog, randomSource, cpuRosters, registry]);
+  const optionsRef = useRef(selectOptions);
   useEffect(() => {
-    optionsRef.current = { arenas: catalog, random: randomSource, cpuSeatRoster: seat => cpuRosters[seat] };
-  }, [catalog, randomSource, cpuRosters]);
+    optionsRef.current = selectOptions;
+  }, [selectOptions]);
   /** Portraits are descriptor data: every registered fighter names its own public art path (#510). */
   const portraits = useMemo<Record<CharacterId, string>>(
     () => Object.fromEntries(roster.map(id => [id, fighterPortraitUrl(id, registry)])),
@@ -913,6 +918,8 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     const cursor = state.seats[seat];
     const cpu = isCpuSeat(seat);
     const name = t(`game:versus.characters.${character}`);
+    const cpuLabel = cpu && t(versusCpuSeatCanFight(character, seat, registry)
+      ? 'game:versus.cpuSeat' : 'game:versus.cpuPassiveSeat', { name });
     const portraitUrl = portraits[character];
     const portraitBroken = brokenThumbs.has(portraitUrl);
     const status = seatStateFor(seat);
@@ -979,7 +986,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
           <span className="versus-select-seat-copy">
             <span className="versus-select-seat-name versus-select-plate-name">{name}</span>
-            <span className="versus-select-source">{cpu ? t('game:versus.cpuSeat', { name }) : t(sourceKey(cursor.sourceId))}</span>
+            <span className="versus-select-source">{cpuLabel || t(sourceKey(cursor.sourceId))}</span>
           </span>
         </button>
         {((!cpu && cursor.ready) || (cpu && cursor.ready && state.seats[humanSeatNow].ready && !cpuPickOpen)) && (
@@ -998,7 +1005,6 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             id="versus-cpu-seat-toggle"
             className="versus-select-cpu-swap"
             disabled={state.launch !== null || state.exited}
-            aria-label={t('game:versus.cpuSwapAria', { seat: otherSeat(seat).toUpperCase() })}
             title={t('game:versus.cpuSwapAria', { seat: otherSeat(seat).toUpperCase() })}
             onClick={() => chooseCpuSeat(otherSeat(seat))}
           >
@@ -1114,7 +1120,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               onClick={() => pageStrip(rosterNode, -1)}
             />
           )}
-          <div ref={attachRoster} className="versus-select-roster" role="list" aria-label={t('game:versus.roster')}>
+          <div ref={attachRoster} className="versus-select-roster" role="group" aria-label={t('game:versus.roster')}>
             {roster.map((character, index) => {
               const marked = VERSUS_SEATS.filter(seat => state.seats[seat].joined && state.seats[seat].index === index);
               // In the CPU visit the device-free seat's cursor is the CPU pick.
@@ -1129,13 +1135,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                 <button
                   key={character}
                   type="button"
-                  role="listitem"
                   id={`versus-card-${character}`}
                   className="versus-select-card"
                   data-p1={seatCursor('p1') ? 'cursor' : ''}
                   data-p2={seatCursor('p2') ? 'cursor' : ''}
                   data-cpu-unavailable={cpuExcluded ? 'true' : ''}
-                  aria-label={t('game:versus.characters.' + character)}
+                  aria-description={cpuPickOpen && !cpuExcluded && !versusCpuSeatCanFight(character, state.cpuSeat, registry)
+                    ? t('game:versus.cpuPassive') : undefined}
                   disabled={modeOpen || cpuExcluded}
                   onPointerDown={event => { cardPointerKind.current = event.pointerType; }}
                   onClick={() => {
@@ -1147,7 +1153,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
                 >
                   <span className="versus-select-art versus-select-card-art" data-art={cardBroken ? 'missing' : 'ready'}>
                     {cardBroken ? (
-                      <span className="versus-select-card-fallback">{t('game:versus.noImage')}</span>
+                      <span className="versus-select-card-fallback" aria-hidden="true">{t('game:versus.noImage')}</span>
                     ) : (
                       <img
                         data-character={character}

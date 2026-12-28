@@ -1,15 +1,15 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { confirmArenaStep } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 /**
  * Issue #901: one mouse picks and locks each human fighter, then Start launches.
  * Production entry uses real pointer clicks. Touch taps keep the older join/ready path.
  */
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), 'public/previews/versus-mouse-pick');
+const shots = () => verificationDirectory(test.info(), 'versus-mouse-pick');
 
 interface PadsWindow extends Window {
   __pads: {
@@ -67,7 +67,6 @@ async function pressPad(page: Page, index: number): Promise<void> {
 test('production Two Players mouse route locks Officer then Animator and starts on the third click', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'mouse route on the desktop project');
   test.setTimeout(120_000);
-  mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
   await openMenu(page);
   await enterVersus(page);
@@ -75,7 +74,7 @@ test('production Two Players mouse route locks Officer then Animator and starts 
   await expect(page.locator('#versus-roster-target')).toContainText('P1');
   await expect(page.locator('#versus-join-p1')).toBeVisible();
   await expect(page.locator('.versus-select-seat-chevron')).toHaveCount(0);
-  await page.screenshot({ path: path.join(shots, 'two-initial-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
+  await page.screenshot({ path: path.join(shots(), 'two-initial-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
 
   await page.locator('#versus-card-officer').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
@@ -85,7 +84,7 @@ test('production Two Players mouse route locks Officer then Animator and starts 
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '');
   await expect(page.locator('#versus-roster-target')).toContainText('P2');
   await expect(page.locator('#versus-edit-p1')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'two-next-seat-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
+  await page.screenshot({ path: path.join(shots(), 'two-next-seat-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
 
   const officer = await page.locator('#versus-card-officer').boundingBox();
   const animator = await page.locator('#versus-card-animator').boundingBox();
@@ -153,7 +152,7 @@ test('Against CPU first mouse card click joins and accepts the default opponent 
   await openMenu(page);
   await enterVersus(page);
   await page.locator('#versus-mode-cpu').click();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await page.locator('#versus-card-officer').click();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'true');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');

@@ -393,6 +393,11 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     for (const child of [...pauseCardNode.children]) {
       if (child !== pauseActions) pauseScroll.append(child);
     }
+    const artStatus = document.createElement('p');
+    artStatus.id = 'practice-art-status';
+    artStatus.hidden = true;
+    artStatus.setAttribute('role', 'status');
+    pauseActions.prepend(artStatus);
     pauseCardNode.replaceChildren(pauseScroll, pauseActions);
   }
   function syncFreeSetup(): void {
@@ -802,8 +807,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
         const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         const scroller = pauseCard?.querySelector<HTMLElement>('.pause-scroll');
         const scroll = scroller?.scrollTop ?? 0;
-        host.startLesson();
-        host.pause();
+        host.startLesson(true);
         if (scroller) scroller.scrollTop = scroll;
         focus?.focus({ preventScroll: true });
         return;
@@ -952,6 +956,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   }, { signal });
   show(host.fight());
   return {
+    lineup: () => ({ p1: freePlayer, p2: freeDummy }),
     prepare(): Fight {
       closeDemo();
       pendingChoice = undefined;

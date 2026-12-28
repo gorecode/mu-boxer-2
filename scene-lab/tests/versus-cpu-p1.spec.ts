@@ -155,11 +155,12 @@ test('public Against CPU puts Angelika on P1 against human P2 Boxer, preserves s
   await expect(select).toHaveAttribute('data-cpu-seat', 'p2');
   await expect(select).toHaveAttribute('data-human-seat', 'p1');
   await expect(page.locator('#versus-seat-p2')).toBeDisabled();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   const toggle = page.locator('#versus-cpu-seat-toggle');
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveText('CPU → P1');
-  await expect(toggle).toHaveAttribute('aria-label', 'Перенести CPU на место P1');
+  await expect(toggle).toHaveAccessibleName('CPU → P1');
+  await expect(toggle).toHaveAccessibleDescription('Перенести CPU на место P1');
 
   // Choosing P1 joins P1's human device, then moving CPU to P1 releases it.
   await page.locator('#versus-seat-p1').click();
@@ -170,7 +171,7 @@ test('public Against CPU puts Angelika on P1 against human P2 Boxer, preserves s
   await expect(page.locator('#versus-seat-p1')).toBeDisabled();
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'false');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-source', '');
-  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('CPU · Участковый');
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-joined', 'false');
   await expect(page.locator('.versus-select-seat-p2')).toHaveAttribute('data-cpu', 'false');
   await expect(page.locator('#versus-join-p2')).toBeVisible();
@@ -196,7 +197,7 @@ test('public Against CPU puts Angelika on P1 against human P2 Boxer, preserves s
   await toggle.click();
   await expect(select).toHaveAttribute('data-cpu-seat', 'p2');
   await expect(page.locator('#versus-seat-p2')).toBeDisabled();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Участковый');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-joined', 'false');
   await toggle.click();
   await expect(select).toHaveAttribute('data-cpu-seat', 'p1');
@@ -209,11 +210,14 @@ test('public Against CPU puts Angelika on P1 against human P2 Boxer, preserves s
   await expect(select).toHaveAttribute('data-launch-id', '');
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'boxer');
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-ready', 'true');
-  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('CPU · Участковый');
   await expect(page.locator('#versus-edit-p1')).toBeVisible();
   await page.locator('#versus-edit-p1').click();
   await expect(select).toHaveAttribute('data-cpu-pick', 'true');
   await expect(page.locator('#versus-ready-p1')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(100);
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p1', 'cursor');
   await page.keyboard.press('ArrowLeft');
   await page.clock.runFor(100);
   await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p1', 'cursor');
@@ -406,7 +410,7 @@ test('touch selector assigns CPU to P1 and the touch panel drives the human P2 B
   await page.locator('#versus-seat-p2').tap();
   await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-source', 'touch');
   await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('Сенсор');
-  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p1 .versus-select-source')).toHaveText('CPU · Участковый');
   await page.locator('#versus-ready-p2').tap();
   await expect(select).toHaveAttribute('data-phase', 'arena');
   await page.locator('#versus-edit-p1').tap();

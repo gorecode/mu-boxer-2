@@ -111,7 +111,7 @@ const PAUSE_RESTART = `<button id="pause-restart" class="text-button" data-i18n=
 const PAUSE_LINEUP = `<button id="pause-lineup" class="text-button" hidden data-i18n="hud:actions.lineup">Сменить состав</button>`;
 /** Story and standalone-page hosts unhide the pause menu exit (#318, #319); the practice page stays without it. */
 const PAUSE_QUIT = `<button id="pause-quit" class="text-button" data-pad-back hidden data-i18n="hud:pause.toMenu">В главное меню</button>`;
-const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" aria-pressed="true" aria-label="Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" aria-pressed="false" aria-label="English interface" title="English interface">EN</button></span>`;
+const TOOLBAR_BASE = `<button id="sound" aria-pressed="false">ЗВУК ВЫКЛ</button><button id="pause" disabled>ПАУЗА <kbd>ESC</kbd></button><button id="fullscreen" data-i18n="hud:toolbar.fullscreen">НА ВЕСЬ ЭКРАН ↗</button><span class="lang-switch"><button id="fight-lang-ru" class="lang-button" lang="ru" aria-pressed="true" aria-label="RU · Русский язык интерфейса" title="Русский язык интерфейса">RU</button><button id="fight-lang-en" class="lang-button" lang="en" aria-pressed="false" aria-label="EN · English interface" title="English interface">EN</button></span>`;
 /**
  * Compact first-fight controls hint (#1008): the two walk keys, the light hit
  * and block of the live solo profile, the Escape route to the pause move
@@ -145,7 +145,7 @@ export function fightShell(options: FightShellOptions): string {
     ...(options.masthead ? [options.masthead] : []),
     `  <section class="arena-shell" aria-label="${options.arena.label}" data-i18n-aria="${options.arena.ariaKey}">`,
     `    <canvas id="arena" width="1600" height="900" tabindex="0" aria-label="${options.arena.canvasLabel}" data-i18n-aria="${options.arena.canvasAriaKey ?? 'hud:aria.arena'}"></canvas>`,
-    '    <div class="hud" aria-label="Состояние боя" data-i18n-aria="hud:aria.hud">',
+    '    <div class="hud" role="group" aria-label="Состояние боя" data-i18n-aria="hud:aria.hud">',
     `      ${PLAYER_HUD}`,
     `      ${options.roundClock}`,
     `      ${WORKER_HUD}`,

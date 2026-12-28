@@ -331,8 +331,8 @@ export function reduceFlow(state: FlowState, action: FlowAction, arenas: ArenaRe
 
     case 'scene-end':
     case 'scene-skip': {
-      if (screen.kind !== 'cutscene' || !matches(screen, action.token) ||
-        screen.load !== 'ready' || screen.paused) return state;
+      if (screen.kind !== 'cutscene' || !matches(screen, action.token) || screen.paused) return state;
+      if (action.type === 'scene-end' ? screen.load !== 'ready' : screen.load === 'loading') return state;
       return finishCutscene(state);
     }
 

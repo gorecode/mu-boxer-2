@@ -1,16 +1,11 @@
 /**
  * Stages the GitHub Pages release package from the built `dist/`.
  *
- * Copies `dist/` into `release/pages/` without the `public/previews/` evidence
- * archive — no shipped source, entry, CSS or bundle references it, so the
- * archive keeps living only in Git/LFS for local development. Browser gates
- * keep using the full `dist/` build. The script verifies the release contract
- * (entries, runtime art, fonts, bundles, resolvable internal links, no
- * archive) and writes a deterministic `release-manifest.json`.
+ * Derives the Pages package in a temporary directory, verifies its release
+ * contract and records the bytes served to browsers in release-manifest.json.
  *
  * The input tree is read-only: `dist/`, `public/`, `assets/`, `.git/lfs` and
- * any LFS stores are never modified or deleted; the only written path is the
- * staging directory given by `--out`.
+ * any LFS stores are never modified or deleted.
  */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -18,14 +13,18 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
+  realpathSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 export const sceneLabRoot = path.resolve(scriptDir, '../..');
@@ -48,6 +47,8 @@ export const REQUIRED_ENTRIES = [
 export const ARCHIVE_DIR = 'previews';
 /** Harness-internal marker written into `dist/` by the browser test servers. */
 const HARNESS_MARKER = 'harness-owner.txt';
+const NOTICES = 'third-party-notices.txt';
+const MANIFEST = 'release-manifest.json';
 
 export type ReleaseStats = { files: number; bytes: number };
 
@@ -242,12 +243,84 @@ function buildManifest(
   };
 }
 
-/**
- * Stages `release/pages` from `dist/` without the evidence archive, verifies
- * the release contract and writes the manifest. Rerunning replaces the whole
- * staging directory, so the result only depends on `dist/` and `--revision`.
- */
-export function stageReleasePackage(options: StageOptions = {}): PackageReport {
+function addDependencyNotices(packageRoot: string): void {
+  const lock = JSON.parse(readFileSync(path.join(sceneLabRoot, 'package-lock.json'), 'utf8')) as {
+    packages: Record<string, { version: string; dev?: boolean }>;
+  };
+  const notices = ['Third-party notices for the browser release.'];
+  for (const [location, entry] of Object.entries(lock.packages)) {
+    if (!location || entry.dev) continue;
+    const root = path.join(sceneLabRoot, location);
+    const { name, version, license } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as {
+      name: string; version: string; license: string;
+    };
+    if (version !== entry.version) throw new Error(`Install the locked version of ${name} before packaging`);
+    const texts = readdirSync(root).sort().filter(file => /^(?:licen[cs]e|notice|copying)(?:\.|$)/i.test(file))
+      .map(file => readFileSync(path.join(root, file), 'utf8').trim());
+    if (name === 'gsap' && texts.length === 0) {
+      const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
+      const copyright = readme.match(/^Copyright \(c\) .+ GreenSock\..*$/m)?.[0];
+      if (!copyright) throw new Error('Missing GreenSock copyright notice');
+      texts.push(copyright, 'https://gsap.com/standard-license/');
+    }
+    if (texts.length === 0) throw new Error(`Missing license or notice for ${name}@${version}`);
+    notices.push(`${name}@${version} · ${license}\n\n${texts.join('\n\n')}`);
+  }
+  writeFileSync(path.join(packageRoot, NOTICES), `${notices.join('\n\n---\n\n')}\n`);
+}
+
+async function optimizeFightArt(packageRoot: string): Promise<void> {
+  const root = path.join(packageRoot, 'art', 'fight');
+  const files = walkFiles(root).filter(file => file.endsWith('.webp'))
+    .map(file => path.join(root, file)).filter(file => statSync(file).size >= 256 * 1024);
+  for (let index = 0; index < files.length; index += 4) {
+    await Promise.all(files.slice(index, index + 4).map(async file => {
+      const source = readFileSync(file);
+      const { width, height, pages, hasAlpha } = await sharp(source).metadata();
+      if ((pages ?? 1) > 1) return;
+      const { data, info } = await sharp(source)
+        .webp({ quality: 92, alphaQuality: 100, smartSubsample: true })
+        .toBuffer({ resolveWithObject: true });
+      if (data.length >= source.length * 0.875) return;
+      if (width !== info.width || height !== info.height) throw new Error(`Fight image dimensions changed: ${file}`);
+      if (hasAlpha) {
+        const [original, encoded] = await Promise.all([source, data]
+          .map(bytes => sharp(bytes).ensureAlpha().extractChannel('alpha').raw().toBuffer()));
+        if (!original!.equals(encoded!)) throw new Error(`Fight image alpha changed: ${file}`);
+      }
+      writeFileSync(file, data);
+    }));
+  }
+}
+
+function canonical(file: string): string {
+  if (existsSync(file)) return realpathSync(file);
+  return path.join(canonical(path.dirname(file)), path.basename(file));
+}
+
+function inside(root: string, file: string): boolean {
+  return file === root || file.startsWith(root + path.sep);
+}
+
+function assertStagingTarget(packageRoot: string, distRoot: string): void {
+  const source = canonical(distRoot);
+  const target = canonical(packageRoot);
+  if (inside(source, target) || inside(target, source) || inside(target, canonical(sceneLabRoot))
+    || target.split(path.sep).some(part => part === '.git' || /(?:^|-)lfs(?:-|$)/.test(part))) {
+    throw new Error(`Release output must be separate from source and LFS storage: ${packageRoot}`);
+  }
+  if (!existsSync(packageRoot) || readdirSync(packageRoot).length === 0) return;
+  const manifestPath = path.join(packageRoot, MANIFEST);
+  if (!existsSync(manifestPath)) throw new Error(`Release output contains files from outside this packager: ${packageRoot}`);
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Partial<ReleaseManifest>;
+  if (manifest.version !== 1 || typeof manifest.revision !== 'string' || !Array.isArray(manifest.files)
+    || !manifest.files.some(file => file.path === 'index.html')) {
+    throw new Error(`Release output does not contain a valid package manifest: ${packageRoot}`);
+  }
+}
+
+/** Replaces the previous package only after the new copy is ready. */
+export async function stageReleasePackage(options: StageOptions = {}): Promise<PackageReport> {
   const distRoot = path.resolve(options.distDir ?? path.join(sceneLabRoot, 'dist'));
   const packageRoot = path.resolve(options.outDir ?? path.join(sceneLabRoot, 'release', 'pages'));
   const revision = resolveRevision(options.revision);
@@ -255,6 +328,7 @@ export function stageReleasePackage(options: StageOptions = {}): PackageReport {
   const index = path.join(distRoot, 'index.html');
   if (!existsSync(index)) throw new Error(`${distRoot} is not a built dist (missing index.html); run npm run build first`);
 
+  assertStagingTarget(packageRoot, distRoot);
   const distFiles = walkFiles(distRoot);
   const distStats = statsFor(distRoot, distFiles);
   const excluded = {
@@ -262,18 +336,24 @@ export function stageReleasePackage(options: StageOptions = {}): PackageReport {
     bytes: archiveStats(distRoot).bytes,
   };
 
-  rmSync(packageRoot, { recursive: true, force: true });
   mkdirSync(path.dirname(packageRoot), { recursive: true });
-  cpSync(distRoot, packageRoot, {
-    recursive: true,
-    filter: source => !isExcludedFromRelease(path.relative(distRoot, source)),
-  });
-
-  assertReleaseContract(packageRoot);
-
-  const manifest = buildManifest(packageRoot, revision, distStats, excluded);
-  const manifestPath = path.join(packageRoot, 'release-manifest.json');
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  const staged = mkdtempSync(path.join(path.dirname(packageRoot), '.pages-stage-'));
+  try {
+    cpSync(distRoot, staged, {
+      recursive: true,
+      filter: source => !isExcludedFromRelease(path.relative(distRoot, source)),
+    });
+    assertReleaseContract(staged);
+    await optimizeFightArt(staged);
+    addDependencyNotices(staged);
+    const manifest = buildManifest(staged, revision, distStats, excluded);
+    writeFileSync(path.join(staged, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+    assertStagingTarget(packageRoot, distRoot);
+    rmSync(packageRoot, { recursive: true, force: true });
+    renameSync(staged, packageRoot);
+  } finally {
+    rmSync(staged, { recursive: true, force: true });
+  }
 
   return {
     distRoot,
@@ -282,7 +362,7 @@ export function stageReleasePackage(options: StageOptions = {}): PackageReport {
     distStats,
     archiveStats: excluded,
     packageStats: statsFor(packageRoot, walkFiles(packageRoot)),
-    manifestPath,
+    manifestPath: path.join(packageRoot, MANIFEST),
   };
 }
 
@@ -290,7 +370,7 @@ function mib(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   let distDir: string | undefined;
   let outDir: string | undefined;
   let revision: string | undefined;
@@ -305,7 +385,7 @@ function main(argv: string[]): number {
     }
   }
 
-  const report = stageReleasePackage({ distDir, outDir, revision });
+  const report = await stageReleasePackage({ distDir, outDir, revision });
   console.log(`dist:            ${mib(report.distStats.bytes)} in ${report.distStats.files} files`);
   console.log(`archive excluded: ${mib(report.archiveStats.bytes)} in ${report.archiveStats.files} files (${ARCHIVE_DIR}/)`);
   console.log(`release package:  ${mib(report.packageStats.bytes)} in ${report.packageStats.files} files`);
@@ -315,5 +395,5 @@ function main(argv: string[]): number {
 }
 
 if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === import.meta.filename) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

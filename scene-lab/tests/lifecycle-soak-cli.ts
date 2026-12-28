@@ -30,6 +30,7 @@ const budgetMs = options.budgetMinutes === null ? null : Math.round(options.budg
 const run = spawnSync(playwrightBin, [
   'test', 'tests/game-lifecycle.spec.ts',
   '--project=desktop', '--workers=1', '--retries=0', '--reporter=list',
+  '--output', join(options.out, 'browser-results'),
 ], {
   cwd: join(import.meta.dirname, '..'),
   env: {

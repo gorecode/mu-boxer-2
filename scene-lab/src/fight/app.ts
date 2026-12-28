@@ -16,7 +16,7 @@ import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints } from './shell.ts';
 import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
-import { FIGHTERS, fighterControlFamily, fighterIdlePose, type FighterRegistry } from './fighters.ts';
+import { FIGHTERS, fighterControlFamily, fighterIdlePose, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
 import { fighterSprites } from './sprite.ts';
@@ -31,7 +31,10 @@ import {
   FightSession, sessionOf, endingTiming, roundSeed,
   type Difficulty, type Fight, type FightView, type MatchConfig, type Outcome, type Phase, type CharacterId, type Seat,
 } from './model.ts';
-import { FightAudio, FightRenderer, loadAssets, logicalArena, supportedRasterScale, AssetLoadError, type Assets } from './render.ts';
+import {
+  ART_LOAD_IDLE_MS, AssetLoadError, FightAudio, FightRenderer, loadAssets, loadSpriteImages,
+  loadedSpriteCategories, logicalArena, supportedRasterScale, watchArtLoad, type Assets,
+} from './render.ts';
 import { createLatencyRecorder, playerDraw, type LatencyCondition, type LatencyRecorder } from './input-latency.ts';
 import { resultActions } from './result.ts';
 import { banditTileCracks } from './bandit-floor-tile.ts';
@@ -188,7 +191,7 @@ export interface TrainingHost {
 export interface PracticeHost {
   fight(): FightView;
   /** Prepares the selected lesson scenario in a fresh session at a safe exchange boundary. */
-  startLesson(): void;
+  startLesson(keepPaused?: boolean): void;
   /** Stops the live exchange for a practice dialog; resume() restores the same session. */
   pause(): void;
   resume(): void;
@@ -199,6 +202,7 @@ export interface PracticeHost {
 
 /** Lesson-harness contract the practice page tool (fight/practice.ts) implements. */
 export interface PracticeTools {
+  lineup(): Pick<MatchConfig, 'p1' | 'p2'>;
   /** Replaces the host's fresh fight with the deterministic lesson scenario. */
   prepare(): Fight;
   beforeStep(session: FightSession): void;
@@ -224,8 +228,6 @@ export type TrainingMount = (canvas: HTMLCanvasElement, host: TrainingHost, sign
 export type PracticeMount = (host: PracticeHost, fighters?: FighterRegistry) => PracticeTools;
 
 const noTraining: Trainer = { frozen: () => false, speed: () => 1, refresh: () => undefined, reset: () => undefined };
-/** Upper bound of one art load attempt; the failure screen offers retry and menu instead of waiting forever. */
-const artLoadTimeoutMs = 20_000;
 const nowMs = (): number => performance.now();
 
 /**
@@ -473,6 +475,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   let raf = 0;
   let lastPadStatus = pad.snapshot.status;
   let assets: Assets | undefined;
+  let practiceArtLoad: AbortController | undefined;
+  let practiceArtFailed = false;
+  let practiceResumeRequested = false;
   const rootElement = root instanceof HTMLElement ? root : document.body;
   // The saved P1 profile feeds the keyboard lookup on every event, so a rebind
   // made from the pause settings acts at once; a profile change also drops any
@@ -643,7 +648,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (page && difficulty) return difficulty.value === 'warmup' ? 'warmup' : 'street';
     return options.difficulty ?? 'street';
   }
-  function reset(play = true): void {
+  function reset(play = true, keepPaused = false): void {
     latency?.cancel('restart', nowMs());
     const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters, drawRoundSeed);
     session.dispose(); session = next;
@@ -656,12 +661,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (!practice && next.state.training.enabled && trainingDummy) next.training.setDummy(trainingDummy.value as typeof fight.training.dummy);
     renderer?.clear();
     clearInput();
-    driver.reset(); lastPhase = undefined; lastDrawPhase = undefined; previousAction = null;
+    driver.reset(); lastPhase = keepPaused ? 'paused' : undefined; lastDrawPhase = undefined; previousAction = null;
     if (play) {
       session.start();
       // A countdown that becomes ready while the tab is hidden or the window is
       // blurred waits behind the pause card; focus return alone never resumes it.
-      if (hostInactive()) setPause();
+      if (keepPaused || hostInactive()) setPause();
       else {
         audio.setEnabled(soundEnabled);
         audio.resume();
@@ -682,6 +687,14 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   }
   function resume(): void {
     if (fight.phase !== 'paused') return;
+    if (practiceArtLoad) {
+      practiceResumeRequested = true;
+      return;
+    }
+    if (practiceArtFailed) {
+      startPracticeLesson(false);
+      return;
+    }
     closeSettings();
     session.resume();
     clearInput();
@@ -1086,16 +1099,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     loadAbort?.abort();
     const controller = new AbortController();
     loadAbort = controller;
-    const timedOut = (): boolean => controller.signal.reason instanceof DOMException && controller.signal.reason.name === 'TimeoutError';
-    // The accepted limit bounds a stalled load, not a slow one: every resource
-    // that arrives re-arms it, so a healthy connection that needs longer than
-    // the limit for the whole batch still reaches the arena.
-    let timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
-    const onProgress = (): void => {
-      if (controller.signal.aborted) return;
-      clearTimeout(timeout);
-      timeout = setTimeout(() => controller.abort(new DOMException('Art load timed out', 'TimeoutError')), artLoadTimeoutMs);
-    };
+    const deadline = watchArtLoad(controller);
     if (startButton) {
       startButton.disabled = true;
       // The loading label keeps its translation key on the element (#456): a
@@ -1107,8 +1111,13 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     setLoadNote({ key: 'hud:load.prepare' });
     try {
       const loaded = await loadAssets({
-        signal: controller.signal, arena: arena.id, arenas, onProgress,
-        ...(options.artScope === 'lineup' ? { lineup, fighters } : {}),
+        signal: controller.signal, arena: arena.id, arenas,
+        onProgress: ({ loaded, total }) => {
+          if (generation !== loadGeneration || controller.signal.aborted) return;
+          deadline.progress();
+          if (loaded === 1 || loaded % 8 === 0) setLoadNote({ key: 'hud:load.progress', params: { loaded, total } });
+        },
+        ...(practice || options.artScope === 'lineup' ? { lineup: practice?.lineup() ?? lineup, fighters } : {}),
       });
       if (closed || generation !== loadGeneration) return;
       assets = loaded;
@@ -1133,7 +1142,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     } catch (error) {
       if (closed || generation !== loadGeneration) return;
       // The failure keeps its catalog key and params, so the note follows a later locale switch (#465).
-      const note: LoadNote = timedOut() ? { key: 'hud:load.timeout', params: { seconds: artLoadTimeoutMs / 1000 } }
+      const note: LoadNote = deadline.timedOut() ? { key: 'hud:load.timeout', params: { seconds: ART_LOAD_IDLE_MS / 1000 } }
         : error instanceof AssetLoadError ? { key: error.key, params: error.params }
         : error instanceof Error ? { text: error.message }
         : { key: 'hud:load.prepareFail' };
@@ -1146,7 +1155,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
       options.onError?.(message);
     } finally {
-      clearTimeout(timeout);
+      deadline.clear();
       if (generation === loadGeneration) {
         loadAbort = undefined;
         if (!closed) update();
@@ -1179,9 +1188,62 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     camera.update(fight, dt);
     return fight.phase === 'fighting' || fight.phase === 'countdown' || fight.phase === 'ending';
   }
+  function practiceArtNote(key?: string, params: Record<string, unknown> = {}): void {
+    const note = query('practice-art-status');
+    if (!note) return;
+    note.hidden = !key;
+    if (key) note.dataset.i18n = key;
+    else delete note.dataset.i18n;
+    note.dataset.i18nParams = JSON.stringify(params);
+    note.textContent = key ? i18n.t(key, params) : '';
+  }
+
+  function startPracticeLesson(keepPaused = false): void {
+    if (!practice || !assets || closed) return;
+    practiceArtLoad?.abort();
+    practiceArtLoad = undefined;
+    practiceArtFailed = false;
+    practiceResumeRequested = !keepPaused;
+    const currentAssets = assets;
+    const needed = lineupSpriteCategories(practice.lineup(), fighters);
+    const keep = new Set([...needed, ...lineupSpriteCategories(lineup, fighters)]);
+    const missing = needed.filter(category => currentAssets[category].length === 0);
+    const commit = () => {
+      for (const category of loadedSpriteCategories(currentAssets)) {
+        if (!keep.has(category)) currentAssets[category] = [];
+      }
+      practiceArtNote();
+      reset(true, !practiceResumeRequested);
+    };
+    if (missing.length === 0) {
+      commit();
+      return;
+    }
+    setPause();
+    practiceArtNote('hud:load.prepare');
+    const request = new AbortController();
+    practiceArtLoad = request;
+    const deadline = watchArtLoad(request);
+    void loadSpriteImages(missing, currentAssets.manifest, request.signal, ({ loaded, total }) => {
+      if (practiceArtLoad !== request || request.signal.aborted) return;
+      deadline.progress();
+      if (loaded === 1 || loaded % 8 === 0) practiceArtNote('hud:load.progress', { loaded, total });
+    }).then(images => {
+      if (practiceArtLoad !== request) return;
+      practiceArtLoad = undefined;
+      Object.assign(currentAssets, images);
+      commit();
+    }).catch(() => {
+      if (practiceArtLoad !== request) return;
+      practiceArtLoad = undefined;
+      practiceArtFailed = true;
+      practiceArtNote('practice:free.artRetry');
+    }).finally(deadline.clear);
+  }
+
   const practice = options.practice?.({
     fight: () => fight,
-    startLesson: () => reset(),
+    startLesson: startPracticeLesson,
     pause: setPause,
     resume,
     canvas,
@@ -1352,6 +1414,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       loadGeneration++;
       loadAbort?.abort();
       loadAbort = undefined;
+      practiceArtLoad?.abort();
+      practiceArtLoad = undefined;
       offLocaleChange();
       controller.abort();
       if (raf) cancelAnimationFrame(raf);

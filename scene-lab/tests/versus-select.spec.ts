@@ -1,11 +1,11 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
+import { verificationDirectory } from './verification-frames.ts';
 
 const origin = harness.previewBase;
-const shots = path.resolve(process.cwd(), 'public/previews/versus-select');
+const shots = () => verificationDirectory(test.info(), 'versus-select');
 
 async function openSelect(page: Page, lang: 'ru' | 'en' = 'ru'): Promise<void> {
   await page.goto(`${origin}/game.html?versusSelect=1&lang=${lang}`);
@@ -87,9 +87,10 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await expect(page.locator('#versus-seat-p2')).toBeDisabled();
   await expect(page.locator('#versus-ready-p2')).toBeDisabled();
   await expect(page.locator('#versus-cancel-p2')).toBeDisabled();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
-  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-card-boxer .versus-select-marks')).toContainText('CPU');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
+  await expect(page.locator('#versus-card-worker')).toHaveAttribute('data-p2', 'cursor');
+  await expect(page.locator('#versus-card-worker .versus-select-marks')).toContainText('CPU');
+  await expect(page.locator('#versus-card-worker')).toHaveAccessibleName(/Рабочий CPU/i);
   await expect(page.locator('.versus-select-help')).toContainText('Соперник уже выбран');
 
   // One keyboard answers: the fresh mode hands over seat p1, arrows pick, the
@@ -102,7 +103,7 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await page.locator('#versus-ready-p1').click();
   await expect(page.locator('#versus-select')).toHaveAttribute('data-cpu-pick', 'false');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await expect(page.locator('#versus-edit-p2')).toBeVisible();
 
   await page.locator('#versus-edit-p2').click();
@@ -110,10 +111,12 @@ test('the CPU visit answers twice: own fighter, then the CPU opponent', async ({
   await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
   await expect(page.locator('#versus-ready-p2')).toBeFocused();
   await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#versus-card-boxer')).toHaveAttribute('aria-description', 'Пассивный соперник');
+  await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#versus-card-angelika')).toHaveAttribute('data-p2', 'cursor');
   await page.locator('#versus-card-boxer').click();
   await expect(page.locator('#versus-card-boxer')).toHaveAttribute('data-p2', 'cursor');
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('Манекен · Боксёр');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await confirmArenaStep(page);
   await expect(page.locator('#versus-launch')).toHaveText('Состав: Рабочий против Боксёр');
@@ -141,7 +144,6 @@ test('english copy and the roster stay reachable across the acceptance viewports
     { width: 1366, height: 768 },
     { width: 1920, height: 1080 },
   ];
-  mkdirSync(shots, { recursive: true });
   for (const size of sizes) {
     await page.setViewportSize(size);
     await openSelect(page, size.width === 390 ? 'en' : 'ru');
@@ -202,7 +204,7 @@ test('english copy and the roster stay reachable across the acceptance viewports
     if (size.width === 390) await expect(page.locator('#versus-launch')).toHaveText('Lineup: Boxer versus Boxer');
     if (size.width === 390 || size.width === 844 || size.width === 1366) {
       await page.screenshot({
-        path: path.join(shots, `both-ready-${size.width}x${size.height}-${size.width === 390 ? 'en' : 'ru'}.jpg`),
+        path: path.join(shots(), `both-ready-${size.width}x${size.height}-${size.width === 390 ? 'en' : 'ru'}.jpg`),
         type: 'jpeg',
         quality: 80,
       });
@@ -229,7 +231,6 @@ test('the CPU pick stays reachable and photographed across the acceptance viewpo
     { width: 1366, height: 768 },
     { width: 1920, height: 1080 },
   ];
-  mkdirSync(shots, { recursive: true });
   for (const size of sizes) {
     await page.setViewportSize(size);
     await openSelect(page, size.width === 390 ? 'en' : 'ru');
@@ -267,7 +268,7 @@ test('the CPU pick stays reachable and photographed across the acceptance viewpo
     }
     if (size.width === 390 || size.width === 844 || size.width === 1366) {
       await page.screenshot({
-        path: path.join(shots, `cpu-ready-${size.width}x${size.height}-${size.width === 390 ? 'en' : 'ru'}.jpg`),
+        path: path.join(shots(), `cpu-ready-${size.width}x${size.height}-${size.width === 390 ? 'en' : 'ru'}.jpg`),
         type: 'jpeg',
         quality: 80,
       });
@@ -282,7 +283,7 @@ test('the CPU pick stays reachable and photographed across the acceptance viewpo
     await page.setViewportSize(size);
     await openSelect(page, lang);
     await expect(page.locator('#versus-modes')).toBeVisible();
-    await page.screenshot({ path: path.join(shots, `${name}.jpg`), type: 'jpeg', quality: 80 });
+    await page.screenshot({ path: path.join(shots(), `${name}.jpg`), type: 'jpeg', quality: 80 });
   }
 });
 
@@ -394,7 +395,7 @@ test('the released Angelika takes each human seat and the CPU pick through the r
   await page.locator('#versus-card-angelika').click();
   await page.locator('#versus-ready-p1').click();
   await confirmArenaStep(page);
-  await expect(page.locator('#versus-launch')).toHaveText('Состав: Анжелика против Боксёр');
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Анжелика против Рабочий');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 
   await openSelect(page);
@@ -436,7 +437,7 @@ test('the released Grandma takes each human seat and the CPU pick through the re
   await page.locator('#versus-card-grandma').click();
   await page.locator('#versus-ready-p1').click();
   await confirmArenaStep(page);
-  await expect(page.locator('#versus-launch')).toHaveText('Состав: Бабка против Боксёр');
+  await expect(page.locator('#versus-launch')).toHaveText('Состав: Бабка против Рабочий');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-controller', 'ai');
 
   await openSelect(page);
@@ -450,14 +451,13 @@ test('the released Grandma takes each human seat and the CPU pick through the re
 });
 
 test('Against CPU reaches a match in two post-mode pointer clicks with the default opponent', async ({ page }) => {
-  mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`${origin}/game.html?lang=ru`);
   await expect(page.locator('#versus')).toBeVisible();
   await page.locator('#versus').click();
   await expect(page.locator('#versus-select')).toBeVisible();
   await page.locator('#versus-mode-cpu').click();
-  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Боксёр');
+  await expect(page.locator('#versus-seat-p2 .versus-select-source')).toHaveText('CPU · Рабочий');
   await expect(page.locator('#arena-preview-name')).toHaveText('Двор у участкового');
 
   await page.locator('#versus-card-boxer').click();
@@ -465,16 +465,19 @@ test('Against CPU reaches a match in two post-mode pointer clicks with the defau
   await expect(page.locator('#versus-select')).toHaveAttribute('data-launch-id', '');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#versus-edit-p2')).toBeVisible();
-  await page.screenshot({ path: path.join(shots, 'cpu-start-ready-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
+  await page.screenshot({ path: path.join(shots(), 'cpu-start-ready-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
 
   await page.locator('#arena-start').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
-  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-boxer');
+  await expect(page.locator('body')).toHaveAttribute('data-lineup', 'boxer-worker');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
+  const arena = page.locator('#arena');
+  await expect(arena).toHaveAttribute('data-phase', 'fighting', { timeout: 25_000 });
+  const position = await arena.getAttribute('data-worker-x');
+  await expect(arena).not.toHaveAttribute('data-worker-x', position!);
 });
 
 test('Against CPU edits the opponent once, switches venue, and keeps a cancelled edit', async ({ page }) => {
-  mkdirSync(shots, { recursive: true });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(`${origin}/game.html?lang=ru`);
   await expect(page.locator('#versus')).toBeVisible();
@@ -485,10 +488,10 @@ test('Against CPU edits the opponent once, switches venue, and keeps a cancelled
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
   await page.locator('#versus-edit-p2').click();
   await expect(page.locator('#versus-roster-target')).toContainText('Соперник');
-  await page.screenshot({ path: path.join(shots, 'cpu-edit-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
+  await page.screenshot({ path: path.join(shots(), 'cpu-edit-1366x768-ru.jpg'), type: 'jpeg', quality: 80 });
   await page.keyboard.press('Escape');
   await expect(page.locator('#versus-select')).toHaveAttribute('data-phase', 'arena');
-  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'boxer');
+  await expect(page.locator('#versus-seat-p2')).toHaveAttribute('data-character', 'worker');
   await expect(page.locator('#versus-seat-p1')).toHaveAttribute('data-character', 'officer');
 
   await page.locator('#versus-edit-p2').click();

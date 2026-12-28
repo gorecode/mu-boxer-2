@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { scenes } from '../scenes.ts';
@@ -53,6 +53,10 @@ function interactiveTarget(target: EventTarget | null): boolean {
   );
 }
 
+function revealPanelAction(event: FocusEvent<HTMLDivElement>): void {
+  event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 interface HoldView {
   active: boolean;
   progress: number;
@@ -65,8 +69,7 @@ interface HoldView {
  * last frame. A short Space press, South or a tap on the picture pages one
  * cue; holding one of them shows a small hint inside the frame and then skips
  * the current scene. Escape, the corner button, a pad back button or a tap
- * open the compact pause menu, which stops the playback and continues from
- * the same frame; only its explicit main-menu action ends the route. There is
+ * open the compact pause menu, which can resume, skip or exit the route. There is
  * no persistent control row: the idle frame shows only the scene itself.
  */
 export const CutsceneScreen = observer(function CutsceneScreen({
@@ -194,8 +197,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
   });
 
   // The compact pause menu. Opening it stops the playback through the flow and
-  // keeps the frame where it is; only the explicit main-menu action ends the
-  // route. A Space held for the skip gesture stays owned until its release, so
+  // keeps the frame where it is. A Space held for the skip gesture stays owned until its release, so
   // the menu cannot be closed or the story relaunched by the same press.
   const openMenu = () => {
     if (menuOpenRef.current || adapterRef.current.finished) return;
@@ -209,6 +211,12 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     if (!menuOpenRef.current) return;
     setMenuOpen(false);
     dispatchRef.current({ type: intro ? 'intro-resume' : 'stage-resume', token: tokenRef.current });
+  };
+
+  const skipScene = () => {
+    if (cutsceneSpaceHeld()) latchCutsceneSpace();
+    closeMenu();
+    adapterRef.current.skip();
   };
 
   const quitToMenu = () => {
@@ -407,26 +415,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     ) node.focus({ preventScroll: true });
   }, [failed, token, loadState]);
 
-  const overlay = failed ? (
-    <div className="game-recovery">
-      <p className="game-error" role="alert">
-        {t('game:errors.artLoad')}
-      </p>
-      <button
-        className="primary"
-        id="retry"
-        data-pad-default
-        onClick={() => dispatch({ type: intro ? 'intro-retry' : 'stage-retry' })}
-      >
-        {t('common:actions.retry')}
-      </button>
-      {!intro && (
-        <button className="text-button" id="quit" data-pad-back onClick={() => dispatch({ type: 'quit-to-menu', token })}>
-          {t('common:actions.menu')}
-        </button>
-      )}
-    </div>
-  ) : loading ? (
+  const overlay = loading ? (
     <p className="game-load" role="status">
       {t('game:load.art')}
     </p>
@@ -434,8 +423,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    // Recovery actions and every other real control stay themselves; only a
-    // press on the picture arms the scene gesture.
+    // Only a press on the picture arms the scene gesture.
     if (interactiveTarget(event.target)) return;
     event.preventDefault();
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* Pointer already gone. */ }
@@ -481,6 +469,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       <div
         className="cutscene-frame"
         id="cutscene-frame"
+        inert={menuOpen}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
@@ -505,27 +494,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
             <path d="M9 5v14M15 5v14" />
           </svg>
         </button>
-        {menuOpen && (
-          <div className="cutscene-menu" id="cutscene-menu" aria-label={t('game:cutscene.menuTitle')}>
-            <div className="cutscene-menu-card">
-              <button
-                type="button"
-                className="primary"
-                id="cutscene-resume"
-                ref={resumeRef}
-                data-pad-default
-                data-pad-back
-                onClick={closeMenu}
-              >
-                {t('game:cutscene.resume')}
-              </button>
-              <button type="button" className="text-button" id="cutscene-quit" onClick={quitToMenu}>
-                {t('game:cutscene.quit')}
-              </button>
-            </div>
-          </div>
-        )}
-        <Stage store={store} stage={stage} game={overlay} />
+        <Stage store={store} stage={stage} game={overlay} frameLabel={t('game:cutscene.frame')} />
         <div className="cutscene-hint" id="cutscene-hint" hidden={!holdView.active}>
           <span className="cutscene-hint-glyph" id="cutscene-hint-glyph">
             {t(`game:cutscene.input.${inputKey(inputMode)}`)}
@@ -552,6 +521,38 @@ export const CutsceneScreen = observer(function CutsceneScreen({
           {holdView.active ? t('game:cutscene.holdStatus') : ''}
         </span>
       </div>
+      {menuOpen ? (
+        <div className="cutscene-panel" id="cutscene-menu" role="group" aria-label={t('game:cutscene.menuTitle')} onFocus={revealPanelAction}>
+          <div className="cutscene-panel-actions">
+            <button type="button" className="primary" id="cutscene-resume" ref={resumeRef} data-pad-default data-pad-back onClick={closeMenu}>
+              {t('game:cutscene.resume')}
+            </button>
+            {(intro || !loading) && (
+              <button type="button" className="text-button" id="cutscene-menu-skip" onClick={skipScene}>
+                {t('game:cutscene.skip')}
+              </button>
+            )}
+            <button type="button" className="text-button" id="cutscene-quit" onClick={quitToMenu}>
+              {t('game:cutscene.quit')}
+            </button>
+          </div>
+        </div>
+      ) : failed ? (
+        <div className="cutscene-panel cutscene-recovery" onFocus={revealPanelAction}>
+          <div className="cutscene-panel-actions">
+            <p className="game-error" role="alert">{t('game:errors.artLoad')}</p>
+            <button type="button" className="primary" id="retry" data-pad-default onClick={() => dispatch({ type: intro ? 'intro-retry' : 'stage-retry' })}>
+              {t('common:actions.retry')}
+            </button>
+            <button type="button" className="text-button" id="cutscene-recovery-skip" onClick={skipScene}>
+              {t('game:cutscene.skip')}
+            </button>
+            <button type="button" className="text-button" id="quit" data-pad-back onClick={quitToMenu}>
+              {t('common:actions.menu')}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {store.error === 'audio' && (
         <div className="game-bar">
           <p className="game-status" id="game-status" role="status">

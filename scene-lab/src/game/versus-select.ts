@@ -1,6 +1,6 @@
 import type { CharacterId, ControllerKind, Seat } from '../fight/types.ts';
 import { ARENAS, DEFAULT_ARENA_ID, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
-import { cpuPolicyDrivesSeat } from '../fight/cpu-policy.ts';
+import { cpuPolicyDrivesSeat, seatCanScore } from '../fight/cpu-policy.ts';
 import { FIGHTERS, fighterPubliclyPickable, type FighterRegistry } from '../fight/fighters.ts';
 
 /**
@@ -32,6 +32,10 @@ export function versusCpuSeatAllows(character: CharacterId, seat: Seat, source: 
 /** Public roster entries a CPU seat can run; p1 excludes the p2-only Worker policy. */
 export function versusCpuSeatRoster(seat: Seat, source: FighterRegistry = FIGHTERS): readonly CharacterId[] {
   return versusRoster(source).filter(id => versusCpuSeatAllows(id, seat, source));
+}
+
+export function versusCpuSeatCanFight(character: CharacterId, seat: Seat, source: FighterRegistry = FIGHTERS): boolean {
+  return source.has(character) && seatCanScore(character, seat, 'ai', source);
 }
 
 export interface VersusLineup {
@@ -128,6 +132,7 @@ export interface VersusSelectOptions {
   random?: () => number;
   /** Allowed public roster per CPU seat; defaults to the shipped policy seat capabilities. */
   cpuSeatRoster?: (seat: Seat) => readonly CharacterId[];
+  cpuCanFight?: (character: CharacterId, seat: Seat) => boolean;
 }
 
 const emptySeat = (): VersusSeat => ({ joined: false, token: null, sourceId: null, index: 0, ready: false });
@@ -201,8 +206,11 @@ function nextCpuIndex(
 
 function firstAllowedCpuIndex(seat: Seat, roster: readonly CharacterId[], options: VersusSelectOptions, current: number): number {
   if (roster[current] !== undefined && cpuAllows(roster[current]!, seat, options)) return current;
-  const index = roster.findIndex(character => cpuAllows(character, seat, options));
-  return index >= 0 ? index : current;
+  const canFight = options.cpuCanFight ?? versusCpuSeatCanFight;
+  const active = roster.findIndex(character => cpuAllows(character, seat, options) && canFight(character, seat));
+  if (active >= 0) return active;
+  const available = roster.findIndex(character => cpuAllows(character, seat, options));
+  return available >= 0 ? available : 0;
 }
 
 function acceptCpuDefault(state: VersusSelectState): VersusSelectState {
@@ -405,7 +413,7 @@ export function reduceVersusSelect(
     if (event.mode === 'cpu') {
       seats = {
         p1: state.seats.p1,
-        p2: { ...state.seats.p2, joined: false, token: null, sourceId: null, ready: false },
+        p2: { ...emptySeat(), index: firstAllowedCpuIndex(cpuSeat, roster, options, -1) },
       };
     } else if (state.mode === 'cpu' && state.cpuSeat === 'p1') {
       seats = {
