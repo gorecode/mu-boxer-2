@@ -2,6 +2,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { verificationDirectory } from './verification-frames.ts';
 
 /**
@@ -297,7 +298,7 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   expect(p2Slap, 'the P2 human Angelika starts her own slap').toBe('angelikaNearPalm');
   await page.screenshot({ path: path.join(shots(), 'release-versus-angelika-p2-facing-left-1366x768-ru.png') });
 
-  // Re-select with human P1 Angelika against the default CPU Boxer.
+  // Re-select with human P1 Angelika against the Boxer practice opponent.
   await page.keyboard.press('Escape');
   await page.locator('#versus-quit').click();
   await page.locator('#versus').click();
@@ -305,6 +306,7 @@ test('public Versus stages released Angelika in both human seats and either CPU 
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-angelika').click();
   await page.locator('#versus-ready-p1').click();
+  await chooseCpuOpponent(page, 'boxer');
   await startVersus(page);
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'angelika-boxer');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');

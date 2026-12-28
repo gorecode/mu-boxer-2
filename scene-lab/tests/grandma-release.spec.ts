@@ -406,6 +406,7 @@ test('public Versus stages released Grandma in PvP P1 and P2 and Versus against 
   await page.locator('#versus-seat-p1').click();
   await page.locator('#versus-card-grandma').click();
   await page.locator('#versus-ready-p1').click();
+  await chooseCpuOpponent(page, 'boxer');
   await startVersusMatch(page);
   await expect(page.locator('#game-versus')).toHaveAttribute('data-lineup', 'grandma-boxer');
   await expect(page.locator('.versus-fight')).toHaveAttribute('data-p2-controller', 'ai');
