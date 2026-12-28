@@ -53,6 +53,31 @@ function stanceInput(stance: Stance): FightInput {
   return stance === 'crouch' ? idle({ down: true }) : stance === 'guard' ? idle({ block: true }) : idle();
 }
 
+test('Warm-up Bandit uses recovery gaps between repeated strikes to close in and answer', () => {
+  for (const tactic of ['jab', 'low', 'kick']) {
+    const match: MatchConfig = { p1: 'boxer', p2: 'bandit', controllers: { p1: 'human', p2: 'ai' } };
+    const session = new FightSession('warmup', false, undefined, undefined, match, undefined, { p1: 11, p2: 11 });
+    try {
+      session.start();
+      const { player, worker: boss } = session.state;
+      let blocked = false;
+      for (let frame = 0; frame < 12 / dt && !boss.action && boss.hp > 0; frame++) {
+        const close = boss.x - player.x < (tactic === 'kick' ? 365 : 300);
+        const input = idle({ right: !close, down: close && tactic === 'low' });
+        session.stepFrame(close && frame % 30 === 0 ? idle(input.held, [
+          { type: 'directions', frame: input.held },
+          { type: 'press', button: tactic === 'kick' ? 'rearKick' : 'light' },
+        ]) : input);
+        blocked ||= boss.reaction === 'guard';
+      }
+      assert.ok(blocked, `${tactic}: still respects an incoming strike`);
+      assert.ok(boss.action && ALL_NORMALS.some(kind => kind === boss.action?.kind), `${tactic}: answers with a normal attack`);
+    } finally {
+      session.dispose();
+    }
+  }
+});
+
 /** A live fight under the production Bandit policy; the opposing Boxer is human and takes only the sampled input. */
 function banditFight(seat: Seat, gap: number, options: {
   difficulty?: Difficulty;
@@ -670,4 +695,134 @@ test('the manager office Story route, Versus CPU and active Free Practice run th
   }
   assert.ok(practiceStart && (ALL_NORMALS as readonly string[]).includes(practiceStart), `active Free Practice CPU runs the named Bandit policy (${practiceStart})`);
   practiceSession.dispose();
+});
+
+test('Street Bandit shows the duck before contact and leaves a blocked counter open for a delayed low punch', () => {
+  for (const reply of [null, 30, 36, 54]) {
+    const match: MatchConfig = { p1: 'boxer', p2: 'bandit', controllers: { p1: 'human', p2: 'ai' } };
+    const session = new FightSession('street', false, undefined, undefined, match, undefined, { p1: 13, p2: 13 });
+    try {
+      session.start();
+      const { player, worker, bandit } = session.state;
+      let firstBlock = false, cue = -1, contact = -1, hp = 0, answered = false;
+      for (let tick = 0; tick < 650; tick++) {
+        const d = worker.x - player.x;
+        const defend = reply !== null && cue >= 0 && tick - cue >= 31;
+        const block = defend && (contact < 0 || tick - contact < reply);
+        const input = idle({ left: d <= -300, right: d >= 300, down: defend, block });
+        const press = defend ? contact >= 0 && tick - contact === reply : Math.abs(d) < 300 && tick % 60 === 0;
+        session.stepFrame(press ? idle(input.held, [
+          { type: 'directions', frame: input.held }, { type: 'press', button: 'light' },
+        ]) : input);
+        firstBlock ||= worker.reaction === 'guard' && player.action?.kind === 'jab';
+        if (cue < 0 && worker.crouch && !worker.action && !worker.blocking && player.action?.kind === 'cross') {
+          assert.ok(firstBlock && worker.guard < 100);
+          assert.ok(player.action.time > 0 && player.action.time < moves.cross.windup);
+          cue = tick;
+          hp = player.hp;
+        }
+        if (cue < 0) continue;
+        if (contact < 0 && worker.action?.kind === 'banditLowStraight' && player.reaction) {
+          contact = tick;
+          assert.ok((contact - cue) * dt >= 0.4);
+          assert.equal(player.hp, reply === null ? hp - 9 : hp);
+          assert.equal(player.reaction === 'guard', reply !== null);
+        }
+        if (contact < 0) continue;
+        answered ||= player.action?.kind === 'low';
+        if (tick - contact >= 84) break;
+      }
+      assert.ok(contact > cue && cue >= 0, 'visible crouch followed by a real strike');
+      assert.equal(answered, reply !== null, 'one low punch started after releasing block');
+      assert.equal(worker.hp, worker.maxHp - (reply === 30 || reply === 36 ? 11 : 0));
+      assert.equal(bandit.p2.duckResponse, 0, 'the opening ends even if unused');
+    } finally {
+      session.dispose();
+    }
+  }
+});
+
+test('the duck needs Street, a depleted guard, a visible straight in reach and both grants', () => {
+  for (const condition of ['warmup', 'full', 'far', 'low', 'crouch', 'banditLowStraight', 'retreat', 'interrupt'] as const) {
+    const missing = condition === 'crouch' || condition === 'banditLowStraight';
+    const f = banditFight('p2', condition === 'far' ? 350 : 269, {
+      difficulty: condition === 'warmup' ? 'warmup' : 'street',
+      registry: missing ? withoutGrants('limited', [condition]) : FIGHTERS, id: missing ? 'limited' : 'bandit',
+    });
+    try {
+      const memory = f.state.bandit.p2;
+      if (condition !== 'full') f.bandit.guard = 70;
+      memory.attackPause = 0.6;
+      for (let tick = 0; tick < 12; tick++) {
+        stepFight(f, idle({ down: condition === 'low' }, tick === 0 ? [{ type: 'press', button: 'light' }] : []));
+        if (tick === 0) assert.equal(memory.duckCounter, 0, 'no instant read on the input step');
+      }
+      if (condition === 'retreat' || condition === 'interrupt') {
+        assert.ok(f.bandit.crouch && memory.duckCounter > 0.4, 'preserves a longer recovery pause');
+        if (condition === 'interrupt') {
+          f.bandit.reaction = 'light';
+          f.bandit.stun = 0.1;
+          stepFight(f);
+        } else {
+          f.target.x += 250;
+          for (let tick = 0; tick < 80 && memory.duckCounter > 0; tick++) stepFight(f);
+        }
+        assert.notEqual(f.bandit.action?.kind, 'banditLowStraight');
+      }
+      assert.equal(memory.duckCounter, 0, condition);
+      assert.equal(memory.duckResponse, 0, condition);
+    } finally {
+      f.session.dispose();
+    }
+  }
+});
+
+test('saved practice preserves the cue and its blocked recovery and defaults absent fields to idle', () => {
+  const f = banditFight('p2', 269, { training: true });
+  const memory = f.state.bandit.p2;
+  f.bandit.guard = 70;
+  memory.attackPause = 0.5;
+  try {
+    for (let i = 0; i < 12; i++) stepFight(f, idle({}, i === 0 ? [{ type: 'press', button: 'light' }] : []));
+    assert.ok(memory.duckCounter > 0);
+    const text = serializeTrainingSnapshot(f.state, { speed: 1, hitboxes: false });
+    const parse = (data: string) => parseTrainingSnapshot(data, { fighters: FIGHTERS });
+    const raw = JSON.parse(text) as { state: { bandit: Record<Seat, Record<string, unknown>> } };
+    for (const seat of ['p1', 'p2'] as const) {
+      delete raw.state.bandit[seat].duckCounter;
+      delete raw.state.bandit[seat].duckResponse;
+    }
+    const legacy = restoreTrainingSnapshot(parse(JSON.stringify(raw)));
+    for (const m of Object.values(legacy.bandit)) assert.deepEqual([m.duckCounter, m.duckResponse], [0, 0]);
+    for (const key of ['duckCounter', 'duckResponse']) {
+      for (const value of [-1, 11, null, '0.1']) {
+        raw.state.bandit.p2[key] = value;
+        assert.throws(() => parse(JSON.stringify(raw)), new RegExp(key));
+      }
+      delete raw.state.bandit.p2[key];
+    }
+    const restored = restoreTrainingSnapshot(parse(text));
+    assert.equal(JSON.stringify(restored.bandit), JSON.stringify(f.state.bandit));
+    const replay = new FightSession('street', true, restored, undefined, undefined, FIGHTERS);
+    try {
+      let sawOpening = false;
+      for (let i = 0; i < 140; i++) {
+        const sample = idle({ down: true, block: true });
+        stepFight(f, sample);
+        replay.stepFrame(sample);
+        assert.deepEqual(restored.bandit.p2, memory);
+        if (!f.bandit.action && memory.lastResult === 'block' && memory.duckResponse > 0 && !sawOpening) {
+          const mid = serializeTrainingSnapshot(f.state, { speed: 1, hitboxes: false });
+          assert.deepEqual(restoreTrainingSnapshot(parse(mid)).bandit.p2, memory);
+          sawOpening = true;
+        }
+      }
+      assert.ok(sawOpening);
+      assert.equal(memory.duckResponse, 0);
+    } finally {
+      replay.dispose();
+    }
+  } finally {
+    f.session.dispose();
+  }
 });

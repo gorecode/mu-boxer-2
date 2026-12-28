@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { body } from './gamepad-helpers.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
 import { harness } from '../browser-harness.ts';
 
 /** Page tests hit the built preview. */
@@ -200,17 +201,24 @@ test('the menu crop keeps the hero in frame and the layers stay apart', async ({
   const workerHead = { x: 0.66, y: 0.152 };
   await toMenu(page);
   await expect.poll(() => page.locator('.game-menu-art').evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  for (const [width, height, workerVisible] of [
-    [1600, 900, true], [844, 390, true], [390, 844, false], [320, 568, false],
+  for (const [width, height] of [
+    [1600, 900], [844, 390], [390, 844], [320, 568], [568, 320], [768, 1024],
   ] as const) {
     await page.setViewportSize({ width, height });
     const where = `${width}x${height}`;
     const window = await artWindow(page);
     expect(inWindow(window, boxerHead), `${where}: the Boxer stays in the crop`).toBe(true);
-    if (workerVisible) expect(inWindow(window, workerHead), `${where}: the Worker stays in the crop`).toBe(true);
+    expect(inWindow(window, workerHead), `${where}: the Worker stays in the crop`).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const quick = await page.locator('#game-fullscreen').boundingBox();
     expect(quick).not.toBeNull();
+    const picture = (await page.locator('.game-menu-art').boundingBox())!;
+    const title = (await page.locator('.game-menu-title').boundingBox())!;
+    for (const head of [boxerHead, workerHead]) {
+      const x = picture.x + (head.x - window.left) * picture.width / (window.right - window.left);
+      const y = picture.y + (head.y - window.top) * picture.height / (window.bottom - window.top);
+      expect(overlaps(title, { x, y, width: 1, height: 1 }), `${where}: title clear of faces`).toBe(false);
+    }
     const layers = [page.locator('.game-menu-title'), ...['new-game', 'backstory', 'dev-tools', 'versus'].map(id => page.locator(`#${id}`))];
     for (const layer of layers) {
       const box = await layer.boundingBox();
@@ -219,6 +227,66 @@ test('the menu crop keeps the hero in frame and the layers stay apart', async ({
     }
     expect(await page.locator('#game-system').count()).toBe(0);
   }
+});
+
+test('story and quick match explain their destinations before activation and after a save', async ({ page }) => {
+  await toMenu(page);
+  const hint = async (id: string, text: string) => {
+    const item = page.locator('#' + id);
+    await expect(item).toHaveAccessibleDescription(text);
+    expect(await item.evaluate(el => getComputedStyle(el, '::after').content)).toContain(text);
+  };
+  await hint('new-game', 'Сюжет · 7 боёв');
+  await hint('versus', 'Вдвоём или против ИИ');
+  await switchLanguage(page, 'en');
+  await hint('new-game', 'Story · 7 fights');
+  await hint('versus', 'Play a friend or the CPU');
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: campaignStorageKey, value: encodeCampaign('precinct'),
+  });
+  await page.reload();
+  await expect(page.locator('#continue')).toBeFocused();
+  await hint('new-game', 'Restart the story');
+  await switchLanguage(page, 'ru');
+  await hint('new-game', 'Сюжет с начала');
+  await page.locator('#new-game').click();
+  await expect(page.locator('#cancel-new-game')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#new-game')).toBeFocused();
+  await expect(page.locator('#continue')).toHaveText('Продолжить Участковый');
+});
+
+test('saved menu clears fullscreen on rotation and scrolls the focused row into view at 200% text', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch and narrow viewports');
+  await toMenu(page);
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+    key: campaignStorageKey, value: encodeCampaign('precinct'),
+  });
+  await page.reload();
+  await expect(page.locator('#continue')).toBeFocused();
+  await page.evaluate(() => document.fonts.ready);
+  const covered = (selector: string) => page.locator(selector).evaluateAll(items => items.filter(item => {
+    const r = item.getBoundingClientRect();
+    return r.width < 44 || r.height < 44 || item.scrollWidth > item.clientWidth ||
+      [r.left + 2, r.right - 2].some(x => [r.top + 2, r.bottom - 2].some(y => !item.contains(document.elementFromPoint(x, y))));
+  }).map(item => item.id));
+  const buttons = '.game-menu-item, #game-fullscreen';
+  await expect(page.locator(buttons)).toHaveCount(8);
+  for (const [width, height] of [[390, 844], [844, 390], [568, 320], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    expect(await covered(buttons), `${width}×${height}`).toEqual([]);
+  }
+  await page.tap('#versus');
+  await page.tap('#versus-exit');
+  await expect(page.locator('#versus')).toBeFocused();
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  for (const id of ['practice', 'backstory', 'dev-tools', 'settings', 'game-fullscreen', 'continue']) {
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#' + id)).toBeFocused();
+    expect(await covered('#' + id)).toEqual([]);
+  }
+  await page.tap('#continue');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'precinct');
 });
 
 test('reduced motion strips the decorative transitions from the menu', async ({ page }, info) => {

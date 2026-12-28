@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aggregateSessions, frameIntervals, percentile, summarize, summarizeSession, validateLoad, validateSession } from '../scripts/perf/stats.ts';
+import { aggregateSessions, frameIntervals, hasTakenDamage, percentile, summarize, summarizeSession, validateLoad, validateSession } from '../scripts/perf/stats.ts';
 import type { LoadMeasurement, Session } from '../scripts/perf/stats.ts';
 
 const revision = 'a'.repeat(40);
@@ -26,6 +26,20 @@ function load(overrides: Partial<LoadMeasurement> = {}): LoadMeasurement {
     ...overrides,
   };
 }
+
+test('damage is relative to the maximum reported by the HUD', () => {
+  assert.equal(hasTakenDamage('240 / 240'), false);
+  assert.equal(hasTakenDamage('239 / 240'), true);
+  assert.equal(hasTakenDamage('182 / 240'), true);
+  assert.equal(hasTakenDamage('80 / 80'), false);
+  assert.equal(hasTakenDamage('0/80'), true);
+});
+
+test('missing or inconsistent HUD values cannot confirm a hit', () => {
+  for (const health of [undefined, null, '', '0', ' / 240', '0 / 0', '-1 / 240', '81 / 80', '10 / 80 / 100']) {
+    assert.equal(hasTakenDamage(health), false, String(health));
+  }
+});
 
 test('nearest-rank percentiles match hand-computed values', () => {
   const sorted = [4, 8, 15, 16, 23, 42];

@@ -14,8 +14,8 @@ import { pad, padStatusText, type PadSnapshot } from '../input/gamepad.ts';
 import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
-import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints } from './shell.ts';
-import { fighterDisplayName, fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint } from './presentation.ts';
+import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints, fighterTouchInputs } from './shell.ts';
+import { fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint, winCopy } from './presentation.ts';
 import { FIGHTERS, fighterControlFamily, fighterIdlePose, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
@@ -487,7 +487,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   const offControls = subscribeSettings(() => {
     // The touch keycap hints ride every settings commit (#305): a keyboard
     // rebind, a locale switch and the reset all reach the visible buttons.
-    applyTouchKeyHints(rootElement);
+    applyTouchKeyHints(rootElement, page ? 'keys' : 'name');
     applyControlsHint(rootElement);
     const next = settings().controls.keyboard.p1;
     if (next === boundProfile || keyboardProfilesEqual(boundProfile, next)) return;
@@ -714,6 +714,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
    * per-character labels take.
    */
   function applyLineupPresentation(): void {
+    if (!page) {
+      const inputs = fighterTouchInputs(lineup.p1, fighters);
+      for (const button of rootElement.querySelectorAll<HTMLButtonElement>('.touch-controls [data-input]')) {
+        button.hidden = !inputs.includes(button.dataset.input!);
+      }
+    }
     const marks = lineup.p1 === lineup.p2
       ? { left: i18n.t('game:versus.seat.p1'), right: i18n.t('game:versus.seat.p2') }
       : undefined;
@@ -752,7 +758,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
     setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
     setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
-    setText('result-copy', won ? i18n.t('hud:result.copyWin', { name: fighterDisplayName(fight.match.p2, fighters) }) : draw ? i18n.t('hud:result.copyDraw') : lossCopy(fight.match.p2));
+    setText('result-copy', won ? winCopy(fight.match.p2, fighters) : draw ? i18n.t('hud:result.copyDraw') : lossCopy(fight.match.p2, fight.difficulty));
     const stats = query('result-stats');
     if (stats) {
       const children: HTMLDivElement[] = [];
@@ -765,7 +771,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
       const div = document.createElement('div');
       const b = document.createElement('b');
-      b.textContent = `${Math.ceil(90 - fight.remaining)}с`;
+      b.textContent = i18n.t('hud:stats.seconds', { time: Math.ceil(90 - fight.remaining) });
       div.append(b, i18n.t('hud:stats.timeLabel'));
       children.push(div);
       stats.replaceChildren(...children);
@@ -1311,15 +1317,16 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       query<HTMLButtonElement>(`fight-lang-${locale}`)?.setAttribute('aria-pressed', String(i18n.language === locale));
     }
   };
-  // The touch keycaps bind before the translator runs, so the placeholder
-  // labels never render raw and a locale switch keeps them (#305).
-  applyTouchKeyHints(rootElement);
+  const translateFight = (): void => {
+    applyDomTranslations(rootElement);
+    applyTouchKeyHints(rootElement, page ? 'keys' : 'name');
+  };
   applyControlsHint(rootElement);
   applyLineupPresentation();
-  applyDomTranslations(rootElement);
+  translateFight();
   syncLangButtons();
   const offLocaleChange = onLocaleChange(() => {
-    applyDomTranslations(rootElement);
+    translateFight();
     // Locale-dependent text must rewrite even when the numbers did not change.
     hud.reset();
     showSound();

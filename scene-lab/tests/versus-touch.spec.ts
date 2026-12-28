@@ -63,8 +63,15 @@ async function runUntil(page: Page, limit: number, check: () => Promise<boolean>
   return false;
 }
 
+async function activeMove(page: Page): Promise<string> {
+  return page.locator('#arena').evaluate(el => {
+    const { playerAction, playerY, playerReaction } = (el as HTMLElement).dataset;
+    return playerAction || (!playerReaction && Number(playerY) > 0 ? 'jump' : '');
+  });
+}
+
 const idle = async (page: Page): Promise<boolean> =>
-  ((await page.locator('#arena').getAttribute('data-player-action')) ?? '') === '' &&
+  await activeMove(page) === '' &&
   ((await page.locator('#arena').getAttribute('data-player-reaction')) ?? '') === '';
 
 /** Chrome's own touch pipeline: a real finger that stays down until it is lifted. */
@@ -321,10 +328,14 @@ test.describe('touch-only versus', () => {
       await spendFighting(page);
       await waitNextLaunch(page, '2');
       await waitFighting(page);
+      const round = page.locator('.round-clock small');
+      await expect(round).toHaveText('Раунд 2');
       await toResult(page);
       await expect(page.locator('#versus-result-score')).toHaveText('0 : 2');
+      await expect(round).toHaveText('Раунд 2');
       await page.locator('#versus-rematch').tap();
       await expect(page.locator('#versus-score')).toHaveText('0–0');
+      await expect(round).toHaveText('Раунд 1');
       await expect(fight).toHaveAttribute('data-p1-device', 'touch');
       for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
       await page.clock.runFor(3600);
@@ -398,7 +409,6 @@ test.describe('touch-only versus', () => {
       test.setTimeout(180_000);
       await page.setViewportSize(size);
       await openTouchCpuMatch(page);
-      const arena = page.locator('#arena');
       const cdp = await page.context().newCDPSession(page);
       const finger = touchFinger(page, cdp);
       const list = page.locator('.versus-fight .technique-controls');
@@ -420,7 +430,7 @@ test.describe('touch-only versus', () => {
       let fired = false;
       for (let tick = 0; tick < 40 && !fired; tick++) {
         await page.clock.runFor(20);
-        fired = (await arena.getAttribute('data-player-action')) !== '';
+        fired = await activeMove(page) !== '';
       }
       expect(fired, 'the scrolled swipe queues zero attacks').toBe(false);
 
@@ -430,13 +440,13 @@ test.describe('touch-only versus', () => {
       expect(target, 'a technique macro is still visible').not.toBeNull();
       await finger.downAt(target!.x, target!.y);
       await finger.up();
-      const struck = await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-action')) === target!.name);
+      const struck = await runUntil(page, 2500, async () => await activeMove(page) === target!.name);
       expect(struck, `the tap queues ${target!.name}`).toBe(true);
       expect(await runUntil(page, 2500, () => idle(page)), 'the move recovers').toBe(true);
       let second = false;
       for (let tick = 0; tick < 75 && !second; tick++) {
         await page.clock.runFor(20);
-        second = (await arena.getAttribute('data-player-action')) !== '';
+        second = await activeMove(page) !== '';
       }
       expect(second, 'the gesture queued exactly one move').toBe(false);
     });
@@ -1111,7 +1121,7 @@ test.describe('touch-only versus', () => {
     let fired = false;
     for (let tick = 0; tick < 75 && !fired; tick++) {
       await page.clock.runFor(20);
-      fired = (await arena.getAttribute('data-player-action')) !== '';
+      fired = await activeMove(page) !== '';
     }
     expect(fired, 'the release from the paused round queues no attack').toBe(false);
 
@@ -1119,13 +1129,13 @@ test.describe('touch-only versus', () => {
     expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready for a fresh tap').toBe(true);
     await finger.downAt(held!.x, held!.y);
     await finger.up();
-    const struck = await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-action')) === held!.name);
+    const struck = await runUntil(page, 2500, async () => await activeMove(page) === held!.name);
     expect(struck, `the fresh tap queues ${held!.name}`).toBe(true);
     expect(await runUntil(page, 2500, () => idle(page)), 'the move recovers').toBe(true);
     let second = false;
     for (let tick = 0; tick < 75 && !second; tick++) {
       await page.clock.runFor(20);
-      second = (await arena.getAttribute('data-player-action')) !== '';
+      second = await activeMove(page) !== '';
     }
     expect(second, 'the fresh tap queued exactly one move').toBe(false);
 
@@ -1285,7 +1295,7 @@ test.describe('touch-only versus', () => {
     let fired = false;
     for (let tick = 0; tick < 75 && !fired; tick++) {
       await page.clock.runFor(20);
-      fired = (await arena.getAttribute('data-player-action')) !== '';
+      fired = await activeMove(page) !== '';
     }
     expect(fired, 'the release over the quit button queues no attack').toBe(false);
 
@@ -1293,13 +1303,13 @@ test.describe('touch-only versus', () => {
     expect(await runUntil(page, 2500, () => idle(page)), 'the fighter is ready for a fresh tap').toBe(true);
     await finger.downAt(held!.x, held!.y);
     await finger.up();
-    const struck = await runUntil(page, 2500, async () => (await arena.getAttribute('data-player-action')) === held!.name);
+    const struck = await runUntil(page, 2500, async () => await activeMove(page) === held!.name);
     expect(struck, `the fresh tap queues ${held!.name}`).toBe(true);
     expect(await runUntil(page, 2500, () => idle(page)), 'the move recovers').toBe(true);
     let second = false;
     for (let tick = 0; tick < 75 && !second; tick++) {
       await page.clock.runFor(20);
-      second = (await arena.getAttribute('data-player-action')) !== '';
+      second = await activeMove(page) !== '';
     }
     expect(second, 'the fresh tap queued exactly one move').toBe(false);
   });

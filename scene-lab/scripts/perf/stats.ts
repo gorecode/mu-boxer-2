@@ -71,6 +71,11 @@ export interface ScenarioSummary {
   maxLongTask: number;
 }
 
+export function hasTakenDamage(health: string | null | undefined): boolean {
+  const match = health?.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+  return !!match && Number(match[1]) < Number(match[2]);
+}
+
 export function percentile(sortedAscending: number[], p: number): number {
   if (!sortedAscending.length) throw new RangeError('Cannot take a percentile of an empty sample.');
   if (!Number.isFinite(p) || p < 0 || p > 100) throw new RangeError(`Percentile must be within 0..100, got ${p}.`);

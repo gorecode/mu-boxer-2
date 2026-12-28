@@ -779,8 +779,10 @@ function parseBanditMemory(raw: unknown): Fight['bandit'] {
   s.keys(a, ['p1', 'p2']);
   const seat = (value: unknown, name: string): BanditPolicyMemory => {
     const m = s.object(value, name);
-    s.keys(m, ['attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'tumblePause', 'tumbleResponse', 'tumbleValue', 'tumbleThink', 'tumbleDefeats', 'approachPause', 'approachUses', 'tilePause', 'tileResponse', 'tileStandoff', 'tileDefeats', 'tileThink', 'canStandoff', 'canThink', 'canResponse', 'throwPause', 'throwResponse', 'throwRead', 'throwThink', 'throwDefeats', 'throwSeenAction', 'specialUses', 'specialResponse', 'jumpReads', 'jumpWindow', 'jumpAirborne', 'seed', 'rngState']);
+    s.keys(m, ['duckCounter', 'duckResponse', 'attackPause', 'burstUsed', 'guardedStreak', 'liveExec', 'lastKind', 'lastResult', 'heavyPause', 'sweepPause', 'shovePause', 'shoveResponse', 'crowdTime', 'lightPresses', 'lightExchange', 'lastLightExec', 'headlongPause', 'headlongResponse', 'retreatTime', 'wavePause', 'waveResponse', 'waveStandoff', 'waveDefeats', 'waveThink', 'skyPause', 'skyResponse', 'skyLull', 'skyStill', 'skyDefeats', 'skyThink', 'tumblePause', 'tumbleResponse', 'tumbleValue', 'tumbleThink', 'tumbleDefeats', 'approachPause', 'approachUses', 'tilePause', 'tileResponse', 'tileStandoff', 'tileDefeats', 'tileThink', 'canStandoff', 'canThink', 'canResponse', 'throwPause', 'throwResponse', 'throwRead', 'throwThink', 'throwDefeats', 'throwSeenAction', 'specialUses', 'specialResponse', 'jumpReads', 'jumpWindow', 'jumpAirborne', 'seed', 'rngState']);
     return {
+      duckCounter: m.duckCounter === undefined ? 0 : s.num(m.duckCounter, 0, 10, 'duckCounter'),
+      duckResponse: m.duckResponse === undefined ? 0 : s.num(m.duckResponse, 0, 10, 'duckResponse'),
       attackPause: s.num(m.attackPause, 0, 10, 'attackPause'),
       burstUsed: s.int(m.burstUsed, 0, 64, 'burstUsed'),
       guardedStreak: s.int(m.guardedStreak, 0, 64, 'guardedStreak'),

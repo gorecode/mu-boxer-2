@@ -11,7 +11,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { cpus, loadavg, platform, release, totalmem } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { aggregateSessions, summarizeSession, validateLoad } from './stats.ts';
+import { aggregateSessions, hasTakenDamage, summarizeSession, validateLoad } from './stats.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SCENE_LAB = resolve(HERE, '../..');
@@ -471,9 +471,8 @@ async function main() {
           const walked = (raw.playerXMax ?? 0) - (raw.playerXMin ?? 0);
           if (!(walked > 20)) failures.push(`${scenario.name} repeat ${repeat}: player barely moved (${walked.toFixed(1)} px).`);
         }
-        if (scenario.requireWorkerDamage) {
-          const hp = Number(String(raw.final?.workerHp ?? '').split('/')[0]);
-          if (!(hp < 120)) failures.push(`${scenario.name} repeat ${repeat}: worker took no damage (HP ${raw.final?.workerHp}).`);
+        if (scenario.requireWorkerDamage && !hasTakenDamage(raw.final?.workerHp)) {
+          failures.push(`${scenario.name} repeat ${repeat}: worker damage not confirmed (HP ${raw.final?.workerHp}).`);
         }
         if (scenario.requireEnding && !raw.phases.includes('ending')) failures.push(`${scenario.name} repeat ${repeat}: fight never reached the ending stage.`);
         if (scenario.mode === 'restart' && raw.cycles.length !== scenario.cycles) failures.push(`${scenario.name} repeat ${repeat}: expected ${scenario.cycles} restart cycles, saw ${raw.cycles.length}.`);

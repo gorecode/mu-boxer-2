@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
 import { harness } from '../browser-harness.ts';
+import { fighterTouchInputs } from '../src/fight/shell.ts';
 
 /**
  * Browser acceptance of #665: the Free Practice list quotes the fighter's
@@ -61,6 +62,23 @@ async function closeGuideAndResume(page: Page, press: Press): Promise<void> {
 
 test.describe('touch routes', () => {
   test.use({ hasTouch: true });
+
+  test('changing the free-practice fighter replaces all touch controls, including jump and specials', async ({ page }) => {
+    test.skip(page.viewportSize()!.width > 900, 'phone panel');
+    test.setTimeout(120_000);
+    await openFreeOfficer(page, 'en', touchPress);
+    for (const fighter of ['officer', 'worker', 'animator', 'slider', 'grandma', 'angelika', 'bandit', 'boxer']) {
+      if (fighter !== 'officer') {
+        await page.keyboard.press('Escape');
+        await page.locator(`#practice-free-setup [data-player="${fighter}"]`).tap();
+        await expect(arena(page)).toHaveAttribute('data-free-player', fighter);
+        await page.locator('#resume').tap();
+      }
+      const buttons = page.locator('.touch-controls [data-input]:visible');
+      const panel = await buttons.evaluateAll(items => items.map(item => item.getAttribute('data-input')).sort());
+      expect(panel, fighter).toEqual([...fighterTouchInputs(fighter)].sort());
+    }
+  });
 
   test('the touch Officer light rows quote the live Light button in Russian', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');

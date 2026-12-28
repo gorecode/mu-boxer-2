@@ -104,6 +104,24 @@ async function expectQuickSystem(page: Page, protectedSelectors: string[]): Prom
   await expectNoPageScroll(page);
 }
 
+test('a failed initial script still leaves a native retry on both game entries', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const entry of ['index.html', 'game.html']) {
+    const url = `${origin}/${entry}?renderScale=0.25`;
+    await page.route('**/assets/*.js', route => route.abort());
+    await page.goto(url);
+    const retry = page.locator('#game-startup a');
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    await expect(retry).toContainText('Reload');
+    await expect(page.locator('#new-game')).toHaveCount(0);
+    await page.unroute('**/assets/*.js');
+    await retry.click();
+    await expect(page.locator('#new-game')).toBeFocused();
+    await expect(page.locator('#game-startup')).toHaveCount(0);
+    expect(page.url()).toBe(url);
+  }
+});
+
 test('the shell owns the viewport at wide, landscape, portrait and 320px sizes', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewport matrix');
   test.setTimeout(180_000);
@@ -196,8 +214,7 @@ test('the shell owns the viewport at wide, landscape, portrait and 320px sizes',
     expect(await page.locator('#player-hp').textContent()).toBe(fightHp);
     expect(await page.locator('#timer').textContent()).toBe(fightTimer);
     const shell = await page.locator('.arena-shell').boundingBox();
-    const ratio = viewport.width <= 600 ? 16 / 10 : 16 / 9;
-    expect(shell!.width / shell!.height).toBeCloseTo(ratio, 1);
+    expect(shell!.width / shell!.height).toBeCloseTo(16 / 9, 2);
     expect(shell!.x).toBeGreaterThanOrEqual(0);
     expect(shell!.y).toBeGreaterThanOrEqual(0);
     expect(shell!.x + shell!.width).toBeLessThanOrEqual(viewport.width);

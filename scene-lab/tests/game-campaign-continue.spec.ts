@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, winBanditFight, winGrandmaFight, winWithPad } from './gamepad-helpers.ts';
+import { installPad, press, winBanditFight, winGrandmaFight, winWithPad } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
@@ -119,7 +119,7 @@ test('a clean profile shows only New Game; a saved Worker win reloads into Conti
   // Reload with the win result open: the menu offers Continue into that chapter.
   await reloadGame(page);
   await expect(page.locator('#continue')).toBeVisible();
-  await expect(page.locator('#continue')).toHaveText('Продолжить');
+  await expect(page.locator('#continue')).toHaveText('Продолжить Участковый');
   await expect(page.locator('#continue')).toBeFocused();
   expect(await menuOrder(page)).toEqual(['continue', 'new-game', 'versus', 'practice', 'backstory', 'dev-tools', 'settings']);
   await page.screenshot({ path: info.outputPath('menu-continue-ru-1366x768.png') });
@@ -140,6 +140,43 @@ test('a clean profile shows only New Game; a saved Worker win reloads into Conti
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'officer');
+});
+
+test('keyboard and pad keep the selection in sight on short screens and a second confirm preserves the save', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await seedCampaign(page, 'epilogue');
+  await installPad(page);
+  await openGame(page);
+  const selected = async (id: string) => {
+    const item = page.locator('#' + id);
+    await expect(item).toBeFocused();
+    await expect(item).toBeInViewport({ ratio: 0.99 });
+  };
+  await selected('continue');
+  await page.keyboard.press('ArrowUp');
+  await selected('game-fullscreen');
+  await page.keyboard.press('ArrowUp');
+  await selected('settings');
+  await page.keyboard.press('ArrowDown');
+  await selected('game-fullscreen');
+  await page.keyboard.press('ArrowDown');
+  await selected('continue');
+  await press(page, 0);
+  await press(page, 12);
+  await selected('game-fullscreen');
+  await press(page, 12);
+  await selected('settings');
+  await press(page, 13);
+  await selected('game-fullscreen');
+  await press(page, 13);
+  await selected('continue');
+  await press(page, 13);
+  await selected('new-game');
+  await press(page, 0);
+  await selected('cancel-new-game');
+  await press(page, 0);
+  await selected('new-game');
+  expect(await storedStage(page)).toBe('epilogue');
 });
 
 test('an exited chapter survives reload, Continue reopens it, and New Game replaces the save only after confirmation', async ({ page }, info) => {
@@ -168,7 +205,7 @@ test('an exited chapter survives reload, Continue reopens it, and New Game repla
   await page.locator('#new-game').click();
   await expect(page.locator('#confirm-new-game')).toBeVisible();
   await expect(page.locator('#new-game-confirm-text')).toHaveText('Начать сюжет заново? Текущий прогресс будет потерян.');
-  await expect(page.locator('#confirm-new-game')).toBeFocused();
+  await expect(page.locator('#cancel-new-game')).toBeFocused();
   await page.screenshot({ path: info.outputPath('menu-confirm-ru-1366x768.png') });
   await page.keyboard.press('Escape');
   await expect(page.locator('#confirm-new-game')).toHaveCount(0);
@@ -178,7 +215,7 @@ test('an exited chapter survives reload, Continue reopens it, and New Game repla
 
   // Cancel keeps the save usable: Continue still opens the same chapter.
   await page.locator('#new-game').click();
-  await page.locator('#cancel-new-game').click();
+  await page.keyboard.press('Enter');
   await expect(page.locator('#confirm-new-game')).toHaveCount(0);
   await expect(page.locator('#continue')).toBeVisible();
   expect(await storedStage(page)).toBe('precinct');
@@ -193,7 +230,7 @@ test('an exited chapter survives reload, Continue reopens it, and New Game repla
   await expect(page.locator('#settings-lang-en')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#settings-back').click();
   await expect(body(page)).toHaveAttribute('data-screen', 'menu');
-  await expect(page.locator('#continue')).toHaveText('Continue');
+  await expect(page.locator('#continue')).toHaveText('Continue Beat officer');
   await page.locator('#new-game').click();
   await expect(page.locator('#new-game-confirm-text')).toHaveText('Restart the story? Current progress will be lost.');
   await expect(page.locator('#confirm-new-game')).toHaveText('Start over');
@@ -275,6 +312,94 @@ test('Continue reaches a later chapter and the epilogue across reloads and clear
   await expect(body(page)).toHaveAttribute('data-screen', 'intro');
   await expect(body(page)).toHaveAttribute('data-context', 'new-game');
   await expect(page.locator('#confirm-new-game')).toHaveCount(0);
+});
+
+for (const locale of ['ru', 'en'] as const) {
+  test(`completion cover keeps the ending and menu action legible after rotation and zoom (${locale})`, async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const touch = info.project.name === 'mobile';
+    const heading = locale === 'ru' ? 'ИСТОРИЯ ПРОЙДЕНА' : 'STORY COMPLETE';
+    const label = locale === 'ru' ? 'В главное меню' : 'Main menu';
+    await page.setViewportSize(touch ? { width: 390, height: 844 } : { width: 1366, height: 768 });
+    await seedCampaign(page, 'epilogue');
+    await page.addInitScript(lang => {
+      localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale: lang, soundEnabled: false }));
+    }, locale);
+    await openGame(page);
+    if (touch) await page.locator('#continue').tap();
+    else await page.keyboard.press('Enter');
+    await expect(cutscene(page)).toHaveAttribute('data-scene', 'epilogue');
+    await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+    await page.clock.fastForward(duration('epilogue') - 1000);
+    await page.clock.runFor(50);
+    await expect(page.locator('#title-card')).toBeVisible();
+    await expect(page.locator('#completed')).toHaveCount(0);
+    await page.clock.runFor(1500);
+
+    const cover = page.getByRole('main', { name: heading });
+    const back = cover.getByRole('button', { name: new RegExp(`^${label}$`, 'i') });
+    await expect(cover.getByRole('heading', { level: 1 })).toHaveText(heading);
+    await expect(back).toBeFocused();
+    await expect(page.locator('#title-card')).toHaveCount(0);
+    await expect.poll(() => storedStage(page)).toBeNull();
+    await cover.locator('img[alt=""]').evaluate(async el => (el as HTMLImageElement).decode());
+    await page.evaluate(async () => { await document.fonts.ready; });
+    const sizes = touch ? [[320, 568], [568, 320], [390, 844], [844, 390], [768, 1024]] :
+      [[1366, 768], [1920, 1080], [683, 384]];
+    for (const zoom of [100, 200]) {
+      if (zoom === 200) await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        const layout = await cover.evaluate(root => {
+          const title = root.querySelector('h1')!;
+          const action = root.querySelector('button')!;
+          const box = action.getBoundingClientRect();
+          const headingBox = title.getBoundingClientRect();
+          const inside = (b: DOMRect) => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+          const clear = [.1, .5, .9].every(x => [.2, .8].every(y =>
+            action.contains(document.elementFromPoint(box.x + x * box.width, box.y + y * box.height))));
+          return {
+            fits: root.scrollWidth <= root.clientWidth && root.scrollHeight <= root.clientHeight,
+            legible: parseFloat(getComputedStyle(title).fontSize) >= 24 && parseFloat(getComputedStyle(action).fontSize) >= 16,
+            separate: inside(headingBox) && inside(box) && headingBox.bottom < box.top,
+            reachable: clear && box.height >= 44 && action.scrollWidth <= action.clientWidth && action.scrollHeight <= action.clientHeight,
+          };
+        });
+        expect(layout, `${width}×${height} at ${zoom}%`).toEqual({ fits: true, legible: true, separate: true, reachable: true });
+      }
+    }
+    await expect(back).toBeFocused();
+    if (touch) await back.tap();
+    else await page.keyboard.press('Enter');
+    await expect(page.locator('#new-game')).toBeFocused();
+    await expect(page.locator('#continue')).toHaveCount(0);
+    await reloadGame(page);
+    await expect(page.locator('#continue')).toHaveCount(0);
+    if (touch) await page.locator('#new-game').tap();
+    else await page.keyboard.press('Enter');
+    await expect(body(page)).toHaveAttribute('data-context', 'new-game');
+  });
+}
+
+test('completion cover still clears the chapter and offers a gamepad return without the illustration', async ({ page }) => {
+  await installPad(page);
+  await seedCampaign(page, 'epilogue');
+  await page.route('**/art/intro-gym-v4.webp', route => route.abort());
+  await openGame(page);
+  await continueThroughScene(page, 'epilogue');
+  await expect(body(page)).toHaveAttribute('data-screen', 'completed');
+  await expect(page.getByRole('heading', { name: 'ИСТОРИЯ ПРОЙДЕНА' })).toBeVisible();
+  await expect(page.locator('#completed img')).toHaveCount(0);
+  await expect(page.locator('#back-to-menu')).toBeFocused();
+  await expect.poll(() => storedStage(page)).toBeNull();
+  // The first deliberate press selects the controller, without confirming a menu action.
+  await expect(page.locator('#game-pad-status')).toHaveAttribute('data-state', 'waiting');
+  await press(page, 0);
+  await expect(page.locator('#game-pad-status')).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('#back-to-menu')).toBeFocused();
+  await press(page, 0);
+  await expect(body(page)).toHaveAttribute('data-screen', 'menu');
+  await expect(page.locator('#continue')).toHaveCount(0);
 });
 
 test('missing or corrupt checkpoint data opens a usable main menu', async ({ page }, info) => {

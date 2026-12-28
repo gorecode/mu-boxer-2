@@ -142,6 +142,14 @@ const QuickFullscreen = ({ fullscreen }: { fullscreen: GameFullscreen }) => {
   );
 };
 
+function useChapterName(stage: StageId | null): string | null {
+  const { t } = useTranslation();
+  if (stage === null) return null;
+  if (stage === 'prologue') return t('game:campaign.prologue');
+  if (stage === 'epilogue') return t('game:campaign.epilogue');
+  return t(`game:opponents.${stage}`);
+}
+
 /**
  * The title screen: a scenic art background, the big wordmark and the menu
  * items with one clearly selected at all times. Selection is focus, shared by
@@ -156,13 +164,14 @@ const MenuScreen = ({
 }: { screen: MenuState; dispatch: Dispatch; savedChapter: StageId | null }) => {
   const { t } = useTranslation();
   const [confirmNewGame, setConfirmNewGame] = useState(false);
+  const chapter = useChapterName(savedChapter);
   const confirmRef = useRef(false);
   const keyboard = useMemo(() => createMenuKeyboard((delta) => {
     const items = menuItems();
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const index = active ? items.indexOf(active) : -1;
     const next = index < 0 ? 0 : (index + delta + items.length) % items.length;
-    items[next]?.focus({ preventScroll: true });
+    items[next]?.focus();
   }), []);
   useEffect(() => {
     const items = menuItems();
@@ -177,16 +186,13 @@ const MenuScreen = ({
             : screen.focus === 'versus'
               ? items.find(item => item.id === 'versus')
               : items[0];
-    initial?.focus({ preventScroll: true });
+    initial?.focus();
     return () => keyboard.reset();
   }, [screen.focus, keyboard]);
   const cancelConfirm = () => setConfirmNewGame(false);
   useEffect(() => {
-    // Focus follows the layer: the confirm answer while it is open, New Game
-    // once it closes. The list only exists after the re-render, so both run
-    // in an effect instead of the event handlers.
-    if (confirmNewGame) document.getElementById('confirm-new-game')?.focus({ preventScroll: true });
-    else if (confirmRef.current) document.getElementById('new-game')?.focus({ preventScroll: true });
+    if (confirmNewGame) document.getElementById('cancel-new-game')?.focus();
+    else if (confirmRef.current) document.getElementById('new-game')?.focus();
     confirmRef.current = confirmNewGame;
   }, [confirmNewGame]);
   // The corner fullscreen control is a sibling of the menu, so the selection
@@ -210,16 +216,16 @@ const MenuScreen = ({
       <div className="game-menu-scrim" />
       <div className="game-menu-card">
         <h1 className="game-menu-title" lang="ru">
-          МЕСТЬ БОКСЁРА <span>II</span>
+          <span>МЕСТЬ</span> <span>БОКСЁРА</span> <span>II</span>
         </h1>
         <nav className="game-menu-actions" aria-label={t('game:menu.label')}>
           {confirmNewGame ? (
             <div className="game-menu-confirm" role="group" aria-label={t('game:menu.newGameConfirm')}>
               <p className="game-menu-confirm-text" id="new-game-confirm-text">{t('game:menu.newGameConfirm')}</p>
-              <button className="game-menu-item" id="confirm-new-game" data-pad-default onClick={() => dispatch({ type: 'new-game' })}>
+              <button className="game-menu-item" id="confirm-new-game" onClick={() => dispatch({ type: 'new-game' })}>
                 {t('game:menu.newGameConfirmAccept')}
               </button>
-              <button className="game-menu-item" id="cancel-new-game" data-pad-back onClick={cancelConfirm}>
+              <button className="game-menu-item" id="cancel-new-game" data-pad-default data-pad-back onClick={cancelConfirm}>
                 {t('game:menu.newGameConfirmCancel')}
               </button>
             </div>
@@ -232,18 +238,24 @@ const MenuScreen = ({
                   data-pad-default
                   onClick={() => dispatch({ type: 'resume-chapter', stage: savedChapter })}
                 >
-                  {t('game:menu.continue')}
+                  <span className="game-menu-continue">{t('game:menu.continue')} <span>{chapter}</span></span>
                 </button>
               )}
               <button
                 className="game-menu-item"
                 id="new-game"
+                aria-description={t(savedChapter ? 'game:menu.restartHint' : 'game:menu.storyHint')}
                 {...(savedChapter ? {} : { 'data-pad-default': true })}
                 onClick={() => (savedChapter ? setConfirmNewGame(true) : dispatch({ type: 'new-game' }))}
               >
                 {t('game:menu.newGame')}
               </button>
-              <button className="game-menu-item" id="versus" onClick={() => dispatch({ type: 'open-versus' })}>
+              <button
+                className="game-menu-item"
+                id="versus"
+                aria-description={t('game:menu.versusHint')}
+                onClick={() => dispatch({ type: 'open-versus' })}
+              >
                 {t('game:menu.versus')}
               </button>
               <a className="game-menu-item" id="practice" href={practiceEntryHref('menu')}>
@@ -277,13 +289,7 @@ const CampaignSaveNotice = ({ result }: { result: CampaignSaveResult }) => {
     : result.status === 'unavailable'
       ? t('game:campaign.saveUnavailable')
       : t('game:campaign.saveFailed');
-  const chapter = result.stored === null
-    ? null
-    : result.stored === 'prologue'
-      ? t('game:campaign.prologue')
-      : result.stored === 'epilogue'
-        ? t('game:campaign.epilogue')
-        : t(`game:opponents.${result.stored}`);
+  const chapter = useChapterName(result.stored);
   return (
     <p className="game-save-notice" id="game-save-notice" role="status" aria-live="polite">
       {reason}{' '}
@@ -386,12 +392,20 @@ const DevScreen = ({ dispatch }: { dispatch: Dispatch }) => {
 
 const CompletedScreen = ({ dispatch }: { dispatch: Dispatch }) => {
   const { t } = useTranslation();
+  const [artFailed, setArtFailed] = useState(false);
   return (
-    <main className="game-completed" id="completed">
-      <p className="eyebrow">{t('game:completed.eyebrow')}</p>
-      <button className="primary" id="back-to-menu" data-pad-default onClick={() => dispatch({ type: 'back-to-menu' })}>
-        {t('game:completed.back')}
-      </button>
+    <main className="game-completed" id="completed" aria-labelledby="completed-title">
+      {!artFailed && (
+        <div className="completed-art">
+          <img src={publicAsset('art/intro-gym-v4.webp')} alt="" onError={() => setArtFailed(true)} />
+        </div>
+      )}
+      <div className="completed-copy">
+        <h1 id="completed-title">{t('game:completed.eyebrow')}</h1>
+        <button id="back-to-menu" data-pad-default autoFocus onClick={() => dispatch({ type: 'back-to-menu' })}>
+          {t('game:completed.back')}
+        </button>
+      </div>
     </main>
   );
 };

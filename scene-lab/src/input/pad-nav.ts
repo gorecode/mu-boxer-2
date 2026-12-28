@@ -4,7 +4,7 @@ import type { PadSnapshot } from './gamepad.ts';
 export function visibleFocusables(root: ParentNode = document): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>('button, a[href]')).filter(element => {
     if (element.hasAttribute('disabled') || element.getAttribute('aria-disabled') === 'true') return false;
-    if (element.closest('[hidden]') || element.closest('[aria-hidden="true"]')) return false;
+    if (element.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
     if (!element.getClientRects().length) return false;
     const style = getComputedStyle(element);
     return style.display !== 'none' && style.visibility !== 'hidden';
@@ -55,8 +55,8 @@ export function createPadNavigation(options: PadNavigationOptions): NavState {
   const step = (items: HTMLElement[], delta: number): void => {
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const index = active ? items.indexOf(active) : -1;
-    if (index < 0) { defaultItem(items)?.focus({ preventScroll: true }); return; }
-    items[(index + delta + items.length) % items.length]?.focus({ preventScroll: true });
+    if (index < 0) { defaultItem(items)?.focus(); return; }
+    items[(index + delta + items.length) % items.length]?.focus();
   };
 
   return {

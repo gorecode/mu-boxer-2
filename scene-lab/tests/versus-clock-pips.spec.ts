@@ -43,7 +43,8 @@ async function openLineup(page: Page, locale: 'ru' | 'en', p1: string, p2: strin
   await confirmArenaStep(page);
   await expect(page.locator('body')).toHaveAttribute('data-lineup', `${p1}-${p2}`);
   const arena = page.locator('#arena');
-  for (let i = 0; i < 100 && (await arena.getAttribute('data-phase')) !== 'countdown'; i++) await page.clock.runFor(100);
+  // Loading and decoding are asynchronous. Start the simulated round clock at the first painted frame.
+  await expect(arena).toHaveAttribute('data-phase', 'countdown', { timeout: 15_000 });
   await page.clock.runFor(3600);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
 }
@@ -124,4 +125,23 @@ test('an EN identical lineup and a mixed lineup keep the same clearance', async 
   await page.setViewportSize({ width: 390, height: 844 });
   await openLineup(page, 'ru', 'boxer', 'worker');
   await expectClearMarks(page);
+});
+
+test('long names clear both diamonds when a wide viewport letterboxes the fight', async ({ page }, info) => {
+  desktopOnly(info);
+  test.setTimeout(90_000);
+  for (const [p1, p2] of [['officer', 'worker'], ['worker', 'officer']] as const) {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await openLineup(page, 'ru', p1, p2);
+    for (const [width, height] of [[1600, 600], [1920, 560], [2048, 540], [1600, 720]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.clock.runFor(50);
+      const names = page.locator('.versus-fighter-name:visible');
+      await expect(names).toHaveCount(2);
+      const officer = names.filter({ hasText: /участковый/i });
+      await expect(officer).toBeVisible();
+      expect(await officer.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await expectClearMarks(page);
+    }
+  }
 });

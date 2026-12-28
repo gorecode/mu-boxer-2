@@ -112,6 +112,8 @@ export const BANDIT_POLICY_ABILITIES: readonly VoluntaryAbility[] = [...new Set(
 
 /** Reach margin inside which a live or spent enemy action reads as a threat (the shared Worker/Officer margin). */
 const THREAT_MARGIN = 60;
+const DUCK_COUNTER_CUE = 0.4;
+const DUCK_BLOCK_YIELD = 0.15;
 /** Safety margin kept inside the catalog's measured contact reach, including each move's declared advance. */
 export const BANDIT_CONTACT_SLACK = 12;
 
@@ -1018,6 +1020,8 @@ export class BanditBrain implements CpuPolicy {
     memory.heavyPause = Math.max(0, memory.heavyPause - dt);
     memory.sweepPause = Math.max(0, memory.sweepPause - dt);
     this.observePressure(dt);
+    if (s.difficulty !== 'street' || !me.crouch || me.reaction || me.action) memory.duckCounter = 0;
+    if (me.reaction) memory.duckResponse = 0;
     if (me.reaction !== 'guard' || me.stun <= 0) me.blocking = false;
     const charged = this.observeAction();
     if (me.action) {
@@ -1032,6 +1036,15 @@ export class BanditBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
+    // Only the duck follow-up reserves this opening. A hit or miss cancels it.
+    if (memory.duckResponse > 0) {
+      if (s.difficulty === 'street' && memory.lastKind === 'banditLowStraight' && memory.lastResult === 'block') {
+        memory.duckResponse = Math.max(0, memory.duckResponse - dt);
+        this.plant(dt);
+        return;
+      }
+      memory.duckResponse = 0;
+    }
     if (memory.specialResponse > 0 || memory.shoveResponse > 0 || memory.headlongResponse > 0 || memory.waveResponse > 0 || memory.skyResponse > 0 || memory.tumbleResponse > 0 || memory.tileResponse > 0 || memory.canResponse > 0 || memory.throwResponse > 0 || (memory.lastKind === 'banditGroundWave' && memory.liveExec !== 0) || (memory.lastKind === 'banditFloorTile' && memory.liveExec !== 0)) {
       // The declared post-special response window stays genuinely open: Bandit plants
       // to recover without raising a fresh guard or starting an answer until it elapses.
@@ -1044,17 +1057,33 @@ export class BanditBrain implements CpuPolicy {
     const targetRecovering = !!targetAction
       && targetAction.time > this.context.moves[targetAction.kind].windup + this.context.moves[targetAction.kind].active + 1e-9;
     const canStart = memory.attackPause <= 0 || targetRecovering;
-    const shoveTargetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
-    if (shoveTargetReady && this.shoveReady(gap)) {
+    const targetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
+    // Stay exposed through the cue and any remaining recovery. Check reach again before committing.
+    if (memory.duckCounter > 0) {
+      memory.duckCounter = Math.max(0, memory.duckCounter - dt);
+      if (memory.duckCounter > 0) { this.plant(dt); return; }
+      if (targetReady && gap <= this.context.moves.banditLowStraight.range && this.start('banditLowStraight')) {
+        memory.duckResponse = DUCK_BLOCK_YIELD;
+        return;
+      }
+    }
+    if (targetReady && this.shoveReady(gap)) {
       if (me.crouch) me.crouch = false;
       if (this.start('banditBellyShove')) return;
     }
     const threat = incomingThreat(this.context, this.seat);
+    // While guard is depleted, duck a visible straight in its windup.
+    if (s.difficulty === 'street' && threat && targetReady && me.guard < 100
+      && (targetAction?.kind === 'jab' || targetAction?.kind === 'cross')
+      && targetAction.time >= 0.05 && targetAction.time < this.context.moves[targetAction.kind].windup
+      && gap <= this.context.moves.banditLowStraight.range && this.complete('banditLowStraight') && this.enterCrouch(dt)) {
+      memory.duckCounter = Math.max(DUCK_COUNTER_CUE, memory.attackPause);
+      return;
+    }
     if (threat && this.guard(threat.level)) {
       this.plant(dt);
       return;
     }
-    const targetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
     if (!targetReady) {
       me.crouch = false;
       if (p.hp > 0 && p.y > 0 && gap > AIRBORNE_GATHER_GAP && this.walk(dt, p)) return;
@@ -1103,8 +1132,8 @@ export class BanditBrain implements CpuPolicy {
     }
     // Tumble (#1128): observed roll-crossing spacing with position-swap value, sampled on the
     // policy's replayable rng state and paced by the shared Tumble / Running Headbutt approach
-    // budget. While the read ripens or awaits its next draw Bandit holds the neutral gap on his feet.
-    if (this.tumbleHold(gap)) {
+    // budget. Repeated strikes leave only their recovery frames to close in before the next guard.
+    if (!targetRecovering && this.tumbleHold(gap)) {
       if (this.tumbleReady(gap)) {
         const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
         memory.rngState = state;
@@ -1158,7 +1187,7 @@ export class BanditBrain implements CpuPolicy {
     // Sky Belly (#1127): while a mid-range neutral lull holds Bandit stands on his feet (visible lull) and
     // takes sampled draws spaced by skyThinkInterval when ready. A declined draw advances the replayable rng
     // state and waits inside the same lull for the next interval; any break of the lull resumes normal play.
-    if (canStart && this.skyLullHold(gap)) {
+    if (canStart && !targetRecovering && this.skyLullHold(gap)) {
       if (this.skyReady(gap)) {
         const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
         memory.rngState = state;

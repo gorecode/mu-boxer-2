@@ -122,6 +122,10 @@ test('the temporary opponent label stays readable and clear, pause works, and an
   ]) {
     await resize(page, viewport.width, viewport.height);
     await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+    // A standalone mount has no sized game-root track. Children can still
+    // have nonzero bounds when the entire host has collapsed and clips them.
+    const host = await page.locator('#game-fight').boundingBox();
+    expect(host?.height).toBe(viewport.height);
     await expectLabelReadableAndClear(page, 'ru', `${viewport.width}x${viewport.height}`);
     if (viewport.width === 390) {
       await page.screenshot({ path: info.outputPath('temporary-label-390x844-ru.png') });

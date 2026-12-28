@@ -752,6 +752,10 @@ export interface SliderPolicyMemory {
 export interface SkyBellyPlan { x0: number; landing: number | null }
 
 export interface BanditPolicyMemory {
+  /** Remaining crouch before answering a straight on Street. */
+  duckCounter: number;
+  /** Unguarded time reserved at counter start and spent only after a block. */
+  duckResponse: number;
   attackPause: number;
   burstUsed: number;
   guardedStreak: number;

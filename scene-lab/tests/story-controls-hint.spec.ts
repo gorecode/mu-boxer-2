@@ -1,6 +1,7 @@
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_KEYBOARD_P1, DEFAULT_KEYBOARD_P2, type KeyboardProfile } from '../src/game/controls.ts';
+import { campaignStorageKey, encodeCampaign } from '../src/game/campaign.ts';
 import { harness } from '../browser-harness.ts';
 import { scenes } from '../src/scenes.ts';
 
@@ -285,4 +286,170 @@ test('a coarse pointer keeps the touch panel and never the keyboard strip (#1008
   await expect(page.locator('[data-input=light]')).toBeVisible();
   await expect(page.locator('[data-input=light]')).toContainText('УДАР');
   await expect(page.locator('[data-input=block]')).toContainText('БЛОК');
+});
+
+/** One real exchange, measured at the same instants on each screen. */
+for (const [locale, quota] of [['ru', false], ['en', false], ['en', true]] as const) {
+  test(`Story keeps the arena and controls still through spin, series and guard (${locale}${quota ? ', save failure' : ''})`, async ({ page }, info) => {
+    test.setTimeout(90_000);
+    const touch = info.project.name === 'mobile';
+    const screens = touch
+      ? [[320, 568], [568, 320], [390, 844], [844, 390], [768, 1024]]
+      : [[1024, 600], [1366, 768], [1920, 1080], [960, 540], [683, 384]];
+    if (quota) {
+      await page.addInitScript(key => {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name, value) {
+          if (name === key) throw new DOMException('quota', 'QuotaExceededError');
+          write.call(this, name, value);
+        };
+      }, campaignStorageKey);
+    }
+    await reachFight(page, { renderScale: 0.25, settings: { version: 1, locale, soundEnabled: false } }, true);
+    if (quota) await expect(page.locator('#game-save-notice')).toBeVisible();
+    await page.clock.runFor(1800);
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+    const frames = async () => {
+      const result = [];
+      for (const [width, height] of screens) {
+        await page.setViewportSize({ width, height });
+        const frame = await page.evaluate(() => {
+          const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+          const canvas = box('#arena');
+          const controls = [...document.querySelectorAll<HTMLElement>('#pause, #controls-hint-close, .attack-controls button, .direction-controls button, [data-input=leadKick], [data-input=rearKick]')]
+            .filter(button => button.offsetWidth).map(button => {
+              const rect = button.getBoundingClientRect();
+              const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+              return { rect, reachable: button.contains(hit) };
+            });
+          const messages = [...document.querySelectorAll<HTMLElement>('#fight-hint, #guard-state, #player-technique')]
+            .filter(label => label.textContent);
+          const clear = messages.every((label, index) => {
+            const rect = label.getBoundingClientRect();
+            const separate = (other: DOMRect) => rect.right <= other.left || rect.left >= other.right ||
+              rect.bottom <= other.top || rect.top >= other.bottom;
+            const readable = label.id !== 'fight-hint' || parseFloat(getComputedStyle(label).fontSize) >= 16;
+            return readable && rect.width && rect.height && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight &&
+              separate(canvas) && controls.every(button => separate(button.rect)) &&
+              messages.slice(0, index).every(other => separate(other.getBoundingClientRect()));
+          });
+          const host = document.querySelector('#game-fight')!;
+          const notice = document.querySelector('#game-save-notice');
+          return { canvas, controls, clear, overflow: host.scrollHeight - host.clientHeight,
+            bottom: notice?.getBoundingClientRect().top ?? innerHeight };
+        });
+        const size = `${width}×${height}`;
+        expect(frame.overflow, size).toBeLessThanOrEqual(1);
+        expect(frame.canvas.width / frame.canvas.height, size).toBeCloseTo(16 / 9, 2);
+        if (!touch && width > 900) expect(frame.canvas.height, size).toBeGreaterThanOrEqual(frame.bottom - 120);
+        expect(frame.controls.length, size).toBeGreaterThan(1);
+        for (const { rect, reachable } of frame.controls) {
+          expect(reachable, size).toBe(true);
+          expect(rect.height, size).toBeGreaterThanOrEqual(44);
+          expect(rect.width, size).toBeGreaterThanOrEqual(44);
+          expect(rect.bottom, size).toBeLessThanOrEqual(frame.bottom);
+        }
+        expect(frame.clear, size).toBe(true);
+        result.push(frame);
+      }
+      return result;
+    };
+    const idle = await frames();
+    await waitForWorkerAction(page, 'spin');
+    await expect(page.locator('#fight-hint')).toContainText(locale === 'ru' ? 'ДВА УДАРА' : 'TWO STRIKES');
+    expect(await frames()).toEqual(idle);
+    if (touch) await page.locator('.attack-controls [data-input=light]').tap();
+    else await page.keyboard.press('KeyJ');
+    // The full four-link series needs the space that guard will reclaim.
+    for (const key of ['KeyJ', 'KeyN', 'KeyM']) {
+      await page.clock.runFor(32);
+      await page.keyboard.press(key);
+    }
+    await page.clock.runFor(16);
+    await expect(arena(page)).toHaveAttribute('data-combo-queue', 'cross,leadKick,rearKick');
+    await expect(page.locator('#player-technique')).toContainText('→');
+    expect(await frames()).toEqual(idle);
+    await page.keyboard.down('KeyL');
+    await page.clock.runFor(48);
+    await expect(page.locator('#player-technique')).toBeVisible();
+    await expect(page.locator('#guard-state')).toHaveAttribute('data-state', 'unavailable');
+    expect(await frames()).toEqual(idle);
+    await page.clock.runFor(550);
+    await expect(page.locator('#guard-state')).toHaveAttribute('data-state', /high|impact/);
+    expect(await frames()).toEqual(idle);
+    await page.keyboard.up('KeyL');
+    await page.locator('#pause').click();
+    await expect(page.locator('#pause-card')).toBeVisible();
+    await expect(page.locator('#resume')).toBeFocused();
+    for (const [width, height] of screens) {
+      await page.setViewportSize({ width, height });
+      expect(await page.locator('#overlay').boundingBox()).toEqual({ x: 0, y: 0, width, height });
+      await expect(page.locator('#resume')).toBeInViewport({ ratio: 1 });
+    }
+    await page.locator('#resume').click();
+    await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  });
+}
+
+test('the Story clock leaves room for the Officer magazine and Bandit can on a phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch HUD');
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openGame(page, { renderScale: 0.25 });
+  for (const stage of ['precinct', 'bandit'] as const) {
+    for (const locale of ['ru', 'en']) {
+      await page.evaluate(({ key, save, locale }) => {
+        localStorage.setItem(key, save);
+        localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale, soundEnabled: false }));
+      }, { key: campaignStorageKey, save: encodeCampaign(stage), locale });
+      await page.reload();
+      await page.locator('#continue').tap();
+      await expect(cutscene(page)).toHaveAttribute('data-load', 'ready');
+      await skipIntro(page);
+      await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+      await page.clock.runFor(1800);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+      const resource = page.locator(stage === 'precinct' ? '#worker-ammo' : '#worker-can-charge');
+      await expect(resource).toBeVisible();
+      for (const [width, height] of [[320, 568], [568, 320], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        const clearance = await resource.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          const timer = document.querySelector('#timer')!.getBoundingClientRect();
+          const name = document.querySelector('.worker-hud strong')!.getBoundingClientRect();
+          return Math.min(box.left - timer.right, name.left - box.right);
+        });
+        expect(clearance, `${stage} ${locale} at ${width}`).toBeGreaterThan(0);
+      }
+    }
+  }
+});
+
+test('long rebound keys wrap within the Story toolbar and keep Pause reachable', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'keyboard legend');
+  const p1 = { ...DEFAULT_KEYBOARD_P1, left: ['Backspace'], right: ['PageDown'], light: ['NumpadEnter'], block: ['ControlRight'] };
+  const settings = { ...reboundSettings(), controls: { keyboard: { p1, p2: DEFAULT_KEYBOARD_P2 } } };
+  await reachFight(page, { renderScale: 0.25, settings }, true);
+  await page.clock.runFor(1800);
+  expect(await hintKeycaps(page)).toEqual({ left: 'Backspace', right: 'PageDown', light: 'Num Enter', block: 'ControlRight' });
+  await page.keyboard.press('NumpadEnter');
+  await page.clock.runFor(90);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
+  for (const [width, height] of [[901, 561], [1024, 600], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    await expectHintClear(page);
+    const inside = await hint(page).evaluate(node => {
+      const bar = node.closest('.toolbar')!.getBoundingClientRect();
+      return [...node.querySelectorAll('.controls-hint-item, button')].every(item => {
+        const rect = item.getBoundingClientRect();
+        return rect.top >= bar.top && rect.bottom <= bar.bottom && rect.left >= bar.left && rect.right <= bar.right;
+      });
+    });
+    expect(inside, `all keycaps and close inside toolbar at ${width}`).toBe(true);
+    const pause = await page.locator('#pause').boundingBox();
+    await page.locator('#controls-hint-close').click();
+    expect(await page.locator('#pause').boundingBox()).toEqual(pause);
+    await reopen(page).click();
+  }
 });

@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeLocale } from '../src/i18n/index.ts';
+import { changeLocale, i18n } from '../src/i18n/index.ts';
 import { FIGHTERS, fighterIds } from '../src/fight/fighters.ts';
-import { fighterTouchInputs } from '../src/fight/shell.ts';
+import { fighterTouchInputs, touchButtonKeys } from '../src/fight/shell.ts';
 import {
   rowTouchActions,
   versusCommand,
   versusEntryName,
   versusGuideEntries,
   versusGuideRow,
+  versusRecipeLabels,
 } from '../src/game/versus-guide.ts';
 import type { Seat } from '../src/fight/types.ts';
 import type { PairDeviceId } from '../src/input/pair-seats.ts';
@@ -63,6 +64,33 @@ test("every row names only touch actions the fighter's panel really owns (#723)"
       for (const action of actions) {
         assert.ok(inputs.includes(action),
           `${character} ${entry.id}: ${action} exists on the fighter's panel`);
+      }
+    }
+  }
+});
+
+test('touch shows only owned actions and uses the same leg names in the guide and the arena', async t => {
+  t.after(() => changeLocale('ru'));
+  const shared = ['left', 'right', 'down', 'block', 'light', 'heavy', 'leadKick', 'rearKick'];
+  for (const id of ['slider', 'grandma', 'angelika', 'bandit']) {
+    const expected = id === 'grandma' ? [...shared, 'up'] : shared;
+    assert.deepEqual([...fighterTouchInputs(id)].sort(), [...expected].sort(), id);
+  }
+  assert.deepEqual(fighterTouchInputs('story-dummy'), []);
+  assert.ok(fighterTouchInputs('boxer').includes('jump'));
+  assert.ok(!fighterTouchInputs('boxer').includes('shot'));
+  assert.ok(fighterTouchInputs('worker').includes('thrust'));
+  assert.ok(fighterTouchInputs('officer').includes('dogSummon'));
+  const high = versusGuideEntries('animator', FIGHTERS).filter(row => row.move === 'animatorHighKick');
+  assert.equal(high.length, 1);
+  assert.deepEqual(high[0]!.steps, [{ button: 'rearKick' }]);
+  for (const locale of ['en', 'ru'] as const) {
+    await changeLocale(locale);
+    for (const id of fighterIds(FIGHTERS)) {
+      if (id === 'story-dummy') continue;
+      const buttons = versusRecipeLabels({ kind: 'touch' }, 'p1', 1, id, FIGHTERS).buttons;
+      for (const leg of ['leadKick', 'rearKick'] as const) {
+        assert.equal(buttons[leg], i18n.t(touchButtonKeys(id)[leg]).split(' · ')[0], id);
       }
     }
   }

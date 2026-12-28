@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ATTACK_IDS, type Attack } from '../src/fight/combat-data.ts';
 import { moves, type CelPhase } from '../src/fight/moves.ts';
-import { lossCopy, opponentAttackHint, opponentIdleHint } from '../src/fight/presentation.ts';
+import { lossCopy, opponentAttackHint, opponentIdleHint, winCopy } from '../src/fight/presentation.ts';
 import { changeLocale } from '../src/i18n/index.ts';
 import { hud as hudEn } from '../src/i18n/resources.en.ts';
 import { hud as hudRu } from '../src/i18n/resources.ts';
@@ -78,16 +78,28 @@ test('an unlisted non-Worker action gets the neutral cue or an empty caption, ne
 });
 
 test('loss copy follows the actual opponent in both languages', async () => {
-  assert.equal(lossCopy('worker'), hudRu.result.copyLoss);
-  for (const opponent of OTHER_OPPONENTS) assert.equal(lossCopy(opponent), hudRu.result.copyLossNeutral, opponent);
+  const check = (copy: typeof hudRu.result | typeof hudEn.result) => {
+    const roster = ['officer', 'animator', 'slider', 'angelika', 'grandma', 'bandit'] as const;
+    for (const opponent of roster) assert.equal(lossCopy(opponent), copy[`${opponent}Tip`], opponent);
+    assert.equal(lossCopy('bandit', 'warmup'), copy.banditTip);
+    assert.equal(lossCopy('bandit', 'street'), copy.banditStreetTip);
+    assert.notEqual(copy.banditStreetTip, copy.banditTip);
+    assert.equal(lossCopy('worker', 'street'), copy.copyLoss);
+    for (const opponent of ['story-dummy', 'boxer']) assert.equal(lossCopy(opponent), copy.copyLossNeutral);
+    assert.equal(new Set([...roster, 'worker', 'story-dummy'].map(id => lossCopy(id))).size, 8);
+  };
+  check(hudRu.result);
+  assert.match(winCopy('angelika'), /не возражала\.$/);
+  assert.match(winCopy('grandma'), /не возражала\.$/);
+  assert.match(winCopy('officer'), /не возражал\.$/);
   await changeLocale('en');
   try {
-    assert.equal(lossCopy('worker'), hudEn.result.copyLoss);
-    for (const opponent of OTHER_OPPONENTS) assert.equal(lossCopy(opponent), hudEn.result.copyLossNeutral, opponent);
+    check(hudEn.result);
+    assert.match(winCopy('angelika'), /^Angelika raised/);
     assert.ok(!/shovel/i.test(hudEn.result.copyLossNeutral));
   } finally {
     await changeLocale('ru');
   }
-  assert.equal(lossCopy('animator'), hudRu.result.copyLossNeutral);
+  assert.equal(lossCopy('animator'), hudRu.result.animatorTip);
   assert.ok(!/лопат/i.test(hudRu.result.copyLossNeutral));
 });

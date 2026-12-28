@@ -28,11 +28,11 @@ type Locale = keyof typeof catalogs;
 const workerCopy = (locale: Locale): string[] =>
   Object.values(catalogs[locale].hints).filter(line => line !== catalogs[locale].hints.neutralRecover);
 
-async function openStoryFight(page: Page, stage: 'animator' | 'precinct' | 'worker', locale: Locale, pinOpening = false): Promise<void> {
-  await page.addInitScript(({ locale }) => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1, locale, difficulty: 'street', soundEnabled: false,
+async function openStoryFight(page: Page, stage: 'animator' | 'precinct' | 'worker' | 'bandit', locale: Locale, pinOpening = false, difficulty: 'street' | 'warmup' = 'street'): Promise<void> {
+  await page.addInitScript(({ locale, difficulty }) => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, locale, difficulty, soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: false },
-  })), { locale });
+  })), { locale, difficulty });
   if (pinOpening) {
     // The weighted offensive decision draws its per-round seed at the round
     // boundary (#931): the documented brick-first seed makes the Animator open
@@ -234,7 +234,8 @@ test('Story defeat cards: the Animator card drops the Worker line, the Worker ca
     await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
     await expect(page.locator('#result-card')).toBeVisible();
     const card = (await page.locator('#result-copy').textContent()) ?? '';
-    expect(card, `${locale}: the Animator defeat card uses the neutral line`).toBe(copy.result.copyLossNeutral);
+    expect(card).toBe(copy.result.animatorTip);
+    await expect(page.locator('#result-stats b').last()).toHaveText(locale === 'ru' ? /^\d+ с$/ : /^\d+s$/);
     expect(card, `${locale}: no Worker line on the Animator card`).not.toBe(copy.result.copyLoss);
     await shot(page, info, `animator-defeat-card-${locale}.png`);
 
@@ -258,3 +259,33 @@ test('Story defeat cards: the Animator card drops the Worker line, the Worker ca
   await shot(page, info, 'worker-defeat-card-ru.png');
   expect(errors).toEqual([]);
 });
+
+for (const difficulty of ['street', 'warmup'] as const) {
+  for (const locale of ['ru', 'en'] as const) {
+    test(`Bandit defeat on mobile shows the ${difficulty} advice and a reachable retry in ${locale}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'mobile', 'touch result card');
+      test.setTimeout(180_000);
+      await openStoryFight(page, 'bandit', locale, false, difficulty);
+      await expect(arena(page)).toHaveAttribute('data-difficulty', difficulty);
+      for (let i = 0; i < 100 && await attr(page, 'phase') !== 'loss'; i++) await page.clock.runFor(1000);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'loss');
+      const copy = catalogs[locale].result;
+      const tip = page.locator('#result-copy'), retry = page.locator('#restart');
+      await expect(tip).toHaveText(difficulty === 'street' ? copy.banditStreetTip : copy.banditTip);
+      for (const [width, height] of [[320, 568], [568, 320]] as const) {
+        await page.setViewportSize({ width, height });
+        await page.clock.runFor(80);
+        await expect(tip).toBeInViewport({ ratio: 1 });
+        await expect(retry).toBeInViewport({ ratio: 1 });
+        expect(await tip.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+        await page.screenshot({ path: info.outputPath(`tip-${difficulty}-${locale}-${width}.png`) });
+      }
+      await retry.tap();
+      await expect(page.locator('#result-card')).toBeHidden();
+      await page.clock.runFor(1800);
+      await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+      await expect(page.locator('#player-hp')).toHaveText('200 / 200');
+      await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+    });
+  }
+}

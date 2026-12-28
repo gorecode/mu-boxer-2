@@ -6,6 +6,8 @@ import { ARENAS, type ArenaId, type ArenaRegistry } from '../fight/arenas.ts';
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from '../fight/fighters.ts';
 import { arenaName, arenaThumbnailUrl, fighterPortraitUrl } from '../fight/presentation.ts';
 import { settleMenuPulses, type PairInputAdapter, type PairMenuPulse } from '../input/pair-input.ts';
+import { keyboardButtonLabels } from './controls.ts';
+import { settings } from './settings-store.ts';
 import { deviceKey } from '../input/pair-seats.ts';
 import {
   VERSUS_SEATS,
@@ -904,9 +906,13 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       p2: t(`game:versus.characters.${state.launch.lineup.p2}`),
     })
     : '';
+  const needsPlayer = cpuVisit && !humanJoinedNow;
+  const keys = startEnabled && state.seats[arenaControlSeat].sourceId === `keys-${arenaControlSeat}`
+    ? keyboardButtonLabels(settings().controls.keyboard[arenaControlSeat])
+    : null;
   // Start stays in the last footer column. The venue sits in the column beside
   // it, and the wait copy fills the flexible column only while Start is held.
-  const waitReason = !hasArenas || startEnabled ? '' : (state.launch ? launchCopy : instruction);
+  const waitReason = !hasArenas || startEnabled || needsPlayer ? '' : (state.launch ? launchCopy : instruction);
   const cancelDisabled = (seat: Seat, cpu: boolean, pick: boolean, ready: boolean, joined: boolean): boolean => {
     if (modeOpen || state.exited || state.launch !== null) return true;
     if (cpu) return !(pick || (ready && state.seats[humanSeatNow].ready));
@@ -918,6 +924,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
     const cursor = state.seats[seat];
     const cpu = isCpuSeat(seat);
     const name = t(`game:versus.characters.${character}`);
+    const joinHere = state.mode === 'two' && !cursor.joined;
+    const source = joinHere || (lost[seat] && !cursor.joined) ? seatStatus(seat)
+      : needsPlayer ? t('game:versus.human') : t(sourceKey(cursor.sourceId));
     const cpuLabel = cpu && t(versusCpuSeatCanFight(character, seat, registry)
       ? 'game:versus.cpuSeat' : 'game:versus.cpuPassiveSeat', { name });
     const portraitUrl = portraits[character];
@@ -945,26 +954,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             />
           )}
         </div>
-        {/* While the mode is unset no seat can join, so an empty seat shows no status chip. */}
-        {!cpu && !cursor.joined && !modeOpen ? (
-          <button
-            type="button"
-            id={`versus-join-${seat}`}
-            className={`versus-select-status versus-select-status-${seat} versus-select-join`}
-            onPointerDown={event => { pointerKind.current = event.pointerType; }}
-            onClick={() => {
-              const kind = pointerKind.current;
-              pointerKind.current = '';
-              joinSeat(seat, kind);
-            }}
-          >
-            {seatStatus(seat)}
-          </button>
-        ) : !modeOpen || cursor.joined ? (
+        {(cpu || cursor.joined) && (
           <span className={`versus-select-status versus-select-status-${seat}`}>
             {cursor.ready ? '✓ ' : ''}{seatStatus(seat)}
           </span>
-        ) : null}
+        )}
         <button
           type="button"
           id={`versus-seat-${seat}`}
@@ -986,7 +980,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           <span className={`versus-select-mark versus-select-mark-${seat}`}>{seat.toUpperCase()}</span>
           <span className="versus-select-seat-copy">
             <span className="versus-select-seat-name versus-select-plate-name">{name}</span>
-            <span className="versus-select-source">{cpuLabel || t(sourceKey(cursor.sourceId))}</span>
+            <span className="versus-select-source" id={joinHere ? `versus-join-${seat}` : undefined}>
+              {cpuLabel || source}
+            </span>
           </span>
         </button>
         {((!cpu && cursor.ready) || (cpu && cursor.ready && state.seats[humanSeatNow].ready && !cpuPickOpen)) && (
@@ -994,21 +990,11 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             type="button"
             id={`versus-edit-${seat}`}
             className="versus-select-edit"
+            aria-label={`${seat.toUpperCase()} · ${t('game:versus.change')}`}
             onClick={() => editSeat(seat)}
           >
-            {t('game:versus.change')}
-          </button>
-        )}
-        {cpu && (
-          <button
-            type="button"
-            id="versus-cpu-seat-toggle"
-            className="versus-select-cpu-swap"
-            disabled={state.launch !== null || state.exited}
-            title={t('game:versus.cpuSwapAria', { seat: otherSeat(seat).toUpperCase() })}
-            onClick={() => chooseCpuSeat(otherSeat(seat))}
-          >
-            {t('game:versus.cpuSwap', { seat: otherSeat(seat).toUpperCase() })}
+            <span className="versus-select-cancel-label">{t('game:versus.change')}</span>
+            <span className="versus-select-cancel-icon" aria-hidden="true">✎</span>
           </button>
         )}
       </figure>
@@ -1030,6 +1016,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
       data-cpu-seat={cpuVisit ? state.cpuSeat : ''}
       data-human-seat={cpuVisit ? humanSeatNow : ''}
       data-pointer={mouseTarget}
+      data-awaiting-player={needsPlayer ? 'true' : undefined}
       data-owner-prompt={ownerPrompt ?? ''}
       data-lineup={modeKnown ? `${lineup.p1}-${lineup.p2}` : undefined}
       data-arena-cursor={arenaStep && arenaStep.options.length > 0 ? String(arenaStep.cursor) : ''}
@@ -1055,6 +1042,18 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
             </p>
           )}
         </div>
+        {cpuVisit && (
+          <button
+            type="button"
+            id="versus-cpu-seat-toggle"
+            className="versus-select-cpu-swap"
+            disabled={state.launch !== null || state.exited}
+            title={t('game:versus.cpuSwapAria', { seat: humanSeatNow.toUpperCase() })}
+            onClick={() => chooseCpuSeat(humanSeatNow)}
+          >
+            {t('game:versus.cpuSwap', { seat: humanSeatNow.toUpperCase() })}
+          </button>
+        )}
       </header>
 
       <div className={`versus-select-stage${stageHasArena ? '' : ' versus-select-stage-split'}`}>
@@ -1106,7 +1105,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               {' · '}
               {pointerOnCpuPick
                 ? t('game:versus.opponent')
-                : t('game:versus.mouseTarget', { seat: mouseTarget.toUpperCase() })}
+                : mouseTarget.toUpperCase()}
             </span>
           )}
         </h2>
@@ -1192,6 +1191,21 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           )}
         </div>
         <div className="versus-select-players">
+          {needsPlayer && (
+            <button
+              type="button"
+              className="versus-play-as"
+              id={`versus-join-${humanSeatNow}`}
+              onPointerDown={event => { pointerKind.current = event.pointerType; }}
+              onClick={() => {
+                const kind = pointerKind.current;
+                pointerKind.current = '';
+                joinSeat(humanSeatNow, kind);
+              }}
+            >
+              {t('game:versus.playAs', { seat: humanSeatNow.toUpperCase() })}
+            </button>
+          )}
           {VERSUS_SEATS.map(seat => {
             const cursor = state.seats[seat];
             const cpu = isCpuSeat(seat);
@@ -1290,7 +1304,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               aria-pressed={state.mode === 'two'}
               onClick={() => chooseMode('two')}
             >
-              {t('game:versus.modeTwo')}
+              <span>{t('game:versus.modeTwo')}</span>
             </button>
             <button
               type="button"
@@ -1299,7 +1313,7 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               aria-pressed={state.mode === 'cpu'}
               onClick={() => chooseMode('cpu')}
             >
-              {t('game:versus.modeCpu')}
+              <span>{t('game:versus.modeCpu')}</span>
             </button>
           </div>
         )}
@@ -1404,6 +1418,12 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
           )}
           <footer className="versus-arena-actions" data-start-state={state.launch ? 'pending' : startEnabled ? 'ready' : 'choosing'}>
             <p className="versus-select-instruction" id="arena-start-reason" aria-live="polite">{waitReason}</p>
+            {keys && (
+              <p className="versus-keys" aria-label={t('hud:controlsHint.aria')}>
+                <span><kbd>{keys.light}</kbd> {t('hud:controlsHint.hit')}</span>
+                <span><kbd>{keys.block}</kbd> {t('hud:controlsHint.block')}</span>
+              </p>
+            )}
             {hasArenas ? (
               <p className="versus-arena-venue" id="arena-start-venue">
                 <span className="versus-arena-venue-kicker">{t('game:versus.arenaLabel')}</span>

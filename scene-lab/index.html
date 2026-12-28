@@ -9,7 +9,13 @@
     <title>Месть Боксёра 2</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main id="game-startup" style="min-height:100vh; display:grid; place-content:center; padding:16px; text-align:center; background:#191615; color:#f4dec7; font:16px/1.5 Arial,sans-serif">
+        <strong style="font-size:24px">МЕСТЬ БОКСЁРА II</strong>
+        <p role="status">Загрузка игры… <span lang="en">Loading…</span></p>
+        <a href="" style="padding:12px; color:#ffb088">Перезагрузить / <span lang="en">Reload</span></a>
+      </main>
+    </div>
     <script type="module" src="/src/game/main.tsx"></script>
   </body>
 </html>
