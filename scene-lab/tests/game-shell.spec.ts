@@ -104,22 +104,81 @@ async function expectQuickSystem(page: Page, protectedSelectors: string[]): Prom
   await expectNoPageScroll(page);
 }
 
-test('a failed initial script still leaves a native retry on both game entries', async ({ page }) => {
+async function expectStartup(page: Page) {
+  const panel = page.locator('#game-startup');
+  await expect(panel.getByRole('heading', { name: 'МЕСТЬ БОКСЁРА II' })).toBeVisible();
+  await expect(panel.getByRole('status')).toHaveText('Загрузка игры… Loading…');
+  await expect(panel.locator('[lang="en"]')).toHaveText(['Loading…', 'Reload']);
+  const retry = panel.getByRole('link', { name: 'Перезагрузить / Reload' });
+  await expect(retry).toHaveAttribute('href', '');
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#new-game')).toHaveCount(0);
+  return retry;
+}
+
+test('a failed initial script still leaves a native retry on both game entries', async ({ page }, info) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const entry of ['index.html', 'game.html']) {
     const url = `${origin}/${entry}?renderScale=0.25`;
     await page.route('**/assets/*.js', route => route.abort());
     await page.goto(url);
-    const retry = page.locator('#game-startup a');
-    await expect(retry).toBeInViewport({ ratio: 1 });
-    await expect(retry).toContainText('Reload');
-    await expect(page.locator('#new-game')).toHaveCount(0);
+    const retry = await expectStartup(page);
     await page.unroute('**/assets/*.js');
-    await retry.click();
+    if (info.project.name === 'mobile') await retry.tap();
+    else {
+      await page.keyboard.press('Tab');
+      await expect(retry).toBeFocused();
+      await page.keyboard.press('Enter');
+    }
     await expect(page.locator('#new-game')).toBeFocused();
     await expect(page.locator('#game-startup')).toHaveCount(0);
     expect(page.url()).toBe(url);
   }
+});
+
+test('startup reflows while the module is pending and hands focus to Continue', async ({ page }, info) => {
+  const entry = info.project.name === 'mobile' ? 'game.html' : 'index.html';
+  const url = `${origin}/${entry}?renderScale=0.25`;
+  const save = JSON.stringify({ version: 1, stage: 'bandit' });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/assets/main-*.js', async route => { await gate; await route.continue(); });
+  try {
+    await page.goto(url, { waitUntil: 'commit' });
+    const retry = await expectStartup(page);
+    await page.evaluate(value => localStorage.setItem('mu-boxer.campaign', value), save);
+    await page.keyboard.press('Tab');
+    await expect(retry).toBeFocused();
+    for (const scale of [100, 200]) {
+      await page.locator('html').evaluate((node, size) => { node.style.fontSize = size + '%'; }, scale);
+      for (const [width, height] of [[390, 844], [568, 320], [320, 568], [1366, 768]]) {
+        await page.setViewportSize({ width, height });
+        const layout = await retry.evaluate(link => {
+          const panel = link.parentElement!;
+          const title = panel.querySelector('h1')!.getBoundingClientRect();
+          const status = panel.querySelector('p')!.getBoundingClientRect();
+          const box = link.getBoundingClientRect();
+          return {
+            fits: panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight
+              && title.x >= 0 && title.right <= innerWidth && title.y >= 0 && box.bottom <= innerHeight,
+            separate: title.bottom < status.top && status.bottom < box.top,
+            focus: getComputedStyle(link).outlineStyle !== 'none',
+            target: box.width >= 44 && box.height >= 44
+              && link.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)),
+          };
+        });
+        expect(layout, `${width}×${height} at ${scale}%`).toEqual({ fits: true, separate: true, focus: true, target: true });
+      }
+    }
+    await page.locator('html').evaluate(node => node.style.removeProperty('font-size'));
+    await expect(retry).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(page.locator('#continue')).toBeFocused();
+  await expect(page.locator('#game-startup')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('mu-boxer.campaign'))).toBe(save);
+  expect(page.url()).toBe(url);
 });
 
 test('the shell owns the viewport at wide, landscape, portrait and 320px sizes', async ({ page }, info) => {

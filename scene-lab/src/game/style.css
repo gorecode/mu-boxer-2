@@ -177,6 +177,40 @@
 .game-root:has(.guide-card:not([hidden])) .game-pad-status,
 .game-root:has(.guide-card:not([hidden])) .game-quick-system { display: none; }
 
+/* Both entry pages paint this before the modules run. Keep the title on system fonts. */
+body:has(#game-startup) { min-width: 0; }
+#game-startup {
+  --paper: #ffdfb4;
+  position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; align-items: center;
+  height: 100vh; height: 100dvh; max-width: none; overflow-y: auto;
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  text-align: center; overflow-wrap: anywhere; color: var(--paper);
+  background: radial-gradient(circle, #10090d70 1px, transparent 1.4px) 0 0 / 5px 5px,
+    radial-gradient(ellipse at 30% 20%, #71332a, transparent 66%), #190f13;
+}
+#game-startup::before, #game-startup::after {
+  content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: clamp(0px, 40vh - 6rem, 12%);
+  background: repeating-linear-gradient(115deg, #1a101240 0 1.1em, transparent 1.1em 1.6em), #c34a33;
+  clip-path: polygon(0 0, 100% 0, 64% 30%, 66% 25%, 28% 71%, 31% 64%, 0 100%);
+}
+#game-startup::after { inset: auto 0 0; transform: rotate(180deg); }
+#game-startup h1 {
+  display: grid; flex: none; margin: auto 0 min(8vh, 12vw); font-family: Arial, sans-serif;
+  font-size: min(14.5cqw, 15vh, 144px); line-height: .96; font-synthesis: weight style;
+}
+#game-startup h1 span:first-child { font-size: 1.33em; }
+#game-startup h1 span:last-child { font-size: 2.45em; }
+#game-startup p {
+  margin: 0 0 .45em; font-size: clamp(1.075rem, 3vmin, 1.6rem); font-weight: bold; line-height: 1.35;
+}
+#game-startup p span { display: inline-block; color: #ffa27f; }
+#game-startup a {
+  margin-bottom: auto; padding: 12px; color: #e3bda5;
+  font-size: 1rem; line-height: 1.35; text-underline-offset: .22em;
+}
+#game-startup a:is(:hover, :focus) { color: #fff1de; background: #482524; }
+#game-startup a:focus { outline: 3px solid #ffc462; outline-offset: 1px; }
+
 /* A slanted ink edge separates the printed menu from the two faces in the drawing. */
 .game-menu {
   --panel: max(360px, 39vw);
@@ -1143,24 +1177,21 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(54px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: #100d12cf; backdrop-filter: blur(4px);
 }
-#game-fight :is(.result-card, .intro-card, .pause-card:not(:has(#fight-settings-host:not([hidden])))) {
+#game-fight :is(.intro-card, .pause-card:not(:has(#fight-settings-host:not([hidden])))) {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: center;
   width: min(100%, 520px); margin: auto; max-width: none; max-height: none; overflow: visible;
   padding: clamp(16px, 4vmin, 32px); text-align: center;
   background: linear-gradient(160deg, #39252a, #21181b 75%); border: 1px solid #895e4e;
   border-top: 4px solid #e99970; box-shadow: 0 18px 54px #0008;
 }
-#game-fight :is(.pause-card, .result-card, .intro-card) > button {
+#game-fight :is(.pause-card, .intro-card) > button {
   margin: 0; width: 100%; min-width: 0; padding: 10px 8px; min-height: 44px;
   font-size: 16px; font-weight: 700; letter-spacing: .5px;
 }
-#game-fight .overlay :is(.pause-card, .result-card, .intro-card) > .text-button { border: 1px solid #725048; background: #271b20; color: #ebcdb9; }
-#game-fight .overlay :is(.pause-card, .result-card, .intro-card) > .text-button:is(:focus, :hover) { background: #493134; color: #ffe4c5; }
-#game-fight :is(.pause-card, .result-card) > h2 { font-size: clamp(25px, 5vmin, 44px); letter-spacing: -.5px; margin: 0 0 6px; text-wrap: balance; }
-#game-fight :is(.result-card, .intro-card) > p { font-size: clamp(16px, 2.3vmin, 19px); line-height: 1.35; color: #f4dece; margin: 0; text-wrap: pretty; }
-#game-fight .result-card .eyebrow { font-size: 12px; line-height: 1.2; }
-#game-fight .result-stats { justify-content: space-around; gap: 6px; margin: 6px 0; padding: 10px 0; border-block: 1px solid #674848; font-size: clamp(10px, 2vmin, 13px); color: #e0b9a2; }
-#game-fight .result-stats b { font-size: clamp(20px, 4vmin, 28px); margin-bottom: 2px; color: #ffdab7; }
+#game-fight .overlay :is(.pause-card, .intro-card) > .text-button { border: 1px solid #725048; background: #271b20; color: #ebcdb9; }
+#game-fight .overlay :is(.pause-card, .intro-card) > .text-button:is(:focus, :hover) { background: #493134; color: #ffe4c5; }
+#game-fight .pause-card > h2 { font-size: clamp(25px, 5vmin, 44px); letter-spacing: -.5px; margin: 0 0 6px; text-wrap: balance; }
+#game-fight .intro-card > p { font-size: clamp(16px, 2.3vmin, 19px); line-height: 1.35; color: #f4dece; margin: 0; text-wrap: pretty; }
 #game-fight .pause-card:not(:has(#fight-settings-host:not([hidden]))) {
   width: min(100%, 440px); background: none; box-shadow: none; border: none;
   padding: 12px 16px; gap: 6px;
@@ -1183,11 +1214,135 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 #game-fight #pause-card > button:focus-visible { outline: 3px solid var(--story-paper); outline-offset: 0; }
 @media (max-height: 480px) and (min-width: 460px) {
   #game-fight .overlay:not(:has(#fight-settings-host:not([hidden]), .guide-card:not([hidden]))) { padding: 6px 56px 6px 12px; }
-  #game-fight .overlay :is(.pause-card:not(:has(#fight-settings-host:not([hidden]))), .result-card) {
+  #game-fight .overlay .pause-card:not(:has(#fight-settings-host:not([hidden]))) {
     width: min(100%, 520px); grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 14px; gap: 6px 10px;
   }
-  #game-fight :is(.pause-card, .result-card) > :is(h2, p, .eyebrow, .result-stats, #resume, #pause-quit) { grid-column: 1 / -1; margin: 0; }
-  #game-fight .result-stats { padding: 5px 0; }
+  #game-fight .pause-card > :is(h2, p, .eyebrow, #resume, #pause-quit) { grid-column: 1 / -1; margin: 0; }
+}
+
+/* The preceding chapter already loaded the face-off. Frame the winner on their side of the page. */
+#game-fight[data-stage="worker"] { --face-off: url('/art/worker-ready-v2.webp'); --rival: 73% 4%; --boxer: 10% 2%; }
+#game-fight[data-stage="precinct"] { --face-off: url('/art/precinct.webp'); --rival: 84% 8%; --boxer: 12% 0%; }
+#game-fight[data-stage="animator"] { --face-off: url('/art/animator-final-v2.webp'); --rival: 79% 4%; --boxer: 14% 0%; }
+#game-fight[data-stage="slider"] { --face-off: url('/art/slider-final-v1.webp'); --rival: 84% 16%; --boxer: 11% 8%; }
+#game-fight[data-stage="service"] { --face-off: url('/art/service-final-v1.webp'); --rival: 83% 12%; --boxer: 14% 6%; }
+#game-fight[data-stage="queue"] { --face-off: url('/art/queue-wide.webp'); --rival: 82% 10%; --boxer: 23% 0%; }
+#game-fight[data-stage="bandit"] { --face-off: url('/art/bandit-final-v1.webp'); --rival: 81% 13%; --boxer: 4% 14%; }
+#game-fight #overlay:has(#result-card:not([hidden])) {
+  --accent: #ff825d;
+  --cut: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 4% 54%, 3% 56%, 8% 19%, 7% 21%);
+  display: grid; grid-template: "copy art" 1fr / 55% 45%; align-items: stretch;
+  padding: 0; backdrop-filter: none; touch-action: pan-y; scroll-padding-block: 12px;
+  background:
+    radial-gradient(circle, #10090c80 1px, transparent 1.4px) 0 0 / 5px 5px,
+    radial-gradient(ellipse at 38% 0, #713029, transparent 71%), #190f13;
+}
+#game-fight #arena[data-phase="win"] ~ #overlay {
+  --accent: #ffc462;
+  --cut: polygon(0 0, 100% 0, 97% 21%, 98% 20%, 93% 56%, 94% 54%, 90% 100%, 0 100%);
+  grid-template: "art copy" 1fr / 45% 55%;
+}
+#game-fight #overlay:has(#result-card:not([hidden]))::before,
+#game-fight #overlay:has(#result-card:not([hidden]))::after {
+  content: ""; grid-area: art; clip-path: var(--cut); pointer-events: none;
+  background: var(--accent);
+}
+#game-fight #overlay:has(#result-card:not([hidden]))::after {
+  margin-left: 7px;
+  background: linear-gradient(0deg, #1a0d11a6, transparent 45%),
+    var(--face-off) var(--rival) / max(290%, 175cqh) no-repeat, #542524;
+}
+#game-fight #arena[data-phase="win"] ~ #overlay::after { margin: 0 7px 0 0; background-position: center, var(--boxer); }
+#game-fight #arena[data-phase="draw"] ~ #overlay::before {
+  background: var(--face-off) var(--boxer) / 260% auto no-repeat, #542524;
+}
+#game-fight #arena[data-phase="draw"] ~ #overlay::after {
+  align-self: end; height: 56%; background-size: auto, 240% auto;
+  clip-path: polygon(5% 17%, 100% 0, 100% 100%, 0 100%);
+}
+#game-fight #result-card {
+  container-type: inline-size; grid-area: copy; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: clamp(12px, 3.2vmin, 36px) clamp(14px, 2vmin, 24px); align-items: stretch;
+  width: 100%; max-width: 1000px; min-width: 0; margin: auto; text-align: left; overflow-wrap: anywhere;
+  padding: max(20px, env(safe-area-inset-top)) max(4.5vw, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left));
+}
+#game-fight #result-card > :is(span, h2, p, .result-stats, #fight-continue) { grid-column: 1 / -1; }
+#game-fight #result-label {
+  justify-self: start; padding: .22em .82em; background: var(--accent); color: var(--story-ink);
+  font: italic 900 clamp(.875rem, 3.8cqw, 1.625rem)/1.1 var(--story-face);
+  letter-spacing: .05em; transform: skew(-9deg); box-shadow: .24em .2em #120e11;
+}
+#game-fight #result-title {
+  color: var(--story-paper); margin: 0; padding-right: .07em;
+  font: italic 900 min(17cqw, 12cqh)/1.04 var(--story-face); letter-spacing: -.045em; text-wrap: balance;
+  transform: rotate(-2deg); transform-origin: left bottom;
+  text-shadow: .025em .05em #ac3d29, .05em .095em #110c0e;
+}
+#game-fight #result-copy {
+  margin: 0; font-size: clamp(1rem, 3.75cqw, 1.65rem); line-height: 1.35;
+  color: #fff0dc; text-wrap: pretty;
+}
+#game-fight #result-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+  margin: 0; padding-block: clamp(9px, 1.8vmin, 18px); border-block: 2px solid #dcb69280;
+  text-align: center; color: var(--story-paper); font: italic 900 clamp(.75rem, 3cqw, 1.25rem)/1.15 var(--story-face);
+}
+#game-fight #result-stats div + div { border-left: 1px solid #dcb69280; }
+#game-fight #result-stats b { color: var(--accent); font: italic 900 clamp(1.5rem, 8cqw, 3.5rem)/1 var(--story-face); margin-bottom: .1em; }
+#game-fight #result-card > button {
+  width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: .53em .25em;
+  font: italic 900 clamp(1.1rem, 4.7cqw, 2.125rem)/1.1 var(--story-face); letter-spacing: 0;
+  transform: skew(-6deg); background: #ffc462; color: var(--story-ink); border: 0; box-shadow: 0 4px #b84929;
+  scroll-margin-block: 12px;
+}
+#game-fight #result-card > .text-button { color: var(--story-paper); background: #241719; border: 2px solid #e3b895; box-shadow: none; }
+#game-fight #result-card > button:hover { color: var(--story-ink); background: #ffe5bf; }
+#game-fight #result-card > button:focus { outline: 3px solid #fff3da; outline-offset: 4px; }
+#game-fight #result-card > button:active { background: var(--accent); color: var(--story-ink); }
+@media (max-aspect-ratio: 11/10), (max-width: 499px) {
+  #game-fight #overlay:has(#result-card:not([hidden])) {
+    --cut: polygon(0 0, 100% 0, 100% 89%, 73% 93%, 75% 92%, 41% 96%, 42% 95%, 0 100%);
+    grid-template: "art" minmax(0, 1fr) "copy" auto / 100%;
+  }
+  #game-fight #overlay:has(#result-card:not([hidden]))::after { margin: 0 0 6px; background-size: auto, min(255%, 155cqh) auto; }
+  #game-fight #arena[data-phase="draw"] ~ #overlay::before,
+  #game-fight #arena[data-phase="draw"] ~ #overlay::after {
+    width: 55%; height: auto; align-self: stretch; margin: 0; background-size: max(280%, 83cqh) auto;
+  }
+  #game-fight #arena[data-phase="draw"] ~ #overlay::after {
+    justify-self: end; background-size: auto, max(280%, 83cqh) auto;
+    clip-path: polygon(18% 0, 100% 0, 100% 89%, 0 96%);
+  }
+  #game-fight #result-card {
+    padding: max(3vmin, env(safe-area-inset-top)) max(6vw, 18px, env(safe-area-inset-left), env(safe-area-inset-right)) max(8vmin, env(safe-area-inset-bottom));
+  }
+  #game-fight #result-title { font-size: min(17cqw, 9.5cqh); }
+}
+@media (max-height: 480px) and (min-width: 500px) {
+  #game-fight #overlay:has(#result-card:not([hidden])) { grid-template-columns: 63% 37%; }
+  #game-fight #arena[data-phase="win"] ~ #overlay { grid-template-columns: 37% 63%; }
+  #game-fight #result-card {
+    row-gap: clamp(8px, 2.5cqh, 14px);
+    padding: max(9px, env(safe-area-inset-top)) max(3.5vw, env(safe-area-inset-right)) max(13px, env(safe-area-inset-bottom)) max(4vw, env(safe-area-inset-left));
+  }
+  #game-fight #result-label { font-size: .75rem; }
+  #game-fight #result-copy { line-height: 1.18; }
+  #game-fight #result-stats { padding-block: 4px; border-width: 1px; }
+  #game-fight #result-stats b { font-size: 1.35rem; }
+  #game-fight #result-card > button { padding-block: 5px; min-height: 44px; }
+}
+@container story (width < 17rem) or (height < 16rem) {
+  #game-fight #overlay:has(#result-card:not([hidden])) { grid-template: "copy" 1fr / 100%; }
+  #game-fight #overlay:has(#result-card:not([hidden]))::before,
+  #game-fight #overlay:has(#result-card:not([hidden]))::after { content: none; }
+  #game-fight #result-card { padding-block: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-bottom)); }
+}
+@container (width < 16.75rem) {
+  #game-fight #result-stats { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  #game-fight #result-stats div { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  #game-fight #result-stats div + div { border: 0; }
+  #game-fight #result-stats b { font-size: 1.15rem; }
+  #game-fight #result-card > button { grid-column: 1 / -1; }
 }
 
 /* Settings page: the same printed-poster language as the workshop, with one
