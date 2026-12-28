@@ -165,6 +165,9 @@ test('touch: a wrong strike and a recovered combo stay on the same screen at 390
   await page.locator('[data-input=heavy]').tap(); await page.clock.runFor(300);
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command');
   await expect(page.locator('#practice-reason')).toBeVisible();
+  await expect(page.locator('#practice-hint strong')).toHaveText('УДАР → УДАР → СИЛЬНЫЙ');
+  await expect(page.locator('#practice-hint strong')).toBeVisible();
+  await expect(page.locator('#practice-reason')).toContainText('Требовалось: Джеб.');
   await expectOnScreen(page, '#practice-reason');
   await page.clock.runFor(900);
   for (const input of ['light', 'light', 'heavy']) { await page.locator(`[data-input=${input}]`).tap(); await page.clock.runFor(80); }
@@ -176,6 +179,90 @@ test('touch: a wrong strike and a recovered combo stay on the same screen at 390
   expect(after.pageHeight).toBeLessThanOrEqual(844);
   await page.screenshot({ path: info.outputPath('practice-touch-error-success-390x844-ru.png') });
   expect(errors).toEqual([]);
+});
+
+test('touch: a short landscape accepts a real retry and retains the command through rotation', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch project');
+  await page.setViewportSize({ width: 568, height: 320 });
+  await open(page);
+  const target = (key: string) => `.touch-controls [data-input=${key}]`;
+  const exit = '#practice-card [data-practice-exit]';
+  const example = '#practice-demo-toggle';
+  await expectReachable(page, target('heavy'));
+  await page.locator(target('heavy')).tap();
+  await page.clock.runFor(300);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command');
+
+  // Follow the same failed attempt, including both sides of the old 600px breakpoint.
+  for (const [width, height] of [[568, 320], [320, 568], [600, 340], [601, 340], [640, 360], [390, 844], [844, 390], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    if (width === 600) await page.locator('#fight-lang-en').tap();
+    await page.clock.runFor(32);
+    for (const selector of ['#practice-lesson', '#pause', example, exit,
+      ...['left', 'down', 'right', 'up', 'dodge', 'block', 'light', 'heavy'].map(target)]) {
+      await expectOnScreen(page, selector);
+      await expectReachable(page, selector);
+    }
+    const pickerSpace = await page.locator('#practice-lesson').evaluate((select: HTMLSelectElement) => {
+      const style = getComputedStyle(select);
+      const pen = document.createElement('canvas').getContext('2d')!;
+      pen.font = [style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+      return select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+        - pen.measureText(select.selectedOptions[0].label).width;
+    });
+    expect(pickerSpace, `room for the selector arrow at ${width}`).toBeGreaterThanOrEqual(18);
+    const command = await Promise.all(['light', 'light', 'heavy'].map(key => page.locator(target(key)).innerText()));
+    await expect(page.locator('#practice-hint strong')).toHaveText(command.join(' → '));
+    for (const selector of ['#practice-hint strong', '#practice-reason', '#practice-tally']) {
+      await expect(page.locator(selector)).toBeVisible();
+      await expectReachable(page, selector);
+    }
+    await expect(arena(page)).toHaveAttribute('data-lesson-tally', '0/1');
+  }
+  await expect(page.locator('#practice-reason')).toContainText('Required: Jab.');
+  await page.clock.runFor(900);
+  for (const key of ['light', 'light', 'heavy']) {
+    await page.locator(target(key)).tap();
+    await page.clock.runFor(80);
+  }
+  await page.clock.runFor(700);
+  await expect(arena(page)).toHaveAttribute('data-lesson-last', 'success:ok');
+  await expect(arena(page)).toHaveAttribute('data-lesson-tally', '1/1');
+  await page.locator(example).tap();
+  await expect(page.locator('#practice-demo-command')).toHaveText('STRIKE → STRIKE → HEAVY');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await page.locator('#practice-demo-close').tap();
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  await page.locator('#pause').tap();
+  await expect(page.locator('#pause-card')).toBeVisible();
+  const covered = await page.locator(example).evaluate(button => {
+    const r = button.getBoundingClientRect();
+    return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('#overlay');
+  });
+  expect(covered, 'the example cannot intercept a tap on the pause layer').toBe(true);
+  await page.locator('#pause-restart').tap();
+  await page.clock.runFor(100);
+  await expect(arena(page)).toHaveAttribute('data-lesson-tally', '0/0');
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+
+  // At 200% page zoom the dialog must scroll, without text colliding or
+  // reopening on the controls below the example.
+  await page.setViewportSize({ width: 160, height: 284 });
+  for (let visit = 0; visit < 2; visit++) {
+    await page.locator(example).tap();
+    const dialog = page.locator('#practice-demo');
+    await expect(dialog).toBeVisible();
+    await expectReachable(page, '#practice-demo-canvas');
+    const command = await box(page, '#practice-demo-command');
+    const verdict = await box(page, '#practice-demo-verdict');
+    expect(command.bottom).toBeLessThanOrEqual(verdict.top);
+    await page.locator('#practice-demo-close').tap();
+    await expect(dialog).toBeHidden();
+  }
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.clock.resume();
+  await page.locator(exit).tap();
+  await expect(page.locator('#practice')).toBeFocused();
 });
 
 test('the ram and the heel-slide swap repeat their real contacts and re-stage the marks', async ({ page }, info) => {

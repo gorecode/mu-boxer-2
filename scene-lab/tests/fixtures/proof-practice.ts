@@ -1,7 +1,7 @@
 import '../../src/fight/style.css';
 import { i18n } from '../../src/i18n/index.ts';
 import { createFightApp, type FightApp } from '../../src/fight/app.ts';
-import { mountPractice, practiceCard, practiceDemo, practiceDemoToggle } from '../../src/fight/practice.ts';
+import { mountPractice, practiceCard, practiceDemo } from '../../src/fight/practice.ts';
 import { fightShell } from '../../src/fight/shell.ts';
 import { installProofNames, proofRegistry, SCOUT_ID } from './proof-fighters.ts';
 
@@ -37,7 +37,6 @@ page.innerHTML = fightShell({
   roundClock: `<div class="round-clock" aria-hidden="true"></div>`,
   afterArena: practiceCard({ href: '#', labelKey: 'practice:exit.menu', home: undefined }),
 });
-page.querySelector('.arena-shell')?.insertAdjacentHTML('beforeend', practiceDemoToggle);
 page.insertAdjacentHTML('beforeend', practiceDemo);
 
 const begin = page.querySelector<HTMLElement>('#practice-begin');

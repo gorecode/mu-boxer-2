@@ -1,7 +1,7 @@
 import '../fight/style.css';
 import { i18n } from '../i18n/index.ts';
 import { createFightApp } from '../fight/app.ts';
-import { mountPractice, practiceCard, practiceDemo, practiceDemoToggle } from '../fight/practice.ts';
+import { mountPractice, practiceCard, practiceDemo } from '../fight/practice.ts';
 import { fightShell } from '../fight/shell.ts';
 import { parsePracticeEntry, practiceExitHref } from '../game/navigation.ts';
 
@@ -43,10 +43,6 @@ for (const id of ['start', 'load-status']) {
   if (begin && node) begin.append(node);
 }
 
-// The lesson example is a modal dialog over the whole page, so opening it never
-// reflows the arena-card layout on any viewport. Its control floats over the
-// arena corner instead of the card, keeping the card at its checked height.
-page.querySelector('.arena-shell')?.insertAdjacentHTML('beforeend', practiceDemoToggle);
 page.insertAdjacentHTML('beforeend', practiceDemo);
 
 const app = createFightApp({
