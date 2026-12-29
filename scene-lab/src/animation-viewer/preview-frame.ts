@@ -6,6 +6,14 @@ import {
 } from '../fight/guide-frame.ts';
 import type { SpriteManifest } from '../fight/sprite.ts';
 
+/** Pan the magnified arena within the canvas. Mirror the bounded viewport as a whole. */
+export function viewerCamera(width: number, height: number, x: number, y: number, zoom: number, side: 1 | -1) {
+  const pan = (size: number, offset: number) => Math.max(size * (1 - zoom), Math.min(0, offset));
+  const left = pan(width, width * .5 - zoom * x);
+  const top = pan(height, height * .51 - zoom * y);
+  return { a: zoom * side, d: zoom, e: side === 1 ? left : width - left, f: top };
+}
+
 /**
  * Union of both silhouettes over the whole isolated scene, in arena pixels.
  * The reference cards compute it once from the real sprite transforms, so the

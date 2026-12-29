@@ -32,6 +32,8 @@ export function spaceOnControl(event: KeyboardEvent): boolean {
 }
 
 export interface DeviceInput {
+  /** Includes presses received since the last simulation step. */
+  idle(): boolean;
   /** Ordered device input for the next model step; consumes the presses recorded since the previous step. */
   input(): FightInput;
   /** Polls the gamepad once per animation frame; while `active`, pad edges are recorded like the other devices. */
@@ -284,6 +286,8 @@ export function createDeviceInput(
   window.addEventListener('blur', retireTaps, { signal });
   return {
     input,
+    idle: () => !keys.size && !pointers.size && !padHeld.size && !Object.values(padDirections).some(Boolean)
+      && !pendingEvents.length && !pendingJump && !pendingDodge && !pendingDog,
     pollPad(playing: boolean): PadFightPoll {
       syncScope();
       const result = padInput.poll(sourceHeld);

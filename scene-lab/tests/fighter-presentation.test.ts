@@ -4,7 +4,8 @@ import { FIGHTERS, defineFighterRegistry, fighterMoveSeat, type FighterDescripto
 import { idleFallbackPose, officerPose } from '../src/fight/boxer-animation.ts';
 import { fighterSprites } from '../src/fight/sprite.ts';
 import { previewFighterDraws } from '../src/fight/guide-frame.ts';
-import { fighterName, fighterDisplayNameGenitive, fighterPortraitUrl } from '../src/fight/presentation.ts';
+import { fighterName, fighterDisplayNameGenitive, fighterPortraitUrl, matchupCallout } from '../src/fight/presentation.ts';
+import { changeLocale } from '../src/i18n/index.ts';
 import { createFightState, idleInput } from '../src/fight/state.ts';
 import { FightSession } from '../src/fight/session.ts';
 import { validateSpriteManifest, type SpriteManifest } from '../src/fight/sprite-sets.ts';
@@ -13,6 +14,25 @@ import manifestJson from '../public/art/fight/manifest.json' with { type: 'json'
 
 const manifest: SpriteManifest = validateSpriteManifest(manifestJson);
 const dt = 1 / 120;
+
+test('countdown uses one article in English and retains the Russian genitive after changing back', async () => {
+  assert.equal(matchupCallout('boxer', 'officer'), 'БОКСЁР ПРОТИВ УЧАСТКОВОГО');
+  try {
+    await changeLocale('en');
+    assert.equal(matchupCallout('boxer', 'animator'), 'BOXER VS THE ANIMATOR');
+    assert.equal(matchupCallout('animator', 'story-dummy'), 'ANIMATOR VS THE DUMMY');
+    assert.equal(matchupCallout('story-dummy', 'worker'), 'DUMMY VS THE WORKER');
+    for (const left of FIGHTERS.ids) for (const right of FIGHTERS.ids) {
+      assert.equal(matchupCallout(left, right), `${fighterName(left)} VS THE ${fighterName(right)}`);
+    }
+    // Sentence labels keep their own article outside this particular template.
+    assert.equal(fighterDisplayNameGenitive('animator'), 'the Animator');
+    assert.equal(fighterDisplayNameGenitive('story-dummy'), 'the Dummy');
+  } finally {
+    await changeLocale('ru');
+  }
+  assert.equal(matchupCallout('boxer', 'worker'), 'БОКСЁР ПРОТИВ РАБОЧЕГО');
+});
 
 /** A fighting-phase training session over an explicit lineup, the editor's staging ground. */
 function trainingSession(match: MatchConfig, registry = FIGHTERS): { session: FightSession; state: Fight } {

@@ -6,6 +6,7 @@ import { viewerCharacters, characterById, copyFor, retainedOutcome, sceneById, s
 import { describeLightDoubleOutcome, OutcomeContractError, recordSceneFacts } from '../src/animation-viewer/outcome-contract.ts';
 import { buildScene, describeInfo, resolveScene, STEP } from '../src/animation-viewer/scenarios.ts';
 import { PreviewPlayer } from '../src/animation-viewer/player.ts';
+import { viewerCamera } from '../src/animation-viewer/preview-frame.ts';
 import { parseView, serializeView } from '../src/animation-viewer/url.ts';
 import { stepIsolatedScene } from '../src/fight/scene-preview.ts';
 import { opponentSeat, seatSlot } from '../src/fight/state.ts';
@@ -13,6 +14,24 @@ import type { Fighter } from '../src/fight/types.ts';
 
 const boxer = characterById('boxer');
 const attackScenes = boxer.scenes.filter(scene => scene.kind === 'attack');
+
+test('viewer fits at 1× and bounds pan on both axes before mirroring, including airborne and offstage roots', () => {
+  const camera = (x: number, y: number, zoom: number, side: 1 | -1) => viewerCamera(1600, 900, x, y, zoom, side);
+  assert.deepEqual(camera(215, 525, 1, 1), { a: 1, d: 1, e: 0, f: 0 });
+  assert.deepEqual(camera(215, 525, 1.5, 1), { a: 1.5, d: 1.5, e: 0, f: -328.5 });
+  assert.deepEqual(camera(600, 525, 2, -1), { a: -2, d: 2, e: 2000, f: -591 });
+  assert.deepEqual(camera(400, 0, 2, 1), { a: 2, d: 2, e: 0, f: 0 });
+  assert.equal(camera(400.5, 0, 2, 1).e, -1);
+  assert.deepEqual(camera(1700, 980, 3, 1), { a: 3, d: 3, e: -3200, f: -1800 });
+  for (const z of [1, 1.5, 2, 3]) for (const x of [-200, 215, 800, 1385, 1800]) for (const y of [-20, 200, 525, 920]) {
+    const east = camera(x, y, z, 1), west = camera(x, y, z, -1);
+    assert.equal(west.e + east.e, 1600);
+    assert.equal(east.a, -west.a);
+    assert.equal(east.f, west.f);
+    assert.ok(east.e <= 0 && east.e + 1600 * z >= 1600);
+    assert.ok(east.f <= 0 && east.f + 900 * z >= 900);
+  }
+});
 
 function replay(player: PreviewPlayer, steps: number): void {
   for (let index = 0; index < steps && player.currentStep < player.totalSteps; index++) {

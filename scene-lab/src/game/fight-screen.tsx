@@ -35,6 +35,29 @@ function fightView(stageLabel?: string, controlsHint = false): HTMLElement {
   return view;
 }
 
+// Overlay scrollbars often disappear entirely on phones. Keep the indicator
+// outside the moving content so a swipe on it still reaches the list.
+function markScrollRange(root: HTMLElement): () => void {
+  const list = root.querySelector<HTMLElement>('.technique-controls')!;
+  const panel = document.createElement('div');
+  panel.className = 'story-moves';
+  list.replaceWith(panel);
+  panel.append(list);
+  const sync = () => {
+    const range = list.scrollHeight - list.clientHeight;
+    panel.toggleAttribute('data-scroll', range > 1);
+    panel.toggleAttribute('data-end', range > 1 && list.scrollTop >= range - 1);
+    panel.style.setProperty('--progress', range > 1 ? Math.min(1, Math.max(0, list.scrollTop / range)).toString() : '0');
+  };
+  const resize = new ResizeObserver(sync);
+  resize.observe(list);
+  list.addEventListener('scroll', sync);
+  return () => {
+    resize.disconnect();
+    list.removeEventListener('scroll', sync);
+  };
+}
+
 /** Persistent temporary-opponent notice for a temporary Story encounter. */
 function temporaryOpponentLabel(): string {
   return `<p class="fight-stage-label" id="fight-temporary-opponent" role="note" data-i18n="hud:temporaryOpponent">${i18n.t('hud:temporaryOpponent')}</p>`;
@@ -102,6 +125,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
     if (!node) return;
     node.replaceChildren(fightView(temporary ? temporaryOpponentLabel() : undefined, controlsHint));
     const root = node.querySelector<HTMLElement>('.fight-page')!;
+    const stopIndicator = markScrollRange(root);
     const app = createFightApp({
       root,
       opponent,
@@ -131,6 +155,7 @@ export function FightScreen({ screen, soundEnabled, showHitboxes, cameraEnabled,
     fight.current = app;
     return () => {
       fight.current = undefined;
+      stopIndicator();
       app.close();
     };
   }, [token, stageAtLaunch.id, opponent, temporary, fighters, arena.id, arenas, controlsHint]);

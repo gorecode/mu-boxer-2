@@ -155,11 +155,12 @@ export class TrainingControls {
     this.context.projectiles.launchQueueForAction(owner, 0);
   }
   /** Puts both fighters back on the exercise marks without rebuilding the session. */
-  stageExchange(gap: number): void {
+  stageExchange(gap: number, openingHand?: Fight['lightHand']): void {
     this.requireAlive();
     const s = this.context.state;
     if (!s.training.enabled || s.phase !== 'fighting') throw new Error('Requires active training');
     if (!Number.isFinite(gap) || gap <= 0) throw new RangeError('Unknown exercise gap');
+    if (openingHand) s.lightHand = openingHand;
     Object.assign(s.player, { x: 600, y: 0, vy: 0, facing: 1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, dash: null, dashCooldown: 0 });
     Object.assign(s.worker, { x: 600 + gap, y: 0, vy: 0, facing: -1, velocity: 0, walk: null, knockback: 0, action: null, reaction: null, stun: 0, stop: 0, blocking: false, crouch: false, lowHurt: false, sliderJabReact: false, dash: null, dashCooldown: 0 });
     // A fresh exchange starts with a fresh AI memory (#407): history and the prepared answer reset with the marks.

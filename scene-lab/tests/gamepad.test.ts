@@ -73,6 +73,31 @@ test('standard positions map to the MK3-style fight layout, and selection consum
   }
 });
 
+test('Select belongs only to the active controller, waits for release and never produces a fight or menu action', () => {
+  const first = gamepad(), other = gamepad({ index: 1 });
+  const { reader, set } = fixture(first, other);
+  setButton(first, 8, true);
+  assert.equal(reader.poll().status, 'waiting');
+  select(reader, first);
+  assert.ok(!reader.poll().selectHeld);
+  setButton(first, 8, false);
+  setButton(other, 8, true);
+  assert.ok(!reader.poll().selectHeld);
+  setButton(first, 8, true);
+  const held = reader.poll();
+  assert.equal(held.selectHeld, true);
+  assert.deepEqual(held.actions, []);
+  assert.deepEqual(held.pressed, []);
+  reader.suppressHeld();
+  assert.ok(!reader.poll().selectHeld);
+  setButton(first, 8, false);
+  assert.deepEqual(reader.poll().released, []);
+  setButton(first, 8, true);
+  assert.equal(reader.poll().selectHeld, true);
+  set([other]);
+  assert.ok(!reader.poll().selectHeld);
+});
+
 test('stick axes use 0.35/0.25 hysteresis, diagonals work, dpad wins and the right stick is ignored', () => {
   const pad = gamepad();
   const { reader } = fixture(pad);

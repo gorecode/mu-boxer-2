@@ -258,6 +258,131 @@ function comboSeries(s: TrainerSession): void {
 const successes = (s: TrainerSession): number => s.results.filter(result => result.state === 'success').length;
 const failures = (s: TrainerSession): number => s.results.filter(result => result.state === 'failure').length;
 
+function playSeries(s: TrainerSession, inputs: Partial<Input>[]): void {
+  for (const input of inputs) { trainerStep(s, input); trainerAdvance(s, 18 * dt); }
+  trainerAdvance(s, 1.5);
+  assert.ok(s.trainer.ready);
+}
+
+for (const id of ['combo', 'mixed'] as const) {
+  test(`${id}: an odd opening mistake cannot poison either of the next two full chains`, () => {
+    const s = trainerSession(id);
+    trainerStep(s, { light: true }); trainerAdvance(s, 18 * dt);
+    trainerStep(s, { heavy: true });
+    for (let i = 0; i < 80 && !s.results.length; i++) trainerStep(s);
+    assert.equal(s.results[0].code, 'wrong-command');
+    assert.equal(s.results[0].step, 1);
+    assert.equal(s.fight.lightHand, 'cross');
+    assert.equal(trainingBoundary(s.fight), false);
+    pauseFight(s.fight); trainerStep(s);
+    assert.equal(s.trainer.ready, false);
+    assert.equal(s.fight.lightHand, 'cross');
+    resumeFight(s.fight); untilReady(s);
+    const ending = id === 'combo' ? [{ heavy: true }] : [{ leadKick: true }, { rearKick: true }];
+    for (const success of [1, 2]) {
+      playSeries(s, [{ light: true }, { light: true }, ...ending]);
+      assert.deepEqual(s.trainer.tally, { success, failure: 1 });
+      assert.equal(s.results[success].hits, 2 + ending.length);
+      assert.equal(s.results[success].damage, id === 'combo' ? 36 : 50);
+    }
+  });
+}
+
+for (const id of ['combo', 'mixed'] as const) {
+  test(`${id}: only a voluntary retry of a quiet prefix re-stages the chain and keeps every verdict`, () => {
+    const s = trainerSession(id);
+    const retry = () => s.trainer.retry(sessionOf(s.fight));
+    const chain = [{ light: true }, { light: true }, ...(id === 'combo'
+      ? [{ heavy: true }] : [{ leadKick: true }, { rearKick: true }])];
+    assert.equal(retry(), false);
+    playSeries(s, chain);
+    if (id === 'mixed') playSeries(s, [{ heavy: true }]);
+    const failure = id === 'mixed' ? 1 : 0;
+    const last = s.trainer.lastResult;
+    const prefix = id === 'combo' ? 1 : 3;
+    playSeries(s, chain.slice(0, prefix));
+    trainerAdvance(s, 8);
+    assert.equal(s.trainer.progress.step, prefix);
+    pauseFight(s.fight);
+    assert.equal(retry(), false);
+    resumeFight(s.fight);
+    trainerStep(s, { left: true });
+    assert.equal(retry(), false);
+    trainerStep(s);
+    const time = s.fight.time;
+    assert.equal(retry(), true);
+    assert.equal(retry(), false);
+    assert.equal(s.fight.time, time);
+    assert.equal(s.trainer.progress.step, 0);
+    assert.equal(s.trainer.lastResult, last);
+    assert.deepEqual(s.trainer.tally, { success: 1, failure });
+    assert.deepEqual(s.fight.commands, prepareLesson(id).commands);
+    assert.deepEqual(s.fight.series, []);
+    assert.equal(s.fight.lightHand, 'jab');
+    assert.equal(s.fight.worker.hp, s.fight.worker.maxHp);
+    playSeries(s, chain);
+    assert.deepEqual(s.trainer.tally, { success: 2, failure });
+    assert.equal(s.results.length, 2 + failure);
+    assert.equal(s.results.at(-1)?.hits, chain.length);
+    assert.equal(s.results.at(-1)?.damage, id === 'combo' ? 36 : 50);
+  });
+}
+
+test('retry cannot interrupt a live link, held strike, guard, failed exchange or non-series drill', () => {
+  const s = trainerSession('combo');
+  const retry = () => s.trainer.retry(sessionOf(s.fight));
+  trainerAdvance(s, .18, { light: true });
+  assert.equal(s.trainer.progress.step, 1);
+  assert.equal(retry(), false);
+  trainerAdvance(s, 1.6, { light: true });
+  assert.equal(retry(), false);
+  trainerAdvance(s, .2, { down: true, block: true });
+  assert.ok(s.fight.player.blocking);
+  assert.equal(retry(), false);
+  trainerAdvance(s, .2);
+  assert.ok(s.trainer.canRetry(s.fight));
+  trainerStep(s, { light: true });
+  for (let i = 0; i < 100 && !s.results.length; i++) trainerStep(s);
+  assert.equal(s.results[0].code, 'series-broken');
+  assert.equal(retry(), false);
+  untilReady(s);
+  assert.equal(retry(), false);
+  assert.deepEqual(s.trainer.tally, { success: 0, failure: 1 });
+  const guard = trainerSession('lowHigh');
+  trainerAdvance(guard, 1.3); trainerAdvance(guard, .4, { block: true, down: true });
+  assert.equal(guard.trainer.progress.step, 1);
+  assert.equal(guard.trainer.retry(sessionOf(guard.fight)), false);
+});
+
+test('a neutral stance during an unfinished chain keeps the next hand and cannot turn separated hits into a score', () => {
+  const s = trainerSession('combo');
+  trainerStep(s, { light: true }); trainerAdvance(s, 1);
+  assert.ok(trainingBoundary(s.fight));
+  assert.equal(s.fight.lightHand, 'cross');
+  assert.equal(s.trainer.progress.step, 1);
+  trainerStep(s, { light: true }); trainerAdvance(s, 1);
+  assert.equal(s.results[0].code, 'series-broken');
+  assert.equal(successes(s), 0);
+});
+
+for (const code of ['opponent-blocked', 'whiff']) {
+  test(`a held light after ${code} must be released and pressed again for a new chain`, () => {
+    const s = trainerSession('combo');
+    if (code === 'whiff') s.fight.worker.x = s.fight.player.x + 400;
+    else s.fight.training.dummy = 'guard';
+    trainerAdvance(s, 1.5, { light: true });
+    assert.equal(s.results[0].code, code);
+    assert.equal(s.results.length, 1);
+    assert.equal(s.trainer.progress.step, 0);
+    assert.equal(s.fight.held.light, true);
+    assert.equal(s.fight.player.action, null);
+    s.fight.training.dummy = 'idle';
+    trainerStep(s);
+    comboSeries(s);
+    assert.deepEqual(s.trainer.tally, { success: 1, failure: 1 });
+  });
+}
+
 test('continuous trainer scores the same series again after a natural re-arm and restores health', () => {
   const s = trainerSession('combo');
   assert.equal(trainingBoundary(s.fight), true);
@@ -338,6 +463,20 @@ test('an unanswered punish threat re-arms silently instead of failing an idle pl
   assert.equal(s.fight.phase, 'fighting');
 });
 
+test('one failure code at a different step or for another move requires fresh guidance', () => {
+  const s = trainerSession('combo');
+  playSeries(s, [{ heavy: true }]);
+  playSeries(s, [{ light: true }, { heavy: true }]);
+  playSeries(s, [{ heavy: true }]);
+  playSeries(s, [{ leadKick: true }]);
+  assert.deepEqual(s.results.map(r => [r.code, r.step, r.diagnosis?.recognized, r.repeat]), [
+    ['wrong-command', 0, 'heavy', false],
+    ['wrong-command', 1, 'heavy', false],
+    ['wrong-command', 0, 'heavy', false],
+    ['wrong-command', 0, 'leadKick', false],
+  ]);
+});
+
 test('a repeated idle guard miss is marked as a repeat instead of a fresh hint', () => {
   const s = trainerSession('lowHigh');
   for (let i = 0; i < 600 && s.results.length < 2; i++) trainerStep(s);
@@ -351,9 +490,11 @@ test('a repeated idle guard miss is marked as a repeat instead of a fresh hint',
 
 test('staging an exchange restores the marks without rebuilding the session', () => {
   const s = trainerSession('ram');
+  s.fight.lightHand = 'cross';
   s.fight.player.x = 900; s.fight.player.facing = -1;
   s.fight.worker.x = 700; s.fight.worker.facing = 1;
   sessionOf(s.fight).training.stageExchange(450);
+  assert.equal(s.fight.lightHand, 'cross');
   assert.equal(s.fight.player.x, 600); assert.equal(s.fight.player.facing, 1);
   assert.equal(s.fight.worker.x, 1050); assert.equal(s.fight.worker.facing, -1);
   assert.equal(s.fight.worker.x - s.fight.player.x, 450);

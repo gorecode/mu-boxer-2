@@ -296,6 +296,7 @@ for (const [locale, quota] of [['ru', false], ['en', false], ['en', true]] as co
     const screens = touch
       ? [[320, 568], [568, 320], [390, 844], [844, 390], [768, 1024]]
       : [[1024, 600], [1366, 768], [1920, 1080], [960, 540], [683, 384]];
+    if (touch && !quota) screens.push([422, 195], [640, 280]);
     if (quota) {
       await page.addInitScript(key => {
         const write = Storage.prototype.setItem;
@@ -412,8 +413,37 @@ test('the Story clock leaves room for the Officer magazine and Bandit can on a p
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
       const resource = page.locator(stage === 'precinct' ? '#worker-ammo' : '#worker-can-charge');
       await expect(resource).toBeVisible();
-      for (const [width, height] of [[320, 568], [568, 320], [844, 390]]) {
+      await expect.poll(async () => {
+        await page.clock.runFor(120);
+        return Number((await page.locator('#player-health').getAttribute('aria-valuenow')));
+      }, { timeout: 15_000, intervals: [20] }).toBeLessThan(200);
+      for (const [width, height] of [[320, 568], [568, 320], [600, 280], [844, 390], [390, 844], [422, 195]]) {
         await page.setViewportSize({ width, height });
+        if (width === 422) {
+          for (const seat of ['player', 'worker']) {
+            await expect(page.locator(`#${seat}-hp`)).toBeHidden();
+            await expect(page.locator(`#${seat}-health`)).toBeInViewport({ ratio: 1 });
+          }
+          for (const target of [resource, page.locator('.worker-hud strong'), page.locator('#timer')]) {
+            await expect(target).toBeInViewport({ ratio: 1 });
+          }
+          continue;
+        }
+        for (const seat of ['player', 'worker']) {
+          const value = page.locator(`#${seat}-hp`);
+          await expect(value).toBeInViewport({ ratio: 1 });
+          const current = await page.locator(`#${seat}-health`).getAttribute('aria-valuenow');
+          expect((await value.innerText()).split(' / ')[0]).toBe(current);
+          const overlaps = await value.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return [...document.querySelectorAll('.hud strong, #timer, .shot-ammo, .can-charge, .guard-track, .guard-meter-label, .health-track')]
+              .filter(node => node.getClientRects().length).some(node => {
+                const b = node.getBoundingClientRect();
+                return r.left < b.right && r.right > b.left && r.top < b.bottom - .5 && r.bottom > b.top + .5;
+              });
+          });
+          expect(overlaps, `${seat} HP at ${width}×${height}`).toBe(false);
+        }
         const clearance = await resource.evaluate(node => {
           const box = node.getBoundingClientRect();
           const timer = document.querySelector('#timer')!.getBoundingClientRect();

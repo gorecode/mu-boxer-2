@@ -59,7 +59,8 @@ test('keyboard goes menu → practice → a failed exercise → menu without a s
   // A real exchange reports a non-blocking hint before the exit is used.
   await page.keyboard.press('k');
   await expect(arena(page)).toHaveAttribute('data-lesson-last', 'failure:wrong-command');
-  await expect(page.locator('#practice-reason')).toContainText('НЕ ТА КОМАНДА');
+  await expect(page.locator('#practice-state')).toHaveText('НЕ ТА КОМАНДА');
+  await expect(page.locator('#practice-reason')).toContainText('На шаге 1 нажмите J.');
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(practiceExit(page)).toBeVisible();
   await page.screenshot({ path: info.outputPath('practice-hint-exit-1366x768-ru.png') });

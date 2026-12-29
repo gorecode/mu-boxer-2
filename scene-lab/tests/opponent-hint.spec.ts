@@ -25,10 +25,10 @@ const catalogs = { ru: hudRu, en: hudEn } as const;
 type Locale = keyof typeof catalogs;
 
 /** Every authored Worker cue of a locale: no other opponent may ever show one. */
-const workerCopy = (locale: Locale): string[] =>
-  Object.values(catalogs[locale].hints).filter(line => line !== catalogs[locale].hints.neutralRecover);
+const workerCopy = (locale: Locale): string[] => Object.entries(catalogs[locale].hints)
+  .filter(([key]) => key !== 'neutralRecover' && key !== 'releaseBlock').map(([, line]) => line);
 
-async function openStoryFight(page: Page, stage: 'animator' | 'precinct' | 'worker' | 'bandit', locale: Locale, pinOpening = false, difficulty: 'street' | 'warmup' = 'street'): Promise<void> {
+async function openStoryFight(page: Page, stage: 'animator' | 'precinct' | 'worker' | 'bandit' | 'slider', locale: Locale, pinOpening = false, difficulty: 'street' | 'warmup' = 'street'): Promise<void> {
   await page.addInitScript(({ locale, difficulty }) => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale, difficulty, soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: false },
@@ -66,6 +66,77 @@ async function openStoryFight(page: Page, stage: 'animator' | 'precinct' | 'work
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await arena(page).focus();
 }
+
+for (const lowBlock of [false, true]) {
+  test(`Story slide: ${lowBlock ? 'one actionable cue and a clean jab after guard' : 'no invitation during knockdown or getup'}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'keyboard route');
+    test.setTimeout(90_000);
+    await openStoryFight(page, 'slider', 'en');
+    if (lowBlock) {
+      await page.keyboard.down('KeyS');
+      await page.keyboard.down('KeyL');
+    }
+    for (let i = 0; i < 140 && !await attr(page, 'player-reaction'); i++) await page.clock.runFor(16);
+    await expect(arena(page)).toHaveAttribute('data-worker-action', 'sliderKneeSlide');
+    await expect(arena(page)).toHaveAttribute('data-player-reaction', lowBlock ? 'guard' : 'down');
+    const cues: number[] = [];
+    let jab = false;
+    for (let t = 0; t < 1152; t += 16) {
+      const sample = await arena(page).evaluate(node => {
+        const { playerReaction, playerGetup, playerAction, playerBlock } = node.dataset;
+        return { playerReaction, playerGetup, playerAction, playerBlock, text: document.getElementById('fight-hint')!.textContent };
+      });
+      if (sample.text) {
+        expect(sample.text).toBe(hudEn.hints.releaseBlock);
+        expect(sample.playerReaction || sample.playerGetup || sample.playerAction).toBe('');
+        expect(sample.playerBlock).toBe('low');
+        cues.push(t);
+      }
+      jab ||= sample.playerAction === 'jab';
+      // Anchor input to contact, independently of any caption.
+      if (t === (lowBlock ? 320 : 352)) {
+        if (lowBlock) {
+          await page.keyboard.up('KeyL');
+          await page.keyboard.up('KeyS');
+        }
+        await page.keyboard.press('KeyJ');
+      }
+      await page.clock.runFor(16);
+    }
+    if (lowBlock) {
+      expect(cues.length).toBeGreaterThanOrEqual(8);
+      expect(cues.at(-1)).toBe(320);
+      expect(cues).toEqual(cues.map((_, i) => cues[0] + i * 16));
+    } else expect(cues).toEqual([]);
+    expect(jab).toBe(lowBlock);
+    expect(await hp(page, 'worker')).toBe(lowBlock ? 81 : 90);
+    expect(await hp(page, 'player')).toBe(lowBlock ? 200 : 180);
+  });
+}
+
+test('Story shows a completed jab miss on touch until the next real command', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'touch route');
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await openStoryFight(page, 'worker', 'ru');
+  const label = page.locator('#player-technique');
+  await page.locator('.touch-controls [data-input=light]').tap();
+  await page.clock.runFor(272);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
+  await expect(label).toHaveText(hudRu.technique.template.replace('{{name}}', hudRu.moves.jab));
+  await page.clock.runFor(240);
+  await expect(arena(page)).toHaveAttribute('data-player-action', '');
+  await expect(label).toHaveText(hudRu.technique.miss);
+  await expect(label).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.runFor(32);
+  await expect(label).toBeInViewport({ ratio: 1 });
+  await page.locator('.touch-controls [data-input=heavy]').tap();
+  await page.clock.runFor(32);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'heavy');
+  await expect(label).toContainText(hudRu.technique.heavyLeft);
+  await expect(label).not.toContainText(hudRu.technique.miss);
+});
 
 interface Seen { action: string; cel: string; hint: string; bricks: string; shots: string; time: number }
 
@@ -148,7 +219,7 @@ test('Story Animator: the brick release and the claw pounce recovery captions fo
       } });
     const recovery = pounce.find(sample => sample.action === 'animatorClawPounce' && sample.cel === 'recovery');
     expect(recovery, `${locale}: the claw pounce reaches its recovery`).toBeTruthy();
-    expect(recovery!.hint, `${locale}: the recovery cue is the neutral one`).toBe(copy.hints.neutralRecover);
+    expect(recovery!.hint, `${locale}: the held guard needs a release before the reply`).toBe(copy.hints.releaseBlock);
     for (const sample of pounce.filter(entry => entry.action === 'animatorClawPounce' && (entry.cel === 'windup' || entry.cel === 'active'))) {
       expect(sample.hint, `${locale}: the pounce windup and flight claim nothing`).toBe('');
     }
@@ -204,19 +275,26 @@ test('Story Precinct: the Officer aimed shot shows no Worker copy, and the Worke
   const fired = officer.find(sample => sample.shots === '1');
   expect(fired, 'the aimed shot releases a bullet').toBeTruthy();
   const officerRecovery = officer.find(sample => sample.action === 'shot' && sample.cel === 'recovery');
-  expect(officerRecovery?.hint, 'the shot recovery uses the neutral cue').toBe(hudRu.hints.neutralRecover);
+  expect(officerRecovery?.hint, 'the end of an aimed shot is not a close opening').toBe('');
   for (const sample of officer) expect(workerCopy('ru'), `officer ${sample.action}/${sample.cel}`).not.toContain(sample.hint);
 
   // The Worker fight still resolves its authored cues from the same shared route.
   await openStoryFight(page, 'worker', 'ru');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
-  const worker = await observe(page, 12_000, sample => sample.action !== '' && sample.cel === 'recovery');
+  const worker = await observe(page, 12_000, sample => sample.action !== '' && sample.cel === 'recovery', { guard: true });
   const strike = worker.find(sample => sample.action !== '' && (sample.cel === 'windup' || sample.cel === 'active'));
   expect(strike, 'the Worker attacks').toBeTruthy();
   expect(strike!.hint, 'the Worker keeps its authored cue').not.toBe('');
   expect(workerCopy('ru')).toContain(strike!.hint);
   const workerRecovery = worker.find(sample => sample.action !== '' && sample.cel === 'recovery');
-  expect(workerRecovery?.hint, 'the Worker recovery keeps the shovel line').toBe(hudRu.hints.recover);
+  expect(workerRecovery?.hint, 'a successful guard leaves a real response').toBe(hudRu.hints.releaseBlock);
+  await page.clock.runFor(40);
+  await expect(hint(page)).toHaveText(hudRu.hints.recover);
+  await page.keyboard.press('KeyJ');
+  await page.clock.runFor(100);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'jab');
+  await expect(hint(page)).toHaveText('');
+  expect(await hp(page, 'worker')).toBeLessThan(240);
   expect(errors).toEqual([]);
 });
 

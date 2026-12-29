@@ -14,6 +14,7 @@ const getup = (): Getup => ({ policy: null, state: null });
 
 test('story drawing stays boxer-left and worker-right', () => {
   const plan = arenaSlotPlan({
+    worker: { action: null },
     match: legacyMatch(),
     brain: { stageTime: 0.2 },
     getup: { policy: { window: 1, max: 1, getup: 1 }, state: { phase: 'getup', armed: false, landing: 0, deadline: 0, progress: 0.4 } },
@@ -29,6 +30,7 @@ test('story drawing stays boxer-left and worker-right', () => {
 
 test('a mirrored versus lineup draws each character in its seat', () => {
   const plan = arenaSlotPlan({
+    worker: { action: null },
     match: { p1: 'worker', p2: 'boxer', controllers: { p1: 'human', p2: 'human' } },
     brain: { stageTime: 3 },
     getup: getup(),
@@ -246,4 +248,21 @@ test('the versus launch carries P1 CPU with human P2 and keeps it through retry'
     type: 'versus-launch', lineup: { p1: 'boxer', p2: 'worker' }, p1Controller: 'robot' as never, p2Controller: 'human',
   });
   assert.equal(badP1.screen.kind, 'versus-select');
+});
+
+test('both low palms stay in front of the reacting Boxer, with no change to throws or other poses', () => {
+  const view = {
+    match: { ...legacyMatch(), p2: 'grandma' as const }, brain: { stageTime: 0 },
+    getup: getup(), p2: { getup: getup() }, transfer: null,
+  };
+  const top = (s: Parameters<typeof arenaSlotPlan>[0]) => arenaSlotPlan(s).order.at(-1)?.slot;
+  for (const kind of ['grandmaLowRise', 'grandmaLowPalm'] as const) {
+    const stroke = { ...view, worker: { action: { kind } } };
+    assert.equal(top(stroke), 'worker');
+    assert.equal(top({ ...stroke, transfer: { victim: 'player' } }), 'player');
+    assert.equal(top({ ...stroke, transfer: { victim: 'worker' } }), 'worker');
+    assert.equal(top({ ...stroke, match: { ...view.match, p1: 'grandma' } }), 'player');
+  }
+  assert.equal(top({ ...view, worker: { action: null } }), 'player');
+  assert.equal(top({ ...view, worker: { action: { kind: 'grandmaLowSweep' } } }), 'player');
 });

@@ -1,5 +1,7 @@
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { combatData } from '../src/fight/combat-data.ts';
+import { skipIntro } from './cutscene-input.ts';
 import { harness } from '../browser-harness.ts';
 import { verificationDirectory } from './verification-frames.ts';
 
@@ -391,4 +393,104 @@ test('public Practice touch chord starts the same cast as real fingers', async (
   expect(await hpNow(page, 'worker'), 'the touch chord lands the same single contact').toBe(hp0 - 6);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'ticket-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
+});
+
+/** Sample actual ink in the registered 410 × 452 frame, through the current camera.
+ * The upper right serif distinguishes the printed 1 from its mirror. */
+async function expectPrintedTicket(page: Page): Promise<void> {
+  const samples = await arena(page).evaluate((element, height) => {
+    const canvas = element as HTMLCanvasElement;
+    const context = canvas.getContext('2d')!;
+    const d = canvas.dataset;
+    const red = (x: number, y: number) => {
+      const px = (Number(d.ticketX) - Number(d.cameraLeft) + (x - 205) * .2) * Number(d.cameraScale);
+      const py = (height - Number(d.cameraTop) + (y - 226) * .2) * Number(d.cameraScale);
+      const rgb = context.getImageData(Math.round(px) - 1, Math.round(py) - 1, 3, 3).data;
+      return rgb.reduce((sum, v, i) => sum + (i % 4 === 0 ? v : 0), 0) / 9;
+    };
+    return { paper: [red(35, 245), red(250, 22)], digits: [0, 125, 250].map(dx =>
+      [red(106 + dx, 148), red(71 + dx, 240), red(47 + dx, 337)]) };
+  }, combatData.arena.ground - combatData.projectile.ticket.launchHeight);
+  for (const paper of samples.paper) expect(paper, JSON.stringify(samples)).toBeGreaterThan(180);
+  for (const ink of samples.digits.flat()) expect(ink, JSON.stringify(samples)).toBeLessThan(110);
+}
+
+test('printed 111 stays whole in rightward flight and on pause', async ({ page }) => {
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await setDummy(page, 'idle');
+  await chord(page);
+  for (let i = 0; i < 20 && await attr(page, 'tickets') !== '1'; i++) await page.clock.runFor(32);
+  const x = Number(await attr(page, 'ticket-x'));
+  await page.clock.runFor(96);
+  expect(Number(await attr(page, 'ticket-x'))).toBeGreaterThan(x);
+  await expectPrintedTicket(page);
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(180);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+  await expectPrintedTicket(page);
+});
+
+test('printed 111 reads left to right on the incoming Story ticket', async ({ page }) => {
+  await page.addInitScript(() => {
+    let seed = 13;
+    Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale: 'ru', difficulty: 'street', soundEnabled: false }));
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'queue' }));
+  });
+  await page.clock.install({ time: new Date('2026-12-29T04:00:00Z') });
+  await page.goto(`${origin}/game.html`);
+  await expect(page.locator('#continue')).toBeVisible();
+  await page.clock.pauseAt(new Date('2026-12-29T05:00:00Z'));
+  await page.locator('#continue').click();
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await skipIntro(page);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.runFor(1820);
+  for (let i = 0; i < 30 && await attr(page, 'tickets') !== '1'; i++) await page.clock.runFor(32);
+  const x = Number(await attr(page, 'ticket-x'));
+  await page.clock.runFor(96);
+  expect(Number(await attr(page, 'ticket-x'))).toBeLessThan(x);
+  await expectPrintedTicket(page);
+});
+
+test('flipping the viewer moves the ticket without reversing its print', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto(`${origin}/animations.html?char=grandma&id=grandmaTicket&out=hit&zoom=1&t=0.45`);
+  const viewer = page.locator('#viewer-canvas');
+  await expect(viewer).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  if (!await page.locator('#viewer-side').isVisible()) await page.locator('#viewer-settings summary').click();
+  for (const side of [1, -1, 1]) {
+    if (await viewer.getAttribute('data-side') !== String(side)) await page.locator('#viewer-side').click();
+    await expect(viewer).toHaveAttribute('data-side', String(side));
+    const ink = await viewer.evaluate((el, side) => {
+      const canvas = el as HTMLCanvasElement;
+      const ctx = canvas.getContext('2d')!;
+      // Registered center at 54 ticks. Sample the flat tops of all three 1s.
+      const center = side > 0 ? 925.67 : canvas.width - 925.67;
+      return [-20, 5, 30].map(dx => {
+        const data = ctx.getImageData(Math.round(center + dx) - 1, 333, 3, 3).data;
+        return data.reduce((sum, v, i) => sum + (i % 4 === 0 ? v : 0), 0) / 9;
+      });
+    }, side);
+    for (const v of ink) expect(v).toBeLessThan(110);
+  }
+});
+
+test('a different sheet cannot silently fill the ticket window and a clean reload recovers', async ({ page }) => {
+  test.setTimeout(90_000);
+  await settings(page);
+  await page.route('**/art/queue-ticket.webp', route =>
+    route.fulfill({ path: path.resolve('public/art/fight/vfx/ticket.webp'), contentType: 'image/webp',
+      headers: { 'cache-control': 'no-store' } }));
+  await page.goto(`${origin}/fight.html`);
+  await expect(page.locator('#start')).toHaveText('ПОВТОРИТЬ ЗАГРУЗКУ', { timeout: 30_000 });
+  await expect(page.locator('#load-status')).toContainText('Повреждён список поз');
+  await expect(arena(page)).not.toHaveAttribute('data-loaded', 'true');
+  await page.unroute('**/art/queue-ticket.webp');
+  const validSheet = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/art/queue-ticket.webp'));
+  await page.locator('#start').click();
+  expect((await validSheet).ok()).toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
 });

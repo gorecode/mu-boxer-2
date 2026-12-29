@@ -12,6 +12,127 @@ async function openSettings(page: Page): Promise<void> {
 const step = async (page: Page) => Number(await page.locator('#viewer-canvas').getAttribute('data-step'));
 const shot = (page: Page) => page.locator('#viewer-canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
 
+test('the corner can pose covers the entire canvas through zoom, reflection and fit without advancing', async ({ page }) => {
+  await page.goto('./animations.html?char=bandit&id=banditNineCan&out=whiff&side=1&zoom=1&t=0.36');
+  await waitLoaded(page);
+  await openSettings(page);
+  const canvas = page.locator('#viewer-canvas');
+  const time = await step(page);
+  await expect(canvas).toHaveAttribute('data-scene', 'bandit:banditNineCan:whiff');
+  const initial = await shot(page);
+  for (const zoom of ['1.5', '2', '3']) {
+    await page.locator('#viewer-zoom').selectOption(zoom);
+    for (const side of ['1', '-1']) {
+      await expect(canvas).toHaveAttribute('data-side', side);
+      await expect(canvas).toHaveAttribute('data-zoom', zoom);
+      const holes = await canvas.evaluate((el: HTMLCanvasElement) => {
+        const ctx = el.getContext('2d')!;
+        const pixels = ctx.getImageData(0, 0, el.width, el.height).data;
+        let empty = 0;
+        for (let i = 3; i < pixels.length; i += 4) if (pixels[i]! < 128) empty++;
+        return empty;
+      });
+      expect(holes).toBe(0);
+      await page.locator('#viewer-side').click();
+    }
+  }
+  await page.locator('#viewer-fit').click();
+  expect(await step(page)).toBe(time);
+  expect(await shot(page) === initial).toBe(true);
+});
+
+test('a live hit at 1× shakes the marked floor with the fighters and leaves the corners painted', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install({ time: new Date('2026-12-29T04:00:00Z') });
+  await page.goto('./animations.html?char=boxer&id=heavy-left&out=hit&zoom=1&t=0.01');
+  await waitLoaded(page);
+  await page.clock.pauseAt(new Date('2026-12-29T05:00:00Z'));
+  const frame = page.locator('#viewer-canvas');
+  const hp = Number(await frame.getAttribute('data-target-hp'));
+  await frame.evaluate((el: HTMLCanvasElement) => {
+    const ctx = el.getContext('2d')!, arc = ctx.arc.bind(ctx);
+    ctx.arc = (x, y, ...args) => {
+      el.dataset.floorY = String(y);
+      arc(x, y, ...args);
+    };
+  });
+  await page.locator('#viewer-play').click();
+  let shifted = false;
+  for (let i = 0; i < 40; i++) {
+    await page.clock.runFor(16);
+    const { covered, floor, health } = await frame.evaluate((el: HTMLCanvasElement) => {
+      const ctx = el.getContext('2d')!;
+      const covered = [0, el.width - 1].every(x => [0, el.height - 1].every(y => ctx.getImageData(x, y, 1, 1).data[3]! >= 128));
+      return { covered, floor: Number(el.dataset.floorY), health: Number(el.dataset.targetHp) };
+    });
+    expect(covered).toBe(true);
+    if (health < hp && Math.abs(floor - 820) > .1) shifted = true;
+  }
+  expect(shifted).toBe(true);
+});
+
+test('switching sides keeps the door sign stationary while the actor and floor anchor exchange ends', async ({ page }) => {
+  await page.goto('./animations.html?char=grandma&id=grandmaTicket&out=hit&t=0.45&zoom=1');
+  await waitLoaded(page);
+  await openSettings(page);
+  const frame = page.locator('#viewer-canvas');
+  const read = () => frame.evaluate((c: HTMLCanvasElement) => {
+    const ctx = c.getContext('2d')!;
+    const plaque = ctx.getImageData(1358, 197, 149, 56).data;
+    const glow = ctx.getImageData(1240, 94, 105, 82).data;
+    const cyan = (x: number) => {
+      const [r, , b] = ctx.getImageData(x, 812, 1, 1).data;
+      return b! - r! > 40;
+    };
+    const red = (pixels: Uint8ClampedArray) => Array.from(pixels.filter((_, i) => i % 4 === 0));
+    return { sign: red(plaque), lamp: red(glow), anchors: [cyan(600), cyan(1000)] };
+  });
+  const original = await read(), time = await step(page);
+  expect(original.anchors).toEqual([true, false]);
+  expect(Math.max(...original.sign) - Math.min(...original.sign)).toBeGreaterThan(100);
+  for (const side of [-1, 1]) {
+    await page.locator('#viewer-side').click();
+    await expect(frame).toHaveAttribute('data-side', String(side));
+    const current = await read();
+    expect(await step(page)).toBe(time);
+    expect(current.anchors).toEqual(side === -1 ? [false, true] : original.anchors);
+    for (const zone of ['sign', 'lamp'] as const) {
+      const delta = current[zone].reduce((total, v, i) => total + Math.abs(v - original[zone][i]!), 0);
+      expect(delta / original[zone].length, zone).toBeLessThan(1);
+    }
+  }
+});
+
+test('the red can keeps a right-hand stem on all three printed cels in both viewer directions', async ({ page }) => {
+  await page.goto('./animations.html?char=bandit&id=banditNineCan&out=whiff&zoom=1&t=0.08');
+  await waitLoaded(page);
+  await openSettings(page);
+  const frame = page.locator('#viewer-canvas');
+  for (const [cel, cx, cy, tilt] of [[0, 296, 400, .015], [1, 302, 348, .19], [2, 213, 501, .35]] as const) {
+    if (cel > 0) await page.locator('#viewer-forward').click();
+    await expect(frame).toHaveAttribute('data-sprite', `banditNineCan-${cel}`);
+    for (const side of [1, -1]) {
+      await expect(frame).toHaveAttribute('data-side', String(side));
+      // Read the short downward stroke below the loop, perpendicular to the tilted can.
+      const bias = await frame.evaluate((c: HTMLCanvasElement, { cx, cy, tilt, side }) => {
+        const ctx = c.getContext('2d')!;
+        const angle = side * tilt, x = side === 1 ? cx : c.width - cx;
+        let score = 0;
+        for (let i = -9; i <= 9; i++) for (let j = 3; j <= 6; j++) {
+          const [red, green, blue] = ctx.getImageData(x + i * Math.cos(angle) - j * Math.sin(angle),
+            cy + j * Math.cos(angle) + i * Math.sin(angle), 1, 1).data;
+          if (blue! > 118 && green! > 122 && red! - blue! < 58) score += Math.sign(i);
+        }
+        return score;
+      }, { cx, cy, tilt, side });
+      expect(bias, `cel ${cel}, side ${side}`).toBeGreaterThan(4);
+      await page.locator('#viewer-side').click();
+    }
+  }
+  await page.locator('#viewer-forward').click();
+  await expect(frame).toHaveAttribute('data-sprite', 'banditNineCan-3');
+});
+
 test('viewer loads, plays by default, pauses and resumes without stale loops', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
