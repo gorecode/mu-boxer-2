@@ -381,6 +381,33 @@ const STARLIGHT_FLASH_REACH = starlightWorldPoint([190, 0])[0];
 /** Half-height of the flash cone at its far end, in runtime arena pixels. */
 const STARLIGHT_FLASH_SPREAD = 96;
 
+export function workerHasShovel(assets: Assets, match: Fight['match']): boolean {
+  return assets.arenaEntry.id === 'courtyard' && (match.p1 === 'worker' || match.p2 === 'worker');
+}
+
+/** In the Worker scene the shovel leaves its spot by the door. Borrow matching
+ * plaster, ledge and paving from the same courtyard, in plate coordinates. */
+export function emptyShovelSpot(c: CanvasRenderingContext2D, plate: HTMLImageElement): void {
+  c.save();
+  c.beginPath();
+  c.moveTo(1191, 362); c.lineTo(1254, 366); c.lineTo(1237, 441);
+  c.lineTo(1190, 448); c.closePath(); c.clip();
+  c.drawImage(plate, 1118, 362, 64, 86, 1190, 362, 64, 86);
+  c.restore();
+  c.save();
+  c.beginPath();
+  c.moveTo(1194, 435); c.lineTo(1234, 435); c.lineTo(1209, 614);
+  c.lineTo(1165, 614); c.closePath(); c.clip();
+  c.drawImage(plate, 1215, 435, 69, 179, 1165, 435, 69, 179);
+  c.restore();
+  c.save();
+  c.beginPath();
+  c.moveTo(1150, 601); c.lineTo(1194, 595); c.lineTo(1225, 607); c.lineTo(1223, 695);
+  c.lineTo(1156, 696); c.lineTo(1139, 686); c.closePath(); c.clip();
+  c.drawImage(plate, 324, 595, 86, 101, 1139, 595, 86, 101);
+  c.restore();
+}
+
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
@@ -1159,33 +1186,10 @@ export class FightRenderer {
     const c = this.ctx;
     this.enterPlateSpace();
     c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
-    if (removeShovel) this.emptyShovelSpot();
+    if (removeShovel) emptyShovelSpot(c, this.assets.arena);
     if (this.outputMirrored) c.restore();
   }
 
-  /** In the Worker scene the shovel leaves its spot by the door. Borrow matching
-   * plaster, ledge and paving from the same courtyard, in plate coordinates. */
-  private emptyShovelSpot(): void {
-    const c = this.ctx, plate = this.assets.arena;
-    c.save();
-    c.beginPath();
-    c.moveTo(1191, 362); c.lineTo(1254, 366); c.lineTo(1237, 441);
-    c.lineTo(1190, 448); c.closePath(); c.clip();
-    c.drawImage(plate, 1118, 362, 64, 86, 1190, 362, 64, 86);
-    c.restore();
-    c.save();
-    c.beginPath();
-    c.moveTo(1194, 435); c.lineTo(1234, 435); c.lineTo(1209, 614);
-    c.lineTo(1165, 614); c.closePath(); c.clip();
-    c.drawImage(plate, 1215, 435, 69, 179, 1165, 435, 69, 179);
-    c.restore();
-    c.save();
-    c.beginPath();
-    c.moveTo(1150, 601); c.lineTo(1194, 595); c.lineTo(1225, 607); c.lineTo(1223, 695);
-    c.lineTo(1156, 696); c.lineTo(1139, 686); c.closePath(); c.clip();
-    c.drawImage(plate, 324, 595, 86, 101, 1139, 595, 86, 101);
-    c.restore();
-  }
   /**
    * Grandma's stool prop (#1142): one approved drawing at its registered center
    * socket anchor and constant world scale, rotated by its tumble angle around
@@ -1561,7 +1565,7 @@ export class FightRenderer {
     if (shakeX || shakeY) c.translate(shakeX, shakeY);
     c.save();
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
-    this.drawPlate(this.assets.arenaEntry.id === 'courtyard' && (s.match.p1 === 'worker' || s.match.p2 === 'worker'));
+    this.drawPlate(workerHasShovel(this.assets, s.match));
     if (this.shadows) for (const f of [s.player, s.worker]) {
       if (skyBellyMarker(f, this.catalog())) continue; // The locked landing marker is the floor cue while the body is above it.
       const flying = f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;

@@ -179,3 +179,36 @@ test('the lit view draws the seated officer from the shared resolver: light off 
   }
   expect(errors).toEqual([]);
 });
+
+test('the courtyard texture follows the Worker across seats and restores the spare shovel', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop GPU readback');
+  test.setTimeout(120_000);
+  const errors = await open(page, '?light=off');
+  const result = await page.evaluate(() => {
+    const lab = window.lightingLab;
+    const sample = (p1: string, p2: string) => {
+      lab.setLineup({ p1, p2 });
+      lab.scenario('idle');
+      lab.seek(.5);
+      const pixels = lab.capture('gl', 'color', { fighters: false });
+      const handle: number[] = [];
+      for (let y = 365; y < 406; y++) for (let x = 1192; x < 1240; x++) {
+        handle.push(pixels[(y * 1600 + x) * 4]!);
+      }
+      return handle;
+    };
+    const away = sample('boxer', 'officer');
+    const right = sample('boxer', 'worker');
+    const left = sample('worker', 'boxer');
+    const back = sample('boxer', 'officer');
+    return {
+      changed: away.filter((value, i) => Math.abs(value - right[i]!) > 30).length,
+      same: left.every((value, i) => value === right[i]),
+      restored: back.every((value, i) => value === away[i]),
+    };
+  });
+  expect(result.changed).toBeGreaterThan(50);
+  expect(result.same).toBe(true);
+  expect(result.restored).toBe(true);
+  expect(errors).toEqual([]);
+});

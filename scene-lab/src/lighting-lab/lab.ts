@@ -1,5 +1,5 @@
 import { stepFight, type Fight } from '../fight/model.ts';
-import { FightRenderer, loadAssets, type Assets } from '../fight/render.ts';
+import { emptyShovelSpot, FightRenderer, loadAssets, workerHasShovel, type Assets } from '../fight/render.ts';
 import { arenaSlotPlan, type ArenaSlot } from '../fight/slot-draw.ts';
 import { fighterSprites } from '../fight/sprite.ts';
 import { spriteCategories } from '../fight/sprite-sets.ts';
@@ -167,6 +167,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
   let paused = options.autoplay === false;
   let dirty = true, disposed = false, loading = false, ready = false;
   let assets: Assets | undefined, blank: HTMLImageElement | undefined;
+  let clearedYard: HTMLCanvasElement | undefined;
   let baseline: FightRenderer | undefined;
   let overlay: FightRenderer | undefined;
   let lit: LitRenderer | undefined;
@@ -209,10 +210,23 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     feed();
     tick++;
   }
+  function arenaPlate(loaded: Assets): HTMLImageElement | HTMLCanvasElement {
+    if (!workerHasShovel(loaded, fight.match)) return loaded.arena;
+    if (!clearedYard) {
+      clearedYard = document.createElement('canvas');
+      clearedYard.width = ARENA.width;
+      clearedYard.height = ARENA.height;
+      const ctx = clearedYard.getContext('2d')!;
+      ctx.drawImage(loaded.arena, 0, 0, ARENA.width, ARENA.height);
+      emptyShovelSpot(ctx, loaded.arena);
+    }
+    return clearedYard;
+  }
   function litFrame(debugView = debug, fighters = true): LitFrame {
     const m = assets!.manifest;
     const flight = (slot: ArenaSlot) => fight.transfer && fight.transfer.victim === slot ? fight.transfer.time / fight.transfer.duration : undefined;
     return {
+      plate: arenaPlate(assets!),
       // The sprite list is the shared draw resolver's (#515): each seat contributes
       // its own occupant's draws in the same back-to-front order the Canvas
       // baseline renders, so the lit view never borrows another fighter's art.
@@ -323,7 +337,7 @@ export function createLightingLab(options: LightingLabOptions = {}): LightingLab
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     lit?.dispose(); lit = undefined;
-    baseline = undefined; overlay = undefined; assets = undefined;
+    baseline = undefined; overlay = undefined; clearedYard = undefined; assets = undefined;
     fight.events = [];
   }
   function pause(): void { if (!paused) { paused = true; last = 0; accumulator = 0; dirty = true; } }
