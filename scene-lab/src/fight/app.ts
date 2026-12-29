@@ -1,6 +1,7 @@
 import { FightCamera, fightCameraFraming, hudCanvasInset } from './camera.ts';
 import { createDeviceInput, typingTarget } from './device-input.ts';
 import { createGuide } from './guide.ts';
+import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 import { celAt } from './moves.ts';
 import { umbrellaPropForFighter } from './umbrella.ts';
 import { umbrellaBoomerangCatchPose } from './umbrella-boomerang.ts';
@@ -15,7 +16,7 @@ import { createPadNavigation, visibleFocusables } from '../input/pad-nav.ts';
 import { padCaptureActive } from '../input/pad-capture.ts';
 import { applyDomTranslations, changeLocale, i18n, onLocaleChange } from '../i18n/index.ts';
 import { applyArenaCanvasName, applyControlsHint, applyHudFighters, applyTouchKeyHints, fighterTouchInputs } from './shell.ts';
-import { fighterDisplayNameGenitive, fighterName, lossCopy, opponentAttackHint, opponentIdleHint, winCopy } from './presentation.ts';
+import { createStoryHint, fighterName, lossCopy, matchupCallout, opponentAttackHint, opponentIdleHint, StoryTechnique, winCopy } from './presentation.ts';
 import { FIGHTERS, fighterControlFamily, fighterIdlePose, lineupSpriteCategories, type FighterRegistry } from './fighters.ts';
 import { ARENAS, type ArenaId, type ArenaMode, type ArenaRegistry } from './arenas.ts';
 import { idleFallbackPose, idleFallbackWalkPosition, idleFallbackSprite } from './boxer-animation.ts';
@@ -23,7 +24,7 @@ import { fighterSprites } from './sprite.ts';
 import { backToMarkNativeFacing } from './angelika-back-to-mark.ts';
 import { lastDanceLoopGeometry } from './angelika-last-dance.ts';
 import { settings, subscribeSettings } from '../game/settings-store.ts';
-import { keyboardProfilesEqual, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
+import { keyboardProfilesEqual, keyLabel, MENU_PAD_PROFILE, soloKeyBindings } from '../game/controls.ts';
 import { useGameFullscreen } from '../game/fullscreen.ts';
 import { SettingsScreen } from '../game/settings-screen.tsx';
 import type { FightInput } from './control-input.ts';
@@ -190,6 +191,7 @@ export interface TrainingHost {
 /** Fight-app side of the practice lesson harness host. */
 export interface PracticeHost {
   fight(): FightView;
+  inputIdle(): boolean;
   /** Prepares the selected lesson scenario in a fresh session at a safe exchange boundary. */
   startLesson(keepPaused?: boolean): void;
   /** Stops the live exchange for a practice dialog; resume() restores the same session. */
@@ -357,6 +359,9 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
   // One arena resolved at the mode entry: retries, restarts and resets reuse it.
   const arenas = options.arenas ?? ARENAS;
   const arenaMode = options.arenaMode ?? (options.practice ? 'practice' : 'standalone');
+  const storyHint = arenaMode === 'story' ? createStoryHint() : null;
+  const storyTechnique = arenaMode === 'story' ? new StoryTechnique() : null;
+  let sawSlide = false;
   const arena = arenas.resolveFor(arenaMode, options.arena);
   const query = <T extends HTMLElement>(id: string): T | null => root.querySelector<T>(`#${id}`);
   const required = <T extends HTMLElement>(id: string): T => {
@@ -489,6 +494,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // rebind, a locale switch and the reset all reach the visible buttons.
     applyTouchKeyHints(rootElement, page ? 'keys' : 'name');
     applyControlsHint(rootElement);
+    refreshSlideTip();
     const next = settings().controls.keyboard.p1;
     if (next === boundProfile || keyboardProfilesEqual(boundProfile, next)) return;
     boundProfile = next;
@@ -622,6 +628,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const snapshot = result.snapshot;
     updatePadPanel(snapshot);
     if (snapshot.status === 'disconnected' && lastPadStatus === 'ready') setPause();
+    if (snapshot.status !== lastPadStatus) refreshSlideTip();
     lastPadStatus = snapshot.status;
     if (result.pause && !padCaptureActive()) {
       // A settings capture holds the pause edge: nothing behind the panel may
@@ -649,6 +656,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     return options.difficulty ?? 'street';
   }
   function reset(play = true, keepPaused = false): void {
+    sawSlide = false;
     latency?.cancel('restart', nowMs());
     const next = new FightSession(chosenDifficulty(), page && (trainingMode?.checked ?? false), undefined, session.moves, matchup(), fighters, drawRoundSeed);
     session.dispose(); session = next;
@@ -754,11 +762,40 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     if (options.artScope === 'lineup') { void load(); return; }
     renderer?.draw(session.view(), hitboxes?.checked ?? false, camera.view());
   }
+  function refreshSlideTip(): void {
+    if (!sawSlide || fight.phase !== 'loss') return;
+    const copy = query('result-copy');
+    if (!copy) return;
+    const device = activeGuideDevice();
+    const down = device === 'keyboard' ? keyLabel(settings().controls.keyboard.p1.down[0] ?? 'ArrowDown') : '↓';
+    const { block, light } = device === 'touch'
+      ? { block: i18n.t('hud:touch.block'), light: i18n.t('hud:touch.light') }
+      : guideDeviceLabels(device, 1).buttons;
+    const line = (tip: string, keys: string): HTMLElement => {
+      const row = document.createElement('span'), command = document.createElement('b');
+      row.className = 'slide-step';
+      command.textContent = keys;
+      row.append(tip, ' ', command, '.');
+      return row;
+    };
+    copy.replaceChildren(line(i18n.t('hud:result.slideGuard'), `${down} + ${block}`), ' ',
+      line(i18n.t('hud:result.slideCounter'), light));
+    const [lean, knees] = assets?.sliderKneeSlide ?? [];
+    if (lean && knees) {
+      const poses = document.createElement('span');
+      poses.className = 'slide-poses';
+      poses.setAttribute('aria-hidden', 'true');
+      poses.append(lean, knees);
+      copy.prepend(poses);
+    }
+  }
+  if (arenaMode === 'story') window.addEventListener('resize', refreshSlideTip, { signal });
   function result(): void {
     const won = fight.phase === 'win', draw = fight.phase === 'draw';
     setText('result-label', fight.remaining <= 0 ? i18n.t('hud:result.labelTime') : won ? i18n.t('hud:result.labelWin') : i18n.t('hud:result.labelEnd'));
     setText('result-title', won ? i18n.t('hud:result.titleWin') : draw ? i18n.t('hud:result.titleDraw') : i18n.t('hud:result.titleLoss'));
-    setText('result-copy', won ? winCopy(fight.match.p2, fighters) : draw ? i18n.t('hud:result.copyDraw') : lossCopy(fight.match.p2, fight.difficulty));
+    if (sawSlide && fight.phase === 'loss') refreshSlideTip();
+    else setText('result-copy', won ? winCopy(fight.match.p2, fighters) : draw ? i18n.t('hud:result.copyDraw') : lossCopy(fight.match.p2, fight.difficulty));
     const stats = query('result-stats');
     if (stats) {
       const children: HTMLDivElement[] = [];
@@ -838,7 +875,10 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       hud.dataset(`${name}Hand`, fighter.action?.hand ?? '');
       hud.dataset(`${name}Facing`, String(fighter.facing));
       hud.dataset(`${name}Contacts`, fighter.action?.contacts?.join(',') ?? '');
-      hud.dataset(`${name}Cel`, fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '');
+      const cel = fighter.action ? celAt(fighter.action.kind, fighter.action.time, session.moves).cel.phase : '';
+      hud.dataset(`${name}Cel`, cel);
+      if (arenaMode === 'story' && fight.phase === 'fighting' && seat === 'p2' && fight.match.p2 === 'slider'
+          && fighter.action?.kind === 'sliderKneeSlide' && cel === 'active') sawSlide = true;
       const boomerangRoute = fight.umbrellaBoomerang.routes[name];
       const umbrella = umbrellaPropForFighter(fighter, session.moves, boomerangRoute);
       hud.dataset(`${name}Umbrella`, umbrella ? `${umbrella.prop}@${umbrella.rotation}:${umbrella.bloom}` : '');
@@ -981,9 +1021,12 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     const technique = fight.player.action?.kind === 'heavy' ? fight.player.action.hand === 'right' ? i18n.t('hud:technique.heavyRight') : i18n.t('hud:technique.heavyLeft')
       : fight.player.action ? i18n.t(`hud:moves.${fight.player.action.kind}`) : '';
     // The idle stance label is gone; the live move and queued series stay as feedback.
-    const shown = technique || fight.comboQueue.length
-      ? i18n.t('hud:technique.template', { name: technique + (fight.comboQueue.length ? ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : '') })
-      : '';
+    const outcome = storyTechnique?.outcome(fight);
+    const name = fight.comboQueue.length
+      ? technique + ' → ' + fight.comboQueue.map(kind => i18n.t(`hud:moves.${kind}`)).join(' → ') : technique;
+    const shown = outcome === 'miss' ? i18n.t('hud:technique.miss')
+      : name ? i18n.t(`hud:technique.${outcome ?? 'template'}`, { name }) : '';
+    if (storyTechnique) hud.data('player-technique', 'outcome', outcome ?? '');
     hud.text('player-technique', shown);
     hud.bool('player-technique', 'hidden', !shown);
     hud.dataset('playerBlock', guardState); hud.dataset('workerBlock', String(fight.worker.blocking));
@@ -1057,8 +1100,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     let callout = '';
     let calloutMode = '';
     if (phase === 'countdown') callout = fight.countdown > .55
-      // The stamp keeps its HUD case and its grammar: «против» takes the declined name (#511).
-      ? i18n.t('hud:callout.versus', { p1: fighterName(fight.match.p1, fighters), p2: fighterDisplayNameGenitive(fight.match.p2, fighters).toUpperCase() })
+      ? matchupCallout(fight.match.p1, fight.match.p2, fighters)
       : i18n.t('hud:callout.fight');
     else if (phase === 'fighting' && fight.combo > 1 && fight.comboTime > 0) {
       const percent = Math.round(fight.comboDamage / fight.worker.maxHp * 100);
@@ -1075,7 +1117,8 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // Only an actual threat or a real opening is worth a line; idle advice is gone.
     // The caption follows the registered opponent (#936): Worker-only cues stay
     // Worker-only, every other opponent gets a neutral phase cue or nothing.
-    const hint = attack ? opponentAttackHint(fight.match.p2, attack.kind, attack.time, session.moves)
+    const hint = storyHint ? storyHint(fight, session.moves)
+      : attack ? opponentAttackHint(fight.match.p2, attack.kind, attack.time, session.moves)
       : opponentIdleHint(fight.match.p2, brain.stageTime);
     hud.text('fight-hint', phase === 'ending' ? '' : hint);
     if (lastPhase !== phase) {
@@ -1183,6 +1226,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
     // The free-practice recorder routes recording and playback steps itself
     // (#292); the ordinary path samples the controlled seat only.
     if (!practice?.step(session, input)) session.stepFrame(input);
+    storyTechnique?.step(fight);
     const action = fight.player.action;
     latency?.step(nowMs(), action?.kind ?? null, !!action && action !== previousAction, session.inputTrace ?? undefined);
     previousAction = action;
@@ -1249,6 +1293,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
 
   const practice = options.practice?.({
     fight: () => fight,
+    inputIdle: device.idle,
     startLesson: startPracticeLesson,
     pause: setPause,
     resume,
@@ -1350,7 +1395,7 @@ export function createFightApp(options: FightAppOptions = {}): FightApp {
       }
       return;
     }
-    // Continuous practice has no manual retry: the evaluator re-arms by itself.
+    // Practice owns R for an interrupted chain only.
     if (!practice && event.code === 'KeyR' && !event.repeat && renderer && fight.phase !== 'menu') {
       if (!page && (fight.phase === 'paused' || fight.phase === 'win' || fight.phase === 'loss' || fight.phase === 'draw')) return;
       guide.hide();

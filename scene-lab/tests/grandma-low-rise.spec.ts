@@ -444,3 +444,73 @@ test('public Practice touch holds Down and taps Heavy as real fingers and starts
   await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'low-rise-touch-p1-360x800-ru.png') });
   expect(errors).toEqual([]);
 });
+
+test('crouched palms keep the planted boots and hem through windup, strike and return, but kicks lift a foot', async ({ page }) => {
+  await load(page, { p1: 'grandma', p2: 'boxer' });
+  await launch(page);
+  await setDummy(page, 'idle');
+  await page.keyboard.down('KeyS');
+  await page.clock.runFor(190);
+  // Fixed camera, outside contact range. Compare the rendered coat and shoes to
+  // the actual crouch on this raster, independent of browser image decoding.
+  const sample = () => arena(page).evaluate((c: HTMLCanvasElement) => {
+    const scale = c.width / 1600;
+    const read = (height: number, h: number) => {
+      const pixels = c.getContext('2d')!.getImageData((Number(c.dataset.playerX) - 125) * scale,
+        (820 - height) * scale, 250 * scale, h * scale).data;
+      return pixels.reduce((hash, v) => Math.imul(hash ^ v, 16777619), 2166136261);
+    };
+    return { floor: read(66, 68), upper: read(350, 190) };
+  });
+  const crouch = await sample();
+  for (const [key, move] of [['KeyK', 'grandmaLowRise'], ['KeyJ', 'grandmaLowPalm']] as const) {
+    await page.keyboard.press(key);
+    for (const phase of ['windup', 'active', 'settle', 'recovery']) {
+      for (let i = 0; i < 20 && await attr(page, 'player-cel') !== phase; i++) await page.clock.runFor(16);
+      expect(await attr(page, 'player-action')).toBe(move);
+      expect(await attr(page, 'player-cel')).toBe(phase);
+      const frame = await sample();
+      expect(frame.floor, `${move} ${phase}`).toBe(crouch.floor);
+      expect(frame.upper).not.toBe(crouch.upper);
+    }
+    await actionClears(page, 'player');
+    await page.clock.runFor(160);
+    expect(await sample()).toEqual(crouch);
+  }
+  await page.keyboard.press('KeyN');
+  await page.clock.runFor(120);
+  expect(await attr(page, 'player-action')).toBe('grandmaLowNudge');
+  expect((await sample()).floor).not.toBe(crouch.floor);
+  await page.keyboard.up('KeyS');
+});
+
+test('the viewer keeps the low palm and face as visible on contact as on a miss, from either side', async ({ page }) => {
+  test.setTimeout(120_000);
+  const reference: number[] = [];
+  for (const outcome of ['whiff', 'hit', 'block']) {
+    await page.goto(`${origin}/animations.html?char=grandma&id=grandmaLowRise&out=${outcome}&zoom=1&t=0.133`);
+    const frame = page.locator('#viewer-canvas');
+    await expect(frame).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+    await expect(frame).toHaveAttribute('data-sprite', 'grandmaLowRise-1');
+    await expect(frame).toHaveAttribute('data-target-hp', outcome === 'hit' ? '186' : '200');
+    if (!await page.locator('#viewer-side').isVisible()) await page.locator('#viewer-settings summary').click();
+    for (const side of [1, -1]) {
+      if (side === -1) await page.locator('#viewer-side').click();
+      await expect(frame).toHaveAttribute('data-side', String(side));
+      const pixels = await frame.evaluate((element, origin) => {
+        const c = element as HTMLCanvasElement;
+        const ctx = c.getContext('2d')!;
+        // The same eye and palm landmarks relative to the viewer's stationary root.
+        return [[45, 529], [86, 556], [96, 553], [106, 551]].map(([dx, y]) => {
+          const x = c.dataset.side === '1' ? origin + dx! : c.width - 1 - origin - dx!;
+          const rgba = ctx.getImageData(x - 2, y! - 2, 5, 5).data;
+          return rgba.reduce((sum, v, i) => sum + (i % 4 === 0 ? v : 0), 0) / 25;
+        });
+      }, outcome === 'whiff' ? 215 : 600);
+      if (!reference.length) reference.push(...pixels);
+      // A contact flash changes the light slightly. The Boxer's thigh instead
+      // of the open palm changes these samples by more than sixty levels.
+      pixels.forEach((v, i) => expect(Math.abs(v - reference[i]!), outcome).toBeLessThan(32));
+    }
+  }
+});

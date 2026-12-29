@@ -115,7 +115,9 @@ test('landscape phone shows the arena, HUD and primary touch actions together', 
   await page.locator('#game-root').screenshot({ path: info.outputPath('fight-568x320.png') });
   await resize(page, 844, 390);
   for (const leg of ['leadKick', 'rearKick']) await expectReachable(page, primary(leg));
-  await techniques.evaluate((panel) => { panel.scrollTop = panel.scrollHeight; });
+  await techniques.hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => techniques.evaluate(panel => panel.scrollTop)).toBeGreaterThan(0);
   await expectReachable(page, primary('leadKick'));
   await expectReachable(page, primary('rearKick'));
 
@@ -124,6 +126,72 @@ test('landscape phone shows the arena, HUD and primary touch actions together', 
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expectPrimaryActionsReachable(page);
   await page.locator('#game-root').screenshot({ path: info.outputPath('fight-360x800.png') });
+});
+
+test('a short Story list scrolls through every full target without a strike and accepts the last tap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'native touch route');
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 600, height: 280 });
+  await reachFight(page);
+  const cdp = await page.context().newCDPSession(page);
+  const list = page.locator('#game-fight .technique-controls');
+  const panel = page.locator('#game-fight .story-moves');
+  const state = () => list.evaluate(node => {
+    const buttons = [...node.querySelectorAll('button')].filter(button => button.offsetWidth);
+    const targets = buttons.flatMap(button => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const hit = (dy: number) => button.contains(document.elementFromPoint(x + width / 2, y + dy));
+      if (width < 44 || height < 44 || ![.5, height / 2, height - .5].every(hit)) return [];
+      return [{ key: button.dataset.input!, x: x + width / 2, y: y + height / 2 }];
+    });
+    return { top: node.scrollTop, total: buttons.length, targets };
+  });
+  const swipe = async () => {
+    const box = (await list.boundingBox())!;
+    const x = box.x + box.width * .7, y = box.y + box.height - 12;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    // Let Chrome sample the finger in real time independently of the paused battle clock.
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 6.5 * i, id: 1 }] });
+      await page.waitForTimeout(17);
+    }
+    await page.waitForTimeout(120);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.clock.runFor(32);
+  };
+  await expect(panel).toHaveAttribute('data-scroll', '');
+  const reached = new Set<string>();
+  const first = await state();
+  expect(first.total).toBe(12);
+  expect(first.targets.map(t => t.key)).toContain('jump');
+  const start = await arena(page).boundingBox();
+  let row = first;
+  for (let i = 0; i < 6; i++) {
+    for (const t of row.targets) reached.add(t.key);
+    expect(row.targets.map(t => t.key)).toEqual(expect.arrayContaining(['leadKick', 'rearKick']));
+    if (row.targets.some(t => t.key === 'backfist')) break;
+    const top = row.top;
+    await swipe();
+    await expect.poll(async () => {
+      row = await state();
+      return row.top > top && row.targets.length >= 4;
+    }).toBe(true);
+    await expect(arena(page)).toHaveAttribute('data-player-action', '');
+    await expect(arena(page)).toHaveAttribute('data-combo-queue', '');
+  }
+  expect(reached.size).toBe(12);
+  await expect(panel).toHaveAttribute('data-end', '');
+  expect(await arena(page).boundingBox()).toEqual(start);
+  const last = row.targets.find(t => t.key === 'backfist')!;
+  await page.touchscreen.tap(last.x, last.y);
+  await page.clock.runFor(32);
+  await expect(arena(page)).toHaveAttribute('data-player-action', 'backfist');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(panel).not.toHaveAttribute('data-scroll', '');
+  expect((await state()).targets).toHaveLength(12);
+  await page.setViewportSize({ width: 640, height: 280 });
+  await expect(panel).toHaveAttribute('data-scroll', '');
+  await expectPrimaryActionsReachable(page);
 });
 
 test('primary touch actions combine, rotate and pause inside the compact landscape fight', async ({ page }, info) => {

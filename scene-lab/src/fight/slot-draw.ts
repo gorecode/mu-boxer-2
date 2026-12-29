@@ -1,4 +1,5 @@
 import { FIGHTERS, fighterControlFamily, type FighterRegistry } from './fighters.ts';
+import type { Attack } from './moves.ts';
 import type { CharacterId, FightView as Fight, MatchConfig } from './types.ts';
 
 export type ArenaSlot = 'player' | 'worker';
@@ -103,9 +104,15 @@ export function arenaSlotPlan(s: {
   getup: Fight['getup'];
   p2: { getup: Fight['getup'] };
   transfer: { victim: ArenaSlot } | null;
+  worker: { action: { kind: Attack } | null };
 }, fighters: FighterRegistry = FIGHTERS): ArenaSlotPlan {
   const flight = s.transfer?.victim ?? null;
-  const orderSlots: ArenaSlot[] = flight === 'worker' ? ['player', 'worker'] : ['worker', 'player'];
+  // At close range the Boxer's recoiling knee hides Grandma's face and palm.
+  // Keep the entire low hand stroke on one plane, even on a block or miss.
+  // P1 is already in front. A throw always keeps its own layering.
+  const move = s.worker.action?.kind;
+  const palm = s.match.p2 === 'grandma' && s.match.p1 === 'boxer' && (move === 'grandmaLowRise' || move === 'grandmaLowPalm');
+  const orderSlots: ArenaSlot[] = flight === 'worker' || (!flight && palm) ? ['player', 'worker'] : ['worker', 'player'];
   const cues: ArenaSlot[] = [];
   const order = orderSlots.map((slot): ArenaSlotDraw => {
     const seat = slot === 'player' ? 'p1' : 'p2';

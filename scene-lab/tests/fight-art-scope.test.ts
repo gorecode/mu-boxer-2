@@ -161,7 +161,7 @@ test('Grandma\'s Ticket No. 111 grant loads the flying ticket sprite in a scoped
   ] as const) {
     assert.ok(fighterSpriteCategories('grandma').includes('ticketProjectile'));
     assert.ok(lineupSpriteCategories(lineup).includes('ticketProjectile'),
-      `scoped lineup ${lineup.p1}-${lineup.p2} loads vfx/ticket.webp so the renderer never draws an unloaded ticket`);
+      `scoped lineup ${lineup.p1}-${lineup.p2} loads the registered 111 drawing so the renderer never draws an unloaded ticket`);
   }
   assert.equal(lineupSpriteCategories({ p1: 'grandma', p2: 'grandma' }).filter(category => category === 'ticketProjectile').length, 1,
     'a Grandma mirror loads the ticket sprite once');

@@ -347,7 +347,7 @@ export interface LessonRuntime {
   readonly training: {
     beforeLessonStep(attempt: LessonAttempt): void;
     restoreVitals(): void;
-    stageExchange(gap: number): void;
+    stageExchange(gap: number, openingHand?: Fight['lightHand']): void;
   };
 }
 
@@ -386,7 +386,7 @@ export class LessonTrainer {
   private successes = 0;
   private failures = 0;
   private last: LessonResult | null = null;
-  private lastFailure: { code: LessonCode; time: number } | null = null;
+  private lastFailureAt = -Infinity;
   /** Session hits at the start of this exchange; the hint reports only its own contacts. */
   private hitBase = 0;
 
@@ -401,6 +401,32 @@ export class LessonTrainer {
   /** The completed exchange waits for its natural boundary before the next one is judged. */
   get ready(): boolean { return !this.pending; }
 
+  canRetry(fight: FightView): boolean {
+    if (this.pending || !lessonSeries[this.id] || !fight.training.enabled) return false;
+    const { state, step, total } = this.attempt.progress;
+    const player = fight.player;
+    return state === 'running' && step > 0 && step < total && fight.comboTime <= 0 && !fight.comboActive
+      && trainingBoundary(fight) && !player.blocking && !player.crouch && !player.walk && !player.dash && player.dodge <= 0
+      && !fight.buffered && !fight.comboQueue.length && !fight.dashRequested && !fight.dogRequested
+      && !Object.values(fight.held).some(value => value === true);
+  }
+
+  retry(runtime: LessonRuntime & { clearInput(): void }): boolean {
+    if (!this.canRetry(runtime.state)) return false;
+    runtime.clearInput();
+    this.rearm(runtime);
+    return true;
+  }
+
+  private rearm(runtime: LessonRuntime): void {
+    const first = lessonSeries[this.id]?.[0];
+    runtime.training.stageExchange(lessons[this.id].gap, first === 'jab' || first === 'cross' ? first : undefined);
+    runtime.training.restoreVitals();
+    this.hitBase = runtime.state.hits;
+    this.attempt = new LessonAttempt(this.id, runtime.state.time + threatDelay);
+    this.pending = false;
+  }
+
   beforeStep(runtime: LessonRuntime): void {
     if (!this.pending) runtime.training.beforeLessonStep(this.attempt);
   }
@@ -408,14 +434,8 @@ export class LessonTrainer {
   afterStep(runtime: LessonRuntime): LessonResult | null {
     const fight = runtime.state;
     if (this.pending) {
-      if (!trainingBoundary(fight)) return null;
-      // Scripted threats may have lunged the dummy forward; re-stage the marks
-      // at this boundary and keep the same session, clock and player input.
-      runtime.training.stageExchange(lessons[this.id].gap);
-      runtime.training.restoreVitals();
-      this.hitBase = fight.hits;
-      this.attempt = new LessonAttempt(this.id, fight.time + threatDelay);
-      this.pending = false;
+      // Automatic re-arm preserves player input, including a held button.
+      if (trainingBoundary(fight)) this.rearm(runtime);
       return null;
     }
     if (this.attempt.exhausted) { this.pending = true; return null; }
@@ -432,10 +452,13 @@ export class LessonTrainer {
       maxHp: fight.worker.maxHp,
     };
     if (progress.state === 'failure' && progress.code) {
-      result.repeat = this.lastFailure?.code === progress.code && fight.time - this.lastFailure.time < repeatHintSeconds;
-      this.lastFailure = { code: progress.code, time: fight.time };
-    } else if (progress.state === 'success') {
-      this.lastFailure = null;
+      const previous = this.last;
+      result.repeat = previous?.code === progress.code && previous.step === result.step
+        && previous.diagnosis?.recognized === result.diagnosis?.recognized
+        && previous.diagnosis?.expected === result.diagnosis?.expected
+        && previous.diagnosis?.guard === result.diagnosis?.guard
+        && fight.time - this.lastFailureAt < repeatHintSeconds;
+      this.lastFailureAt = fight.time;
     }
     this.pending = true;
     this.last = result;

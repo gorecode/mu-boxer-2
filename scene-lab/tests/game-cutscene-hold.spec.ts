@@ -570,6 +570,70 @@ test('the idle frame shows only the scene; the gesture hint and its glyph switch
   await page.clock.runFor(40);
 });
 
+test('compact pause and hold controls leave the speaker, picture and progress clear through rotation', async ({ page }, info) => {
+  const touch = info.project.name === 'mobile';
+  const locale = touch ? 'en' : 'ru';
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.addInitScript(lang => {
+    localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale: lang, soundEnabled: false }));
+    localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage: 'worker' }));
+  }, locale);
+  await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
+  await page.goto(harness.previewUrl('/game.html'));
+  await page.clock.pauseAt(new Date('2026-01-01T09:00:00Z'));
+  const activate = (id: string) => touch ? page.locator(id).tap() : page.locator(id).click();
+  await activate('#continue');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+  await page.clock.runFor(450);
+  await expect(page.locator('#speaker')).toBeVisible();
+  const stage = page.locator('#stage');
+  const picture = (await stage.boundingBox())!;
+  const cue = await page.locator('#game-scene').getAttribute('data-cue');
+  // The gutter is not another surface for paging through the story.
+  if (touch) await page.touchscreen.tap(22, 190);
+  else await page.mouse.click(22, 190);
+  await page.clock.runFor(80);
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-cue', cue!);
+  const cdp = await page.context().newCDPSession(page);
+  if (touch) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [
+      { x: picture.x + picture.width / 2, y: picture.y + picture.height / 2, id: 1 },
+    ] });
+  } else await page.keyboard.down('Space');
+  await page.clock.runFor(500);
+  await expect(page.locator('#cutscene-hint-glyph')).toHaveText(touch ? 'Touch' : 'Пробел');
+  expect(await stage.boundingBox()).toEqual(picture);
+  for (const [width, height] of [[844, 390], [568, 320], [422, 195], [320, 568], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const clear = await page.evaluate(() => {
+      const el = (id: string) => document.getElementById(id)!;
+      const rect = (id: string) => el(id).getBoundingClientRect();
+      const separate = (a: DOMRect, b: DOMRect) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+      const hint = rect('cutscene-hint'), pause = rect('cutscene-menu-toggle');
+      const hit = document.elementFromPoint(pause.x + pause.width / 2, pause.y + pause.height / 2);
+      const ids = ['speaker', 'caption', 'cutscene-hint-track', 'cutscene-hint-glyph', 'cutscene-hint-text'];
+      const bar = rect('cutscene-hint-bar');
+      return el('cutscene-menu-toggle').contains(hit) && Math.min(pause.width, pause.height) >= 44 &&
+        separate(pause, hint) && separate(pause, rect('stage')) && separate(hint, rect('stage')) &&
+        bar.width > 0 && bar.width < rect('cutscene-hint-track').width &&
+        ids.every(id => {
+          const box = rect(id);
+          return box.height > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight &&
+            el(id).scrollWidth <= el(id).clientWidth + 1 && separate(box, pause);
+        });
+    });
+    expect(clear, `${locale} ${width}×${height}`).toBe(true);
+  }
+  if (touch) await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  else await page.keyboard.up('Space');
+  await page.clock.runFor(80);
+  await expect(page.locator('#cutscene-hint')).toBeHidden();
+  await activate('#cutscene-menu-toggle');
+  await expect(page.locator('#cutscene-resume')).toBeFocused();
+  await activate('#cutscene-resume');
+  await expect(stage).toBeFocused();
+});
+
 test('the in-frame hint stays inside the viewport and clear of the art, subtitle and corner control at the full size matrix', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'viewport matrix');
   test.setTimeout(240_000);

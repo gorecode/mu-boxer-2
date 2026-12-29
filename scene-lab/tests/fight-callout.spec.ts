@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { skipIntro } from './cutscene-input.ts';
 test.setTimeout(90_000);
 
 const COMBO_TEXT = /\d+\s+(?:HITS? IN A ROW|УДАР(?:А|ОВ)? ПОДРЯД) ·\s−\d+ HP \(\d+%\)/;
@@ -130,3 +131,51 @@ test('countdown and the finished-fight K.O. keep the centered announce treatment
   await assertKoCentered(page);
   await expect(page.locator('#callout')).toHaveText('');
 });
+
+for (const [locale, stage, expected] of [
+  ['ru', 'precinct', 'БОКСЁР ПРОТИВ УЧАСТКОВОГО'],
+  ['en', 'precinct', 'BOXER VS THE OFFICER'],
+  ['en', 'animator', 'BOXER VS THE ANIMATOR'],
+] as const) {
+  test(`Story names clear both guards and the HUD through rotation (${locale}, ${stage})`, async ({ page }) => {
+    await page.addInitScript(({ locale, stage }) => {
+      localStorage.setItem('mu-boxer.settings', JSON.stringify({ version: 1, locale, soundEnabled: false }));
+      localStorage.setItem('mu-boxer.campaign', JSON.stringify({ version: 1, stage }));
+    }, { locale, stage });
+    await page.clock.install({ time: new Date('2026-12-29T04:00:00Z') });
+    await page.goto('./game.html?renderScale=0.25');
+    await expect(page.locator('#continue')).toBeVisible();
+    await page.clock.pauseAt(new Date('2026-12-29T05:00:00Z'));
+    await page.locator('#continue').click();
+    await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
+    await skipIntro(page);
+    await expect(page.locator('#arena')).toHaveAttribute('data-loaded', 'true');
+    await page.clock.runFor(190);
+    const title = page.locator('#callout');
+    await expect(title).toHaveText(expected);
+    for (const [width, height] of [[1366, 768], [320, 568], [568, 320], [422, 195], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.clock.runFor(32);
+      const bounds = await title.evaluate(el => {
+        const arena = document.querySelector('#arena')!.getBoundingClientRect();
+        const hud = document.querySelector('.hud')!.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const text = range.getBoundingClientRect();
+        return { top: (text.top - arena.top) / arena.height, hudGap: text.top - hud.bottom,
+          hudTop: hud.top, hudEnd: (hud.bottom - arena.top) / arena.height,
+          inset: Math.min(text.left - arena.left, arena.right - text.right, arena.bottom - text.bottom) };
+      });
+      expect(bounds.top, String(width)).toBeGreaterThan(.57);
+      expect(bounds.hudGap).toBeGreaterThan(0);
+      expect(bounds.hudTop).toBeGreaterThanOrEqual(0);
+      if (width === 422) expect(bounds.hudEnd).toBeLessThan(.28);
+      expect(bounds.inset).toBeGreaterThanOrEqual(-1);
+    }
+    await page.clock.runFor(920);
+    await expect(title).toHaveText(locale === 'ru' ? 'БОЙ!' : 'FIGHT!');
+    await page.clock.runFor(550);
+    await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'fighting');
+    await expect(title).toHaveText('');
+  });
+}

@@ -1,5 +1,7 @@
 import type { PracticeHost, PracticeTools } from './app.ts';
 import { i18n } from '../i18n/index.ts';
+import { pad } from '../input/gamepad.ts';
+import { typingTarget } from './device-input.ts';
 import { hasAiProfile } from './character.ts';
 import { type FightInput } from './control-input.ts';
 import { type DummyRecipe, dummyRecipeSupported, missingDummyRecipeAbilities } from './dummy-recipe.ts';
@@ -8,8 +10,8 @@ import { FreePracticeTrainer, prepareFreePractice } from './free-practice.ts';
 import { activeGuideDevice, guideDeviceLabels } from './guide-device.ts';
 import { guidePreviewCrop } from './guide-frame.ts';
 import {
-  LessonTrainer, lessonEligible, lessonIds, lessonMissingCapabilities, prepareLesson, trainingBoundary,
-  type LessonActors, type LessonDiagnosis, type LessonId, type LessonProgress, type LessonResult,
+  LessonTrainer, lessonEligible, lessonIds, lessonMissingCapabilities, lessonSeries, prepareLesson, trainingBoundary,
+  type LessonActors, type LessonId, type LessonProgress, type LessonResult,
 } from './lessons.ts';
 import { lessonGuide, type LessonCopy } from './lesson-guide.ts';
 import { LessonDemo } from './lesson-demo.ts';
@@ -17,7 +19,6 @@ import { sessionOf, type Fight, type FightView, type FightSession } from './mode
 import { FightRenderer } from './render.ts';
 import { formatRecipe, guideCopy, guideEntryByMove, type GuideDevice } from './move-guide.ts';
 import { applyHudFighters, applyTouchFighter, fighterTouchInputs } from './shell.ts';
-import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { versusChordActions, versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
 import '../guide-rows.css';
@@ -54,7 +55,7 @@ interface Hint { result: LessonResult; left: number }
 /**
  * Continuous training page: the lesson is always live after the art loads.
  * The evaluator judges each exchange, a short hint reports it and the next
- * exchange re-arms at a natural boundary without start, retry or a deadline.
+ * exchange re-arms at a natural boundary without a deadline.
  */
 export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FIGHTERS): PracticeTools {
   // The free-practice picker keeps its existing fighter choices (#791): every
@@ -67,6 +68,9 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   const select = get<HTMLSelectElement>('practice-lesson');
   const hint = get('practice-hint');
   const state = get('practice-state'), tally = get('practice-tally'), note = get('practice-reason');
+  const retry = get<HTMLButtonElement>('practice-retry-series');
+  const shortcut = retry?.querySelector('kbd');
+  let retryKey = false, retryPad = false, retryPointer = false, selectDown = false;
   const card = get('practice-card'), begin = get<HTMLButtonElement>('start');
   const callout = get('callout');
   const stepsList = get<HTMLOListElement>('practice-steps');
@@ -81,6 +85,8 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   /** The choice the live session was prepared with; a different picker value switches. */
   let activeChoice: PracticeChoice | undefined;
   let locale = i18n.language;
+  let device = activeGuideDevice();
+  let bindings = settings().controls;
   let marked: string | undefined;
   let guidanceToken = '';
   let hintMessage: Hint | undefined;
@@ -136,10 +142,14 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   const missingText = (seat: 'player' | 'dummy', ability: VoluntaryAbility | 'scoring'): string =>
     i18n.t(ability === 'scoring' ? 'practice:capabilities.missingScoring' : 'practice:capabilities.missing',
       { actor: characterName(seat === 'player' ? freePlayer : freeDummy), ability: abilityLabel(ability) });
-  /** Exercise names print the current solo keycaps through the shared labels resolver. */
+  /** The select has a single line. The full command always lives below it. */
   const lessonName = (id: LessonId): string => {
-    const buttons = keyboardButtonLabels(settings().controls.keyboard.p1);
-    return i18n.t(`practice:lessons.${id}`, { light: buttons.light, heavy: buttons.heavy, leadKick: buttons.leadKick, rearKick: buttons.rearKick });
+    if (device !== 'touch' && lessonSeries[id]) {
+      const keys = lessonCommand(id, device, 1);
+      if (device === 'pad') return id === 'mixed' ? keys.replaceAll(' → ', ' · ') : keys;
+      if (keys.length <= 13) return i18n.t('practice:lessons.keys', { keys });
+    }
+    return i18n.t(`practice:lessons.${id}`);
   };
   function options(): void {
     if (!select) return;
@@ -241,7 +251,12 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     // so the group stays co-visible inside the gameplay area (#726).
     const chords = versusChordActions(versusGuideEntries(fighter, fighters), fighter, fighters);
     for (const button of controls) {
-      button.dataset.lessonNeeded = String(needed.has(button.dataset.input ?? ''));
+      const input = button.dataset.input ?? '';
+      if (choice !== 'free' && needed.has(input) && (input === 'leadKick' || input === 'rearKick')) {
+        button.dataset.i18n = `practice:kicks.${input}`;
+        text(button, i18n.t(`practice:kicks.${input}`));
+      }
+      button.dataset.lessonNeeded = String(needed.has(input));
       button.dataset.touchChord = String(chords.has(button.dataset.input ?? ''));
     }
   }
@@ -608,13 +623,19 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   if (actionsRow) actionsRow.insertBefore(freeActions, actionsRow.querySelector('[data-practice-exit]'));
   const copy = (value: LessonCopy): string => (i18n.language === 'en' ? value.en : value.ru);
   /** Match the visible strike buttons in both the exercise and the example. */
-  function lessonCommand(id: LessonId, device: GuideDevice, facing: 1 | -1): string {
+  function lessonLabels(device: GuideDevice, facing: 1 | -1) {
     const labels = guideDeviceLabels(device, facing);
     if (device === 'touch') {
       labels.buttons.light = i18n.t('hud:touch.light');
       labels.buttons.heavy = i18n.t('hud:touch.heavy');
+      // Wrap between presses, keeping a two-word button name together.
+      labels.buttons.leadKick = i18n.t('practice:kicks.leadKick').replaceAll(' ', '\u00a0');
+      labels.buttons.rearKick = i18n.t('practice:kicks.rearKick').replaceAll(' ', '\u00a0');
     }
-    return formatRecipe(lessonGuide(id).recipe, labels, facing);
+    return labels;
+  }
+  function lessonCommand(id: LessonId, device: GuideDevice, facing: 1 | -1): string {
+    return formatRecipe(lessonGuide(id).recipe, lessonLabels(device, facing), facing);
   }
   function renderSteps(id: LessonId): void {
     if (!stepsList) return;
@@ -648,7 +669,6 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   /** Rebuilds the lesson's textual guidance when the lesson, locale, device or side changed. */
   function renderGuidance(fight: FightView): void {
     const id = selected();
-    const device = activeGuideDevice();
     const facing = fight.player.facing;
     const token = `${id}|${i18n.language}|${device}|${facing}`;
     if (token === guidanceToken) return;
@@ -663,25 +683,23 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     }
     if (demoPanel && !demoPanel.hidden) renderDemoHeader(device, facing);
   }
-  /** Readable "what was recognized / what was required" when the evaluator knows it. */
-  function diagnosisText(diagnosis: LessonDiagnosis): string {
-    const parts: string[] = [];
-    if (diagnosis.recognized) {
-      const entry = guideEntryByMove(diagnosis.recognized);
-      if (entry) parts.push(i18n.t('practice:diagnosis.recognized', { move: guideCopy(entry, i18n.language).label }));
-    }
-    if (diagnosis.expected && diagnosis.expected !== 'guard' && diagnosis.expected !== 'wait' && diagnosis.expected !== 'window') {
-      const entry = guideEntryByMove(diagnosis.expected);
-      if (entry) parts.push(i18n.t('practice:diagnosis.expected', { move: guideCopy(entry, i18n.language).label }));
-    }
-    if (diagnosis.guard) parts.push(i18n.t('practice:diagnosis.guard', { level: i18n.t(`practice:diagnosis.levels.${diagnosis.guard}`) }));
-    return parts.join(' ');
-  }
   /** Short, non-blocking report of one judged exchange; it clears itself. */
   function hintText(result: LessonResult): string {
     if (result.state === 'failure' && result.reason && result.code) {
-      const diagnosis = result.diagnosis ? ` ${diagnosisText(result.diagnosis)}` : '';
-      return `${i18n.t(`practice:reason.${result.reason}`)} — ${i18n.t(`practice:codes.${result.code}`)}${diagnosis}`;
+      const { expected, recognized, guard } = result.diagnosis ?? {};
+      const step = result.step + 1;
+      if (guard) return i18n.t(`practice:diagnosis.levels.${guard}`);
+      if (result.reason === 'command' && expected && expected !== 'wait' && expected !== 'window') {
+        if (expected === 'guard') return i18n.t('practice:diagnosis.guard');
+        const wanted = guideEntryByMove(expected);
+        const move = recognized && guideEntryByMove(recognized);
+        const key = trainer && lessonSeries[trainer.id]
+          ? lessonGuide(trainer.id).recipe[result.step]?.button : undefined;
+        const next = key ? i18n.t('practice:diagnosis.retry', { step, button: lessonLabels(device, 1).buttons[key] })
+          : wanted && i18n.t('practice:diagnosis.expected', { move: guideCopy(wanted, i18n.language).label });
+        if (next) return move ? `${next}\n${i18n.t('practice:diagnosis.recognized', { move: guideCopy(move, i18n.language).label })}` : next;
+      }
+      return i18n.t(`practice:codes.${result.code}`, { step });
     }
     const percent = result.maxHp > 0 ? Math.round(result.damage / result.maxHp * 100) : 0;
     const stats = result.hits > 0 || result.damage > 0
@@ -690,7 +708,14 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     return `${i18n.t('practice:successNote')}${stats}`;
   }
   function show(fight: FightView): void {
-    if (locale !== i18n.language) { locale = i18n.language; options(); }
+    const currentDevice = activeGuideDevice();
+    if (locale !== i18n.language || currentDevice !== device || bindings !== settings().controls) {
+      locale = i18n.language;
+      device = currentDevice;
+      bindings = settings().controls;
+      guidanceToken = '';
+      options();
+    }
     const choice = chosen();
     const free = choice === 'free';
     // The HUD names the fighters actually sitting in the seats (#302): both the
@@ -729,14 +754,27 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       const counts = trainer.tally;
       const steps = progress && progress.total > 1 && progress.step > 0
         ? ` · ${i18n.t('practice:progress', { step: progress.step, total: progress.total })}` : '';
-      text(state, pendingChoice ? i18n.t('practice:state.switching') : `${i18n.t('practice:state.training')}${steps}`);
+      const reason = hintMessage?.result.reason;
+      text(state, pendingChoice ? i18n.t('practice:state.switching')
+        : reason ? i18n.t(`practice:reason.${reason}`) : `${i18n.t('practice:state.training')}${steps}`);
       text(tally, counts.success + counts.failure > 0
         ? i18n.t('practice:summary', { success: counts.success, failure: counts.failure })
         : '');
     }
-    // The latest result is rendered on every frame so a locale change re-localizes a live hint.
-    text(note, free ? '' : hintMessage ? hintText(hintMessage.result) : '');
-    if (note) note.dataset.tone = !free && hintMessage ? hintMessage.result.state === 'success' ? 'success' : 'failure' : '';
+    const current = !free && !pendingChoice;
+    const result = current ? hintMessage?.result : undefined;
+    text(note, result ? hintText(result) : '');
+    if (retry && shortcut) {
+      retry.hidden = !current || !!result || !trainer?.canRetry(fight) || !host.inputIdle();
+      if (retry.hidden) retryKey = retryPad = retryPointer = false;
+      else {
+        const family = pad.snapshot.family;
+        const select = family === 'xbox' ? 'View' : family === 'playstation' ? 'Share' : family === 'nintendo' ? '−' : 'Select';
+        shortcut.hidden = device === 'touch';
+        text(shortcut, device === 'pad' ? select : device === 'keyboard' ? 'R' : '');
+      }
+    }
+    if (note) note.dataset.tone = result?.state ?? '';
     if (card) card.dataset.state = free ? 'running' : note?.dataset.tone || 'running';
     // The combo callout belongs to the shared fight update; practice adds no modal stage.
     if (callout && callout.textContent === i18n.t('hud:callout.versus')) text(callout, '');
@@ -845,12 +883,19 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       demoCanvas.dataset.step = String(demo.currentStep);
       demoCanvas.dataset.total = String(demo.totalSteps);
       demoPanel.dataset.demoState = demo.verdict.state;
-      text(demoVerdict, i18n.t(`practice:demo.verdict.${demo.verdict.state}`));
+      renderDemoVerdict();
     } catch (error) {
       breakDemo(error);
     }
   }
+  function renderDemoVerdict(): void {
+    if (!demo) return;
+    const { state, step, total } = demo.verdict;
+    const label = state === 'running' && !demoPlaying ? 'paused' : state;
+    text(demoVerdict, i18n.t(`practice:demo.verdict.${label}`, { step, total }));
+  }
   function syncDemoControls(): void {
+    renderDemoVerdict();
     if (demoPlay) {
       demoPlay.textContent = demoPlaying ? i18n.t('practice:demo.pause') : i18n.t('practice:demo.play');
       demoPlay.setAttribute('aria-pressed', String(demoPlaying));
@@ -937,6 +982,34 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
       event.preventDefault(); first.focus({ preventScroll: true });
     }
   }
+  function retrySeries(): void {
+    if (!retry || retry.hidden || pendingChoice || activeChoice !== trainer?.id || !host.inputIdle()) return;
+    if (!trainer?.retry(sessionOf(host.fight()))) return;
+    show(host.fight());
+    canvas.focus({ preventScroll: true });
+  }
+  // The same button can disappear during a block and return before pointerup.
+  retry?.addEventListener('pointerdown', event => { retryPointer = event.isPrimary && host.inputIdle(); }, { signal });
+  retry?.addEventListener('pointercancel', () => { retryPointer = false; }, { signal });
+  retry?.addEventListener('click', event => {
+    if (event.detail === 0 || retryPointer) retrySeries();
+    retryPointer = false;
+  }, { signal });
+  retry?.addEventListener('keydown', event => {
+    if (event.code === 'Enter' || event.code === 'Space') {
+      event.stopPropagation();
+      if (event.repeat) event.preventDefault();
+    }
+  }, { signal });
+  document.addEventListener('keydown', event => {
+    if (event.code !== 'KeyR' || event.repeat || typingTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    retryKey = !!retry && !retry.hidden && host.inputIdle();
+  }, { signal });
+  document.addEventListener('keyup', event => {
+    if (event.code !== 'KeyR' || !retryKey) return;
+    retryKey = false;
+    retrySeries();
+  }, { signal });
   // The open example eats Escape and Tab before the fight keys see them.
   document.addEventListener('keydown', event => {
     if (!demoPanel || demoPanel.hidden) return;
@@ -1051,14 +1124,25 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
         return;
       }
       const result = trainer?.afterStep(session);
-      // A repeated identical miss keeps the existing hint instead of re-announcing it.
-      if (result && !result.repeat) hintMessage = { result, left: hintSeconds };
+      // Do not narrate the previous attempt over a new chain or keep
+      // re-announcing the same unattended guard drill.
+      if (result && (!result.repeat || (result.code !== 'guard-missed' && result.code !== 'out-of-range'))) {
+        hintMessage = { result, left: hintSeconds };
+      } else if (trainer?.ready && session.state.player.action) hintMessage = undefined;
       show(session.state);
     },
     refresh(fight: FightView): void { show(fight); },
     /** Advances the example and clears the self-dismissing hint on the host frame clock. */
     tick(dt: number): void {
+      const down = !!pad.snapshot.selectHeld;
+      if (down && !selectDown) retryPad = !!retry && !retry.hidden && host.inputIdle();
+      if (!down && retryPad) {
+        retryPad = false;
+        if (pad.snapshot.status === 'ready') retrySeries();
+      }
+      selectDown = down;
       tickDemo(dt);
+      if (host.fight().phase === 'paused' && (device !== activeGuideDevice() || bindings !== settings().controls)) show(host.fight());
       if (!pendingChoice) {
         if (hintMessage) {
           hintMessage.left -= dt;

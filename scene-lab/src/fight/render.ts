@@ -14,6 +14,7 @@ import { FOLDER_PAPER, FOLDER_PAPER_BURST, FOLDER_PROP, FOLDER_SHAPES, folderHel
 import { screamWaveCrosses } from './scream-wave.ts';
 import { folderFlightSeconds } from './folder.ts';
 import { drawSpriteDraw, publicAssetUrl, warmSpriteSegmentWarp } from './presentation.ts';
+import { costumeImage } from './costume.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry, type RegisteredArena } from './arenas.ts';
 import { bindReusedSpriteFrames, reusedFrameSource, spriteCategories, spriteSets, type SpriteCategory, type SpriteManifest } from './sprite-sets.ts';
 import { banditProportionsFile, fightArtManifest } from './bandit-proportions.ts';
@@ -120,6 +121,11 @@ export function watchArtLoad(controller: AbortController) {
     timedOut: () => controller.signal.reason instanceof DOMException && controller.signal.reason.name === 'TimeoutError',
   };
 }
+// Inset of the same 111 illustration shown in the queue scene. The old
+// vfx/ticket export has a rectangular thumb mask through its first numeral.
+const ticketSheet = { width: 1448, height: 1086, x: 696, y: 218, w: 382, h: 421 };
+let rejectedTicketSheets = 0;
+
 /** Resource layout of the approved sets; the composition itself comes from `spriteSets`. */
 const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   boxer: index => `boxer-${index}.webp`,
@@ -207,7 +213,7 @@ const spriteFiles: { [K in SpriteCategory]: (index: number) => string } = {
   grandmaQueue: index => `grandma-queue-${index}.webp`,
   grandmaStoolBackflip: index => `grandma-stool-backflip-${index}.webp`,
   grandmaLowTumble: index => `grandma-low-tumble-${index}.webp`,
-  ticketProjectile: () => 'vfx/ticket.webp',
+  ticketProjectile: () => '../queue-ticket.webp',
   grandmaUmbrellaPop: index => `grandma-umbrella-pop-${index}.webp`,
   grandmaUmbrellaPoke: index => `grandma-umbrella-poke-${index}.webp`,
   grandmaUmbrellaBoomerang: index => `grandma-umbrella-boomerang-${index}.webp`,
@@ -256,7 +262,8 @@ function spriteRequests(categories: readonly SpriteCategory[]) {
   const slots = categories.flatMap(category => Array.from({ length: spriteSets[category].count }, (_, index) => {
     const source = reusedFrameSource(category, index) ?? { category, index };
     const file = banditProportionsFile(source.category, source.index) ?? spriteFiles[source.category](source.index);
-    return { category, index, url: assetBase + file };
+    const retry = category === 'ticketProjectile' && rejectedTicketSheets ? `?retry=${rejectedTicketSheets}` : '';
+    return { category, index, url: assetBase + file + retry };
   }));
   return { slots, uniqueUrls: [...new Set(slots.map(slot => slot.url))] };
 }
@@ -266,18 +273,28 @@ async function loadCategoryImages({ slots, uniqueUrls }: ReturnType<typeof sprit
   const loadedUnique = await Promise.all(uniqueUrls.map(url => batch.load(url)));
   const byUrl = new Map(uniqueUrls.map((url, position) => [url, loadedUnique[position]!] as const));
   const images: Partial<SpriteImages> = {};
-  slots.forEach(({ category, index, url }) => {
+  await Promise.all(slots.map(async ({ category, index, url }) => {
     const image = byUrl.get(url)!, frame = manifest[category][index]!;
     // The registry approves the decoded drawing itself; metadata is never a silent resize of another image.
-    if (image.naturalWidth !== frame.width || image.naturalHeight !== frame.height) throw new AssetLoadError('hud:load.poses');
-    (images[category] ??= [])[index] = image;
+    // The ticket is a window onto the approved queue illustration. Validate both the
+    // sheet and its registered window, just as we validate a standalone frame.
+    if (category === 'ticketProjectile' && (frame.width !== 410 || frame.height !== 452)) throw new AssetLoadError('hud:load.poses');
+    const source = category === 'ticketProjectile' ? ticketSheet : frame;
+    if (image.naturalWidth !== source.width || image.naturalHeight !== source.height) {
+      // A valid but wrong drawing can stay decoded in the document even with
+      // no-store. Only a subsequent load after rejection needs a fresh URL.
+      if (category === 'ticketProjectile') rejectedTicketSheets++;
+      throw new AssetLoadError('hud:load.poses');
+    }
+    (images[category] ??= [])[index] = await costumeImage(image, category, index);
     // Pre-warp calibrated segment bitmaps during asset load (few slice draws per bitmap, cached for reuse).
     const rawFrame = manifest[category][index]!;
     const warp = angelikaSpriteSegmentWarp(category, index, rawFrame);
     if (warp) {
       warmSpriteSegmentWarp(image, calibrateFighterFrame('angelika', rawFrame, category, index), warp);
     }
-  });
+  }));
+  if (batch.signal.aborted) throw abortReason(batch.signal);
   return images;
 }
 /** The categories a loaded asset set carries; a category nobody requested stays empty (#940). */
@@ -364,6 +381,33 @@ const STARLIGHT_FLASH_REACH = starlightWorldPoint([190, 0])[0];
 /** Half-height of the flash cone at its far end, in runtime arena pixels. */
 const STARLIGHT_FLASH_SPREAD = 96;
 
+export function workerHasShovel(assets: Assets, match: Fight['match']): boolean {
+  return assets.arenaEntry.id === 'courtyard' && (match.p1 === 'worker' || match.p2 === 'worker');
+}
+
+/** In the Worker scene the shovel leaves its spot by the door. Borrow matching
+ * plaster, ledge and paving from the same courtyard, in plate coordinates. */
+export function emptyShovelSpot(c: CanvasRenderingContext2D, plate: HTMLImageElement): void {
+  c.save();
+  c.beginPath();
+  c.moveTo(1191, 362); c.lineTo(1254, 366); c.lineTo(1237, 441);
+  c.lineTo(1190, 448); c.closePath(); c.clip();
+  c.drawImage(plate, 1118, 362, 64, 86, 1190, 362, 64, 86);
+  c.restore();
+  c.save();
+  c.beginPath();
+  c.moveTo(1194, 435); c.lineTo(1234, 435); c.lineTo(1209, 614);
+  c.lineTo(1165, 614); c.closePath(); c.clip();
+  c.drawImage(plate, 1215, 435, 69, 179, 1165, 435, 69, 179);
+  c.restore();
+  c.save();
+  c.beginPath();
+  c.moveTo(1150, 601); c.lineTo(1194, 595); c.lineTo(1225, 607); c.lineTo(1223, 695);
+  c.lineTo(1156, 696); c.lineTo(1139, 686); c.closePath(); c.clip();
+  c.drawImage(plate, 324, 595, 86, 101, 1139, 595, 86, 101);
+  c.restore();
+}
+
 export class FightRenderer {
   private ctx: CanvasRenderingContext2D;
   private particles: Particle[] = [];
@@ -381,6 +425,8 @@ export class FightRenderer {
   private raster: RasterScale;
   /** Blob shadows under the fighters; the lighting lab turns them off and draws them itself under the lit sprites. */
   shadows = true;
+  /** The animation viewer can flip the composited scene after this draw. */
+  outputMirrored = false;
   /**
    * PvP host opt-in (#290): small P1/P2 plates that follow each seat's own
    * fighter around the arena. Solo, story, practice and DEV hosts keep them
@@ -714,7 +760,7 @@ export class FightRenderer {
     const loopOwner = held === slot ? this.fightState?.lastDance?.live?.owner ?? null : null;
     if (loopOwner) this.lastDanceRing(this.fightState![loopOwner], 'back');
     const c = this.ctx, sprites = fighterSprites(f, worker, this.assets.manifest, time, ending, this.reducedMotion, changing, flight, rise, this.catalog(), character, this.fighters, summonCel, boxerBodyJab, trolleyCatchPose, boomerangCatchPose);
-    for (const s of sprites) drawSpriteDraw(c, s, this.assets);
+    for (const s of sprites) drawSpriteDraw(c, s, this.assets, this.outputMirrored);
     if (loopOwner) this.lastDanceRing(this.fightState![loopOwner], 'front');
     if (f.hp === 0 || f.reaction === 'down' || f.reaction === 'getup') return;
     if (character === 'angelika') this.angelikaWhip(f);
@@ -1108,21 +1154,42 @@ export class FightRenderer {
     c.drawImage(this.assets.dirtClod[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
     c.restore();
   }
-  /**
-   * The flying Ticket No. 111 (#1036): the approved ticket sprite at its world position,
-   * mirrored by the launch facing at one consistent size for the whole straight flight.
-   * Drawn from the readonly state, so pause and mid-flight moments show it exactly where
-   * the model keeps it.
-   */
+  /** The direction moves the ticket, never the printed number. The slanted left
+   * edge clears the thumb above the first 1 without cutting into its foot. */
   private ticket(d: DeepReadonly<Fight['ticket']['active'][number]>): void {
     const c = this.ctx, frame = this.assets.manifest.ticketProjectile[0];
     c.save();
     c.translate(d.x, combatData.arena.ground - d.y);
-    c.scale(d.facing, 1);
-    c.scale(frame.scale, frame.scale);
-    c.drawImage(this.assets.ticketProjectile[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+    c.scale(this.outputMirrored ? -frame.scale : frame.scale, frame.scale);
+    c.translate(-frame.anchorX, -frame.anchorY);
+    const { x, y, w, h } = ticketSheet;
+    const scale = frame.width / w;
+    c.scale(scale, scale);
+    c.beginPath();
+    c.moveTo(34, 0); c.lineTo(w - 6, 0); c.lineTo(w, 6);
+    c.lineTo(w, h - 6); c.lineTo(w - 6, h); c.lineTo(5, h); c.lineTo(0, h - 5);
+    c.lineTo(25, 115); c.closePath(); c.clip();
+    c.drawImage(this.assets.ticketProjectile[0], x, y, w, h, 0, 0, w, h);
     c.restore();
   }
+
+  /** The plate, its lettering and the light from the lamp stay in the same space. */
+  private enterPlateSpace(): void {
+    if (!this.outputMirrored) return;
+    const c = this.ctx;
+    c.save();
+    c.translate(logicalArena.width, 0);
+    c.scale(-1, 1);
+  }
+
+  private drawPlate(removeShovel = false): void {
+    const c = this.ctx;
+    this.enterPlateSpace();
+    c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
+    if (removeShovel) emptyShovelSpot(c, this.assets.arena);
+    if (this.outputMirrored) c.restore();
+  }
+
   /**
    * Grandma's stool prop (#1142): one approved drawing at its registered center
    * socket anchor and constant world scale, rotated by its tumble angle around
@@ -1490,18 +1557,15 @@ export class FightRenderer {
   draw(s: Fight, showBoxes = false, view: ViewTransform = identityView()): void {
     this.fightState = s;
     const c = this.ctx;
-    const shakeX = this.reducedMotion ? 0 : Math.sin(this.visualTime * 91) * this.shake;
-    const shakeY = this.reducedMotion ? 0 : Math.cos(this.visualTime * 73) * this.shake * .4;
+    const { x: shakeX, y: shakeY } = this.shakeOffset();
     c.setTransform(this.raster, 0, 0, this.raster, 0, 0);
     c.clearRect(0, 0, logicalArena.width, logicalArena.height); c.save();
+    // Keep the backing plate stationary under both the HUD pan and impact shake.
+    this.drawPlate();
     if (shakeX || shakeY) c.translate(shakeX, shakeY);
-    // A downward HUD pan shifts the camera plate and would otherwise leave the
-    // canvas top empty. Keep an unpanned plate under the transformed scene so
-    // that band stays painted while the HUD covers it.
-    c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
     c.save();
     c.translate(view.x, view.y); c.scale(view.scale, view.scale);
-    c.drawImage(this.assets.arena, 0, 0, logicalArena.width, logicalArena.height);
+    this.drawPlate(workerHasShovel(this.assets, s.match));
     if (this.shadows) for (const f of [s.player, s.worker]) {
       if (skyBellyMarker(f, this.catalog())) continue; // The locked landing marker is the floor cue while the body is above it.
       const flying = f.action?.kind === 'grandmaUmbrellaFlight' && f.y > 0;
@@ -1571,6 +1635,7 @@ export class FightRenderer {
     this.shotTracers(s);
     for (const flash of this.flashes) { this.muzzleFlash(flash); flash.fresh = false; flash.pending = 0; flash.pastSpawn = false; }
     const stageExtras = this.assets.arenaEntry.extras ?? [];
+    this.enterPlateSpace();
     if (stageExtras.includes('warm-glow')) {
       const glow = c.createRadialGradient(1295, 145, 10, 1295, 145, 160);
       glow.addColorStop(0, '#ffbc6c15'); glow.addColorStop(1, '#ffbc6c00');
@@ -1585,20 +1650,28 @@ export class FightRenderer {
       }
       c.restore();
     }
+    if (this.outputMirrored) c.restore();
     for (const p of this.particles) {
       c.globalAlpha = p.life / p.max; c.fillStyle = p.color;
       c.fillRect(p.x, p.y, p.size * 2, p.size); c.globalAlpha = 1;
     }
     for (const page of this.papers) this.paper(page);
     c.textAlign = 'center'; c.font = 'bold italic 24px Arial'; c.lineWidth = 4;
-    for (const tag of this.tags) { c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, tag.x, tag.y); c.fillStyle = tag.color; c.fillText(tag.text, tag.x, tag.y); }
+    const sign = this.outputMirrored ? -1 : 1;
+    if (this.outputMirrored) { c.save(); c.scale(-1, 1); }
+    for (const tag of this.tags) {
+      c.globalAlpha = Math.min(1, tag.life * 4); c.strokeStyle = '#301c2a'; c.strokeText(tag.text, sign * tag.x, tag.y);
+      c.fillStyle = tag.color; c.fillText(tag.text, sign * tag.x, tag.y);
+    }
     // Pure-state Red '9' can heal cue (#1130): derives from serialized heal state on the unfrozen fight clock.
     for (const owner of ['player', 'worker'] as const) {
       const cue = banditNineCanHealCue(s, owner);
       if (!cue || cue.alpha <= 0) continue;
       const cy = combatData.arena.ground - s[owner].y - cue.y;
-      c.globalAlpha = cue.alpha; c.strokeStyle = '#1e3024'; c.strokeText(cue.text, cue.x, cy); c.fillStyle = '#a8f0b2'; c.fillText(cue.text, cue.x, cy);
+      c.globalAlpha = cue.alpha; c.strokeStyle = '#1e3024'; c.strokeText(cue.text, sign * cue.x, cy);
+      c.fillStyle = '#a8f0b2'; c.fillText(cue.text, sign * cue.x, cy);
     }
+    if (this.outputMirrored) c.restore();
     c.globalAlpha = 1;
     if (this.seatMarkers) this.drawSeatMarkers(s, view);
     c.restore();

@@ -496,3 +496,42 @@ test('standalone and Practice default consumers paint the approved courtyard thr
   expect(requests).not.toContain(OFFICE_PLATE);
   expect(errors).toEqual([]);
 });
+
+test('the yard loses its spare shovel only while a Worker occupies either seat', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, soundEnabled: false, dev: { combatCameraEnabled: false },
+  })));
+  await page.clock.install({ time: new Date('2026-12-29T04:00:00Z') });
+  await page.goto(`${origin}/practice.html`);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  await page.clock.pauseAt(new Date('2026-12-29T05:00:00Z'));
+  const courtyard = async () => {
+    await page.clock.runFor(80);
+    const blade = await compareWorldToPlate(page, YARD_PLATE, 1183, 670);
+    const handle = await compareWorldToPlate(page, YARD_PLATE, 1220, 379);
+    const step = await compareWorldToPlate(page, YARD_PLATE, 1294, 670);
+    for (const part of [blade, handle, step]) expect(sampleInFrame(part.screen)).toBe(true);
+    return { blade: blade.live, handle: handle.live, step: step.live };
+  };
+  const worker = await courtyard();
+  await page.keyboard.press('Escape');
+  await page.locator('#practice-pause-picker button[data-practice-mode=free]').click();
+  await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+  await page.keyboard.press('Escape');
+  for (const [seat, fighter, removed] of [['dummy', 'officer', false], ['player', 'worker', true], ['player', 'boxer', false]] as const) {
+    await page.locator(`#practice-free-setup [data-${seat}=${fighter}]`).click();
+    await expect(arena(page)).toHaveAttribute(`data-free-${seat}`, fighter);
+    await page.locator('#resume').click();
+    const scene = await courtyard();
+    // Same plate, camera and lighting. Only the two shovel samples should
+    // change on swapping out the Worker. Neither fighter covers these points.
+    expect(distance(scene.step, worker.step)).toBeLessThan(5);
+    for (const part of ['blade', 'handle'] as const) {
+      const delta = distance(scene[part], worker[part]);
+      if (removed) expect(delta, part).toBeLessThan(5);
+      else expect(delta, part).toBeGreaterThan(35);
+    }
+    await page.keyboard.press('Escape');
+  }
+});

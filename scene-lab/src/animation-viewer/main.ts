@@ -7,7 +7,7 @@ import { FightAudio, FightRenderer, loadAssets, type Assets } from '../fight/ren
 import { buildScene, resolveScene, STEP } from './scenarios.ts';
 import { PreviewPlayer } from './player.ts';
 import { createPreviewJob, PreviewScheduler, type PreviewJob } from './preview-scheduler.ts';
-import { scenePreviewBounds } from './preview-frame.ts';
+import { scenePreviewBounds, viewerCamera } from './preview-frame.ts';
 import { fitPreviewCrop, type GuideCrop } from '../fight/guide-frame.ts';
 import { characterById, outcomeLabels, outcomeNote, retainedOutcome, supportsOutcome, viewerCharacters, type OutcomeId } from './catalog.ts';
 import { referenceEntries, referenceTarget, type ReferenceEntry } from './reference.ts';
@@ -113,34 +113,25 @@ function fillOutcomes(): void {
 fillScenes();
 fillOutcomes();
 
-let anchorX = W / 2, anchorY = FLOOR - 295;
-
-function worldToScreen(x: number, y: number): [number, number] {
-  if (view.zoom === 1) return [view.side === 1 ? x : W - x, y];
-  return [W / 2 + (x - anchorX) * view.zoom * view.side, H * .51 + (y - anchorY) * view.zoom];
-}
+type Projection = (x: number, y: number) => [number, number];
 
 function drawScene(): void {
   if (!renderer) { screen.clearRect(0, 0, W, H); return; }
+  renderer.outputMirrored = view.side === -1;
   renderer.draw(player.state, false);
   const actor = player.state[player.actorSlot];
-  anchorX = actor.x; anchorY = FLOOR - actor.y - 295;
+  const camera = viewerCamera(W, H, actor.x, FLOOR - actor.y - 295, view.zoom, view.side);
+  const shake = renderer.shakeOffset();
+  const worldToScreen: Projection = (x, y) => [(x + shake.x) * camera.a + camera.e, (y + shake.y) * camera.d + camera.f];
   mainDraws++;
   canvas.dataset.mainDraws = String(mainDraws);
   screen.clearRect(0, 0, W, H);
   screen.save();
-  if (view.zoom === 1) {
-    if (view.side === -1) { screen.translate(W, 0); screen.scale(-1, 1); }
-    screen.drawImage(off, 0, 0);
-  } else {
-    screen.translate(W / 2, H * .51);
-    screen.scale(view.zoom * view.side, view.zoom);
-    screen.translate(-anchorX, -anchorY);
-    screen.drawImage(off, 0, 0);
-  }
+  screen.setTransform(camera);
+  screen.drawImage(off, 0, 0);
   screen.restore();
-  if (anchorBox.checked) drawAnchor(actor.x, FLOOR - actor.y);
-  if (boxesBox.checked) drawBoxes();
+  if (anchorBox.checked) drawAnchor(worldToScreen, actor.x, FLOOR - actor.y);
+  if (boxesBox.checked) drawBoxes(worldToScreen);
 }
 
 /** Немедленная перерисовка после действия пользователя; неизменное состояние цикл не рисует. */
@@ -151,7 +142,7 @@ function renderNow(): void {
   lastStep = player.currentStep;
 }
 
-function drawAnchor(x: number, y: number): void {
+function drawAnchor(worldToScreen: Projection, x: number, y: number): void {
   const [sx, sy] = worldToScreen(x, y), size = 10 * Math.min(3, view.zoom);
   screen.save();
   screen.strokeStyle = '#9df1ff'; screen.fillStyle = '#52b7dc55'; screen.lineWidth = 2;
@@ -166,7 +157,7 @@ function drawAnchor(x: number, y: number): void {
   screen.restore();
 }
 
-function drawBoxes(): void {
+function drawBoxes(worldToScreen: Projection): void {
   screen.save();
   screen.lineWidth = 2 / Math.min(3, view.zoom) * 1.5;
   const fight = player.state;

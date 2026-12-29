@@ -27,6 +27,8 @@ export interface PadSnapshot {
   pressed: PadAction[];
   /** Actions that fell since the previous poll. */
   released: PadAction[];
+  /** Standard Select/View, separate from combat bindings and menu navigation. */
+  selectHeld?: true;
 }
 
 /** Our parameters, not MK3 numbers: stick/trigger engage at 0.35, release at or below 0.25. */
@@ -36,6 +38,7 @@ export const PAD_RELEASE = 0.25;
 export const PAD_ORDER: readonly PadAction[] = ['light', 'heavy', 'leadKick', 'rearKick', 'block', 'jump', 'dodge', 'pause'];
 /** Menu/pause keeps its physical button; the profile never reassigns it. */
 const PAUSE_BUTTON = 9;
+const SELECT_BUTTON = 8;
 /** LT/RT engage like the stick, face buttons and bumpers stay digital. */
 const TRIGGER_BUTTONS = new Set([6, 7]);
 const DIRECTION_KEYS = ['left', 'right', 'up', 'down'] as const;
@@ -233,7 +236,9 @@ class PadReading {
     const released = [...this.previous].filter(action => !held.includes(action));
     this.previous = new Set(held);
     this.notePhysical(pad);
-    return this.save({ status: 'ready', id: pad.id, family: padFamily(pad.id), directions, actions: held, pressed, released });
+    const selectHeld = this.physical.has(SELECT_BUTTON) && !this.suppressedButtons.has(SELECT_BUTTON);
+    return this.save({ status: 'ready', id: pad.id, family: padFamily(pad.id), directions, actions: held, pressed, released,
+      ...(selectHeld ? { selectHeld: true } : {}) });
   }
 
   /**
@@ -291,6 +296,7 @@ class PadReading {
     this.physical.clear();
     for (const index of PAD_ASSIGNABLE_BUTTONS) if (this.physicallyDown(pad, index)) this.physical.add(index);
     if (this.downAt(pad, PAUSE_BUTTON)) this.physical.add(PAUSE_BUTTON);
+    if (this.downAt(pad, SELECT_BUTTON)) this.physical.add(SELECT_BUTTON);
     const raw = this.rawDirections(pad);
     this.physicalDirections.clear();
     for (const key of DIRECTION_KEYS) if (raw[key]) this.physicalDirections.add(key);

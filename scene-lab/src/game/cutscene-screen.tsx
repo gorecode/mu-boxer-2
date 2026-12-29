@@ -53,6 +53,18 @@ function interactiveTarget(target: EventTarget | null): boolean {
   );
 }
 
+// Pointer events already handle taps and holds on the picture. If a skip
+// unmounts the frame before lift, the browser can still synthesize a click
+// on the next screen. Cancel that default at the source, leaving controls native.
+function bindPictureTouch(frame: HTMLDivElement | null) {
+  if (!frame) return;
+  const preventClick = (event: TouchEvent) => {
+    if (!interactiveTarget(event.target)) event.preventDefault();
+  };
+  frame.addEventListener('touchstart', preventClick, { passive: false });
+  return () => frame.removeEventListener('touchstart', preventClick);
+}
+
 function revealPanelAction(event: FocusEvent<HTMLDivElement>): void {
   event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -164,14 +176,14 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     return current.store.loadState === 'ready';
   };
 
-  const performSkip = (via: HoldSource | null = null) => {
+  const performSkip = () => {
     if (!canSkipNow()) {
       hold.current = createHold();
       source.current = null;
       paint(false, 0);
       return;
     }
-    if (via !== 'pointer') latchCutsceneSpace();
+    if (cutsceneSpaceHeld()) latchCutsceneSpace();
     adapterRef.current.skip();
   };
 
@@ -180,9 +192,9 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     adapterRef.current.nextCue();
   };
 
-  const applyEffect = (effect: HoldEffect, via: HoldSource | null = null) => {
+  const applyEffect = (effect: HoldEffect) => {
     if (effect === 'advance') performAdvance();
-    else if (effect === 'skip') performSkip(via);
+    else if (effect === 'skip') performSkip();
   };
 
   const dropHold = () => {
@@ -276,7 +288,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       const sampled = holdSample(hold.current, now, tokenRef.current);
       hold.current = sampled.state;
       if (sampled.effect === 'skip') {
-        actions.current.performSkip(source.current);
+        actions.current.performSkip();
         actions.current.paint(false, 0);
       } else if (hold.current.phase === 'intent') actions.current.paint(true, holdProgress(hold.current, now));
       if (!alive) return;
@@ -337,10 +349,9 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       if (source.current !== 'keyboard') return;
       const released = holdRelease(hold.current, performance.now(), adapterRef.current.store.cue.id);
       hold.current = released.state;
-      const via = source.current;
       source.current = null;
       actions.current.paint(false, 0);
-      actions.current.applyEffect(released.effect, via);
+      actions.current.applyEffect(released.effect);
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -395,7 +406,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
         hold.current = released.state;
         source.current = null;
         actions.current.paint(false, 0);
-        actions.current.applyEffect(released.effect, 'pad');
+        actions.current.applyEffect(released.effect);
       }
     };
     bindCutscenePad(onPad);
@@ -443,7 +454,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
     hold.current = released.state;
     source.current = null;
     paint(false, 0);
-    applyEffect(released.effect, 'pointer');
+    applyEffect(released.effect);
   };
   const onPointerCancel = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointerId.current !== null && pointerId.current !== event.pointerId) return;
@@ -469,6 +480,7 @@ export const CutsceneScreen = observer(function CutsceneScreen({
       <div
         className="cutscene-frame"
         id="cutscene-frame"
+        ref={bindPictureTouch}
         inert={menuOpen}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}

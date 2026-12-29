@@ -9,6 +9,7 @@ export type DebugView = 'color' | 'light' | 'mask' | 'normal';
 export type GlStatus = 'ok' | 'lost' | 'error' | 'unavailable';
 export interface ShadowSpec { x: number; alpha: number }
 export interface LitFrame {
+  plate: HTMLImageElement | HTMLCanvasElement;
   sprites: SpriteDraw[];
   shadows: ShadowSpec[];
   lights: ResolvedLights;
@@ -157,6 +158,7 @@ export class LitRenderer {
   private program: WebGLProgram | null = null;
   private buffer: WebGLBuffer | null = null;
   private flat: WebGLTexture | null = null;
+  private uploadedPlate?: LitFrame['plate'];
   private arenaTexture: WebGLTexture | null = null;
   private textures: WebGLTexture[] = [];
   private albedo = new Map<string, WebGLTexture>();
@@ -211,7 +213,7 @@ export class LitRenderer {
   }
   /** Drops JS references; a lost context has already invalidated the objects. */
   private forget(): void {
-    this.program = null; this.buffer = null; this.flat = null; this.arenaTexture = null;
+    this.program = null; this.buffer = null; this.flat = null; this.arenaTexture = null; this.uploadedPlate = undefined;
     this.textures = []; this.albedo.clear(); this.normals.clear(); this.uniforms.clear();
   }
   private init(): void {
@@ -242,6 +244,7 @@ export class LitRenderer {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     this.arenaTexture = this.texture(gl, this.assets.arena, true);
+    this.uploadedPlate = this.assets.arena;
     this.flat = this.texture(gl, { width: 1, height: 1, data: new Uint8Array([128, 128]) });
     for (const category of spriteCategories) {
       this.assets[category].forEach((image, index) => {
@@ -345,7 +348,12 @@ export class LitRenderer {
     this.scratch.set([ARENA.width / arena.naturalWidth, 0, 0, 0, ARENA.height / arena.naturalHeight, 0, 0, 0, 1]);
     gl.uniformMatrix3fv(this.uniform('u_matrix'), false, this.scratch);
     gl.uniform2f(this.uniform('u_size'), arena.naturalWidth, arena.naturalHeight);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.arenaTexture); gl.uniform1i(this.uniform('u_albedo'), 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.arenaTexture);
+    if (frame.plate !== this.uploadedPlate) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame.plate);
+      this.uploadedPlate = frame.plate;
+    }
+    gl.uniform1i(this.uniform('u_albedo'), 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.draws++;
   }

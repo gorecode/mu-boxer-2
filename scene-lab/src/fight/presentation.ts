@@ -10,11 +10,11 @@ import { i18n } from '../i18n/index.ts';
 import type { Difficulty } from './difficulty.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
 import { FIGHTERS, type FighterRegistry } from './fighters.ts';
-import { celAt, type Attack, type MoveCatalog } from './moves.ts';
-import { angelikaWarpSlices, type SpriteSegmentWarp } from './fighter-scale.ts';
-import type { SpriteCategory, SpriteFrame } from './sprite-sets.ts';
+import { actionDeadline, celAt, type Attack, type MoveCatalog } from './moves.ts';
+import { angelikaWarpSlices, calibrateGrandmaFrame, type SpriteSegmentWarp } from './fighter-scale.ts';
+import type { SpriteCategory, SpriteFrame, SpriteManifest } from './sprite-sets.ts';
 import type { SpriteDraw } from './sprite.ts';
-import type { CharacterId } from './types.ts';
+import type { CharacterId, FightView } from './types.ts';
 import { workerAttackHint } from './worker-hint.ts';
 
 /** Localized display name of a fighter (the HUD's uppercase prose): the descriptor's i18n key, resolved fresh at call time. */
@@ -30,6 +30,12 @@ export function fighterDisplayName(character: CharacterId, source: FighterRegist
 /** Declined (genitive) proper name of a fighter for the arena label's «against …» slot. */
 export function fighterDisplayNameGenitive(character: CharacterId, source: FighterRegistry = FIGHTERS): string {
   return i18n.t(`game:versus.charactersGenitive.${source.descriptor(character).name.key}`);
+}
+
+/** English "VS THE" supplies the article. Russian «ПРОТИВ» needs the declined name. */
+export function matchupCallout(left: CharacterId, right: CharacterId, source: FighterRegistry = FIGHTERS): string {
+  const p2 = i18n.language === 'en' ? fighterName(right, source) : fighterDisplayNameGenitive(right, source).toUpperCase();
+  return i18n.t('hud:callout.versus', { p1: fighterName(left, source), p2 });
 }
 
 /** Relative public URL of the fighter's portrait: the descriptor path through the host's asset base. */
@@ -64,6 +70,83 @@ export function opponentAttackHint(opponent: CharacterId, kind: Attack, time: nu
 /** Idle caption: the Worker's grip-swap tell stays Worker-only; every other opponent stays silent. */
 export function opponentIdleHint(opponent: CharacterId, stageTime: number): string {
   return opponentHasAuthoredHints(opponent) && stageTime > 0 ? i18n.t('hud:hints.gripSwap') : '';
+}
+
+// Do not introduce a caption on the last few frames of a recovery. Once
+// visible it lasts only while that same opportunity still exists.
+const MIN_OPENING_SECONDS = .16;
+
+/** Story only. The editor still labels individual cels, even when paused. */
+export function createStoryHint() {
+  let visibleFor: FightView['worker']['action'] | 'grip' | undefined;
+  let release = false;
+  return (fight: FightView, catalog: MoveCatalog): string => {
+    const previous = visibleFor;
+    visibleFor = undefined;
+    const { player, worker, match } = fight;
+    if (fight.phase !== 'fighting' || fight.ending || player.hp <= 0 || worker.hp <= 0) return '';
+
+    const attack = worker.action;
+    let remaining: number;
+    if (attack) {
+      const { phase } = celAt(attack.kind, attack.time, catalog).cel;
+      if (phase === 'windup' || phase === 'active') {
+        return opponentAttackHint(match.p2, attack.kind, attack.time, catalog);
+      }
+      const move = catalog[attack.kind];
+      // Settle can separate two strikes. Finishing a throw animation also
+      // says nothing about whether its projectile is still dangerous.
+      if (attack.time + 1e-9 < move.windup + move.active || !move.cels.some(cel => cel.hit.length)) return '';
+      remaining = actionDeadline(move, attack.result) - attack.time;
+    } else {
+      if (!opponentHasAuthoredHints(match.p2) || fight.brain.stageTime <= 0) return '';
+      remaining = fight.brain.stageTime;
+    }
+
+    // The message is for a fresh grounded response, not a buffered cancel.
+    // Check facing and normal punch range, without predicting a future hit.
+    const gap = (worker.x - player.x) * player.facing;
+    if (fight.hitstop > 0 || fight.transfer || fight.getup.state || player.stun > 0 || player.reaction ||
+        player.action || player.dash || player.dodge > 0 || player.y > 0 || worker.y > 0 ||
+        gap <= 0 || gap > catalog[fight.lightHand].range) return '';
+    const opening = attack ?? 'grip';
+    const left = Math.min(remaining, fight.remaining);
+    const blocking = player.blocking || fight.held.block;
+    if (left <= 0 || ((previous !== opening || release !== blocking) && left < MIN_OPENING_SECONDS)) return '';
+    visibleFor = opening;
+    release = blocking;
+    if (blocking) return i18n.t('hud:hints.releaseBlock');
+    return attack ? opponentAttackHint(match.p2, attack.kind, attack.time, catalog)
+      : opponentIdleHint(match.p2, fight.brain.stageTime);
+  };
+}
+
+/** The simulation emits a miss only at the end of an unconnected move.
+ * Sample every step, since a render may span several event lists. */
+export class StoryTechnique {
+  private missedAt: number | null = null;
+
+  step({ phase, player, events, held, comboQueue, time }: FightView): void {
+    if (phase !== 'fighting' || player.action || comboQueue.length || player.reaction || player.stun > 0 ||
+        player.dash || player.dodge > 0 || player.blocking || held.block || player.y > 0) {
+      this.missedAt = null;
+    } else if (events.some(event => event.type === 'miss' && event.target === 'player')) {
+      this.missedAt = time;
+    }
+  }
+
+  outcome(fight: FightView): 'hit' | 'block' | 'miss' | undefined {
+    if (fight.phase !== 'fighting') {
+      this.missedAt = null;
+      return;
+    }
+    if (fight.player.action) return fight.player.action.result;
+    if (this.missedAt === null) return;
+    // Let a follow-up take this line without flashing MISS between inputs.
+    // Half a second of copy, on the fight clock, never a delayed input.
+    const age = fight.time - this.missedAt;
+    if (age >= .1 && age < .6) return 'miss';
+  }
 }
 
 /** Authored loss lines by registered opponent id; an opponent without one reads the neutral line. */
@@ -145,12 +228,60 @@ export function warmSpriteSegmentWarp(source: HTMLImageElement, frame: SpriteFra
   return canvas;
 }
 
+// In floor-relative coordinates the seams run below the moving sleeves and above
+// the stitched patch. Both palms share the same preparation and recovery drawing.
+const lap = [
+  [-225, 180], [-108, 180], [-62, 173], [-38, 161], [-22, 140], [-8, 129], [13, 120],
+  [27, 109], [34, 107], [41, 108], [47, 108], [52, 112], [65, 121], [78, 115], [90, 105], [104, 96], [110, 103],
+] as const;
+const palmSeams = {
+  open: [...lap, [116, 125], [120, 136], [125, 139], [134, 132], [140, 134], [154, 144], [260, 144]],
+  grandmaLowPalm: [...lap, [111, 120], [110, 130], [105, 142], [98, 154], [88, 169], [101, 164], [125, 156], [145, 150], [260, 147]],
+  grandmaLowRise: [
+    [-225, 247], [-69, 247], [-64, 198], [-50, 172], [-27, 149], [-16, 134], [-5, 124], [14, 110],
+    [27, 99], [41, 98], [53, 106], [75, 126], [82, 115], [88, 107], [99, 101], [106, 95], [111, 86], [118, 71], [260, 71],
+  ],
+} as const;
+
+function plantedCrouch(ctx: CanvasRenderingContext2D, seam: typeof palmSeams[keyof typeof palmSeams],
+  image: HTMLImageElement, frame: SpriteFrame): void {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-225, 50);
+  // Underlap the steep back seam horizontally too. At the front keep the
+  // crouch below the far fingertips so they never show under the extended arm.
+  for (const [x, y] of seam) {
+    const height = x >= 88 ? Math.min(y + 3, 107) : y + 3;
+    ctx.lineTo(x < 0 ? x + 3 : x, -height);
+  }
+  ctx.lineTo(260, 50);
+  ctx.clip();
+  ctx.scale(frame.scale, frame.scale);
+  ctx.drawImage(image, -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.moveTo(-225, -420);
+  for (const [x, y] of seam) ctx.lineTo(x, -y);
+  ctx.lineTo(260, -420);
+  ctx.clip();
+  ctx.beginPath();
+}
+
+// Centre and tilt of the printed 9 in the three right-facing source cels.
+// The viewer reverses an existing snapshot. Switching to the separate left
+// poses here would also move the hand, face and silhouette relative to its boxes.
+const canPrints = [
+  { x: 427.5, y: 227.5, tilt: .015 },
+  { x: 445.5, y: 172, tilt: .19 },
+  { x: 320.5, y: 340.5, tilt: .35 },
+] as const;
+
 /**
  * The one Canvas draw op behind every sprite: the exact transform order the
  * draw list describes (see `SpriteDraw`) and the same geometry `spriteMatrix`
  * hands a WebGL consumer. Renderers never inline their own copy.
  */
-export function drawSpriteDraw(ctx: CanvasRenderingContext2D, s: SpriteDraw, images: SpriteImageSets): void {
+export function drawSpriteDraw(ctx: CanvasRenderingContext2D, s: SpriteDraw, images: SpriteImageSets & { manifest: SpriteManifest }, outputMirrored = false): void {
   const frame: SpriteFrame = s.frame;
   ctx.save();
   ctx.translate(s.x, s.y);
@@ -158,11 +289,27 @@ export function drawSpriteDraw(ctx: CanvasRenderingContext2D, s: SpriteDraw, ima
   ctx.translate(s.offsetX, -220);
   ctx.rotate(s.rotation);
   ctx.translate(0, 220);
-  ctx.scale(frame.scale, frame.scale);
   ctx.globalAlpha = s.alpha;
   if (s.hurt) ctx.filter = 'brightness(1.45) sepia(.22)';
+  if (s.category === 'grandmaLowRise' || s.category === 'grandmaLowPalm') {
+    const crouch = calibrateGrandmaFrame('grandma', images.manifest.grandma[6]);
+    plantedCrouch(ctx, s.index === 0 ? palmSeams.open : palmSeams[s.category], images.grandma[6]!, crouch);
+  }
+  ctx.scale(frame.scale, frame.scale);
   const source = images[s.category][s.index]!;
   const drawable: CanvasImageSource = s.warp ? warmSpriteSegmentWarp(source, frame, s.warp) : source;
   ctx.drawImage(drawable, -frame.anchorX, -frame.anchorY + s.breath, frame.width, frame.height);
+  const label = outputMirrored && s.category === 'banditNineCan' && canPrints[s.index];
+  if (label) {
+    ctx.translate(label.x - frame.anchorX, label.y - frame.anchorY + s.breath);
+    ctx.rotate(label.tilt);
+    ctx.beginPath();
+    ctx.roundRect(-12, -14, 24, 28, 5);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.scale(-1, 1);
+    ctx.rotate(-label.tilt);
+    ctx.drawImage(drawable, -label.x, -label.y, frame.width, frame.height);
+  }
   ctx.restore();
 }

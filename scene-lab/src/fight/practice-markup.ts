@@ -29,6 +29,9 @@ export function practiceCard(exit: PracticeExit): string {
       <ol id="practice-steps" class="practice-steps" aria-label="Шаги задания" data-i18n-aria="practice:stepsLabel"></ol>
     </div>
     <p id="practice-reason" class="practice-reason" role="status" aria-live="polite"></p>
+    <button id="practice-retry-series" type="button" hidden>
+      <kbd hidden></kbd><span><strong data-i18n="practice:retrySeries"></strong><small data-i18n="practice:keepScore"></small></span>
+    </button>
     <div class="practice-actions">
       <div class="practice-begin" id="practice-begin"></div>
       <button id="practice-demo-toggle" class="practice-demo-fab" type="button" aria-expanded="false" aria-controls="practice-demo" aria-label="Показать пример" data-i18n-aria="practice:demo.showAria" data-i18n="practice:demo.show">ПРИМЕР</button>

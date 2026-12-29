@@ -693,22 +693,28 @@ body:has(#game-startup) { min-width: 0; }
 }
 .cutscene-frame {
   position: relative;
-  width: min(100%, var(--game-frame-max));
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  /* The controls can use the letterbox. Only the picture and pause take input. */
+  pointer-events: none;
   touch-action: none;
   cursor: pointer;
 }
-/* The hold hint lives inside the picture: hidden in the idle frame, it appears
-   only after the hold is recognized, floats in the free top-right corner and
-   never takes layout space, so neither the art nor its subtitles move. */
+.cutscene-frame > :is(.stage, .cutscene-menu-toggle) { pointer-events: auto; }
+/* Reserve pause clearance even with no room outside the picture. Keep the
+   progress bar below the label so a change of input never moves the art. */
 .cutscene-hint {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  max-width: calc(100% - 20px);
-  display: flex;
+  top: 4px;
+  right: 4px;
+  max-width: calc(100% - 64px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: 5px 8px;
+  padding: 5px 7px;
   background: #211915e8;
   color: #f4e2cb;
   border: 1px solid #896447;
@@ -738,29 +744,20 @@ body:has(#game-startup) { min-width: 0; }
   text-transform: uppercase;
   white-space: nowrap;
 }
-.cutscene-hint-text { min-width: 0; }
+.cutscene-hint-text { min-width: 0; overflow-wrap: anywhere; }
 .cutscene-hint-track {
-  flex: 0 0 auto;
+  grid-column: 1 / -1;
   display: block;
-  width: 64px;
+  width: 100%;
   height: 5px;
   background: #473124;
 }
 .cutscene-hint-track > span { display: block; height: 100%; width: 0; background: #efbd7c; }
-/* Narrow frames stack the chip: glyph, the two-line label and a full-width
-   bar under them, capped to a corner-sized block instead of a banner. */
-@media (max-width: 540px) {
-  .cutscene-hint { flex-direction: column; align-items: flex-start; gap: 5px; padding: 6px 8px; max-width: calc(100% - 20px); }
-  .cutscene-hint-text { max-width: 156px; }
-  .cutscene-hint-track { width: 100%; }
-}
-/* The compact pause entry: a corner chip in the free top-left of the picture,
-   in the same paper-and-ink language as the hold hint. It stays above the
-   loading and error overlays so the menu is reachable in every state. */
+/* Keep the pause entry above the loading and error overlays. */
 .cutscene-menu-toggle {
   position: absolute;
-  top: 10px;
-  left: 10px;
+  top: 4px;
+  left: 4px;
   z-index: 30;
   display: grid;
   place-items: center;
@@ -772,6 +769,44 @@ body:has(#game-startup) { min-width: 0; }
   border: 1px solid #896447;
   box-shadow: 0 3px 0 #090707;
   cursor: pointer;
+}
+@media (orientation: portrait) {
+  .cutscene-frame {
+    --headroom: clamp(0px, (100dvh - 75vw - var(--game-scene-chrome, 128px) + 44px) / 2, 172px);
+    padding-block: var(--headroom);
+  }
+  .cutscene-menu-toggle { top: max(4px, var(--headroom) - 96px); }
+  .cutscene-hint {
+    top: max(0px, var(--headroom) - 6em);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    line-height: 1.05;
+    padding: 2px 5px;
+  }
+  .cutscene-hint-text { flex: 1 1 7em; }
+}
+@media (min-aspect-ratio: 3/2) {
+  /* Divide spare width between pause and the longest label. Keep the
+     picture centred if both fit and stable whether holding or idle. */
+  .cutscene-frame {
+    --spare: max(0px, 100% - var(--game-frame-max));
+    --pause-room: min(var(--spare) / 2, max(56px, var(--spare) - 132px));
+    --hint-room: calc(var(--spare) - var(--pause-room));
+  }
+  .cutscene-frame > .stage { justify-self: start; margin-left: var(--pause-room); }
+  .cutscene-menu-toggle { left: max(4px, var(--pause-room) - 56px); }
+  .cutscene-hint {
+    top: 0;
+    right: max(0px, var(--hint-room) - 12.75em);
+    width: clamp(7.75em, var(--hint-room) - 10px, 12em);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    row-gap: 4px;
+    padding: 4px 6px;
+    font: italic 900 16px/1.16 'Workshop Display', Arial, sans-serif;
+    letter-spacing: 0;
+  }
 }
 .cutscene-menu-toggle svg {
   width: 20px;
@@ -845,6 +880,9 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 .cutscene-panel-actions button { min-width: 44px; max-width: 100%; min-height: 44px; scroll-margin: 6px; }
 .cutscene-panel-actions .primary { width: min(100%, 200px); padding: 10px 12px; font-size: 16px; }
 .cutscene-panel-actions .text-button { padding: 8px; font-size: 14px; }
+@media (min-aspect-ratio: 5/3) and (max-height: 280px) {
+  .cutscene-recovery { padding-right: max(140px, env(safe-area-inset-right)); }
+}
 /* Game subtitles: a paper nameplate and a heavier shadow keep the line
    readable on the drawn art without turning it into a speech bubble. */
 .game-scene .subtitle {
@@ -877,6 +915,10 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   line-height: 1.38;
   color: #fff7ef;
 }
+@media (max-width: 480px), (max-height: 420px) {
+  .game-scene .subtitle { bottom: 2%; left: 2%; right: 2%; gap: 3px; }
+  .game-scene .subtitle p { line-height: clamp(1.05em, 6vmin, 1.2em); }
+}
 /* An audio-error bar under the picture takes a layout row; the picture gives
    way instead of sliding under the top edge. */
 .game-root:has(> .game-scene > .game-bar) { --game-scene-chrome: 96px; }
@@ -886,7 +928,7 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 @media (prefers-reduced-motion: reduce) {
   .cutscene-hint, .cutscene-hint-track > span { animation: none; transition: none; }
 }
-@media (max-height: 480px) {
+@media (max-height: 480px) and (aspect-ratio < 3/2) {
   /* The intro's bottom row keeps its own clearance from the corner fullscreen
      control instead of letting the skip button run underneath it. */
   .game-root:has(> .game-quick-system) > .game-scene {
@@ -1061,20 +1103,37 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   padding: .06em .28em; font-size: clamp(22px, 4.7cqw, 60px); min-width: 2em;
   color: var(--story-paper); background: var(--story-ink); border: 2px solid currentColor;
 }
-#game-fight .name-row > span[id$="-hp"] { color: white; font: 700 clamp(11px, 1.65cqw, 16px) Arial, sans-serif; text-shadow: 0 1px 3px black; }
+#game-fight .name-row > span[id$="-hp"] { display: inline; color: white; font: 700 clamp(11px, 1.65cqw, 16px) Arial, sans-serif; text-shadow: 0 1px 3px black; }
 #game-fight .round-clock small, #game-fight .guard-meter-label {
   color: #fff3e1; text-shadow: 0 1px 2px black; font-weight: bold; font-size: clamp(9px, 1.4cqw, 13px); letter-spacing: 0;
 }
 @container story-hud (width < 480px) {
-  #game-fight .round-clock small, #game-fight .name-row > span[id$="-hp"] { display: none; }
-  #game-fight .guard-meter-label { width: 85%; }
-  #game-fight .name-row { margin-bottom: 4px; gap: 4px; }
+  #game-fight .round-clock small { display: none; }
+  #game-fight .fighter-hud { position: relative; align-self: start; }
+  #game-fight .name-row > span[id$="-hp"] { position: absolute; bottom: 10px; line-height: 14px; white-space: nowrap; }
+  #game-fight #player-hp { right: 0; }
+  #game-fight #worker-hp { left: 0; }
+  #game-fight .guard-track { width: min(60%, 100% - 58px); }
+  #game-fight .guard-meter-label { width: 85%; line-height: 10px; }
+  #game-fight .name-row { margin-bottom: 4px; gap: 4px; align-items: center; }
   #game-fight .health-track { height: 9px; }
-  #game-fight .can-charge { padding: 1px 3px; gap: 3px; }
+  #game-fight .can-charge, #game-fight .shot-ammo { padding: 0 3px; gap: 3px; }
+  #game-fight .can-charge b, #game-fight .shot-ammo b { font-size: 11px; line-height: 12px; }
+  #game-fight .shot-ammo { background: var(--story-ink); border: 1px solid #bc927b; }
   #game-fight .can-charge-label { letter-spacing: 0; }
+}
+@container story-hud (width < 270px) {
+  #game-fight .name-row > span[id$="-hp"] { display: none; }
+  #game-fight .name-row { justify-content: flex-start; margin-bottom: 2px; }
+  #game-fight .name-row > * { flex: none; }
+  #game-fight #timer { margin-top: 16px; font-size: 15px; }
+  #game-fight .guard-track { width: 96%; margin-block: 2px; }
+  #game-fight .guard-meter-label { width: 100%; font-family: var(--story-face); }
 }
 @container story-hud (width < 355px) {
   #game-fight .name-row strong { padding-inline: .3em; }
+}
+@container story-hud (width < 405px) {
   #game-fight .shot-ammo-label { display: none; }
 }
 @media (pointer: coarse) {
@@ -1126,12 +1185,35 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   #game-fight .direction-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); flex: none; }
   #game-fight .touch-controls button { width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 3px; letter-spacing: 0; }
   #game-fight .direction-controls button { font-size: 20px; }
+  #game-fight .touch-controls .story-moves {
+    flex: 1 1 0; min-height: 0; position: relative; container: moves / size; display: block;
+  }
   #game-fight .touch-controls .technique-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 0; min-height: 0;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); height: 100%; gap: 5px;
+    padding: 0; scroll-snap-type: y mandatory; scroll-padding-top: 49px; scrollbar-width: none;
     overflow-y: auto; overscroll-behavior: contain; align-content: start; touch-action: pan-y;
   }
-  #game-fight .technique-controls button { font-size: clamp(12px, 2.3vmin, 14px); line-height: 1.22; touch-action: pan-y; }
+  /* Reserve the rail in layout, before the first scroll or resize event. */
+  @container moves (height < 289px) {
+    #game-fight .touch-controls .technique-controls { padding-right: 16px; }
+  }
+  #game-fight .story-moves[data-scroll]::before, #game-fight .story-moves[data-scroll]::after {
+    content: ""; pointer-events: none; position: absolute; right: 5px;
+  }
+  #game-fight .story-moves[data-scroll]::before {
+    inset-block: 4px 18px; width: 4px; background: linear-gradient(#ffc382 0 0) 0 calc(var(--progress) * 100%) / 100% 30% no-repeat #674547;
+  }
+  #game-fight .story-moves[data-scroll]::after {
+    width: 8px; height: 8px; bottom: 5px; right: 2px; border: solid #ffc382; border-width: 0 3px 3px 0; transform: rotate(45deg);
+  }
+  #game-fight .story-moves[data-end]::before { inset-block: 18px 4px; }
+  #game-fight .story-moves[data-end]::after { top: 5px; transform: rotate(225deg); }
+  #game-fight .technique-controls button { font-size: clamp(12px, 2.3vmin, 14px); line-height: 1.22; touch-action: pan-y; scroll-snap-align: start; }
   #game-fight .technique-controls button:nth-child(-n+2) { position: sticky; top: 0; z-index: 1; background: #493134; font-weight: bold; }
+  @container moves (height < 93px) {
+    #game-fight .touch-controls .technique-controls { scroll-padding-top: 0; }
+    #game-fight .technique-controls button:nth-child(-n+2) { position: static; }
+  }
   @media (min-height: 561px), (orientation: portrait) {
     #game-fight .fight-page {
       height: 100%; display: grid; gap: 4px; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1152,9 +1234,17 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
       #game-fight:not([data-temporary]) #player-technique { grid-area: 4 / 2; }
       #game-fight:not([data-temporary]) #guard-state[hidden] ~ #player-technique { grid-area: 3 / 2 / 5 / 3; }
     }
-    #game-fight .touch-controls :is(.direction-controls, .attack-controls) button { min-height: clamp(44px, 6dvh, 60px); }
+    /* Leave at least one full row below the two primary rows and their gaps. */
+    #game-fight .touch-controls { container-type: size; }
+    #game-fight .touch-controls :is(.direction-controls, .attack-controls) button {
+      min-height: clamp(44px, min(6dvh, 50cqh - 27px), 60px);
+    }
     @media (min-width: 620px) {
-      #game-fight .touch-controls .technique-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      #game-fight .touch-controls .technique-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); scroll-padding-top: 0; }
+      #game-fight .technique-controls button:nth-child(-n+2) { position: static; }
+      @container moves (height >= 142px) {
+        #game-fight .touch-controls .technique-controls { padding-right: 0; }
+      }
     }
   }
   @media (max-height: 560px) and (orientation: landscape) {
@@ -1163,11 +1253,47 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
       width: min(100%, calc((100cqh - 18px - var(--cue-height)) * 16 / 9)); margin-bottom: var(--cue-height);
     }
     #game-fight .arena-caption { grid-area: 1 / 1 / -1 / 2; align-self: end; }
+    @media (max-width: 520px) {
+      #game-fight .arena-caption { height: auto; min-height: var(--cue-height); line-height: 1; }
+      /* In a narrow landscape column the guard labels can reach the eyes.
+         Use only the free space above the centered picture. Keep K.O. clipped. */
+      #game-fight:not([data-temporary]) .arena-shell:has(> #arena:is([data-phase="countdown"], [data-phase="fighting"])) {
+        overflow: visible;
+      }
+      #game-fight:not([data-temporary]) #arena:is([data-phase="countdown"], [data-phase="fighting"]) ~ .hud {
+        top: clamp(-24px, (100% + var(--cue-height) - 100cqh) / 2 + max(3px, env(safe-area-inset-top)), 0px);
+      }
+    }
     #game-fight #guard-state[hidden] ~ #player-technique { grid-row: 2 / 4; }
     #game-fight .technique-controls button { font-size: 12px; }
     #game-fight .toolbar { height: 44px; }
+    @container story (height < 318px) {
+      #game-fight:not([data-temporary]) .fight-page {
+        grid-template-rows: 44px 42px minmax(0, 1fr);
+        padding-block: max(2px, env(safe-area-inset-top)) max(2px, env(safe-area-inset-bottom));
+      }
+      #game-fight:not([data-temporary]) .toolbar { justify-self: end; width: max-content; }
+      #game-fight:not([data-temporary]) #guard-state { grid-area: 1 / 2; justify-self: start; max-width: calc(100% - 74px); }
+      #game-fight:not([data-temporary]) #guard-state ~ #player-technique { grid-area: 2 / 2; }
+      #game-fight:not([data-temporary]) .touch-controls { grid-row: 3; gap: 2px; }
+    }
+    @container story (height < 230px) {
+      #game-fight:not([data-temporary]) .fight-page { grid-template-rows: 25px 26px minmax(0, 1fr); }
+      #game-fight:not([data-temporary]) .toolbar { grid-row: 1 / 3; }
+      #game-fight:not([data-temporary]) :is(#guard-state, #player-technique) {
+        justify-self: start; max-width: calc(100% - 68px); line-height: 1; padding-block: 0;
+      }
+      #game-fight:not([data-temporary]) #guard-state[hidden] ~ #player-technique { grid-row: 1 / 3; }
+    }
   }
 }
+
+/* Use both free rows for a single move. A simultaneous guard or a queued
+   sequence keeps the compact style and still has room for every link. */
+#game-fight:has(#arena[data-combo-queue=""]) #guard-state[hidden] ~ #player-technique[data-outcome] { font-size: 16px; }
+#game-fight #player-technique[data-outcome="hit"] { color: var(--story-paper); }
+#game-fight #player-technique[data-outcome="block"] { color: #c6f7ff; }
+#game-fight #player-technique[data-outcome="miss"] { color: #ffb59b; }
 
 /* Pause, loading and the verdict belong to the whole Story screen, even on a short arena. */
 #game-fight .fight-page:has(.overlay:not([hidden])) > :is(.touch-controls, .toolbar, .arena-caption, #guard-state, #player-technique) { visibility: hidden; }
@@ -1282,6 +1408,17 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   margin: 0; font-size: clamp(1rem, 3.75cqw, 1.65rem); line-height: 1.35;
   color: #fff0dc; text-wrap: pretty;
 }
+#game-fight #result-copy:has(.slide-poses) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 3%; align-content: center;
+}
+#game-fight .slide-step { display: block; grid-column: 2; text-wrap: balance; }
+#game-fight .slide-step b { display: inline-block; max-width: 100%; color: #ffcd87; }
+#game-fight .slide-poses {
+  display: flex; grid-row: 1 / 3; align-self: center; transform: rotate(-2deg);
+  background: linear-gradient(155deg, #ffdfa5, #ec946c); border: 1px solid #ffdfa5;
+  box-shadow: .14em .18em #180d11; pointer-events: none;
+}
+#game-fight .slide-poses img { width: auto; height: min(18cqw, 19cqh); transform: scaleX(-1); }
 #game-fight #result-stats {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
   margin: 0; padding-block: clamp(9px, 1.8vmin, 18px); border-block: 2px solid #dcb69280;
@@ -1331,7 +1468,20 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
   #game-fight #result-stats b { font-size: 1.35rem; }
   #game-fight #result-card > button { padding-block: 5px; min-height: 44px; }
 }
+@container story (width < 400px) and (height <= 680px) {
+  #game-fight #result-card:has(.slide-step) #result-title { font-size: min(14cqw, 8cqh); }
+}
+@container story (width >= 500px) and (16rem <= height <= 360px) {
+  #game-fight #overlay:has(.slide-step):has(#result-card:not([hidden])) { grid-template-columns: 66% 34%; }
+  #game-fight #result-card:has(.slide-step) { row-gap: 6px; }
+  #game-fight #result-card:has(.slide-step) #result-title {
+    font-size: clamp(1.875rem, 9.2cqw, 11cqh); letter-spacing: -.055em; transform: rotate(-1deg);
+  }
+}
 @container story (width < 17rem) or (height < 16rem) {
+  #game-fight #result-copy:has(.slide-poses) { display: block; }
+  #game-fight .slide-poses { display: none; }
+  #game-fight #result-card:has(.slide-step) #result-title { transform: none; }
   #game-fight #overlay:has(#result-card:not([hidden])) { grid-template: "copy" 1fr / 100%; }
   #game-fight #overlay:has(#result-card:not([hidden]))::before,
   #game-fight #overlay:has(#result-card:not([hidden]))::after { content: none; }
