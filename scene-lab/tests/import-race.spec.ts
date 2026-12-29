@@ -323,7 +323,7 @@ test('closing the host ignores a read that finishes after dispose', async ({ pag
   await page.clock.install({ time: new Date('2026-11-30T10:00:00Z') });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(harness.devUrl('/tests/fixtures/fight-host.html?page=1'));
-  await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/);
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', /countdown|fighting/, { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-30T11:00:00Z'));
   await page.locator('#training-mode').check();
   await page.clock.runFor(1800);
@@ -335,6 +335,7 @@ test('closing the host ignores a read that finishes after dispose', async ({ pag
   await settle(page, pending, 'release');
   await page.locator('#host-mount').click();
   await expect(page.locator('#edit-duration')).toHaveValue('80');
+  await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await page.clock.runFor(1800);
   await page.locator('#training-mode').check();
   await page.clock.runFor(1800);

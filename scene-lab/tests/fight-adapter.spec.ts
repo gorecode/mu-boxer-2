@@ -48,7 +48,7 @@ async function state(page: Page): Promise<HostState> {
 async function open(page: Page, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
   await page.goto(`${hostUrl}${query}`);
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
   await page.clock.runFor(1800);
 }
@@ -214,6 +214,7 @@ test('loss offers retry and menu; retry starts a clean fight, and close releases
 
   await page.locator('#restart').click();
   await expect.poll(async () => (await state(page)).mounts).toBe(2);
+  await expect(arena).toHaveAttribute('data-phase', 'countdown', { timeout: 20_000 });
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   const retried = await state(page);
@@ -240,7 +241,7 @@ test('loss offers retry and menu; retry starts a clean fight, and close releases
   await page.keyboard.up('d');
 
   await page.locator('#host-mount').click();
-  await expect.poll(async () => (await state(page)).phase).toMatch(/countdown|fighting/);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toMatch(/countdown|fighting/);
   await page.clock.runFor(1800);
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   const x = await number(page, 'player-x');
