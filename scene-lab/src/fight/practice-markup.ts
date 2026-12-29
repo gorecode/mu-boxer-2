@@ -31,13 +31,12 @@ export function practiceCard(exit: PracticeExit): string {
     <p id="practice-reason" class="practice-reason" role="status" aria-live="polite"></p>
     <div class="practice-actions">
       <div class="practice-begin" id="practice-begin"></div>
+      <button id="practice-demo-toggle" class="practice-demo-fab" type="button" aria-expanded="false" aria-controls="practice-demo" aria-label="Показать пример" data-i18n-aria="practice:demo.showAria" data-i18n="practice:demo.show">ПРИМЕР</button>
       <a class="text-button" href="${exit.href}" data-practice-exit data-pad-back data-i18n="${exit.labelKey}">ВЫХОД ↗</a>
       ${exit.home ? `<a class="text-button" href="${exit.home.href}" data-practice-home data-i18n="${exit.home.labelKey}">ВЫХОД ↗</a>` : ''}
     </div>
   </section>`;
 }
-/** Example control over the arena corner; the practice page appends it to the arena shell. */
-export const practiceDemoToggle = `    <button id="practice-demo-toggle" class="practice-demo-fab" type="button" aria-expanded="false" aria-controls="practice-demo" aria-label="Показать пример" data-i18n-aria="practice:demo.showAria" data-i18n="practice:demo.show">ПРИМЕР</button>`;
 /** Compact recorder indicator over the arena corner (#292); the pause card owns every recorder control. */
 export const practiceRecIndicator = `    <p id="practice-rec-indicator" class="practice-rec-indicator" role="status" aria-live="polite" hidden></p>`;
 /** Modal example dialog; the practice page appends it after the shared shell. */

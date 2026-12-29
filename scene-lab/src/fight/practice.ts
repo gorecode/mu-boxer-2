@@ -21,11 +21,11 @@ import { keyboardButtonLabels } from '../game/controls.ts';
 import { settings } from '../game/settings-store.ts';
 import { versusChordActions, versusGuideEntries, versusGuideRow } from '../game/versus-guide.ts';
 import '../guide-rows.css';
-import { practiceCard, practiceDemo, practiceDemoToggle, practiceRecIndicator } from './practice-markup.ts';
+import { practiceCard, practiceDemo, practiceRecIndicator } from './practice-markup.ts';
 import { FIGHTERS, fighterIds, fighterPubliclyPickable, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
 import type { CharacterId } from './types.ts';
 
-export { practiceCard, practiceDemo, practiceDemoToggle };
+export { practiceCard, practiceDemo };
 
 const isLesson = (value: string): value is LessonId => (lessonIds as readonly string[]).includes(value);
 /** The picker also offers the free dummy session; the six exercises keep their ids. */
@@ -607,11 +607,14 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   const actionsRow = card?.querySelector('.practice-actions');
   if (actionsRow) actionsRow.insertBefore(freeActions, actionsRow.querySelector('[data-practice-exit]'));
   const copy = (value: LessonCopy): string => (i18n.language === 'en' ? value.en : value.ru);
-  /** Device-aware command line: catalog recipe + the lesson's short reminder. */
-  function hintLine(id: LessonId, device: GuideDevice, facing: 1 | -1): string {
-    const guide = lessonGuide(id);
-    const command = formatRecipe(guide.recipe, guideDeviceLabels(device, facing), facing);
-    return `${command} · ${i18n.t(`practice:hints.${id}`)}`;
+  /** Match the visible strike buttons in both the exercise and the example. */
+  function lessonCommand(id: LessonId, device: GuideDevice, facing: 1 | -1): string {
+    const labels = guideDeviceLabels(device, facing);
+    if (device === 'touch') {
+      labels.buttons.light = i18n.t('hud:touch.light');
+      labels.buttons.heavy = i18n.t('hud:touch.heavy');
+    }
+    return formatRecipe(lessonGuide(id).recipe, labels, facing);
   }
   function renderSteps(id: LessonId): void {
     if (!stepsList) return;
@@ -651,7 +654,13 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     if (token === guidanceToken) return;
     guidanceToken = token;
     renderSteps(id);
-    text(hint, hintLine(id, device, facing));
+    if (hint) {
+      const command = document.createElement('strong');
+      command.textContent = lessonCommand(id, device, facing);
+      const reminder = document.createElement('span');
+      reminder.textContent = i18n.t(`practice:hints.${id}`);
+      hint.replaceChildren(command, ' ', reminder);
+    }
     if (demoPanel && !demoPanel.hidden) renderDemoHeader(device, facing);
   }
   /** Readable "what was recognized / what was required" when the evaluator knows it. */
@@ -819,9 +828,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   };
   options();
   function renderDemoHeader(device: GuideDevice, facing: 1 | -1): void {
-    const id = selected();
-    const guide = lessonGuide(id);
-    text(demoCommand, formatRecipe(guide.recipe, guideDeviceLabels(device, facing), facing));
+    text(demoCommand, lessonCommand(selected(), device, facing));
     text(demoDevice, i18n.t(`hud:guide.device.${device}`));
   }
   function drawDemo(): void {
@@ -887,6 +894,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     if (demoReplay) demoReplay.disabled = false;
     if (demoPlay) demoPlay.disabled = false;
     demoPanel.hidden = false;
+    demoPanel.scrollTop = 0;
     demoToggle?.setAttribute('aria-expanded', 'true');
     renderDemoHeader(activeGuideDevice(), host.fight().player.facing);
     syncDemoControls();

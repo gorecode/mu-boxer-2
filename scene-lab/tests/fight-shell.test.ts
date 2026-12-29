@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fightHost, fightShell, fighterTouchInputs } from '../src/fight/shell.ts';
 import { trainingPanelMarkup } from '../src/fight/training.ts';
-import { practiceCard, practiceDemo, practiceDemoToggle } from '../src/fight/practice-markup.ts';
+import { practiceCard, practiceDemo } from '../src/fight/practice-markup.ts';
 import { hud as hudRu, game as gameRu } from '../src/i18n/resources.ts';
 import { hud as hudEn, game as gameEn } from '../src/i18n/resources.en.ts';
 
@@ -95,10 +95,11 @@ test('practice keeps its lesson card and never gets fight-only or DEV sections',
   }
 });
 
-test('the lesson example has its own control over the arena and a dialog outside the shell flow', () => {
-  const toggleIds = ids(practiceDemoToggle);
-  assert.deepEqual(toggleIds, ['practice-demo-toggle'], 'the example control is a single button');
-  assert.ok(practiceDemoToggle.includes('aria-controls="practice-demo"'), 'the control targets the dialog');
+test('the lesson example opens from the practice actions and has a separate dialog', () => {
+  const actions = practice.slice(practice.indexOf('class="practice-actions"'), practice.indexOf('</section>', practice.indexOf('class="practice-actions"')));
+  assert.deepEqual(ids(actions).filter(id => id === 'practice-demo-toggle'), ['practice-demo-toggle']);
+  assert.match(actions, /<button id="practice-demo-toggle"[^>]+aria-controls="practice-demo"/);
+  for (const other of [fight, game]) assert.ok(!ids(other).includes('practice-demo-toggle'));
   const demoIds = ids(practiceDemo);
   assert.deepEqual(duplicates(practiceDemo), [], 'the example dialog repeats an id');
   for (const id of ['practice-demo', 'practice-demo-title', 'practice-demo-canvas', 'practice-demo-command', 'practice-demo-verdict', 'practice-demo-error', 'practice-demo-play', 'practice-demo-replay', 'practice-demo-close']) {
