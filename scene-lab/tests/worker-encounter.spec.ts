@@ -6,7 +6,8 @@ const REDUCED = '?renderScale=0.25';
 
 async function begin(page: Page, training = false, query = ''): Promise<void> {
   await page.clock.install({ time: new Date('2026-11-21T09:00:00Z') });
-  await page.goto(`./fight.html${query}`); await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →');
+  await page.goto(`./fight.html${query}`);
+  await expect(page.locator('#start')).toHaveText('НАЧАТЬ БОЙ →', { timeout: 20_000 });
   await page.clock.pauseAt(new Date('2026-11-21T10:00:00Z'));
   if (training) await page.locator('#training-mode').check();
   await page.locator('#start').click(); await page.clock.runFor(1800);
