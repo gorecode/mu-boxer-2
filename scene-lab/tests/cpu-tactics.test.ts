@@ -252,3 +252,25 @@ test('all seven opponents break a permanent low guard before time runs out using
     battle.dispose();
   }
 });
+
+test('alternate Street openings change the first threat or the distance before committing', () => {
+  function opening(p2: 'angelika' | 'worker' | 'grandma' | 'bandit', seed: number) {
+    const battle = new FightSession('street', false, undefined, undefined, { ...cpu, p2 }, undefined, { p1: seed, p2: seed });
+    const { player, worker } = battle.view();
+    battle.start();
+    for (let frame = 0; frame < 8 * SIMULATION_HZ; frame++) {
+      battle.stepFrame(idle);
+      if (worker.action) return { kind: worker.action.kind, gap: Math.abs(worker.x - player.x) };
+    }
+    assert.fail(p2 + ' never committed to an opening');
+  }
+  const ordinary = 0x60000000;
+  const fan = opening('angelika', 1);
+  assert.equal(fan.kind, 'angelikaHotSet');
+  assert.ok(fan.gap > opening('angelika', ordinary).gap + 200);
+  assert.equal(opening('worker', 2).kind, 'dirtFlick');
+  assert.notEqual(opening('worker', ordinary).kind, 'dirtFlick');
+  assert.equal(opening('grandma', ordinary).kind, 'grandmaTicket');
+  assert.equal(opening('grandma', 1).kind, 'grandmaTrolleyWrap');
+  assert.ok(opening('bandit', 2).gap + 150 < opening('bandit', ordinary).gap);
+});

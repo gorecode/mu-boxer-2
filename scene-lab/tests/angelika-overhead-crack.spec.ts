@@ -284,6 +284,7 @@ test('public two-human Versus: both facings land once and a standing guard block
   await settings(page);
   await page.clock.install({ time: new Date('2026-12-26T09:00:00Z') });
 
+  await page.clock.pauseAt(new Date('2026-12-26T10:00:00Z'));
   await openVersusTwoHuman(page, 'angelika', 'boxer');
   await positionAtGap(page, 480, 'p1');
   const hpBox0 = await hpNow(page, 'worker');
@@ -311,7 +312,6 @@ test('public two-human Versus: both facings land once and a standing guard block
   expect(await hpNow(page, 'worker'), 'the standing guard keeps P2 HP unchanged').toBe(hpGuard);
 
   // Reversed facing: P2 Angelika faces left and answers the P2 Heavy key.
-  await page.goto(`${origin}/game.html?lang=ru`);
   await openVersusTwoHuman(page, 'boxer', 'angelika');
   await positionAtGap(page, 480, 'p2');
   const hpBox1 = await hpNow(page, 'player');

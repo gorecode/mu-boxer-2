@@ -34,9 +34,9 @@ async function frames(page: Page, count = 3): Promise<void> {
 
 async function press(page: Page, slot: number, index: number): Promise<void> {
   await setButton(page, slot, index, true);
-  await page.waitForTimeout(80);
+  await frames(page, 4);
   await setButton(page, slot, index, false);
-  await page.waitForTimeout(80);
+  await frames(page, 4);
 }
 
 test('two emulated pads join, fight, pause and reclaim a lost seat without the mouse', async ({ page }, info) => {

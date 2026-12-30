@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
 import { verificationDirectory } from './verification-frames.ts';
@@ -947,6 +948,7 @@ test('EN charge cue label and six required viewports frame Red 9 can at game cam
 
 test('real Story finale host runs named CPU Red 9 can at mfc-manager-office and preserves win → epilogue (#1130)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'production Story route on desktop');
+  await pinRoundSeed(page, 4); // Leave room to finish the fight after deliberately letting the boss heal.
   test.setTimeout(480_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
