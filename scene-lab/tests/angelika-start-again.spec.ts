@@ -167,6 +167,7 @@ async function shot(page: Page, file: string): Promise<void> {
 async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string, options: { navigate?: boolean } = {}): Promise<void> {
   if (options.navigate !== false) {
     await page.goto(`${origin}/game.html?lang=ru`);
+    await page.clock.pauseAt(new Date('2026-12-26T10:00:00Z'));
     await expect(page.locator('#versus')).toBeVisible();
   }
   await page.locator('#versus').click();

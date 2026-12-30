@@ -1,5 +1,6 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { waitFighting, waitNextLaunch } from './versus-ko-drive.ts';
 import { chooseCpuOpponent, confirmArenaStep } from './versus-arena-step.ts';
 
@@ -562,6 +563,7 @@ test.describe('touch-only versus', () => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
     test.setTimeout(300_000);
     await page.setViewportSize({ width: 844, height: 390 });
+    await pinRoundSeed(page);
     await openTouchCpuMatch(page);
     const arena = page.locator('#arena');
     const cdp = await page.context().newCDPSession(page);
