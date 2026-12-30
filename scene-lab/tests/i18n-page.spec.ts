@@ -32,6 +32,7 @@ async function reachFight(page: Page, locale: 'ru' | 'en' = 'ru'): Promise<void>
   await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('prologue') + 500);
   await expect(page.locator('#game-scene')).toHaveAttribute('data-scene', 'worker');
+  await expect(page.locator('#game-scene')).toHaveAttribute('data-load', 'ready');
   await page.clock.runFor(duration('worker') + 500);
   await expect(page.locator('#arena')).toBeVisible();
   await expect(page.locator('#arena')).toHaveAttribute('data-loaded', 'true');

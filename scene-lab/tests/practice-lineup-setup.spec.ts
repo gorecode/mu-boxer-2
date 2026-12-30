@@ -185,11 +185,15 @@ test('the kept-open setup holds short screens, the guide list and the exit route
   test.skip(info.project.name !== 'desktop', 'explicit viewport matrix');
   test.setTimeout(150_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  for (const size of [{ width: 320, height: 568 }, { width: 844, height: 390 }]) {
+  for (const size of [
+    { width: 320, height: 568 }, { width: 844, height: 390 },
+    { width: 422, height: 195 }, { width: 284, height: 160 },
+  ]) {
     const state = `setup open ${size.width}x${size.height}`;
     await page.setViewportSize(size);
     await openPausedFreeSetup(page, 'ru');
 
+    expect(await pauseCard(page).locator('.pause-scroll').evaluate(el => el.clientHeight), state).toBeGreaterThanOrEqual(44);
     // The tallest free-setup state: the move reference list open.
     await setup(page).locator('#practice-free-guide').click();
     await expect(page.locator('#practice-free-guide-list')).toBeVisible();

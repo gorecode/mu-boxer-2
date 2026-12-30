@@ -237,8 +237,9 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
 .practice-page .overlay { background: none; pointer-events: none; }
 /* The practice pause is a page layer, not a card clipped by the arena: the
    exercise picker, resume and exit stay reachable on phones and short screens. */
+.practice-page > .arena-shell:has(.pause-card:not([hidden])) { z-index: 70; }
 .practice-page .overlay:has(.pause-card:not([hidden])) {
-  position: fixed; inset: 0; z-index: 70;
+  position: fixed; inset: 0;
   display: flex; padding: 12px; overflow: hidden;
   background: #180f1bd9; backdrop-filter: blur(3px); pointer-events: auto;
 }
@@ -787,10 +788,17 @@ kbd { font-family: inherit; display: inline-flex; justify-content: center; align
   .practice-page[data-practice-mode="lesson"] .touch-controls .technique-controls { flex-grow: .54; }
   .practice-page[data-practice-mode="lesson"] .touch-controls button { font-size: 11px; }
   .practice-page[data-practice-mode="lesson"] .direction-controls button { font-size: 19px; }
-  .practice-page[data-practice-mode="lesson"] .pause-actions { flex-direction: row; }
-  .practice-page[data-practice-mode="lesson"] .pause-actions :is(button, a) {
+}
+@media (min-width: 280px) and (max-height: 560px) {
+  .practice-page[data-practice-mode] .pause-actions { flex-direction: row; }
+  .practice-page[data-practice-mode] .pause-actions :is(button, a) {
     flex: 1; min-width: 0; margin: 0; padding: 4px; font-size: 13px; letter-spacing: 0; overflow-wrap: anywhere;
   }
+}
+@media (min-width: 280px) and (max-width: 399px) and (max-height: 560px) {
+  .practice-page .pause-card { max-width: 100%; }
+  .practice-page[data-practice-mode] .pause-actions :is(a, button.primary) { min-width: max-content; }
+  .practice-page[data-practice-mode] .pause-actions .text-button { padding-inline: 1px; }
 }
 /* A third row would push the retry advice and actions off short portrait phones.
    Keep both kick targets at the right edge, beside the two existing rows. */

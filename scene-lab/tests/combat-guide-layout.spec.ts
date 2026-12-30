@@ -291,7 +291,15 @@ test.describe('free practice touch routes', () => {
       await page.locator('#resume').tap();
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
       await page.locator('#pause').tap();
-      await page.locator('#pause-restart').tap();
+      await expect(arena(page)).toHaveAttribute('data-phase', 'paused');
+      const restart = page.locator('#pause-restart');
+      const reachable = await restart.evaluate(button => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+      expect(reachable, `free ${size.id}: the touch pad stays behind pause`).toBe(true);
+      await page.screenshot({ path: info.outputPath('verification-evidence', 'practice', `free-paused-${size.id}-ru.png`) });
+      await restart.tap();
       for (let i = 0; i < 100 && (await attr(page, 'phase')) !== 'fighting'; i++) await page.clock.runFor(100);
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
 

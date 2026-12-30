@@ -2,6 +2,7 @@ import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
 import { verificationDirectory } from './verification-frames.ts';
 
@@ -223,10 +224,7 @@ async function readJoySample(page: Page): Promise<JoySample> {
 }
 
 /**
- * Pure keyboard adaptive spacing controller (mirrors verified fixed-step model
- * policy 24/24 across seeds/difficulties): keeps P1 in Tumble's crossing band with
- * position-swap value, blocks while recovering from CPU pressure, then either
- * stands to take the clean hit or raises standing guard to witness the block.
+ * Keep P1 in the crossing band. The caller chooses whether to block once Bandit commits.
  */
 async function induceCpuTumbleWithKeyboard(page: Page): Promise<boolean> {
   const held = new Set<string>();
@@ -282,15 +280,6 @@ async function openStoryFinale(page: Page): Promise<void> {
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-manager-office', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
-  await waitPhase(page, 'fighting');
-  await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-  await arena(page).focus();
-}
-
-async function restartStandClean(page: Page): Promise<void> {
-  await page.keyboard.press('Escape');
-  await waitPhase(page, 'paused');
-  await page.locator('#pause-restart').click();
   await waitPhase(page, 'fighting');
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
   await arena(page).focus();
@@ -814,13 +803,11 @@ test('named CPU Bandit on non-training stand and in Versus CPU seat starts Tumbl
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1366, height: 768 });
 
+  await pinRoundSeed(page, 4);
+
   // 1) CPU Tumble player-guard witness on non-training stand: player blocks roll, response window opens, player punishes.
   await loadStand(page, { p1: 'boxer', p2: 'bandit' });
-  let startedGuard = false;
-  for (let attempt = 0; attempt < 3 && !startedGuard; attempt++) {
-    if (attempt > 0) await restartStandClean(page);
-    startedGuard = await induceCpuTumbleWithKeyboard(page);
-  }
+  const startedGuard = await induceCpuTumbleWithKeyboard(page);
   expect(startedGuard, 'named CPU Bandit on non-training stand starts Tumble from pure keyboard spacing').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
   const pHpBlock0 = await hpNow(page, 'player');
@@ -854,11 +841,7 @@ test('named CPU Bandit on non-training stand and in Versus CPU seat starts Tumbl
 
   // 2) CPU Tumble clean-hit witness on non-training stand: stationary player gets rolled over into knockdown + swap.
   await loadStand(page, { p1: 'boxer', p2: 'bandit' });
-  let startedHit = false;
-  for (let attempt = 0; attempt < 3 && !startedHit; attempt++) {
-    if (attempt > 0) await restartStandClean(page);
-    startedHit = await induceCpuTumbleWithKeyboard(page);
-  }
+  const startedHit = await induceCpuTumbleWithKeyboard(page);
   expect(startedHit, 'named CPU Bandit starts clean-hit Tumble setup').toBe(true);
   const pHpHit0 = await hpNow(page, 'player');
   expect(await num(page, 'player-x'), 'player starts on left of CPU Bandit').toBeLessThan(await num(page, 'worker-x'));
@@ -873,18 +856,10 @@ test('named CPU Bandit on non-training stand and in Versus CPU seat starts Tumbl
   await page.screenshot({ path: path.join(shots(), 'tumble-cpu-stand-hit-landed-game-camera-1366x768-ru.png') });
 
   // 3) Versus CPU seat (`p2` AI) starts Tumble at game camera on game.html.
-  let versusCpuDone = false;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await openVersusCpuP2(page);
-    const startedVs = await induceCpuTumbleWithKeyboard(page);
-    if (startedVs) {
-      await expect(arena(page)).toHaveAttribute('data-camera', 'on');
-      await page.screenshot({ path: path.join(shots(), 'tumble-versus-cpu-p2-start-game-camera-1366x768-ru.png') });
-      versusCpuDone = true;
-      break;
-    }
-  }
-  expect(versusCpuDone, 'Versus CPU P2 named bandit policy starts Tumble at game camera').toBe(true);
+  await openVersusCpuP2(page);
+  expect(await induceCpuTumbleWithKeyboard(page), 'Versus CPU P2 named bandit policy starts Tumble at game camera').toBe(true);
+  await expect(arena(page)).toHaveAttribute('data-camera', 'on');
+  await page.screenshot({ path: path.join(shots(), 'tumble-versus-cpu-p2-start-game-camera-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });
 
@@ -984,11 +959,9 @@ test('real Story finale host runs named CPU Tumble at mfc-manager-office and pre
   }, { p1: P1_KEYS, p2: P2_KEYS });
   await page.clock.install({ time: new Date('2026-12-25T09:00:00Z') });
 
-  let storyTumble = false;
-  for (let attempt = 0; attempt < 4 && !storyTumble; attempt++) {
-    await openStoryFinale(page);
-    storyTumble = await induceCpuTumbleWithKeyboard(page);
-  }
+  await pinRoundSeed(page, 4);
+  await openStoryFinale(page);
+  const storyTumble = await induceCpuTumbleWithKeyboard(page);
   expect(storyTumble, 'Story finale named Bandit policy started Tumble at mfc-manager-office').toBe(true);
   await expect(arena(page)).toHaveAttribute('data-camera', 'on');
   await shotWhen(page, 'tumble-story-cpu-roll-mfc-manager-office-game-camera-1366x768-ru.png', async () => (await attr(page, 'worker-action')) === 'banditTumble' && Number(await attr(page, 'worker-action-time')) >= 0.22);
