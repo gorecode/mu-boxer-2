@@ -10,6 +10,7 @@ import { costumeScale } from './costume.ts';
 import { i18n } from '../i18n/index.ts';
 import type { Difficulty } from './difficulty.ts';
 import { ARENAS, type ArenaId, type ArenaRegistry } from './arenas.ts';
+import { combatData } from './combat-data.ts';
 import { lightHandOf } from './commands.ts';
 import { FIGHTERS, fighterAttackGrants, type FighterRegistry } from './fighters.ts';
 import { actionDeadline, celAt, type Attack, type MoveCatalog } from './moves.ts';
@@ -164,7 +165,6 @@ export class StoryTechnique {
 /** Authored loss lines by registered opponent id; an opponent without one reads the neutral line. */
 const LOSS_COPY: Readonly<Record<string, string>> = {
   worker: 'hud:result.copyLoss',
-  officer: 'hud:result.officerTip',
   animator: 'hud:result.animatorTip',
   slider: 'hud:result.sliderTip',
   angelika: 'hud:result.angelikaTip',
@@ -179,6 +179,7 @@ export function winCopy(opponent: CharacterId, source: FighterRegistry = FIGHTER
 
 /** Localized loss copy of the actual opponent: its authored line, or the neutral fallback (#936). */
 export function lossCopy(opponent: CharacterId, difficulty?: Difficulty): string {
+  if (opponent === 'officer') return i18n.t('hud:result.officerTip', { magazine: combatData.shot.magazine });
   if (opponent === 'bandit' && difficulty === 'street') return i18n.t('hud:result.banditStreetTip');
   return i18n.t(LOSS_COPY[opponent] ?? 'hud:result.copyLossNeutral');
 }

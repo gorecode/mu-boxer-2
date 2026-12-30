@@ -48,8 +48,12 @@ export interface FightShellOptions {
 const playerStartHp = combatData.fighters.player.hp;
 const workerStartHp = combatData.fighters.worker.hp;
 const shotAmmoMax = combatData.shot.magazine;
+const cartridge = `<svg viewBox="0 0 12 16" aria-hidden="true" focusable="false">
+  <path fill="currentColor" d="M3 5Q3 2 6 0Q9 2 9 5ZM2 6H10V13H2ZM2 14H10V16H2Z"/>
+  <path class="ammo-slash" d="M1 14 11 2" stroke="currentColor" stroke-width="2"/>
+</svg>`;
 const ammoRow = (seat: string): string =>
-  `<span class="shot-ammo" id="${seat}-ammo" role="status" data-max="${shotAmmoMax}" hidden><span class="shot-ammo-label" data-i18n="hud:ammo.label">ПАТРОНЫ</span> <b id="${seat}-ammo-value">${shotAmmoMax}</b></span>`;
+  `<span class="shot-ammo" id="${seat}-ammo" role="status" data-max="${shotAmmoMax}" hidden>${cartridge}<span class="shot-ammo-label" data-i18n="hud:ammo.label">ПАТРОНЫ</span> <b id="${seat}-ammo-value">${shotAmmoMax}</b></span>`;
 const canChargeRow = (seat: string): string =>
   `<span class="can-charge" id="${seat}-can-charge" role="status" data-max="1" hidden><span class="can-charge-label" id="${seat}-can-charge-label" data-i18n="hud:canCharge.label">БАНКА 9</span> <b id="${seat}-can-charge-value">1</b></span>`;
 const PLAYER_HUD = `<div class="fighter-hud player-hud"><div class="name-row"><strong data-i18n="hud:names.boxer">БОКСЁР</strong><span id="player-hp">${playerStartHp} / ${playerStartHp}</span>${ammoRow('player')}${canChargeRow('player')}</div><div class="health-track"><div id="player-health" role="progressbar" aria-label="Здоровье Боксёра" aria-valuemin="0" aria-valuemax="${playerStartHp}" aria-valuenow="${playerStartHp}" data-i18n-aria="hud:aria.health.boxer"></div></div><div class="guard-track"><div id="player-guard" role="progressbar" aria-label="Защита Боксёра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" data-i18n-aria="hud:aria.guard.boxer"></div></div><div class="guard-meter-label"><span data-i18n="hud:guard.label">ЗАЩИТА</span><span id="player-guard-value">100%</span></div></div>`;

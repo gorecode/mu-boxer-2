@@ -453,7 +453,7 @@ export const hud = {
     copyDraw: 'This calls for another discussion.',
     copyLoss: 'The shovel has a point. Block the spin standing up and the sweep crouching.',
     copyLossNeutral: 'Try blocking and countering.',
-    officerTip: 'When the officer draws his gun, block. Close the gap after the shot.',
+    officerTip: 'Crouch and block. If your guard breaks, stay low and release block. Block again as soon as the meter starts to refill. After {{magazine}} shots, close in.',
     animatorTip: 'When the Animator pounces, block standing up. Kick as he lands.',
     sliderTip: 'When he slides on his knees, crouch and block. Hit back as he stops.',
     slideGuard: 'As he leans into the slide, hold',

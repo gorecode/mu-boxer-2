@@ -1,5 +1,7 @@
 import { copyFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { expectMagazine } from './magazine-hud.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
@@ -37,11 +39,13 @@ function longestWalkRun(cels: string[]): string[] {
   return best;
 }
 
-async function openGame(page: Page, renderScale: 0.25 | 1 = 1): Promise<void> {
-  await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
-    version: 1, locale: 'ru', difficulty: 'warmup', soundEnabled: false,
+type Settings = { locale: 'ru' | 'en'; difficulty: 'street' | 'warmup' };
+
+async function openGame(page: Page, renderScale: 0.25 | 1 = 1, settings: Settings = { locale: 'ru', difficulty: 'warmup' }): Promise<void> {
+  await page.addInitScript(options => localStorage.setItem('mu-boxer.settings', JSON.stringify({
+    version: 1, ...options, soundEnabled: false,
     dev: { showHitboxes: false, combatCameraEnabled: false },
-  })));
+  })), settings);
   await page.clock.install({ time: new Date('2026-01-01T08:00:00Z') });
   // Pixel and approved capture routes stay 1:1; behavioral routes may shrink only the backing store.
   await page.goto(`${origin}/game.html?renderScale=${renderScale}`);
@@ -95,11 +99,11 @@ async function winFightWithKeys(page: Page): Promise<void> {
 }
 
 /** Resumes the saved precinct chapter through its real menu and opening cutscene. */
-async function continueToPrecinct(page: Page, renderScale: 0.25 | 1 = 1): Promise<void> {
+async function continueToPrecinct(page: Page, renderScale: 0.25 | 1 = 1, settings?: Settings): Promise<void> {
   await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), {
     key: campaignStorageKey, value: encodeCampaign('precinct'),
   });
-  await openGame(page, renderScale);
+  await openGame(page, renderScale, settings);
   await expect(page.locator('#continue')).toBeVisible();
   await page.locator('#continue').click();
   await expect(cutscene(page)).toHaveAttribute('data-scene', 'precinct');
@@ -265,6 +269,88 @@ async function burnCpuMagazine(page: Page, info: TestInfo | null, onLunge?: () =
   await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
   return Number((await page.locator('#player-hp').textContent())?.split('/')[0]?.trim());
 }
+
+test('the Officer loss counts shot and dog blocks, then teaches a low guard reset through all six shots', async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const mobile = info.project.name === 'mobile';
+  const locale = mobile ? 'ru' : 'en';
+  const portrait = { width: 320, height: 568 };
+  await page.setViewportSize(portrait);
+  await pinRoundSeed(page, 1);
+  await continueToPrecinct(page, 0.25, { difficulty: 'street', locale });
+  await skipIntro(page);
+  await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+  const ammo = page.locator('#worker-ammo');
+  const guard = page.locator('#player-guard');
+  const health = page.locator('#player-health');
+  const restart = page.locator('#restart');
+  const blocks = page.locator('#result-stats b').nth(1);
+  async function checkAmmo(count: number) {
+    await expect(arena(page)).toHaveAttribute('data-worker-ammo', String(count));
+    await expect(ammo).toHaveAccessibleName(locale === 'ru' ? 'Патроны: УЧАСТКОВЫЙ' : 'Rounds left: OFFICER');
+    await expect(page.locator('#player-ammo')).toBeHidden();
+    for (const viewport of [{ width: 844, height: 390 }, portrait]) {
+      await page.setViewportSize(viewport);
+      await expectMagazine(ammo, count);
+    }
+  }
+
+  await page.keyboard.down('KeyS');
+  await page.keyboard.down('KeyL');
+  await page.clock.runFor(1700);
+  await checkAmmo(6);
+  for (let n = 0; n < 60 && !(await arena(page).getAttribute('data-worker-dog'))?.endsWith(':guard'); n++) {
+    await page.clock.runFor(80);
+  }
+  await expect(arena(page)).toHaveAttribute('data-worker-dog', /:guard$/);
+  await expect(health).toHaveAttribute('aria-valuenow', '200');
+  await expect(guard).toHaveAttribute('aria-valuenow', '65');
+  await page.keyboard.up('KeyL');
+  await page.keyboard.up('KeyS');
+  await page.clock.runFor(11_000);
+  await expect(blocks).toHaveText('2');
+  const advice = page.locator('#result-copy');
+  await expect(advice).toHaveText(locale === 'ru'
+    ? /Присядь и держи блок.*Пробили защиту.*Отпусти только блок.*шкала пойдёт вверх.*зажми его снова.*После 6 выстрелов сближайся/
+    : /Crouch and block.*guard breaks.*stay low and release block.*Block again.*meter starts to refill.*After 6 shots, close in/);
+  await expect(advice).toBeInViewport({ ratio: 1 });
+  await expect(restart).toBeInViewport({ ratio: 1 });
+  async function retry() {
+    if (mobile) await restart.tap();
+    else await restart.click();
+    await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
+    await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  }
+  await retry();
+  await expect(guard).toHaveAttribute('aria-valuenow', '100');
+  await expect(health).toHaveAttribute('aria-valuenow', '200');
+  await checkAmmo(6);
+  await page.clock.runFor(10_000);
+  await expect(blocks).toHaveText('0');
+
+  await retry();
+  await page.keyboard.down('KeyS');
+  await page.keyboard.down('KeyL');
+  let blocking = true;
+  let sawBreak = false;
+  for (let n = 0; n < 200 && await number(page, 'worker-ammo') !== 0; n++) {
+    await page.clock.runFor(120);
+    const ready = Number(await guard.getAttribute('aria-valuenow')) > 0;
+    if (blocking === ready) continue;
+    blocking = ready;
+    if (ready) await page.keyboard.down('KeyL');
+    else {
+      await page.keyboard.up('KeyL');
+      if (!sawBreak) await checkAmmo(3);
+      sawBreak = true;
+    }
+  }
+  expect(sawBreak).toBe(true);
+  await page.clock.runFor(350);
+  await checkAmmo(0);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
+  expect(Number(await health.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+});
 
 test('the campaign Officer walks in, holds, spends the magazine and answers at close range', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard story route with canvas evidence');

@@ -22,10 +22,17 @@ a.wordmark { color: #ead1bc; font-size: 20px; font-weight: 900; font-style: ital
 .worker-hud .name-row { flex-direction: row-reverse; }
 /* The authoritative magazine of a shot-owning seat (#521): the count stays readable
    in both directions, and an empty cartridge row reads in the warning color. */
-.shot-ammo { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.shot-ammo .shot-ammo-label { font-size: 8px; letter-spacing: 1px; color: #c8a89c; }
-.shot-ammo b { font-size: clamp(11px, 1.4vw, 15px); color: #f4dec7; }
-.name-row.empty-ammo .shot-ammo b { color: #d95a41; }
+.name-row .shot-ammo {
+  display: inline-flex; align-self: center; align-items: center; gap: 3px; white-space: nowrap;
+  padding: 1px 5px; background: #201918; border: 1px solid #d59b52; color: #ffcb71;
+}
+.shot-ammo svg { width: .75em; height: 1em; flex: none; font-size: clamp(14px, 1.7vw, 21px); }
+.shot-ammo .shot-ammo-label { font-size: 10px; font-weight: 700; color: #f4dec7; }
+.shot-ammo b { font: 900 clamp(14px, 1.5vw, 20px)/1 Arial, sans-serif; color: #fff3d4; }
+.shot-ammo .ammo-slash { display: none; }
+.name-row.empty-ammo .shot-ammo { background: #601f1a; border-color: #ff9881; color: #fff0dc; }
+.empty-ammo .shot-ammo path:first-child { opacity: .46; }
+.empty-ammo .shot-ammo .ammo-slash { display: inline; }
 .can-charge { display: inline-flex; align-items: baseline; white-space: nowrap; }
 .name-row.empty-can .can-charge b { color: #ff9d8a; }
 .name-row.has-can { justify-content: flex-start; }
