@@ -1207,8 +1207,49 @@ export class FightRenderer {
       c.translate(wave.x, combatData.arena.ground);
       c.globalAlpha = alpha;
       c.scale(wave.facing, 1);
+      c.save();
       c.scale(frame.scale, frame.scale);
       c.drawImage(images[0], -frame.anchorX, -frame.anchorY, frame.width, frame.height);
+      c.restore();
+
+      // The outline must end at the hit edge even when the sprite scale changes.
+      const tip = tuning.hitFar - 4, top = 4 - tuning.hitTop;
+      c.beginPath();
+      c.moveTo(tip - 50, top);
+      c.lineTo(tip - 15, top * .52);
+      c.lineTo(tip - 19, top * .88);
+      c.quadraticCurveTo(tip - 3, -23, tip, -4);
+      c.lineTo(tip - 57, -6);
+      c.lineTo(tip - 79, -4);
+      c.lineTo(tuning.hitNear + 12, -4);
+      c.lineTo(tip - 97, -9);
+      c.lineTo(tip - 122, -18);
+      c.lineTo(tip - 57, -10);
+      c.lineTo(tip - 89, top * .66);
+      c.lineTo(tip - 32, -14);
+      c.lineTo(tip - 44, -26);
+      c.lineTo(tip - 27, -21);
+      c.closePath();
+      c.lineJoin = 'round';
+      c.lineWidth = 8; c.strokeStyle = '#21151c'; c.stroke();
+      c.fillStyle = '#ef802c'; c.fill();
+      c.beginPath();
+      c.moveTo(tip - 35, top * .75);
+      c.lineTo(tip - 5, -6);
+      c.lineTo(tip - 68, -8);
+      c.lineTo(tip - 33, -11);
+      c.lineTo(tip - 56, -19);
+      c.lineTo(tip - 17, -13);
+      c.fillStyle = '#fff5c2'; c.fill();
+
+      // Wave age freezes the fragments during hitstop.
+      for (let i = 0; i < 4; i++) {
+        const t = (wave.age * 4 + i / 4) % 1;
+        const x = tip - 51 - 129 * t, y = -14 - (i % 2 ? 19 : 27) * 4 * t * (1 - t);
+        c.beginPath();
+        c.moveTo(x, y); c.lineTo(x - 11, y - 3); c.lineTo(x - 5, y + 3); c.closePath();
+        c.lineWidth = 3; c.stroke(); c.fill();
+      }
       c.restore();
     }
   }

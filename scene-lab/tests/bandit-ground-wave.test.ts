@@ -14,7 +14,8 @@ import { idleFallbackSprite, registeredDraw } from '../src/fight/boxer-animation
 import { RULES_IDENTITY_VERSION } from '../src/fight/rules-identity.ts';
 import { FightSession, sessionOf } from '../src/fight/session.ts';
 import { createFightState, directionFrame, idleInput, seatRuntime } from '../src/fight/state.ts';
-import { type FightInput } from '../src/fight/control-input.ts';
+import { resolveEventSound } from '../src/audio/synth.ts';
+import { idleFightInput, type FightInput } from '../src/fight/control-input.ts';
 import { DummyRecorder } from '../src/fight/dummy-recorder.ts';
 import { prepareFreePractice } from '../src/fight/free-practice.ts';
 import { freePracticeBoundary } from '../src/fight/free-practice.ts';
@@ -190,8 +191,8 @@ function induceCpuWave(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
   throw new Error(`policy never started banditGroundWave within ${maxTicks} ticks (gap ${Math.abs(f.p.x - f.me.x)})`);
 }
 
-test('Ground Wave joins the released Bandit catalog as a ranged floor-hazard cast with all nine normals and rules 159 intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 179);
+test('Ground Wave joins the released Bandit catalog as a ranged floor-hazard cast with all nine normals intact', () => {
+  assert.equal(RULES_IDENTITY_VERSION, 180);
   assert.ok(ATTACK_IDS.includes('banditGroundWave'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditGroundWave'), 'wave resolves through the live floor hazard, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, [...NINE_NORMALS, 'banditBellyShove', 'banditHeadlong', 'banditGroundWave', 'banditSkyBelly', 'banditTumble', 'banditFloorTile', 'banditNineCan', 'banditSideThrow']);
@@ -340,6 +341,40 @@ test('release boundary is exact: no wave during raised-fist load, one wave at kn
   }
 });
 
+test('a released Ground Wave has one outcome sound and no melee whiff, even after its sprite has faded', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const outcome of ['body', 'blocked', 'expire'] as const) {
+      const f = stage(seat, 560, { onLeft: seat === 'p1' });
+      startWave(f);
+      const results: string[] = [];
+      for (let i = 0; i < 210; i++) {
+        if (outcome === 'expire') { f.other.y = 140; f.other.vy = 0; }
+        f.step(idle(), outcome === 'blocked' ? input({ block: true, down: true }) : idle());
+        for (const event of f.s.events) {
+          assert.ok(event.type !== 'miss' || event.target !== f.meSlot, 'cast recovery must stay silent');
+          if (event.type !== 'projectile') continue;
+          const phase = event.projectile.outcome ?? event.projectile.phase;
+          results.push(`${phase}:${resolveEventSound(event)?.kind}`);
+        }
+      }
+      assert.ok(!f.s[f.meSlot].action);
+      assert.equal(f.s.banditWave.active.length, 0);
+      assert.deepEqual(results, ['spawn:whiff', outcome === 'expire' ? 'expire:whiff' : `${outcome}:impact`]);
+
+      // A previous release must not silence the next melee miss.
+      f.step(input({}, [press('light')]));
+      assert.equal(f.me.action?.kind, 'banditNearStraight');
+      let misses = 0;
+      for (let i = 0; i < 160; i++) {
+        f.step();
+        misses += f.s.events.filter(e => e.type === 'miss' && e.target === f.meSlot).length;
+      }
+      assert.equal(misses, 1);
+      f.session.dispose();
+    }
+  }
+});
+
 test('startup interruption before knuckle release prevents emission completely', () => {
   // Real opponent kick interrupting inside the load phase.
   const f = stage('p1', 250);
@@ -349,6 +384,7 @@ test('startup interruption before knuckle release prevents emission completely',
   for (let i = 0; i < 260; i++) {
     const otherSample = i === 0 ? input({}, [press('leadKick')]) : idle();
     f.step(idle(), otherSample);
+    assert.ok(!f.s.events.some(e => e.type === 'miss' && e.target === f.meSlot), 'interrupted windup stays silent');
     if (f.me.hp < f.me.maxHp) interrupted = true;
     if (interrupted) {
       assert.equal(f.s.banditWave.active.length, 0, `no wave after pre-release interrupt (step ${i})`);
@@ -782,6 +818,71 @@ function banditReachesMaxNormal(): number {
   return Math.max(...NINE_NORMALS.map(kind => moves[kind].range));
 }
 
+test('Street Bandit backs out of repeated rear kicks and lands a released wave after making space', () => {
+  for (const seed of [1, 2, 3, 4, 0x60000000]) {
+    const session = new FightSession('street', false, undefined, undefined,
+      { p1: 'boxer', p2: 'bandit', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS, { p1: seed, p2: seed });
+    const s = session.view(), me = s.worker, read = s.tactics.p2;
+    session.start();
+    let tick = 0, retreat = false, paidOff = false, opening = false;
+    let cast = 0, adaptedWave = 0;
+    for (let i = 0; i < 5000 && s.player.hp && me.hp; i++) {
+      const sample = idleFightInput();
+      session.stepFrame({ ...sample, held: { ...sample.held, right: true }, events: tick % 30 === 0 ? [press('rearKick')] : [] });
+      if (s.phase !== 'countdown') tick++;
+      const repeated = read.family === 'rearKick' && read.streak >= 2 && s.time < read.expires;
+      if (repeated && me.walk !== null && me.velocity * me.facing < 0) retreat = true;
+      if (me.action?.kind === 'banditGroundWave' && me.action.exec !== cast) {
+        cast = me.action.exec!;
+        const gap = Math.abs(me.x - s.player.x);
+        if (!repeated && gap > 600) opening = true;
+        if (repeated) {
+          assert.ok(gap > 563, `seed ${seed}: repeated kick can interrupt the slam at ${gap}`);
+          if (retreat) adaptedWave = cast;
+        }
+        retreat = false;
+      }
+      for (const { projectile } of s.events) {
+        if (projectile?.phase === 'contact' && projectile.outcome === 'body' && adaptedWave
+          && s.banditWave.lastExec.worker === adaptedWave) paidOff = true;
+      }
+    }
+    assert.ok(opening && paidOff, `seed ${seed}: opening and a successful wave after retreat`);
+    session.dispose();
+  }
+});
+
+test('Ground Wave spacing respects seat, observed reach, wall, difficulty and the memory deadline', () => {
+  for (const seat of ['p1', 'p2'] as const) {
+    for (const scenario of ['repeat', 'lead', 'far', 'expired', 'single', 'warmup', 'wall'] as const) {
+      const gap = scenario === 'far' ? 650 : scenario === 'lead' ? 431 : 535;
+      const f = cpuStage(seat, gap, { seed: 11, onLeft: seat === 'p1', difficulty: scenario === 'warmup' ? 'warmup' : 'street' });
+      const { s, me, p } = f, read = s.tactics[seat];
+      if (scenario === 'wall') {
+        me.x = me.facing === 1 ? combatData.arena.minX : combatData.arena.maxX;
+        p.x = me.x + me.facing * gap;
+      }
+      read.family = scenario === 'lead' ? 'leadKick' : 'rearKick';
+      read.streak = scenario === 'single' ? 1 : 2;
+      read.expires = s.time + (scenario === 'expired' ? 0 : 1.65);
+      s.bandit[seat].waveStandoff = 2;
+      f.step();
+      const direction = Math.sign(me.velocity * me.facing);
+      const label = `${seat} ${scenario}`;
+      if (scenario === 'repeat' || scenario === 'lead') {
+        assert.equal(direction, -1, label);
+        assert.equal(me.action, null, label);
+      } else if (scenario === 'wall') {
+        assert.equal(direction, 1, label);
+        assert.equal(me.action, null, label);
+      } else {
+        assert.equal(me.action?.kind, 'banditGroundWave', label);
+      }
+      f.session.dispose();
+    }
+  }
+});
+
 test('named production policy starts a real legal Ground Wave after sustained mid/far standoff in both CPU seats, facings and profiles', () => {
   for (const difficulty of ['street', 'warmup'] as const) {
     for (const seat of ['p1', 'p2'] as const) {
@@ -1117,7 +1218,8 @@ test('policy decision sampling is replayable for identical seeds and snapshots c
       const sample = i % 40 < 20 ? idle() : input({ block: true, down: true });
       f.step(sample);
       restoredSession.stepFrame(sample);
-      const fmt = (s: Fight) => JSON.stringify(s.banditWave) + JSON.stringify(s.bandit.p2) + `${s.player.hp}:${s.worker.hp}`;
+      const fmt = (s: Fight) => JSON.stringify(s.banditWave) + JSON.stringify(s.bandit.p2)
+        + JSON.stringify(s.events.filter(e => e.type === 'miss' || e.type === 'projectile')) + `${s.player.hp}:${s.worker.hp}`;
       liveLog.push(fmt(f.s));
       restoredLog.push(fmt(restored));
     }

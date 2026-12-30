@@ -990,8 +990,9 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * path from its catch position (#1197). Any moment recorded under version 177
  * or earlier stays rejected.
  * Version 179 changes CPU decisions, roster health, guard recovery and the timing reward.
+ * Version 180 changes Street Bandit's spacing against repeated kicks and Ground Wave miss events.
  */
-export const RULES_IDENTITY_VERSION = 179;
+export const RULES_IDENTITY_VERSION = 180;
 
 export interface RulesIdentity { version: number; digest: string }
 

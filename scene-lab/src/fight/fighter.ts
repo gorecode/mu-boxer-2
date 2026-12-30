@@ -58,7 +58,7 @@ export class FighterEntity {
     }
     this.motion.knockback(dt);
     this.reaction.settle(!!this.seatGetup.state);
-    this.action.advance(dt, type => this.context.emit(type, this.id));
+    this.action.advance(dt, type => this.context.emit(type, this.id), s.banditWave.lastExec[this.id]);
     advanceUmbrellaFlight(this.context, this.id, dt);
     advanceSkyBelly(this.context, this.id, dt);
     return true;

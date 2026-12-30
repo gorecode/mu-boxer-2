@@ -140,13 +140,13 @@ interface SceneResult {
   damage: number;
   contacts: string[];
   misses: number;
-  clodSpawned: number;
-  clodExpired: number;
-  clodActive: number;
+  projectileSpawned: number;
+  projectileExpired: number;
+  projectileActive: number;
   target: Fighter;
 }
 
-/** Plays an isolated outcome scene to its end through the real stepping path, recording target contacts and the clod's lifetime. */
+/** A projectile can outlive the attack, so record the whole scene. */
 function playOutcome(characterId: string, meta: SceneMeta, outcome: OutcomeId): SceneResult {
   const scene = buildScene(characterId, meta, outcome);
   const fight = scene.setup();
@@ -154,20 +154,20 @@ function playOutcome(characterId: string, meta: SceneMeta, outcome: OutcomeId): 
   const target = fight[targetSlot];
   const maxHp = target.maxHp;
   const contacts: string[] = [];
-  let misses = 0, clodSpawned = 0, clodExpired = 0;
+  let misses = 0, projectileSpawned = 0, projectileExpired = 0;
   for (let step = 0; step <= scene.steps; step++) {
     for (const event of fight.events) {
       if ((event.type === 'hit' || event.type === 'block' || event.type === 'break') && event.target === targetSlot) {
         contacts.push(`${event.type}:${event.attack ?? '?'}`);
       }
       if (event.type === 'projectile' && event.projectile?.phase === 'contact') contacts.push(`clod:${event.projectile.outcome}`);
-      if (event.type === 'projectile' && event.projectile?.phase === 'spawn') clodSpawned++;
-      if (event.type === 'projectile' && event.projectile?.phase === 'expire') clodExpired++;
+      if (event.type === 'projectile' && event.projectile?.phase === 'spawn') projectileSpawned++;
+      if (event.type === 'projectile' && event.projectile?.phase === 'expire') projectileExpired++;
       if (event.type === 'miss') misses++;
     }
     if (step < scene.steps) stepIsolatedScene(fight, scene, step);
   }
-  return { damage: maxHp - target.hp, contacts, misses, clodSpawned, clodExpired, clodActive: fight.dirtFlick.active.length, target };
+  return { damage: maxHp - target.hp, contacts, misses, projectileSpawned, projectileExpired, projectileActive: fight.dirtFlick.active.length + fight.banditWave.active.length, target };
 }
 
 test('every offered whiff misses for the whole scene and deals no damage or contact (#554)', () => {
@@ -182,11 +182,15 @@ test('every offered whiff misses for the whole scene and deals no damage or cont
       assert.equal(result.damage, 0, `${where}: the advertised whiff dealt damage`);
       assert.equal(result.target.hp, result.target.maxHp, `${where}: target HP changed`);
       assert.equal(result.target.guard, 100, `${where}: target guard changed`);
-      assert.ok(result.misses > 0, `${where}: the move itself must still report a miss`);
-      assert.equal(result.clodActive, 0, `${where}: a clod was still flying at the end`);
-      if (meta.move === 'dirtFlick') {
-        assert.equal(result.clodSpawned, 1, `${where}: the clod must launch`);
-        assert.equal(result.clodExpired, 1, `${where}: the complete clod lifetime must fit the scene`);
+      if (meta.move === 'banditGroundWave') {
+        assert.equal(result.misses, 0, `${where}: expiry is the only whiff`);
+      } else {
+        assert.ok(result.misses > 0, `${where}: the move itself must still report a miss`);
+      }
+      assert.equal(result.projectileActive, 0, `${where}: a projectile was still flying at the end`);
+      if (meta.move === 'dirtFlick' || meta.move === 'banditGroundWave') {
+        assert.equal(result.projectileSpawned, 1, `${where}: the projectile must launch`);
+        assert.equal(result.projectileExpired, 1, `${where}: the complete flight must fit the scene`);
       }
     }
   }
