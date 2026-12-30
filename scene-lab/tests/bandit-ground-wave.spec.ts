@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { combatData } from '../src/fight/combat-data.ts';
 import { harness } from '../browser-harness.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { duration, winBanditFight } from './gamepad-helpers.ts';
@@ -63,7 +64,7 @@ async function loadStand(page: Page, lineup: { p1?: string; p2?: string } = {}, 
   await arena(page).focus();
 }
 
-async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): Promise<void> {
+async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string, scene?: string): Promise<void> {
   await settings(page);
   await page.clock.install({ time: new Date('2026-12-24T09:00:00Z') });
   await page.goto(`${origin}/game.html?lang=ru`);
@@ -78,10 +79,11 @@ async function openVersusTwoHuman(page: Page, p1Char: string, p2Char: string): P
   await page.locator('#versus-seat-p2').click();
   await page.locator(`#versus-card-${p2Char}`).click();
   await page.locator('#versus-ready-p2').click();
+  if (scene) await page.locator(`#arena-option-${scene}`).click();
   await page.locator('#arena-start').click();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'versus');
   for (let i = 0; i < 150; i++) {
-    if ((await attr(page, 'loaded')) === 'true' && (await attr(page, 'phase')) === 'fighting') break;
+    if (await attr(page, 'phase') === 'fighting') break;
     await page.clock.runFor(100);
   }
   await waitPhase(page, 'fighting');
@@ -182,6 +184,55 @@ async function celShot(page: Page, seat: 'player' | 'worker', phase: string, pos
 
 test.beforeAll(() => {
 });
+
+for (const seat of ['p1', 'p2'] as const) {
+  const scene = seat === 'p1' ? 'underpass' : 'courtyard';
+  test(`Ground Wave crest tracks the low hit edge and fades on ${scene} (${seat})`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'two keyboard seats');
+    test.setTimeout(150_000);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await openVersusTwoHuman(page, seat === 'p1' ? 'bandit' : 'boxer', seat === 'p2' ? 'bandit' : 'boxer', scene);
+    await keyboardWave(page, seat);
+    const shot = (phase: string) => `wave-crest-${scene}-${phase}-1366x768-ru.png`;
+    const crest = () => arena(page).evaluate((element, { world, wave }) => {
+      const canvas = element as HTMLCanvasElement, d = canvas.dataset;
+      const scale = Number(d.cameraScale) * canvas.width / world.width;
+      const front = Number(d.banditWaveX) + wave.hitFar * Number(d.banditWaveFacing);
+      const left = front - (Number(d.banditWaveFacing) > 0 ? 56 : 0);
+      const pixels = canvas.getContext('2d')!.getImageData(
+        (left - Number(d.cameraLeft)) * scale, (world.ground - wave.hitTop - Number(d.cameraTop)) * scale,
+        56 * scale, wave.hitTop * scale,
+      ).data;
+      let light = 0, dark = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        // The camera vignette darkens the tip near the edge of the screen.
+        if (pixels[i]! > 210 && pixels[i + 1]! > 190 && pixels[i + 2]! > 140) light++;
+        if (pixels[i]! < 50 && pixels[i + 1]! < 35 && pixels[i + 2]! < 45) dark++;
+      }
+      return { light, dark };
+    }, { world: combatData.arena, wave: combatData.projectile.banditWave });
+
+    for (const phase of ['release', 'travel'] as const) {
+      await waveShot(page, shot(phase), async () => phase === 'release'
+        || Math.abs(Number(await attr(page, 'bandit-wave-x')) - Number(await attr(page, 'bandit-wave-origin'))) >= 150);
+      expect(Number(await attr(page, 'bandit-wave-facing'))).toBe(seat === 'p1' ? 1 : -1);
+      const { light, dark } = await crest();
+      expect(light, phase).toBeGreaterThan(20);
+      expect(dark, phase).toBeGreaterThan(20);
+    }
+    for (let i = 0; i < 50 && await attr(page, 'bandit-wave-resolved') !== 'true'; i++) await page.clock.runFor(12);
+    expect(await attr(page, 'bandit-wave-outcome')).toBe('hit');
+    await page.screenshot({ path: path.join(shots(), shot('contact')) });
+    expect((await crest()).light).toBeGreaterThan(20);
+    const age = Number(await attr(page, 'bandit-wave-age'));
+    for (let i = 0; i < 40 && Number(await attr(page, 'bandit-wave-age')) < age + .08; i++) await page.clock.runFor(12);
+    await page.screenshot({ path: path.join(shots(), shot('fade')) });
+    expect(await attr(page, 'bandit-waves')).toBe('1');
+    expect((await crest()).light).toBeLessThan(10);
+    await page.clock.runFor(1100);
+    expect(await attr(page, 'bandit-waves')).toBe('0');
+  });
+}
 
 test('non-training stand at game camera: real keyboard chord starts Ground Wave with selected cels, travelling wave, single contact and recovery (#1126)', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'keyboard game-camera evidence on desktop');

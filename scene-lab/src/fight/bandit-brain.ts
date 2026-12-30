@@ -385,14 +385,14 @@ export class BanditBrain implements CpuPolicy {
     return true;
   }
 
-  private walk(dt: number, target: { x: number }): boolean {
+  private walk(dt: number, target: { x: number }, step: 'in' | 'out' = 'in'): boolean {
     const s = this.context.state, slot = seatSlot[this.seat], me = s[slot];
     if (!this.context.abilities.declares(s.match[this.seat], 'walk')) return false;
     const direction = Math.sign(target.x - me.x) || me.facing;
     const speed = characterWalkSpeed(s.match[this.seat], this.context.fighters);
     if (!direction || !(speed > 0)) return false;
     return this.context.abilities.request(s, this.seat, 'walk', () => {
-      this.context.fighter(slot).motion.move(direction * speed, dt);
+      this.context.fighter(slot).motion.move((step === 'out' ? -direction : direction) * speed, dt);
     });
   }
 
@@ -701,6 +701,15 @@ export class BanditBrain implements CpuPolicy {
     if (p.blocking && p.crouch) return false;
     if (!(p.hp > 0 && p.y === 0)) return false;
     return !s.banditWave.active.some(wave => wave.owner === seatSlot[this.seat] && !wave.resolved);
+  }
+
+  /** A repeat kicker can close distance while the slam locks Bandit in place. */
+  private waveRetreat(gap: number): number {
+    const s = this.context.state, read = s.tactics[this.seat];
+    if (s.difficulty !== 'street' || read.streak < 2 || s.time >= read.expires
+      || (read.family !== 'rearKick' && read.family !== 'leadKick')) return 0;
+    const advance = characterWalkSpeed(s.match[opponentSeat(this.seat)], this.context.fighters) * combatData.projectile.banditWave.release;
+    return Math.max(0, this.context.moves[read.family].range + THREAT_MARGIN + advance - gap);
   }
 
   /** Whether Ground Wave may be claimed after a sustained mid/far standoff into a lane the wave can reach. */
@@ -1177,7 +1186,14 @@ export class BanditBrain implements CpuPolicy {
     const pressForward = read.turn === 0 && read.plan % 3 === 2
       && memory.waveStandoff < banditPacing(s.difficulty).waveStandoffSeconds && this.complete('banditSkyBelly')
       && this.context.abilities.declares(s.match[this.seat], 'walk');
-    if (!pressForward && this.waveStandoffHold(gap)) {
+    const holdWave = !pressForward && this.waveStandoffHold(gap);
+    const retreat = holdWave ? this.waveRetreat(gap) : 0;
+    if (retreat > 0) {
+      // Avoid pacing back and forth when the wall leaves too little room.
+      const space = me.facing > 0 ? me.x - combatData.arena.minX : combatData.arena.maxX - me.x;
+      me.crouch = false;
+      if (space >= retreat && this.walk(dt, p, 'out')) return;
+    } else if (holdWave) {
       if (this.waveReady(gap)) {
         const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
         memory.rngState = state;

@@ -46,7 +46,7 @@ export class ActionComponent {
     // Sky Belly (#1127): every start carries its own launch root and pending exit snapshot.
     if (kind === 'banditSkyBelly') f.action.sky = { x0: f.x, landing: null };
   }
-  advance(dt: number, emit: (type: FightSignal) => void): void {
+  advance(dt: number, emit: (type: FightSignal) => void, releasedWaveExec: number): void {
     const f = this.state;
     if (!f.action) return;
     // A Warmup story-CPU shot holds the aimed cel before the catalog release (#712).
@@ -146,9 +146,9 @@ export class ActionComponent {
       f.action.time = Math.max(f.action.time, m.windup + m.active + m.cels[5].duration);
     }
     if (f.action.time >= actionDeadline(m, f.action.result)) {
-      // A launched shot owns its outcome: the flight reports contact or the miss
-      // on its own step, so the holstered clip never adds a second whiff (#732).
-      if (!f.action.connected && !f.action.launched) emit('miss');
+      // Released shots and waves report contact or expiry on their own clock.
+      const waveReleased = f.action.kind === 'banditGroundWave' && f.action.exec === releasedWaveExec;
+      if (!f.action.connected && !f.action.launched && !waveReleased) emit('miss');
       f.action = null;
     }
   }
