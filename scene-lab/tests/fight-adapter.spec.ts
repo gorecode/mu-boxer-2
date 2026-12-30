@@ -512,7 +512,12 @@ test('touch cancel and closing release captured pointers without stuck movement'
   test.skip(info.project.name !== 'mobile', 'touch controls');
   test.setTimeout(60_000);
   await pinRoundSeed(page);
-  await open(page, '?renderScale=0.25&difficulty=warmup');
+  // Freeze before mounting. Loading 430 images must not spend any of the opening before this input sequence.
+  await page.clock.install({ time: new Date('2026-11-20T09:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-20T10:00:00Z'));
+  await page.goto(`${hostUrl}?renderScale=0.25&difficulty=warmup`);
+  await expect.poll(async () => (await state(page)).phase, { timeout: 20_000 }).toBe('countdown');
+  await page.clock.runFor(1650);
   const arena = page.locator('#arena');
   await expect(arena).toHaveAttribute('data-phase', 'fighting');
   await page.locator('[data-input=light]').tap();

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { harness } from '../browser-harness.ts';
+import { pinRoundSeed } from './round-seed.ts';
 import { skipIntro } from './cutscene-input.ts';
 import { chooseCpuOpponent } from './versus-arena-step.ts';
 import { combatData } from '../src/fight/combat-data.ts';
@@ -882,6 +883,8 @@ test('live Story queue chapter at mfc-queue: named grandma CPU throws Trolley Wr
   test.skip(info.project.name !== 'desktop', 'Story live CPU keyboard route on desktop');
   test.setTimeout(480_000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  // This route needs the Ticket opening, then a different choice at the same range.
+  await pinRoundSeed(page);
   for (const difficulty of ['warmup', 'street'] as const) {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.addInitScript(({ diff, p1 }) => {

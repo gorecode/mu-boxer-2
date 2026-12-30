@@ -478,6 +478,9 @@ function parseDogState(raw: string): { phase: string; callTime: number; outcome:
 }
 
 export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Promise<StageResult> {
+  // Sample every animation frame of the browser clock. Skipping a frame here
+  // can miss the end of a shot and commit the Boxer to the wrong follow-up.
+  const frameMs = 16;
   const startedAt = Date.now();
   const actions: string[] = [];
   let lastAction = '';
@@ -502,7 +505,7 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
     const phase = s.d.phase ?? '';
     if (phase !== 'fighting') {
       if (phase === 'win' || phase === 'loss' || phase === 'draw') break;
-      await page.clock.runFor(20);
+      await page.clock.runFor(frameMs);
       continue;
     }
     const t = Number(s.d.time);
@@ -628,7 +631,7 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
     // Street mistake: leave the first straight shot unguarded, then raise the guard.
     if (mistakePending) {
       await keys.apply({});
-      await page.clock.runFor(20);
+      await page.clock.runFor(frameMs);
       continue;
     }
 
@@ -638,7 +641,7 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
     }
     // Observation phase: hold the facing guard and absorb the shot / dog sequence.
     await keys.apply({ block: true, down: false });
-    await page.clock.runFor(20);
+    await page.clock.runFor(frameMs);
   }
 
   const endQuest = await snapshot(page);
@@ -653,13 +656,13 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
   let finishWorkerHp = endQuest.workerHp;
   let lastAction2 = '';
   let answerPress: Record<string, unknown> | null = null;
-  let nextStrike = 0, strikeCount = 0;
+  let framesToStrike = 0, strikeCount = 0;
   for (let i = 0; i < 12000; i++) {
     const s = await snapshot(page);
     const phase = s.d.phase ?? '';
     if (phase !== 'fighting') {
       if (phase === 'win' || phase === 'loss' || phase === 'draw') break;
-      await page.clock.runFor(20);
+      await page.clock.runFor(frameMs);
       continue;
     }
     const t = Number(s.d.time);
@@ -691,18 +694,18 @@ export async function playOfficer(page: Page, keys: Keys, ctx: StageContext): Pr
       await keys.apply({ block: true, down: wAction === 'shotDown' || s.d.shotKind === 'shotDown' });
     } else {
       await keys.toward(Number(s.d.playerX), Number(s.d.workerX));
-      if (nextStrike === 0) {
+      if (framesToStrike === 0) {
         const jab = strikeCount++ % 2 === 0;
         answerPress = {
           initiatedTime: +t.toFixed(3), input: jab ? 'KeyJ jab' : 'KeyN lead kick', workerActionAtStart: wAction,
           workerActionTimeAtStart: +actionTime.toFixed(3), gapAtStart: Math.round(gap),
         };
         await page.keyboard.press(jab ? 'KeyJ' : 'KeyN');
-        nextStrike = 180;
+        framesToStrike = 12;
       }
-      nextStrike -= 20;
+      framesToStrike--;
     }
-    await page.clock.runFor(20);
+    await page.clock.runFor(frameMs);
   }
   await keys.release();
   await page.clock.runFor(3000);
