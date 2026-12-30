@@ -3,6 +3,7 @@ import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { combatData } from './combat-data.ts';
 import { comboWindup, continuesRecipe, maxChain, meleeRoute } from './commands.ts';
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy } from './cpu-policy.ts';
 import { startDogSummon } from './dog.ts';
@@ -123,7 +124,16 @@ export class OfficerBrain implements CpuPolicy {
       return;
     }
     rt.series = [];
+    if (answerPressure(this.context, this.seat, dt, gap =>
+      gap <= officerReach(this.context, 'lightLeft') && this.start('lightLeft', 0))) return;
     const view = officerView(this.context, this.seat);
+    const read = s.tactics[this.seat];
+    const afterShot = read.last === 'shot' || read.last === 'shotDown';
+    if (afterShot && read.turn >= 2 && me.hp < me.maxHp && !p.blocking && resetDistance(this.context, this.seat, 'officer', dt)) return;
+    if (afterShot && read.turn >= 2 && me.hp < me.maxHp && !p.blocking && view.canStand && !view.incomingHighAttack && view.targetStanding) {
+      if (view.folderOpportunity && startFolder(this.context, this.seat)) return;
+      if (view.gap <= officerReach(this.context, 'batonLunge') && this.start('batonLunge', 0)) return;
+    }
     // The installed route set, in priority order. Candidates are filtered for
     // the whole static path and live eligibility before the first one is taken:
     // an incomplete or currently illegal higher route cannot mask a lower one.

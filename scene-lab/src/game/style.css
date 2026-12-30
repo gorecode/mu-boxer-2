@@ -221,12 +221,13 @@ body:has(#game-startup) { min-width: 0; }
   background: #160f11;
 }
 .game-menu-art {
-  position: absolute; width: calc(106% - var(--panel)); height: 100%; right: 0; top: 0;
-  object-fit: cover; object-position: 15% 6%;
+  position: absolute; width: 100%; height: 100%; right: 0; top: 0;
+  object-fit: cover; object-position: 65% 38%;
 }
 .game-menu-scrim {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(0deg, #1a0d11b3, transparent 30%), radial-gradient(ellipse at 68% 42%, transparent 36%, #1b0c1173 83%);
+  background: linear-gradient(0deg, #120a0fb3, transparent 23%),
+    linear-gradient(100deg, #10090be6 3%, #150c10cc calc(var(--panel) * .74), transparent calc(var(--panel) * 1.28));
 }
 .game-menu::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 4px #1a1011;
@@ -234,7 +235,7 @@ body:has(#game-startup) { min-width: 0; }
 .game-menu-scrim::before, .game-menu-scrim::after {
   content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--panel) * 1.07); clip-path: var(--tear);
 }
-.game-menu-scrim::before { width: calc(var(--panel) * 1.07 + 8px); background: #c45036; }
+.game-menu-scrim::before { background: #df5638; }
 .game-menu-scrim::after {
   background: radial-gradient(circle, #0d090a66 1px, transparent 1.3px) 0 0 / 5px 5px,
     radial-gradient(ellipse at 8% 0%, #622b25, transparent 62%), linear-gradient(150deg, #2d191b, #150f12 73%);
@@ -311,8 +312,13 @@ body:has(#game-startup) { min-width: 0; }
 @media (prefers-reduced-motion: reduce) {
   .game-menu-item, .game-menu-item::before { transition: none; }
 }
-@media (min-aspect-ratio: 17/10) and (min-height: 481px) {
-  .game-menu-art { object-position: 50% 6%; }
+@media (min-aspect-ratio: 5/4) and (min-width: 551px) {
+  .game-menu-scrim::before, .game-menu-scrim::after { content: none; }
+  .game-menu-card { text-shadow: 0 2px 3px #10090b; }
+  .game-menu-item { text-shadow: inherit; }
+  .game-menu-item:focus { text-shadow: none; }
+  .game-menu-title { color: #ffe3ba; text-shadow: .04em .065em #170b0c, .055em .083em #ad3023; }
+  .game-menu-title span:last-child { color: #ff4929; text-shadow: .026em .03em #170b0c, .04em .04em #ffae75; }
 }
 /* In portrait the menu takes the rows it needs and the illustration fills the rest. */
 @media (max-aspect-ratio: 5/4), (max-width: 550px) {
@@ -321,7 +327,7 @@ body:has(#game-startup) { min-width: 0; }
     display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, max-content);
     --tear: polygon(0 40px, 18% 29px, 17% 32px, 53% 15px, 50% 19px, 99% 0, 100% 0, 100% 100%, 0 100%);
   }
-  .game-menu-art { grid-area: 1 / 1; position: relative; width: 100%; min-height: 0; object-position: 36% 4%; }
+  .game-menu-art { grid-area: 1 / 1; position: relative; min-height: 0; object-position: 85% 43%; }
   .game-menu-scrim, .game-menu-card { grid-area: 2 / 1; }
   .game-menu-scrim::before, .game-menu-scrim::after { inset: -40px 0 0; width: auto; }
   .game-menu-scrim::before { top: -46px; }
@@ -1911,6 +1917,18 @@ body:has(.game-scene:is([data-load="error"], [data-menu="open"])) { min-width: 0
 .versus-select-art { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
 .versus-select-portrait > .versus-select-art { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
 .versus-select-art img { position: absolute; display: block; max-width: none; }
+.versus-select-portrait > .versus-select-art { container-type: size; }
+.versus-style {
+  position: absolute; bottom: 10px; left: 0;
+  padding: 5px 10px; background: var(--ink); color: var(--paper);
+  font-size: clamp(13px, 4.5cqw, 18px); line-height: 1.15;
+  text-transform: uppercase; pointer-events: none;
+  border-bottom: 3px solid var(--seat-color);
+}
+.versus-select-portrait-p2 .versus-style { left: auto; right: 0; }
+@container (width < 265px) or (height < 110px) {
+  .versus-style { display: none; }
+}
 .versus-select-portrait img {
   position: absolute; display: block; max-width: none;
   width: 138%; height: 160%; left: -19%; top: 1%;

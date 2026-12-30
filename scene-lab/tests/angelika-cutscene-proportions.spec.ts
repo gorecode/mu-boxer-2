@@ -195,7 +195,7 @@ test('public paired standing reference beside Boxer at 1366x768 with normal HUD'
   await openTwoPlayers(page, 'boxer', 'angelika');
   await runUntil(page, async () => ((await page.locator('#timer').textContent()) ?? '').trim() === '88', 120, 16);
   expect(await hp(page, 'player')).toBe(200);
-  expect(await hp(page, 'worker')).toBe(90);
+  expect(await hp(page, 'worker')).toBe(180);
   expect(await attr(page, 'player-facing')).toBe('1');
   expect(await attr(page, 'worker-facing')).toBe('-1');
   await saveShot(page, 'two-players-angelika-stance', 'two-players boxer-p1 angelika-p2 standing', measurements, true);
@@ -260,7 +260,7 @@ test('Angelika public poses, transitions and both facings with real input', asyn
     await saveShot(page, `two-players-angelika-attack-${tagSide}`, `two-players angelika ${tagSide} rehearsal kick active`, measurements);
     await waitIdle(page);
 
-    // Close standing hit: Boxer walks to close standing range and lands a real standing Light on Angelika (90 -> 81).
+    // Close standing hit: Boxer walks to close standing range and lands a real standing Light on Angelika (180 -> 171).
     const boxerWalkKey = angelikaIsPlayer ? 'ArrowLeft' : 'KeyD';
     const boxerJabKey = angelikaIsPlayer ? 'Digit1' : 'KeyJ';
     await approachGap(page, 190, boxerWalkKey);
@@ -268,7 +268,7 @@ test('Angelika public poses, transitions and both facings with real input', asyn
     await runUntil(page, async () => (await attr(page, `${targetSeat}-reaction`)) !== '', 120, 4);
     expect(await attr(page, `${targetSeat}-reaction`)).toBe('light');
     await saveShot(page, `two-players-angelika-hurt-${tagSide}`, `two-players angelika ${tagSide} hurt from Boxer standing light`, measurements);
-    expect(await hp(page, targetSeat), 'close standing Light takes 9 HP from calibrated Angelika').toBe(90 - 9);
+    expect(await hp(page, targetSeat), 'close standing Light takes 9 HP from calibrated Angelika').toBe(180 - 9);
     await waitIdle(page);
 
     // Ordinary miss beyond range: retreat away from Angelika past both reach bands with real held input and confirm J misses with no reaction.

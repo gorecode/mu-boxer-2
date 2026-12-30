@@ -109,7 +109,7 @@ for (const lowBlock of [false, true]) {
       expect(cues).toEqual(cues.map((_, i) => cues[0] + i * 16));
     } else expect(cues).toEqual([]);
     expect(jab).toBe(lowBlock);
-    expect(await hp(page, 'worker')).toBe(lowBlock ? 81 : 90);
+    expect(await hp(page, 'worker')).toBe(lowBlock ? 171 : 180);
     expect(await hp(page, 'player')).toBe(lowBlock ? 200 : 180);
   });
 }
@@ -363,7 +363,7 @@ for (const difficulty of ['street', 'warmup'] as const) {
       await page.clock.runFor(1800);
       await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
       await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-      await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+      await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
     });
   }
 }

@@ -48,7 +48,7 @@ export const game = {
     newGameConfirmCancel: 'Cancel',
     practice: 'Practice',
     backstory: 'Backstory',
-    devTools: 'DEV tools',
+    devTools: 'Workshop',
     settings: 'Settings',
     versus: 'Quick Match',
   },
@@ -138,6 +138,10 @@ export const game = {
     modeTitle: 'CHOOSE A MODE',
     modeTwo: 'Two Players',
     modeCpu: 'Against Computer',
+    style: {
+      boxer: 'Combos', worker: 'Long reach', officer: 'Ranged fire', animator: 'Rushdown',
+      slider: 'Mix-ups', grandma: 'Traps', bandit: 'Grappling', angelika: 'Counters', storyDummy: 'Dummy',
+    },
     cpuSeat: 'CPU · {{name}}',
     cpuPassiveSeat: 'Dummy · {{name}}',
     cpuPassive: 'Passive opponent',
@@ -341,6 +345,9 @@ export const hud = {
   canvas: {
     block: 'BLOCK',
     guardBreak: 'GUARD BROKEN',
+    counter: 'COUNTER',
+    punish: 'PUNISH',
+    refund: '  +{{amount}} GUARD',
   },
   difficulty: {
     label: 'Difficulty',
@@ -635,6 +642,7 @@ export const hud = {
   },
   guardText: {
     broken: 'GUARD BROKEN',
+    release: 'RELEASE BLOCK',
     impactHigh: 'STANDING BLOCK · STRIKE ABSORBED',
     impactLow: 'LOW BLOCK · STRIKE ABSORBED',
     high: 'STANDING BLOCK · STOPS OVERHEAD',

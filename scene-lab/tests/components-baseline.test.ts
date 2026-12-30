@@ -12,6 +12,7 @@ import { runScenario } from './bots/technician.ts';
 // defends it, so the same scripted exercise ends with more blocks and a faster final KO.
 // Re-captured the two `commands-upper` and two `timing-modifier-latch` scenarios for #817:
 // a landed `upper` keeps its approved recovery pose through the authored clean-hit tail.
+// The new guard reward changes exercise-final-ko. The same inputs win in 12 hits with 146 HP.
 const expected = JSON.parse(readFileSync(new URL('./fixtures/combat-before-components.json', import.meta.url), 'utf8')) as Record<string, string>;
 test('component migration preserves pre-migration command, contact, phase and motion traces', () => {
   for (const scenario of scenarios()) {

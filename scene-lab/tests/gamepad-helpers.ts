@@ -106,7 +106,7 @@ export async function beatOfficerWithPad(page: Page): Promise<void> {
       || Number(await arena(page).getAttribute('data-shots')) > 0;
     await page.evaluate(([left, right, block]) => {
       const pad = (window as unknown as PadWindow).__pad;
-      pad.setButton(14, (left as number) < 0);
+      pad.setButton(14, (left as number) > 0);
       pad.setButton(15, (right as number) > 0);
       pad.setButton(0, false);
       pad.setButton(4, (block as boolean));
@@ -128,25 +128,7 @@ export async function beatOfficerWithPad(page: Page): Promise<void> {
 }
 
 export async function winWithPad(page: Page): Promise<void> {
-  for (let i = 0; i < 220; i++) {
-    if (await arena(page).getAttribute('data-phase') !== 'fighting') break;
-    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
-    await page.evaluate(([left, right]) => {
-      const pad = (window as unknown as PadWindow).__pad;
-      pad.setButton(14, (left as number) < 0);
-      pad.setButton(15, (right as number) > 0);
-      pad.setButton(0, false);
-    }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
-    await page.clock.runFor(30);
-    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
-    await page.clock.runFor(180);
-    await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, false));
-  }
-  await page.evaluate(() => {
-    const pad = (window as unknown as PadWindow).__pad;
-    for (const index of [0, 14, 15]) pad.setButton(index, false);
-  });
-  await page.clock.runFor(3000);
+  await walkAndKick(page, true);
 }
 
 /**
@@ -203,7 +185,7 @@ export async function winAnimatorWithPad(page: Page): Promise<void> {
     const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
     await page.evaluate(([left, right]) => {
       const pad = (window as unknown as PadWindow).__pad;
-      pad.setButton(14, (left as number) < 0);
+      pad.setButton(14, (left as number) > 0);
       pad.setButton(15, (right as number) > 0);
       pad.setButton(4, false);
     }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
@@ -468,19 +450,48 @@ export async function winAnimatorFight(page: Page): Promise<void> {
 }
 
 
-/**
- * Wins the released Bandit Story fight (#1042) with real keyboard input on the
- * same grounded crouching guard and low-strike route that answers a compact
- * named CPU silhouette.
- */
-export async function winBanditFight(page: Page): Promise<void> {
-  await winAngelikaFight(page);
+/** Walk back into range after knockback and interrupt a slow windup with rear kicks. */
+export async function walkAndKick(page: Page, gamepad: boolean): Promise<void> {
+  const ring = arena(page);
+  await ring.focus();
+  for (let i = 0; i < 400; i++) {
+    const { phase, right } = await ring.evaluate(el => ({
+      phase: el.dataset.phase, right: Number(el.dataset.workerX) >= Number(el.dataset.playerX),
+    }));
+    if (phase !== 'fighting') break;
+    if (gamepad) {
+      await page.evaluate(towardRight => {
+        const pad = (window as unknown as PadWindow).__pad;
+        pad.setButton(14, !towardRight);
+        pad.setButton(15, towardRight);
+        pad.setButton(3, true);
+      }, right);
+      await page.clock.runFor(40);
+      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(3, false));
+    } else {
+      await page.keyboard.up(right ? 'KeyA' : 'KeyD');
+      await page.keyboard.down(right ? 'KeyD' : 'KeyA');
+      await page.keyboard.down('KeyM');
+      await page.clock.runFor(40);
+      await page.keyboard.up('KeyM');
+    }
+    await page.clock.runFor(210);
+  }
+  if (gamepad) {
+    await page.evaluate(() => {
+      for (const index of [3, 14, 15]) (window as unknown as PadWindow).__pad.setButton(index, false);
+    });
+  } else {
+    await page.keyboard.up('KeyA');
+    await page.keyboard.up('KeyD');
+  }
+  await page.clock.runFor(3000);
 }
 
-/**
- * Wins the released Bandit Story fight (#1042) with emulated pad input on the
- * same grounded crouching guard and low-strike route.
- */
+export async function winBanditFight(page: Page): Promise<void> {
+  await walkAndKick(page, false);
+}
+
 export async function winBanditWithPad(page: Page): Promise<void> {
-  await winAngelikaWithPad(page);
+  await walkAndKick(page, true);
 }

@@ -4,9 +4,11 @@ import { clamp } from '../math.ts';
 export class DefenseComponent {
   private readonly state: Fighter;
   constructor(state: Fighter) { this.state = state; }
-  advance(dt: number): void {
+  advance(dt: number, holdingBlock = false): void {
     const f = this.state;
     f.guardDelay = Math.max(0, f.guardDelay - dt);
+    // A held button cannot re-arm a broken guard on its first fractional point.
+    if (holdingBlock && f.guard === 0) return;
     if (f.guardDelay === 0 && !f.blocking && f.stun <= 0) f.guard = clamp(f.guard + dt * 27, 0, 100);
   }
   block(damage: number): boolean {

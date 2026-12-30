@@ -6,6 +6,8 @@
 
 **[▶ Играть в браузере](https://gorecode.github.io/mu-boxer-2/)** · [Оригинал в Steam](https://store.steampowered.com/app/3061900/?l=russian)
 
+[Автономная сборка для Windows и Linux, управление и тактика против семи соперников](docs/PLAYER_EDITION.md)
+
 ## Кто в углу
 
 Над игрой работает команда мечты — три дебила (Grok, DeepSeek и GLM-Flash).

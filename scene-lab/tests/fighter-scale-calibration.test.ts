@@ -44,7 +44,7 @@ const topOf = (boxes: readonly { top: number }[]): number => Math.max(...boxes.m
 const rawTop = (key: 'angelika' | 'bandit'): number => topOf(source.geometry[key]);
 
 test('Angelika and Bandit calibrations raise both approved silhouettes beside Boxer with aligned standing tops', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178, 'the calibration moved the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 179, 'the calibration moved the rules identity');
   assert.equal(GRANDMA_SCALE, 1.35);
   assert.ok(Math.abs(ANGELIKA_X_SCALE - 1.712651) < 1e-5, `Angelika horizontal scale is derived from cutscene landmarks (${ANGELIKA_X_SCALE})`);
   assert.equal(BANDIT_SCALE, 1.32);
@@ -284,7 +284,7 @@ test('Boxer standing mid and lower strikes land on calibrated Angelika and Bandi
     assert.equal(hits.length, 1, `${seat} ${opponent}: close standing mid lands once`);
     assert.equal(hits[0]!.power, moves.jab.damage);
     assert.equal(jab.sawStandardJab, true, `${seat} ${opponent}: standard high-jab pose is live`);
-    assert.equal(close.target.hp, 90 - moves.jab.damage, `${seat} ${opponent}: HP drops 90 -> 81`);
+    assert.equal(close.target.hp, close.target.maxHp - moves.jab.damage, `${seat} ${opponent}: jab lands`);
     assert.equal(jab.sawReaction, true, `${seat} ${opponent}: light reaction answers the hit`);
     close.round.dispose();
 
@@ -293,32 +293,32 @@ test('Boxer standing mid and lower strikes land on calibrated Angelika and Bandi
     const lowHits = lowTry.events.filter(event => event.type === 'hit' && event.attack === 'crouchKick');
     assert.equal(lowHits.length, 1, `${seat} ${opponent}: close lower strike lands once`);
     assert.equal(lowTry.sawReaction, true, `${seat} ${opponent}: reaction answers the lower strike`);
-    assert.equal(low.target.hp, 90 - moves.crouchKick.damage, `${seat} ${opponent}: close lower strike drops HP 90 -> 77`);
+    assert.equal(low.target.hp, low.target.maxHp - moves.crouchKick.damage, `${seat} ${opponent}: close lower strike lands`);
     low.round.dispose();
 
     const far = duel(seat, opponent, 520);
     const farMid = playBoxer(far, frame({}, [press('light')]));
     assert.equal(farMid.events.filter(event => event.type === 'hit').length, 0, `${seat} ${opponent}: out-of-range standing mid misses`);
-    assert.equal(far.target.hp, 90);
+    assert.equal(far.target.hp, far.target.maxHp);
     far.round.dispose();
     const farLow = duel(seat, opponent, 520);
     const farLowTry = playBoxer(farLow, frame({ down: true }, [press('leadKick')]), frame({ down: true }));
     assert.equal(farLowTry.events.filter(event => event.type === 'hit').length, 0, `${seat} ${opponent}: out-of-range lower strike misses`);
-    assert.equal(farLow.target.hp, 90);
+    assert.equal(farLow.target.hp, farLow.target.maxHp);
     farLow.round.dispose();
 
     const guarded = duel(seat, opponent, 177);
     const targetBlock: FightInput = { held: { ...neutral(), block: true }, events: [{ type: 'directions', frame: { ...neutral(), block: true } }], jump: false, dodge: false };
     const blocked = playBoxer(guarded, frame({}, [press('light')]), targetBlock);
     assert.ok(blocked.events.some(event => event.type === 'block'), `${seat} ${opponent}: standing guard holds the standing mid`);
-    assert.equal(guarded.target.hp, 90, `${seat} ${opponent}: guarded mid deals no health damage`);
+    assert.equal(guarded.target.hp, guarded.target.maxHp, `${seat} ${opponent}: guarded mid deals no health damage`);
     guarded.round.dispose();
 
     const lowGuard = duel(seat, opponent, 177);
     const lowBlock: FightInput = { held: { ...neutral(), down: true, block: true }, events: [{ type: 'directions', frame: { ...neutral(), down: true, block: true } }], jump: false, dodge: false };
     const blockedLow = playBoxer(lowGuard, frame({ down: true }, [press('leadKick')]), lowBlock);
     assert.ok(blockedLow.events.some(event => event.type === 'block'), `${seat} ${opponent}: low guard holds the lower strike`);
-    assert.equal(lowGuard.target.hp, 90, `${seat} ${opponent}: guarded lower strike deals no health damage`);
+    assert.equal(lowGuard.target.hp, lowGuard.target.maxHp, `${seat} ${opponent}: guarded lower strike deals no health damage`);
     lowGuard.round.dispose();
   }
 });

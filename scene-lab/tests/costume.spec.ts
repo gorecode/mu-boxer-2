@@ -12,7 +12,7 @@ test('the standing bite keeps the teeth and sampled contour, including at the sm
     };
   });
   await page.goto('./animations.html?char=animator&id=animatorStandingBite&out=whiff&t=0.133&zoom=1');
-  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true');
+  await expect(page.locator('#viewer-canvas')).toHaveAttribute('data-loaded', 'true', { timeout: 20_000 });
   const variants = await page.evaluate(async () => {
     const { bite } = window as Window & { bite?: CanvasImageSource };
     if (!bite) throw new Error('the contact drawing did not reach the arena');

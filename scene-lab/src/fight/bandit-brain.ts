@@ -3,6 +3,7 @@ import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { RANGED_ATTACK_IDS, combatData } from './combat-data.ts';
 import { lightHandOf, lightKindOf, meleeRoute } from './commands.ts';
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
@@ -1059,6 +1060,9 @@ export class BanditBrain implements CpuPolicy {
     const canStart = memory.attackPause <= 0 || targetRecovering;
     const targetReady = p.hp > 0 && p.y === 0 && p.reaction !== 'down' && p.reaction !== 'getup' && p.invulnerable <= 0;
     // Stay exposed through the cue and any remaining recovery. Check reach again before committing.
+    if (!memory.duckCounter && answerPressure(this.context, this.seat, dt, distance =>
+      canStart && distance <= banditReach(this.context, 'banditFarStraight') && this.start('banditFarStraight'))) return;
+    if (!memory.duckCounter && memory.attackPause > 0 && resetDistance(this.context, this.seat, 'bandit', dt)) return;
     if (memory.duckCounter > 0) {
       memory.duckCounter = Math.max(0, memory.duckCounter - dt);
       if (memory.duckCounter > 0) { this.plant(dt); return; }
@@ -1169,7 +1173,11 @@ export class BanditBrain implements CpuPolicy {
     // the policy's replayable rng state and refused into held low guard. While the standoff is
     // still ripening (or awaiting the next sampled draw) Bandit holds spacing and plants instead
     // of walking the gap closed; on a blocked/cooling wave or closer band the melee kit takes over.
-    if (this.waveStandoffHold(gap)) {
+    const read = s.tactics[this.seat];
+    const pressForward = read.turn === 0 && read.plan % 3 === 2
+      && memory.waveStandoff < banditPacing(s.difficulty).waveStandoffSeconds && this.complete('banditSkyBelly')
+      && this.context.abilities.declares(s.match[this.seat], 'walk');
+    if (!pressForward && this.waveStandoffHold(gap)) {
       if (this.waveReady(gap)) {
         const { value, state } = nextRandom(memory.rngState), pacing = banditPacing(s.difficulty);
         memory.rngState = state;

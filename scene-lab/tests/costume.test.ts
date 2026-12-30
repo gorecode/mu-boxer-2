@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { costumeImage } from '../src/fight/costume.ts';
+import { bakePalette, correctCostume, costumeImage, costumeScale } from '../src/fight/costume.ts';
 
 function bitmap(t: TestContext, failure?: 'denied' | 'context' | 'unexpected' | 'encode' | 'decode') {
   const width = 620, height = 1500;
@@ -50,11 +50,11 @@ function bitmap(t: TestContext, failure?: 'denied' | 'context' | 'unexpected' | 
   return { source, Decoded, set, pixel, counts: () => [reads, writes], url: () => url };
 }
 
-test('only registered cels are prepared, with idle, claw, out-of-range and other slots still drawing the source', async t => {
+test('only registered cels are prepared, with idle, falls, out-of-range and other slots still drawing the source', async t => {
   const b = bitmap(t);
   for (const [category, i] of [['officer', 0], ['officer', 1], ['officer', 8], ['sliderEncore', 0],
-    ['sliderEncore', 5], ['animatorStandingBite', 0], ['animatorStandingBite', 3], ['animator', 16],
-    ['slider', 2], ['worker', 2], ['officer', -1]] as const) {
+    ['sliderEncore', 5], ['animatorStandingBite', 0], ['animatorStandingBite', 3], ['animator', 4],
+    ['slider', 10], ['worker', 2], ['officer', -1]] as const) {
     assert.equal(await costumeImage(b.source, category, i), b.source);
   }
   assert.deepEqual(b.counts(), [0, 0]);
@@ -108,4 +108,58 @@ for (const error of ['context', 'denied', 'encode', 'decode'] as const) {
 test('unrelated canvas errors remain visible', async t => {
   const { source } = bitmap(t, 'unexpected');
   await assert.rejects(costumeImage(source, 'officer', 2), /unexpected/);
+});
+
+test('the same palette follows reused poses, without tinting black ink, glints or transparent edges', async t => {
+  const { set, pixel, source } = bitmap(t);
+  set(10, 10); set(11, 10, 18); set(12, 10, 210); set(13, 10, 100, 249);
+  await costumeImage(source, 'slider', 2);
+  assert.deepEqual(pixel(10, 10), [91, 84, 82, 255]);
+  assert.deepEqual(pixel(11, 10), [18, 18, 18, 255]);
+  assert.deepEqual(pixel(12, 10), [210, 210, 210, 255]);
+  assert.deepEqual(pixel(13, 10), [100, 100, 100, 249]);
+  set(10, 10);
+  await costumeImage(source, 'grandmaTrolleyWrap', 0);
+  const wrapped = pixel(10, 10);
+  set(10, 10);
+  await costumeImage(source, 'grandmaTrolleyRide', 0);
+  assert.deepEqual(pixel(10, 10), wrapped);
+  assert.ok(wrapped[0]! < 90);
+  assert.equal(await costumeImage(source, 'grandmaTrolleyRide', 2), source, 'idle reuse is untouched');
+});
+
+test('pose runs narrow the idle-to-action height jump without rescaling unrelated slots', () => {
+  for (const [category, start, heights, idle] of [
+    ['boxer', 16, [612, 607, 597, 597], 568],
+    ['slider', 1, [642, 638, 647, 645], 632],
+    ['animator', 15, [593, 593, 592, 590], 617],
+    ['worker', 12, [510], 548],
+    ['worker', 20, [505], 548],
+  ] as const) {
+    assert.equal(costumeScale(category, 0), 1);
+    heights.forEach((height, i) => {
+      const gain = costumeScale(category, start + i);
+      assert.ok(Math.abs(gain - 1) < .05);
+      assert.ok(Math.abs(height * gain - idle) < Math.abs(height - idle));
+    });
+  }
+  assert.equal(costumeScale('worker', 11), 1, 'fall keeps its original silhouette');
+  assert.equal(costumeScale('slider', 5), 1, 'a crouch is not a short walk frame');
+});
+
+test('the shipped palette is graded once, while detail masks still run at full resolution', async t => {
+  const b = bitmap(t);
+  const rgba = new Uint8ClampedArray([100, 100, 100, 255, 100, 100, 100, 249]);
+  assert.equal(bakePalette('slider', 2), true);
+  correctCostume(rgba, 2, 1, 'slider', 2);
+  assert.deepEqual([...rgba], [91, 84, 82, 255, 100, 100, 100, 249]);
+  assert.equal(await costumeImage(b.source, 'slider', 2, true), b.source);
+  assert.equal(await costumeImage(b.source, 'grandmaTrolleyRide', 0, true), b.source);
+  assert.deepEqual(b.counts(), [0, 0]);
+  assert.equal(bakePalette('officer', 2), false);
+  assert.equal(bakePalette('worker', 0), false);
+  b.set(40, 600);
+  await costumeImage(b.source, 'officer', 2, true);
+  assert.ok(b.pixel(40, 600)[1]! < 90);
+  assert.deepEqual(b.counts(), [1, 1]);
 });

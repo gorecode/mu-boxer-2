@@ -113,7 +113,7 @@ test('the stand lineup picker stages Grandma and her named CPU policy opens with
   await expect(page.locator('#lineup-p2').locator('option[value="grandma"]')).toHaveCount(1);
   await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Бабки.');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Бабки');
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
@@ -311,7 +311,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');
-  expect(await hpNow(page), 'Retry restores the staged health').toBe(90);
+  expect(await hpNow(page), 'Retry restores the staged health').toBe(180);
   expect(errors).toEqual([]);
 });
 

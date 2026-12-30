@@ -367,7 +367,7 @@ test('shipped Bandit finale route, grants, policy paths and difficulty profiles 
 
   // Shipped severity (kept separate from design targets): HP, damageScale, can tuning, per-move damage.
   assert.equal(FIGHTERS.descriptor('boxer').vitals, 'player');
-  assert.equal(combatData.fighters.dummy.hp, 90, 'shipped Bandit HP');
+  assert.equal(combatData.fighters.worker.hp, 240, 'shipped Bandit HP');
   assert.equal(combatData.fighters.player.hp, 200, 'shipped Boxer HP');
   assert.equal(difficultyProfiles.warmup.damageScale, combatData.difficulties.warmup.damageScale);
   assert.equal(difficultyProfiles.street.damageScale, combatData.difficulties.street.damageScale);
@@ -1186,7 +1186,7 @@ test('retry reset clears live phased state, spent can charge, hazards and policy
     fresh.start();
     while (freshState.phase !== 'fighting') fresh.stepFrame(idleFightInput());
     const st = freshState;
-    assert.equal(st.worker.hp, 90, 'retry restores Bandit 90 HP');
+    assert.equal(st.worker.hp, 240, 'retry restores Bandit to full HP');
     assert.equal(st.player.hp, 200, 'retry restores Boxer 200 HP');
     assert.equal(st.banditNineCan.seats.worker.charge, 1, 'retry restores fresh can charge');
     assert.equal(st.banditNineCan.seats.worker.pendingExec, 0, 'retry clears pending heal');

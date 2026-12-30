@@ -1,3 +1,4 @@
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import { actionDeadline, type Attack } from './moves.ts';
 import type { Fight } from './types.ts';
@@ -80,7 +81,9 @@ export class WorkerBrain {
         || (recovering && brain.recoverStreak >= thrust.recoverAfter)
         || brain.retreatMemory >= thrust.retreat
       );
-      brain.response = brain.crouching >= .5 ? 'sweep' : thrustDue ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
+      brain.response = brain.crouching >= .5 && !p.blocking ? 'sweep'
+        : thrustDue || (mid && brain.waiting >= .55 && s.tactics.p2.plan % 3 === 1 && brain.thrustCooldown <= 0)
+          ? 'thrust' : brain.waiting >= 1 ? 'spin' : null;
       brain.intent = threatened && !recovering && !mistake ? 'guard'
         : recovering && !mistake && brain.recoverStreak >= profile.punishAfter ? 'punish' : distance < 210 ? 'retreat' : distance > 320 ? 'wait' : 'attack';
       brain.low = !!brain.observedAttack && moves[brain.observedAttack].level === 'low';
@@ -194,6 +197,15 @@ export class WorkerBrain {
       }
     }
     if (this.dirtAct(profile, distance, sign, dt)) return;
+    if (answerPressure(this.context, 'p2', dt, gap => {
+      const kind = gap <= moves.shove.range ? 'shove' : 'poke';
+      return gap <= moves[kind].range && this.request(s, kind, () => {
+        this.context.fighter('worker').action.begin(kind);
+        s.aiWait = profile.counterDelay;
+        brain.counter = false;
+      });
+    })) return;
+    if (!brain.counter && s.tactics.p2.turn >= 6 && s.aiWait > 0 && s.time >= brain.defendUntil && resetDistance(this.context, 'p2', 'worker', dt)) return;
     if (s.time >= brain.defendUntil) brain.counter = false;
     if (brain.counter && distance <= 320) {
       const kind = distance <= moves.shove.range ? 'shove' : 'poke';
@@ -232,7 +244,8 @@ export class WorkerBrain {
         // order, and the punish poke stays the punish poke while the fighter owns it.
         const granted = this.context.abilities.granted(s.match.p2);
         const rotation = pattern.filter(kind => granted.includes(kind));
-        const kind = brain.intent === 'punish' && rotation.includes('poke') ? 'poke'
+        const kind = brain.observedCrouch && p.blocking && rotation.includes('overhead') && s.tactics.p2.last !== 'overhead'
+          ? 'overhead' : brain.intent === 'punish' && rotation.includes('poke') ? 'poke'
           : rotation.length > 0 ? rotation[s.aiTurn % rotation.length] : null;
         if (kind) this.request(s, kind, () => { this.context.fighter('worker').action.begin(kind); });
       } else if (profile.approachSpeed > 0 && brain.intent !== 'guard') this.request(s, 'walk', () => { this.context.fighter('worker').motion.move(sign * profile.approachSpeed, dt); });
@@ -320,7 +333,9 @@ export class WorkerBrain {
       targetVisible: p.hp > 0 && s.phase === 'fighting',
       outcome,
     };
-    const decision = decideDirtFlick(profile.dirtFlick, observation, brain.dirt.memory);
+    const opener = s.difficulty === 'street' && s.tactics.p2.plan % 3 === 2 && s.tactics.p2.turn === 0;
+    const params = opener ? { ...profile.dirtFlick, throwEvery: 1 } : profile.dirtFlick;
+    const decision = decideDirtFlick(params, observation, brain.dirt.memory);
     brain.dirt = {
       memory: decision.memory,
       intent: decision.intent,

@@ -27,6 +27,12 @@
       "facing": -1,
       "walk": 320
     },
+    "contender": {
+      "x": 1170,
+      "hp": 180,
+      "facing": -1,
+      "walk": 320
+    },
     "dummy": {
       "x": 1170,
       "hp": 90,

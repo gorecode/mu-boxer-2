@@ -56,7 +56,7 @@ export interface CombatData {
   units: { time: 'seconds'; distance: 'arena-pixels'; velocity: 'arena-pixels/second' };
   simulationHz: number;
   arena: { width: number; height: number; ground: number; minX: number; maxX: number };
-  fighters: Record<'player' | 'worker' | 'dummy', { x: number; hp: number; facing: 1 | -1; walk: number }>;
+  fighters: Record<'player' | 'worker' | 'contender' | 'dummy', { x: number; hp: number; facing: 1 | -1; walk: number }>;
   round: { seconds: number; countdown: number; ending: { fall: number; ko: number; fade: number } };
   /** Default delay policy of the hero after a non-lethal knockdown; `enabled: false` keeps the pre-#143 wake-up. */
   getup: { enabled: boolean; window: number; max: number; getup: number };
@@ -357,8 +357,8 @@ export function validateCombatData(value: unknown): CombatData {
   const simulationHz = integer(v.simulationHz, 'simulationHz', 120, 120);
   const arena = numbers(v.arena, ['width', 'height', 'ground', 'minX', 'maxX'], 'arena');
   if (!arena.width || !arena.height || arena.ground > arena.height || arena.minX >= arena.maxX || arena.maxX > arena.width) return fail('arena bounds');
-  const fightersRaw = object(v.fighters, ['player', 'worker', 'dummy'], 'fighters');
-  const fighters = Object.fromEntries((['player', 'worker', 'dummy'] as const).map(id => {
+  const fightersRaw = object(v.fighters, ['player', 'worker', 'contender', 'dummy'], 'fighters');
+  const fighters = Object.fromEntries((['player', 'worker', 'contender', 'dummy'] as const).map(id => {
     const f = object(fightersRaw[id], ['x', 'hp', 'facing', 'walk'], id);
     return [id, { x: num(f.x, 'x', arena.minX, arena.maxX), hp: integer(f.hp, 'hp', 1, 10000), facing: choice(f.facing, [1, -1], 'facing'),
       walk: num(f.walk, `${id}.walk`, 1, 1000) }];

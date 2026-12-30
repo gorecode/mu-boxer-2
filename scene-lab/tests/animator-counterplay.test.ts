@@ -573,7 +573,9 @@ for (const [difficulty, threshold] of [['warmup', 3], ['street', 2]] as const) {
     const idle = idleFightInput();
     const crouchGuard = fightInput({ held: { ...idle.held, down: true, block: true } });
     const biteReach = moves.animatorCrouchingBite.range;
-    const run = adaptRun({ difficulty, cpu: 'p2', seed: 1 }, () => crouchGuard, 1500);
+    const crouch = fightInput({ held: { ...idle.held, down: true } });
+    const run = adaptRun({ difficulty, cpu: 'p2', seed: 1 }, (_tick, _state, defender) =>
+      defender.guard > 0 ? crouchGuard : crouch, 1500);
     // The adaptive approach commits exactly when the documented threshold is
     // reached — the history at that commit carries the comparable guarded
     // kicks: the same family, the same commitment setup, one record per
@@ -698,7 +700,8 @@ test('the one legal attack keeps its pressure while comparable guards accumulate
     FIGHTERS.descriptor('boxer'),
     { ...FIGHTERS.descriptor('animator'), grants: ['walk', opening] },
   ]);
-  const run = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 1, registry }, () => guard, 1200);
+  const run = adaptRun({ difficulty: 'street', cpu: 'p2', seed: 1, registry }, (_tick, _state, defender) =>
+    defender.guard > 0 ? guard : idle, 1200);
   const guards = run.state.animator.p2.outcomes.filter(record => record.result === 'guard');
   assert.ok(guards.length >= 2, 'the standing guard settles comparable guards');
   const penalized = offenseOutcomeMultiplier(

@@ -953,6 +953,9 @@ export function VersusSelectScreen({ onLaunch, onExit, adapter, arenas, fighters
               onError={() => markBroken(portraitUrl)}
             />
           )}
+          {(!cpu || versusCpuSeatCanFight(character, seat, registry)) && (
+            <span className="versus-style">{t(`game:versus.style.${character}`)}</span>
+          )}
         </div>
         {(cpu || cursor.joined) && (
           <span className={`versus-select-status versus-select-status-${seat}`}>

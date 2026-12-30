@@ -103,7 +103,7 @@ test('the released Angelika registers once with the approved kit in the public p
   assert.deepEqual(fighterRoster().filter(id => id === 'angelika'), ['angelika'], 'the released identity joins the player-facing rosters (#1090)');
   assert.equal(VERSUS_ROSTER.includes('angelika'), true, 'the public versus roster offers the released Angelika (#1090)');
   assert.equal(fighterPubliclyPickable('angelika'), true, 'the released declaration joins the pickers (#876, #1090)');
-  assert.equal(RULES_IDENTITY_VERSION, 178, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
+  assert.equal(RULES_IDENTITY_VERSION, 179, 'the staged identity moved the rules identity; the release changes no rule-bearing data');
   const d = FIGHTERS.descriptor('angelika');
   assert.deepEqual(d.publication, { state: 'released' }, 'the release publishes the identity (#1090)');
   assert.deepEqual(d.commands, ['light', 'heavy', 'leadKick', 'rearKick'], 'the declared Light, Heavy and Lead Kick buttons answer the released attacks');
@@ -111,8 +111,8 @@ test('the released Angelika registers once with the approved kit in the public p
   assert.equal(d.policy, 'angelika', 'the released identity names its own CPU policy (#1091)');
   assert.equal(d.getup, 'natural', 'a downed Angelika takes the shared natural rise');
   assert.equal(d.roster, true);
-  assert.deepEqual(fighterVitals('angelika'), { hp: combatData.fighters.dummy.hp, walkSpeed: combatData.fighters.dummy.walk },
-    'health and speed live in the existing catalog dummy slot');
+  assert.deepEqual(fighterVitals('angelika'), { hp: combatData.fighters.contender.hp, walkSpeed: combatData.fighters.contender.walk },
+    'health and speed live in the contender slot');
   assert.equal(d.control, 'worker');
   assert.equal(d.geometry, 'angelika');
   assert.equal(d.art.spriteSet, 'angelika');

@@ -159,7 +159,7 @@ function drain(b: Branch, otherInput: FightInput = idle(), maxSteps = 240): Figh
 // ---------------------------------------------------------------------------
 
 test('catalog, standing route, five-cel clip registration and one-time standing segment warp (#1179)', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178, 'rules identity bumped for the new special, chord and policy memory');
+  assert.equal(RULES_IDENTITY_VERSION, 179, 'rules identity bumped for the new special, chord and policy memory');
   assert.ok((ATTACK_IDS as readonly string[]).includes(MOVE_KEY));
   assert.ok(ANGELIKA_ATTACK_IDS.includes(MOVE_KEY));
   assert.deepEqual(fighterAttackGrants('angelika'), ALL_GRANTS, 'Angelika owns all nine normal attacks plus all five specials');
@@ -572,7 +572,7 @@ test('a longer reachable attack interrupts throughout retreat and during the wal
     assert.ok(sent && interruptedPose >= 0, `longer rearKick interrupts at action time >= ${atTime}`);
     assert.equal(interruptedPose, 2, `interruption lands while reset-back load cel (pose 2) is live, got ${interruptedPose}`);
     assert.equal(specialHits, 0, 'interrupted special deals no palm contact');
-    assert.ok(b.me.hp < 90, 'Angelika really took interrupt damage');
+    assert.ok(b.me.hp < b.me.maxHp, 'Angelika really took interrupt damage');
     b.round.dispose();
   }
 

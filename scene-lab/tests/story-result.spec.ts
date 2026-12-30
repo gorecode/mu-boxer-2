@@ -176,7 +176,7 @@ test('Story verdict keeps the advice, live score and actions usable through rota
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true');
   await waitPhase(page, 'fighting');
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   if (!touch) {
     await winBanditFight(page);
     await expect(arena(page)).toHaveAttribute('data-phase', 'win');

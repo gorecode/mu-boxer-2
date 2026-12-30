@@ -127,13 +127,13 @@ async function idleLossAndRetry(page: Page, outDir: string, meta: StageMeta, dif
   expect(Number(await body(page).getAttribute('data-token')), 'retry launches a fresh fight token').toBe(tokenBefore + 1);
   await waitForFighting(page);
   await expect(page.locator('#player-hp')).toHaveText('200 / 200');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await shot(page, outDir, `${difficulty}-bandit-retry-1366x768-ru`);
   return {
     loss, retry: {
       stage: meta.stage, opponent: meta.character, arena: meta.arena, screen: 'fight',
       token: Number(await body(page).getAttribute('data-token')),
-      playerHp: 200, workerHp: 90, phase: 'fighting', sameChapter: true, screenshot: retryFile,
+      playerHp: 200, workerHp: 240, phase: 'fighting', sameChapter: true, screenshot: retryFile,
     },
   };
 }

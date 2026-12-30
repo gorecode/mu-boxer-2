@@ -186,7 +186,7 @@ async function expectGrandmaFight(page: Page): Promise<void> {
   await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
   await expect(arena(page)).toHaveAttribute('data-arena', 'mfc-queue');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'grandma');

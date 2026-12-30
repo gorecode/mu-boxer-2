@@ -177,6 +177,7 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await toMenu(page);
     await expect(page.locator('#practice')).toBeVisible();
     await expect(page.locator('#dev-tools')).toBeVisible();
+    await expect(page.locator('#dev-tools')).toHaveText('Мастерская');
     await expect(page.locator('#settings')).toBeVisible();
     await expect(page.locator('#versus')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -188,6 +189,7 @@ test('the title screen keeps the wordmark and every item visible in both languag
     await switchLanguage(page, 'en');
     await expect(page.locator('#new-game')).toHaveText('New game');
     await expect(page.locator('#practice')).toHaveText('Practice');
+    await expect(page.locator('#dev-tools')).toHaveText('Workshop');
     await page.locator('.game-menu').screenshot({ path: info.outputPath(`menu-en-${width}x${height}.png`) });
     await switchLanguage(page, 'ru');
     await expect(page.locator('#new-game')).toHaveText('Начать игру');
@@ -196,28 +198,29 @@ test('the title screen keeps the wordmark and every item visible in both languag
 
 test('the menu crop keeps the hero in frame and the layers stay apart', async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', 'desktop viewport matrix');
-  // Head centers in worker-wide-v2.webp (1448x1086), as fractions of the picture.
-  const boxerHead = { x: 0.238, y: 0.147 };
-  const workerHead = { x: 0.66, y: 0.152 };
+  const eyes = { x: .744, y: .354 };
+  const knuckles = { x: .544, y: .62 };
   await toMenu(page);
+  await expect(page.locator('.game-menu-art')).toHaveAttribute('src', /\/art\/boxer-cover\.jpg$/);
   await expect.poll(() => page.locator('.game-menu-art').evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   for (const [width, height] of [
-    [1600, 900], [844, 390], [390, 844], [320, 568], [568, 320], [768, 1024],
+    [1366, 768], [1920, 1080], [844, 390], [390, 844], [320, 568], [568, 320], [768, 1024], [683, 384],
   ] as const) {
     await page.setViewportSize({ width, height });
     const where = `${width}x${height}`;
     const window = await artWindow(page);
-    expect(inWindow(window, boxerHead), `${where}: the Boxer stays in the crop`).toBe(true);
-    expect(inWindow(window, workerHead), `${where}: the Worker stays in the crop`).toBe(true);
+    expect(inWindow(window, eyes), `${where}: the eyes stay in the crop`).toBe(true);
+    expect(inWindow(window, knuckles), `${where}: the fist stays in the crop`).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const quick = await page.locator('#game-fullscreen').boundingBox();
     expect(quick).not.toBeNull();
     const picture = (await page.locator('.game-menu-art').boundingBox())!;
     const title = (await page.locator('.game-menu-title').boundingBox())!;
-    for (const head of [boxerHead, workerHead]) {
-      const x = picture.x + (head.x - window.left) * picture.width / (window.right - window.left);
-      const y = picture.y + (head.y - window.top) * picture.height / (window.bottom - window.top);
-      expect(overlaps(title, { x, y, width: 1, height: 1 }), `${where}: title clear of faces`).toBe(false);
+    for (const point of [eyes, knuckles]) {
+      const x = picture.x + (point.x - window.left) * picture.width / (window.right - window.left);
+      const y = picture.y + (point.y - window.top) * picture.height / (window.bottom - window.top);
+      expect(overlaps(title, { x, y, width: 1, height: 1 }), `${where}: title clear of hero`).toBe(false);
+      expect(await page.evaluate(([px, py]) => !document.elementFromPoint(px!, py!)?.closest('button, a'), [x, y])).toBe(true);
     }
     const layers = [page.locator('.game-menu-title'), ...['new-game', 'backstory', 'dev-tools', 'versus'].map(id => page.locator(`#${id}`))];
     for (const layer of layers) {

@@ -1,7 +1,8 @@
 import { combatData } from './combat-data.ts';
+import { readContact } from './cpu-tactics.ts';
 import { comboDamage } from './commands.ts';
 import type { CombatContext } from './context.ts';
-import type { Fight, FightSignal, Fighter, Seat } from './types.ts';
+import type { Fight, FightEvent, FightSignal, Fighter, Seat } from './types.ts';
 import { strikeAt, strikeMove, heelSlideOffset, slideTravel, type Attack } from './moves.ts';
 import { fighterGeometry, overlaps } from './geometry.ts';
 import { boxerBodyJabCalibration } from './matchup-calibration.ts';
@@ -18,7 +19,19 @@ import { canSideThrowCatch, startSideThrowCatch } from './bandit-side-throw.ts';
 import { applyBlindness } from './angelika-starlight.ts';
 import { canBackToMarkCatch, startBackToMarkCatch } from './angelika-back-to-mark.ts';
 import { canLastDanceCatch, startLastDanceCatch } from './angelika-last-dance.ts';
+// Classify both sides before either hit clears its victim's action.
+// Active trades, holds and projectiles without a melee strike give no refund.
+function opening(target: Fighter, moves: CombatContext['moves']): FightEvent['timing'] {
+  const action = target.action;
+  if (!action || target.reaction || action.result === 'hit' || (action.connected && !action.result)) return;
+  const move = moves[action.kind];
+  if (!move.damage || !move.cels.some(cel => cel.hit.length)) return;
+  if (action.time < move.windup) return 'counter';
+  if (action.time >= move.windup + move.active) return 'punish';
+}
+
 interface Contact {
+  timing?: FightEvent['timing'];
   from: 'player' | 'worker'; to: 'player' | 'worker'; kind: Attack; direction: 1 | -1;
   defended: boolean; strike: number; chain: number; continuing: boolean; x: number; y: number;
   /** The live action that delivered the contact; the hit history groups by its identity (#410). */
@@ -84,6 +97,7 @@ export class ContactResolver {
     const defended = b.blocking && facingAttacker && (m.level === 'low' ? b.crouch : m.level === 'overhead' ? !b.crouch : true);
     const hurt = target.hurt.find(b => overlaps(hit, b))!;
     return {
+      timing: defended ? undefined : opening(b, this.context.moves),
       from, to, kind: attack.kind, direction: a.facing, defended, strike, chain: attack.chain ?? 0, source: attack,
       continuing: seatRuntime(s, seatOf(from)).comboActive && b.stun > 0, x: (Math.max(hit.left, hurt.left) + Math.min(hit.right, hurt.right)) / 2,
       y: (Math.max(hit.bottom, hurt.bottom) + Math.min(hit.top, hurt.top)) / 2
@@ -229,9 +243,12 @@ export class ContactResolver {
     // A fresh hit supersedes a confirmed dirt-clod stun: no stale face source survives another contact.
     s.dirtFlick.faceStun[c.to] = null;
     this.context.fighter(c.from).action.connect(c.strike, c.defended);
+    const guardRestored = c.timing ? Math.min(100 - a.guard, c.timing === 'counter' ? 10 : 15) : 0;
+    a.guard += guardRestored;
     const event = (type: FightSignal, power: number, coda = false) => s.events.push({
       type, target: c.to, x: c.x, y: c.y, power, attack: c.kind, direction: c.direction, strike: c.strike,
       ...(coda ? { coda: true } : {}),
+      ...(type === 'hit' && c.timing ? { timing: c.timing, guardRestored } : {}),
     });
     if (c.defended) {
       // The first contact, blocked or not, ends a prepared window (#407); the block still earns the regular counter.
@@ -239,6 +256,7 @@ export class ContactResolver {
       if (s.training.enabled && c.to === 'worker' && s.training.firstHit) s.training.gap = true;
       victim.blocked++;
       const held = this.context.fighter(c.to).defense.block(m.damage);
+      if (held) readContact(s, toSeat, c.kind, c.source.exec ?? 0, m.level === 'low', true);
       event(held ? 'block' : 'break', m.damage);
       a.stop = Math.max(a.stop, .025); b.stop = Math.max(b.stop, .04);
       b.knockback = c.direction * (m.guardPush !== undefined ? m.guardPush * 12 : c.kind === 'shove' ? 480 : 140);
@@ -247,6 +265,7 @@ export class ContactResolver {
       acceptGuardRefresh(seatRuntime(s, toSeat).sequence);
       return;
     }
+    readContact(s, toSeat, c.kind, c.source.exec ?? 0, m.level === 'low', false);
     const continuation = c.chain > 0;
     // Difficulty damage scaling belongs to the AI controller, never to a human seat.
     const scale = s.match.controllers[fromSeat] === 'ai' ? difficultyProfiles[s.difficulty].damageScale : 1;

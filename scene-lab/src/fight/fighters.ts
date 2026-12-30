@@ -98,7 +98,7 @@ export interface FighterDescriptor {
   /** Stable unique registry id; seats resolve their fighter by this identity. */
   readonly id: string;
   /** The combat-catalog fighter slot that supplies hp and walk speed. */
-  readonly vitals: 'player' | 'worker' | 'dummy';
+  readonly vitals: keyof typeof combatData.fighters;
   /** Which existing human control path the seat rides: command recognizer and movement branch. */
   readonly control: 'boxer' | 'worker';
   /** The pose-indexed hurt/face geometry family in `combatData.geometry`. */
@@ -666,9 +666,7 @@ const ANIMATOR = {
  * through the shared reaction, knockdown and ending paths. Every drawing
  * keeps the handoff's own anchor and scale, so the approved floor alignment
  * and the preflight-checked apparent scale ride the frames unchanged. Jumping
- * stays outside the initial kit. Health stays in the catalog's `dummy` slot:
- * the promotion issue does not change vitals, and the slot's walk speed
- * drives the declared cycle. `publication` is released and `roster: true`, so
+ * stays outside the initial kit. `publication` is released and `roster: true`, so
  * the public versus select, free-practice seats and campaign rosters offer
  * the identity like every other released fighter, while the stand's lineup
  * selector, the Animation Viewer, the Camera, Lighting and Get-up labs and
@@ -724,7 +722,7 @@ const ANIMATOR = {
  */
 const SLIDER = {
   id: 'slider',
-  vitals: 'dummy',
+  vitals: 'contender',
   control: 'worker',
   geometry: 'slider',
   art: {
@@ -760,8 +758,8 @@ const SLIDER = {
  * (draw scale, stride, hurt envelopes, attack zones and advances together).
  * Jump stays absent. The two standing Light palms (#1027,
  * #1028) answer through the shared hand alternation, and the #1030 standing
- * lead-kick scuff answers the declared neutral Lead Kick press. Health lives
- * in the catalog's `dummy` slot. `publication` is released and `roster: true`,
+ * lead-kick scuff answers the declared neutral Lead Kick press.
+ * `publication` is released and `roster: true`,
  * so the public versus select, free-practice seats and campaign rosters offer
  * the identity like every other released fighter, while the stand's lineup
  * selector, the Animation Viewer, the Camera, Lighting and Get-up labs and
@@ -815,7 +813,7 @@ const SLIDER = {
  */
 const GRANDMA = {
   id: 'grandma',
-  vitals: 'dummy',
+  vitals: 'contender',
   control: 'worker',
   geometry: 'grandma',
   art: {
@@ -850,8 +848,7 @@ const GRANDMA = {
  * ordinary contact through the shared reaction, knockdown and ending paths.
  * Every drawing keeps the handoff's own anchor; the runtime applies the #1134
  * scale calibration around that anchor (draw scale, stride, hurt envelopes,
- * attack zones and advances together). Jump stays absent and health and walk
- * speed live in the catalog's `dummy` slot. `publication`
+ * attack zones and advances together). Jump stays absent. `publication`
  * is released and `roster: true`, so the public versus select, free-practice
  * seats and campaign rosters offer the identity like every other released
  * fighter, while the stand lineup selector, the Animation Viewer, the Camera,
@@ -949,7 +946,7 @@ const GRANDMA = {
  */
 const BANDIT = {
   id: 'bandit',
-  vitals: 'dummy',
+  vitals: 'worker',
   control: 'worker',
   geometry: 'bandit',
   art: {
@@ -1075,7 +1072,7 @@ const BANDIT = {
  */
 const ANGELIKA = {
   id: 'angelika',
-  vitals: 'dummy',
+  vitals: 'contender',
   control: 'worker',
   geometry: 'angelika',
   art: {

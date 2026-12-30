@@ -625,7 +625,7 @@ async function driveCpuPop(page: Page, capture?: (stage: 'tell' | 'pop' | 'answe
       capturedPop = true;
       await capture?.('pop');
     }
-    if (sawPop && await hpNow(page, 'worker') < 90) {
+    if (sawPop && await hpNow(page, 'worker') < 180) {
       answered = true;
       await capture?.('answer');
     }

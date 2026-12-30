@@ -989,8 +989,9 @@ import { ruleBearingFighterData, type FighterRegistry } from './fighters.ts';
  * fighter's posed leading ankle and pulls the rival root along a bounded tug
  * path from its catch position (#1197). Any moment recorded under version 177
  * or earlier stays rejected.
+ * Version 179 changes CPU decisions, roster health, guard recovery and the timing reward.
  */
-export const RULES_IDENTITY_VERSION = 178;
+export const RULES_IDENTITY_VERSION = 179;
 
 export interface RulesIdentity { version: number; digest: string }
 

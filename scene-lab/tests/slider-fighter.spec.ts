@@ -101,7 +101,7 @@ test('the stand lineup picker stages the staged Slider and the named CPU answers
   await expect(page.locator('#lineup-p2').locator('option[value="slider"]')).toHaveCount(1);
   await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Неформала.');
   await expect(page.locator('.worker-hud strong')).toHaveText('НЕФОРМАЛ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Неформала');
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'slider');

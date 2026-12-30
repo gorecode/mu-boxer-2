@@ -99,7 +99,7 @@ test('the released Slider chapter stages the real Slider fight without the tempo
   const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
   session.start();
   assert.equal(s.player.maxHp, 200);
-  assert.equal(s.worker.maxHp, combatData.fighters.dummy.hp, 'the Story Slider keeps the declared dummy-slot vitals');
+  assert.equal(s.worker.maxHp, combatData.fighters.contender.hp, 'the Story Slider keeps the declared contender vitals');
   for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
   assert.equal(s.phase, 'fighting');
   const startX = s.worker.x;
@@ -134,8 +134,8 @@ test('the released Angelika chapter stages the real service fight without the te
     });
     const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
     session.start();
-    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.dummy.hp : 200);
-    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.dummy.hp : 200);
+    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.contender.hp : 200);
+    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.contender.hp : 200);
     for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
     assert.equal(s.phase, 'fighting');
     const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;
@@ -174,8 +174,8 @@ test('the released Grandma chapter stages the real queue fight without the tempo
     });
     const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
     session.start();
-    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.dummy.hp : 200);
-    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.dummy.hp : 200);
+    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.contender.hp : 200);
+    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.contender.hp : 200);
     for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
     assert.equal(s.phase, 'fighting');
     const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;
@@ -213,8 +213,8 @@ test('the released Bandit chapter stages the real manager-office fight without t
     });
     const session = new FightSession('street', false, s, undefined, undefined, FIGHTERS);
     session.start();
-    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.dummy.hp : 200);
-    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.dummy.hp : 200);
+    assert.equal(s.player.maxHp, seat === 'p1' ? combatData.fighters.worker.hp : 200);
+    assert.equal(s.worker.maxHp, seat === 'p2' ? combatData.fighters.worker.hp : 200);
     for (let i = 0; i < 900 && s.phase !== 'fighting'; i++) session.stepFrame(idleFightInput());
     assert.equal(s.phase, 'fighting');
     const me = seat === 'p1' ? s.player : s.worker, other = seat === 'p1' ? s.worker : s.player;

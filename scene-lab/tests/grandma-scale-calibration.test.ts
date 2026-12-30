@@ -162,7 +162,7 @@ test('Boxer close standing Light uses the ordinary high jab on the calibrated sh
     assert.equal(sawActive, true, `${seat}: the active jab window was observed`);
     assert.ok(hitEvent, `${seat}: the close standing Light connects`);
     assert.equal(hitEvent!.type === 'hit' ? hitEvent!.power : null, moves.jab.damage, `${seat}: the ordinary light damage applies`);
-    assert.equal(target.hp, 90 - moves.jab.damage, `${seat}: Grandma keeps her 90 HP dummy vitals`);
+    assert.equal(target.hp, target.maxHp - moves.jab.damage, `${seat}: Grandma takes one jab`);
     assert.equal(target.reaction, 'light', `${seat}: the ordinary light reaction answers`);
     d.round.dispose();
   }

@@ -1,5 +1,5 @@
 import { skipIntro } from './cutscene-input.ts';
-import { installPad, press, selectPad, winAngelikaFight, winAnimatorFight, winBanditFight, winGrandmaFight, winSliderFight, winWithPad, type PadWindow } from './gamepad-helpers.ts';
+import { installPad, press, selectPad, winAngelikaFight, winAnimatorFight, winBanditFight, winGrandmaFight, winSliderFight, winWithPad, walkAndKick, type PadWindow } from './gamepad-helpers.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { scenes } from '../src/scenes.ts';
 import { harness } from '../browser-harness.ts';
@@ -118,114 +118,34 @@ async function winFight(page: Page): Promise<void> {
   await winWithPad(page);
 }
 
-/**
- * The spent close Officer answers with his standing melee (#695), so the padded
- * guard-and-chip route no longer outlasts him. The story fight after the
- * magazine is driven with the keyboard exchange that keeps pressure and jabs:
- * the route contract below still uses the pad for the first fight and every
- * stage action.
- */
-/**
- * The spaced shepherd (#825) is a live threat on its own cadence, so the jab
- * pressure runs in the clear windows between the dog and the spent gun: while
- * `data-worker-dog` is live a held facing guard turns its bite into a harmless
- * snap, and the walk-and-jab exchange resumes once the dog has left.
- */
-async function winOfficerFight(page: Page): Promise<void> {
-  await page.locator('#arena').focus();
-  let guarded = true;
-  await page.keyboard.down('KeyL');
-  for (let i = 0; i < 400; i++) {
-    if ((await arena(page).getAttribute('data-phase')) !== 'fighting') break;
-    const dog = (await arena(page).getAttribute('data-worker-dog')) ?? '';
-    const needGuard = dog !== '';
-    if (needGuard !== guarded) {
-      guarded = needGuard;
-      if (guarded) await page.keyboard.down('KeyL');
-      else await page.keyboard.up('KeyL');
-    }
-    if (guarded) { await page.clock.runFor(60); continue; }
-    const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
-    const key = wx >= px ? 'KeyD' : 'KeyA';
-    await page.keyboard.up(key === 'KeyD' ? 'KeyA' : 'KeyD');
-    await page.keyboard.down(key);
-    await page.clock.runFor(120);
-    await page.keyboard.press('KeyJ');
-    await page.clock.runFor(220);
-  }
-  await page.keyboard.up('KeyL');
-  await page.keyboard.up('KeyA'); await page.keyboard.up('KeyD');
-  await page.clock.runFor(3000);
-}
-
-/**
- * The campaign CPU opens inside his shot band (#521): the pad Boxer parks in a
- * held guard and burns the six-cartridge magazine through blocked shots. Each
- * covered shot spends guard without costing HP. The spent close
- * Officer then answers with his standing kit (#695) and the pad win applies.
- */
-/**
- * The campaign CPU opens inside his shot band (#521): the pad Boxer burns the
- * six-cartridge magazine through blocked chips, and each covered shot breaks the
- * guard outright for zero HP (#642). The spaced shepherd (#825) makes a passive
- * camp a losing one — the CPU closes during his own dog phases and punishes a
- * broken guard — so the pad Boxer plays the designed counter: jab bursts from
- * inside his own reach keep the CPU staggered, and a held facing guard is
- * handed back at paced intervals so the ready gun still opens and releases.
- */
+/** Stay below the baton, rearm the guard and wait for the last shot to land. */
 async function drainOfficerMagazineByPad(page: Page): Promise<void> {
-  let guarded = true;
-  await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
-  let ammo = Number(await arena(page).getAttribute('data-worker-ammo'));
-  let pauseAt = 0;
-  let windowAmmo = ammo;
-  for (let i = 0; i < 1600 && ammo > 0; i++) {
-    if ((await arena(page).getAttribute('data-phase')) !== 'fighting') break;
-    const t = await num(page, 'time');
-    const dog = (await arena(page).getAttribute('data-worker-dog')) ?? '';
-    const action = (await arena(page).getAttribute('data-worker-action')) ?? '';
-    const wantGuard = dog !== '' || action !== '' || (t >= pauseAt && windowAmmo === ammo);
-    const holdFire = Number((await page.locator('#worker-hp').textContent())?.split('/')[0]?.trim()) <= 120;
-    if (wantGuard !== guarded) {
-      guarded = wantGuard;
-      await page.evaluate(([on]) => (window as unknown as PadWindow).__pad.setButton(4, on as boolean), [guarded]);
-      if (guarded) windowAmmo = ammo;
-    }
-    if (guarded || holdFire) {
-      if (!guarded) {
-        // The jab pressure is held back once the story CPU runs low: he stays
-        // alive to spend the rest of the magazine at the guarded pad Boxer.
-        await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(4, true));
-        await page.clock.runFor(40);
-        continue;
-      }
-      if (windowAmmo !== ammo) pauseAt = t + 1.2;
-      else if (action === '' && t >= pauseAt + 1.4) pauseAt = t + 1.2;
-      await page.clock.runFor(40);
-    } else {
-      const px = await num(page, 'player-x'), wx = await num(page, 'worker-x');
-      await page.evaluate(([left, right]) => {
-        const pad = (window as unknown as PadWindow).__pad;
-        pad.setButton(14, (left as number) < 0);
-        pad.setButton(15, (right as number) > 0);
-      }, [wx < px ? 1 : 0, wx > px ? 1 : 0]);
-      await page.clock.runFor(30);
-      await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));
-      await page.clock.runFor(150);
-      await page.evaluate(() => {
-        const pad = (window as unknown as PadWindow).__pad;
-        pad.setButton(0, false);
-        pad.setButton(14, false);
-        pad.setButton(15, false);
-      });
-    }
-    ammo = Number(await arena(page).getAttribute('data-worker-ammo'));
+  const ring = arena(page);
+  // A fresh fight consumes the first shoulder press to select the pad.
+  await press(page, 4);
+  await expect(ring).toHaveAttribute('data-pad', 'ready');
+  for (let i = 0; i < 500; i++) {
+    const { phase, spent, ready } = await ring.evaluate(({ dataset: d }) => ({
+      phase: d.phase,
+      spent: Number(d.workerAmmo) === 0 && Number(d.shots) === 0,
+      ready: Number(d.playerGuard) > 0,
+    }));
+    if (spent || phase !== 'fighting') break;
+    await page.evaluate(block => {
+      const pad = (window as unknown as PadWindow).__pad;
+      pad.setButton(13, true);
+      pad.setButton(4, block);
+    }, ready);
+    await page.clock.runFor(100);
   }
   await page.evaluate(() => {
     const pad = (window as unknown as PadWindow).__pad;
-    for (const index of [0, 4, 14, 15]) pad.setButton(index, false);
+    pad.setButton(13, false);
+    pad.setButton(4, false);
   });
-  await expect(arena(page)).toHaveAttribute('data-worker-ammo', '0');
+  await expect(ring).toHaveAttribute('data-worker-ammo', '0');
+  await expect(ring).toHaveAttribute('data-shots', '0');
+  await expect(ring).toHaveAttribute('data-phase', 'fighting');
 }
 
 /** Lets the idle Boxer lose the real fight. */
@@ -369,7 +289,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(page.locator('.worker-hud strong')).toHaveText('УЧАСТКОВЫЙ');
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('officer-fight.png') });
   await drainOfficerMagazineByPad(page);
-  await winOfficerFight(page);
+  await walkAndKick(page, false);
   await page.clock.runFor(3000);
   await expect(arena(page)).toHaveAttribute('data-phase', 'win');
   await expect(body(page)).toHaveAttribute('data-result', 'win');
@@ -423,7 +343,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('НЕФОРМАЛ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await page.screenshot({ path: info.outputPath('slider-fight-1366x768-ru.png') });
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -452,7 +372,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('АНЖЕЛИКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await page.screenshot({ path: info.outputPath('angelika-fight-1366x768-ru.png') });
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -481,7 +401,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('БАБКА');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('180 / 180');
   await page.screenshot({ path: info.outputPath('grandma-fight-1366x768-ru.png') });
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
@@ -510,7 +430,7 @@ test('a full run: menu, backstory, a new game, seven fights in order, the real A
   await expect(page.locator('#game-fight')).not.toHaveAttribute('data-temporary', /.?/);
   await expect(page.locator('#fight-temporary-opponent')).toHaveCount(0);
   await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await page.screenshot({ path: info.outputPath('bandit-fight-1366x768-ru.png') });
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');

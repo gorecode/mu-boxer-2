@@ -198,7 +198,7 @@ export class AbilityGate {
     if (isAttack(ability) && p.blind > 0 && state.match.controllers[seat] === 'ai') return false;
     if (ability === 'walk') return p.y === 0 && !p.action && !p.blocking && !p.crouch && p.dodge <= 0;
     if (ability === 'crouch') return p.y === 0 && !p.action && p.dodge <= 0;
-    if (ability === 'block') return p.y === 0 && !p.action && p.dodge <= 0;
+    if (ability === 'block') return p.guard > 0 && p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dash') return dashAvailable(state, seat);
     if (ability === 'jump') return p.y === 0 && !p.action && p.dodge <= 0;
     if (ability === 'dodge') return p.y === 0 && !p.action && p.dodge <= 0 && p.dodgeCooldown <= 0;

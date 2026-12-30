@@ -180,7 +180,7 @@ function cpuStage(banditSeat: Seat, gap: number, options: { difficulty?: Difficu
 }
 
 test('Red 9 can joins Bandit catalog with nine normals intact, exact phase/ledger art and rules 168', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178);
+  assert.equal(RULES_IDENTITY_VERSION, 179);
   assert.ok(ATTACK_IDS.includes('banditNineCan'));
   assert.ok(BANDIT_ATTACK_IDS.includes('banditNineCan'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditNineCan'), 'non-strike active cel like Umbrella Flight: no melee strike zones');
@@ -503,15 +503,15 @@ test('no defensive coverage and no melee strike throughout sequence; max HP cap 
   }
   assert.equal(sawBlockingFalse, true, 'holding Block never raises guard during nine-can');
   assert.equal(sawHitZone, false, 'never produces any melee hit zone');
-  assert.equal(f.me.hp, 44 + expectedHeal(90, 44), '44 -> 51 (+7, capped at max HP)');
+  assert.equal(f.me.hp, 44 + expectedHeal(f.me.maxHp, 44));
   assert.equal(f.other.hp, f.other.maxHp, 'opponent untouched by nine-can');
 
   // Near-max HP heals only the missing HP (2 HP missing -> +2 to exactly maxHp).
   const cap = stage('p1', 600);
-  cap.me.hp = 88;
+  cap.me.hp = cap.me.maxHp - 2;
   startCan(cap);
   cap.steps(120, idle(), idle());
-  assert.equal(cap.me.hp, 90, 'capped exactly at max HP without overheal');
+  assert.equal(cap.me.hp, cap.me.maxHp, 'capped exactly at max HP without overheal');
   assert.equal(cap.s.banditNineCan.seats.player.lastHeal, 2, 'records actual HP restored (2)');
   cap.session.dispose(); f.session.dispose();
 });
@@ -587,7 +587,7 @@ test('a real strike landing on the exact completion boundary step interrupts bef
   assert.equal(f.s.banditNineCan.seats.player.pendingExec, 0, 'no pending heal left');
   assert.equal(f.s.banditNineCan.seats.player.healedExec, 0, 'heal never paid');
   assert.equal(f.s.banditNineCan.seats.player.lastHeal, 0, 'lastHeal stays 0');
-  assert.equal(f.me.hp, 40 - 9, 'HP reflects the strike damage only, no +7 heal');
+  assert.equal(f.me.hp, 40 - 9, 'HP reflects the strike damage only, no healing');
   f.steps(120, idle(), idle());
   assert.equal(f.me.hp, 40 - 9, 'no delayed heal arrives later');
   f.session.dispose();
@@ -598,13 +598,13 @@ test('interruption after heal event leaves healed HP minus later damage and neve
   f.me.hp = 40;
   startCan(f);
   f.steps(80, idle(), idle());
-  assert.equal(f.me.hp, 47, 'heal completed before later interruption');
+  assert.equal(f.me.hp, 59, 'heal completed before later interruption');
   assert.equal(f.s.banditNineCan.seats.player.pendingExec, 0);
   // Move opponent close and land real jab during tail/recovery.
   f.other.x = f.me.x + 180 * f.me.facing; f.other.facing = (f.me.facing === 1 ? -1 : 1);
   f.step(idle(), input({}, [press('light')]));
   f.steps(30, idle(), idle());
-  assert.ok(f.me.hp < 47, `later hit damages healed Bandit (hp=${f.me.hp})`);
+  assert.ok(f.me.hp < 59, `later hit damages healed Bandit (hp=${f.me.hp})`);
   const afterHitHp = f.me.hp;
   f.steps(200, idle(), idle());
   assert.equal(f.me.hp, afterHitHp, 'no further heal after interruption post-heal');
@@ -626,7 +626,7 @@ test('pause, hitstop and fighter stop freeze sequence and pending heal; no heal 
   assert.equal(f.s.banditNineCan.seats.player.pendingExec, f.me.action!.exec);
   f.session.resume();
   f.steps(120, idle(), idle());
-  assert.equal(f.me.hp, 47, 'after resume sequence completes and heals once');
+  assert.equal(f.me.hp, 59, 'after resume sequence completes and heals once');
 
   // Hitstop right before completion freezes pending heal until clocks unfreeze.
   const h = stage('p1', 600);
@@ -640,9 +640,9 @@ test('pause, hitstop and fighter stop freeze sequence and pending heal; no heal 
   assert.equal(h.me.hp, 40, 'hitstop paid no heal');
   assert.ok(h.s.banditNineCan.seats.player.pendingExec !== 0, 'pending heal survives freeze');
   for (let i = 0; i < 30 && h.s.banditNineCan.seats.player.pendingExec !== 0; i++) h.step(idle(), idle());
-  assert.equal(h.me.hp, 47, 'once unfrozen sequence crosses completion and heals once');
+  assert.equal(h.me.hp, 59, 'once unfrozen sequence crosses completion and heals once');
   h.steps(100, idle(), idle());
-  assert.equal(h.me.hp, 47);
+  assert.equal(h.me.hp, 59);
   f.session.dispose(); h.session.dispose();
 });
 
@@ -658,7 +658,7 @@ test('double input mid-cast never restarts execution or double-spends; KO and ro
   assert.ok(f.me.action && f.me.action.time >= 15 * DT - 1e-6, 'action.time never reset by double input');
   assert.equal(f.s.banditNineCan.seats.player.charge, 0);
   f.steps(200, idle(), idle());
-  assert.equal(f.me.hp, 47, 'healed exactly once despite input mashing');
+  assert.equal(f.me.hp, 59, 'healed exactly once despite input mashing');
 
   // KO during cast: drop Bandit to lethal HP and land real opponent jab before completion.
   const ko = stage('p1', 180);
@@ -725,7 +725,7 @@ test('snapshot codec and copyTraining round-trip charge and pending heal before,
   const snapStage = () => {
     const s = createFightState('street', true, { p1: 'bandit', p2: 'boxer', controllers: { p1: 'human', p2: 'ai' } }, FIGHTERS);
     s.phase = 'fighting'; s.countdown = 0;
-    s.player.hp = 40; s.player.maxHp = 90;
+    s.player.hp = 40;
     s.player.x = 400; s.player.facing = 1; s.worker.x = 920; s.worker.facing = -1;
     const session = new FightSession('street', true, s, undefined, undefined, FIGHTERS, { p1: 7, p2: 7 });
     return { s, session, step: (sample: FightInput) => session.stepFrame(sample) };
@@ -820,7 +820,7 @@ test('named production policy starts Red 9 can below half HP in both seats, faci
   for (const difficulty of ['street', 'warmup'] as const) {
     for (const seat of ['p1', 'p2'] as const) {
       for (const onLeft of [true, false]) {
-        // Exactly half HP (45/90) is NOT below threshold: refuses forever without spending charge.
+        // Exactly half HP is NOT below threshold: refuses forever without spending charge.
         const atHalf = cpuStage(seat, 445, { difficulty, seed: 7, onLeft });
         atHalf.me.hp = Math.floor(atHalf.me.maxHp * tuning.cpuHpShare);
         for (let i = 0; i < 400; i++) { atHalf.step(idle()); atHalf.p.hp = atHalf.p.maxHp; }
@@ -828,15 +828,15 @@ test('named production policy starts Red 9 can below half HP in both seats, faci
         assert.equal(atHalf.s.banditNineCan.seats[atHalf.meSlot].charge, 1, 'unspent at half HP');
         atHalf.session.dispose();
 
-        // Just below half HP (44/90) and above half (46/90) contrast.
+        // Just below half HP and above half contrast.
         const aboveHalf = cpuStage(seat, 445, { difficulty, seed: 7, onLeft });
-        aboveHalf.me.hp = 46;
+        aboveHalf.me.hp = aboveHalf.me.maxHp / 2 + 1;
         for (let i = 0; i < 200; i++) { aboveHalf.step(idle()); aboveHalf.p.hp = aboveHalf.p.maxHp; }
         assert.notEqual(aboveHalf.me.action?.kind, 'banditNineCan', 'never starts above half HP');
         aboveHalf.session.dispose();
 
         const f = cpuStage(seat, 445, { difficulty, seed: 7, onLeft });
-        f.me.hp = Math.floor(atHalfMaxHp()) - 1; // 44
+        const before = f.me.hp = Math.floor(atHalfMaxHp()) - 1;
         function atHalfMaxHp() { return f.me.maxHp * tuning.cpuHpShare; }
         const minTicks = Math.floor(banditPacing(difficulty).canStandoffSeconds * 120) - 2;
         let startTick = -1;
@@ -851,7 +851,7 @@ test('named production policy starts Red 9 can below half HP in both seats, faci
         assert.equal(f.s.banditNineCan.seats[f.meSlot].charge, 0, 'charge spent on policy reveal');
         // Passive opponent lets it finish and heal once; then never starts a second can in the round.
         for (let i = 0; i < 240; i++) { f.step(idle()); f.p.hp = f.p.maxHp; }
-        assert.equal(f.me.hp, 44 + expectedHeal(90, 44), 'policy cast healed 8% max HP');
+        assert.equal(f.me.hp, before + expectedHeal(f.me.maxHp, before), 'policy cast healed 8% max HP');
         f.me.hp = 40; // keep below half HP for a long observation window
         let secondStarts = 0;
         for (let i = 0; i < 1800; i++) {
@@ -967,7 +967,7 @@ test('attentive player with real inputs closes and interrupts policy can across 
     f.session.dispose();
   }
 
-  // Passive player at corridor separation lets policy heal once (+7 HP) and Bandit never guards during cast.
+  // Passive player at corridor separation lets policy heal once (+19 HP) and Bandit never guards during cast.
   const passive = cpuStage('p2', 445, { difficulty: 'street', seed: 7 });
   passive.me.hp = 38;
   for (let t = 0; t < 600 && passive.me.action?.kind !== 'banditNineCan'; t++) passive.step(idle());
@@ -981,7 +981,7 @@ test('attentive player with real inputs closes and interrupts policy can across 
     }
   }
   assert.equal(guardDuring, false, 'no defensive coverage during policy cast');
-  assert.equal(passive.s.banditNineCan.seats.worker.lastHeal, 7);
+  assert.equal(passive.s.banditNineCan.seats.worker.lastHeal, 19);
   assert.ok(healedAtTime >= tuning.completion && healedAtTime < tuning.completion + 0.02);
   passive.session.dispose();
 });
@@ -1046,7 +1046,7 @@ test('named policy starts Red 9 can in active Free Practice CPU and real Story f
   for (const sample of canSteps(1)) hSession.stepFrame(sample);
   assert.equal(humanPractice.player.action?.kind, 'banditNineCan');
   for (let i = 0; i < 180; i++) hSession.stepFrame(idle());
-  assert.equal(humanPractice.player.hp, 47);
+  assert.equal(humanPractice.player.hp, 59);
   hSession.dispose();
 
   // Story finale route chapter + arena + epilogue contract preserved and real named CPU starts can there.

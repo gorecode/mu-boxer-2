@@ -82,7 +82,7 @@ function playBoxer(d: Duel, first: FightInput, targetInput: FightInput = idleFig
 }
 
 test('the calibrated body jab uses the existing boxer-8 drawing and its aligned measured geometry', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178, 'the matchup calibration moves the rules identity');
+  assert.equal(RULES_IDENTITY_VERSION, 179, 'the matchup calibration moves the rules identity');
   assert.equal(BOXER_BODY_JAB_POSE, 8, 'the calibrated contact reuses the approved boxer-8 drawing');
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.pose, 8);
   assert.deepEqual(BOXER_BODY_JAB_GEOMETRY.hurt, combatData.geometry.boxer[8], 'the hurt envelope is the boxer-8 measured envelope');
@@ -135,7 +135,7 @@ test('close standing Light lands on Angelika, Grandma and Bandit in both seats a
     assert.equal(hits.length, 1, `${seat} vs ${opponent}: one close standing jab contact`);
     assert.equal(hits[0]!.power, moves.jab.damage, `${seat} vs ${opponent}: the ordinary light damage applies`);
     assert.equal(d.target.hp, before - moves.jab.damage, `${seat} vs ${opponent}: HP drops by the standing light damage`);
-    assert.equal(d.target.hp, 81, `${seat} vs ${opponent}: a released 90 HP target lands on 81`);
+    assert.equal(d.target.hp, d.target.maxHp - 9, `${seat} vs ${opponent}: one jab costs 9 HP`);
     assert.equal(d.target.y, 0, `${seat} vs ${opponent}: the light reaction stays grounded`);
     assert.equal(d.sawLightReaction, true, `${seat} vs ${opponent}: the hit carries the ordinary light hurt reaction`);
   }
@@ -171,19 +171,19 @@ test('the close low inputs keep working and both standing Light and S+N miss out
     const lowEvents = playBoxer(low, frame({ down: true }, [press('leadKick')]), frame({ down: true }));
     const lowHits = lowEvents.filter(event => event.type === 'hit' && event.attack === 'crouchKick');
     assert.equal(lowHits.length, 1, `${seat} vs ${opponent}: close S+N still lands`);
-    assert.equal(low.target.hp, 90 - moves.crouchKick.damage, `${seat} vs ${opponent}: S+N keeps its 13 damage`);
-    assert.equal(low.target.hp, 77, `${seat} vs ${opponent}: the low input leaves 77 HP`);
+    assert.equal(low.target.hp, low.target.maxHp - moves.crouchKick.damage, `${seat} vs ${opponent}: S+N keeps its 13 damage`);
+    assert.equal(low.target.hp, low.target.maxHp - 13, `${seat} vs ${opponent}: the low input costs 13 HP`);
 
     const far = 520;
     const farJab = duel(seat, opponent, far);
     const missed = playBoxer(farJab, frame({}, [press('light')]));
     assert.equal(missed.filter(event => event.type === 'hit').length, 0, `${seat} vs ${opponent}: standing Light misses at ${far}`);
-    assert.equal(farJab.target.hp, 90, `${seat} vs ${opponent}: the far jab scores nothing`);
+    assert.equal(farJab.target.hp, farJab.target.maxHp, `${seat} vs ${opponent}: the far jab scores nothing`);
 
     const farLow = duel(seat, opponent, far);
     const missedLow = playBoxer(farLow, frame({ down: true }, [press('leadKick')]), frame({ down: true }));
     assert.equal(missedLow.filter(event => event.type === 'hit').length, 0, `${seat} vs ${opponent}: S+N misses at ${far}`);
-    assert.equal(farLow.target.hp, 90, `${seat} vs ${opponent}: the far low input scores nothing`);
+    assert.equal(farLow.target.hp, farLow.target.maxHp, `${seat} vs ${opponent}: the far low input scores nothing`);
   }
 });
 
@@ -195,7 +195,7 @@ test('crouching short targets still duck the high standing jab, keeping the vert
     assert.equal(d.target.crouch, true, `${seat} vs ${opponent}: the held Down crouches the target`);
     const events = playBoxer(d, frame({}, [press('light')]), targetCrouch);
     assert.equal(events.filter(event => event.type === 'hit').length, 0, `${seat} vs ${opponent}: a crouching target ducks the standing Light`);
-    assert.equal(d.target.hp, 90, `${seat} vs ${opponent}: the ducked jab scores nothing`);
+    assert.equal(d.target.hp, d.target.maxHp, `${seat} vs ${opponent}: the ducked jab scores nothing`);
   }
 });
 

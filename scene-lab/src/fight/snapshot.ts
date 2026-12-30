@@ -2,7 +2,7 @@ import { FightSession, sessionOf } from './session.ts';
 import { checkSharedActionFacts, pendingShotFault, type ActionFactFault } from './action-facts.ts';
 import { baselineCelsSnapshot, createMoveCatalog, EDGE_RETURN_HIDDEN_END, EDGE_RETURN_LANDING_OFFSET, EDGE_RETURN_REENTRY_END, EDGE_RETURN_TOUCHDOWN, edgeReturnExitEnd, edgeReturnTravel } from './moves.ts';
 import { commandState, startsRecipe } from './commands.ts';
-import { combatData, type DogSummonTuning } from './combat-data.ts';
+import { ATTACK_IDS, combatData, type DogSummonTuning } from './combat-data.ts';
 import { dogCallTiming, shotPressure } from './difficulty.ts';
 import { copyTraining, idleInput, moves, type AngelikaPolicyMemory, type AnimatorPolicyMemory, type Attack, type BanditPolicyMemory, type GrandmaPolicyMemory, type Difficulty, type Fight, type FightView, type Fighter, type Getup, type MatchConfig, type Transfer, type DirtFlick, type DirtFlickPending, type DirtFlickState, type DirtFlickStun, type UmbrellaState, type UmbrellaFlightState, type UmbrellaBoomerangState, type TrolleyState, type TicketFlight, type TicketState, type QueueBarrier, type QueueState, type StoolState, type BanditWaveState, type ShotPending, type ShotState, type ShotFlight, type FolderFlight, type FolderPending, type FolderState, type Brick, type BrickPending, type BrickState, type ScreamState, type ScreamWave, type CooldownState, type DogSummon, type DogSummonState, type SliderPolicyMemory, type BanditTileState, type BanditNineCanState, type BanditNineCanSeatState, type HotSetState } from './model.ts';
 import { initialBanditNineCanState } from './bandit-nine-can.ts';
@@ -13,7 +13,7 @@ import { DASH_CLAMP_LIMIT, initialDashMemory } from './dash-policy.ts';
 import { HIT_HISTORY_LIMIT, type HitLevel } from './hit-memory.ts';
 import { serializeMovesProfile, validateMovesProfile, type MovesProfile } from './profile.ts';
 import { FIGHTERS, fighterAttackGrants, fighterVitals, fighterWalkStride, ruleBearingFighterData, type FighterRegistry, type VoluntaryAbility } from './fighters.ts';
-import { createFightState, initialAngelikaMemory, initialAnimatorMemory, initialBanditMemory, initialGrandmaMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
+import { createFightState, initialTactics, initialAngelikaMemory, initialAnimatorMemory, initialBanditMemory, initialGrandmaMemory, initialDogSummonState, initialSliderMemory, legacyMatch } from './state.ts';
 import { initialHairWhirlState } from './hair-whirl.ts';
 import { initialSideThrowState } from './bandit-side-throw.ts';
 import { initialBackToMarkState } from './angelika-back-to-mark.ts';
@@ -101,6 +101,7 @@ export interface SnapshotOptions { speed: SnapshotSpeed; hitboxes: boolean }
 export type SnapshotAction = NonNullable<Fighter['action']>;
 export type SnapshotFighter = Omit<Fighter, 'action'> & { action: SnapshotAction | null };
 export interface SnapshotState {
+  tactics?: Fight['tactics'];
   difficulty: Difficulty; time: number; remaining: number; hitstop: number;
   aiWait: number; aiTurn: number; combo: number; comboTime: number; comboDamage: number; linkDelay: number; hits: number; blocked: number;
   lightHand: Fight['lightHand']; heavyHand: Fight['heavyHand']; comboActive: boolean; series: Attack[];
@@ -233,7 +234,7 @@ const BRAIN_FIELDS = ['timer', 'decisions', 'intent', 'defendUntil', 'counter', 
   'observedOutcome', 'observedExec', 'punishUntil', 'jabStreak', 'recoverStreak', 'thrustCooldown', 'retreatMemory', 'dirt', 'history', 'prepared', 'hitSeq', 'dash'] as const;
 const DIRT_INTENTS = ['defer', 'wait', 'throw', 'approach', 'attack'] as const;
 const DIRT_MODES = ['idle', 'awaiting', 'pursue'] as const;
-const STATE_FIELDS = ['difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
+const STATE_FIELDS = ['tactics', 'difficulty', 'time', 'remaining', 'hitstop', 'aiWait', 'aiTurn', 'combo', 'comboTime', 'comboDamage', 'linkDelay', 'hits', 'blocked', 'lightHand',
   'heavyHand', 'comboActive', 'series', 'training', 'brain', 'player', 'worker', 'transfer', 'getup', 'p2', 'dirtFlick', 'ticket', 'queue', 'umbrella', 'umbrellaFlight', 'trolley', 'stool', 'banditWave', 'banditTile', 'banditNineCan', 'sideThrow', 'backToMark', 'lastDance', 'shot', 'folder', 'brickToss', 'scream', 'dogSummon', 'cooldowns', 'actionSeq', 'dashResidual', 'sequence', 'animator', 'slider', 'bandit', 'grandma', 'angelika', 'hairWhirl', 'umbrellaBoomerang', 'hotSet'] as const;
 const TRANSFER_FIELDS = ['victim', 'time', 'duration', 'startX', 'startY', 'endX', 'peak', 'shift'] as const;
 const GETUP_PHASES = ['airborne', 'down', 'delay', 'getup'] as const;
@@ -670,6 +671,7 @@ function parseState(raw: unknown, profile: CelsSnapshot, match: MatchConfig, fig
     sequence: v.sequence === undefined ? undefined : parseSequence(s.object(v.sequence, 'sequence'), 'sequence'),
     // Files written before #906 carry no Animator repeat-guard memory: both seats load without a guard.
     animator: parseAnimatorMemory(v.animator, time),
+    tactics: parseTactics(v.tactics, time),
     // Files written before #949 carry no Slider policy memory: both seats load empty.
     slider: parseSliderMemory(v.slider),
     // Files written before #1050 carry no Bandit policy memory: both seats load empty.
@@ -737,6 +739,30 @@ function parseHairWhirl(raw: unknown): Fight['hairWhirl'] {
     },
     locked,
   };
+}
+function parseTactics(raw: unknown, time: number): Fight['tactics'] {
+  if (raw === undefined) return initialTactics();
+  const s = scope('Снимок: тактика'), pair = s.object(raw, 'tactics');
+  s.keys(pair, ['p1', 'p2']);
+  const seat = (id: 'p1' | 'p2') => {
+    const m = s.object(pair[id], id);
+    s.keys(m, ['plan', 'turn', 'live', 'last', 'resetUntil', 'incoming', 'family', 'low', 'streak', 'expires', 'guardUntil', 'replyUntil']);
+    return {
+      plan: s.int(m.plan, 0, 5, 'plan'),
+      turn: s.int(m.turn, 0, 1e9, 'turn'),
+      live: s.int(m.live, 0, 1e9, 'live'),
+      last: s.nullable(m.last, value => s.oneOf(value, ATTACK_IDS, 'last')),
+      resetUntil: s.num(m.resetUntil, 0, time + .6, 'resetUntil'),
+      incoming: s.int(m.incoming, 0, 1e9, 'incoming'),
+      family: s.nullable(m.family, value => s.oneOf(value, ATTACK_IDS, 'family')),
+      low: s.bool(m.low, 'low'),
+      streak: s.int(m.streak, 0, 8, 'streak'),
+      expires: s.num(m.expires, 0, time + 1.65, 'expires'),
+      guardUntil: s.num(m.guardUntil, 0, time + .85, 'guardUntil'),
+      replyUntil: s.num(m.replyUntil, 0, time + .46, 'replyUntil'),
+    };
+  };
+  return { p1: seat('p1'), p2: seat('p2') };
 }
 function parseSliderMemory(raw: unknown): Fight['slider'] {
   if (raw === undefined) return initialSliderMemory();
@@ -2224,6 +2250,7 @@ export function serializeTrainingSnapshot(s: FightView, options: SnapshotOptions
     getup: copyGetup(copy.getup), p2, dirtFlick: copyDirtFlick(copy.dirtFlick), ticket: copyTicket(copy.ticket), queue: copyQueue(copy.queue), stool: copyStool(copy.stool), banditWave: copyBanditWave(copy.banditWave ?? { active: [], seq: 0, lastExec: { player: 0, worker: 0 } }), banditTile: copyBanditTile(copy.banditTile ?? emptyBanditTile()), banditNineCan: copyBanditNineCan(copy.banditNineCan ?? emptyBanditNineCan()), sideThrow: copy.sideThrow?.live ? { live: { ...copy.sideThrow.live } } : initialSideThrowState(), backToMark: copy.backToMark?.live ? { live: { ...copy.backToMark.live } } : initialBackToMarkState(), lastDance: copy.lastDance?.live ? { live: { ...copy.lastDance.live } } : initialLastDanceState(), umbrella: copyUmbrella(copy.umbrella), umbrellaFlight: copyUmbrellaFlight(copy.umbrellaFlight), umbrellaBoomerang: copyUmbrellaBoomerang(copy.umbrellaBoomerang), hotSet: copyHotSet(copy.hotSet), trolley: copyTrolley(copy.trolley), shot: copyShot(copy.shot), folder: copyFolder(copy.folder), brickToss: copyBrick(copy.brickToss), scream: copyScream(copy.scream), dogSummon: copyDogSummon(copy.dogSummon), cooldowns: copyCooldowns(copy.cooldowns), actionSeq: copy.actionSeq,
     dashResidual: copy.dashResidual,
     animator: { p1: { ...copy.animator.p1 }, p2: { ...copy.animator.p2 } },
+    tactics: structuredClone(copy.tactics),
     slider: { p1: { ...copy.slider.p1 }, p2: { ...copy.slider.p2 } },
     bandit: { p1: { ...copy.bandit.p1 }, p2: { ...copy.bandit.p2 } },
     grandma: { p1: { ...copy.grandma.p1 }, p2: { ...copy.grandma.p2 } },
@@ -2301,6 +2328,7 @@ export function restoreTrainingSnapshot(snapshot: TrainingSnapshot): Fight {
     // The Animator's repeat guard (#906) rides in the file: the restored seat keeps the choice
     // the uninterrupted session had and never opens a second pounce the original would not start.
     animator: structuredClone(state.animator),
+    tactics: structuredClone(state.tactics ?? initialTactics()),
     slider: { p1: { ...state.slider.p1 }, p2: { ...state.slider.p2 } },
     bandit: { p1: { ...(state.bandit ?? initialBanditMemory()).p1 }, p2: { ...(state.bandit ?? initialBanditMemory()).p2 } },
     grandma: { p1: { ...(state.grandma ?? initialGrandmaMemory()).p1 }, p2: { ...(state.grandma ?? initialGrandmaMemory()).p2 } },

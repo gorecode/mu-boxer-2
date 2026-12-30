@@ -114,7 +114,7 @@ test('the stand lineup picker offers the released Bandit and his named CPU polic
   await expect(page.locator('#lineup-p2').locator('option[value="bandit"]')).toHaveCount(1);
   await expect(arena(page)).toHaveAttribute('aria-label', 'Бой: Боксёр против Бандита.');
   await expect(page.locator('.worker-hud strong')).toHaveText('БАНДИТ');
-  await expect(page.locator('#worker-hp')).toHaveText('90 / 90');
+  await expect(page.locator('#worker-hp')).toHaveText('240 / 240');
   await expect(page.locator('#worker-health')).toHaveAttribute('aria-label', 'Здоровье Бандита');
   await launch(page);
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
@@ -377,7 +377,7 @@ test('the KO rides the airborne fall, holds the grounded pose and Retry relaunch
   await page.clock.runFor(1800);
   await expect(arena(page)).toHaveAttribute('data-phase', 'fighting');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'bandit');
-  expect(await hpNow(page), 'Retry restores the declared health').toBe(90);
+  expect(await hpNow(page), 'Retry restores the declared health').toBe(240);
   await page.locator('.arena-shell').screenshot({ path: path.join(shots(), 'bandit-retry-p2-1366x768-ru.png') });
   expect(errors).toEqual([]);
 });

@@ -3,6 +3,7 @@ import { requestMelee } from './abilities.ts';
 import { characterWalkSpeed } from './character.ts';
 import { RANGED_ATTACK_IDS, combatData } from './combat-data.ts';
 import { lightKindOf } from './commands.ts';
+import { answerPressure, resetDistance } from './cpu-tactics.ts';
 import type { CombatContext } from './context.ts';
 import type { CpuPolicy, PolicyPath } from './cpu-policy.ts';
 import type { Difficulty } from './difficulty.ts';
@@ -445,6 +446,9 @@ export class GrandmaBrain implements CpuPolicy {
       this.plant(dt);
       return;
     }
+    if (answerPressure(this.context, this.seat, dt, gap =>
+      memory.attackPause <= 0 && gap <= grandmaReach(this.context, 'grandmaFarPalm') && this.start('grandmaFarPalm'))) return;
+    if (resetDistance(this.context, this.seat, 'grandma', dt)) return;
     const threat = incomingThreat(this.context, this.seat);
     if (threat && this.guard(threat.level)) {
       this.plant(dt);
@@ -485,6 +489,14 @@ export class GrandmaBrain implements CpuPolicy {
     // A grounded challenger closing into the close canopy band is answered by
     // the opening canopy before the ordinary palm mix: once the reuse window is
     // open, the umbrella meets the advance at the short distance the art covers.
+    const read = s.tactics[this.seat];
+    const variation = (read.plan + read.turn) % 3;
+    if (!p.action && targetStanding && !targetGuarding && specialReady && canStart && !me.crouch) {
+      if (inTrolleyWrapBand && variation === 1 && memory.lastKind !== 'grandmaTrolleyWrap'
+        && trolleyReady(s, this.seat) && this.start('grandmaTrolleyWrap')) return;
+      if (inUmbrellaBand && variation === 2 && memory.lastKind !== 'grandmaUmbrellaPop'
+        && umbrellaReady(s, this.seat) && this.start('grandmaUmbrellaPop')) return;
+    }
     if (!targetGuarding && targetStanding && this.targetAdvancing() && inUmbrellaBand
       && specialReady && canStart && this.readySoon('grandmaUmbrellaPop', gap, reach.umbrellaPop)
       && umbrellaReady(s, this.seat)) {
@@ -589,7 +601,8 @@ export class GrandmaBrain implements CpuPolicy {
         if (specialReady && inQueueBand && this.complete('grandmaQueue') && this.queueClear()) {
           specials.push({ kind: 'grandmaQueue', weight: 3.5 * (this.targetAdvancing() ? 2.2 : 1) * this.penalty('grandmaQueue') });
         }
-        if (specialReady && inTicketBand && this.complete('grandmaTicket') && this.ticketClear()) {
+        if (specialReady && inTicketBand && (variation === 0 || !this.complete('grandmaTrolleyWrap') || gap <= GRANDMA_TROLLEY_WRAP_MAX_GAP)
+          && this.complete('grandmaTicket') && this.ticketClear()) {
           specials.push({ kind: 'grandmaTicket', weight: 3 * (targetRecovering ? 1.5 : 1) * this.penalty('grandmaTicket') });
         }
         // Trolley Wrap (#1138): the shared owned trolley thrown into a grounded
@@ -640,7 +653,7 @@ export class GrandmaBrain implements CpuPolicy {
       return;
     }
     // The standing low scuff goes under a held high guard before the crouch entry.
-    if (highGuard && !me.crouch && this.readySoon('grandmaScuff', gap, reach.scuff)) {
+    if (highGuard && !me.crouch && (memory.lastKind !== 'grandmaScuff' || !canCrouch) && this.readySoon('grandmaScuff', gap, reach.scuff)) {
       if (canStart && this.start('grandmaScuff')) return;
       this.plant(dt);
       return;

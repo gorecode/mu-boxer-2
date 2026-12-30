@@ -186,7 +186,7 @@ function induceCpuTile(f: ReturnType<typeof cpuStage>, maxTicks = 600): number {
 }
 
 test('Floor slab joins the released Bandit catalog as a ranged mid cast with all nine normals and rules identity intact', () => {
-  assert.equal(RULES_IDENTITY_VERSION, 178);
+  assert.equal(RULES_IDENTITY_VERSION, 179);
   assert.ok(ATTACK_IDS.includes('banditFloorTile'));
   assert.ok(RANGED_ATTACK_IDS.includes('banditFloorTile'), 'slab resolves through the released projectile, not melee strike zones');
   assert.deepEqual(BANDIT_ATTACK_IDS, ALL_ATTACKS);
@@ -1148,7 +1148,7 @@ test('a blocked Floor slab leaves Bandit open to a real player retaliation durin
       let punishTick = -1, banditNextActionTick = -1, banditGuardedDuringWindow = false;
       for (let i = 0; i < 600; i++) {
         const g = Math.abs(f.p.x - f.me.x);
-        if (f.me.blocking && !f.me.action) banditGuardedDuringWindow = true;
+        if (f.s.bandit[f.seat].tileResponse > 0 && f.me.blocking && !f.me.action) banditGuardedDuringWindow = true;
         if (g > 170) f.step(input(towardBandit));
         else {
           f.step(input({}, [press('light')]));

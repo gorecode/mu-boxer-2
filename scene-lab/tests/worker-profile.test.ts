@@ -168,7 +168,7 @@ test('profile matrix on shared inputs: street answers jabs and punishes baits, w
     return s.player.hp;
   };
   // Measured AI damage over ten seconds against a passive dummy at spawn distance.
-  assert.equal(passive('street'), 118);
+  assert.equal(passive('street'), 104);
   assert.equal(passive('warmup'), 172);
 });
 
