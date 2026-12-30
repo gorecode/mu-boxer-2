@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { pinRoundSeed } from './round-seed.ts';
 
 // The spin-telegraph and HP-phase tests check model state only and use the reduced raster;
 // the spin editor test reads drawn poses through a drawImage proxy and stays on the full raster.
@@ -22,9 +23,22 @@ async function until(page: Page, key: string, value: string, ms = 4000): Promise
 }
 
 test('idle far calls a visible two-turn spin; pause freezes travel, guard absorbs and recovery allows retaliation', async ({ page }, info) => {
+  await pinRoundSeed(page);
+  await blockSpinAndRetaliate(page, info, 'spin');
+});
+
+test('blocking the spin after a dirt flick preserves the HP left by the projectile', async ({ page }, info) => {
+  await pinRoundSeed(page, 2);
+  await blockSpinAndRetaliate(page, info, 'dirtFlick');
+});
+
+async function blockSpinAndRetaliate(page: Page, info: TestInfo, opening: 'spin' | 'dirtFlick'): Promise<void> {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await begin(page, false, REDUCED); const arena = page.locator('#arena');
+  const hp = opening === 'dirtFlick' ? '196 / 200' : '200 / 200';
+  if (opening === 'dirtFlick') await until(page, 'worker-action', 'dirtFlick');
   await until(page, 'worker-action', 'spin'); await expect(page.locator('#fight-hint')).toContainText('ДВА УДАРА');
+  await expect(page.locator('#player-hp')).toHaveText(hp);
   await expect(arena).toHaveAttribute('data-worker-stage', '1');
   const x = await num(page, 'worker-x'); await page.clock.runFor(350); expect(await num(page, 'worker-x')).toBe(x);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-spin-telegraph.png') });
@@ -33,13 +47,13 @@ test('idle far calls a visible two-turn spin; pause freezes travel, guard absorb
   await page.keyboard.press('Escape'); const frozen = await num(page, 'worker-x'); await page.clock.runFor(700); expect(await num(page, 'worker-x')).toBe(frozen);
   await page.keyboard.up('l'); await page.locator('#resume').click(); await page.keyboard.down('l');
   await until(page, 'worker-cel', 'recovery'); await expect(page.locator('#fight-hint')).toContainText('ОКНО ДЛЯ ОТВЕТА');
-  await expect(page.locator('#player-hp')).toHaveText('200 / 200'); expect(await num(page, 'player-guard')).toBeLessThan(100);
+  await expect(page.locator('#player-hp')).toHaveText(hp); expect(await num(page, 'player-guard')).toBeLessThan(100);
   await page.locator('.arena-shell').screenshot({ path: info.outputPath('worker-spin-recovery.png') });
   await page.keyboard.up('l'); await page.keyboard.down('d'); await page.clock.runFor(170); await page.keyboard.up('d'); await page.keyboard.press('j'); await page.clock.runFor(150);
   await expect(page.locator('#worker-hp')).toHaveText('231 / 240');
   await page.keyboard.press('r'); await expect(arena).toHaveAttribute('data-worker-stage', '1');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(errors).toEqual([]);
-});
+}
 
 test('editor previews new worker attacks, real damage changes phases, snapshots retain transition and restart clears it', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }); await begin(page, true, REDUCED);

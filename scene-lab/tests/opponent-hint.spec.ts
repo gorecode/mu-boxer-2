@@ -280,15 +280,17 @@ test('Story Precinct: the Officer aimed shot shows no Worker copy, and the Worke
   expect(officerRecovery?.hint, 'the end of an aimed shot is not a close opening').toBe('');
   for (const sample of officer) expect(workerCopy('ru'), `officer ${sample.action}/${sample.cel}`).not.toContain(sample.hint);
 
-  // The Worker fight still resolves its authored cues from the same shared route.
+  // The opening clod recovers at range. Only the blocked spin gives a close response.
+  await pinRoundSeed(page, 2);
   await openStoryFight(page, 'worker', 'ru');
   await expect(arena(page)).toHaveAttribute('data-opponent-character', 'worker');
-  const worker = await observe(page, 12_000, sample => sample.action !== '' && sample.cel === 'recovery', { guard: true });
-  const strike = worker.find(sample => sample.action !== '' && (sample.cel === 'windup' || sample.cel === 'active'));
+  const worker = await observe(page, 12_000, sample => sample.action === 'spin' && sample.cel === 'recovery', { guard: true });
+  expect(worker.find(sample => sample.action === 'dirtFlick' && sample.cel === 'recovery')?.hint).toBe('');
+  const strike = worker.find(sample => sample.action === 'spin' && (sample.cel === 'windup' || sample.cel === 'active'));
   expect(strike, 'the Worker attacks').toBeTruthy();
   expect(strike!.hint, 'the Worker keeps its authored cue').not.toBe('');
   expect(workerCopy('ru')).toContain(strike!.hint);
-  const workerRecovery = worker.find(sample => sample.action !== '' && sample.cel === 'recovery');
+  const workerRecovery = worker.find(sample => sample.action === 'spin' && sample.cel === 'recovery');
   expect(workerRecovery?.hint, 'a successful guard leaves a real response').toBe(hudRu.hints.releaseBlock);
   await page.clock.runFor(40);
   await expect(hint(page)).toHaveText(hudRu.hints.recover);

@@ -79,6 +79,18 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
   const controls = [...document.querySelectorAll<HTMLElement>('[data-input]')];
   const controller = new AbortController();
   const signal = controller.signal;
+  const arsenal = pageRoot?.querySelector<HTMLElement>('.touch-controls');
+  const resetArsenal = () => { if (arsenal) arsenal.scrollTop = 0; };
+  // These breakpoints change how the primary controls wrap or dock beside the arena.
+  for (const layout of [
+    '(min-width: 500px) and (max-height: 560px)',
+    '(min-width: 280px) and (max-width: 499px) and (max-height: 415px), (min-width: 500px) and (max-height: 260px)',
+    '(max-width: 260px)',
+  ]) {
+    matchMedia(layout).addEventListener('change', () => {
+      if (canvas.dataset.practiceMode === 'free') resetArsenal();
+    }, { signal });
+  }
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let trainer: LessonTrainer | undefined;
   let pendingChoice: PracticeChoice | undefined;
@@ -786,6 +798,7 @@ export function mountPractice(host: PracticeHost, fighters: FighterRegistry = FI
     // The page-level mode flag scopes the free-only layout bounds in CSS.
     if (pageRoot && pageRoot.getAttribute('data-practice-mode') !== (free ? 'free' : 'lesson')) {
       pageRoot.setAttribute('data-practice-mode', free ? 'free' : 'lesson');
+      if (free) resetArsenal();
     }
     if (free) {
       canvas.dataset.freePlayer = freePlayer;

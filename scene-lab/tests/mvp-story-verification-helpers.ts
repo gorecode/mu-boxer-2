@@ -202,7 +202,6 @@ async function finishAggressive(page: Page, keys: Keys, options: {
   await page.clock.runFor(3000);
 }
 
-/** Shared finish for Animator and Slider: the proven flurry route from the existing Story helpers. */
 async function finishAnimatorStyle(page: Page, keys: Keys, trace?: string[]): Promise<void> {
   await keys.release();
   let lastTraceAction = '';
@@ -239,7 +238,7 @@ async function finishAnimatorStyle(page: Page, keys: Keys, trace?: string[]): Pr
   await page.clock.runFor(3000);
 }
 
-async function finishAngelikaStyle(page: Page, keys: Keys, trace?: string[]): Promise<void> {
+async function finishWithGuardedApproach(page: Page, keys: Keys, trace?: string[]): Promise<void> {
   await keys.release();
   await arenaFocus(page);
   let lastTraceAction = '';
@@ -1094,7 +1093,7 @@ export async function playSlider(page: Page, keys: Keys, ctx: StageContext): Pro
   await keys.release();
   expect(answered, `${ctx.stage} ${ctx.difficulty}: slide recovery answer landed`).toBe(true);
   expect(slideCount, `${ctx.stage} ${ctx.difficulty}: observed at least two slides`).toBeGreaterThanOrEqual(2);
-  await finishAnimatorStyle(page, keys, actionKinds);
+  await finishWithGuardedApproach(page, keys, actionKinds);
   await runUntilResult(page, 30);
   const end = await snapshot(page);
   expect(end.d.phase, `${ctx.stage} ${ctx.difficulty} win phase`).toBe('win');
@@ -1262,7 +1261,7 @@ export async function playAngelika(page: Page, keys: Keys, ctx: StageContext): P
   expect(answered, `${ctx.stage} ${ctx.difficulty}: Angelika recovery answer landed`).toBe(true);
   expect(defendedCount, `${ctx.stage} ${ctx.difficulty}: Angelika strike defended`).toBeGreaterThanOrEqual(1);
   expect(startedCount, `${ctx.stage} ${ctx.difficulty}: observed repeated hostile actions`).toBeGreaterThanOrEqual(2);
-  await finishAngelikaStyle(page, keys, actionKinds);
+  await finishWithGuardedApproach(page, keys, actionKinds);
   await runUntilResult(page, 30);
   const end = await snapshot(page);
   expect(end.d.phase, `${ctx.stage} ${ctx.difficulty} win phase`).toBe('win');

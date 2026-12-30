@@ -166,6 +166,150 @@ test.describe('free practice touch gestures', () => {
   test.use({ hasTouch: true });
   test.setTimeout(240_000);
 
+  async function openBoxer(page: Page): Promise<void> {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.clock.install({ time: new Date('2026-12-30T09:00:00Z') });
+    await page.goto('./practice.html?lang=ru');
+    await expect(arena(page)).toHaveAttribute('data-loaded', 'true', { timeout: 30_000 });
+    await page.clock.pauseAt(new Date('2026-12-30T10:00:00Z'));
+    await page.locator('#practice-lesson').selectOption('free');
+    await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+    await arena(page).focus();
+  }
+
+  test('browsing over punches never hurts the dummy and a clean tap lands once', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+    await openBoxer(page);
+    const cdp = await page.context().newCDPSession(page);
+    const finger = oneFinger(page, cdp);
+    const hp = async () => Number(await page.locator('#worker-health').getAttribute('aria-valuenow'));
+    const before = await hp();
+    expect(before).toBeGreaterThan(0);
+    const position = async () => Number(await attr(page, 'player-x'));
+    const x = await position();
+    const right = await reach(page, 'right');
+    await finger.downAt(right.x, right.y);
+    await page.clock.runFor(500);
+    expect(await position()).toBeGreaterThan(x);
+    await finger.up();
+    const block = await reach(page, 'block');
+    await finger.downAt(block.x, block.y);
+    await page.clock.runFor(80);
+    expect(await attr(page, 'player-block')).toBe('high');
+    await finger.up();
+    await page.clock.runFor(100);
+    for (const action of ['light', 'heavy', 'dodge']) {
+      const start = await reach(page, action);
+      await finger.downAt(start.x, start.y);
+      await page.clock.runFor(160);
+      expect(await attr(page, 'player-action')).toBe('');
+      await finger.cancel();
+      await page.clock.runFor(350);
+      expect(await hp()).toBe(before);
+      const at = await position();
+      await finger.downAt(start.x, start.y);
+      for (let i = 1; i <= 6; i++) await finger.moveTo(start.x, start.y - i * 18);
+      await finger.up();
+      await expect.poll(() => panel(page).evaluate(el => el.scrollTop)).toBeGreaterThan(10);
+      await page.clock.runFor(500);
+      expect(await hp()).toBe(before);
+      expect(await position()).toBeCloseTo(at);
+      await panel(page).evaluate(el => { el.scrollTop = 0; });
+    }
+    await page.locator(button('light')).tap();
+    await page.clock.runFor(150);
+    expect(await hp()).toBe(before - 9);
+    await page.clock.runFor(800);
+    await waitIdle(page);
+    const chord = fingers(page, cdp);
+    const [duck] = await chord.press(button('down'), button('light'));
+    await chord.lift(duck!);
+    await chord.liftAll();
+    await page.clock.runFor(60);
+    expect(await attr(page, 'player-action')).toBe('low');
+  });
+
+  test('rotation and returning to Free Practice expose the whole primary pad and a 16:9 arena', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+    await openBoxer(page);
+    const scroller = panel(page);
+    const scrollTop = () => scroller.evaluate(el => el.scrollTop);
+    const finger = oneFinger(page, await page.context().newCDPSession(page));
+    const swipe = async () => {
+      const at = await reach(page, 'rearKick');
+      await scroller.evaluate(el => {
+        el.dataset.scrolling = 'yes';
+        el.addEventListener('scrollend', () => { delete el.dataset.scrolling; }, { once: true });
+      });
+      await finger.downAt(at.x, at.y);
+      for (let step = 1; step <= 7; step++) await finger.moveTo(at.x, at.y - step * 24);
+      await finger.up();
+      await expect.poll(scrollTop).toBeGreaterThan(20);
+      await expect(scroller).not.toHaveAttribute('data-scrolling', 'yes');
+    };
+    const primaryPad = async () => {
+      await expect.poll(scrollTop).toBe(0);
+      for (const action of ['left', 'down', 'right', 'up', 'dodge', 'block', 'light', 'heavy', 'leadKick', 'rearKick']) {
+        const hit = await page.locator(button(action)).evaluate(el => {
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return height >= 44 && width >= 44 && el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+        });
+        expect(hit, action).toBe(true);
+      }
+    };
+    await primaryPad();
+    await swipe();
+    await page.setViewportSize({ width: 322, height: 574 });
+    await page.clock.runFor(100);
+    expect(await scrollTop()).toBeGreaterThan(20);
+    for (const [width, height] of [[844, 390], [568, 320]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.clock.runFor(100);
+      await primaryPad();
+      const bounds = (await arena(page).boundingBox())!;
+      expect(Math.abs(bounds.width / bounds.height / (16 / 9) - 1)).toBeLessThan(.02);
+      expect(bounds.height).toBeGreaterThan(width === 844 ? 200 : 150);
+      const frame = (state: string) => page.screenshot({ path: info.outputPath('verification-evidence', 'practice', `free-${width}x${height}-${state}-ru.png`) });
+      await frame('idle');
+      await page.locator(button('light')).tap();
+      await page.clock.runFor(90);
+      expect(await attr(page, 'player-action')).toMatch(/jab|cross/);
+      await frame('attack');
+      await page.clock.runFor(800);
+      await swipe();
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.clock.runFor(120);
+      await primaryPad();
+      await swipe();
+    }
+    await page.locator('#practice-lesson').selectOption('combo');
+    await expect(arena(page)).toHaveAttribute('data-practice-mode', 'lesson');
+    await page.locator('#practice-lesson').selectOption('free');
+    await expect(arena(page)).toHaveAttribute('data-practice-mode', 'free');
+    await primaryPad();
+  });
+
+  test('the whole arena stays beside reachable strikes on a zoomed phone', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'explicit viewport and touch input');
+    await openBoxer(page);
+    for (const [width, height] of [[160, 284], [422, 195], [195, 422], [284, 160]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.clock.runFor(100);
+      await expect.poll(() => panel(page).evaluate(el => el.scrollTop)).toBe(0);
+      await expect(page.locator('#practice-lesson')).toBeInViewport({ ratio: 0.99 });
+      const jab = page.locator(button('light'));
+      await jab.tap();
+      await page.clock.runFor(90);
+      await expect(jab).toBeInViewport({ ratio: 0.99 });
+      expect(await attr(page, 'player-action')).toMatch(/jab|cross/);
+      await expect(arena(page)).toBeInViewport({ ratio: 0.99 });
+      const box = (await arena(page).boundingBox())!;
+      expect(box.height).toBeGreaterThan(70);
+      expect(Math.abs(box.width / box.height / (16 / 9) - 1)).toBeLessThan(.02);
+      await page.clock.runFor(800);
+    }
+  });
+
   test('a swipe from either leg scrolls the panel and starts nothing at 390x844', async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'explicit viewport with touch emulation');
     await page.setViewportSize({ width: 390, height: 844 });

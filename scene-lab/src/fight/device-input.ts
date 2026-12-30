@@ -3,7 +3,7 @@ import { fightInput } from './control-input.ts';
 import { neutralDirections, pad } from '../input/gamepad.ts';
 import { cutsceneSpaceLatched } from '../game/cutscene-hold.ts';
 import { PadFightInput, padHeldButtons, type PadFightButton, type PadFightPoll } from './pad-input.ts';
-import { isScrollableTechniqueButton, TechniqueTaps } from '../input/tap-gesture.ts';
+import { isScrollableAttackButton, TechniqueTaps } from '../input/tap-gesture.ts';
 import type { LatencyPress } from './input-latency.ts';
 import { directionFrame, idleInput, type Attack, type Input, type InputEvent, type PressButton } from './model.ts';
 import type { DirectionFrame } from './types.ts';
@@ -65,7 +65,7 @@ export function createDeviceInput(
   keyboard: () => Record<string, Button> = () => DEFAULT_BINDINGS,
 ): DeviceInput {
   const keys = new Map<string, Button>();
-  const pointers = new Map<number, { action: Button; button: HTMLButtonElement }>();
+  const pointers = new Map<number, { action: Button; button: HTMLButtonElement; deferred: boolean }>();
   /** Scrollable technique presses: the pointer is down, the move waits for a clean tap. */
   const taps = new TechniqueTaps<{
     action: Button; button: HTMLButtonElement; context: DirectionFrame; duplicate: boolean; trace?: number;
@@ -121,7 +121,8 @@ export function createDeviceInput(
   }
   function keyboardInput(): Input {
     const held = idleInput();
-    for (const key of [...keys.values(), ...Array.from(pointers.values(), pointer => pointer.action)]) held[key] = true;
+    for (const key of keys.values()) held[key] = true;
+    for (const pointer of pointers.values()) if (!pointer.deferred) held[pointer.action] = true;
     return held;
   }
   function input(): FightInput {
@@ -152,7 +153,7 @@ export function createDeviceInput(
   }
   function sourceHeld(action: Button | PadFightButton): boolean {
     for (const key of keys.values()) if (key === action) return true;
-    for (const pointer of pointers.values()) if (pointer.action === action) return true;
+    for (const pointer of pointers.values()) if (!pointer.deferred && pointer.action === action) return true;
     return false;
   }
   function pressLimitReached(): boolean {
@@ -254,11 +255,10 @@ export function createDeviceInput(
       const duplicate = padDuplicate(action);
       const trace = latencyRecords(action, duplicate) ? traceId() : undefined;
       if (trace !== undefined) latency?.press({ source: 'touch', request: action, at: performance.now(), eventAt: event.timeStamp, trace });
-      // A technique of a panel that can scroll waits for the lift: the
-      // pointerdown only records the finger and the chord it was made in.
-      const deferred = isScrollableTechniqueButton(button);
+      // Keep the original chord until a clean lift commits the tap.
+      const deferred = isScrollableAttackButton(button);
       const context = deferred ? directionFrame(heldInput()) : undefined;
-      pointers.set(event.pointerId, { action, button });
+      pointers.set(event.pointerId, { action, button, deferred });
       if (context !== undefined) taps.press(event.pointerId, { action, button, context, duplicate, trace }, event.clientX, event.clientY);
       else if (!noteBinding(action, duplicate, trace)) latency?.refuse(trace, 'queue-full', performance.now());
       button.classList.add('active');

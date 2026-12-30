@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installPad, type PadWindow } from './gamepad-helpers.ts';
 import { openVersus } from './versus-ko-drive.ts';
+import { pinRoundSeed } from './round-seed.ts';
 
 /**
  * Browser acceptance of the side-change dash (#441): the real game command through the
@@ -149,6 +150,7 @@ for (const device of [keyboard, pad, touch] as const) {
   test(`the dash command on ${device.name} escapes a wall and really swaps sides`, async ({ page }) => {
     test.skip(device.name === 'touch' && !(await page.evaluate(() => matchMedia('(pointer: coarse), (max-width: 900px)').matches)), 'the touch panel needs the touch layout');
     test.setTimeout(180_000);
+    await pinRoundSeed(page);
     const errors = await openFight(page, device.name === 'pad');
     if (device.name === 'pad') {
       await page.evaluate(() => (window as unknown as PadWindow).__pad.setButton(0, true));

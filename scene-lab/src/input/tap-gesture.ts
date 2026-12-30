@@ -112,13 +112,11 @@ export function isTechniqueButton(button: Element): boolean {
   return button.closest('.technique-controls') !== null;
 }
 
-/**
- * True when a technique button sits in a panel a finger can actually scroll:
- * the technique list itself or a scroll container above it. Fixed rows and a
- * list with nothing to scroll keep their press on touch-down.
- */
-export function isScrollableTechniqueButton(button: Element): boolean {
-  if (!isTechniqueButton(button)) return false;
+// In Free Practice the basic attacks share the scrolling technique list.
+// Movement and block must still respond as soon as the finger lands.
+export function isScrollableAttackButton(button: Element): boolean {
+  const basic = button.matches('.practice-page[data-practice-mode="free"] .attack-controls [data-input]:not([data-input="block"])');
+  if (!basic && !isTechniqueButton(button)) return false;
   for (let node = button.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
     if ((overflow === 'auto' || overflow === 'scroll') && node.scrollHeight > node.clientHeight + 1) return true;

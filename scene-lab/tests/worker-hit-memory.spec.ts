@@ -228,6 +228,7 @@ test('sweep pressure on «Против CPU»: confirmed sweeps land, the risen w
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
+  await pinRoundSeed(page);
   await page.addInitScript(() => localStorage.setItem('mu-boxer.settings', JSON.stringify({
     version: 1, locale: 'ru', soundEnabled: false, dev: { showHitboxes: false },
   })));
