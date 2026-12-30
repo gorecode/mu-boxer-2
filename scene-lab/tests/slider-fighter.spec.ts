@@ -246,17 +246,19 @@ test('the KO rides the airborne fall and settles the grounded pose near the boun
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await pinRoundSeed(page, 4);
   await load(page, { p2: 'slider' });
-  await launch(page);
-
-  // The Boxer pushes the staged CPU along the floor into the right boundary
-  // with real body pressure, then finishes the short catalog path with the
-  // reaching strike: the grounded KO pose settles near the wall.
+  await page.locator('#start').click();
+  await page.clock.runFor(1100);
+  await expect(arena(page)).toHaveAttribute('data-phase', 'countdown');
+  await arena(page).focus();
+  // Walk on the opening frame, before the Slider can roll through and swap sides.
   await page.keyboard.down('KeyD');
   for (let i = 0; i < 240 && Number(await attr(page, 'worker-x')) < 1330; i++) await page.clock.runFor(60);
   await page.keyboard.up('KeyD');
   expect(Number(await attr(page, 'worker-x')), 'the body pressure carries the staged CPU to the boundary band').toBeGreaterThan(1200);
 
   await walkAndKick(page, false, 'ending');
+  expect(await hpNow(page), 'the Slider takes the finishing blow at the wall').toBe(0);
+  expect(Number(await attr(page, 'worker-x'))).toBeGreaterThan(1200);
   await expect(arena(page)).toHaveAttribute('data-phase', 'ending');
   await expect(arena(page)).toHaveAttribute('data-ending-reason', 'ko');
 
